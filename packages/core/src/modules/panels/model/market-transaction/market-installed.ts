@@ -19,8 +19,7 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INSTALLED_ROUTE, type GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { randomUUID } from 'node:crypto';
-import type { MarketReadsFace } from '@/shared/api/host/market/market-journal';
+import type { MarketReadsFace, TrackedRead } from '@/shared/api/host/market/market-journal';
 import type { ProfileModule, RouteTable } from '@dsh-workbench/shared/host-internal';
 import { workbenchEntryOf } from './workbench-entry';
 
@@ -125,22 +124,23 @@ export function marketInstalledRoutes(ports: MarketInstalledPorts, journal?: Mar
         check: param(search, 'check') !== '0',
         force: flag(search, 'force'),
       };
-      const readId = randomUUID();
-      journal?.readStart({ readId, purpose: 'global', scope: { mode: 'all' } });
-      try {
+      const work = async (): Promise<TrackedRead<MarketInstalledPayload>> => {
         const problem = options.check ? await ports.refresh(options) : undefined;
         const facts = await ports.read();
-        const payload = {
-          ok: true as const,
-          ...facts,
-          ...(problem === undefined ? {} : { problem }),
+        return {
+          outcome: problem === undefined && options.check ? 'concluded' : 'unchecked',
+          value: {
+            ok: true,
+            ...facts,
+            ...(problem === undefined ? {} : { problem }),
+          },
         };
-        journal?.readComplete(readId, problem === undefined && options.check ? 'concluded' : 'unchecked');
-        return payload;
-      } catch (error) {
-        journal?.readFailed(readId, 'probe-error');
-        throw error;
-      }
+      };
+      if (journal === undefined) return (await work()).value;
+      return await journal.track(
+        { purpose: 'global', scope: { mode: 'all' }, failure: 'probe-error' },
+        work,
+      );
     },
   };
 }

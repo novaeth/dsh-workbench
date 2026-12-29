@@ -92,7 +92,10 @@ describe('宿主市场 journal', () => {
   it('宿主重启把进行中的写和读标成 interrupted，并 bump epoch', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
-    journal.reads.readStart({ readId: 'read1', purpose: 'landing', scope: { mode: 'targets', targets: ['unit:a'] }, startedAt: 11 });
+    void journal.reads.track(
+      { purpose: 'landing', scope: { mode: 'targets', targets: ['unit:a'] } },
+      () => new Promise<never>(() => undefined),
+    );
     journal.snapshot.interrupt();
     const snapshot = journal.snapshot.snapshot(facts, 20);
     expect(snapshot.activity[0]?.status).toBe('interrupted');
@@ -134,12 +137,18 @@ describe('宿主市场 journal', () => {
 
   it('读完成带 concludedAt，失败带 reason', () => {
     const journal = createMarketJournal();
-    journal.reads.readStart({ readId: 'read1', purpose: 'verification', scope: { mode: 'all' }, startedAt: 10 });
-    journal.reads.readComplete('read1', 'confirmed', 20);
-    journal.reads.readStart({ readId: 'read2', purpose: 'global', scope: { mode: 'all' }, startedAt: 30 });
-    journal.reads.readFailed('read2', 'timeout');
+    journal.reads.track({ purpose: 'verification', scope: { mode: 'all' } }, () => ({
+      outcome: 'confirmed',
+      value: undefined,
+    }));
+    expect(() =>
+      journal.reads.track({ purpose: 'global', scope: { mode: 'all' }, failure: 'timeout' }, () => {
+        throw new Error('outage');
+      }),
+    ).toThrow('outage');
     const snapshot = journal.snapshot.snapshot(facts, 40);
-    expect(snapshot.reads[0]).toMatchObject({ status: 'completed', outcome: 'confirmed', concludedAt: 20 });
+    expect(snapshot.reads[0]).toMatchObject({ status: 'completed', outcome: 'confirmed' });
+    expect(snapshot.reads[0]?.concludedAt).toBeTypeOf('number');
     expect(snapshot.reads[1]).toMatchObject({ status: 'failed', reason: 'timeout' });
   });
 
@@ -708,12 +717,7 @@ describe('journal 公开操作', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
     journal.activity.landing('r1', '1.0.0');
-    journal.reads.readStart({
-      readId: 'read1',
-      requestId: 'r1',
-      purpose: 'landing',
-      scope: { mode: 'targets', targets: ['unit:a'] },
-    });
+    journal.activity.openLandingAttempts([{ readId: 'read1', target: 'unit:a', requestId: 'r1' }], 10);
     journal.activity.failLandingReads(
       [{ readId: 'read1', target: 'unit:a', requestId: 'r1' }],
       'probe-error',
@@ -805,6 +809,73 @@ describe('journal 公开操作', () => {
     expect(snapshot.restartRequired.find((one) => one.target === 'plugin:p')?.state).toBe('confirming');
     expect(snapshot.activity.find((one) => one.requestId === 'r3')).toMatchObject({
       status: 'awaiting-landing',
+    });
+  });
+});
+
+describe('读的一扇门 track', () => {
+  it('调用即开读，回调拿到的进度写进读，收尾落 outcome 并把 value 带回', () => {
+    const journal = createMarketJournal();
+    const seen: boolean[] = [];
+    const value = journal.reads.track(
+      {
+        purpose: 'check',
+        scope: { mode: 'all' },
+        progress: { kind: 'targets', done: 0, total: 2, at: 1 },
+      },
+      (report) => {
+        seen.push(journal.snapshot.journalSnapshot(2).reads[0]?.status === 'running');
+        report({ kind: 'targets', done: 1, total: 2, at: 2 });
+        return { outcome: 'unchecked', value: 42 };
+      },
+    );
+    expect(value).toBe(42);
+    const read = journal.snapshot.journalSnapshot(3).reads[0];
+    expect(read).toMatchObject({
+      purpose: 'check',
+      scope: { mode: 'all' },
+      status: 'completed',
+      outcome: 'unchecked',
+    });
+    expect(read?.progress).toMatchObject({ done: 1, total: 2 });
+    expect(seen).toEqual([true]);
+  });
+
+  it('回调抛错：读标 failed，默认 unknown，错原样抛出', () => {
+    const journal = createMarketJournal();
+    expect(() =>
+      journal.reads.track({ purpose: 'global', scope: { mode: 'all' } }, () => {
+        throw new Error('boom');
+      }),
+    ).toThrow('boom');
+    expect(journal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
+      purpose: 'global',
+      status: 'failed',
+      reason: 'unknown',
+    });
+  });
+
+  it('异步回调：resolve 前读一直在跑，reject 也记 failure 并继续抛', async () => {
+    const journal = createMarketJournal();
+    const pending = journal.reads.track(
+      { purpose: 'verification', scope: { mode: 'targets', targets: ['unit:a'] } },
+      async () => ({ outcome: 'confirmed' as const, value: 'ok' }),
+    );
+    expect(journal.snapshot.journalSnapshot(1).reads[0]?.status).toBe('running');
+    await expect(pending).resolves.toBe('ok');
+    expect(journal.snapshot.journalSnapshot(2).reads[0]).toMatchObject({
+      status: 'completed',
+      outcome: 'confirmed',
+    });
+
+    await expect(
+      journal.reads.track({ purpose: 'global', scope: { mode: 'all' } }, async () => {
+        throw new Error('probe down');
+      }),
+    ).rejects.toThrow('probe down');
+    expect(journal.snapshot.journalSnapshot(3).reads[1]).toMatchObject({
+      status: 'failed',
+      reason: 'unknown',
     });
   });
 });

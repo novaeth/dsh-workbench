@@ -70,24 +70,41 @@ describe('journal 进度', () => {
     expect(JSON.parse(journal.snapshot.serialize()).activity[0]?.progress).toBeUndefined();
   });
 
-  it('readProgress 只对进行中的读生效，读结束后清掉', () => {
+  it('读进度只对进行中的读生效，读结束后清掉', async () => {
     const journal = createMarketJournal();
-    journal.reads.readStart({
-      readId: 'read1',
-      purpose: 'check',
-      scope: { mode: 'all' },
-      progress: { kind: 'targets', done: 0, total: 2, at: 1 },
+    let release!: () => void;
+    const pending = journal.reads.track(
+      {
+        purpose: 'check',
+        scope: { mode: 'all' },
+        progress: { kind: 'targets', done: 0, total: 2, at: 1 },
+      },
+      (report) => {
+        report({ kind: 'targets', done: 1, total: 2, stage: 'check', at: 2 });
+        return new Promise<{ readonly outcome: 'unchecked'; readonly value: undefined }>((resolve) => {
+          release = () => resolve({ outcome: 'unchecked', value: undefined });
+        });
+      },
+    );
+    expect(journal.snapshot.journalSnapshot(3).reads[0]?.progress).toEqual({
+      kind: 'targets',
+      done: 1,
+      total: 2,
+      stage: 'check',
+      at: 2,
     });
-    journal.reads.readProgress('read1', { kind: 'targets', done: 1, total: 2, stage: 'check', at: 2 });
-    expect(journal.snapshot.journalSnapshot(3).reads[0]?.progress).toEqual({ kind: 'targets', done: 1, total: 2, stage: 'check', at: 2 });
 
-    journal.reads.readComplete('read1', 'unchecked', 4);
+    release();
+    await pending;
     expect(journal.snapshot.journalSnapshot(5).reads[0]?.progress).toMatchObject({ done: 1, total: 2 });
   });
 
   it('journalSnapshot 不带 facts，但带 activity 与 reads', () => {
     const journal = started();
-    journal.reads.readStart({ readId: 'read1', purpose: 'global', scope: { mode: 'all' } });
+    journal.reads.track({ purpose: 'global', scope: { mode: 'all' } }, () => ({
+      outcome: 'concluded',
+      value: undefined,
+    }));
     const view = journal.snapshot.journalSnapshot(9);
 
     expect('facts' in view).toBe(false);

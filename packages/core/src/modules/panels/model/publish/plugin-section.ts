@@ -1,16 +1,15 @@
-import { randomUUID } from 'node:crypto';
 import type { ProgressStage } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
   param,
   mapWithLimit,
-  now,
   type EnvSupplyPort,
   type RouteTable,
   type Seam,
 } from '@dsh-workbench/shared/host-internal';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
-import type { MarketReadsFace } from '@/shared/api/host/market/market-journal';
+import { checkProgressOf, checkTrackSpecOf } from '@/shared/api/host/market/market-check-progress';
+import type { MarketReadsFace, ReadProgressReport, TrackedRead } from '@/shared/api/host/market/market-journal';
 import type { PluginLedger } from './plugin-ledger';
 import { pluginOnDisk } from './plugin-name';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
@@ -24,38 +23,8 @@ export interface PluginCheckProgress {
   readonly part: 'plugins';
 }
 
-interface PluginCheckRead {
-  running(done: number, total: number): void;
-  finish(): void;
-  fail(): void;
-}
-
 function pluginProbeable(local: boolean | undefined, registry: string | undefined, seam: Seam | undefined): boolean {
   return seam !== undefined && local !== true && registry !== undefined;
-}
-
-function beginPluginCheck(journal: MarketReadsFace, total: number): PluginCheckRead {
-  const readId = randomUUID();
-  journal.readStart({
-    readId,
-    purpose: 'check',
-    scope: { mode: 'all' },
-    progress: { kind: 'targets', done: 0, total, stage: 'check', part: 'plugins', at: now() },
-  });
-  return {
-    running: (done, counted) => {
-      journal.readProgress(readId, {
-        kind: 'targets',
-        done,
-        total: counted,
-        stage: 'check',
-        part: 'plugins',
-        at: now(),
-      });
-    },
-    finish: () => journal.readComplete(readId, 'unchecked'),
-    fail: () => journal.readFailed(readId, 'probe-error'),
-  };
 }
 
 export async function installedPlugins(options: {
@@ -147,34 +116,28 @@ export function pluginRoutes(options: PluginRoutesOptions): RouteTable {
     [INSTALLED_PLUGINS_ROUTE]: async (search) => {
       const check = param(search, 'check') !== '0';
       const journal = options.journal;
-      const tracked =
-        check && journal !== undefined
-          ? beginPluginCheck(
-              journal,
-              options.ledger.list().filter((entry) =>
-                pluginProbeable(
-                  entry.local,
-                  options.readRegistry?.(entry.package) ?? entry.registry,
-                  options.seam,
-                ),
-              ).length,
-            )
-          : undefined;
-      const onProgress =
-        tracked === undefined
-          ? undefined
-          : (progress: PluginCheckProgress): void => {
-              tracked.running(progress.done, progress.total);
-            };
-      try {
+      const probeableTotal = options.ledger.list().filter((entry) =>
+        pluginProbeable(
+          entry.local,
+          options.readRegistry?.(entry.package) ?? entry.registry,
+          options.seam,
+        ),
+      ).length;
+      const run = async (report?: ReadProgressReport): Promise<TrackedRead<InstalledPluginsPayload>> => {
+        const onProgress =
+          report === undefined
+            ? undefined
+            : (progress: PluginCheckProgress): void => {
+                report(checkProgressOf('plugins', progress.done, progress.total));
+              };
         const plugins = await installedPlugins(pluginsReadOptions(options, search, check, onProgress));
-        tracked?.finish();
-        const payload: InstalledPluginsPayload = { plugins };
-        return { ok: true, ...payload };
-      } catch (error) {
-        tracked?.fail();
-        throw error;
-      }
+        return { outcome: 'unchecked', value: { plugins } };
+      };
+      const payload =
+        check && journal !== undefined
+          ? await journal.track(checkTrackSpecOf('plugins', probeableTotal), run)
+          : (await run()).value;
+      return { ok: true, ...payload };
     },
   };
 }

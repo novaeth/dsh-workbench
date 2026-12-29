@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { activityOutcomeOf, now, optionalOf, targetKindOf } from '@dsh-workbench/shared/host-internal';
 import type {
   ActivityEntry,
@@ -60,14 +61,22 @@ export interface LandingView {
   readonly confirming: readonly string[];
 }
 
-export interface JournalReadStart {
-  readonly readId: string;
-  readonly requestId?: string;
+export type ReadOutcome = 'concluded' | 'landed' | 'not-landed' | 'confirmed' | 'not-installed' | 'unchecked';
+
+export interface TrackedRead<T> {
+  readonly outcome: ReadOutcome;
+  readonly value: T;
+}
+
+export interface TrackSpec {
   readonly purpose: 'global' | 'landing' | 'verification' | 'check';
   readonly scope: ReadScope;
-  readonly startedAt?: number;
+  readonly requestId?: string;
   readonly progress?: ProgressReport;
+  readonly failure?: ReadReason;
 }
+
+export type ReadProgressReport = (progress: ProgressReport) => void;
 
 export interface PersistedJournal {
   readonly revision: number;
@@ -190,6 +199,10 @@ function confirmationTargetsOf(
   return [...targets];
 }
 
+function isPromiseLike<T>(value: TrackedRead<T> | Promise<TrackedRead<T>>): value is Promise<TrackedRead<T>> {
+  return typeof (value as Promise<TrackedRead<T>>).then === 'function';
+}
+
 function runningLandingTargetsOf(reads: readonly ReadEntry[]): ReadonlySet<string> {
   return new Set(
     reads
@@ -288,7 +301,7 @@ class JournalCore {
     this.bump('progress');
   }
 
-  readProgress(readId: string, progress: ProgressReport): void {
+  private readProgress(readId: string, progress: ProgressReport): void {
     const read = this.reads.find((one) => one.readId === readId);
     if (read === undefined || read.status !== 'running') return;
     this.reads = this.reads.map((one) => (one.readId === readId ? { ...one, progress } : one));
@@ -498,17 +511,17 @@ class JournalCore {
     this.patchActivity(requestId, (entry) => ({ ...entry, status: 'cancelled' }));
   }
 
-  readStart(input: JournalReadStart): void {
+  private readStart(readId: string, spec: TrackSpec): void {
     this.reads = [
       ...this.reads,
       {
-        readId: input.readId,
-        ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
-        purpose: input.purpose,
-        scope: input.scope,
+        readId,
+        purpose: spec.purpose,
+        scope: spec.scope,
         status: 'running',
-        startedAt: input.startedAt ?? now(),
-        ...(input.progress === undefined ? {} : { progress: input.progress }),
+        startedAt: now(),
+        ...optionalOf('requestId', spec.requestId),
+        ...optionalOf('progress', spec.progress),
       } as ReadEntry,
     ];
     this.bump();
@@ -681,11 +694,7 @@ class JournalCore {
     this.bump();
   }
 
-  readComplete(
-    readId: string,
-    outcome: 'concluded' | 'landed' | 'not-landed' | 'confirmed' | 'not-installed' | 'unchecked',
-    at = now(),
-  ): void {
+  private readComplete(readId: string, outcome: ReadOutcome, at = now()): void {
     this.reads = this.reads.map((read) =>
       read.readId === readId && read.status === 'running'
         ? ({ ...read, status: 'completed', outcome, concludedAt: at } as ReadEntry)
@@ -694,13 +703,44 @@ class JournalCore {
     this.bump();
   }
 
-  readFailed(readId: string, reason: ReadReason): void {
+  private readFailed(readId: string, reason: ReadReason): void {
     this.reads = this.reads.map((read) =>
       read.readId === readId && (read.status === 'running' || read.status === 'completed')
         ? ({ ...read, status: 'failed', reason } as ReadEntry)
         : read,
     );
     this.bump();
+  }
+
+  track<T>(
+    spec: TrackSpec,
+    work: (report: ReadProgressReport) => TrackedRead<T> | Promise<TrackedRead<T>>,
+  ): T | Promise<T> {
+    const readId = randomUUID();
+    this.readStart(readId, spec);
+    const report: ReadProgressReport = (progress) => this.readProgress(readId, progress);
+    const failure = spec.failure ?? 'unknown';
+    let settled: TrackedRead<T> | Promise<TrackedRead<T>>;
+    try {
+      settled = work(report);
+    } catch (error) {
+      this.readFailed(readId, failure);
+      throw error;
+    }
+    if (isPromiseLike(settled)) {
+      return settled.then(
+        (done) => {
+          this.readComplete(readId, done.outcome);
+          return done.value;
+        },
+        (error: unknown) => {
+          this.readFailed(readId, failure);
+          throw error;
+        },
+      );
+    }
+    this.readComplete(readId, settled.outcome);
+    return settled.value;
   }
 
   interrupt(): void {
@@ -812,14 +852,10 @@ export interface MarketActivityFace {
 }
 
 export interface MarketReadsFace {
-  readStart(input: JournalReadStart): void;
-  readProgress(readId: string, progress: ProgressReport): void;
-  readComplete(
-    readId: string,
-    outcome: 'concluded' | 'landed' | 'not-landed' | 'confirmed' | 'not-installed' | 'unchecked',
-    at?: number,
-  ): void;
-  readFailed(readId: string, reason: ReadReason): void;
+  track<T>(
+    spec: TrackSpec,
+    work: (report: ReadProgressReport) => TrackedRead<T> | Promise<TrackedRead<T>>,
+  ): T | Promise<T>;
 }
 
 export interface MarketSnapshotFace {
@@ -855,7 +891,7 @@ export interface LandingJournal {
     | 'confirmTarget'
     | 'unconfirm'
   >;
-  readonly reads: Pick<MarketReadsFace, 'readStart' | 'readComplete' | 'readFailed'>;
+  readonly reads: Pick<MarketReadsFace, 'track'>;
   readonly snapshot: Pick<MarketSnapshotFace, 'subscribe'>;
 }
 
@@ -887,10 +923,7 @@ export function createMarketJournal(): MarketJournal {
       stallWorking: (requestIds) => core.stallWorking(requestIds),
     },
     reads: {
-      readStart: (input) => core.readStart(input),
-      readProgress: (readId, progress) => core.readProgress(readId, progress),
-      readComplete: (readId, outcome, at) => core.readComplete(readId, outcome, at),
-      readFailed: (readId, reason) => core.readFailed(readId, reason),
+      track: (spec, work) => core.track(spec, work),
     },
     snapshot: {
       snapshot: (facts, serverNow) => core.snapshot(facts, serverNow),

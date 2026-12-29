@@ -21,9 +21,10 @@ import type {
   WorkbenchSelfUpdate,
   WorkbenchVersion,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { MarketReadsFace } from '../market/market-journal.js';
+import type { MarketReadsFace, ReadProgressReport, TrackedRead } from '../market/market-journal.js';
+import { checkProgressOf, checkTrackSpecOf } from '../market/market-check-progress.js';
 import { effectiveRegistryOf } from '../market/effective-registry.js';
-import { checkReadProgressOf, probeableModuleOf } from '../module/module-version-progress.js';
+import { probeableModuleOf } from '../module/module-version-progress.js';
 import { workbenchVersion } from './bundle-workbench-version.js';
 import { migrationFollowUp } from '../migrate/migration-follow-up.js';
 import { noteUnreadableModules } from '../module/module-unreadable-note.js';
@@ -104,14 +105,13 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
   const workbenchOnly = options.scope === 'workbench';
   const fallback = (await manager.registries())?.resolved ?? undefined;
   const dependencyOf = dependencyReader(dir);
-  const tracked =
-    check && !workbenchOnly && journal !== undefined
-      ? checkReadProgressOf(
-          journal,
-          found.filter((module) => probeableModuleOf(module, seam, fallback)).length,
-        )
-      : undefined;
-  try {
+  const probeableTotal = found.filter((module) => probeableModuleOf(module, seam, fallback)).length;
+  let probeDone = 0;
+  const run = async (report: ReadProgressReport): Promise<TrackedRead<ModuleVersionsFacts>> => {
+    const advance = (): void => {
+      probeDone += 1;
+      report(checkProgressOf('modules', probeDone, probeableTotal));
+    };
     const modules: ModuleVersion[] = workbenchOnly
       ? []
       : await Promise.all(
@@ -138,7 +138,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
                     force,
                     prereleaseChannels: channelsNow,
                   });
-            if (probeable) tracked?.advance();
+            if (probeable) advance();
             const list =
               !local &&
               fromRegistry &&
@@ -268,10 +268,10 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
       ...(workbench === undefined ? {} : { workbench }),
       ...(selfUpdateNow === undefined ? {} : { selfUpdate: selfUpdateNow }),
     };
-    tracked?.finish();
-    return facts;
-  } catch (error) {
-    tracked?.fail();
-    throw error;
+    return { outcome: 'unchecked', value: facts };
+  };
+  if (check && !workbenchOnly && journal !== undefined) {
+    return await journal.track(checkTrackSpecOf('modules', probeableTotal), run);
   }
+  return (await run(() => undefined)).value;
 }

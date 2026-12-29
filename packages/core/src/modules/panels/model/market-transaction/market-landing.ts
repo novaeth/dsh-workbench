@@ -389,21 +389,34 @@ export function createMarketLanding(
       result = await readVerify(verify, pending);
     } catch (error) {
       console.warn('[dsh-workbench] market verification failed', error);
-      const readId = randomUUID();
-      journal.reads.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: pending } });
-      journal.reads.readFailed(readId, 'unknown');
+      try {
+        await journal.reads.track(
+          { purpose: 'verification', scope: { mode: 'targets', targets: pending } },
+          () => {
+            throw error;
+          },
+        );
+      } catch (recorded) {
+        if (recorded !== error) throw recorded;
+      }
       return;
     }
     const returned = new Set(result.map((one) => one.target));
     for (const one of result) {
-      const readId = randomUUID();
-      journal.reads.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } });
-      const confirmed = journal.activity.confirmTarget(
-        one.target,
-        one.installed,
-        installedVersionOf(current, one.target),
+      const confirmed = await journal.reads.track(
+        { purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } },
+        () => {
+          const hit = journal.activity.confirmTarget(
+            one.target,
+            one.installed,
+            installedVersionOf(current, one.target),
+          );
+          return {
+            outcome: hit ? (one.installed ? 'confirmed' : 'not-installed') : 'unchecked',
+            value: hit,
+          };
+        },
       );
-      journal.reads.readComplete(readId, confirmed ? (one.installed ? 'confirmed' : 'not-installed') : 'unchecked');
       if (confirmed) {
         verifyAttempts.delete(one.target);
         continue;
