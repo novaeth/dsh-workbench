@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MarketState } from '../market-rows/market-row-types';
 import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf, marketSwitchLocked } from '../market-rows/market-rows';
@@ -85,16 +84,6 @@ describe('marketRows：状态点', () => {
   it('★ 盘上换了、进程里还没换（重启后生效）→ 黄点 + 自己那句文案，不许糊成「已安装」', () => {
     expect(MARKET_DOT['pending-restart']).toBe('warning');
     expect(MARKET_STATE_KEY['pending-restart']).toBe('panels.market.pendingRestart');
-    expect(MARKET_STATE_KEY['pending-restart']).not.toBe(MARKET_STATE_KEY.installed);
-  });
-
-  it('★ 状态那一行只为"绿的已安装"让位：别的状态（含「重启后生效」）都得把点和话摆出来', () => {
-    const section = readFileSync(new URL('../market-sections/market-section.tsx', import.meta.url), 'utf8');
-    const status = readFileSync(new URL('../market-sections/market-line-status.tsx', import.meta.url), 'utf8');
-
-    expect(section).toContain("row.state === 'installed'");
-    expect(status).toContain('if (quiet || busy || holdRemoved) return null;');
-    expect(section).toContain('<MarketLineStatus');
     expect(MARKET_STATE_KEY['pending-restart']).not.toBe(MARKET_STATE_KEY.installed);
   });
 

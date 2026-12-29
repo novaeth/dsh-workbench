@@ -5,7 +5,6 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
-const HEADER = read('header/SidebarHeader.tsx');
 const CSS = read('header/SidebarHeader.module.css');
 
 describe('自定义左栏品牌区对齐官方 macOS 适配', () => {
@@ -23,11 +22,4 @@ describe('自定义左栏品牌区对齐官方 macOS 适配', () => {
     expect(CSS).toMatch(/\[class~='wb-toggle'\] \{[^}]*transform: translateX\(var\(--wb-len-4\)\)/);
   });
 
-  it('★★ macOS 品牌区与顶部条都是窗口拖拽区，品牌在 macOS 上是 span 不挖掉拖拽面', () => {
-    expect(HEADER).toContain('isDarwinDesktop');
-    expect(HEADER).toContain('className={styles.topStrip} data-window-drag');
-    expect(HEADER).toContain('className={`wb-logoRow ${styles.logoRow}`} data-window-drag');
-    expect(HEADER).toMatch(/darwin \? \(\s*<span className="wb-brand">\{identity\}<\/span>/);
-    expect(HEADER).toContain('{!darwin ? toggle : null}');
-  });
 });

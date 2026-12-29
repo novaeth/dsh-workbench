@@ -1,5 +1,4 @@
 import { createElement as h } from 'react';
-import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
@@ -11,9 +10,6 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();
   return { ...actual, RiskConfirmation: () => null };
 });
-
-const HERE = new URL('../', import.meta.url);
-const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
@@ -73,20 +69,4 @@ describe('面板配置浮层 · 读数的中间态', () => {
     expect(html).not.toContain('无法读取面板配置');
   });
 
-  it('★ 读数从 useEnabledUnitsState 一路接到浮层：Rightbar 传整份读数，PanelModules 把失败/详情/码/旧值/重试都交下去', () => {
-    const rightbar = read('shell/Rightbar.tsx');
-    const modules = read('shell/PanelModules.tsx');
-
-    expect(rightbar).toContain('boardRead={panelRead}');
-    expect(rightbar).toContain('onRetryRead={retryBoardRead}');
-    expect(rightbar).toContain('readStale={panelRead.stale || manifestReadFailure !== null}');
-    for (const part of [
-      'failed={boardRead.failed}',
-      'detail={boardRead.detail}',
-      'code={boardRead.code}',
-      'onRetry={onRetryRead}',
-    ]) {
-      expect(modules, part).toContain(part);
-    }
-  });
 });

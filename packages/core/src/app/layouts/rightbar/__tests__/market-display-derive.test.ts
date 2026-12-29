@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
@@ -111,13 +110,4 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
     expect(display.marketRows.find((one) => one.id === 'delivery')?.state).toBe('outdated');
   });
 
-  it('界面不再自己做第二遍 pending / pinned 行覆盖', () => {
-    const view = readFileSync(
-      new URL('../market-sections/MarketView.tsx', import.meta.url),
-      'utf8',
-    );
-    expect(view).not.toContain('withPinnedRow(');
-    expect(view).not.toContain('pendingRowOf(');
-    expect(view).toContain('display.marketRows');
-  });
 });

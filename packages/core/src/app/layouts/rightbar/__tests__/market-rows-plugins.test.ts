@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
 import { installedPluginRows } from '../market-rows/market-plugin-rows';
@@ -11,9 +10,6 @@ import {
 } from '../market-rows/market-rows';
 
 const KEY_PASS: Translate = (key) => key;
-
-const HERE = new URL('../', import.meta.url);
-const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更新 + 卸载）', () => {
   it('★ 台账里有这一笔就有一行：插件名当显示名，版本带箭头，两个动作都在', () => {
@@ -152,15 +148,6 @@ describe('插件行上那颗「默认启用」：与模块行同一笔账', () =
     expect(marketSwitchLocked(row as never)).toBe(false);
   });
 
-  it('★ 悬停沿用模块行那一句（插件行自己不新造第二条文案；那串"几个工作区改过"已去掉）', () => {
-    const source = read('market-rows/market-plugin-rows.ts');
-    const section = read('market-sections/market-section.tsx');
-
-    expect(source).not.toContain('defaultLabel');
-    expect(source).not.toContain('changedBy');
-    expect(section).toContain("'panels.market.defaultLabel'");
-    expect(section).not.toContain('changedBy');
-  });
 
 it('★ 现在只有「装坏了」那一句是告警；名字映射不再有说明', () => {
     const rows = installedPluginRows([

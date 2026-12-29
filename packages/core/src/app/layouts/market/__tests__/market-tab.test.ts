@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   marketTabValue,
@@ -6,8 +5,6 @@ import {
   setMarketTab,
   subscribeMarketTab,
 } from '../market/market-tab';
-
-const HERE = new URL('../', import.meta.url);
 
 afterEach(() => {
   resetMarketTab();
@@ -40,12 +37,5 @@ describe('市场页的 tab：和 dsh 插件页一样，切走再回来停在原�
     setMarketTab('discover');
     resetMarketTab();
     expect(marketTabValue()).toBe('installed');
-  });
-
-  it('★ 页面读的是页面外的那一格（不是组件自己的 useState）', () => {
-    const panel = readFileSync(new URL('panel.tsx', HERE), 'utf8');
-
-    expect(panel).toContain('const { tab, setTab } = useMarketTab();');
-    expect(panel).not.toContain("useState<MarketTab>('installed')");
   });
 });

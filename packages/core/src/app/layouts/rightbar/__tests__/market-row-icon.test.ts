@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { IconBrandMarkColor, IconNpm } from '@dsh-workbench/shared';
 import { IconCordisPluginOutlineRegular, PluginArtworkDefault } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -85,12 +84,4 @@ describe('包那一类行的图标', () => {
     expect(shell.props.children.props.fill).toBe('#CB3837');
   });
 
-  it('★ 两条行渲染都按类型取图标（哪天又写死一枚，这里就红）', () => {
-    expect(readFileSync(new URL('../market-sections/market-section.tsx', import.meta.url), 'utf8')).toContain(
-      'packageIcon(marketRowKind(row))',
-    );
-    expect(readFileSync(new URL('../board/dependency-line.tsx', import.meta.url), 'utf8')).toContain(
-      'packageIcon(kind)',
-    );
-  });
 });

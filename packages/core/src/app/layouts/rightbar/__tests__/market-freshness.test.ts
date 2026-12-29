@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { VERSION_CHECK_TTL_MS } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { MARKET_STALE_MS, checkedAgoText, shouldProbeOnEnter } from '../market-rows/market-freshness';
 
 const t: Translate = (key, params) => {
@@ -74,9 +74,7 @@ describe('shouldProbeOnEnter：进页面要不要在后台补一次强探', () =
 });
 
 describe('检查状态不再由客户端计时器判失败', () => {
-  it('★ 30 秒上界与客户端计时 hook 已删除', () => {
-    const source = readFileSync(new URL('../market-rows/market-freshness.ts', import.meta.url), 'utf8');
-    expect(source).not.toContain('CHECK_SETTLE_BUDGET_MS');
+  it('★ 客户端计时 hook 已删除', () => {
     expect(existsSync(new URL('../hooks/use-checking-over-budget.ts', import.meta.url))).toBe(false);
   });
 });

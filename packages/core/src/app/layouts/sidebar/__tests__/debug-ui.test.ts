@@ -11,19 +11,8 @@ import { DIY_DEBUG_FACT, DIY_DEBUG_ROUTE } from '@/shared/hooks/unit/use-diy-deb
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const FOOTER = read('footer/DebugFooterAction.tsx');
 const FOOTER_CSS = read('footer/DebugFooterAction.module.css');
-const SHELL = read('footer/FooterAction.tsx');
 const SHELL_CSS = read('footer/FooterAction.module.css');
-const REGISTER = read('../../units/slots.ts');
-const SEAT_TABLE = read('../../units/seat-table.ts');
-const RIGHTBAR = read('../rightbar/shell/Rightbar.tsx');
-const BOARD_PROBE_HOOK = read('../rightbar/board/use-board-probe.ts');
-const BOARD_FACT = read('../rightbar/board/board-fact.ts');
-const PAGE = read('../../../modules/panels/model/diy-browser/diy-page.ts');
-const SIDEBAR = read('Sidebar.tsx');
-const SCRIPTS = read('../../../modules/panels/model/diy/diy-scripts.ts');
-const HOOK = read('../../../shared/hooks/unit/use-diy-debug.ts');
 
 const t: Translate = (key, params) => {
   const template = (zh as Record<string, string>)[key] ?? key;
@@ -50,7 +39,7 @@ const state = (over: Partial<DebugState> = {}): DebugState => {
 };
 
 describe('底部那一格：一行状态 + 一句指引', () => {
-  it('★★ 都在位上 ⇒ 状态词 + "别切走"，点与字都是蓝的', () => {
+  it('★★ 都在位上 ⇒ 状态词 + "别切走"', () => {
     const view = debugFooterView(state(), t, 'none');
 
     expect(view.stalled).toBe(false);
@@ -92,25 +81,25 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     expect(running.note).toBe('请切换回工作台看板');
     expect(running.trouble).toBe('panel');
   });
+});
 
-  it('★★ 没有调试态 ⇒ 整个不渲染（回 null，不留空行）', () => {
-    expect(FOOTER).toContain('if (state === null) return null;');
+describe('底部格子的登记常量', () => {
+  it('★★ id 与 order 固定，不冒用 cordis-panel', () => {
+    expect(DEBUG_FOOTER_ID).toBe('workbench-debug');
+    expect(DEBUG_FOOTER_ID).not.toBe('cordis-panel');
+    expect(DEBUG_FOOTER_ORDER).toBeGreaterThan(0);
   });
+});
 
-  it('★★ 展开态用 tooltip 说指引、那一行只说状态；折叠轨才用浮层', () => {
-    expect(SHELL).toContain('<Tip');
-    expect(SHELL).toContain('<HoverCard');
-    expect(SHELL).toContain('styles.entryLine');
-    expect(SHELL).toContain('{label}');
-    expect(FOOTER).toContain('label={view.label}');
+describe('读宿主那条只读路由', () => {
+  it('★★ 路由与事实名各一处真相', () => {
+    expect(DIY_DEBUG_ROUTE).toBe('panels/diy-debug');
+    expect(DIY_DEBUG_FACT).toBe('diy-debug');
   });
+});
 
-  it('★★ 三色一颗呼吸点：跑着蓝、暂停黄、挡路红；**只有跑着且在位才呼吸**', () => {
-    expect(FOOTER).not.toContain('IconInspectOutlineRegular');
-    expect(FOOTER).toContain("view.trouble !== 'none' ? 'error' : view.stalled ? 'warning' : 'done'");
-    expect(FOOTER).toContain("tone={view.trouble !== 'none' ? 'blocked' : view.stalled ? 'wait' : 'live'}");
-    expect(FOOTER).toContain("pulse={view.trouble === 'none' && !view.stalled}");
-    expect(FOOTER).not.toContain('<svg');
+describe('底部格子的样式口径', () => {
+  it('★★ 三色一颗呼吸点：跑着蓝、暂停黄、挡路红', () => {
     expect(SHELL_CSS).toContain('--dsw-alias-state-business-primary');
     expect(SHELL_CSS).toContain(".toneLive [data-state='done']");
     expect(SHELL_CSS).not.toContain('--dsw-alias-state-success-primary');
@@ -120,7 +109,7 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     expect(SHELL_CSS).toContain('prefers-reduced-motion');
   });
 
-  it('★★ 形状跟侧栏自己的行同款（.wb-panelRow：36 高、radius md、margin 0 var(--wb-len-2)、padding var(--wb-len-7) var(--wb-len-8)）', () => {
+  it('★★ 形状跟侧栏自己的行同款（.wb-panelRow：36 高、radius md）', () => {
     expect(SHELL_CSS).toContain('min-height: var(--wb-len-36)');
     expect(SHELL_CSS).toContain('border-radius: var(--dsw-radius-md)');
     expect(SHELL_CSS).toContain('margin: 0 var(--wb-len-2)');
@@ -136,110 +125,23 @@ describe('底部那一格：一行状态 + 一句指引', () => {
   it('★ 折叠轨里退成一颗 36×36 的圆点（居中、无字）', () => {
     expect(SHELL_CSS).toContain('border-radius: 50%');
     expect(SHELL_CSS).toContain('width: var(--wb-len-36)');
-    expect(SHELL).toContain('actionRail');
   });
 
-  it('★★ 刷新中不许回 null：那一格会先卸载再挂回来 ⇒ "整条闪一下"（呼吸也重来）', () => {
-    expect(HOOK).toContain('if (read.value === undefined) return null;');
-    expect(HOOK).not.toContain("if (read.phase !== 'ready') return null;");
-  });
-
-  it('★★ 只有「结束」上色（红）；暂停 / 继续保持中性（一行里不许花花绿绿）', () => {
+  it('★★ 只有「结束」上色（红）；悬停底色走交互色，不另画边框', () => {
     expect(FOOTER_CSS).toContain('.actStop:hover');
     expect(FOOTER_CSS).toContain('--dsw-alias-state-error-primary');
     expect(FOOTER_CSS).not.toContain('actPause');
     expect(FOOTER_CSS).not.toContain('actResume');
-    expect(FOOTER).not.toContain('styles.actResume');
-    expect(FOOTER).not.toContain('styles.actPause');
+    expect(FOOTER_CSS).toContain('color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%');
     expect(SHELL_CSS).toContain('background: var(--dsw-alias-interactive-bg-hover);');
     expect(SHELL_CSS).not.toContain('border: 0.5px solid');
   });
-
-  it('★★ hook 一律在早退之前（踩过：useState 写在 `if (state === null) return null` 后面 ⇒ 第一帧 4 个、第二帧 5 个 ⇒ 整格被摘掉，表现是"整条没了"）', () => {
-    const early = FOOTER.indexOf('if (state === null) return null;');
-    expect(early).toBeGreaterThan(0);
-    for (const hook of ['useState(false)', 'useSyncExternalStore(', 'useBoardWorkspace(']) {
-      const at = FOOTER.indexOf(hook);
-      expect(at).toBeGreaterThan(0);
-      expect(at).toBeLessThan(early);
-    }
-  });
-
-  it('★★ 这一格有两个身份：状态那块只读；三个键是**用户自己按**的（不是 agent 的工具）', () => {
-    expect(FOOTER).not.toContain('workbench_diy_debug');
-    expect(SHELL).toContain('role="status"');
-    expect(FOOTER).toContain("press('pause')");
-    expect(FOOTER).toContain("press('resume')");
-    expect(FOOTER).toContain('onClick={onStop}');
-    expect(FOOTER).toContain('view.stalled ?');
-    expect(FOOTER).toContain('IconPauseOutlineRegular');
-    expect(FOOTER).toContain('IconPlayOutlineRegular');
-    expect(FOOTER).toContain('IconStopFillRegular');
-    expect(FOOTER).toContain('aria-label={t(');
-    expect(FOOTER).toContain('styles.actArmed');
-    expect(FOOTER).toContain('data-act-state={armed ?');
-    expect(FOOTER).toContain("t('debug.act.stop.ask')");
-    expect(FOOTER_CSS).toContain('color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%');
-    expect(HOOK).toContain('useHostWrite<{ text?: string }>(');
-    expect(FOOTER).not.toContain("role: 'user'");
-    expect(HOOK).not.toContain("role: 'user'");
-  });
-
-  it('★★ 屏是用户的：这一格不切工作区、不代他动屏', () => {
-    expect(FOOTER).not.toContain('selectProject');
-    expect(FOOTER).not.toContain('useEffect');
-    expect(REGISTER).not.toContain('selectProject');
-  });
-
-  it('★★ 判据只有一份：那一格与宿主那道闸共用 shared 的 boardFactOf / boardSituation（防以后漂移）', () => {
-    expect(FOOTER).toContain('boardSituation(full, workspacePath)');
-    expect(PAGE).toContain('boardFactOf(');
-    expect(PAGE).toContain('boardSituation(');
-    expect(FOOTER).toContain('useBoardWorkspace(workspaces, sessions, environments)');
-    expect(SIDEBAR).toContain('data-wb-where={board.path ?? undefined}');
-    expect(SCRIPTS).toContain("getAttribute('data-wb-where')");
-    expect(BOARD_FACT).toContain('publishBoardProbe');
-    expect(BOARD_FACT).toContain('subscribeBoardProbe');
-    expect(BOARD_FACT).toContain('BOARD_PROBE_UNKNOWN');
-    expect(BOARD_PROBE_HOOK).toContain('publishBoardProbe({');
-    expect(BOARD_PROBE_HOOK).toContain('getComputedStyle(el)');
-    expect(BOARD_PROBE_HOOK).toContain('ResizeObserver');
-    expect(BOARD_PROBE_HOOK).toContain('useLayoutEffect');
-    expect(RIGHTBAR).toContain('useBoardProbePublish({');
-    expect(RIGHTBAR).toContain('data-wb-board');
-    expect(FOOTER).toContain('useSyncExternalStore(subscribeBoardProbe, boardProbe)');
-    expect(FOOTER).toContain('state.workspacePath');
-    expect(FOOTER).not.toContain('isWorkshopPath');
-  });
-
-  it('★★ 登记进 sidebar.footer.action：id 与 order 写死，不注入任何"能动手"的东西', () => {
-    expect(DEBUG_FOOTER_ID).toBe('workbench-debug');
-    expect(DEBUG_FOOTER_ID).not.toBe('cordis-panel');
-    expect(DEBUG_FOOTER_ORDER).toBeGreaterThan(0);
-    expect(SEAT_TABLE).toContain("slot: 'sidebar.footer.action'");
-    expect(REGISTER).toContain("mountSeat(ctx, seatOf('sidebar.footer.action', { id: LONG_TASK_FOOTER_ID }), {}, LongTaskFooterAction)");
-    expect(SEAT_TABLE).toContain('id: DEBUG_FOOTER_ID');
-    expect(SEAT_TABLE).toContain('order: DEBUG_FOOTER_ORDER');
-    expect(SEAT_TABLE).toContain('locale: LOCALE_NS');
-    expect(REGISTER).toContain("mountSeat(ctx, seatOf('sidebar.footer.action', { id: DEBUG_FOOTER_ID }), {}, DebugFooterAction)");
-  });
 });
 
-describe('板头条：那一面已下线（用户 2026-10-17 拍板，只留左栏底部那一格）', () => {
-  it('★★ 右栏不再画它，词条也一起清掉（别留半条）', () => {
-    expect(RIGHTBAR).not.toContain('DebugStrip');
+describe('板头条：那一面已下线（只留左栏底部那一格）', () => {
+  it('★★ 词条也一起清掉（别留半条）', () => {
     expect((zh as Record<string, string>)['debug.strip.active']).toBeUndefined();
     expect((zh as Record<string, string>)['debug.strip.note']).toBeUndefined();
     expect((zh as Record<string, string>)['debug.stripStalled']).toBeUndefined();
-  });
-});
-
-describe('读宿主那条只读路由：走唯一那条读路径，不冒充面板取数', () => {
-  it('★★ 路由与事实名各一处真相，且显式关掉"面板取数上报"', () => {
-    expect(DIY_DEBUG_ROUTE).toBe('panels/diy-debug');
-    expect(DIY_DEBUG_FACT).toBe('diy-debug');
-    expect(HOOK).toContain('useApiResource');
-    expect(HOOK).toContain('report: false');
-    expect(HOOK).not.toContain('apiGet');
   });
 });

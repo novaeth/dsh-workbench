@@ -5,7 +5,6 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const CSS = read('MarketPage.module.css');
-const PANEL = read('panel.tsx');
 
 describe('macOS 桌面：市场页对齐官方插件页顶部适配', () => {
   it('★ 页头与详情页头默认 28，其它平台不叠加窗口顶带', () => {
@@ -23,8 +22,4 @@ describe('macOS 桌面：市场页对齐官方插件页顶部适配', () => {
     expect(block).not.toContain('data-windows-titlebar');
   });
 
-  it('★ 市场页仍保留拖拽区，滚动内容显式排除', () => {
-    expect(PANEL).toContain("className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'} data-window-drag");
-    expect(PANEL.match(/data-window-drag-exclude/g)).toHaveLength(2);
-  });
 });

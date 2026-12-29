@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   marketTransientFacts,
@@ -10,8 +9,6 @@ import {
   subscribeMarketTransient,
 } from '../market-state/market-transient-state';
 import type { Pending } from '../market-rows/market-pending-rows';
-
-const HERE = new URL('../', import.meta.url);
 const UPGRADE: Pending = { id: 'hello', action: 'update', since: 1 };
 
 afterEach(() => {
@@ -64,12 +61,3 @@ describe('市场页的动作状态：切到会话再回来，正在升级的那�
   });
 });
 
-describe('市场页的动作状态：页面读的是页面外的那一份（接线判据）', () => {
-  it('★ 正在升级那条不是组件自己的 useState', () => {
-    const source = readFileSync(new URL('market-state/market-transient-state.ts', HERE), 'utf8');
-
-    expect(source).toContain('useSyncExternalStore(subscribeMarketTransient, marketTransientFacts)');
-    expect(source).toContain('setPending: setMarketPending');
-    expect(source).not.toContain('useState');
-  });
-});

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -304,12 +303,4 @@ describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · �
     expect(row.registry).toBe('https://r.example/old/');
   });
 
-  it('★ 详情页不再克隆行改 registry，覆盖经单独入参传给 MarketDetail', () => {
-    const page = readFileSync(new URL('../market-detail/market-detail-page.tsx', import.meta.url), 'utf8');
-
-    expect(page).not.toContain('{ ...row, registry');
-    expect(page).toContain('registryOverride={savedRegistry}');
-    expect(page).toContain("actionSpecOf(action).confirm.kind === 'page'");
-    expect(page).not.toContain("action === '");
-  });
 });

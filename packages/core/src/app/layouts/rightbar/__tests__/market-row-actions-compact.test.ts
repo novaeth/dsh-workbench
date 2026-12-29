@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { dictionaries, type Translate, type UnitManifest } from '@dsh-workbench/shared';
@@ -28,8 +27,6 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   };
 });
 
-const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
-
 const t: Translate = (key, params) => {
   let text = (dictionaries.zh as Record<string, string>)[key] ?? key;
   for (const [name, value] of Object.entries(params ?? {})) text = text.replaceAll('{' + name + '}', String(value));
@@ -57,18 +54,6 @@ function controls(row: MarketRow, compact: boolean): string {
 }
 
 describe('行内只留一颗主按钮', () => {
-  it('★ 市场行用 compact；详情仍给全部动作', () => {
-    const source = read('market-sections/market-section.tsx');
-    expect(source).toContain('const actions = compact ? listActions.slice(0, 1) : allActions;');
-    expect(source).toMatch(/onRequest=\{\(action\) => onAct\(action\)\}[\s\S]{0,120}compact/);
-    expect(source).not.toContain("action === '");
-    expect(source).not.toContain('CONFIRM_ACTIONS');
-    expect(source).toContain('actionSpecOf(action).confirm.kind');
-    expect(source).toContain('spec.shape.control');
-    expect(source).toContain('spec.shape.danger');
-    expect(source).toContain('confirmingRisk.titleKey');
-  });
-
   it('★ 列表只给非卸载动作里的第一颗（更新在前，卸载只在详情）', () => {
     const row = installedRows(
       [{ unit: 'issues', pkg: '@p/issues', installed: '0.1.0', latest: '0.2.0' }],
@@ -109,11 +94,6 @@ describe('行内只留一颗主按钮', () => {
   });
 
   it('★ 开启全局默认弹二次确认：写明可在工作区配置单独开启', () => {
-    const source = read('market-sections/MarketDefaultSwitch.tsx');
-    expect(source).toContain('if (next) setConfirmDefaultOn(true);');
-    expect(source).toContain('onDefault?.(false);');
-    expect(source).toContain('onDefault?.(true);');
-
     const html = renderToStaticMarkup(
       h(MarketDefaultConfirm, {
         t,

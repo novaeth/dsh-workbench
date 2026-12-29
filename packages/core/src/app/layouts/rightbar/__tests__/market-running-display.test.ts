@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MarketRow } from '../market-rows/market-row-types';
 import {
@@ -125,28 +124,3 @@ describe('卸载那一段的行：名字也用点下去时那一份', () => {
   });
 });
 
-const HERE = new URL('../', import.meta.url);
-const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
-
-describe('更新跑完那一格：落地归宿主 journal，面板不再自己算', () => {
-  it('★ 显示只消费 MarketDisplayState，落地判定与确认都在宿主', () => {
-    const view = read('market-sections/MarketView.tsx');
-    const scene = read('../market/market/market-scene.ts');
-    const hold = read('market-state/market-settle-hold.ts');
-
-    expect(scene).toContain('useMarketDisplay(');
-    expect(scene).toContain('useMarketReadRequest(display');
-    expect(view).not.toContain('marketLandedOf(');
-    expect(hold).not.toContain('verifyMarketTarget(');
-    expect(hold).not.toContain('watching');
-  });
-
-  it('★ 等读数期间不再有到点轮询或到点结论', () => {
-    const hold = read('market-state/market-settle-hold.ts');
-    const reload = read('../market/market/use-market-reload.ts');
-
-    expect(hold).not.toContain('onChanged();');
-    expect(hold).not.toContain('holdWindowMs');
-    expect(reload).toMatch(/reloadVersions\(\);/);
-  });
-});

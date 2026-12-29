@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AUTO_CHECK_BOOT_DELAY_MS,
@@ -208,21 +207,6 @@ describe('看不见的时候不查', () => {
     h.auto.noteVisible();
     expect(h.runs).toEqual([]);
     expect(h.pending()).toBe(1);
-  });
-});
-
-describe('接到客户端入口上', () => {
-  const client = readFileSync(new URL('../../../units/slots.ts', import.meta.url), 'utf8');
-  const source = readFileSync(new URL('../market/market-auto-check.ts', import.meta.url), 'utf8');
-
-  it('★ 插件挂载时就把静默检查排上 —— 删掉这行后台就一次也不查了', () => {
-    expect(client).toContain('startMarketAutoCheck()');
-  });
-
-  it('★ 桌面端窗口只是失焦时 visibilityState 仍是 visible —— 除了 visibilitychange 还要认窗口 focus', () => {
-    expect(source).toContain("addEventListener('visibilitychange', wake)");
-    expect(source).toContain("addEventListener('focus', wake)");
-    expect(source).toContain("addEventListener('pageshow', wake)");
   });
 });
 

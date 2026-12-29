@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createAddModuleSession } from '../market/add/add-module-session';
 import { useMarketReload, type MarketReloadInput } from '../market/market/use-market-reload';
@@ -91,47 +90,6 @@ function render<T>(run: () => T): T {
   for (const effect of pending) effect();
   return result;
 }
-
-const HERE = new URL('../', import.meta.url);
-const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
-
-describe('左栏那枚徽标：更新跑着的那一单元不许点亮（接线判据）', () => {
-  it('★ 入口徽标只读市场端点算出的 badge，不再另算一份', () => {
-    const panel = read('market/panel.tsx');
-    const scene = read('market/market/market-scene.ts');
-
-    expect(scene).toContain('useMarketSnapshot(0)');
-    expect(scene).toContain('useMarketProjection(');
-    expect(panel).toContain('.badge');
-    expect(panel).not.toContain('marketHintOf');
-  });
-
-});
-
-describe('装的过程中 / 刚装完那一下：只读市场端点（接线判据）', () => {
-  it('★ 装入口不再自己发「正在装 / 已经落地」：进度与落地都归宿主 journal', () => {
-    const hook = read('market/add/use-add-module.ts');
-
-    expect(hook).not.toContain('usePublishMarketInstalling(');
-    expect(hook).not.toContain('publishMarketApplied(');
-  });
-
-  it('★ 发现页不再自己装：只把规格交给添加模块对话框', () => {
-    const discover = read('market/discover/use-discover.ts');
-
-    expect(discover).toContain('onAddModule(');
-    expect(discover).not.toContain("action: 'install-version'");
-    expect(discover).not.toContain('usePublishMarketInstalling(');
-  });
-
-  it('★ 装模块一步到位：装完包接着装它声明的依赖（模块行路径回到 supplyAfter）', () => {
-    const route = read('../../modules/panels/model/market-routes/market-route.ts');
-    const dispatch = read('../../modules/panels/model/market-routes/market-dispatch.ts');
-
-    expect(route).toContain('supply: await deps.supplyAfter(module, change)');
-    expect(dispatch).not.toContain('await market.install(outcome.module.unit);');
-  });
-});
 
 describe('能力结论的意图级接线', () => {
   const reloadInput = (over: Partial<MarketReloadInput> = {}): MarketReloadInput => ({

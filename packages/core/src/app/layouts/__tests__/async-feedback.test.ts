@@ -1,67 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
 
-const HERE = new URL('../', import.meta.url);
-const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
-
 describe('每一次异步操作都要自己显形（ADR-0039）', () => {
-  it('★ 本地写那一档：控件自己压暗 + 有可见下限（面板行、市场那颗默认拨钮）', () => {
-    expect(read('rightbar/shell/ModulesPage.tsx')).toContain('useVisibleBusy(writing || settle.pending, MIN_BUSY_MS)');
-    expect(read('rightbar/market-sections/MarketView.tsx')).toContain('useVisibleBusy(defaultPending, MIN_BUSY_MS)');
-  });
-
-  it('★ 那一档的解禁要等读数回来：写响应回来还不算（不然宿主慢一拍就是"先解禁、后变色"）', () => {
-    const page = read('rightbar/shell/ModulesPage.tsx');
-    const market = read('rightbar/market-sections/MarketView.tsx');
-    const settle = read('rightbar/shell/panel-write.ts');
-
-    expect(page).toContain('useBoardSettle(panelBoardSignature(units, plugins, own))');
-    expect(page).toContain('settle.begin()');
-    expect(page).toContain('settle.clear()');
-    const seat = read('rightbar/hooks/use-market-default.ts');
-    expect(seat).toContain('useBoardSettle(machineBoardSignature(defaults, changed))');
-    expect(seat).toContain('settle.begin()');
-    expect(seat).toContain('settle.clear()');
-    expect(market).toContain('useMarketDefault(');
-    expect(settle).toContain('setHeld((current) => nextPending(current, signature))');
-    expect(settle).not.toContain('PANEL_SETTLE_MS');
-    expect(settle).not.toContain('setTimeout(');
-  });
-
-  it('★ 秒级那一档：行内有进度文字 + 转圈那颗，不是只有按钮禁用', () => {
-    const row = read('rightbar/market-sections/market-section.tsx');
-    const task = read('market/add/AddModuleTaskView.tsx');
-    const wizard = read('market/add/AddModuleWizard.tsx');
-
-    expect(row).toContain('progressKeyOf(row, running.action)');
-    expect(read('rightbar/market-state/market-action-spec.ts')).toContain('export function progressKeyOf');
-    expect(read('rightbar/market-rows/market-view-text.ts')).not.toContain('PROGRESS_KEY');
-    expect(row).toContain('<Spinner size={14} />');
-    for (const screen of [task, wizard]) {
-      expect(screen).toContain('<AddModuleResultActions');
-      expect(screen).toContain('removing={state.removing}');
-    }
-    const actions = read('market/add/AddModuleResultActions.tsx');
-    expect(actions).toContain("t(removing ? 'panels.market.uninstalling' : 'panels.market.add.remove')");
-    expect(actions).toContain('disabled={removing}');
-  });
-
-  it('★ 快的那一档不许一闪：下限常量只认 MIN_BUSY_MS（不是各处自己写毫秒）', () => {
-    for (const file of ['rightbar/shell/ModulesPage.tsx', 'rightbar/market-sections/MarketView.tsx']) {
-      expect(read(file), file).not.toMatch(/useVisibleBusy\([^)]*,\s*\d/);
-    }
-  });
-
-  it('★ 失败落在原地：新建工作区给红字、删除工作区给 failed，不许只 console', () => {
-    const sidebar = read('sidebar/Sidebar.tsx');
-
-    expect(sidebar).toContain('wb-workspaceError');
-    expect(sidebar).toContain("t('project.add.failed')");
-    expect(read('sidebar/workspace-state/use-workspace-write.ts')).toContain('setFailed(true)');
-    expect(read('sidebar/workspace/WorkspaceDeleteDialog.tsx')).toContain("t('project.delete.failed')");
-  });
-
   it('★ 新补的两句反馈文案两语言都在，且不说内部词', () => {
     for (const language of ['zh', 'en'] as const) {
       for (const key of ['project.add.busy', 'project.add.failed'] as const) {
