@@ -26,63 +26,58 @@ function targetOf(task: MarketAddTask): AddModuleInstallTarget {
   };
 }
 
-function flowOf(task: MarketAddTask, failureBuilds: readonly string[] = []): AddModuleFlowView {
+function pendingBuildsOf(task: MarketAddTask): readonly string[] {
+  return [...(task.failure?.pendingBuilds ?? []), ...(task.actionFailure?.pendingBuilds ?? [])];
+}
+
+function flowOf(task: MarketAddTask): AddModuleFlowView {
   return addModuleFlowViewOf({
     taskPhase: task.phase,
     outcome: task.outcome,
     failureText: task.failure?.message ?? null,
-    failureBuilds: [...(task.failure?.pendingBuilds ?? []), ...failureBuilds],
+    failureBuilds: pendingBuildsOf(task),
   });
 }
 
-function viewOf(task: MarketAddTask, failureBuilds: readonly string[] = []): AddModuleResultView {
+function viewOf(task: MarketAddTask, failure: string | null): AddModuleResultView {
   return {
     outcome: task.outcome,
-    failure: task.failure?.message ?? null,
+    failure,
     installFailure: task.failure?.installFailure ?? null,
     detail: task.failure?.detail ?? null,
-    builds: flowOf(task, failureBuilds).builds,
+    builds: flowOf(task).builds,
   };
 }
 
 function AddModuleTaskBody({
   t,
   task,
-  failure,
-  failureBuilds,
 }: {
   readonly t: Translate;
   readonly task: MarketAddTask;
-  readonly failure?: string | null | undefined;
-  readonly failureBuilds: readonly string[];
 }) {
-  const failureText = failure ?? '';
-  return (
-    <Fragment>
-      {task.phase === 'installing' ? (
-        <Fragment>
-          <AddModulePendingLive t={t} requestId={task.requestId} />
-          {failureText === '' ? null : <AddModuleWarning>{failureText}</AddModuleWarning>}
-        </Fragment>
-      ) : task.phase === 'settled' ? (
-        task.outcome === null ? (
-          <AddModuleLateResult
-            t={t}
-            spec={task.spec}
-            version={task.late?.version}
-            application={task.late?.application}
-          />
-        ) : (
-          <AddModuleResult
-            t={t}
-            state={{ ...viewOf(task, failureBuilds), failure: failure ?? viewOf(task, failureBuilds).failure }}
-          />
-        )
-      ) : (
-        <AddModuleFailure t={t} state={viewOf(task, failureBuilds)} />
-      )}
-    </Fragment>
-  );
+  if (task.phase === 'installing') {
+    return (
+      <Fragment>
+        <AddModulePendingLive t={t} requestId={task.requestId} />
+        {task.actionFailure === null ? null : <AddModuleWarning>{task.actionFailure.message}</AddModuleWarning>}
+      </Fragment>
+    );
+  }
+  if (task.phase === 'settled') {
+    if (task.outcome === null) {
+      return (
+        <AddModuleLateResult
+          t={t}
+          spec={task.spec}
+          version={task.late?.version}
+          application={task.late?.application}
+        />
+      );
+    }
+    return <AddModuleResult t={t} state={viewOf(task, task.actionFailure?.message ?? null)} />;
+  }
+  return <AddModuleFailure t={t} state={viewOf(task, task.failure?.message ?? null)} />;
 }
 
 function AddModuleTaskFooter({
@@ -128,7 +123,7 @@ function AddModuleTaskFooter({
   return (
     <AddModuleResultActions
       t={t}
-      view={flowOf(task, state.failureBuilds)}
+      view={flowOf(task)}
       removing={state.removing}
       retryingDeps={state.retryingDeps}
       callbacks={{
@@ -178,7 +173,7 @@ export function AddModuleTaskModal({
   };
   const approveTask = (): void => {
     const target = targetOf(task);
-    const approved = flowOf(task, state.failureBuilds).builds;
+    const approved = flowOf(task).builds;
     clearMarketAddTask();
     state.install(approved, target);
   };
@@ -213,12 +208,7 @@ export function AddModuleTaskModal({
         />
       }
     >
-      <AddModuleTaskBody
-        t={t}
-        task={task}
-        failure={state.failure}
-        failureBuilds={state.failureBuilds}
-      />
+      <AddModuleTaskBody t={t} task={task} />
     </AddModuleModal>
   );
 }

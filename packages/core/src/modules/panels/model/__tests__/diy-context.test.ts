@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   asNumber,
-  asRecord,
   asText,
   OUTPUT,
   plainJson,
@@ -49,8 +48,6 @@ describe('工坊工具那一层共用的小东西', () => {
     expect(asNumber('3.5')).toBe(3.5);
     expect(asNumber('  ')).toBeUndefined();
     expect(asNumber('abc')).toBeUndefined();
-    expect(asRecord(null)).toEqual({});
-    expect(asRecord({ a: 1 })).toEqual({ a: 1 });
   });
 
   it('★ 出去的形状必须是 lossless JSON：显式 undefined 会让整把工具判失败', () => {

@@ -2,7 +2,8 @@ import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-
 import { BROWSER_RECORD_SESSION, recordRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
 import type { RecordStore } from '@dsh-workbench/shared/host-internal';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
-import { asRecord, asText, OUTPUT, plainJson, workspaceOf } from '../diy/diy-context';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asText, OUTPUT, plainJson, workspaceOf } from '../diy/diy-context';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { wireOf } from '../diy-browser/diy-browser';
 import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
@@ -62,7 +63,7 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
     const artifactsDir = artifactsDirOf(root);
     const wire = wireOf(ctx);
     if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法读取详情');
-    const args = asRecord(raw);
+    const args = recordOf(raw);
     const unit = asText(args['unit']);
     const askedKey = asText(args['key']).trim();
     const rawIndex = args['index'];

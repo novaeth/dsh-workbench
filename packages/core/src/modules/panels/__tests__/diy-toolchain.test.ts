@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Seam } from '@dsh-workbench/shared/host-internal';
-import { toolchainIn, toolchainRun, unitToolchainOf } from '../model/diy/diy-toolchain';
+import { toolchainIn } from '@/shared/api/host/diy/diy-toolchain';
+import { toolchainRun, unitToolchainOf } from '../model/diy/diy-toolchain';
 import { createDiyRig } from './diy-harness';
 
 const rig = createDiyRig();

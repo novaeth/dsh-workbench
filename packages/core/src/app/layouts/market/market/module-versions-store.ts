@@ -7,7 +7,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketInstalledPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
-import { createListeners } from '@/shared/hooks/store-kit';
+import { createListeners } from '@/kernel/client/store-kit';
 import {
   withMarketUpdates,
   withPreviousLatest,

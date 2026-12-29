@@ -1,4 +1,5 @@
 import type { WriteOutcome } from '@dsh-workbench/shared';
+import { createStore } from '@/kernel/client/store-kit';
 
 export type SettingsRowKey = 'moduleModel' | 'diyPresetSource' | 'mcpOnDemand' | 'updatePrerelease';
 
@@ -30,24 +31,14 @@ const IDLE: SettingsWriteState = { busy: false, failed: null };
 export function createWorkbenchSettingsWrites(
   options: WorkbenchSettingsWritesOptions,
 ): WorkbenchSettingsWrites {
-  let state: Readonly<Partial<Record<SettingsRowKey, SettingsWriteState>>> = {};
-  const listeners = new Set<() => void>();
-  const publish = (next: Readonly<Partial<Record<SettingsRowKey, SettingsWriteState>>>): void => {
-    state = next;
-    for (const listener of [...listeners]) listener();
-  };
+  const store = createStore<Readonly<Partial<Record<SettingsRowKey, SettingsWriteState>>>>({});
   const put = (key: SettingsRowKey, next: SettingsWriteState): void => {
-    publish({ ...state, [key]: next });
+    store.set({ ...store.snapshot(), [key]: next });
   };
   return {
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    getSnapshot: () => state,
-    writeOf: (key) => state[key] ?? IDLE,
+    subscribe: store.subscribe,
+    getSnapshot: store.snapshot,
+    writeOf: (key) => store.snapshot()[key] ?? IDLE,
     async send(key, request, networkText) {
       put(key, { busy: true, failed: null });
       const outcome = await options.write(request, networkText);

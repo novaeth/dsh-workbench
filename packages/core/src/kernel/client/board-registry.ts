@@ -1,4 +1,5 @@
 import type { BoardModule } from '@dsh-workbench/shared';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export interface BoardRegistry {
   register(module: BoardModule): () => void;
@@ -11,7 +12,7 @@ export interface BoardRegistry {
 
 export function createBoardRegistry(): BoardRegistry {
   const modules: BoardModule[] = [];
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   let revision = 0;
   let sorted: readonly BoardModule[] = [];
   let index = new Map<string, BoardModule>();
@@ -36,7 +37,7 @@ export function createBoardRegistry(): BoardRegistry {
 
   function notify(): void {
     revision += 1;
-    for (const listener of listeners) listener();
+    listeners.notify();
   }
 
   return {
@@ -69,10 +70,7 @@ export function createBoardRegistry(): BoardRegistry {
 
     stepOwner: (kind) => steps.get(kind),
 
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe: listeners.subscribe,
 
     version: () => revision,
   };

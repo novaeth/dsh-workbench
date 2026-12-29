@@ -5,7 +5,8 @@ import type { DebugState, DebugStore } from '@dsh-workbench/shared/host-internal
 import { boardFactOf, boardSituation, type BoardFactState, type BoardProbe, type BoardSituation } from '@dsh-workbench/shared/host-internal';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { hostSurface } from '@dsh-workbench/shared/host-internal';
-import { asRecord, asText, unitsOf, workspaceOf } from '../diy/diy-context';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asText, unitsOf, workspaceOf } from '../diy/diy-context';
 import { readyPageOf, wireOf, type Wire, type WorkbenchPage } from './diy-browser';
 
 export type BoardState = BoardFactState;
@@ -136,7 +137,7 @@ export async function pageAt(
   options: PageOptions = {},
 ): Promise<PageHandle> {
   const { root, title } = await workspaceOf(ctx, exec);
-  const args = asRecord(raw);
+  const args = recordOf(raw);
   const asked = asText(args['unit']);
   const { units } = unitsOf(ctx, root);
   const pool = units.map((one) => one.unit);

@@ -1,4 +1,5 @@
 import type { BoardProbe } from '@dsh-workbench/shared';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export const BOARD_PROBE_UNKNOWN: BoardProbe = {
   workbench: true,
@@ -10,7 +11,7 @@ export const BOARD_PROBE_UNKNOWN: BoardProbe = {
 };
 
 let probe: BoardProbe = BOARD_PROBE_UNKNOWN;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 export function boardProbe(): BoardProbe {
   return probe;
@@ -30,17 +31,14 @@ function same(left: BoardProbe, right: BoardProbe): boolean {
 export function publishBoardProbe(next: BoardProbe): void {
   if (same(next, probe)) return;
   probe = next;
-  for (const listener of [...listeners]) {
+  listeners.notify();
+}
+
+export function subscribeBoardProbe(listener: () => void): () => void {
+  return listeners.subscribe(() => {
     try {
       listener();
     } catch {
     }
-  }
-}
-
-export function subscribeBoardProbe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  });
 }

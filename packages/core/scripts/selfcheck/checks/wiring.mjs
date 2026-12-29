@@ -47,12 +47,15 @@ export const checks = [
     title: '★ 面板刷新凭据只许 ⟳ 自增（配置变更走事实，不许借它去刷所有卡）',
     run(ctx, report) {
 
-      const rightbarSource = read(pkg('src/app/layouts/rightbar/shell/Rightbar.tsx'));
+      const rightbarSource = [
+        read(pkg('src/app/layouts/rightbar/shell/Rightbar.tsx')),
+        read(pkg('src/app/layouts/rightbar/rightbar-controller.ts')),
+      ].join('\n');
       const panelTokenBumps = (rightbarSource.match(/setPanelToken\(/g) ?? []).length;
       report(
         '★ 面板刷新凭据只许 ⟳ 自增（配置变更走事实，不许借它去刷所有卡）',
         panelTokenBumps === 1,
-        `Rightbar.tsx 里出现了 ${panelTokenBumps} 处 setPanelToken(（应当只有 ⟳ 那一处）`,
+        `Rightbar / rightbar-controller 里出现了 ${panelTokenBumps} 处 setPanelToken(（应当只有 ⟳ 那一处）`,
       );
     },
   },

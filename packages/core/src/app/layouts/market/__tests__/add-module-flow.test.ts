@@ -42,12 +42,12 @@ describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () =>
   });
 
   it('★ 失败且无待装构建：换来源 + 重试；失败但仍有待装构建：只给批准安装', () => {
-    const failed = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('failed', 'installed') });
+    const failed = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('failed', 'installed') });
     expect(failed.failed).toBe(true);
     expect(failed.actions).toEqual(['close', 'changeRegistry', 'retry']);
 
     const pending = addModuleFlowViewOf({
-      phase: 'result',
+      taskPhase: 'settled',
       outcome: outcomeOf('failed', 'installed'),
       failureBuilds: ['esbuild'],
     });
@@ -56,17 +56,17 @@ describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () =>
   });
 
   it('★ 非模块态：先移除，再关闭；成功装完只留关闭', () => {
-    const notModule = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('failed', 'not-a-module') });
+    const notModule = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('failed', 'not-a-module') });
     expect(notModule.notModule).toBe(true);
     expect(notModule.removePkg).toBe('@acme/widgets');
     expect(notModule.actions).toEqual(['remove', 'close', 'changeRegistry', 'retry']);
 
-    const done = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('applied', 'installed') });
+    const done = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('applied', 'installed') });
     expect(done.failed).toBe(false);
     expect(done.overridden).toBe(false);
     expect(done.actions).toEqual(['close']);
 
-    const overridden = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('overridden', 'installed') });
+    const overridden = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('overridden', 'installed') });
     expect(overridden.result).toBe(true);
     expect(overridden.failed).toBe(false);
     expect(overridden.overridden).toBe(true);
@@ -75,20 +75,20 @@ describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () =>
 
   it('★ 部分成功：给「重试安装依赖」，不算失败；重启类与普通类一样', () => {
     for (const application of ['applied', 'restart-required'] as const) {
-      const partial = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf(application, 'failed') });
+      const partial = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf(application, 'failed') });
       expect(partial.result).toBe(true);
       expect(partial.partial).toBe(true);
       expect(partial.failed).toBe(false);
       expect(partial.actions).toEqual(['close', 'retryDeps']);
     }
-    const done = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('applied', 'installed') });
+    const done = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('applied', 'installed') });
     expect(done.partial).toBe(false);
     expect(done.actions).not.toContain('retryDeps');
   });
 
   it('★ 部分成功但有待批构建脚本：只给审批安装，不额外给重试依赖', () => {
     const pending = addModuleFlowViewOf({
-      phase: 'result',
+      taskPhase: 'settled',
       outcome: outcomeOf('applied', 'failed', { supplyPendingBuilds: ['esbuild'] }),
     });
     expect(pending.partial).toBe(true);
@@ -98,23 +98,23 @@ describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () =>
   });
 
   it('★ 被覆盖 / 失败 / 取消不被部分成功盖掉', () => {
-    const overridden = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('overridden', 'failed') });
+    const overridden = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('overridden', 'failed') });
     expect(overridden.overridden).toBe(true);
     expect(overridden.partial).toBe(false);
     expect(overridden.actions).toEqual(['close']);
 
-    const failed = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('failed', 'failed') });
+    const failed = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('failed', 'failed') });
     expect(failed.failed).toBe(true);
     expect(failed.partial).toBe(false);
     expect(failed.actions).toEqual(['close', 'changeRegistry', 'retry']);
 
-    const cancelled = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('cancelled', 'failed') });
+    const cancelled = addModuleFlowViewOf({ taskPhase: 'settled', outcome: outcomeOf('cancelled', 'failed') });
     expect(cancelled.failed).toBe(false);
     expect(cancelled.partial).toBe(false);
     expect(cancelled.actions).toEqual(['close']);
   });
 
-  it('★ 任务弹层口径与向导一致：task failed 按失败算，settled 按结果算，installing 无结果动作', () => {
+  it('★ 任务口径：task failed 按失败算，settled 按结果算，installing 无结果动作', () => {
     const taskFailed = addModuleFlowViewOf({
       taskPhase: 'failed',
       outcome: outcomeOf('applied', 'installed'),

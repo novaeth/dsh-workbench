@@ -28,6 +28,7 @@ function fixture(options: { persistence?: RightbarPersistence; official?: Record
   const openRightbar = vi.fn();
   const selectPanel = vi.fn();
   const disposeColumn = vi.fn();
+  const registered: Array<{ inject?: () => unknown }> = [];
   const panelInfo = {
     getSnapshot: () => ({ activePanelId: null }),
     subscribe: () => () => undefined,
@@ -35,8 +36,14 @@ function fixture(options: { persistence?: RightbarPersistence; official?: Record
   const ctx = {
     layout: { closeRightbar, openRightbar, selectPanel, panelInfo },
     slots: {
-      register: (...args: unknown[]) => ({ args }),
-      inject: () => disposeColumn,
+      register: (registerOptions: { inject?: () => unknown }) => {
+        registered.push(registerOptions);
+        return { args: [registerOptions] };
+      },
+      inject: (_name: string, register: () => unknown) => {
+        register();
+        return disposeColumn;
+      },
     },
     get: (name: string) => name === 'sidebarRight' ? options.official : undefined,
   } as unknown as DshClientContext;
@@ -54,7 +61,7 @@ function fixture(options: { persistence?: RightbarPersistence; official?: Record
     openWorkspace: vi.fn(),
     persistence: options.persistence,
   };
-  return { closeRightbar, openRightbar, disposeColumn, runtimeOptions };
+  return { closeRightbar, openRightbar, disposeColumn, registered, runtimeOptions };
 }
 
 afterEach(() => {
@@ -64,6 +71,16 @@ afterEach(() => {
 });
 
 describe('面板列运行', () => {
+  it('挂上右栏只注入一个 controller：动作与两只 hook 都从它身上拿', () => {
+    const { runtimeOptions, registered } = fixture();
+    const runtime = createPanelColumnRuntime(runtimeOptions);
+    runtime.start();
+
+    expect(registered).toHaveLength(1);
+    expect(registered[0]?.inject?.()).toEqual({ rightbar: runtime.controller });
+    runtime.dispose();
+  });
+
   it('从长任务入口回到工作台列并展开详情，清理后入口不再写状态', () => {
     const { runtimeOptions } = fixture();
     const runtime = createPanelColumnRuntime(runtimeOptions);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asRecord, isRecord, listOf, outsideKeys, pathSegmentsProblem, text, texts } from '../guards.js';
+import { asRecord, isRecord, listOf, outsideKeys, pathSegmentsProblem, recordOf, text, texts } from '../guards.js';
 
 describe('text 与 texts', () => {
   it('text 只 trim 字符串，其它回空串', () => {
@@ -28,6 +28,14 @@ describe('isRecord 与 asRecord', () => {
     expect(asRecord({ a: 1 })).toEqual({ a: 1 });
     expect(asRecord(null)).toBeUndefined();
     expect(asRecord([1])).toBeUndefined();
+  });
+
+  it('★ recordOf 只认记录：数组与非对象都回空对象，记录原样返回', () => {
+    const record = { a: 1 };
+    expect(recordOf(record)).toBe(record);
+    expect(recordOf(null)).toEqual({});
+    expect(recordOf([1])).toEqual({});
+    expect(recordOf('a')).toEqual({});
   });
 });
 

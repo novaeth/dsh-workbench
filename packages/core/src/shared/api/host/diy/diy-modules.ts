@@ -1,4 +1,4 @@
-import { text as asText } from '@dsh-workbench/shared/host-internal';
+import { asRecord, text as asText } from '@dsh-workbench/shared/host-internal';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { manifestAt, packageRosterOf, workspaceDeclarationIn } from '@dsh-workbench/shared/host-internal';
@@ -9,10 +9,6 @@ export interface DiyModule {
   readonly description: string;
   readonly dir: string;
   readonly installed: boolean;
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
 export function insideRoot(root: string, target: string): boolean {

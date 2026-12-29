@@ -1,4 +1,4 @@
-import { messageOf, text } from '../../../contract/guards.js';
+import { asRecord, messageOf, text } from '../../../contract/guards.js';
 import { existsSync, lstatSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import dayjs from 'dayjs';
@@ -96,8 +96,8 @@ function manifestDepsOf(value: unknown): Readonly<Record<string, string | null>>
 }
 
 function recordOf(raw: unknown): UpdateJournalRecord | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined;
-  const record = raw as Readonly<Record<string, unknown>>;
+  const record = asRecord(raw);
+  if (record === undefined) return undefined;
   const schema = record['schema'];
   if (schema !== 1 && schema !== 2) return undefined;
   const [state, from, to, profileDir, versionsDir, versionDir, manifestPath, at] = [

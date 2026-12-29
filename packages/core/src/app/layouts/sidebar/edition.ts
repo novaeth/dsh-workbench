@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { SidebarEdition } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
-import { createStore } from '@/shared/hooks/store-kit';
+import { createStore } from '@/kernel/client/store-kit';
 
 const store = createStore<SidebarEdition>('official');
 

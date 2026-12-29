@@ -6,7 +6,6 @@ import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal';
 import { createPanelsService } from '../model/service';
 import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
-import { TWO_FACE_ALL } from '@/shared/api/host/diy-recon/diy-surface';
 import { panelsParseTable } from '../model/tools/parse-table';
 
 const table = panelsParseTable();
@@ -340,7 +339,7 @@ describe('workbench_diy · components', () => {
       primitives: unknown;
     };
 
-    expect(out.text).toBe(TWO_FACE_ALL);
+    expect(out.text).toBe('⚠️ 要全表就指名一面：scope=kit / primitives / tokens / platform / deps。');
     expect(out.kit).toBeNull();
     expect(out.primitives).toBeNull();
     expect(commands).toEqual([]);

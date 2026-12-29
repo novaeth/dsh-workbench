@@ -9,6 +9,7 @@ import type {
 } from '@dsh-workbench/shared';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
 import { displayNameOf } from '../workspace-state/workspace-name';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export interface WorkspaceDeleteTarget {
   readonly label: string;
@@ -71,7 +72,7 @@ export function workspaceMenuExternalTrigger(state: WorkspaceMenuState, node: No
 }
 
 export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuController {
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   let snapshot: WorkspaceMenuState = { ...CLOSED, pickerClose: 0 };
   let watched: DshContextMenus | undefined;
   let detachActive: (() => void) | undefined;
@@ -105,7 +106,7 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
     }
     snapshot = { ...next, pickerClose };
     syncClick();
-    for (const listener of listeners) listener();
+    listeners.notify();
   };
 
   const menuClosed = (): WorkspaceMenuData => ({
@@ -195,12 +196,7 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
   return {
     state: {
       getSnapshot: () => snapshot,
-      subscribe(listener) {
-        listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
-      },
+      subscribe: listeners.subscribe,
     },
     open(workspace, openMenu) {
       const live = deps.menus();

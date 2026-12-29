@@ -3,7 +3,7 @@ import { generationMatchesInstalled, profileDirOf } from '../supply/install/inst
 import { generationDirOf } from '../supply/install/module-root.js';
 import { reconcileWorkbenchLinks } from '../supply/install/workbench-links.js';
 import { RESTART_REASONS } from '../../contract/protocol/bundle-install.js';
-import { texts } from '../../contract/guards.js';
+import { asRecord, texts } from '../../contract/guards.js';
 import type { BundleManager } from '../adapters/adapter-types.js';
 import type {
   BundleChange,
@@ -46,10 +46,6 @@ const FAILURE_KINDS = [
   'unknown',
 ] as const;
 const CANCELLATIONS = ['cancelled', 'too-late', 'not-running'] as const;
-
-function asRecord(value: unknown): Readonly<Record<string, unknown>> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : undefined;
-}
 
 function asText(value: unknown): string {
   return typeof value === 'string' ? value : '';

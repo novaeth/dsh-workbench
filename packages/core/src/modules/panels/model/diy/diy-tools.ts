@@ -14,8 +14,8 @@ import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
 import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type ModuleStatus } from './diy-report';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { insideRoot, type DiyModule } from '@/shared/api/host/diy/diy-modules';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
 import {
-  asRecord,
   asText,
   modulesOf,
   OUTPUT,
@@ -53,7 +53,7 @@ const UNIT_PARAMETERS = {
 } as const;
 
 function unitAmong(units: readonly KnownUnit[], raw: unknown): KnownUnit {
-  const unit = asText(asRecord(raw)['unit']);
+  const unit = asText(recordOf(raw)['unit']);
   const pool = units.map((one) => one.unit);
   const found = units.find((one) => one.unit === unit);
   if (found === undefined) {
@@ -64,7 +64,7 @@ function unitAmong(units: readonly KnownUnit[], raw: unknown): KnownUnit {
 
 function unitOf(ctx: DshHostContext, root: string, raw: unknown) {
   const { modules } = modulesOf(ctx, root);
-  const unit = asText(asRecord(raw)['unit']);
+  const unit = asText(recordOf(raw)['unit']);
   const found = modules.find((one) => one.unit === unit);
   if (found === undefined) {
     throw new Error(missingUnitText('当前工作区', unit, modules.map((one) => one.unit)));
@@ -116,7 +116,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       const registry = ctx.get(UNITS_SERVICE) as UnitRegistry | undefined;
       const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
       const panelEntries = panelEntriesOf(panels, root);
-      const wanted = asText(asRecord(raw)['unit']);
+      const wanted = asText(recordOf(raw)['unit']);
       const picked = wanted === '' ? units : units.filter((one) => one.unit === wanted);
       if (wanted !== '' && picked.length === 0) {
         throw new Error(missingUnitText('当前会话', wanted, units.map((one) => one.unit)));
@@ -148,7 +148,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
             ...(releaseAt === undefined ? {} : { releaseAt }),
           }),
       );
-      const askedSource = asText(asRecord(raw)['source']);
+      const askedSource = asText(recordOf(raw)['source']);
       const preview =
         wanted === ''
           ? null
@@ -190,7 +190,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
       const panelEntries = panelEntriesOf(panels, root);
       const snapshot = panelState?.snapshot(root) ?? { workspace: root, at: 0, units: [] };
-      const wanted = asText(asRecord(raw)['unit']);
+      const wanted = asText(recordOf(raw)['unit']);
       const board = panelEntries.filter((entry) => entry.shown && entry.hasCard).map((entry) => entry.id);
       const nameOf = new Map(units.map((one) => [one.unit, one.name]));
       const reported = new Map(snapshot.units.map((one) => [one.unit, one]));
@@ -244,7 +244,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       return { kind: 'allow' };
     },
     async execute(raw: unknown, _exec: DshToolRunContext, runtime: DiyToolRuntime) {
-      const args = asRecord(raw);
+      const args = recordOf(raw);
       const surface = surfaceOf(runtime.ctx);
       if (surface === undefined) {
         throw new Error(

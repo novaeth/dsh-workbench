@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { UNIT_MOUNT_DEP_NAMES } from '@dsh-workbench/shared/host-internal';
 import { depthOf } from './diy-lines';
 import { publicTypeOf, typeNameIn } from '../diy-recon/diy-types';
-import { skillDirOf } from '../diy-recon/diy-surface';
 
 export const DEPS_NAMES = UNIT_MOUNT_DEP_NAMES;
 
@@ -36,6 +35,18 @@ export function coreRootOf(skillDir: string | null): string | null {
 
 export function surfaceCoreRoot(): string | null {
   return coreRootOf(skillDirOf(dirname(fileURLToPath(import.meta.url))));
+}
+
+export function skillDirOf(from: string): string | null {
+  let dir = from;
+  for (let hop = 0; hop < 6; hop += 1) {
+    const candidate = join(dir, 'skills', 'workbench-module-diy');
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
 }
 
 export function depDeclarationFiles(coreRoot: string | null): readonly string[] {

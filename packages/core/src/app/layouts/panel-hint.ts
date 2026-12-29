@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { createListeners } from '@/shared/hooks/store-kit';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export type PanelHintTone = 'warning' | 'danger';
 

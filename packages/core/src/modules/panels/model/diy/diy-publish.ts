@@ -19,7 +19,8 @@ import {
   prepareStaging,
   releaseReleaseLock,
 } from '@/shared/api/host/diy-recon/diy-release-staging';
-import { asRecord, asText, OUTPUT, plainJson } from './diy-context';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asText, OUTPUT, plainJson } from './diy-context';
 import { publishAuthorOf, publishRequestOf, releaseArgvOf, type PublishAuthorHint, type PublishPreviewOf } from '../publish/publish-request';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { DIY_PUBLISH_TOOL } from '../../unit';
@@ -127,7 +128,7 @@ function publishProblemOf(payload: Record<string, unknown>): string | undefined 
     return `市场索引这一步回的是失败，这次没发出去${reason === '' ? '' : `：${reason}`}`;
   }
   if (asText(payload['target']) !== 'market') return undefined;
-  if (asText(asRecord(payload['market'])['url']) !== '' && asText(payload['install']) !== '') return undefined;
+  if (asText(recordOf(payload['market'])['url']) !== '' && asText(payload['install']) !== '') return undefined;
   return '市场索引这一步没给出市场地址或安装命令 —— 本次未发布。重发一次；仍失败先把本地索引镜像同步到 origin 再发。';
 }
 
@@ -164,7 +165,7 @@ function successPayloadOf(
   const registry = asText(payload['registry']);
   const file = asText(payload['file']);
   const install = asText(payload['install']);
-  const git = asRecord(payload['git']);
+  const git = recordOf(payload['git']);
   const targetOfPayload = asText(payload['target']);
   const text =
     options.verify
@@ -174,7 +175,7 @@ function successPayloadOf(
             payload['refreshed'] === true
               ? `已刷新 ${name} 的市场元数据（版本 ${released} 不变）`
               : `${name} 的市场元数据本来就是这样，未改动`,
-            `市场索引：${asText(asRecord(payload['market'])['url'])}`,
+            `市场索引：${asText(recordOf(payload['market'])['url'])}`,
           ].join('\n')
         : targetOfPayload === 'tarball'
           ? [`安装包在 ${file}`, `本机安装：${install}`, '这个安装包可以在别处安装。'].join('\n')
@@ -186,7 +187,7 @@ function successPayloadOf(
               ].join('\n')
             : targetOfPayload === 'market'
               ? [
-                  `已发到市场索引 ${asText(asRecord(payload['market'])['url'])}`,
+                  `已发到市场索引 ${asText(recordOf(payload['market'])['url'])}`,
                   `安装：${install}`,
                   '已从索引仓库侧核过产物。',
                 ].join('\n')
@@ -197,7 +198,7 @@ function successPayloadOf(
                     `换台机器安装：${install}`,
                     '包内容已经从源上核过（dist/host.js / client.js / package.json 都在）。',
                   ].join('\n');
-  const changelog = asRecord(payload['changelog']);
+  const changelog = recordOf(payload['changelog']);
   const changelogLine =
     asText(changelog['action']) === 'written'
       ? `更新日志：已写进 ${CHANGELOG_FILE} 的 ${asText(changelog['version'])}`

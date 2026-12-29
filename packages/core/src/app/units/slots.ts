@@ -348,7 +348,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
   const headerCornerInject = () => ({
     selectColumn: panelColumn.selectColumn,
     dshColumn: panelColumn.dshColumn,
-    ...panelColumn.rightbarHooks,
+    useRightbar: panelColumn.controller.useRightbar,
   });
   const injectSeat = (
     spec: ClientSeatSpec,

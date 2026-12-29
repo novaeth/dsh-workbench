@@ -5,7 +5,6 @@ import { AddModuleTaskModal } from './AddModuleTaskView';
 import { AddModuleWizardBody, AddModuleWizardFooter } from './AddModuleWizard';
 import { useAddModule, type AddModulePreset } from './use-add-module';
 import { useAddTask } from './use-add-task';
-import { pushMarketToast } from '../../rightbar/market-state/market-action-runtime';
 
 export interface AddModuleDialogProps {
   readonly t: Translate;
@@ -35,18 +34,6 @@ function AddModuleContent({
     ...(preset === undefined ? {} : { preset }),
   });
   const task = useAddTask();
-  const closeWizard = (): void => {
-    if (state.phase === 'installing') {
-      const name = preset?.name ?? state.preview?.name;
-      pushMarketToast(
-        name === undefined
-          ? t('panels.market.add.backgroundToastNoName')
-          : t('panels.market.add.backgroundToast', { name }),
-        'progress',
-      );
-    }
-    onClose();
-  };
   if (
     task !== null &&
     (task.phase === 'installing' || task.requestId === state.requestId || preset === undefined)
@@ -64,8 +51,8 @@ function AddModuleContent({
     <AddModuleModal
       t={t}
       title={t('panels.market.add.title')}
-      onClose={closeWizard}
-      footer={<AddModuleWizardFooter t={t} state={state} onClose={closeWizard} />}
+      onClose={onClose}
+      footer={<AddModuleWizardFooter t={t} state={state} />}
     >
       <AddModuleWizardBody t={t} state={state} />
     </AddModuleModal>

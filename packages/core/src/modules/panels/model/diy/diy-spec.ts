@@ -2,7 +2,8 @@ import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/ho
 import { productWrite, seamOf } from '@dsh-workbench/shared/host-internal';
 import { plainLine } from '../diy-browser/diy-browser';
 import { cliCommandOf } from '@dsh-workbench/shared/host-internal';
-import { asNumber, asRecord, asText, OUTPUT, plainJson } from './diy-context';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asNumber, asText, OUTPUT, plainJson } from './diy-context';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { jsonOf } from '../diy-browser/diy-browser';
@@ -44,7 +45,7 @@ export const specToolDescriptors: readonly PanelsToolDescriptor<SpecToolRuntime>
     },
     async execute(raw: unknown, _exec: DshToolRunContext, runtime: SpecToolRuntime) {
       const { ctx } = runtime;
-      const args = asRecord(raw);
+      const args = recordOf(raw);
       const argv = specArgvOf(asText(args['command']));
       if (argv.length === 0) {
         throw new Error('需要一条命令：站点与命令名两个词，例 `inventory publish`（`inventory/publish` 也接受）。');

@@ -1,6 +1,7 @@
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { toolchainArgvOf } from '@/shared/api/host/diy-recon/diy-surface';
-import { asRecord, asText } from '../diy/diy-context';
+import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asText } from '../diy/diy-context';
 
 export interface PublishRequest {
   readonly target: string;
@@ -121,7 +122,7 @@ export function publishRequestOf(
   raw: unknown,
   options: PublishRequestOptions = {},
 ): PublishRequestResult {
-  const args = asRecord(raw);
+  const args = recordOf(raw);
   const fields: Omit<PublishRequest, 'labels'> = {
     ...textFieldsOf(args),
     verify: args['verify'] === true,

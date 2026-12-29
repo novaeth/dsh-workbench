@@ -5,7 +5,7 @@ import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
-import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
+import { asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
 import { wireOf } from '../diy-browser/diy-browser';
 import { openRecordWithRetryOf } from './diy-record-open';
 import { armRecordPage, bringBackWorkbench, closeLeftoverTabOf, frontAppNow, raiseBrowserNow, rememberWorkbenchApp } from './diy-record';
@@ -53,7 +53,7 @@ function recordPreparePrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps)
   }
   const probes = deps.probes;
   if (probes?.recordUrlDenyOf === undefined) return undefined;
-  const raw = asRecord(call.arguments);
+  const raw = recordOf(call.arguments);
   return probes.recordUrlDenyOf({
     unit: asText(raw['unit']) || 'page',
     url: asText(raw['url']),
@@ -122,7 +122,7 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
     }
     const { root } = await workspaceOf(ctx, exec);
     const artifactsDir = artifactsDirOf(root);
-    const args = asRecord(raw);
+    const args = recordOf(raw);
     const asked = asText(args['unit']);
     const { units } = unitsOf(ctx, root);
     const unit = asked !== '' ? asked : 'page';
@@ -132,7 +132,7 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
       found === undefined || found.dir === '' ? '' : foreignDomainText(readDesignOfModule(found.dir), url);
     if (foreign !== '') throw new Error(foreign);
     const doing = asText(args['doing']) || '操作';
-    const rawExpect = asRecord(args['expect']);
+    const rawExpect = recordOf(args['expect']);
     const method = asText(rawExpect['method']).toUpperCase();
     const urlContains = asText(rawExpect['urlContains']);
     const expect: RecordExpect | null = method === '' && urlContains === '' ? null : { method, urlContains };

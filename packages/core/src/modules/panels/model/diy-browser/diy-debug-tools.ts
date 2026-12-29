@@ -1,7 +1,7 @@
 import type { ApprovalCall, DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import { debugRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
 import type { DebugMove, DebugRefusal, DebugState, DebugStore } from '@dsh-workbench/shared/host-internal';
-import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
+import { asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
 import { pageAt } from './diy-page';
 import {
   DIY_DEBUG_PAUSE_TOOL,
@@ -178,7 +178,7 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
       const { ctx, store } = runtime;
       const { root, title } = await workspaceOf(ctx, exec);
       const { units } = unitsOf(ctx, root);
-      const asked = asText(asRecord(raw)['unit']);
+      const asked = asText(recordOf(raw)['unit']);
       const unit = asked !== '' ? asked : units.length === 1 ? (units[0]?.unit ?? '') : '';
       if (unit === '') {
         throw new Error(`需要一个 unit（已安装的：${units.map((one) => one.unit).join(', ') || '（空）'}）`);

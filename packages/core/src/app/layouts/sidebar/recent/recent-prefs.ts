@@ -4,6 +4,7 @@ import {
   readText,
   writeText,
 } from '@dsh-workbench/shared';
+import { createStore } from '@/kernel/client/store-kit';
 
 export const RECENT_LIMIT_DEFAULT = 3;
 export const RECENT_LIMIT_MIN = 1;
@@ -43,34 +44,25 @@ export interface RecentPrefsStore {
 export function createRecentPrefsStore(
   persistence: RecentPrefsPersistence = { read: readText, write: writeText },
 ): RecentPrefsStore {
-  let limit = recentLimitOf(persistence.read(STORAGE_KEY_RECENT_LIMIT));
-  let collapsed = persistence.read(STORAGE_KEY_RECENT_COLLAPSED) === '1';
-  let snapshot: RecentPrefs = { limit, collapsed };
-  const listeners = new Set<() => void>();
-  const emit = (): void => {
-    snapshot = { limit, collapsed };
-    for (const listener of listeners) listener();
-  };
+  const store = createStore<RecentPrefs>({
+    limit: recentLimitOf(persistence.read(STORAGE_KEY_RECENT_LIMIT)),
+    collapsed: persistence.read(STORAGE_KEY_RECENT_COLLAPSED) === '1',
+  });
   return {
-    getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getSnapshot: () => store.snapshot(),
+    subscribe: store.subscribe,
     setLimit(value) {
       const next = clampRecentLimit(value);
-      if (next === limit) return;
-      limit = next;
+      const snapshot = store.snapshot();
+      if (next === snapshot.limit) return;
       persistence.write(STORAGE_KEY_RECENT_LIMIT, String(next));
-      emit();
+      store.set({ ...snapshot, limit: next });
     },
     setCollapsed(value) {
-      if (value === collapsed) return;
-      collapsed = value;
+      const snapshot = store.snapshot();
+      if (value === snapshot.collapsed) return;
       persistence.write(STORAGE_KEY_RECENT_COLLAPSED, value ? '1' : null);
-      emit();
+      store.set({ ...snapshot, collapsed: value });
     },
   };
 }

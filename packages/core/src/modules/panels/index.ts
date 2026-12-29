@@ -25,7 +25,7 @@ import { marketInstalledPortsOf, marketInstalledRoutes, transportOfSpec } from '
 import { dependencyReader } from '@/shared/api/host/workbench/profile-dependencies';
 import { probeGitAddressCached } from '@/shared/api/host/git/git-probe';
 import { createGitRunner, runGitProcess } from '@/shared/api/host/git/git-process';
-import { toolchainStampOf } from '@/shared/api/host/diy-recon/diy-surface';
+import { toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 import { markSourceReadOnly, marketSourcesAction, marketSourcesRoutes } from './model/market-routes/market-sources-act';
 import { packageRegistryAction } from './model/market-routes/package-registry-act';
 import { publishPreviewRoutes } from './model/publish/publish-preview-routes';

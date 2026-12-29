@@ -9,6 +9,7 @@ import {
   type Translate,
   type WriteOutcome,
 } from '@dsh-workbench/shared';
+import { createListeners } from '@/kernel/client/store-kit';
 
 type ActionKind = 'stop' | 'recheck' | 'answer';
 
@@ -75,12 +76,12 @@ function resourceOf(kind: ActionKind, unit: string): string {
 export function createLongTaskActionStore(deps: LongTaskActionStoreDeps): LongTaskActionStore {
   let state: LongTaskActionState = { busy: null, failed: null, answeredAt: 0 };
   let translate = deps.translate;
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   const acked = new Set<string>();
 
   const publish = (next: LongTaskActionState): void => {
     state = next;
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   };
 
   const clearBusy = (kind: ActionKind, id: string, current: LongTaskActionState): LongTaskActionState =>
@@ -100,12 +101,7 @@ export function createLongTaskActionStore(deps: LongTaskActionStoreDeps): LongTa
   };
 
   return {
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
     getState: () => state,
     setTranslate(next) {
       translate = next;

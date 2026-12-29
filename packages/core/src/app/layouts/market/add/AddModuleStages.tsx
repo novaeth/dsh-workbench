@@ -20,10 +20,11 @@ import type {
   BundleSupplyPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { failureCode, failureReason, restartWhy, resultKindOf, supplyCauseKey, supplyKey } from './add-module-failure';
-import type { AddModuleOutcome, AddModuleState } from './use-add-module';
+import type { AddModuleState } from './use-add-module';
+import type { MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
 
 export interface AddModuleResultView {
-  readonly outcome: AddModuleOutcome | null;
+  readonly outcome: MarketAddTaskOutcome | null;
   readonly failure: string | null;
   readonly installFailure: InstallFailure | null;
   readonly detail?: string | null | undefined;

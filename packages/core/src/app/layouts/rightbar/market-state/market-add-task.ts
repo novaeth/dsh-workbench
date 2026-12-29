@@ -17,6 +17,7 @@ import {
 import type { MarketToastKind } from './market-toast';
 import { marketWriteResultOf } from '../../market/market-write-result';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export { addTaskTextsOf } from './market-action-text';
 
@@ -62,10 +63,10 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
   let addTexts: MarketAddTaskTexts | null = null;
   let addViewing = false;
   let disposed = false;
-  const addListeners = new Set<() => void>();
+  const addListeners = createListeners();
 
   function notifyAdd(): void {
-    for (const listener of [...addListeners]) listener();
+    addListeners.notify();
   }
 
   function setAddTask(next: MarketAddTask | null): void {
@@ -161,6 +162,12 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       if (addTask === null || addTask.requestId !== requestId || addTask.phase !== 'installing') return;
       finishAdd('failed', null, failure, null);
     },
+    actionFailure(requestId, failure) {
+      if (addTask === null || addTask.requestId !== requestId) return;
+      if (addTask.actionFailure === failure) return;
+      addTask = { ...addTask, actionFailure: failure };
+      notifyAdd();
+    },
     recoverSupply(requestId, supply) {
       if (
         addTask === null ||
@@ -188,12 +195,7 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
     current() {
       return addTask;
     },
-    subscribe(listener) {
-      addListeners.add(listener);
-      return () => {
-        addListeners.delete(listener);
-      };
-    },
+    subscribe: addListeners.subscribe,
     installingRequestId() {
       return addTask !== null && addTask.phase === 'installing' ? addTask.requestId : null;
     },
@@ -247,6 +249,10 @@ export function settleMarketAddTask(requestId: string, outcome: MarketAddTaskOut
 
 export function failMarketAddTask(requestId: string, failure: MarketAddTaskFailure): void {
   activeAddTask?.fail(requestId, failure);
+}
+
+export function setMarketAddTaskActionFailure(requestId: string, failure: MarketAddTaskFailure | null): void {
+  activeAddTask?.actionFailure(requestId, failure);
 }
 
 export function markMarketAddTaskUnresponsive(requestId: string): void {

@@ -190,11 +190,13 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     apply(ctx);
     expect(seen.rightbarInject).toBeTypeOf('function');
     const injected = seen.rightbarInject?.() as {
-      applyRightbar: (presentation: { shown: boolean; track: boolean; fullscreen: boolean }) => void;
-      releaseRightbar: () => void;
+      rightbar: {
+        applyRightbar: (presentation: { shown: boolean; track: boolean; fullscreen: boolean }) => void;
+        releaseRightbar: () => void;
+      };
     };
 
-    injected.applyRightbar({ shown: true, track: true, fullscreen: false });
+    injected.rightbar.applyRightbar({ shown: true, track: true, fullscreen: false });
     expect(seen.openRightbar).toHaveBeenCalledTimes(1);
 
     ctx.layout.closeRightbar();
@@ -203,7 +205,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     expect(seen.openRightbar).toHaveBeenCalledTimes(2);
     expect(seen.openRightbar).toHaveBeenLastCalledWith(true, false);
 
-    injected.releaseRightbar();
+    injected.rightbar.releaseRightbar();
     ctx.layout.closeRightbar();
     await Promise.resolve();
     await Promise.resolve();
@@ -237,9 +239,9 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     ];
     const { ctx, seen } = fakeCtx({ items, environments });
     apply(ctx);
-    const injected = seen.rightbarInject?.() as { buildModule: (prompt?: string) => void };
+    const injected = seen.rightbarInject?.() as { rightbar: { buildModule: (prompt?: string) => void } };
 
-    injected.buildModule('做一个模块');
+    injected.rightbar.buildModule('做一个模块');
 
     expect(seen.startSession).not.toHaveBeenCalled();
     expect(seen.notify).toHaveBeenCalledWith('project.workshop.notMain', false);
@@ -270,9 +272,9 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     ];
     const { ctx, seen } = fakeCtx({ items, environments });
     apply(ctx);
-    const injected = seen.rightbarInject?.() as { buildModule: (prompt?: string) => void };
+    const injected = seen.rightbarInject?.() as { rightbar: { buildModule: (prompt?: string) => void } };
 
-    injected.buildModule('做一个模块');
+    injected.rightbar.buildModule('做一个模块');
 
     expect(seen.startSession).toHaveBeenCalledWith('w1', {
       agentPreset: 'workbench-diy',

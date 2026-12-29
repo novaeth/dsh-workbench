@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { SessionStatusSnapshot, SessionsSnapshot, WorkspaceView, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { UNGROUPED_GROUP_ID, attentionSessionIdOf, currentSessionId, sessionRows, type LongTaskPresence } from '@/modules/sessions';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export interface WorkspaceIntakeInput {
   readonly items: WorkspaceSnapshot['items'];
@@ -44,12 +45,12 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
   let snapshot: WorkspaceIntakeSnapshot = { stage: 'idle', createFailed: false };
   let operation = 0;
   let disposed = false;
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
 
   const publish = (next: WorkspaceIntakeSnapshot): void => {
     if (disposed) return;
     snapshot = next;
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   };
   const current = (token: number): boolean => !disposed && token === operation;
   const begin = (stage: WorkspaceIntakeSnapshot['stage']): number | null => {
@@ -124,10 +125,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
 
   return {
     getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe: listeners.subscribe,
     pickProject,
     adoptWorkspace(path) {
       if (path === '') return Promise.resolve(false);

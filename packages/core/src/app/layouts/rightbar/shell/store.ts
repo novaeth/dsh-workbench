@@ -1,6 +1,7 @@
 import type { PanelStep } from '@dsh-workbench/shared';
 import { STORAGE_KEY_RIGHTBAR, STORAGE_KEY_RIGHTBAR_COLUMN } from '@dsh-workbench/shared';
 import { readText, writeText } from '@dsh-workbench/shared';
+import { createStore } from '@/kernel/client/store-kit';
 
 export type { PanelStep } from '@dsh-workbench/shared';
 
@@ -73,29 +74,22 @@ function readColumn(persistence: RightbarPersistence): RightbarColumn {
 }
 
 export function createRightbarStore(persistence: RightbarPersistence = browserPersistence): RightbarStore {
-  let state: RightbarState = {
-    expanded: persistence.readFlag(STORAGE_KEY_RIGHTBAR, RIGHTBAR_DEFAULT_EXPANDED),
-    column: readColumn(persistence),
-    trail: [BOARD_STEP],
-    detail: null,
-  };
-
-  const listeners = new Set<() => void>();
+  const store = createStore<RightbarState>(
+    {
+      expanded: persistence.readFlag(STORAGE_KEY_RIGHTBAR, RIGHTBAR_DEFAULT_EXPANDED),
+      column: readColumn(persistence),
+      trail: [BOARD_STEP],
+      detail: null,
+    },
+    sameState,
+  );
 
   function commit(next: RightbarState): void {
-    if (
-      next.expanded === state.expanded &&
-      next.column === state.column &&
-      next.trail === state.trail &&
-      sameDetail(next.detail, state.detail)
-    ) {
-      return;
-    }
-    state = next;
-    for (const listener of listeners) listener();
+    store.set(next);
   }
 
   function setTrail(trail: readonly PanelStep[]): void {
+    const state = store.snapshot();
     commit({
       expanded: state.expanded,
       column: state.column,
@@ -105,30 +99,30 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
   }
 
   return {
-    getSnapshot: () => state,
+    getSnapshot: () => store.snapshot(),
 
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe: store.subscribe,
 
     setExpanded(expanded) {
+      const state = store.snapshot();
       if (expanded === state.expanded) return;
       persistence.writeFlag(STORAGE_KEY_RIGHTBAR, expanded);
       commit({ expanded, column: state.column, trail: state.trail, detail: state.detail });
     },
 
     toggleExpanded() {
-      this.setExpanded(!state.expanded);
+      this.setExpanded(!store.snapshot().expanded);
     },
 
     setColumn(column) {
+      const state = store.snapshot();
       if (column === state.column) return;
       persistence.writeText(STORAGE_KEY_RIGHTBAR_COLUMN, column);
       commit({ expanded: state.expanded, column, trail: state.trail, detail: state.detail });
     },
 
     open(step) {
+      const state = store.snapshot();
       const top = state.trail[state.trail.length - 1];
       if (top !== undefined && sameStep(top, step)) {
         if (state.detail !== null) {
@@ -140,24 +134,37 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
     },
 
     goTo(index) {
+      const state = store.snapshot();
       if (index < 0 || index >= state.trail.length) return;
       setTrail(state.trail.slice(0, index + 1));
     },
 
     back() {
+      const state = store.snapshot();
       if (state.trail.length <= 1) return;
       setTrail(state.trail.slice(0, -1));
     },
 
     openDetail(unit, id) {
+      const state = store.snapshot();
       commit({ expanded: state.expanded, column: state.column, trail: state.trail, detail: { unit, id } });
     },
 
     closeDetail() {
+      const state = store.snapshot();
       if (state.detail === null) return;
       commit({ expanded: state.expanded, column: state.column, trail: state.trail, detail: null });
     },
   };
+}
+
+function sameState(left: RightbarState, right: RightbarState): boolean {
+  return (
+    left.expanded === right.expanded &&
+    left.column === right.column &&
+    left.trail === right.trail &&
+    sameDetail(left.detail, right.detail)
+  );
 }
 
 function sameStep(a: PanelStep, b: PanelStep): boolean {

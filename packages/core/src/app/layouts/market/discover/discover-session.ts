@@ -19,7 +19,7 @@ import {
   createListeners,
   createTimerSlot,
   sameFields,
-} from '@/shared/hooks/store-kit';
+} from '@/kernel/client/store-kit';
 import {
   installPresetOf,
   mergeKnownSources,

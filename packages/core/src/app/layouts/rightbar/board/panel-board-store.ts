@@ -1,4 +1,5 @@
 import type { PanelsPayload } from '@dsh-workbench/shared/contract/protocol/panels';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export type PanelBoardView = Omit<PanelsPayload, 'ok'>;
 
@@ -63,7 +64,7 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
   let generation = 0;
   let disposed = false;
   let snapshot = EMPTY_READ;
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   let unsubscribeFact: (() => void) | null = null;
 
   const derive = (): PanelBoardRead =>
@@ -84,7 +85,7 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
     );
     if (!changed) return;
     snapshot = next;
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   };
 
   const startRead = (): void => {
@@ -148,12 +149,7 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
     getSnapshot() {
       return snapshot;
     },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
     sync(next) {
       if (disposed) {
         disposed = false;

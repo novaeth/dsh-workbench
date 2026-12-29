@@ -1,4 +1,4 @@
-import { text } from '../../../contract/guards.js';
+import { asRecord, text } from '../../../contract/guards.js';
 import { now } from '../../runtime/time.js';
 
 export type PanelCardPhase = 'idle' | 'loading' | 'ready' | 'error';
@@ -92,10 +92,6 @@ export type PanelParse<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly message: string };
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
-}
-
 function atOf(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (value < 0) return null;
@@ -115,7 +111,7 @@ function errorOf(raw: unknown): PanelCardError | undefined {
 function reportBaseOf(
   payload: unknown,
   workspaceMessage: string,
-): { readonly ok: true; readonly record: Record<string, unknown>; readonly workspace: string } | { readonly ok: false; readonly message: string } {
+): { readonly ok: true; readonly record: Readonly<Record<string, unknown>>; readonly workspace: string } | { readonly ok: false; readonly message: string } {
   const record = asRecord(payload);
   if (record === undefined) return { ok: false, message: '请求体要是一个对象' };
   const workspace = text(record['workspace']).slice(0, PANEL_STATE_MAX_TEXT);

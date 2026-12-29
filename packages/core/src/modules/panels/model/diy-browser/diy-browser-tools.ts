@@ -12,7 +12,8 @@ import { dirname } from 'node:path';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { cropPngFile } from '@/shared/api/host/diy/png-crop';
-import { asNumber, asRecord, asText, OUTPUT, plainJson } from '../diy/diy-context';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asNumber, asText, OUTPUT, plainJson } from '../diy/diy-context';
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { hostOf, LOOK_TIMEOUT_MS, payloadOf, runBrowserStep, wireOf, type Wire } from './diy-browser';
 import { createRecordSession, type RecordSession } from '../diy-record/diy-record-tab';
@@ -294,7 +295,7 @@ async function runBrowserTool(
   exec: DshToolRunContext,
   record: RecordSession,
 ): Promise<Record<string, unknown>> {
-  const args = asRecord(raw);
+  const args = recordOf(raw);
   const read = asText(args['read']);
   if (read !== '') return runReadTool(row, ctx, args, read, record);
   const page = await pageAt(ctx, exec, raw, { requireUnit: false });

@@ -1,5 +1,5 @@
 import type { MarketToastKind, ToastItem } from './market-toast';
-import { createListeners } from '@/shared/hooks/store-kit';
+import { createListeners } from '@/kernel/client/store-kit';
 
 let toastSeq = 0;
 let toastQueue: readonly ToastItem[] = [];

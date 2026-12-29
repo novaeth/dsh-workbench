@@ -27,6 +27,7 @@ export interface MarketAddTask {
   readonly since: number;
   readonly outcome: MarketAddTaskOutcome | null;
   readonly failure: MarketAddTaskFailure | null;
+  readonly actionFailure: MarketAddTaskFailure | null;
   readonly late: MarketAddTaskLate | null;
 }
 
@@ -67,6 +68,7 @@ export interface MarketAddTaskLedger {
   begin(input: MarketAddTaskInput): boolean;
   settle(requestId: string, outcome: MarketAddTaskOutcome): void;
   fail(requestId: string, failure: MarketAddTaskFailure): void;
+  actionFailure(requestId: string, failure: MarketAddTaskFailure | null): void;
   recoverSupply(requestId: string, supply: BundleSupplyPayload): void;
 }
 
@@ -91,6 +93,7 @@ export function newAddTask(
     since,
     outcome: null,
     failure: null,
+    actionFailure: null,
     late: null,
   };
 }

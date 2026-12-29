@@ -1,3 +1,5 @@
+import { createListeners } from '@/kernel/client/store-kit';
+
 export interface DshColumnSource {
   getSnapshot(): boolean;
   subscribe(listener: () => void): () => void;
@@ -11,30 +13,36 @@ export function createDshColumnSource(read: () => boolean, watches: readonly Dsh
   let value = read();
   let watching = false;
   let stops: Array<() => void> = [];
-  const listeners = new Set<() => void>();
+  let count = 0;
+  const listeners = createListeners();
 
   const sync = (): void => {
     const next = read();
     if (next === value) return;
     value = next;
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   };
 
   return {
     getSnapshot: () => value,
 
     subscribe(listener) {
-      listeners.add(listener);
+      count += 1;
+      const stop = listeners.subscribe(listener);
       if (!watching) {
         watching = true;
         stops = watches.map((watch) => watch.subscribe(sync));
         sync();
       }
+      let open = true;
       return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0 && watching) {
+        if (!open) return;
+        open = false;
+        stop();
+        count -= 1;
+        if (count === 0 && watching) {
           watching = false;
-          for (const stop of stops) stop();
+          for (const one of stops) one();
           stops = [];
         }
       };

@@ -2,6 +2,7 @@ import type { ApiResponse, CapabilityPayload } from '@dsh-workbench/shared';
 
 import { readCapabilityTransport } from '../data/fact-transports';
 import { createRetrySchedule } from '../data/retry-schedule';
+import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
 
 export type CapabilityMap = Record<string, CapabilityPayload>;
 
@@ -76,12 +77,12 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   let silentNextProbe = false;
   let probe: CapabilityProbeState = NO_PROBE;
   let probing = 0;
-  const probeListeners = new Set<() => void>();
+  const probeListeners = createListeners();
   let shared: { readonly force: boolean; readonly epoch: number; readonly promise: Promise<CapabilityMap | null> } | null = null;
   let epoch = 0;
-  let reprobe: ReturnType<typeof setTimeout> | undefined;
+  const reprobe = createTimerSlot();
   let current: CapabilityMap | null = null;
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   let readSeq = 0;
   let newestForceSeq = -1;
   let lastForceDone = 0;
@@ -93,7 +94,7 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   function setProbe(next: CapabilityProbeState): void {
     if (next === probe) return;
     probe = next;
-    for (const listener of [...probeListeners]) listener();
+    probeListeners.notify();
   }
 
   const uncheckedRetry = createRetrySchedule(UNCHECKED_RETRY_MS, () => {
@@ -137,7 +138,7 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
     } else if (rechecked) setProbe({ ...probe, checkedAt: Date.now() });
     if (next === current) return;
     current = next;
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   }
 
   function beginProbe(): void {
@@ -219,20 +220,18 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   }
 
   function scheduleCapabilityReprobe(delayMs: number = REPROBE_MS): void {
-    if (reprobe !== undefined) clearTimeout(reprobe);
-    reprobe = setTimeout(() => {
-      reprobe = undefined;
+    cancelTimer(reprobe, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+    armTimer(reprobe, (fire, ms) => setTimeout(fire, ms), delayMs, () => {
       bumpEpoch();
       void read({ mode: 'force', silent: true });
-    }, delayMs);
+    });
   }
 
   function reset(): void {
     silentNextProbe = false;
     clearUncheckedRetry();
     clearFailureRetry();
-    if (reprobe !== undefined) clearTimeout(reprobe);
-    reprobe = undefined;
+    cancelTimer(reprobe, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
     probing = 0;
     probe = NO_PROBE;
     current = null;
@@ -247,19 +246,9 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
 
   return {
     getSnapshot: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
     getProbeSnapshot: () => probe,
-    subscribeProbe: (listener) => {
-      probeListeners.add(listener);
-      return () => {
-        probeListeners.delete(listener);
-      };
-    },
+    subscribeProbe: probeListeners.subscribe,
     readCapabilities: read,
     invalidateCapabilities: bumpEpoch,
     markNextProbeSilent: () => {

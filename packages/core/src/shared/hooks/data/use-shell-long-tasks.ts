@@ -9,6 +9,7 @@ import {
 import { requestResource } from './use-api-resource';
 import { factTransportMode, subscribeFactTransportMode } from './fact-transport';
 import { subscribeFactRevision } from './use-facts';
+import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
 
 const SSE_HEARTBEAT_MS = 30_000;
 
@@ -43,16 +44,17 @@ let state: ShellLongTasksState = { rows: [], ready: false, failed: false, at: nu
 let stopFacts: (() => void) | null = null;
 let stopMode: (() => void) | null = null;
 let stopVisibility: (() => void) | null = null;
-let timer: ReturnType<typeof setTimeout> | null = null;
+const timer = createTimerSlot();
 let mode: FactTransportMode | null = null;
 let seq = 0;
 
-const listeners = new Set<() => void>();
+const listeners = createListeners();
+let watchers = 0;
 
 function publish(next: ShellLongTasksState): void {
   state = next;
   remember(next.rows);
-  for (const listener of [...listeners]) listener();
+  listeners.notify();
 }
 
 function setReadFailure(): void {
@@ -89,20 +91,17 @@ function every(): number {
 }
 
 function clearTimer(): void {
-  if (timer === null) return;
-  clearTimeout(timer);
-  timer = null;
+  cancelTimer(timer, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
 }
 
 function schedule(): void {
   clearTimer();
-  if (listeners.size === 0 || hidden()) return;
-  timer = setTimeout(tick, every());
+  if (watchers === 0 || hidden()) return;
+  armTimer(timer, (fire, ms) => setTimeout(fire, ms), every(), tick);
 }
 
 function tick(): void {
-  timer = null;
-  if (listeners.size === 0 || hidden()) return;
+  if (watchers === 0 || hidden()) return;
   read();
   schedule();
 }
@@ -145,11 +144,16 @@ function stop(): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  if (listeners.size === 1) start();
+  watchers += 1;
+  const stopListening = listeners.subscribe(listener);
+  if (watchers === 1) start();
+  let open = true;
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) stop();
+    if (!open) return;
+    open = false;
+    stopListening();
+    watchers -= 1;
+    if (watchers === 0) stop();
   };
 }
 
@@ -170,7 +174,7 @@ export function useShellLongTasksState(): ShellLongTasksState {
 }
 
 export function retryShellLongTasks(): void {
-  if (listeners.size === 0) return;
+  if (watchers === 0) return;
   read();
   schedule();
 }

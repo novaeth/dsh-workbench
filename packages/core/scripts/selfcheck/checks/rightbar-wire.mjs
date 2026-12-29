@@ -1,7 +1,12 @@
 const rightbarWire = (ctx) => {
   const face = () => ctx.corner?.options.inject?.() ?? {};
+  const controller = () => {
+    const live = ctx.registrations.find((r) => r.options.name === 'rightbar')?.options.inject?.()?.rightbar;
+    if (live !== undefined) ctx.rightbarController = live;
+    return ctx.rightbarController;
+  };
   return {
-    columnState: () => face().hooks?.rightbar?.getSnapshot?.(),
+    columnState: () => controller()?.getSnapshot?.(),
     selectColumn: face().selectColumn,
     registered: () => ctx.registrations.some((r) => r.options.name === 'rightbar'),
   };

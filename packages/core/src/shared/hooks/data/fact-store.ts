@@ -1,4 +1,5 @@
 import { createRetrySchedule } from './retry-schedule';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export interface FactBackedStore<T> {
   subscribe(listener: () => void): () => void;
@@ -26,7 +27,8 @@ export interface FactBackedStoreHandle<T> {
 }
 
 export function createFactBackedStore<T>(options: FactBackedStoreOptions<T>): FactBackedStoreHandle<T> {
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
+  let watchers = 0;
   let running = false;
   let stopFact: (() => void) | null = null;
   const retry = options.retry;
@@ -40,7 +42,7 @@ export function createFactBackedStore<T>(options: FactBackedStoreOptions<T>): Fa
           },
         );
   const notify = (): void => {
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   };
   const run = async (): Promise<void> => {
     schedule?.clear();
@@ -74,11 +76,16 @@ export function createFactBackedStore<T>(options: FactBackedStoreOptions<T>): Fa
     notify,
     store: {
       subscribe(listener) {
-        listeners.add(listener);
+        watchers += 1;
+        const stopListening = listeners.subscribe(listener);
         start();
+        let open = true;
         return () => {
-          listeners.delete(listener);
-          if (listeners.size === 0) stop();
+          if (!open) return;
+          open = false;
+          stopListening();
+          watchers -= 1;
+          if (watchers === 0) stop();
         };
       },
       getSnapshot: options.getSnapshot,

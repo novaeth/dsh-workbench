@@ -5,7 +5,7 @@ import { zh, type Translate } from '@dsh-workbench/shared';
 import { AddModuleDialog } from '../add/AddModuleDialog';
 import { AddModuleTaskModal } from '../add/AddModuleTaskView';
 import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
-import { ADD_MODULE_MOCKS, stateOfMock } from './add-module-states';
+import { mockOf, stateOfMock, taskOfMock } from './add-module-states';
 import type { AddModuleState } from '../add/use-add-module';
 
 const t = ((key: string, params?: Readonly<Record<string, string>>) => {
@@ -110,13 +110,17 @@ function buttonsOf(node: unknown, out: ScreenButton[] = []): ScreenButton[] {
 }
 
 function stateOf(id: string): AddModuleState {
-  const mock = ADD_MODULE_MOCKS.find((one) => one.id === id);
-  if (mock === undefined) throw new Error(`夹具里没有 ${id}`);
-  return stateOfMock({ choices: [] } as unknown as AddModuleState, mock);
+  return stateOfMock({ choices: [] } as unknown as AddModuleState, mockOf(id));
 }
 
-function screenOf(state: AddModuleState, onClose: () => void): { body: string; buttons: ScreenButton[] } {
-  holder.state = state;
+function screenOf(
+  id: string,
+  onClose: () => void,
+  over: Partial<AddModuleState> = {},
+): { body: string; buttons: ScreenButton[] } {
+  const mock = mockOf(id);
+  holder.state = { ...stateOfMock({ choices: [] } as unknown as AddModuleState, mock), ...over };
+  holder.task = taskOfMock(mock);
   const content = invoke(AddModuleDialog({ t, open: true, onClose, onInstalled: () => undefined }));
   const modal = invoke(content);
   const props = (modal as unknown as { props: { children?: unknown; footer?: unknown } }).props;
@@ -135,20 +139,20 @@ function taskModalBody(input: {
 
 describe('添加模块：宿主只回了一句话时那一屏（原本正文全空、只剩关闭）', () => {
   it('★ 失败原因画在正文里，失败的那条命令也一并给出来', () => {
-    const state = stateOf('failed-host');
-    const { body } = screenOf(state, () => undefined);
+    const task = taskOfMock(mockOf('failed-host'));
+    const { body } = screenOf('failed-host', () => undefined);
 
     expect(body).toContain(zh['panels.market.add.failedTitle']);
-    expect(body).toContain(state.failure ?? '');
+    expect(body).toContain(task?.failure?.message ?? '');
     expect(body).toContain(zh['panels.market.add.details']);
-    expect(body).toContain(state.installFailure?.command ?? '');
+    expect(body).toContain(task?.failure?.installFailure?.command ?? '');
   });
 
   it('★ 这一屏给得出下一步：更换安装源 / 重试 / 关闭 都接着真动作', () => {
     const edit = vi.fn();
     const install = vi.fn();
     const onClose = vi.fn();
-    const { buttons } = screenOf({ ...stateOf('failed-host'), edit, install }, onClose);
+    const { buttons } = screenOf('failed-host', onClose, { edit, install });
     const labels = buttons.map((one) => one.label);
 
     expect(labels).toContain(zh['panels.market.add.changeRegistry']);
@@ -166,7 +170,7 @@ describe('添加模块：宿主只回了一句话时那一屏（原本正文全�
   });
 
   it('宿主回了结构化失败（有 change）照旧走原来那一屏，不被新分支抢走', () => {
-    const { body } = screenOf(stateOf('failed-pnpm'), () => undefined);
+    const { body } = screenOf('failed-pnpm', () => undefined);
 
     expect(body).toContain(zh['panels.market.add.failedTitle']);
     expect(body).toContain(zh['panels.market.add.failureGeneric']);
@@ -174,7 +178,7 @@ describe('添加模块：宿主只回了一句话时那一屏（原本正文全�
   });
 
   it('装成了的那一屏照旧说装好了，也不多出重试 / 更换安装源', () => {
-    const { body, buttons } = screenOf(stateOf('done-applied'), () => undefined);
+    const { body, buttons } = screenOf('done-applied', () => undefined);
     const labels = buttons.map((one) => one.label);
 
     expect(body).toContain(zh['panels.market.add.tookEffect']);
@@ -185,20 +189,13 @@ describe('添加模块：宿主只回了一句话时那一屏（原本正文全�
 
 describe('添加模块：安装任务弹窗不显示输入引导语', () => {
   it('★ 安装任务弹窗没有输入提示，输入弹窗保留输入提示', () => {
-    const task = {
-      requestId: 'r0',
-      spec: '@p/widgets',
-      phase: 'installing',
-      since: 1,
-      outcome: null,
-      failure: null,
-      late: null,
-    } as unknown as MarketAddTask;
+    const task = taskOfMock(mockOf('installing')) as MarketAddTask;
     const taskDialog = invoke(
       AddModuleTaskModal({ t, task, state: stateOf('installing'), onClose: () => undefined }),
     ) as unknown as { props: Record<string, unknown> };
     expect(taskDialog.props['description']).toBeUndefined();
 
+    holder.task = null;
     holder.state = stateOf('done-applied');
     const wizardModal = invoke(
       AddModuleDialog({ t, open: true, onClose: () => undefined, onInstalled: () => undefined }),
@@ -223,6 +220,7 @@ describe('添加模块：安装中可以切到后台', () => {
       since: 1,
       outcome: null,
       failure: null,
+      actionFailure: null,
       late: null,
     } as unknown as MarketAddTask;
     const state = { cancelling: false, cancelInstall } as unknown as AddModuleState;
@@ -304,8 +302,9 @@ describe('添加模块：安装任务落定后不回到「正在检查」', () =
       spec: cancelled.spec,
       phase: 'settled',
       since: 1,
-      outcome: cancelled.outcome,
+      outcome: taskOfMock(mockOf('cancelled'))?.outcome ?? null,
       failure: null,
+      actionFailure: null,
       late: null,
     } as unknown as MarketAddTask;
 
@@ -337,23 +336,14 @@ describe('添加模块：取消安装失败留在任务视图里', () => {
     since: 1,
     outcome: null,
     failure: null,
+    actionFailure: { message: failure },
     late: null,
   } as unknown as MarketAddTask;
 
-  function installingState(over: Partial<AddModuleState> = {}): AddModuleState {
-    const base = stateOfMock({ choices: [] } as unknown as AddModuleState, {
-      id: 'installing-failed',
-      label: '',
-      phase: 'installing',
-      spec: '@p/widgets',
-      failure,
-    });
-    return { ...base, cancelling: false, ...over };
-  }
-
   it('★ 取消失败原因出现在安装中任务视图，任务仍停在安装中', () => {
+    const state = { cancelling: false, cancelInstall: () => undefined } as unknown as AddModuleState;
     const modal = invoke(
-      AddModuleTaskModal({ t, task, state: installingState(), onClose: () => undefined }),
+      AddModuleTaskModal({ t, task, state, onClose: () => undefined }),
     ) as unknown as { readonly props: { readonly children?: unknown } };
     const body = renderToStaticMarkup(createElement('div', null, modal.props.children as ReactElement));
 
@@ -363,8 +353,9 @@ describe('添加模块：取消安装失败留在任务视图里', () => {
 
   it('★ 取消失败后取消按钮可再次点击并接着重试', () => {
     const cancelInstall = vi.fn();
+    const state = { cancelling: false, cancelInstall } as unknown as AddModuleState;
     const modal = invoke(
-      AddModuleTaskModal({ t, task, state: installingState({ cancelInstall }), onClose: () => undefined }),
+      AddModuleTaskModal({ t, task, state, onClose: () => undefined }),
     ) as unknown as { readonly props: { readonly footer?: unknown } };
     const cancel = buttonsOf(modal.props.footer).find(
       (one) => one.label === zh['panels.market.add.cancel'],
@@ -379,9 +370,9 @@ describe('添加模块：取消安装失败留在任务视图里', () => {
 
 describe('添加模块：移除失败留在任务视图里', () => {
   it('★ 移除请求 reject 后，落定任务视图显示失败且移除按钮恢复可点', () => {
-    const done = stateOf('not-a-module');
+    const done = mockOf('not-a-module');
     const failure = zh['panels.market.failed'].replace('{reason}', 'remove failed');
-    const state = { ...done, failure, removing: false, removeIt: vi.fn() } as unknown as AddModuleState;
+    const state = { cancelling: false, removing: false, retryingDeps: false, removeIt: vi.fn() } as unknown as AddModuleState;
     const task = {
       requestId: 'r-remove',
       spec: done.spec,
@@ -389,6 +380,7 @@ describe('添加模块：移除失败留在任务视图里', () => {
       since: 1,
       outcome: done.outcome,
       failure: null,
+      actionFailure: { message: failure },
       late: null,
     } as unknown as MarketAddTask;
     const modal = invoke(

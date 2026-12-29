@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import type { Pending } from '../market-rows/market-pending-rows';
-import { createStore } from '@/shared/hooks/store-kit';
+import { createStore } from '@/kernel/client/store-kit';
 import type { MarketFailure } from '../market-rows/market-row-types';
 
 export interface MarketTransient {

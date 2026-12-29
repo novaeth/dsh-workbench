@@ -741,6 +741,7 @@ ctx.get('workbenchUnits').register(face);
 - **长任务等待动作（long-task-actions）** module（`shared/src/host/unit/long-task-actions.ts`）拥有回执 / 复查 / 确认 / 已查看的等待判定与结果形状；`<unit>/runs` 路由与工具只做 envelope / 文案适配（ADR-0217）。
 - **长任务注册表（long-task-registries）** module（`kernel/host/long-task-registries.ts`）按插件 apply 持有每 `(unit, key)` 的树注册表，经 `LongTaskRegistryPort` 注入 shared 的 `createLongTaskHost`；同 key 复用 / `rebind` / 清表的实现由 shared 的 `createLongTaskRegistryPort` 提供，shared 不触 `globalThis`，长任务不再跨插件重载存活（ADR-0018、ADR-0133、ADR-0218）。
 - **调试 / 录制拒绝（hold-refusal）** module（`shared/src/host/diy/hold-refusal.ts`）拥有 Hold / 调试 / 录制的拒绝判定与拒绝码；store、precheck 与动作路由共用同一判定，文案仍留在调用点（ADR-0215）。
+- **表面查询（diy surface）** module（`core/src/shared/api/host/diy-recon/diy-surface.ts` 的 `surfaceAnswerOf` / `surfaceCallOf`）拥有一次表面查询的答案：scope 分派、工具链调用与两面清单查询、按名字找文件 / 摘录 / 近似名 / 类型提示、清单与名字文本渲染与平台文本；工具链定位与 argv / stamp 收在 `core/src/shared/api/host/diy/diy-toolchain.ts`，`skillDirOf` 并在 `diy-deps.ts`；`core/src/modules/panels/model/diy/diy-surface.ts` 只留工具描述符壳（参数表 / 描述 / plainJson 包装与多名字循环）。
 - **模块版本事实（module-version-facts）** module（`shared/api/host/release/module-version-facts.ts`）拥有已装模块版本 payload 的领域推进（名册、拒因、探测、可见版本、阻断、读进度与工作台版本）；HTTP handler 只做 query 适配，`modules_list` 直接调用它，读取失败时保留市场清单并在文本与 `versionsProblem` 报告原因（ADR-0206）。
 
 ### 5.4 浏览器面
@@ -1195,6 +1196,7 @@ app/client.tsx
 - **会话搜索（session search）** module（`app/layouts/sidebar/search/session-search-session.ts`）拥有搜索防抖、重试退避、自动翻页、在飞去重与取消；`useSessionSearch` 只按上下文与范围订阅，并在现有钩子时机调用（ADR-0166）。
 - **左栏档位启停（sidebar edition boot）** module（`app/layouts/sidebar/sidebar-edition-boot.ts`）拥有槽位认领、官方 / 自有等待、失败回退、重试计数与重载预算；`client.tsx` 只启动一次尝试（ADR-0174）。
 - **面板列运行（panel column runtime）** module（`app/layouts/rightbar/runtime/panel-column-runtime.ts`）按实例拥有列选择、dsh 借道 / 回收、轨道呈现、长任务详情、宽度播种与启动清理；`client.tsx` 只交依赖，临时详情不跨实例，持久化的展开状态与当前列仍恢复（ADR-0179）。
+- **右栏控制器（rightbar controller）** module（`app/layouts/rightbar/rightbar-controller.ts`）拥有面板列的注入面（挂载动作、`units` / `manifestReads` 与两只 selector hook）与 wiring 推导（清单读失败 / 状态、标题键、面板刷新与重读、看板工作区）；`panel-column-runtime.ts` 的 slot `inject` 只交 `{ rightbar: controller }`，`Rightbar.tsx` 从 controller 取接线与动作，面板槽位固定 props 仍在组件上。
 - **Workspace 添加与打开（workspace intake）** module（`app/layouts/sidebar/workspace-state/workspace-intake.ts`）拥有目录选择、创建、忙碌 / 失败、重复触发与晚到结果，以及已有 / 新 Workspace 的会话打开时序；React 只订阅快照。长任务按路径打开 Workspace 的唯一规则收在 `workspace-state/long-task-workspace.ts`，不再共享 `session-pick` 转发文件。
  - **审批画面（approval screens）** module（`app/layouts/approval-screens.ts`）以一张表拥有每种审批画面的匹配、行、提示与加载声明（ADR-0172）。
 - **审批加载（approval load）** module（`app/layouts/approval-load.ts`）拥有需加载审批画面的加载输入、reload key、失败兜底、过期结果取消与按 key 的 React 适配（key 变化当次渲染清空已加载值）；审批画面表只声明哪些画面要加载，`approval-detail` 只渲染结果（ADR-0185、ADR-0196）。
@@ -1220,11 +1222,11 @@ app/client.tsx
 - **会话分组（session group）** module（`modules/sessions/model/session-groups.ts`）拥有未分组身份、显示标签键、成员判定、当前会话所属分组与未分组可见性；浏览器侧的显示用 workspace 形态与未分组会话目录根在 `modules/sessions/model/session-group-paths.ts`（使用 shared 浏览器入口的纯路径规则，不把宿主入口带进浏览器图）；`Sidebar`、`ProjectSwitcher`、`SessionList`、`RecentGroup`、`suite-world` 与 `current-context` 消费同一份结果，不再各自合成假的 `WorkspaceView`。
  - **最近分组成员（recent seats）** 由宿主 `modules/sessions/model/recent-seat-host.ts` 一个 module 拥有（准入 / 活动折叠 / 顺序 / 快照 / 事件订阅）；`recent-seats.ts` 只留浏览器共用的纯比较规则，sessions barrel 只导出 `sameSeatOrder` / `sameSeatRows`。快照的 `order` 是宿主接纳的有序成员，`rows` 给每行最小归属元数据（工作区标签或未分组）；客户端在加载后只按 `order` + `rows` 投影，不再自己判准入或分类，加载前用本地候选兜底；本地缺少会话摘要的行仍跳过（ADR-0141、ADR-0232）。
 - **市场场景装配（market scene）** module（`app/layouts/market/market/market-scene.ts`）统一市场读入与行装配，市场页、看板与徽标各取所需视图，不再各起一遍；显示结果仍由市场显示（market display）module 给出。
-- **加模块流程（add-module flow）** module（`app/layouts/market/add/add-module-flow.ts`）拥有加模块的结果 / 安装中 / 失败 / 非模块判定、待构建并集与结果动作矩阵；向导与任务视图共用同一视图与结果按钮组件（ADR-0171）。
-- **加模块会话（add-module session）** module（`app/layouts/market/add/add-module-session.ts`）拥有向导生命周期、预检（超时与网络失败归为检查失败）、安装 / 取消 / 移除、台账桥接与注入回调；`useAddModule` 只经 `useSyncExternalStore` 订阅快照（ADR-0187）。
+- **加模块流程（add-module flow）** module（`app/layouts/market/add/add-module-flow.ts`）拥有加模块的结果 / 失败 / 非模块判定、待构建并集与结果动作矩阵；输入只剩任务相位（`taskPhase`）、outcome、失败文案与待构建并集，向导与任务视图共用同一视图与结果按钮组件（ADR-0171、ADR-0300）。
+- **加模块会话（add-module session）** module（`app/layouts/market/add/add-module-session.ts`）拥有向导生命周期、预检（超时与网络失败归为检查失败）、认领指针 `requestId`、动作进行中标志与动作本身（安装 / 取消 / 重试依赖 / 移除）、动作失败写回台账、预检读取、registry 偏好与注入回调；安装期事实（相位、outcome、failure、actionFailure 与 builds）都归加任务台账，会话快照只挂 `task: MarketAddTask | null`，`useAddModule` 只经 `useSyncExternalStore` 订阅会话快照（ADR-0187、ADR-0300）。
 - **发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）拥有当前模块来源、读取竞态、来源写入后的失效 / 重读 / 刷新、乐观选中与失败回滚、筛选投影；显示与来源动作共用同一当前来源，`useDiscover` 只订阅快照（ADR-0188）。
 - 来源事实的标签 key 与行投影由 `discover-view.ts` 的 `sourceFactRowsOf` / `SOURCE_FACT_LABEL_KEYS` 给出；行渲染、值形态与行样式归 **事实行（fact-rows）** module（`app/layouts/market/fact-rows.tsx`），发现页、详情与确认弹窗只交数据与 `omit` 规则（ADR-0209、ADR-0223）。
-- **浏览器 store 骨架（store-kit）** module（`shared/hooks/store-kit.ts`）拥有监听器集合、`createStore`、定时器槽、快照比较与 intent 绑定；两个市场会话与 `edition` / `panel-hint` / `market-transient-state` / `module-versions-store` / `workspace-snapshot` 共用它，其余 store 待后续接入（ADR-0195）。
+- **浏览器 store 骨架（store-kit）** module（`kernel/client/store-kit.ts`）拥有监听器集合、`createStore`、定时器槽、快照比较与 intent 绑定；22 个浏览器 store 共用它（宿主侧 4 个 store 不在范围）；落在 kernel/client 以满足层序与 lint 约束（ADR-0195）。
 - **Workspace 选择器（workspace picker）** module（`app/layouts/sidebar/workspace-state/workspace-picker.ts`）拥有选择器状态 reducer 与场景（分区、排序、打开时冻结顺序、reveal、搜索匹配、trigger 与未分组行）；React hook 只做接线，显示名 helper 仍留在 `workspace-name.ts`（ADR-0192）。
 
 ## 8. 模块工具与 skills

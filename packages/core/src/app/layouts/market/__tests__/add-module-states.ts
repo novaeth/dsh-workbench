@@ -5,22 +5,25 @@ import type {
   BundleSupplyPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
-  AddModuleOutcome,
   AddModulePhase,
   AddModulePreview,
   AddModuleProblem,
   AddModuleState,
 } from '../add/use-add-module';
+import type { AddModuleResultView } from '../add/AddModuleStages';
+import type { MarketAddTask, MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
+
+export type AddModuleMockPhase = AddModulePhase | 'installing' | 'result';
 
 export interface AddModuleMock {
   readonly id: string;
   readonly label: string;
-  readonly phase: AddModulePhase;
+  readonly phase: AddModuleMockPhase;
   readonly spec: string;
   readonly guideOpen?: boolean;
   readonly problem?: AddModuleProblem;
   readonly preview?: AddModulePreview;
-  readonly outcome?: AddModuleOutcome;
+  readonly outcome?: MarketAddTaskOutcome;
   readonly failure?: string;
   readonly installFailure?: InstallFailure;
 }
@@ -32,7 +35,7 @@ function change(over: Partial<BundleChange>): BundleChange {
 function outcome(
   over: Partial<BundleChange>,
   supply: BundleSupplyPayload = { state: 'installed' },
-): AddModuleOutcome {
+): MarketAddTaskOutcome {
   return {
     change: change(over),
     module: { kind: 'module', pkg: '@dsh-workbench/module-hello', unit: 'hello', version: '0.1.2' },
@@ -250,24 +253,75 @@ export const ADD_MODULE_MOCKS: readonly AddModuleMock[] = [
   },
 ];
 
+export function mockOf(id: string): AddModuleMock {
+  const mock = ADD_MODULE_MOCKS.find((one) => one.id === id);
+  if (mock === undefined) throw new Error(`夹具里没有 ${id}`);
+  return mock;
+}
+
+export function taskOfMock(mock: AddModuleMock): MarketAddTask | null {
+  if (mock.phase === 'installing') {
+    return {
+      requestId: `mock:${mock.id}`,
+      spec: mock.spec,
+      phase: 'installing',
+      since: 0,
+      outcome: null,
+      failure: null,
+      actionFailure: null,
+      late: null,
+    };
+  }
+  if (mock.phase !== 'result') return null;
+  return {
+    requestId: `mock:${mock.id}`,
+    spec: mock.spec,
+    phase: mock.outcome === undefined ? 'failed' : 'settled',
+    since: 0,
+    outcome: mock.outcome ?? null,
+    failure:
+      mock.failure === undefined && mock.installFailure === undefined
+        ? null
+        : {
+            message: mock.failure ?? '',
+            ...(mock.installFailure === undefined ? {} : { installFailure: mock.installFailure }),
+          },
+    actionFailure: null,
+    late: null,
+  };
+}
+
+export function viewOfMock(mock: AddModuleMock): AddModuleResultView {
+  const task = taskOfMock(mock);
+  return {
+    outcome: task?.outcome ?? null,
+    failure: task?.failure?.message ?? null,
+    installFailure: task?.failure?.installFailure ?? null,
+    detail: task?.failure?.detail ?? null,
+    builds: mock.outcome?.change.pendingBuilds ?? [],
+  };
+}
+
 const frozen = (): void => {};
 
 export function stateOfMock(base: AddModuleState, mock: AddModuleMock): AddModuleState {
+  const wizardPhase = mock.phase === 'installing' || mock.phase === 'result' ? 'idle' : mock.phase;
   return {
     ...base,
     spec: mock.spec,
     guideOpen: mock.guideOpen ?? false,
-    phase: mock.phase,
+    phase: wizardPhase,
     choices: base.choices,
     custom: '',
     registryOpen: false,
     problem: mock.problem ?? null,
     preview: mock.preview ?? null,
-    outcome: mock.outcome ?? null,
-    failure: mock.failure ?? null,
-    installFailure: mock.installFailure ?? null,
+    failure: null,
+    task: taskOfMock(mock),
+    requestId: null,
+    removing: false,
+    cancelling: false,
     retryingDeps: false,
-    builds: mock.outcome?.change.pendingBuilds ?? [],
     setSpec: frozen,
     setChoice: frozen,
     setCustom: frozen,

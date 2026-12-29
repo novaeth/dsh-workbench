@@ -392,30 +392,25 @@ export const checks = [
         `priority=${String(rightbar?.options.priority)}`,
       );
     }),
-  check('rightbar inject 提供五个能力', (ctx, report) => {
+  check('rightbar inject 只交 controller，且带齐挂载动作与状态读取', (ctx, report) => {
       const { rightbar } = ctx;
-      const RIGHTBAR_CAPS = ['applyRightbar', 'toggleRightbar', 'setExpanded', 'openPanel', 'goToPanel'];
+      const controller = rightbar?.options.inject?.()?.rightbar;
+      const RIGHTBAR_CAPS = ['applyRightbar', 'toggleRightbar', 'setExpanded', 'openPanel', 'goToPanel', 'getSnapshot'];
       report(
-        'rightbar inject 提供五个能力',
-        RIGHTBAR_CAPS.every((name) => typeof rightbar?.options.inject?.()?.[name] === 'function'),
-        RIGHTBAR_CAPS.filter((name) => typeof rightbar?.options.inject?.()?.[name] !== 'function').join(
-          '、',
-        ) || RIGHTBAR_CAPS.join(','),
+        'rightbar inject 只交 controller，且带齐挂载动作与状态读取',
+        typeof controller === 'object' &&
+          controller !== null &&
+          RIGHTBAR_CAPS.every((name) => typeof controller[name] === 'function') &&
+          Object.keys(rightbar?.options.inject?.() ?? {}).join(',') === 'rightbar',
+        RIGHTBAR_CAPS.filter((name) => typeof controller?.[name] !== 'function').join('、') ||
+          Object.keys(rightbar?.options.inject?.() ?? {}).join(','),
       );
     }),
-  check('rightbar 把状态以 hooks.rightbar 交出去（绑成 useRightbar）', (ctx, report) => {
-      const { rightbar } = ctx;
+  check('rightbar controller 交出 useRightbar 与 usePanelActive 两只 hook（主面板页看板让位）', (ctx, report) => {
+      const controller = ctx.rightbar?.options.inject?.()?.rightbar;
       report(
-        'rightbar 把状态以 hooks.rightbar 交出去（绑成 useRightbar）',
-        typeof rightbar?.options.inject?.()?.hooks?.rightbar?.getSnapshot === 'function',
-      );
-    }),
-  check('★ 工作台看板在主面板页让位（hook 提供主面板激活态）', (ctx, report) => {
-      const { rightbar } = ctx;
-      const panelActive = rightbar?.options.inject?.()?.hooks?.panelActive;
-      report(
-        '★ 工作台看板在主面板页让位（hook 提供主面板激活态）',
-        typeof panelActive?.getSnapshot === 'function' && typeof panelActive?.subscribe === 'function',
+        'rightbar controller 交出 useRightbar 与 usePanelActive 两只 hook（主面板页看板让位）',
+        typeof controller?.useRightbar === 'function' && typeof controller?.usePanelActive === 'function',
       );
     }),
   check('★ 切列入口注册进对话头部右上角（与出厂 ExpandButton 同座位）', (ctx, report) => {
@@ -428,12 +423,15 @@ export const checks = [
     }),
   check('★ 切列入口拿到切列动作、官方那列的开合源，以及与右栏同一份状态', (ctx, report) => {
       const { corner, rightbar } = ctx;
+      const cornerFace = corner?.options.inject?.();
+      const controller = rightbar?.options.inject?.()?.rightbar;
       report(
         '★ 切列入口拿到切列动作、官方那列的开合源，以及与右栏同一份状态',
-        typeof corner?.options.inject?.()?.selectColumn === 'function' &&
-          typeof corner?.options.inject?.()?.dshColumn?.getSnapshot === 'function' &&
-          typeof corner?.options.inject?.()?.dshColumn?.subscribe === 'function' &&
-          corner?.options.inject?.()?.hooks?.rightbar === rightbar?.options.inject?.()?.hooks?.rightbar,
+        typeof cornerFace?.selectColumn === 'function' &&
+          typeof cornerFace?.dshColumn?.getSnapshot === 'function' &&
+          typeof cornerFace?.dshColumn?.subscribe === 'function' &&
+          typeof cornerFace?.useRightbar === 'function' &&
+          cornerFace?.useRightbar === controller?.useRightbar,
       );
     }),
   check('★ 右栏开合不做动画（帧的列表 + 出厂面板内容层一起关，我们这份连 transition 都不写）', (ctx, report) => {

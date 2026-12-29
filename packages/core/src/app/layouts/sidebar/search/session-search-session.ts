@@ -10,6 +10,7 @@ import {
   type SessionSearch,
   type SessionSearchHits,
 } from '@/modules/sessions';
+import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
 
 export type SessionSearchStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
 
@@ -109,15 +110,14 @@ const EMPTY_CONTEXT: SessionSearchContext = {
 
 export function createSessionSearchSession(deps: SessionSearchSessionDeps): SessionSearchSession {
   const limits: SessionSearchLimits = { ...SESSION_SEARCH_LIMITS, ...deps.limits };
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   let context: SessionSearchContext = EMPTY_CONTEXT;
   let scope: SearchScope = { query: '', workspaceId: undefined };
   let remote: RemoteSearch | null = null;
   let page: PageState = { scope, limit: limits.pageSize };
   let auto = { key: '', count: 0 };
   let controller: AbortController | null = null;
-  let timer: unknown = undefined;
-  let hasTimer = false;
+  const timer = createTimerSlot();
   let disposed = false;
   let cached: SessionSearchSnapshot | null = null;
 
@@ -176,7 +176,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
   };
 
   const notify = (): void => {
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   };
 
   function publish(): void {
@@ -191,11 +191,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
   }
 
   const clearWait = (): void => {
-    if (hasTimer) {
-      deps.timers.clearTimeout(timer);
-      hasTimer = false;
-      timer = undefined;
-    }
+    cancelTimer(timer, (handle) => deps.timers.clearTimeout(handle));
     if (controller !== null) {
       controller.abort();
       controller = null;
@@ -276,10 +272,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
     };
     const schedule = (refresh: boolean, delay: number): void => {
       if (disposed || activeController.signal.aborted) return;
-      hasTimer = true;
-      timer = deps.timers.setTimeout(() => {
-        hasTimer = false;
-        timer = undefined;
+      armTimer(timer, (fire, ms) => deps.timers.setTimeout(fire, ms), delay, () => {
         if (activeController.signal.aborted || disposed) return;
         void run(refresh).then(
           (complete) => {
@@ -296,7 +289,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
             );
           },
         );
-      }, delay);
+      });
     };
     schedule(false, expanded ? 0 : limits.debounceMs);
   }
@@ -362,12 +355,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
       if (cached === null) cached = compute();
       return cached;
     },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
     dispose() {
       if (disposed) return;
       disposed = true;

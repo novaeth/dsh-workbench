@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { DshHostContext, Seam } from '@dsh-workbench/shared/host-internal';
 import { noWrite, quoteShellArg, seamOf } from '@dsh-workbench/shared/host-internal';
 import { moduleFactOf } from '@/shared/api/host/publish/publish-readiness';
-import { toolchainArgvOf } from '@/shared/api/host/diy-recon/diy-surface';
+import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
 import { GATE_COMMANDS, type GatePassStore } from '../diy/diy-gate';
 import { gatePassKeyOf, gatePassProblemOf, commandsDigestOf } from '@/shared/api/host/diy/diy-gate-pass';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
@@ -15,7 +15,7 @@ import {
 } from './publish-request';
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import { releaseCliResultOf, releaseCliTailOf, type ReleaseCliNeeds } from './release-cli-result';
-import { toolchainIn } from '../diy/diy-toolchain';
+import { toolchainIn } from '@/shared/api/host/diy/diy-toolchain';
 
 export const PREFLIGHT_TIMEOUT_MS = 5 * 60 * 1000;
 

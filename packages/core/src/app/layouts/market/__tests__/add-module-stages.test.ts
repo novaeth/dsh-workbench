@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
 import { AddModulePreview, AddModuleResult } from '../add/AddModuleStages';
-import { ADD_MODULE_MOCKS, stateOfMock } from './add-module-states';
+import { mockOf, stateOfMock, viewOfMock } from './add-module-states';
 import type { AddModuleState } from '../add/use-add-module';
 
 const t = ((key: string, params?: Readonly<Record<string, string>>) => {
@@ -22,9 +22,7 @@ const PREVIEW_TEXT = t('panels.market.add.pluginPreview', TERMS);
 const BASE = { choices: [] } as unknown as AddModuleState;
 
 function stateOf(id: string): AddModuleState {
-  const mock = ADD_MODULE_MOCKS.find((one) => one.id === id);
-  if (mock === undefined) throw new Error(`夹具里没有 ${id}`);
-  return stateOfMock(BASE, mock);
+  return stateOfMock(BASE, mockOf(id));
 }
 
 function texts(node: unknown, out: string[] = []): string[] {
@@ -95,7 +93,7 @@ describe('添加模块浮层那两屏（插件态）', () => {
   });
 
   it('★ 装完的插件那一屏只说已安装，不劝人重启（插件不需要重启）', () => {
-    const shown = texts(AddModuleResult({ t, state: stateOf('done-plugin') })).join('|');
+    const shown = texts(AddModuleResult({ t, state: viewOfMock(mockOf('done-plugin')) })).join('|');
 
     expect(shown).toContain(`已安装：${zh['runtime.plugin']}`);
     expect(shown).not.toContain(zh['panels.market.add.doneRestart']);
@@ -103,7 +101,7 @@ describe('添加模块浮层那两屏（插件态）', () => {
   });
 
   it('要重启的模块照旧说重启（这条口径没被放松）', () => {
-    const shown = texts(AddModuleResult({ t, state: stateOf('done-restart') })).join('|');
+    const shown = texts(AddModuleResult({ t, state: viewOfMock(mockOf('done-restart')) })).join('|');
 
     expect(shown).toContain(zh['panels.market.add.doneRestart']);
   });

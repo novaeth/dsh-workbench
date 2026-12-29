@@ -630,3 +630,49 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
     });
   });
 });
+
+describe('加任务台账：动作失败提示 actionFailure', () => {
+  function bareAdd() {
+    return createMarketAddTask({
+      reconcile: () => undefined,
+      toast: () => undefined,
+      refresh: () => undefined,
+      now: () => 1_000,
+    });
+  }
+
+  it('★ actionFailure 只写当前匹配的任务，清空与写都通知；不匹 requestId 不写', () => {
+    const add = bareAdd();
+    let hits = 0;
+    add.subscribe(() => {
+      hits += 1;
+    });
+    add.begin(BEGIN);
+    expect(add.current()?.actionFailure).toBeNull();
+    hits = 0;
+
+    add.actionFailure('other', { message: '不该写进去' });
+    expect(hits).toBe(0);
+    expect(add.current()?.actionFailure).toBeNull();
+
+    add.actionFailure('req-add-1', { message: '取消失败' });
+    expect(hits).toBe(1);
+    expect(add.current()?.actionFailure).toEqual({ message: '取消失败' });
+
+    add.actionFailure('req-add-1', null);
+    expect(hits).toBe(2);
+    expect(add.current()?.actionFailure).toBeNull();
+  });
+
+  it('★ 落定保留动作失败提示，新任务开始归零', () => {
+    const add = bareAdd();
+    add.begin(BEGIN);
+    add.actionFailure('req-add-1', { message: '取消失败' });
+    add.settle('req-add-1', OUTCOME);
+    expect(add.current()?.phase).toBe('settled');
+    expect(add.current()?.actionFailure).toEqual({ message: '取消失败' });
+
+    expect(add.begin({ ...BEGIN, requestId: 'req-add-2' })).toBe(true);
+    expect(add.current()?.actionFailure).toBeNull();
+  });
+});

@@ -3,6 +3,7 @@ import { cardViewProblemsOf } from '@dsh-workbench/shared';
 import type { BoardModule, UnitClientFace } from '@dsh-workbench/shared';
 import type { UnitManifests } from './unit-manifests';
 import { createBoardRegistry, type BoardRegistry } from './board-registry';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export interface ClientUnitRefusal {
   readonly unit: string;
@@ -65,7 +66,7 @@ export function createClientUnitRegistry(options: {
 }): ClientUnitRegistry {
   const registrations: Registration[] = [];
   const refusals: ClientUnitRefusal[] = [];
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   const board = createBoardRegistry();
   let known = new Map<string, UnitManifest>();
   let revision = 0;
@@ -84,13 +85,7 @@ export function createClientUnitRegistry(options: {
 
   function notify(): void {
     revision += 1;
-    for (const listener of [...listeners]) {
-      try {
-        listener();
-      } catch (error) {
-        console.warn(`[dsh-workbench] 模块注册的订阅者报错（不影响其它订阅者与这次注册）：${String(error)}`);
-      }
-    }
+    listeners.notify();
   }
 
   function warnRefusal(unit: string, kind: ClientRefusalKind, reasons: readonly string[]): void {
@@ -206,8 +201,13 @@ export function createClientUnitRegistry(options: {
     board,
 
     subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      return listeners.subscribe(() => {
+        try {
+          listener();
+        } catch (error) {
+          console.warn(`[dsh-workbench] 模块注册的订阅者报错（不影响其它订阅者与这次注册）：${String(error)}`);
+        }
+      });
     },
 
     version: () => revision,

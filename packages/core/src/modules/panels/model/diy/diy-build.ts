@@ -15,7 +15,7 @@ import {
 import type { WriteIntent } from '@dsh-workbench/shared/host-internal';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { insideRoot } from '@/shared/api/host/diy/diy-modules';
-import { toolchainArgvOf } from '@/shared/api/host/diy-recon/diy-surface';
+import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
 import { OUTPUT, plainJson } from './diy-context';
 import { toolchainRun, unitToolchainOf } from './diy-toolchain';
 import { DIY_BUILD_TOOL } from '../../unit';

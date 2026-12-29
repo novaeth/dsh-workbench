@@ -1,4 +1,5 @@
 import { messageOf } from '@dsh-workbench/shared';
+import { createStore } from '@/kernel/client/store-kit';
 import type {
   SetupPhase,
   SetupSnapshot,
@@ -62,35 +63,24 @@ export interface UnitSetupMachine {
 type State = UnitSetupMachineSnapshot;
 
 export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupMachine {
-  let state: State = {
-    phase: options.read === undefined ? 'needs-setup' : 'checking',
-    stepId: options.steps[0]?.id ?? '',
-    values: { ...(options.initialValues ?? {}) },
-    busy: false,
-    error: null,
-  };
+  const store = createStore<State>(
+    {
+      phase: options.read === undefined ? 'needs-setup' : 'checking',
+      stepId: options.steps[0]?.id ?? '',
+      values: { ...(options.initialValues ?? {}) },
+      busy: false,
+      error: null,
+    },
+    sameState,
+  );
   let ticket = 0;
-  let cached: State = state;
-  const listeners = new Set<() => void>();
 
   function snapshot(): State {
-    return cached;
+    return store.snapshot();
   }
 
   function update(patch: Partial<State>): void {
-    const next: State = { ...state, ...patch };
-    if (
-      next.phase === state.phase &&
-      next.stepId === state.stepId &&
-      next.values === state.values &&
-      next.busy === state.busy &&
-      next.error === state.error
-    ) {
-      return;
-    }
-    state = next;
-    cached = state;
-    for (const listener of [...listeners]) listener();
+    store.set({ ...store.snapshot(), ...patch });
   }
 
   function viewOf(current: State): UnitSetupMachineView {
@@ -111,7 +101,7 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
   }
 
   function view(): UnitSetupMachineView {
-    return viewOf(state);
+    return viewOf(store.snapshot());
   }
 
   function load(): void {
@@ -146,7 +136,7 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
   }
 
   function next(rendered?: UnitSetupMachineView): void {
-    const current = rendered ?? viewOf(state);
+    const current = rendered ?? viewOf(store.snapshot());
     const step = current.step;
     if (step === undefined || current.busy || !current.canLeave) return;
     update({ busy: true, error: null });
@@ -174,7 +164,7 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
   }
 
   function back(rendered?: UnitSetupMachineView): void {
-    const current = rendered ?? viewOf(state);
+    const current = rendered ?? viewOf(store.snapshot());
     const id = current.step?.id;
     if (id === undefined) return;
     const index = current.steps.findIndex((candidate) => candidate.id === id);
@@ -184,7 +174,7 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
   }
 
   function saveAll(rendered?: UnitSetupMachineView): void {
-    const current = rendered ?? viewOf(state);
+    const current = rendered ?? viewOf(store.snapshot());
     const write = options.write;
     if (write === undefined || current.busy) return;
     update({ busy: true, error: null });
@@ -208,12 +198,7 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
   return {
     snapshot,
     view,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: store.subscribe,
     start,
     retry: load,
     next,
@@ -223,6 +208,16 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
       update({ values });
     },
   };
+}
+
+function sameState(left: State, right: State): boolean {
+  return (
+    left.phase === right.phase &&
+    left.stepId === right.stepId &&
+    left.values === right.values &&
+    left.busy === right.busy &&
+    left.error === right.error
+  );
 }
 
 function nextId(steps: readonly SetupStep[], id: string): string | null {

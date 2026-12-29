@@ -6,9 +6,12 @@ import { postWrite } from '@/shared/hooks/runtime/use-host-write';
 import {
   beginMarketAddTask,
   failMarketAddTask,
+  marketAddTask,
   marketAddTaskModule,
   markMarketAddTaskUnresponsive,
+  setMarketAddTaskActionFailure,
   settleMarketAddTask,
+  subscribeMarketAddTask,
 } from '../../rightbar/market-state/market-add-task';
 import {
   readRegistryPrefs,
@@ -24,11 +27,10 @@ import type {
   AddModuleState,
   AddModuleTexts,
 } from './add-module-session-types';
-import { bindIntents } from '@/shared/hooks/store-kit';
+import { bindIntents } from '@/kernel/client/store-kit';
 
 export type {
   AddModuleInstallTarget,
-  AddModuleOutcome,
   AddModulePreset,
   AddModulePhase,
   AddModulePreview,
@@ -90,8 +92,11 @@ export function useAddModule(options: UseAddModuleOptions): AddModuleState {
         begin: beginMarketAddTask,
         settle: settleMarketAddTask,
         fail: failMarketAddTask,
+        actionFailure: setMarketAddTaskActionFailure,
         recoverSupply: (requestId, supply) => marketAddTaskModule()?.recoverSupply(requestId, supply),
         unresponsive: markMarketAddTaskUnresponsive,
+        current: marketAddTask,
+        subscribe: subscribeMarketAddTask,
       },
       get onInstalled() {
         return (kind?: 'installed' | 'removed') => latest.current.onInstalled(kind);

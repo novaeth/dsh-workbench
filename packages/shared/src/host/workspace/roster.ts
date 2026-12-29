@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
+import { asRecord } from '../../contract/guards.js';
 import { workspaceDeclarationIn, workspaceDirsOf } from '../supply/install/pnpm-workspace.js';
 
 export type PackageRosterLocate = 'cwd' | 'explicit';
@@ -23,10 +24,6 @@ export interface RosterPackage {
 export interface PackageRoster {
   readonly packages: readonly RosterPackage[];
   modulePackages(options?: { readonly requireUnit?: boolean | undefined }): readonly RosterPackage[];
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
 function workbenchOf(manifest: Record<string, unknown>): unknown {

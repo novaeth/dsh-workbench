@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { platformTextOf, surfaceTool } from '../diy/diy-surface';
+import { platformTextOf } from '@/shared/api/host/diy-recon/diy-surface';
+import { surfaceTool } from '../diy/diy-surface';
 import { registerPanelsToolFamilies } from '../tools/tool-surface';
 import { DIY_SURFACE_TOOL, READ_TOOLS, WRITE_TOOLS } from '../../unit';
 import { surfaceCoreRoot } from '@/shared/api/host/diy/diy-deps';

@@ -7,6 +7,7 @@ import {
   README_SECTION_KEYS,
   README_SOURCE_FILE,
   readJsonObject,
+  recordOf,
   sessionIdOf,
   TOOLBOX_SERVICE,
 } from '@dsh-workbench/shared/host-internal';
@@ -87,10 +88,6 @@ export function diyFlowRoutes(runs: DiyFlowRuns): RouteTable {
       return { ok: true, kind, steps, current };
     },
   };
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
 
 function stepToolProperties(): Record<string, unknown> {
@@ -236,7 +233,7 @@ export const stepToolDescriptors: readonly PanelsToolDescriptor<StepToolRuntime>
       if (session === null) throw new Error('当前会话没有 id，无法提交到流程');
       const running = runs.stepOf(session);
       if (running === null) throw new Error('当前会话没有运行中的流程；先用 workbench_diy_plan 创建');
-      const record = asRecord(raw);
+      const record = recordOf(raw);
       if (record['cancel'] === true) {
         const reason = typeof record['reason'] === 'string' ? record['reason'].trim() : '';
         if (reason === '') throw new Error('终止流程必须给原因：用户会在卡片上看到这句话');

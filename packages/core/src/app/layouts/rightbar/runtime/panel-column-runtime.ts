@@ -1,20 +1,21 @@
-import type { DshClientContext, DshLayoutPanels, DshSidebarRight } from '@dsh-workbench/shared';
+import type { DshClientContext, DshSidebarRight } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { openBootLongTaskDetail, setLongTaskNavigation, type LongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
-import { Rightbar, type RightbarActions } from '../shell/Rightbar';
-import { createRightbarStore, type RightbarColumn, type RightbarPersistence, type RightbarState } from '../shell/store';
-import { seedRightbarWidth } from '../shell/rightbar-width';
+import { Rightbar } from '../shell/Rightbar';
+import type { RightbarColumn, RightbarPersistence } from '../shell/store';
+import {
+  createRightbarController,
+  type RightbarActions,
+  type RightbarController,
+  type RightbarObservable,
+} from '../rightbar-controller';
 import { createDshBorrow } from './dsh-borrow';
 import { createDshColumnSource, type DshColumnSource } from './dsh-column-source';
-import { createPanelActiveSource, createRightbarTrack } from './rightbar-track';
 
-export interface RightbarObservable {
-  getSnapshot(): RightbarState;
-  subscribe(listener: () => void): () => void;
-}
+export type { RightbarObservable } from '../rightbar-controller';
 
 export interface PanelColumnRuntimeOptions {
   readonly ctx: DshClientContext;
@@ -30,7 +31,7 @@ export interface PanelColumnRuntimeOptions {
 
 export interface PanelColumnRuntime {
   readonly rightbar: RightbarObservable;
-  readonly rightbarHooks: { readonly hooks: { readonly rightbar: RightbarObservable } };
+  readonly controller: RightbarController;
   readonly actions: RightbarActions;
   readonly dshColumn: DshColumnSource;
   selectColumn(column: RightbarColumn): void;
@@ -39,57 +40,19 @@ export interface PanelColumnRuntime {
 }
 
 export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): PanelColumnRuntime {
-  const { ctx, units } = options;
+  const { ctx } = options;
   const seat = options.seat ?? { name: 'rightbar', priority: -1 };
-  const store = createRightbarStore(options.persistence);
-  const rightbar: RightbarObservable = {
-    getSnapshot: () => store.getSnapshot(),
-    subscribe: (listener) => store.subscribe(listener),
-  };
-  const rightbarHooks = { hooks: { rightbar } };
-  const track = createRightbarTrack(ctx.layout);
-  const layoutPanels = (ctx.layout as typeof ctx.layout & { readonly panels?: DshLayoutPanels }).panels;
-  let widthSeeded = false;
+  const controller = createRightbarController(ctx, {
+    units: options.units,
+    manifestReads: options.manifestReads,
+    buildModule: options.buildModule,
+    reloadManifests: options.reloadManifests,
+    openMarket: options.openMarket,
+    persistence: options.persistence,
+  });
   let armed = false;
   let disposeColumn: (() => void) | undefined;
   let disposed = false;
-
-  const seedWidthOnce = (): void => {
-    if (widthSeeded || disposed) return;
-    widthSeeded = true;
-    seedRightbarWidth(layoutPanels);
-  };
-
-  const actions: RightbarActions = {
-    openMarket: () => {
-      if (!disposed) options.openMarket();
-    },
-    applyRightbar: (presentation) => {
-      if (disposed) return;
-      track.apply(presentation);
-      if (presentation.shown) seedWidthOnce();
-    },
-    releaseRightbar: () => track.release(),
-    toggleRightbar: () => {
-      if (!disposed) store.toggleExpanded();
-    },
-    setExpanded: (expanded) => {
-      if (!disposed) store.setExpanded(expanded);
-    },
-    openPanel: (step) => {
-      if (!disposed) store.open(step);
-    },
-    goToPanel: (index) => {
-      if (!disposed) store.goTo(index);
-    },
-    closeDetail: () => {
-      if (!disposed) store.closeDetail();
-    },
-    buildModule: options.buildModule,
-    reloadManifests: options.reloadManifests,
-    units,
-    manifestReads: options.manifestReads,
-  };
 
   const armWorkbenchColumn = (): void => {
     if (armed || disposed) return;
@@ -100,11 +63,7 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
           name: seat.name,
           priority: seat.priority,
           locale: LOCALE_NS,
-          inject: () => ({
-            ...actions,
-            hooks: { rightbar, panelActive: createPanelActiveSource(ctx.layout.panelInfo) },
-            units,
-          }),
+          inject: () => ({ rightbar: controller }),
         } as never,
         boundaryOf(seat.name, Rightbar) as never,
       ),
@@ -121,28 +80,28 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
   const borrow = createDshBorrow({
     official,
     yieldColumn: () => {
-      track.release();
-      store.setColumn('dsh');
+      controller.releaseRightbar();
+      controller.setColumn('dsh');
       ctx.layout.closeRightbar();
       releaseWorkbenchColumn();
     },
     reclaimColumn: () => {
-      store.setColumn('workbench');
+      controller.setColumn('workbench');
       armWorkbenchColumn();
-      store.setExpanded(true);
+      controller.setExpanded(true);
     },
   });
 
   const dshColumn = createDshColumnSource(() => borrow.open(), [
     ctx.layout.panelInfo,
     { subscribe: (listener) => official()?.mounted.subscribe(listener) ?? (() => undefined) },
-    { subscribe: (listener) => store.subscribe(listener) },
+    { subscribe: (listener) => controller.subscribe(listener) },
   ]);
 
   const selectColumn = (column: RightbarColumn): void => {
     if (disposed) return;
-    if (store.getSnapshot().column === column) {
-      if (column === 'workbench') actions.toggleRightbar();
+    if (controller.getSnapshot().column === column) {
+      if (column === 'workbench') controller.toggleRightbar();
       else borrow.toggle();
       return;
     }
@@ -153,14 +112,14 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
   const openLongTaskDetail = (unit: string, id: string): void => {
     if (disposed) return;
     borrow.back();
-    store.openDetail(unit, id);
-    store.setExpanded(true);
+    controller.openDetail(unit, id);
+    controller.setExpanded(true);
   };
 
   return {
-    rightbar,
-    rightbarHooks,
-    actions,
+    rightbar: controller,
+    controller,
+    actions: controller,
     dshColumn,
     selectColumn,
 
@@ -169,7 +128,7 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
       setLongTaskNavigation({ openDetail: openLongTaskDetail, openWorkspace: options.openWorkspace });
       openBootLongTaskDetail();
       borrow.start();
-      if (store.getSnapshot().column === 'workbench') armWorkbenchColumn();
+      if (controller.getSnapshot().column === 'workbench') armWorkbenchColumn();
     },
 
     dispose() {
@@ -177,10 +136,10 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
       disposed = true;
       setLongTaskNavigation(null);
       borrow.dispose();
-      track.dispose();
+      controller.dispose();
       releaseWorkbenchColumn();
       try {
-        if (store.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
+        if (controller.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
       } catch (error) {
         console.warn('[dsh-workbench] 卸载时收起右栏失败：', error);
       }

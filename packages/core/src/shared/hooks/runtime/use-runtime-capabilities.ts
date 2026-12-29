@@ -7,6 +7,7 @@ import type {
 } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '../data/runtime-queries';
 import { createRetrySchedule } from '../data/retry-schedule';
+import { createListeners } from '@/kernel/client/store-kit';
 
 let value: RuntimeCapabilities | undefined;
 let profile: RuntimeProfile | undefined;
@@ -16,7 +17,20 @@ let started = false;
 
 const HEALTH_RETRY_MS = 2_000;
 
-const listeners = new Set<() => void>();
+const listeners = createListeners();
+let watchers = 0;
+
+function subscribe(listener: () => void): () => void {
+  watchers += 1;
+  const stopListening = listeners.subscribe(listener);
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    stopListening();
+    watchers -= 1;
+  };
+}
 
 const healthRetry = createRetrySchedule([HEALTH_RETRY_MS, HEALTH_RETRY_MS], () => {
   if (started || value !== undefined) return;
@@ -33,7 +47,7 @@ function publish(
   profile = nextProfile;
   surface = nextSurface;
   runtimes = nextRuntimes;
-  for (const listener of listeners) listener();
+  listeners.notify();
 }
 
 export function pluginMarketOf(capabilities: RuntimeCapabilities | undefined): boolean {
@@ -64,10 +78,11 @@ export function resetRuntimeCapabilities(): void {
   runtimes = undefined;
   started = false;
   listeners.clear();
+  watchers = 0;
 }
 
 function retryLater(): void {
-  if (listeners.size === 0) return;
+  if (watchers === 0) return;
   healthRetry.schedule();
 }
 
@@ -106,11 +121,11 @@ function useRuntimeValue<T>(read: () => T): T {
     const listener = (): void => {
       if (alive) setCurrent(read());
     };
-    listeners.add(listener);
+    const stopListening = subscribe(listener);
     if (value === undefined && !started) load();
     return () => {
       alive = false;
-      listeners.delete(listener);
+      stopListening();
     };
   }, [read]);
 

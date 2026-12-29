@@ -75,8 +75,7 @@ describe('add-module session：快照与启动', () => {
       requestId: null,
       removing: false,
       cancelling: false,
-      failureBuilds: [],
-      builds: [],
+      task: null,
     });
     expect(session.snapshot().choices.some((one) => one.choice.kind === 'custom')).toBe(true);
 
@@ -300,9 +299,8 @@ describe('add-module session：安装、台账与回调', () => {
     expect(session.snapshot()).toMatchObject({
       requestId: 'req-1',
       failure: null,
-      failureBuilds: [],
       phase: 'preview',
-      outcome: null,
+      task: { requestId: 'req-1', spec: '@a/m', phase: 'installing', outcome: null, actionFailure: null },
     });
 
     write.resolve({ ok: true, value: INSTALLED });
@@ -328,6 +326,7 @@ describe('add-module session：安装、台账与回调', () => {
       },
     });
     const session = createAddModuleSession(h.deps);
+    session.start();
     session.setSpec('@a/m');
     session.check();
     await flush();
@@ -336,11 +335,10 @@ describe('add-module session：安装、台账与回调', () => {
     await flush();
 
     const partialView = addModuleFlowViewOf({
-      taskPhase: 'settled',
-      outcome: session.snapshot().outcome,
-      failureBuilds: session.snapshot().failureBuilds,
+      taskPhase: session.snapshot().task?.phase ?? 'settled',
+      outcome: session.snapshot().task?.outcome ?? null,
     });
-    expect(session.snapshot().outcome?.supply).toMatchObject({
+    expect(session.snapshot().task?.outcome?.supply).toMatchObject({
       state: 'failed',
       need: { kind: 'lib', name: 'opencli-workflow' },
       cause: 'command-failed',
@@ -367,14 +365,13 @@ describe('add-module session：安装、台账与回调', () => {
     });
     await flush();
     expect(session.snapshot().retryingDeps).toBe(false);
-    expect(session.snapshot().outcome?.supply).toEqual({ state: 'installed' });
+    expect(session.snapshot().task?.outcome?.supply).toEqual({ state: 'installed' });
     expect(h.recovered).toEqual([{ requestId: 'req-1', supply: { state: 'installed' } }]);
     expect(h.dropped).toEqual(['m', 'm']);
     expect(h.installed).toEqual([undefined, undefined]);
     const doneView = addModuleFlowViewOf({
-      taskPhase: 'settled',
-      outcome: session.snapshot().outcome,
-      failureBuilds: session.snapshot().failureBuilds,
+      taskPhase: session.snapshot().task?.phase ?? 'settled',
+      outcome: session.snapshot().task?.outcome ?? null,
     });
     expect(doneView.partial).toBe(false);
     expect(doneView.actions).toEqual(['close']);
@@ -407,13 +404,13 @@ describe('add-module session：安装、台账与回调', () => {
     session.retryDeps();
     await flush();
     expect(session.snapshot().retryingDeps).toBe(false);
-    expect(session.snapshot().failure).toBe('panels.market.failed:reason=环境变量还是没设');
-    expect(session.snapshot().outcome?.supply.state).toBe('failed');
+    expect(session.snapshot().task?.actionFailure?.message).toBe('panels.market.failed:reason=环境变量还是没设');
+    expect(session.snapshot().task?.outcome?.supply.state).toBe('failed');
 
     session.retryDeps();
     await flush();
-    expect(session.snapshot().failure).toBeNull();
-    expect(session.snapshot().outcome?.supply).toEqual({ state: 'installed' });
+    expect(session.snapshot().task?.actionFailure).toBeNull();
+    expect(session.snapshot().task?.outcome?.supply).toEqual({ state: 'installed' });
   });
 
   it('★ 重试依赖网络 reject → 恢复可重试并给网络失败原因', async () => {
@@ -437,7 +434,9 @@ describe('add-module session：安装、台账与回调', () => {
     session.retryDeps();
     await flush();
     expect(session.snapshot().retryingDeps).toBe(false);
-    expect(session.snapshot().failure).toBe('panels.market.failed:reason=panels.market.add.failureNetwork');
+    expect(session.snapshot().task?.actionFailure?.message).toBe(
+      'panels.market.failed:reason=panels.market.add.failureNetwork',
+    );
   });
 
   it('★ 接回的添加任务重试依赖：用任务自己的 requestId，成功只恢复那条任务的供给', async () => {
@@ -460,7 +459,7 @@ describe('add-module session：安装、台账与回调', () => {
       verb: 'install',
     });
     expect(h.recovered).toEqual([{ requestId: 'req-task-9', supply: { state: 'installed' } }]);
-    expect(session.snapshot().outcome).toBeNull();
+    expect(session.snapshot().task).toBeNull();
   });
 
   it('★ autoInstall 使用刚检出的 preview 名称，不读旧闭包', async () => {
@@ -484,13 +483,7 @@ describe('add-module session：安装、台账与回调', () => {
   it('ledger.begin 为 false 时不发写请求', async () => {
     const h = addModuleHarness({
       readInspection: () => Promise.resolve(accept(ACCEPTED)),
-      ledger: {
-        begin: () => false,
-        settle: () => undefined,
-        fail: () => undefined,
-        unresponsive: () => undefined,
-        recoverSupply: () => undefined,
-      },
+      ledger: { begin: () => false },
     });
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
@@ -502,7 +495,7 @@ describe('add-module session：安装、台账与回调', () => {
     expect(session.snapshot().requestId).toBe('req-1');
   });
 
-  it('宿主失败留 failure / detail / installFailure / pendingBuilds，写 failureBuilds 进快照', async () => {
+  it('宿主失败把 message / detail / installFailure / pendingBuilds 写进任务台账', async () => {
     const failure = {
       kind: 'unknown' as const,
       command: 'pnpm add @a/m',
@@ -524,6 +517,7 @@ describe('add-module session：安装、台账与回调', () => {
         }),
     });
     const session = createAddModuleSession(h.deps);
+    session.start();
     session.setSpec('@a/m');
     session.check();
     await flush();
@@ -537,8 +531,9 @@ describe('add-module session：安装、台账与回调', () => {
       installFailure: failure,
       pendingBuilds: ['esbuild', 'sharp'],
     });
-    expect(session.snapshot().failureBuilds).toEqual(['esbuild', 'sharp']);
-    expect(session.snapshot().builds).toEqual(['esbuild', 'sharp']);
+    expect(session.snapshot().task?.phase).toBe('failed');
+    expect(session.snapshot().task?.failure?.pendingBuilds).toEqual(['esbuild', 'sharp']);
+    expect(session.snapshot().failure).toBeNull();
     expect(h.settled).toHaveLength(0);
   });
 
@@ -562,6 +557,7 @@ describe('add-module session：安装、台账与回调', () => {
       write: () => Promise.resolve({ ok: true, value: undefined }),
     });
     const second = createAddModuleSession(empty.deps);
+    second.start();
     second.setSpec('@a/m');
     second.check();
     await flush();
@@ -569,7 +565,7 @@ describe('add-module session：安装、台账与回调', () => {
     second.install();
     await flush();
     expect(empty.failed[0]?.failure).toEqual({ message: 'write failed' });
-    expect(second.snapshot().failureBuilds).toEqual([]);
+    expect(second.snapshot().task?.failure).toEqual({ message: 'write failed' });
   });
 
   it('空 spec 不发写；取消安装发 cancel-install 并清 cancelling', async () => {
@@ -586,6 +582,26 @@ describe('add-module session：安装、台账与回调', () => {
     await flush();
     expect(session.snapshot().cancelling).toBe(false);
     expect(h.begun).toHaveLength(0);
+  });
+
+  it('★ edit 清掉认领指针 requestId，台账里的任务不动', async () => {
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => Promise.resolve({ ok: true, value: INSTALLED }),
+    });
+    const session = createAddModuleSession(h.deps);
+    session.start();
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    await flush();
+    expect(session.snapshot().requestId).toBe('req-1');
+    expect(session.snapshot().task?.requestId).toBe('req-1');
+    session.edit();
+    expect(session.snapshot().requestId).toBeNull();
+    expect(session.snapshot().task?.requestId).toBe('req-1');
   });
 
   it('★ 取消失败（宿主 ok:false）复位 cancelling、显示现有失败并保留任务；重试成功不再有失败', async () => {
@@ -614,18 +630,18 @@ describe('add-module session：安装、台账与回调', () => {
     cancels[0]?.resolve({ ok: false, message: 'cannot cancel', origin: 'host' });
     await flush();
     expect(session.snapshot().cancelling).toBe(false);
-    expect(session.snapshot().failure).toBe('panels.market.failed:reason=cannot cancel');
+    expect(session.snapshot().task?.actionFailure?.message).toBe('panels.market.failed:reason=cannot cancel');
     expect(h.failed).toHaveLength(0);
     expect(h.settled).toHaveLength(0);
     expect(h.unresponsive).toHaveLength(0);
 
     session.cancelInstall();
-    expect(session.snapshot().failure).toBeNull();
+    expect(session.snapshot().task?.actionFailure).toBeNull();
     expect(session.snapshot().cancelling).toBe(true);
     cancels[1]?.resolve({ ok: true, value: undefined });
     await flush();
     expect(session.snapshot().cancelling).toBe(false);
-    expect(session.snapshot().failure).toBeNull();
+    expect(session.snapshot().task?.actionFailure).toBeNull();
   });
 
   it('★ 取消安装写请求 reject 也复位 cancelling 并显示现有失败，不留下未处理拒绝', async () => {
@@ -636,9 +652,10 @@ describe('add-module session：安装、台账与回调', () => {
     session.cancelInstall('req-cancel');
     await flush();
     expect(session.snapshot().cancelling).toBe(false);
-    expect(session.snapshot().failure).toBe(
-      'panels.market.failed:reason=panels.market.add.failureNetwork',
-    );
+    expect(h.actionFailures.at(-1)).toEqual({
+      requestId: 'req-cancel',
+      failure: { message: 'panels.market.failed:reason=panels.market.add.failureNetwork' },
+    });
   });
 
   it('★ 安装写请求 reject 按 transport 未确认标台账，不落成失败也不留未处理拒绝', async () => {
@@ -658,7 +675,7 @@ describe('add-module session：安装、台账与回调', () => {
     expect(h.settled).toHaveLength(0);
   });
 
-  it('移除用目标 pkg，成功调 onInstalled("removed")，失败留 failure', async () => {
+  it('移除用目标 pkg，成功调 onInstalled("removed")，失败写台账的 actionFailure', async () => {
     const success = addModuleHarness({
       write: () =>
         Promise.resolve({
@@ -699,9 +716,19 @@ describe('add-module session：安装、台账与回调', () => {
         }),
     });
     const second = createAddModuleSession(failed.deps);
+    failed.seedTask({
+      requestId: 'req-remove',
+      spec: '@a/m',
+      phase: 'settled',
+      since: 0,
+      outcome: null,
+      failure: null,
+      actionFailure: null,
+      late: null,
+    });
     second.removeIt('pkg');
     await flush();
-    expect(second.snapshot().failure).toBe('remove exploded');
+    expect(second.snapshot().task?.actionFailure?.message).toBe('remove exploded');
     expect(failed.installed).toHaveLength(0);
 
     const none = createAddModuleSession(addModuleHarness().deps);
@@ -725,17 +752,27 @@ describe('add-module session：安装、台账与回调', () => {
       },
     });
     const session = createAddModuleSession(h.deps);
+    h.seedTask({
+      requestId: 'req-remove',
+      spec: '@a/m',
+      phase: 'settled',
+      since: 0,
+      outcome: null,
+      failure: null,
+      actionFailure: null,
+      late: null,
+    });
     session.removeIt('pkg');
     expect(session.snapshot().removing).toBe(true);
     await flush();
     expect(session.snapshot().removing).toBe(false);
-    expect(session.snapshot().failure).toBe(
+    expect(session.snapshot().task?.actionFailure?.message).toBe(
       'panels.market.failed:reason=panels.market.add.failureNetwork',
     );
     expect(h.installed).toHaveLength(0);
 
     session.removeIt('pkg');
-    expect(session.snapshot().failure).toBeNull();
+    expect(session.snapshot().task?.actionFailure).toBeNull();
     await flush();
     expect(session.snapshot().removing).toBe(false);
     expect(h.installed).toEqual(['removed']);

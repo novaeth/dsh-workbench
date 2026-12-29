@@ -1,4 +1,5 @@
-import { asRecord, asText } from '../diy/diy-context';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asText } from '../diy/diy-context';
 import { jsonOf } from '../diy-browser/diy-browser';
 
 export interface ReleaseCliShellResult {
@@ -39,7 +40,7 @@ export type ReleaseCliResult =
   | (ReleaseCliBase & { readonly kind: 'failed'; readonly payload?: Record<string, unknown> });
 
 function needsOf(payload: Record<string, unknown>): ReleaseCliNeeds {
-  const needs = asRecord(payload['needsUser']);
+  const needs = recordOf(payload['needsUser']);
   return {
     step: asText(needs['step']),
     text: asText(needs['text']),
@@ -48,7 +49,7 @@ function needsOf(payload: Record<string, unknown>): ReleaseCliNeeds {
 }
 
 function resumeOf(payload: Record<string, unknown>): ReleaseCliResume {
-  return { phase: asText(asRecord(payload['resume'])['phase']) };
+  return { phase: asText(recordOf(payload['resume'])['phase']) };
 }
 
 export function releaseCliResultOf(result: ReleaseCliShellResult): ReleaseCliResult {

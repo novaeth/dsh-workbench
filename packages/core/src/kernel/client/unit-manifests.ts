@@ -1,4 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
+import { createStore } from '@/kernel/client/store-kit';
 
 export interface ManifestReadProblem {
   readonly kind: 'timeout' | 'error';
@@ -66,31 +67,25 @@ export function createUnitManifests(options: UnitManifestsOptions): UnitManifest
       setTimeout: (run, ms) => setTimeout(run, ms),
       clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
     };
-  const listeners = new Set<() => void>();
-  let snapshot: UnitManifestsSnapshot = {
-    manifests: [],
-    installable: null,
-    settled: false,
-    problem: null,
-  };
+  const store = createStore<UnitManifestsSnapshot>(
+    {
+      manifests: [],
+      installable: null,
+      settled: false,
+      problem: null,
+    },
+    sameSnapshot,
+  );
   let inFlight = false;
   let queued = false;
   let watching = false;
 
   function publish(next: UnitManifestsSnapshot): void {
-    if (sameSnapshot(snapshot, next)) return;
-    snapshot = next;
-    for (const listener of [...listeners]) {
-      try {
-        listener();
-      } catch (error) {
-        console.warn(`[dsh-workbench] 模块清单订阅者报错（不影响其它订阅者）：${String(error)}`);
-      }
-    }
+    store.set(next);
   }
 
   function reportProblem(problem: ManifestReadProblem): void {
-    publish({ ...snapshot, settled: true, problem });
+    publish({ ...store.snapshot(), settled: true, problem });
   }
 
   function publishManifests(
@@ -157,12 +152,15 @@ export function createUnitManifests(options: UnitManifestsOptions): UnitManifest
   }
 
   return {
-    snapshot: () => snapshot,
+    snapshot: () => store.snapshot(),
     subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
+      return store.subscribe(() => {
+        try {
+          listener();
+        } catch (error) {
+          console.warn(`[dsh-workbench] 模块清单订阅者报错（不影响其它订阅者）：${String(error)}`);
+        }
+      });
     },
     refresh,
   };

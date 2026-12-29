@@ -1,20 +1,16 @@
-import type { ApiResponse, InstallFailure, Translate, WriteOutcome } from '@dsh-workbench/shared';
+import type { ApiResponse, Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type {
-  BundleChange,
   BundleInspectionPayload,
   BundleInspectProblem,
-  BundleInstalledPlugin,
-  BundleModulePayload,
   BundleRegistriesPayload,
-  BundleSupplyPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketAddTaskLedger } from '../../rightbar/market-detail/market-add-task-types';
+import type { MarketAddTask, MarketAddTaskLedger } from '../../rightbar/market-detail/market-add-task-types';
 import type { RegistryPrefs } from './add-module-registry-prefs';
 import type { RegistryChoice, RegistryOption } from '../registry/registry-choice';
-import type { StoreSession } from '@/shared/hooks/store-kit';
+import type { StoreSession } from '@/kernel/client/store-kit';
 
-export type AddModulePhase = 'idle' | 'inspecting' | 'preview' | 'installing' | 'result';
+export type AddModulePhase = 'idle' | 'inspecting' | 'preview';
 
 export type PreviewSource =
   | { readonly kind: 'registry'; readonly registry: string }
@@ -42,13 +38,6 @@ export interface AddModulePreview {
   readonly source: PreviewSource;
   readonly pluginName?: string;
   readonly origins: readonly string[];
-}
-
-export interface AddModuleOutcome {
-  readonly change: BundleChange;
-  readonly module: BundleModulePayload;
-  readonly supply: BundleSupplyPayload;
-  readonly plugin?: BundleInstalledPlugin;
 }
 
 export interface AddModuleTarget {
@@ -89,15 +78,12 @@ export interface AddModuleSnapshot {
   readonly choices: readonly RegistryOption[];
   readonly problem: AddModuleProblem | null;
   readonly preview: AddModulePreview | null;
-  readonly outcome: AddModuleOutcome | null;
   readonly failure: string | null;
-  readonly installFailure: InstallFailure | null;
   readonly requestId: string | null;
   readonly removing: boolean;
   readonly cancelling: boolean;
   readonly retryingDeps: boolean;
-  readonly builds: readonly string[];
-  readonly failureBuilds: readonly string[];
+  readonly task: MarketAddTask | null;
 }
 
 export interface AddModuleIntents {
@@ -125,6 +111,8 @@ export interface AddModuleTexts {
 
 export interface AddModuleLedger extends MarketAddTaskLedger {
   unresponsive(requestId: string): void;
+  current(): MarketAddTask | null;
+  subscribe(listener: () => void): () => void;
 }
 
 export interface AddModuleClock {

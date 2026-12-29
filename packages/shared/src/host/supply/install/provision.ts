@@ -1,6 +1,7 @@
 import type { ActivityKind, LandingKind, MarketActionVerb } from '../../../contract/protocol/market-activity.js';
 import type { ProvisionAction } from '../../../contract/workbench-contract.js';
 import type { InstallRoute } from '../../../contract/protocol/market-index.js';
+import { recordOf } from '../../../contract/guards.js';
 function requestFields(fields: Readonly<Record<string, unknown>>): Partial<ProvisionRequest> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<ProvisionRequest>;
 }
@@ -175,10 +176,6 @@ const TARGET_CODE: Readonly<Record<ProvisionTarget, string>> = {
   requestId: 'workbench/no-request-id',
 };
 
-function asRecord(value: unknown): Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : {};
-}
-
 function stringsOf(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const items = value.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
@@ -200,7 +197,7 @@ export type ProvisionParsed =
   | ProvisionRejected;
 
 export function parseProvisionBody(body: unknown): ProvisionParsed {
-  const raw = asRecord(body);
+  const raw = recordOf(body);
   const action = raw.action;
   if (typeof action !== 'string' || !(PROVISION_ACTIONS as readonly string[]).includes(action)) {
     return {

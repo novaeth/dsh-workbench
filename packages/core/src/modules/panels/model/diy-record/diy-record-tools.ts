@@ -3,7 +3,8 @@ import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/ho
 import type { RecordStore } from '@dsh-workbench/shared/host-internal';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal';
-import { asRecord, asText, OUTPUT, plainJson } from '../diy/diy-context';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { asText, OUTPUT, plainJson } from '../diy/diy-context';
 import { holdNotice, noticeMessage } from '@/shared/api/host/diy/diy-debug-act';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { actBrowser } from '../diy-browser/diy-browser-act';
@@ -70,7 +71,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
         exec,
         '当前运行时没有浏览器桥，无法读取录制',
       );
-      const budget = waitOf(asRecord(raw)['waitMs']);
+      const budget = waitOf(recordOf(raw)['waitMs']);
       const opened = budget === 0 ? 0 : Date.now();
       const deadline = opened + budget;
       const sync = (page: ReturnType<typeof recordPageOf>) => {
@@ -210,7 +211,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
         });
       }
       const openGaps = flow === undefined ? [] : flow.gaps(session);
-      if (openGaps.length > 0 && asRecord(raw)['force'] !== true) {
+      if (openGaps.length > 0 && recordOf(raw)['force'] !== true) {
         return plainJson({
           ok: false,
           code: 'gaps-open',
@@ -220,8 +221,8 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
         });
       }
       const { wire, sessionId, held } = doorOf(ctx, store, exec, '当前运行时没有浏览器桥，无法结束录制');
-      const force = asRecord(raw)['force'] === true;
-      const forceWhy = asText(asRecord(raw)['forceWhy']).trim();
+      const force = recordOf(raw)['force'] === true;
+      const forceWhy = asText(recordOf(raw)['forceWhy']).trim();
       const page = held.phase === 'finished' ? recordPageOf(undefined) : await stopPageOf(wire, record);
       const capture = captureReadOf(held.captureFile);
       const bundle = bundleOf(capture, page, held, browserRowsOf(ctx));

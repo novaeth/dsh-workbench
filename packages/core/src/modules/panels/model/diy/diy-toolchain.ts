@@ -2,20 +2,8 @@ import { join } from 'node:path';
 import type { DshHostContext, DshToolRunContext, Seam, ShellResult, WriteIntent } from '@dsh-workbench/shared/host-internal';
 import { seamOf } from '@dsh-workbench/shared/host-internal';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
-import { toolchainBinAmong, toolchainBinOf } from '@/shared/api/host/diy-recon/diy-surface';
+import { toolchainIn } from '@/shared/api/host/diy/diy-toolchain';
 import { workspaceOf } from './diy-context';
-
-export interface ToolchainLocation {
-  readonly bin: string;
-  readonly dir: string;
-}
-
-export function toolchainIn(root: string, dirs: readonly string[]): ToolchainLocation | null {
-  const bin = toolchainBinAmong(root, dirs);
-  if (bin === null) return null;
-  const dir = [root, ...dirs].find((one) => toolchainBinOf(one) === bin) ?? root;
-  return { bin, dir };
-}
 
 export interface ToolchainRun {
   readonly argv?: readonly string[] | undefined;

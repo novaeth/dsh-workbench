@@ -1,4 +1,5 @@
 import { readText, writeText } from '@dsh-workbench/shared';
+import { createStore } from '@/kernel/client/store-kit';
 
 export interface LocalSnapshotPersistence {
   read(key: string): string | null;
@@ -19,21 +20,14 @@ export function createLocalSnapshotStore<T>(
   persistence?: LocalSnapshotPersistence,
 ): LocalSnapshotStore<T> {
   const target = persistence ?? BROWSER_PERSISTENCE;
-  let snapshot = decode(target.read(key));
-  const listeners = new Set<() => void>();
+  const store = createStore<T>(decode(target.read(key)));
   return {
-    getSnapshot: () => snapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getSnapshot: () => store.snapshot(),
+    subscribe: store.subscribe,
     setSnapshot(next) {
-      if (next === snapshot) return;
-      snapshot = next;
+      if (next === store.snapshot()) return;
       target.write(key, JSON.stringify(next));
-      for (const listener of listeners) listener();
+      store.set(next);
     },
   };
 }

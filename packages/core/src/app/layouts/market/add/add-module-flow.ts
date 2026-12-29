@@ -1,5 +1,4 @@
 import type { BundleChange, BundleSupplyPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { AddModulePhase } from './add-module-session-types';
 import { marketWriteResultOf } from '../market-write-result';
 
 export type AddModuleTaskPhase = 'installing' | 'settled' | 'failed';
@@ -7,8 +6,7 @@ export type AddModuleTaskPhase = 'installing' | 'settled' | 'failed';
 export type AddModuleResultAction = 'remove' | 'close' | 'approve' | 'changeRegistry' | 'retry' | 'retryDeps';
 
 export interface AddModuleFlowInput {
-  readonly phase?: AddModulePhase | undefined;
-  readonly taskPhase?: AddModuleTaskPhase | undefined;
+  readonly taskPhase: AddModuleTaskPhase;
   readonly outcome: {
     readonly change: Pick<BundleChange, 'application' | 'pendingBuilds'>;
     readonly supply: Pick<BundleSupplyPayload, 'pendingBuilds' | 'state'>;
@@ -57,19 +55,14 @@ export function addModuleBuildsOf(input: {
 }
 
 export function addModuleFlowViewOf(input: AddModuleFlowInput): AddModuleFlowView {
-  const installing = input.phase === 'installing' || input.taskPhase === 'installing';
+  const installing = input.taskPhase === 'installing';
   const write = input.outcome === null ? null : marketWriteResultOf(input.outcome.change, input.outcome.supply.state);
-  const result =
-    input.taskPhase === undefined
-      ? input.phase === 'result'
-      : input.taskPhase === 'settled' || input.taskPhase === 'failed';
+  const result = input.taskPhase === 'settled' || input.taskPhase === 'failed';
   const failed =
-    input.taskPhase === undefined
-      ? result && (input.outcome === null || write?.kind === 'failed')
-      : result &&
-        (input.taskPhase === 'failed' ||
-          input.outcome === null ||
-          write?.kind === 'failed');
+    result &&
+    (input.taskPhase === 'failed' ||
+      input.outcome === null ||
+      write?.kind === 'failed');
   const overridden = result && write?.kind === 'overridden';
   const partial = result && !failed && write?.kind === 'partial';
   const builds = addModuleBuildsOf({ outcome: input.outcome, failureBuilds: input.failureBuilds });

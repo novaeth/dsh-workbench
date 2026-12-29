@@ -1,24 +1,19 @@
 import { useSyncExternalStore } from 'react';
+import { createStore } from '@/kernel/client/store-kit';
 import type { MarketTab } from './market-header';
 
-let tab: MarketTab = 'installed';
-const listeners = new Set<() => void>();
+const store = createStore<MarketTab>('installed');
 
 export function marketTabValue(): MarketTab {
-  return tab;
+  return store.snapshot();
 }
 
 export function subscribeMarketTab(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return store.subscribe(listener);
 }
 
 export function setMarketTab(next: MarketTab): void {
-  if (next === tab) return;
-  tab = next;
-  for (const listener of [...listeners]) listener();
+  store.set(next);
 }
 
 export function resetMarketTab(): void {

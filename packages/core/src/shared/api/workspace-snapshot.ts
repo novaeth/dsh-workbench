@@ -2,7 +2,7 @@ import { apiGet } from '@dsh-workbench/shared';
 import type { DshObservable, EnvironmentView, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { WORKSPACE_FOLDERS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
-import { createListeners } from '@/shared/hooks/store-kit';
+import { createListeners } from '@/kernel/client/store-kit';
 
 export interface WorkspaceSnapshotSource {
   readonly workspaces: DshObservable<WorkspaceSnapshot>;

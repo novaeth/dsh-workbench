@@ -1,7 +1,5 @@
 import { MIN_BUSY_MS, holdBusy } from '@dsh-workbench/shared';
-import type { InstallFailure } from '@dsh-workbench/shared';
 import { appliedUnitsOf } from '../../rightbar/market-state/market-change';
-import { addModuleBuildsOf } from './add-module-flow';
 import { reconcileRegistryChoice } from './add-module-registry-prefs';
 import { marketWriteResultOf } from '../market-write-result';
 import {
@@ -16,7 +14,7 @@ import {
   createListeners,
   createTimerSlot,
   sameFields,
-} from '@/shared/hooks/store-kit';
+} from '@/kernel/client/store-kit';
 import {
   INSPECT_TIMEOUT_MS,
   heldWizardPhase,
@@ -30,7 +28,6 @@ import {
 } from './add-module-session-support';
 import type {
   AddModuleInstallTarget,
-  AddModuleOutcome,
   AddModuleProblem,
   AddModuleRetryTarget,
   AddModuleSession,
@@ -39,6 +36,7 @@ import type {
   AddModulePhase,
   AddModulePreview,
 } from './add-module-session-types';
+import type { MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
 
 export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSession {
   const preset = deps.preset;
@@ -51,21 +49,19 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   let choices = registryOptions(null);
   let problem: AddModuleProblem | null = null;
   let preview: AddModulePreview | null = null;
-  let outcome: AddModuleOutcome | null = null;
   let failure: string | null = null;
-  let installFailure: InstallFailure | null = null;
   let requestId: string | null = null;
   let latestRequestId = '';
   let removing = false;
   let cancelling = false;
   let retryingDeps = false;
-  let failureBuilds: readonly string[] = [];
   let rawPhase: AddModulePhase = 'idle';
   let visibleInspecting = false;
   let inspectingSince: number | null = null;
   const releaseTimer = createTimerSlot();
   const autoCheckTimer = createTimerSlot();
   let activeInspectCancel: (() => void) | null = null;
+  let unsubscribeLedger: (() => void) | null = null;
   let generation = 0;
   let autoChecked = false;
   let started = false;
@@ -82,15 +78,12 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     choices,
     problem,
     preview,
-    outcome,
     failure,
-    installFailure,
     requestId,
     removing,
     cancelling,
     retryingDeps,
-    builds: addModuleBuildsOf({ outcome, failureBuilds }),
-    failureBuilds,
+    task: deps.ledger.current(),
   });
 
   let snapshotValue = snapshotNow();
@@ -204,8 +197,6 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     latestRequestId = id;
     requestId = id;
     failure = null;
-    installFailure = null;
-    failureBuilds = [];
     const name = preset?.name ?? currentPreview?.name;
     const t = deps.translate();
     const startedTask = deps.ledger.begin(
@@ -235,30 +226,24 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
           ...(response.failure === undefined ? {} : { installFailure: response.failure }),
           ...(response.pendingBuilds === undefined ? {} : { pendingBuilds: response.pendingBuilds }),
         });
-        failureBuilds = response.pendingBuilds ?? [];
-        publish();
         return;
       }
       const value = installPayloadOf(response.value);
       if (value === null) {
         deps.ledger.fail(id, { message: deps.texts().failed });
-        failureBuilds = [];
-        publish();
         return;
       }
-      const nextOutcome: AddModuleOutcome = {
+      const nextOutcome: MarketAddTaskOutcome = {
         change: value.change,
         module: value.module,
         supply: value.supply,
         ...(value.plugin === undefined ? {} : { plugin: value.plugin }),
       };
-      outcome = nextOutcome;
       deps.ledger.settle(id, nextOutcome);
       for (const unit of appliedUnitsOf(value)) deps.dropCapabilityConclusion(unit);
       if (marketWriteResultOf(value.change, value.supply.state).effective) {
         deps.onInstalled();
       }
-      publish();
     }, () => {
       deps.ledger.unresponsive(id);
     });
@@ -272,10 +257,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     cancelInspect();
     problem = null;
     failure = null;
-    installFailure = null;
-    failureBuilds = [];
     preview = null;
-    outcome = null;
     requestId = null;
     registryOpen = false;
     setRawPhase('inspecting');
@@ -320,6 +302,8 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   const start = (): void => {
     if (started || disposed) return;
     started = true;
+    unsubscribeLedger = deps.ledger.subscribe(publish);
+    publish();
     void deps.readRegistries().then(
       (response) => {
         if (disposed) return;
@@ -373,9 +357,8 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     cancelInspect();
     problem = null;
     failure = null;
-    installFailure = null;
-    failureBuilds = [];
     preview = null;
+    requestId = null;
     setRawPhase('idle');
     publish();
   };
@@ -387,11 +370,12 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
 
   const retryDeps = (target?: AddModuleRetryTarget): void => {
     if (retryingDeps || disposed) return;
-    const unit = target?.unit ?? outcome?.module.unit;
+    const task = deps.ledger.current();
+    const unit = target?.unit ?? task?.outcome?.module.unit;
     if (unit === undefined || unit === '') return;
     const taskId = target?.requestId ?? requestId;
     retryingDeps = true;
-    failure = null;
+    if (taskId !== null) deps.ledger.actionFailure(taskId, null);
     publish();
     void deps.write({
       action: 'install',
@@ -402,19 +386,19 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
       (response) => {
         retryingDeps = false;
         if (!response.ok) {
-          failure = deps.translate()('panels.market.failed', { reason: response.message });
-          failureBuilds = response.pendingBuilds ?? [];
+          if (taskId !== null) {
+            deps.ledger.actionFailure(taskId, {
+              message: deps.translate()('panels.market.failed', { reason: response.message }),
+              ...(response.pendingBuilds === undefined ? {} : { pendingBuilds: response.pendingBuilds }),
+            });
+          }
           publish();
           return;
         }
         if (!installActionDone(response.value)) {
-          failure = deps.texts().failed;
+          if (taskId !== null) deps.ledger.actionFailure(taskId, { message: deps.texts().failed });
           publish();
           return;
-        }
-        failureBuilds = [];
-        if (outcome !== null && outcome.module.unit === unit) {
-          outcome = { ...outcome, supply: { state: 'installed' } };
         }
         if (taskId !== null) deps.ledger.recoverSupply(taskId, { state: 'installed' });
         deps.dropCapabilityConclusion(unit);
@@ -423,40 +407,47 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
       },
       () => {
         retryingDeps = false;
-        failure = actionFailureOf('panels.market.add.failureNetwork');
+        if (taskId !== null) {
+          deps.ledger.actionFailure(taskId, { message: actionFailureOf('panels.market.add.failureNetwork') });
+        }
         publish();
       },
     );
   };
 
   const cancelInstall = (requestIdOverride?: string): void => {
+    const taskId = requestIdOverride ?? latestRequestId;
     cancelling = true;
-    failure = null;
+    deps.ledger.actionFailure(taskId, null);
     publish();
     void deps.write({
       action: 'cancel-install',
-      requestId: requestIdOverride ?? latestRequestId,
+      requestId: taskId,
     }).then(
       (response) => {
         cancelling = false;
         if (!response.ok) {
-          failure = deps.translate()('panels.market.failed', { reason: response.message });
+          deps.ledger.actionFailure(taskId, {
+            message: deps.translate()('panels.market.failed', { reason: response.message }),
+          });
         }
         publish();
       },
       () => {
         cancelling = false;
-        failure = actionFailureOf('panels.market.add.failureNetwork');
+        deps.ledger.actionFailure(taskId, { message: actionFailureOf('panels.market.add.failureNetwork') });
         publish();
       },
     );
   };
 
   const removeIt = (pkgTarget?: string): void => {
-    const pkg = pkgTarget ?? outcome?.module.pkg;
+    const task = deps.ledger.current();
+    const pkg = pkgTarget ?? task?.outcome?.module.pkg;
     if (pkg === undefined) return;
+    const taskId = requestId ?? task?.requestId ?? null;
     removing = true;
-    failure = null;
+    if (taskId !== null) deps.ledger.actionFailure(taskId, null);
     publish();
     void deps.write({
       action: 'remove-bundle',
@@ -466,14 +457,18 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     }).then((result) => {
       removing = false;
       if (!result.ok) {
-        failure = result.message;
+        if (taskId !== null) deps.ledger.actionFailure(taskId, { message: result.message });
         publish();
         return;
       }
       const change = removeChangeOf(result.value);
       const applied = change !== null && marketWriteResultOf(change).effective;
       if (!applied) {
-        failure = change?.errorDetail ?? change?.errorCode ?? deps.texts().failed;
+        if (taskId !== null) {
+          deps.ledger.actionFailure(taskId, {
+            message: change?.errorDetail ?? change?.errorCode ?? deps.texts().failed,
+          });
+        }
         publish();
         return;
       }
@@ -481,7 +476,9 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
       deps.onInstalled('removed');
     }, () => {
       removing = false;
-      failure = actionFailureOf('panels.market.add.failureNetwork');
+      if (taskId !== null) {
+        deps.ledger.actionFailure(taskId, { message: actionFailureOf('panels.market.add.failureNetwork') });
+      }
       publish();
     });
   };
@@ -490,6 +487,8 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     if (disposed) return;
     disposed = true;
     generation += 1;
+    unsubscribeLedger?.();
+    unsubscribeLedger = null;
     cancelInspect();
     cancelTimer(releaseTimer, deps.clock.clearTimeout);
     cancelTimer(autoCheckTimer, deps.clock.clearTimeout);

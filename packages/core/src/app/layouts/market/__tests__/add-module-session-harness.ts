@@ -4,9 +4,11 @@ import type {
   BundleRegistriesPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketAddTaskInput, MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
+import type { MarketAddTask } from '../../rightbar/market-detail/market-add-task-types';
 import type { MarketAddTaskFailure } from '../../rightbar/market-detail/market-add-task-late';
 import type {
   AddModuleClock,
+  AddModuleLedger,
   AddModuleSessionDeps,
   AddModuleTexts,
 } from '../add/add-module-session-types';
@@ -70,7 +72,11 @@ export function fakeClock(): FakeClock {
   };
 }
 
-export function addModuleHarness(overrides: Partial<AddModuleSessionDeps> = {}) {
+export interface AddModuleHarnessOverrides extends Omit<Partial<AddModuleSessionDeps>, 'ledger'> {
+  readonly ledger?: Partial<AddModuleLedger> | undefined;
+}
+
+export function addModuleHarness(overrides: AddModuleHarnessOverrides = {}) {
   const clock = fakeClock();
   const prefs: { choice: RegistryPrefs['choice']; custom: string } = {
     choice: { kind: 'default', value: '' },
@@ -89,10 +95,17 @@ export function addModuleHarness(overrides: Partial<AddModuleSessionDeps> = {}) 
   const begun: MarketAddTaskInput[] = [];
   const settled: Array<{ readonly requestId: string; readonly outcome: MarketAddTaskOutcome }> = [];
   const failed: Array<{ readonly requestId: string; readonly failure: MarketAddTaskFailure }> = [];
+  const actionFailures: Array<{ readonly requestId: string; readonly failure: MarketAddTaskFailure | null }> = [];
   const unresponsive: string[] = [];
   const recovered: Array<{ readonly requestId: string; readonly supply: unknown }> = [];
   const installed: Array<'installed' | 'removed' | undefined> = [];
   const dropped: string[] = [];
+  const taskListeners = new Set<() => void>();
+  let task: MarketAddTask | null = null;
+  const setTask = (next: MarketAddTask | null): void => {
+    task = next;
+    for (const listener of [...taskListeners]) listener();
+  };
   let requestSeq = 0;
   const defaultTranslate = ((key: string, params?: Readonly<Record<string, string>>) =>
     params === undefined
@@ -140,23 +153,60 @@ export function addModuleHarness(overrides: Partial<AddModuleSessionDeps> = {}) 
     ledger: {
       begin: (input) => {
         begun.push(input);
-        return overrides.ledger === undefined ? true : overrides.ledger.begin(input);
+        const started = overrides.ledger?.begin?.(input) ?? true;
+        if (started) {
+          setTask({
+            requestId: input.requestId,
+            spec: input.spec,
+            ...(input.name === undefined ? {} : { name: input.name }),
+            ...(input.registry === undefined ? {} : { registry: input.registry }),
+            ...(input.route === undefined ? {} : { route: input.route }),
+            ...(input.pkg === undefined ? {} : { pkg: input.pkg }),
+            phase: 'installing',
+            since: 0,
+            outcome: null,
+            failure: null,
+            actionFailure: null,
+            late: null,
+          });
+        }
+        return started;
       },
       settle: (requestId, outcome) => {
         settled.push({ requestId, outcome });
-        overrides.ledger?.settle(requestId, outcome);
+        overrides.ledger?.settle?.(requestId, outcome);
+        if (task === null || task.requestId !== requestId || task.phase !== 'installing') return;
+        setTask({ ...task, phase: 'settled', outcome, failure: null, late: null });
       },
       fail: (requestId, failure) => {
         failed.push({ requestId, failure });
-        overrides.ledger?.fail(requestId, failure);
+        overrides.ledger?.fail?.(requestId, failure);
+        if (task === null || task.requestId !== requestId || task.phase !== 'installing') return;
+        setTask({ ...task, phase: 'failed', outcome: null, failure, late: null });
+      },
+      actionFailure: (requestId, failure) => {
+        actionFailures.push({ requestId, failure });
+        overrides.ledger?.actionFailure?.(requestId, failure);
+        if (task === null || task.requestId !== requestId) return;
+        setTask({ ...task, actionFailure: failure });
       },
       unresponsive: (requestId) => {
         unresponsive.push(requestId);
-        overrides.ledger?.unresponsive(requestId);
+        overrides.ledger?.unresponsive?.(requestId);
       },
       recoverSupply: (requestId, supply) => {
         recovered.push({ requestId, supply });
-        overrides.ledger?.recoverSupply(requestId, supply);
+        overrides.ledger?.recoverSupply?.(requestId, supply);
+        if (task === null || task.requestId !== requestId || task.phase !== 'settled' || task.outcome === null) return;
+        setTask({ ...task, outcome: { ...task.outcome, supply } });
+      },
+      current: () => overrides.ledger?.current?.() ?? task,
+      subscribe: (listener) => {
+        if (overrides.ledger?.subscribe !== undefined) return overrides.ledger.subscribe(listener);
+        taskListeners.add(listener);
+        return () => {
+          taskListeners.delete(listener);
+        };
       },
     },
     onInstalled: (kind) => {
@@ -187,9 +237,12 @@ export function addModuleHarness(overrides: Partial<AddModuleSessionDeps> = {}) 
     begun,
     settled,
     failed,
+    actionFailures,
     unresponsive,
     recovered,
     installed,
     dropped,
+    task: () => task,
+    seedTask: (next: MarketAddTask): void => setTask(next),
   };
 }

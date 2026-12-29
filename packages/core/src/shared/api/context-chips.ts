@@ -1,5 +1,6 @@
 import type { DshClientContext, DshReferenceInsert, DshSessionInput, SessionId } from '@dsh-workbench/shared';
 import { buildMarker, encodeRef, markerBody, type ContextRef } from '@dsh-workbench/shared';
+import { createListeners } from '@/kernel/client/store-kit';
 
 /**
  * 对话 `@` 引用源报名用的名字：引用、lexicon 与编解码都挂在这个 source 名下。
@@ -21,7 +22,7 @@ export interface ContextChipsDeps {
 let runtime: { ctx: DshClientContext; deps: ContextChipsDeps } | null = null;
 
 const inserted = new Set<string>();
-const lexiconListeners = new Set<() => void>();
+const lexiconListeners = createListeners();
 
 const INSERT_RETRY_MAX = 5;
 const INSERT_RETRY_DELAY_MS = 80;
@@ -49,10 +50,8 @@ export function installContextChips(ctx: DshClientContext, deps: ContextChipsDep
         candidates: async () => [],
         onPick: () => undefined,
         lexicon: () => [...inserted],
-        subscribeLexicon: (_session: unknown, listener: () => void) => {
-          lexiconListeners.add(listener);
-          return () => lexiconListeners.delete(listener);
-        },
+        subscribeLexicon: (_session: unknown, listener: () => void) =>
+          lexiconListeners.subscribe(listener),
         codec: {
           clipboardText: (ref: string) => serializeChipRef(ref),
           serialize: async (ref: string) => serializeChipRef(ref),
@@ -110,7 +109,7 @@ export function addContextChip(ref: ContextRef, label: string): ChipResult {
         if (ok) {
           settled = 'inserted';
           inserted.add(markerBody(encodeRef(ref)));
-          for (const listener of lexiconListeners) listener();
+          lexiconListeners.notify();
           return;
         }
       }

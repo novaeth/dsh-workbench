@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import type {
   DshClientContext,
   DshContextMenuTarget,
@@ -13,6 +12,7 @@ import type {
   WorkspaceView,
 } from '@dsh-workbench/shared';
 import type { SessionSearch } from '@/modules/sessions';
+import { selectorHookOf } from '@/shared/hooks/runtime/selector-hook';
 import type { WorkspaceSnapshotSource } from '@/shared/api/workspace-snapshot';
 import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
 import { createWorkspaceMenu, type WorkspaceMenuState } from './workspace-menu/workspace-menu';
@@ -52,12 +52,6 @@ export interface SidebarController {
   readonly toggleSidebar: () => void;
   readonly selectPanel: (panelId: string | null) => void;
   readonly searchSessions: SessionSearch;
-}
-
-function selectorHookOf<T>(source: DshObservable<T>): SnapshotSelectorHook<T> {
-  const subscribe = (onChange: () => void): (() => void) => source.subscribe(onChange);
-  const read = <S>(select: (snapshot: T) => S): S => select(source.getSnapshot());
-  return <S>(select: (snapshot: T) => S): S => useSyncExternalStore(subscribe, () => read(select), () => read(select));
 }
 
 function readPanels(ctx: DshClientContext): PanelEntry[] {

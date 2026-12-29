@@ -1,20 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import {
-  byLocationOf,
-  excerptOf,
-  filesOf,
-  findFileOf,
-  installedVersionOf,
-  kitBucketsOf,
-  namesIn,
-  nearNamesOf,
-  renderSurfaceText,
-  rootsOf,
-  scopeOf,
-  TWO_FACE_ALL,
-  wantsKit,
-  wantsPrimitives,
-} from '../diy-recon/diy-surface';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { surfaceCallOf } from '../diy-recon/diy-surface';
 import {
   DEPS_NAMES,
   depDeclarationFiles,
@@ -26,25 +13,56 @@ import {
   surfaceCoreRoot,
 } from '../diy/diy-deps';
 import { kit, primitives } from './diy-surface-samples';
+import { surfaceRigOf, type SurfaceReplies, type SurfaceRig } from './diy-surface-rig';
 
-describe('workbench_diy_surface · 解析与落点', () => {
+const TWO_FACE_ALL = '⚠️ 要全表就指名一面：scope=kit / primitives / tokens / platform / deps。';
+
+const rigs: SurfaceRig[] = [];
+
+function rig(replies?: SurfaceReplies, options?: { readonly toolchain?: boolean }): SurfaceRig {
+  const made = surfaceRigOf(replies, options);
+  rigs.push(made);
+  return made;
+}
+
+afterEach(() => {
+  for (const made of rigs.splice(0)) made.dispose();
+});
+
+describe('workbench_diy_surface · 一次调用的参数与分派', () => {
   it('多个名称按逗号 / 中文逗号 / 空白拆开，并去重', () => {
-    expect(namesIn('Card, CardProps useApiResource')).toEqual(['Card', 'CardProps', 'useApiResource']);
-    expect(namesIn(' Card，Card ')).toEqual(['Card']);
-    expect(namesIn('')).toEqual([]);
+    expect(surfaceCallOf({ name: 'Card, CardProps useApiResource' }).names).toEqual(['Card', 'CardProps', 'useApiResource']);
+    expect(surfaceCallOf({ name: ' Card，Card ' }).names).toEqual(['Card']);
+    expect(surfaceCallOf({}).names).toEqual([]);
   });
 
   it('scope 只认已知面，别的都当 all', () => {
-    expect(scopeOf('kit')).toBe('kit');
-    expect(scopeOf('primitives')).toBe('primitives');
-    expect(scopeOf('platform')).toBe('platform');
-    expect(scopeOf('deps')).toBe('deps');
-    expect(scopeOf('')).toBe('all');
-    expect(scopeOf('nonsense')).toBe('all');
-    expect([wantsPrimitives('all'), wantsKit('all')]).toEqual([true, true]);
-    expect([wantsPrimitives('kit'), wantsKit('kit')]).toEqual([false, true]);
-    expect([wantsPrimitives('primitives'), wantsKit('primitives')]).toEqual([true, false]);
-    expect([wantsPrimitives('deps'), wantsKit('deps')]).toEqual([false, false]);
+    expect(surfaceCallOf({ scope: 'kit' }).scope).toBe('kit');
+    expect(surfaceCallOf({ scope: 'primitives' }).scope).toBe('primitives');
+    expect(surfaceCallOf({ scope: 'platform' }).scope).toBe('platform');
+    expect(surfaceCallOf({ scope: 'deps' }).scope).toBe('deps');
+    expect(surfaceCallOf({ scope: '' }).scope).toBe('all');
+    expect(surfaceCallOf({ scope: 'nonsense' }).scope).toBe('all');
+  });
+
+  it('★ 该查哪一面就只查哪一面（scope=kit 只发 kit 一条命令；deps / platform 一条也不发）', async () => {
+    const query = rig({ kit, primitives });
+
+    await query.answer({ scope: 'kit' });
+    expect(query.commands).toHaveLength(1);
+    expect(query.commands[0]).toContain('--only kit');
+    await query.answer({ scope: 'primitives' });
+    expect(query.commands).toHaveLength(2);
+    expect(query.commands[1]).toContain('--only primitives');
+    await query.answer({ scope: 'all' });
+    expect(query.commands).toHaveLength(4);
+
+    const deps = await query.answer({ scope: 'deps' });
+    expect(deps.scope).toBe('deps');
+    const platform = await query.answer({ scope: 'platform' });
+    expect(platform.scope).toBe('platform');
+    expect(platform.text).toContain('运行平台能力（不返回 OS）');
+    expect(query.commands).toHaveLength(4);
   });
 
   it('deps 面覆盖工作台 kit 与单元挂载口：26 个成员，含 drafts 与目录根', () => {
@@ -95,48 +113,56 @@ describe('workbench_diy_surface · 解析与落点', () => {
     expect(renderDepText('nope', root)).toContain('「nope」不在工作台 deps 里');
   });
 
-  it('files / roots / 装机版本从工具链的 JSON 里取出来（形状不对就是空表，不抛）', () => {
-    expect(filesOf(primitives)['Button']).toBe('/w/primitives/lib/types/Button.d.ts');
-    expect(rootsOf(kit)['shared']).toBe('/w/core/node_modules/@dsh-workbench/shared/dist');
-    expect(installedVersionOf(primitives)).toBe('0.2.1-rc.2');
-    expect(installedVersionOf({ installed: null })).toBeNull();
-    expect(filesOf(undefined)).toEqual({});
-    expect(rootsOf({ roots: { a: 1 } })).toEqual({});
-  });
-
-  it('★ 给名字回那一件的文件：kit 与原语都认，两个面都有同名时先给原语', () => {
-    expect(findFileOf('Card', { primitives, kit })).toEqual({ file: '/w/shared/dist/components/Card.d.ts', from: 'kit' });
-    expect(findFileOf('Button', { primitives, kit })).toEqual({
-      file: '/w/primitives/lib/types/Button.d.ts',
-      from: 'primitives',
-    });
+  it('★ 给名字回那一件的文件：kit 与原语都认，两个面都有同名时先给原语', async () => {
     const both = { ...primitives, files: { ...primitives.files, Shared: '/w/primitives/lib/types/Shared.d.ts' } };
-    expect(findFileOf('Shared', { primitives: both, kit: { files: { Shared: '/w/share.d.ts' } } })?.from).toBe('primitives');
-    expect(findFileOf('NopeNotHere', { primitives, kit })).toBeNull();
+    const query = rig({ primitives: both, kit });
+
+    const card = await query.answer({ name: 'Card' });
+    expect(card.file).toBe(kit.files.Card);
+    expect(card.from).toBe('kit');
+    const button = await query.answer({ name: 'Button' });
+    expect(button.file).toBe(primitives.files.Button);
+    expect(button.from).toBe('primitives');
+    const shared = await query.answer({ name: 'Shared' });
+    expect(shared.from).toBe('primitives');
+    const missing = await query.answer({ name: 'NopeNotHere' });
+    expect(missing.file).toBeNull();
+    expect(missing.from).toBeNull();
   });
 
-  it('★ 找不到时的近似名：两边一起找、短的先给、封顶 8 个', () => {
-    const names = [...Object.keys(primitives.files), ...Object.keys(kit.files)];
-    expect(nearNamesOf('button', names)).toEqual(['Button']);
-    expect(nearNamesOf('Icon', names)).toEqual(['IconSearchOutlineRegular']);
-    expect(nearNamesOf('Buton', names)).toEqual(['Button']);
-    expect(nearNamesOf('zzz', names)).toEqual([]);
-    expect(nearNamesOf('e', names, 2)).toHaveLength(2);
+  it('★ 找不到时的近似名：两边一起找、封顶 8 个、单字母不凑数', async () => {
+    const query = rig({ primitives, kit });
+
+    expect((await query.answer({ name: 'button' })).text).toContain('近似的名字：Button');
+    expect((await query.answer({ name: 'Icon' })).text).toContain('近似的名字：IconSearchOutlineRegular');
+    expect((await query.answer({ name: 'Buton' })).text).toContain('近似的名字：Button');
+    expect((await query.answer({ name: 'zzz' })).text).not.toContain('近似的名字');
+    const nearLine = /近似的名字：(.*)$/m.exec((await query.answer({ name: 'e' })).text)?.[1] ?? '';
+    expect(nearLine.split(', ').length).toBeLessThanOrEqual(8);
   });
 
-  it('文件摘录：切掉 sourceMappingURL、超行数就截断并说还剩多少', () => {
-    const text = '/** 一句话。 */\nexport declare const A: string;\n//# sourceMappingURL=A.d.ts.map\n';
-    expect(excerptOf(text)).toBe('/** 一句话。 */\nexport declare const A: string;');
-    const long = Array.from({ length: 70 }, (_unused, index) => `line ${String(index)}`).join('\n');
-    const cut = excerptOf(long, 60);
-    expect(cut.split('\n')).toHaveLength(61);
+  it('文件摘录：切掉 sourceMappingURL、超行数就截断并说还剩多少', async () => {
+    const holder = rig();
+    const short = join(holder.root, 'Short.d.ts');
+    writeFileSync(short, '/** 一句话。 */\nexport declare const A: string;\n//# sourceMappingURL=A.d.ts.map\n');
+    const long = join(holder.root, 'Long.d.ts');
+    writeFileSync(long, Array.from({ length: 70 }, (_unused, index) => `line ${String(index)}`).join('\n'));
+    const query = rig({ kit: { files: { Short: short, Long: long } } });
+
+    const brief = (await query.answer({ name: 'Short', scope: 'kit' })).text;
+    expect(brief).toContain('/** 一句话。 */\nexport declare const A: string;');
+    expect(brief).not.toContain('sourceMappingURL');
+    const cut = (await query.answer({ name: 'Long', scope: 'kit' })).text;
     expect(cut).toContain('还有 10 行');
+    expect(cut).toContain('line 59');
+    expect(cut).not.toContain('line 60');
   });
 });
 
 describe('workbench_diy_surface · 人话', () => {
-  it('清单档：两个面都在、按落点分组、"只有原语有"在、末尾是类型面根', () => {
-    const text = renderSurfaceText({ primitives, kit }, { scope: 'all', all: false });
+  it('清单档：两个面都在、按落点分组、"只有原语有"在、末尾是类型面根', async () => {
+    const text = (await rig({ primitives, kit }).answer({})).text;
+
     expect(text).toContain('kit 2：组件 1 · shared/hooks 1');
     expect(text).toContain('组件(1)：Card');
     expect(text).toContain('shared/hooks(1)：useApiResource');
@@ -145,35 +171,43 @@ describe('workbench_diy_surface · 人话', () => {
     expect(text).toContain('kit 里已有：relativeTime');
   });
 
-  it('默认档每桶封顶 12 个并提示 all:true；指名一面给了 all 就列全', () => {
+  it('默认档每桶封顶 12 个并提示 all:true；指名一面给了 all 就列全', async () => {
     const many = Array.from({ length: 30 }, (_unused, index) => `Thing${String(index)}`);
     const payload = { ...primitives, onlyPrimitives: { ...primitives.onlyPrimitives, components: many } };
-    expect(renderSurfaceText({ primitives: payload, kit }, { scope: 'primitives', all: false })).toContain('…+18');
-    expect(renderSurfaceText({ primitives: payload, kit }, { scope: 'primitives', all: true })).toContain('Thing29');
+    const query = rig({ primitives: payload, kit });
+
+    expect((await query.answer({ scope: 'primitives', all: false })).text).toContain('…+18');
+    expect((await query.answer({ scope: 'primitives', all: true })).text).toContain('Thing29');
   });
 
-  it('★ 不指名 scope 又要 all：只回那一句，不带任何目录数据（这一格原来会超预算，现在连数据都不发）', () => {
+  it('★ 不指名 scope 又要 all：只回那一句，不带任何目录数据（这一格原来会超预算，现在连数据都不发）', async () => {
     const many = Array.from({ length: 400 }, (_unused, index) => `Thing${String(index)}WithALongName`);
     const payload = {
       ...primitives,
       files: Object.fromEntries(many.map((one) => [one, `/w/primitives/lib/types/${one}.d.ts`])),
       onlyPrimitives: { ...primitives.onlyPrimitives, components: many },
     };
-    const text = renderSurfaceText({ primitives: payload, kit }, { scope: 'all', all: true });
+    const query = rig({ primitives: payload, kit }, { toolchain: false });
+    const answer = await query.answer({ all: true });
 
-    expect(text).toBe(TWO_FACE_ALL);
-    expect(text).not.toMatch(/kit \d+/u);
-    expect(text).not.toContain('类型面');
-    expect(text).not.toContain('Thing399WithALongName');
+    expect(answer.text).toBe(TWO_FACE_ALL);
+    expect(answer.text).not.toMatch(/kit \d+/u);
+    expect(answer.text).not.toContain('类型面');
+    expect(answer.text).not.toContain('Thing399WithALongName');
+    expect(answer.kit).toBeNull();
+    expect(answer.primitives).toBeNull();
+    expect(query.commands).toEqual([]);
   });
 
-  it('★ 那一句只认"两面 + all"这一格：指名一面、不给 all、或带 bucket，都照常出清单', () => {
-    expect(renderSurfaceText({ primitives, kit }, { scope: 'all', all: false })).toContain('kit 2：组件 1');
-    expect(renderSurfaceText({ primitives, kit }, { scope: 'kit', all: true })).toContain('组件(1)：Card');
-    expect(renderSurfaceText({ primitives, kit }, { scope: 'all', all: true, bucket: 'components' })).toContain('  组件(1)：Card');
+  it('★ 那一句只认"两面 + all"这一格：指名一面、不给 all、或带 bucket，都照常出清单', async () => {
+    const query = rig({ primitives, kit });
+
+    expect((await query.answer({ all: false })).text).toContain('kit 2：组件 1');
+    expect((await query.answer({ scope: 'kit', all: true })).text).toContain('组件(1)：Card');
+    expect((await query.answer({ all: true, bucket: 'components' })).text).toContain('  组件(1)：Card');
   });
 
-  it('★ 目录档自己长到超预算时不再自己截断：全表原样给出，预算归平台的 post-execute 策略', () => {
+  it('★ 目录档自己长到超预算时不再自己截断：全表原样给出，预算归平台的 post-execute 策略', async () => {
     const files = Object.fromEntries(
       Array.from({ length: 30 }, (_unused, bi) => `b${String(bi)}`).flatMap((b) =>
         Array.from({ length: 14 }, (_unused, index) => [
@@ -183,30 +217,34 @@ describe('workbench_diy_surface · 人话', () => {
       ),
     );
     const big = { roots: { shell: '/w/core/dist/types' }, files };
-    const text = renderSurfaceText({ primitives, kit: big }, { scope: 'all', all: false });
+    const query = rig({ primitives, kit: big });
+    const text = (await query.answer({ all: false })).text;
 
     expect(text.length).toBeGreaterThan(8192);
     expect(text).not.toContain('这份清单');
-    expect(renderSurfaceText({ primitives, kit: big }, { scope: 'kit', all: false })).not.toContain('这份清单');
+    expect((await query.answer({ scope: 'kit', all: false })).text).not.toContain('这份清单');
   });
 
-  it('★ 单面全表自己也长到超预算时（原语长大以后）：整份给全，不再警告', () => {
+  it('★ 单面全表自己也长到超预算时（原语长大以后）：整份给全，不再警告', async () => {
     const many = Array.from({ length: 400 }, (_unused, index) => `Thing${String(index)}WithALongName`);
     const payload = {
       ...primitives,
       files: Object.fromEntries(many.map((one) => [one, `/w/primitives/lib/types/${one}.d.ts`])),
       onlyPrimitives: { ...primitives.onlyPrimitives, components: many },
     };
-    const text = renderSurfaceText({ primitives: payload }, { scope: 'primitives', all: true });
+    const text = (await rig({ primitives: payload }).answer({ scope: 'primitives', all: true })).text;
+
     expect(text.length).toBeGreaterThan(8192);
     expect(text).not.toContain('这份清单');
   });
 
-  it('装机那份没装：把那句能照做的补法说出来，不假装有清单', () => {
-    const text = renderSurfaceText(
-      { primitives: { installed: null, snippet: { devDependency: { name: 'x', version: '0.2.1-rc.2' } } } },
-      { scope: 'all', all: false },
-    );
+  it('装机那份没装：把那句能照做的补法说出来，不假装有清单', async () => {
+    const text = (
+      await rig({ primitives: { installed: null, snippet: { devDependency: { name: 'x', version: '0.2.1-rc.2' } } } }).answer({
+        scope: 'primitives',
+      })
+    ).text;
+
     expect(text).toContain('原语：没装');
     expect(text).toContain('0.2.1-rc.2');
   });
@@ -225,27 +263,22 @@ describe('workbench_diy_surface · 清单按类型文件落点分（桶的计数
     },
   };
 
-  it('byLocationOf：相对类型面根取目录，落点各自成组、按人数降序', () => {
-    expect(byLocationOf(real)).toEqual([
-      { where: 'components', names: ['Card', 'CardHead'] },
-      { where: 'hooks', names: ['useApiResource'] },
-      { where: 'modules/panels/model', names: ['readText'] },
-      { where: 'shared/components', names: ['BlockerState'] },
-    ]);
-  });
-
-  it('类型面扫不到（files 空）但桶里有名字：先把名字列出来，别装成"清单是空的"', () => {
-    const text = renderSurfaceText({ kit: { buckets: { components: ['Card', 'CardHead'] }, files: {} } }, { scope: 'kit', all: false });
+  it('类型面扫不到（files 空）但桶里有名字：先把名字列出来，别装成"清单是空的"', async () => {
+    const text = (
+      await rig({ kit: { buckets: { components: ['Card', 'CardHead'] }, files: {} } }).answer({ scope: 'kit', all: false })
+    ).text;
 
     expect(text).toContain('类型面扫不到，只有名字');
     expect(text).toContain('Card, CardHead');
   });
 
-  it('★ 摘要按落点报真计数（组件那两个目录归并），不出现 CLI 那几个重叠的桶', () => {
-    const text = renderSurfaceText({ kit: real }, { scope: 'kit', all: true });
+  it('★ 摘要按落点报真计数（组件那两个目录归并），不出现 CLI 那几个重叠的桶', async () => {
+    const text = (await rig({ kit: real }).answer({ scope: 'kit', all: true })).text;
 
     expect(text.split('\n')[0]).toBe('kit 5：组件 3 · hooks 1 · modules/panels/model 1');
     expect(text).toContain('  组件(3)：BlockerState, Card, CardHead');
+    expect(text).toContain('  hooks(1)：useApiResource');
+    expect(text).toContain('  modules/panels/model(1)：readText');
     expect(text).not.toContain('共用面(');
     expect(text).not.toContain('api 2');
   });
@@ -255,8 +288,8 @@ describe('workbench_diy_surface · 给 bucket 就把那一桶列全（一桶装�
   const many = Array.from({ length: 30 }, (_unused, index) => `Thing${String(index)}`);
   const wide = { ...primitives, onlyPrimitives: { ...primitives.onlyPrimitives, icons: many } };
 
-  it('原语那一桶：整桶列全（不再封顶 12），其余桶只靠头部那行计数', () => {
-    const text = renderSurfaceText({ primitives: wide, kit }, { scope: 'all', all: false, bucket: 'icons' });
+  it('原语那一桶：整桶列全（不再封顶 12），其余桶只靠头部那行计数', async () => {
+    const text = (await rig({ primitives: wide, kit }).answer({ scope: 'all', all: false, bucket: 'icons' })).text;
 
     expect(text).toContain('原语 0.2.1-rc.2：只有它有 components 2 · icons 30');
     expect(text).toContain('  icons(30)：Thing0,');
@@ -265,17 +298,17 @@ describe('workbench_diy_surface · 给 bucket 就把那一桶列全（一桶装�
     expect(text.length).toBeLessThan(8192);
   });
 
-  it('kit 那一桶：按落点分组；末段同名也认（hooks 命中 shared/hooks）', () => {
-    const exact = renderSurfaceText({ kit }, { scope: 'kit', all: false, bucket: 'components' });
-    expect(exact).toContain('kit 2：组件 1 · shared/hooks 1');
-    expect(exact).toContain('  组件(1)：Card');
+  it('kit 那一桶：按落点分组；末段同名也认（hooks 命中 shared/hooks）', async () => {
+    const query = rig({ kit });
 
-    const byTail = renderSurfaceText({ kit }, { scope: 'kit', all: false, bucket: 'hooks' });
-    expect(byTail).toContain('  shared/hooks(1)：useApiResource');
+    expect((await query.answer({ scope: 'kit', all: false, bucket: 'components' })).text).toContain('  组件(1)：Card');
+    expect((await query.answer({ scope: 'kit', all: false, bucket: 'hooks' })).text).toContain(
+      '  shared/hooks(1)：useApiResource',
+    );
   });
 
-  it('★ 没有这一桶：说没有、把可用的桶名列出来，不装成清单是空的', () => {
-    const text = renderSurfaceText({ primitives, kit }, { scope: 'all', all: false, bucket: 'nope' });
+  it('★ 没有这一桶：说没有、把可用的桶名列出来，不装成清单是空的', async () => {
+    const text = (await rig({ primitives, kit }).answer({ scope: 'all', all: false, bucket: 'nope' })).text;
 
     expect(text).toContain('没有「nope」这一桶');
     expect(text).toContain('kit → components / shared/hooks');
@@ -284,14 +317,14 @@ describe('workbench_diy_surface · 给 bucket 就把那一桶列全（一桶装�
     expect(text).not.toContain('  组件(1)：Card');
   });
 
-  it('两个面都有 components 时都列：kit 走落点、原语走它自己的桶', () => {
-    const text = renderSurfaceText({ primitives, kit }, { scope: 'all', all: false, bucket: 'components' });
+  it('两个面都有 components 时都列：kit 走落点、原语走它自己的桶', async () => {
+    const text = (await rig({ primitives, kit }).answer({ scope: 'all', all: false, bucket: 'components' })).text;
 
     expect(text).toContain('  组件(1)：Card');
     expect(text).toContain('  components(2)：Button, Modal');
   });
 
-  it('★ 归并口径与摘要同源：shared/components 那类折进"组件"，头部计数与展开条数不许对不上', () => {
+  it('★ 归并口径与摘要同源：shared/components 那类折进"组件"，头部计数与展开条数不许对不上', async () => {
     const real = {
       roots: { shell: '/w/core/dist/types', shared: '/w/core/node_modules/@dsh-workbench/shared/dist' },
       files: {
@@ -301,15 +334,14 @@ describe('workbench_diy_surface · 给 bucket 就把那一桶列全（一桶装�
         readText: '/w/core/dist/types/modules/panels/model/diy-report.d.ts',
       },
     };
-    const text = renderSurfaceText({ kit: real }, { scope: 'kit', all: false, bucket: 'components' });
+    const text = (await rig({ kit: real }).answer({ scope: 'kit', all: false, bucket: 'components' })).text;
 
-    expect(kitBucketsOf(real).map((one) => one.key)).toEqual(['components', 'modules/panels/model']);
     expect(text).toContain('kit 4：组件 3 · modules/panels/model 1');
     expect(text).toContain('  组件(3)：BlockerState, Card, CardHead');
   });
 
-  it('★ 参数在工具定义里写着，清单里不复述一遍（其余桶也不另起一行）', () => {
-    const text = renderSurfaceText({ primitives: wide, kit }, { scope: 'all', all: false, bucket: 'icons' });
+  it('★ 参数在工具定义里写着，清单里不复述一遍（其余桶也不另起一行）', async () => {
+    const text = (await rig({ primitives: wide, kit }).answer({ scope: 'all', all: false, bucket: 'icons' })).text;
 
     expect(text).not.toContain('name=<件>');
     expect(text).not.toContain('all=true 出全表');

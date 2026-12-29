@@ -10,7 +10,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { AddModulePreset } from './add/add-module-session-types';
 import type { DiscoverSort } from './discover/discover-view';
-import type { StoreSession } from '@/shared/hooks/store-kit';
+import type { StoreSession } from '@/kernel/client/store-kit';
 
 export interface InstallTarget {
   readonly entry: DiscoverEntry;
