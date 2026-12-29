@@ -7,12 +7,12 @@ import type {
   LongTaskTreeStart,
 } from '../../../contract/long-task/tree.js';
 import type { HumanWaitProbeResult } from '../../../contract/long-task/wait.js';
+import { messageOf } from '../../../contract/guards.js';
 import { epochOf } from '../../runtime/time.js';
 import { TreeEngineSettle } from './settle.js';
 import {
   emptyWaitStats,
   findNode,
-  messageOf,
   resolveSpecs,
   type LongTaskTreeOptions,
   type TreeNode,

@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import type {
   SetupPhase,
   SetupSnapshot,
@@ -230,6 +231,3 @@ function nextId(steps: readonly SetupStep[], id: string): string | null {
   return steps[at + 1]?.id ?? null;
 }
 
-function messageOf(caught: unknown): string {
-  return caught instanceof Error ? caught.message : String(caught);
-}

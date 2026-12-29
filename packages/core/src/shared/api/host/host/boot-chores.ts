@@ -1,22 +1,7 @@
 import { existsSync } from 'node:fs';
 import type { AdapterSet, DshHostContext } from '@dsh-workbench/shared/host-internal';
 import type { ModulePort } from '@dsh-workbench/shared/host-internal';
-import {
-  ensureReleaseAge,
-  generationDirOf,
-  generationMatchesInstalled,
-  nowIso,
-  reconcileWorkbenchLinks,
-  readUpdateJournal,
-  recoverUpdateJournal,
-  runningVersionOf,
-  updateJournalFile,
-  workbenchBootFile,
-  workbenchRoot,
-  workbenchSelfUpdateMarker,
-  workbenchUpFile,
-  writeBootRecord,
-} from '@dsh-workbench/shared/host-internal';
+import { ensureReleaseAge, generationDirOf, generationMatchesInstalled, nowIso, reconcileWorkbenchLinks, readUpdateJournal, recoverUpdateJournal, runningVersionOf, updateJournalFile, workbenchBootFile, workbenchRoot, workbenchSelfUpdateMarker, workbenchUpFile, writeBootRecord, messageOf } from '@dsh-workbench/shared/host-internal';
 import { resumeQueuedSelfUpdate } from '../release/self-update-resume';
 import { settlePendingSelfUpdate } from '../release/self-update-settle';
 import { warn } from './host-args';
@@ -40,12 +25,12 @@ export function noteBoot(input: BootNoteInput = {}): string | undefined {
     try {
       writeBootRecord({ version, at: nowIso(), pid: process.pid }, workbenchBootFile());
     } catch (error) {
-      input.log?.(`启动记录没写成：${textOf(error)}`);
+      input.log?.(`启动记录没写成：${messageOf(error)}`);
     }
     try {
       if (settlePendingSelfUpdate(version)) input.log?.(`自更新已生效：${version}`);
     } catch (error) {
-      input.log?.(`待重启处理没做成：${textOf(error)}`);
+      input.log?.(`待重启处理没做成：${messageOf(error)}`);
     }
   }
   const journal = updateJournalFile(workbenchRoot());
@@ -58,7 +43,7 @@ export function noteBoot(input: BootNoteInput = {}): string | undefined {
       ...(input.log === undefined ? {} : { log: input.log }),
     });
   } catch (error) {
-    input.log?.(`换版日志没处理成：${textOf(error)}`);
+    input.log?.(`换版日志没处理成：${messageOf(error)}`);
   }
   if (existsSync(journal) && readUpdateJournal(journal) === undefined) {
     input.log?.('换版日志读不出来，这次不动迁移现场；先跑 setup 或看诊断');
@@ -82,13 +67,13 @@ export function bootChores(input: BootChoresInput): string | undefined {
           input.log?.(`这几条启动期不迁（不是托管链接，或版本目录里没有）：${aligned.unsupported.join('、')}`);
         }
       } catch (error) {
-        input.log?.(`工作台指针没迁成：${textOf(error)}`);
+        input.log?.(`工作台指针没迁成：${messageOf(error)}`);
       }
     }
     try {
       ensureReleaseAge({ dir: input.profileDir });
     } catch (error) {
-      input.log?.(`放行发布龄没做成：${textOf(error)}`);
+      input.log?.(`放行发布龄没做成：${messageOf(error)}`);
     }
     if (input.supply !== undefined) {
       try {
@@ -112,14 +97,14 @@ export function bootChores(input: BootChoresInput): string | undefined {
           );
         }
       } catch (error) {
-        input.log?.(`模块行没有同步：${textOf(error)}`);
+        input.log?.(`模块行没有同步：${messageOf(error)}`);
       }
     }
   }
   try {
     resumeQueuedSelfUpdate(input.ctx, { supply: input.supply, home: input.home, profileDir: input.profileDir });
   } catch (error) {
-    input.log?.(`未完成的更新未能接续：${textOf(error)}`);
+    input.log?.(`未完成的更新未能接续：${messageOf(error)}`);
   }
   return version;
 }
@@ -128,10 +113,7 @@ export function seedRuntime(ctx: DshHostContext, adapters: AdapterSet, corePacka
   try {
     adapters.runtime.seed(ctx, { corePackageUrl, log: (message) => warn(ctx, message) });
   } catch (error) {
-    warn(ctx, `运行时自举没做成：${textOf(error)}`);
+    warn(ctx, `运行时自举没做成：${messageOf(error)}`);
   }
 }
 
-function textOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

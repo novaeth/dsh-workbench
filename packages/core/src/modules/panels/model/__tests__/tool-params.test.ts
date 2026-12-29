@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from '../tools/tool-params';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal';
+import { boxOf, numberOr, numberParamOf, textParamOf } from '../tools/tool-params';
 
 describe('工具入参取值：只认能用的值', () => {
   it('★ boxOf：对象原样，null / 数组 / 标量给空对象', () => {
@@ -10,11 +11,11 @@ describe('工具入参取值：只认能用的值', () => {
     expect(boxOf(undefined)).toEqual({});
   });
 
-  it('★ textOf：去空白；空串 / 非串不收', () => {
-    expect(textOf('  hi  ')).toBe('hi');
-    expect(textOf('   ')).toBeUndefined();
-    expect(textOf(3)).toBeUndefined();
-    expect(textOf(undefined)).toBeUndefined();
+  it('★ text：去空白；空串 / 非串落空串', () => {
+    expect(text('  hi  ')).toBe('hi');
+    expect(text('   ')).toBe('');
+    expect(text(3)).toBe('');
+    expect(text(undefined)).toBe('');
   });
 
   it('★ numberOr：只收有限数字，不把 "3" 换成 3', () => {

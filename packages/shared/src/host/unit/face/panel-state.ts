@@ -1,3 +1,4 @@
+import { text } from '../../../contract/guards.js';
 import { now } from '../../runtime/time.js';
 
 export type PanelCardPhase = 'idle' | 'loading' | 'ready' | 'error';
@@ -95,12 +96,6 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
-function textOf(value: unknown, max: number): string {
-  if (typeof value !== 'string') return '';
-  const trimmed = value.trim();
-  return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
-}
-
 function atOf(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (value < 0) return null;
@@ -110,8 +105,8 @@ function atOf(value: unknown): number | null {
 function errorOf(raw: unknown): PanelCardError | undefined {
   const record = asRecord(raw);
   if (record === undefined) return undefined;
-  const code = textOf(record['code'], 120);
-  const message = textOf(record['message'], PANEL_STATE_MAX_TEXT);
+  const code = text(record['code']).slice(0, 120);
+  const message = text(record['message']).slice(0, PANEL_STATE_MAX_TEXT);
   if (code === '' && message === '') return undefined;
   return { code: code === '' ? 'unknown' : code, message };
 }
@@ -123,7 +118,7 @@ function reportBaseOf(
 ): { readonly ok: true; readonly record: Record<string, unknown>; readonly workspace: string } | { readonly ok: false; readonly message: string } {
   const record = asRecord(payload);
   if (record === undefined) return { ok: false, message: '请求体要是一个对象' };
-  const workspace = textOf(record['workspace'], PANEL_STATE_MAX_TEXT);
+  const workspace = text(record['workspace']).slice(0, PANEL_STATE_MAX_TEXT);
   if (workspace === '') return { ok: false, message: workspaceMessage };
   return { ok: true, record, workspace };
 }
@@ -138,9 +133,9 @@ export function parseCardsReport(payload: unknown): PanelParse<PanelCardsReport>
   for (const item of raw.slice(0, PANEL_STATE_MAX_REPORTS)) {
     const card = asRecord(item);
     if (card === undefined) continue;
-    const unit = textOf(card['unit'], 200);
-    const route = textOf(card['route'], 400);
-    const phase = textOf(card['phase'], 20) as PanelCardPhase;
+    const unit = text(card['unit']).slice(0, 200);
+    const route = text(card['route']).slice(0, 400);
+    const phase = text(card['phase']).slice(0, 20) as PanelCardPhase;
     const at = atOf(card['at']);
     if (unit === '' || route === '' || at === null || !PHASES.includes(phase)) continue;
     const error = errorOf(card['error']);
@@ -155,8 +150,8 @@ export function parseCrashReport(payload: unknown): PanelParse<PanelCrashReport>
   const base = reportBaseOf(payload, 'workspace 不能是空的');
   if (!base.ok) return base;
   const { record, workspace } = base;
-  const unit = textOf(record['unit'], 200);
-  const reason = textOf(record['reason'], PANEL_STATE_MAX_TEXT);
+  const unit = text(record['unit']).slice(0, 200);
+  const reason = text(record['reason']).slice(0, PANEL_STATE_MAX_TEXT);
   if (unit === '') return { ok: false, message: 'unit 不能是空的' };
   if (reason === '') return { ok: false, message: 'reason 不能是空的（没有原因的崩溃没法查）' };
   return { ok: true, value: { workspace, unit, reason, at: atOf(record['at']) ?? now() } };

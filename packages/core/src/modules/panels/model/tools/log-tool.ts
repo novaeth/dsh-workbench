@@ -10,7 +10,8 @@ import {
 } from '@/shared/api/host/diag/log-sources';
 import type { LogFileInfo, LogSource } from '@/shared/api/host/diag/log-sources';
 import { OUTPUT } from '../diy/diy-context';
-import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal';
+import { boxOf, numberOr, numberParamOf, textParamOf } from './tool-params';
 import { LOGS_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
 
@@ -68,10 +69,10 @@ function othersOf(sources: readonly Listing[], shown: readonly Listing[]): reado
 
 async function executeLogs(ctx: DshHostContext, raw: unknown): Promise<Record<string, unknown>> {
   const box = boxOf(raw);
-  const asked = textOf(box['source']);
-  const askedProfile = textOf(box['profile']);
-  const file = textOf(box['file']);
-  const grep = textOf(box['grep']);
+  const asked = (text(box['source']) || undefined);
+  const askedProfile = (text(box['profile']) || undefined);
+  const file = (text(box['file']) || undefined);
+  const grep = (text(box['grep']) || undefined);
   const numeric = { lines: numberOr(box['lines']), tailBytes: numberOr(box['tailBytes']) };
   const source = asked === 'install' || asked === 'startup' ? asked : undefined;
   const current = currentProfileOf(ctx);

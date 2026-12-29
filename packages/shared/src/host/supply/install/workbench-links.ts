@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import { existsSync, lstatSync, readdirSync, readlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { linkDir, removePath, writeTextFile } from '../../runtime/fs/fs-write.js';
@@ -12,7 +13,6 @@ import { isManagedLinkSpec, isUpdatableRegistrySpec } from './installed-module.j
 import {
   LOCK_FILES,
   manifestDependencies,
-  messageOf,
   readLockText,
   readText,
   restoreSnapshot,

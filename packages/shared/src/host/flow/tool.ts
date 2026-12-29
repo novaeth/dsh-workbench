@@ -1,4 +1,4 @@
-import { text as textOf } from '../../contract/guards.js';
+import { recordOf, text as textOf } from '../../contract/guards.js';
 import type { ToolDefinition, ToolRunContext } from '../../contract/unit/module-context.js';
 import { longTaskDeepestStage } from '../../contract/long-task/tree.js';
 import type { LongTaskSnapshot, LongTaskTreeRegistry } from '../../contract/long-task/tree.js';
@@ -6,10 +6,6 @@ import { TEXT_OUTPUT, sessionIdOf, sessionWorkspace } from '../unit/tool/tool-ki
 import type { FlowActionRegistry, FlowDefinition } from './types.js';
 import type { FlowHost } from './kit.js';
 import { startFlow } from './task.js';
-
-function recordOf(value: unknown): Readonly<Record<string, unknown>> {
-  return value === null || typeof value !== 'object' ? {} : (value as Readonly<Record<string, unknown>>);
-}
 
 function renderRun(flowId: string, snapshot: LongTaskSnapshot): string {
   const current = longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'running' || stage.state === 'waiting' || stage.state === 'failed' || stage.state === 'stopped');

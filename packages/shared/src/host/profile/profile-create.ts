@@ -1,3 +1,4 @@
+import { text } from '../../contract/guards.js';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
@@ -19,10 +20,6 @@ export interface ProfileCreateDeps {
   readonly packageRoot: string;
   readonly platform?: NodeJS.Platform | undefined;
   readonly runSetup?: ((env: Readonly<Record<string, string>>) => Promise<{ ok: boolean; log: string }>) | undefined;
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : '';
 }
 
 function profileNames(profilesDir: string): readonly string[] {
@@ -67,8 +64,8 @@ export async function profileCreateApply(
   payload: unknown,
 ): Promise<ProfileCreateApplyReply> {
   const body = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
-  const profile = textOf(body['profile']).trim();
-  const source = textOf(body['source']).trim();
+  const profile = text(body['profile']).trim();
+  const source = text(body['source']).trim();
   const copy = typeof body['copy'] === 'object' && body['copy'] !== null ? (body['copy'] as Record<string, unknown>) : {};
   const flags = {
     settings: copy['settings'] === true,

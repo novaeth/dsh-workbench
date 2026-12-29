@@ -1,3 +1,4 @@
+import { messageOf, text } from '../../../contract/guards.js';
 import { existsSync, lstatSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import dayjs from 'dayjs';
@@ -42,10 +43,6 @@ export function readUpdateJournal(file: string): UpdateJournalRecord | undefined
   return recordOf(raw);
 }
 
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
 function countOf(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
 }
@@ -55,11 +52,11 @@ function snapshotOf(
 ): { readonly path: string; readonly kind: UpdateJournalLinkKind; readonly target?: string | undefined } | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const record = value as Readonly<Record<string, unknown>>;
-  const path = textOf(record['path']);
-  const kind = textOf(record['kind']);
+  const path = (text(record['path']) || undefined);
+  const kind = (text(record['kind']) || undefined);
   if (path === undefined || kind === undefined) return undefined;
   if (!(UPDATE_JOURNAL_LINK_KINDS as readonly string[]).includes(kind)) return undefined;
-  const target = textOf(record['target']);
+  const target = (text(record['target']) || undefined);
   return { path, kind: kind as UpdateJournalLinkKind, ...(target === undefined ? {} : { target }) };
 }
 
@@ -70,7 +67,7 @@ function pointerOf(value: unknown): UpdateJournalPointer | undefined {
 
 function linkOf(value: unknown): UpdateJournalLink | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const pkg = textOf((value as Readonly<Record<string, unknown>>)['pkg']);
+  const pkg = (text((value as Readonly<Record<string, unknown>>)['pkg']) || undefined);
   if (pkg === undefined) return undefined;
   const snapshot = snapshotOf(value);
   return snapshot === undefined ? undefined : { pkg, ...snapshot };
@@ -79,9 +76,9 @@ function linkOf(value: unknown): UpdateJournalLink | undefined {
 function carryOf(value: unknown): UpdateJournalCarry | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const record = value as Readonly<Record<string, unknown>>;
-  const pkg = textOf(record['pkg']);
-  const from = textOf(record['from']);
-  const to = textOf(record['to']);
+  const pkg = (text(record['pkg']) || undefined);
+  const from = (text(record['from']) || undefined);
+  const to = (text(record['to']) || undefined);
   if (pkg === undefined || from === undefined || to === undefined) return undefined;
   return { pkg, from, to };
 }
@@ -103,14 +100,14 @@ function recordOf(raw: unknown): UpdateJournalRecord | undefined {
   const record = raw as Readonly<Record<string, unknown>>;
   const schema = record['schema'];
   if (schema !== 1 && schema !== 2) return undefined;
-  const state = textOf(record['state']);
-  const from = textOf(record['from']);
-  const to = textOf(record['to']);
-  const profileDir = textOf(record['profileDir']);
-  const versionsDir = textOf(record['versionsDir']);
-  const versionDir = textOf(record['versionDir']);
-  const manifestPath = textOf(record['manifestPath']);
-  const at = textOf(record['at']);
+  const state = (text(record['state']) || undefined);
+  const from = (text(record['from']) || undefined);
+  const to = (text(record['to']) || undefined);
+  const profileDir = (text(record['profileDir']) || undefined);
+  const versionsDir = (text(record['versionsDir']) || undefined);
+  const versionDir = (text(record['versionDir']) || undefined);
+  const manifestPath = (text(record['manifestPath']) || undefined);
+  const at = (text(record['at']) || undefined);
   const cursor = countOf(record['cursor']);
   const carried = countOf(record['carried']);
   if (state === undefined || !(UPDATE_JOURNAL_STATES as readonly string[]).includes(state)) return undefined;
@@ -135,7 +132,7 @@ function recordOf(raw: unknown): UpdateJournalRecord | undefined {
   if (record['pointer'] !== undefined && pointer === undefined) return undefined;
   const manifestDeps = manifestDepsOf(record['manifestDeps']);
   if (record['manifestDeps'] !== undefined && manifestDeps === undefined) return undefined;
-  const updatedAt = textOf(record['updatedAt']);
+  const updatedAt = (text(record['updatedAt']) || undefined);
   return {
     schema,
     state: state as UpdateJournalState,
@@ -455,6 +452,3 @@ function writeMarker(input: UpdateJournalRecoveryInput, event: SelfUpdateMarkerW
   }
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

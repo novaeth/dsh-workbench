@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { DiscoverDoc, DiscoverDocKind } from '@dsh-workbench/shared/contract/protocol/market-index';
 
 export const DISCOVER_DOC_FILES: Readonly<Record<DiscoverDocKind, string>> = {
@@ -23,10 +24,6 @@ export interface DiscoverDocReader {
 
 export interface DiscoverDocReaderOptions {
   readonly maxBytes?: number | undefined;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function clipped(text: string, maxBytes: number): string {

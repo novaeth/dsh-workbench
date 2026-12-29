@@ -1,3 +1,4 @@
+import { messageOf } from '../../contract/guards.js';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   chmodSync,
@@ -91,10 +92,6 @@ const DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
 
 function problem(code: DraftProblemCode, message: string): DraftProblem {
   return { ok: false, code, message };
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function fileNameOf(label: string | undefined): string {

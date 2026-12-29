@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { removePath, writeJsonFile, writeTextFile } from '../../runtime/fs/fs-write.js';
@@ -16,10 +17,6 @@ export interface ReconcileSnapshot {
   readonly locks: readonly { readonly file: string; readonly text: string }[];
   readonly pointer: string | undefined;
   readonly links: readonly { readonly path: string; readonly target: string | undefined }[];
-}
-
-export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function readText(file: string): string | undefined {

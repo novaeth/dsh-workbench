@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import type { ToolDefinition, ToolOutputDefinition, ToolRunContext } from '../../../contract/unit/module-context.js';
 import type { ApprovalCall, ApprovalDetail, ApprovalFacts, ApprovalVerdict } from './tool-approval.js';
 
@@ -55,10 +56,6 @@ export const WRITE_TOOL_MARK = Symbol.for('dsh-workbench.write-tool');
 function requiredOf(parameters: Record<string, unknown>): readonly unknown[] {
   const required = parameters['required'];
   return Array.isArray(required) ? required : [];
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function safeParse<I>(spec: ToolSpec<I, unknown>, args: unknown): Parsed<I> {

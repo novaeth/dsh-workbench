@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 export {
   APPROVAL_DETAIL_LIMIT,
   APPROVAL_FALLBACK_LIMIT,
@@ -122,10 +123,6 @@ export interface ApprovalContext {
   readonly detailOf?:
     | ((call: ApprovalCall) => ApprovalFacts | undefined | Promise<ApprovalFacts | undefined>)
     | undefined;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function compose(

@@ -1,3 +1,4 @@
+import { text } from '../../contract/guards.js';
 import { parse } from 'yaml';
 import type { DshAgentPresetDefinition, DshAgentPresetDocument } from '../../api/dsh.js';
 import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT } from '../../contract/protocol/diy.js';
@@ -71,12 +72,6 @@ type Row = Record<string, unknown>;
 
 function isRow(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function textOf(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed === '' ? null : trimmed;
 }
 
 function orderOf(value: unknown): number | null {
@@ -187,8 +182,8 @@ export function diyPresetSourcesOf(
     seen.add(id);
     rows.push({
       id,
-      name: textOf(declaration.name),
-      description: textOf(declaration.description),
+      name: (text(declaration.name) || null),
+      description: (text(declaration.description) || null),
       order: orderOf(declaration.order),
       usable: !NEVER_SOURCE_PRESET_IDS.has(id) && usableOf(declaration.plugins),
     });

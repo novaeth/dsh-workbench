@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
 
 export type ReadOutcome<T> =
@@ -13,10 +14,6 @@ export interface LatestRead<T> {
   readonly busy: boolean;
   run(read: (signal: AbortSignal) => Promise<ApiResponse<T>>): Promise<ReadOutcome<T>>;
   cancel(): void;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead<T> {

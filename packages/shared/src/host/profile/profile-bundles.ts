@@ -1,3 +1,4 @@
+import { recordOf } from '../../contract/guards.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJsonFile } from '../runtime/fs/fs-write.js';
@@ -14,10 +15,6 @@ export interface ProfileBundleCheck {
   readonly selected: boolean;
   readonly repaired: boolean;
   readonly refusal?: ProfileBundleRefusal | undefined;
-}
-
-function recordOf(value: unknown): Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : {};
 }
 
 function stringsOf(value: unknown): readonly string[] {

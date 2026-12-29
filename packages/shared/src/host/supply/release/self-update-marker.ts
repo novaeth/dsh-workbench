@@ -1,3 +1,4 @@
+import { text } from '../../../contract/guards.js';
 import dayjs from 'dayjs';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { writeJsonFile } from '../../runtime/fs/fs-write.js';
@@ -108,10 +109,6 @@ export type SelfUpdateMarkerEvent =
   | SelfUpdateMarkerFailed
   | SelfUpdateMarkerOk;
 
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
 function stateOf(value: unknown): SelfUpdateState | undefined {
   return typeof value === 'string' && (SELF_UPDATE_STATES as readonly string[]).includes(value)
     ? (value as SelfUpdateState)
@@ -191,7 +188,7 @@ function markerDataOf(raw: Readonly<Record<string, unknown>>): SelfUpdateMarkerD
     'runtimeVersion',
   ] as const;
   for (const key of texts) {
-    const value = textOf(raw[key]);
+    const value = (text(raw[key]) || undefined);
     if (value !== undefined) result[key] = value;
   }
   if (typeof raw['pinned'] === 'boolean') result.pinned = raw['pinned'];

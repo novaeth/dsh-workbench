@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { copyDirInto, linkDir, removePath, writeJsonFile, writeTextFile } from '../../runtime/fs/fs-write.js';
@@ -173,6 +174,3 @@ function dependenciesOf(manifest: Readonly<Record<string, unknown>>): Record<str
   return { ...(table as Readonly<Record<string, unknown>>) };
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

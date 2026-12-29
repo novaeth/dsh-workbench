@@ -1,3 +1,4 @@
+import { recordOf } from '@dsh-workbench/shared/host-internal';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -123,10 +124,6 @@ function withoutProblems(payload: SurfacePayload): SurfacePayload {
     if (key !== 'problems') rest[key] = value;
   }
   return rest;
-}
-
-function recordOf(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
 
 function asText(value: unknown): string {

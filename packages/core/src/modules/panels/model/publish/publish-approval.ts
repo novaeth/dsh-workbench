@@ -1,3 +1,4 @@
+import { text } from '@dsh-workbench/shared/host-internal';
 import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
@@ -52,10 +53,6 @@ function argsOf(call: ApprovalCall): Record<string, unknown> {
   return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
 }
 
-function textOf(raw: Record<string, unknown>, key: string): string {
-  return typeof raw[key] === 'string' ? String(raw[key]).trim() : '';
-}
-
 function pair(zh: string, en: string): ApprovalDetail {
   return { zh, en };
 }
@@ -75,7 +72,7 @@ export function publishVerdict(
   const verify = request.verify;
   const asked = request.target;
   if (verify || asked === 'local') return { kind: 'allow' };
-  const unit = textOf(raw, 'unit');
+  const unit = text(raw['unit']);
   const askedAuthor = request.author;
   const lookup =
     unit === ''

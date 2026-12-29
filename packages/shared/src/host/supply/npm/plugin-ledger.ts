@@ -1,3 +1,4 @@
+import { text } from '../../../contract/guards.js';
 import type { ModuleStore } from '../../runtime/fs/workspace-store.js';
 
 export const PLUGIN_LEDGER_FILE = 'plugins.json';
@@ -19,12 +20,6 @@ export function ledgerKeyOf(entry: {
   return `${entry.home}\u0000${entry.package}`;
 }
 
-function textOf(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed === '' ? undefined : trimmed;
-}
-
 function legacyHomeOf(box: Readonly<Record<string, unknown>>): unknown {
   for (const [key, value] of Object.entries(box)) {
     if (key !== 'home' && key.toLowerCase().endsWith('home')) return value;
@@ -35,13 +30,13 @@ function legacyHomeOf(box: Readonly<Record<string, unknown>>): unknown {
 function entryOf(value: unknown): PluginLedgerEntry | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const box = value as Readonly<Record<string, unknown>>;
-  const home = textOf(box['home']) ?? textOf(legacyHomeOf(box));
-  const pkg = textOf(box['package']);
-  const installedAt = textOf(box['installedAt']);
+  const home = (text(box['home']) || undefined) ?? (text(legacyHomeOf(box)) || undefined);
+  const pkg = (text(box['package']) || undefined);
+  const installedAt = (text(box['installedAt']) || undefined);
   if (home === undefined || pkg === undefined || installedAt === undefined) return undefined;
-  const name = textOf(box['name']);
-  const registry = textOf(box['registry']);
-  const releasedAt = textOf(box['releasedAt']);
+  const name = (text(box['name']) || undefined);
+  const registry = (text(box['registry']) || undefined);
+  const releasedAt = (text(box['releasedAt']) || undefined);
   return {
     home,
     package: pkg,

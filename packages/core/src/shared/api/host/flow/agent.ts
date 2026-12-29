@@ -3,7 +3,7 @@ import type { WorkbenchModelChoice } from '@dsh-workbench/shared/contract/protoc
 import { createDshAi } from '../tool/ai-adapter';
 import { moduleModelOf } from '../module/module-model';
 import { contentBlocksOf, type AttachmentStore } from '../tool/ai-blocks';
-import { LONG_TASKS_STOP_TOOL, TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL, imagePartOf } from '@dsh-workbench/shared/host-internal';
+import { LONG_TASKS_STOP_TOOL, TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL, imagePartOf, messageOf } from '@dsh-workbench/shared/host-internal';
 import type {
   DshAgent,
   DshAgentHandle,
@@ -201,10 +201,6 @@ function ownerModelOf(ctx: DshHostContext): DshAgentOptions {
     throw new Error('这一份 dsh 没有默认模型，流程里的 agent 节点跑不了 —— 先在设置里选一个模型');
   }
   return defaults.currentSelection();
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 async function promptBlocksOf(

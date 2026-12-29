@@ -6,7 +6,8 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal';
 import { DISCOVER_DOC_FILES, createDiscoverDocReader, missingDocOf } from './discover-doc';
-import { marketSourcePathsOf, messageOf, missingGitText, sourceFilePath } from './market-source-cache';
+import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { marketSourcePathsOf, missingGitText, sourceFilePath } from './market-source-cache';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 

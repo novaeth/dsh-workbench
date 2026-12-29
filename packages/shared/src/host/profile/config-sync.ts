@@ -1,3 +1,4 @@
+import { text } from '../../contract/guards.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
@@ -96,10 +97,6 @@ export function configSyncHandler(deps: ConfigSyncDeps): RouteHandler<ConfigSync
   return (search) => ({ ok: true, ...configSyncSnapshot(deps, search.get('source') ?? undefined) });
 }
 
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function profileDependencies(dir: string): ReadonlySet<string> {
   try {
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
@@ -193,12 +190,12 @@ export async function configSyncApply(
 ): Promise<ConfigSyncApplyReply> {
   if (deps.profileDir === null) return { ok: false, text: '无法读取当前工作台配置目录，本次未做任何写入' };
   const body = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
-  const source = textOf(body['source']);
+  const source = text(body['source']);
   const keys = new Set(
-    (Array.isArray(body['keys']) ? body['keys'] : []).map((item) => textOf(item)).filter((item) => item !== ''),
+    (Array.isArray(body['keys']) ? body['keys'] : []).map((item) => text(item)).filter((item) => item !== ''),
   );
   const overwrite = new Set(
-    (Array.isArray(body['overwrite']) ? body['overwrite'] : []).map((item) => textOf(item)),
+    (Array.isArray(body['overwrite']) ? body['overwrite'] : []).map((item) => text(item)),
   );
   if (source === '' || keys.size === 0) {
     return { ok: false, text: '没说清从哪个 profile 同步哪几行' };

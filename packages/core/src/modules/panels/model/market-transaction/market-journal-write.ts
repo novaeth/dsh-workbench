@@ -1,11 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  now,
-  progressCategoryOf,
-  recordOf,
-  targetBodyOfKind,
-  WorkbenchDataError,
-} from '@dsh-workbench/shared/host-internal';
+import { now, progressCategoryOf, recordOf, targetBodyOfKind, WorkbenchDataError, text } from '@dsh-workbench/shared/host-internal';
 import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
@@ -52,21 +46,17 @@ function progressPayload(
     ...maybeOf('retryCommand', progress.retryCommand),
   };
 }
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
 function versionsOf(result: unknown): { readonly version?: string; readonly beforeVersion?: string } {
   if (typeof result !== 'object' || result === null) return {};
   const box = result as Readonly<Record<string, unknown>>;
   const module = typeof box['module'] === 'object' && box['module'] !== null ? box['module'] as Readonly<Record<string, unknown>> : undefined;
   const entry = typeof box['entry'] === 'object' && box['entry'] !== null ? box['entry'] as Readonly<Record<string, unknown>> : undefined;
-  const version = textOf(box['version']) ?? textOf(module?.['version']) ?? textOf(entry?.['version']);
+  const version = (text(box['version']) || undefined) ?? (text(module?.['version']) || undefined) ?? (text(entry?.['version']) || undefined);
   const beforeVersion =
-    textOf(box['beforeVersion']) ??
-    textOf(module?.['beforeVersion']) ??
-    textOf(entry?.['beforeVersion']) ??
-    textOf(box['previousVersion']);
+    (text(box['beforeVersion']) || undefined) ??
+    (text(module?.['beforeVersion']) || undefined) ??
+    (text(entry?.['beforeVersion']) || undefined) ??
+    (text(box['previousVersion']) || undefined);
   return {
     ...(version === undefined ? {} : { version }),
     ...(beforeVersion === undefined ? {} : { beforeVersion }),

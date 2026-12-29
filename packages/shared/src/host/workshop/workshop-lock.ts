@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
-import { outcomeOf, readJson, recordOf } from './workshop-util.js';
+import { recordOf } from '../../contract/guards.js';
+import { outcomeOf, readJson } from './workshop-util.js';
 
 const LOCK_STALE_MINUTES = 15;
 const LOCK_STALE_MS = LOCK_STALE_MINUTES * 60 * 1000;

@@ -138,10 +138,6 @@ export interface TreeRun<S> {
   readonly waitStats: TreeWaitStats;
 }
 
-export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function abortError(): Error {
   const error = new Error('等待已结束');
   error.name = 'AbortError';

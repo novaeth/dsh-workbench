@@ -7,7 +7,8 @@ import type { UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
 import { UNIT_HEALTH_SERVICE, type UnitHealth } from '@/kernel/host/unit-health';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag/diag-preflight';
 import { OUTPUT } from '../diy/diy-context';
-import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal';
+import { boxOf, numberOr, numberParamOf, textParamOf } from './tool-params';
 import { DIAG_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
 
@@ -74,9 +75,9 @@ export function diagHistoryOf(
 
 function queryOf(raw: unknown): DiagQuery {
   const box = boxOf(raw);
-  const host = textOf(box['host']);
-  const corrId = textOf(box['corrId']);
-  const code = textOf(box['code']);
+  const host = (text(box['host']) || undefined);
+  const corrId = (text(box['corrId']) || undefined);
+  const code = (text(box['code']) || undefined);
   const since = numberOr(box['since']);
   const windowMs = numberOr(box['windowMs']);
   return {

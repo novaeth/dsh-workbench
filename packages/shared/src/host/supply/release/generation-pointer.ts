@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import { lstatSync, readlinkSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { linkDir, removePath } from '../../runtime/fs/fs-write.js';
@@ -74,10 +75,6 @@ function restorePointer(pointer: string, target: string | undefined): void {
     return;
   }
   relinkTo(pointer, target);
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 

@@ -7,6 +7,7 @@ import {
   gitUrlOk,
   marketBranchOk,
   marketEntryFilesOfLegacy,
+  messageOf,
   tailLines,
   writeTextFile,
 } from '@dsh-workbench/shared/host-internal';
@@ -17,7 +18,6 @@ import {
   forgetMarketSourceCache,
   marketIndexDirIn,
   marketSourcePathsOf,
-  messageOf,
   sandboxBlockedText,
 } from './market-source-cache';
 import type { MarketSourcesStore } from './market-sources-store';

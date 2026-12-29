@@ -1,3 +1,4 @@
+import { text } from '@dsh-workbench/shared/host-internal';
 import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
@@ -127,11 +128,6 @@ export function updateAsk(
   );
 }
 
-export function textOf(raw: Record<string, unknown>, key: string): string {
-  const value = raw[key];
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 export function presentTextOf(raw: Record<string, unknown>, key: string): string | undefined {
   const value = raw[key];
   return typeof value === 'string' && value !== '' ? value : undefined;
@@ -144,8 +140,8 @@ function clipped(text: string): string {
 
 function stopVerdict(call: ApprovalCall, runs: LongTaskRunsLookup | undefined): ApprovalVerdict {
   const raw = argsOf(call);
-  const unit = textOf(raw, 'unit');
-  const id = textOf(raw, 'id');
+  const unit = text(raw['unit']);
+  const id = text(raw['id']);
   if (unit === '' || id === '') return { kind: 'allow' };
   const run = runs?.().get(unit)?.snapshot(id) ?? null;
   if (runs !== undefined && run === null) return { kind: 'allow' };

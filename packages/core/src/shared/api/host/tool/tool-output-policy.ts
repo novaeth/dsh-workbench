@@ -1,5 +1,5 @@
 import type { DshContentBlock, DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { sessionIdOfAgent } from '@dsh-workbench/shared/host-internal';
+import { sessionIdOfAgent, text } from '@dsh-workbench/shared/host-internal';
 import {
   boundedPreview,
   exceedsBudget,
@@ -22,34 +22,30 @@ interface ToolExecLike {
   readonly agent?: unknown;
 }
 
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 export async function boundToolOutput(
   ctx: DshHostContext,
   exec: ToolExecLike,
   content: readonly DshContentBlock[],
 ): Promise<DshContentBlock[] | undefined> {
-  const text = textOfBlocks(content);
-  if (text === undefined || !exceedsBudget(text)) return undefined;
-  const name = textOf(exec.name);
+  const output = textOfBlocks(content);
+  if (output === undefined || !exceedsBudget(output)) return undefined;
+  const name = text(exec.name);
   const store = ctx.get('spillStore') as SpillStore | undefined;
   const owner = sessionIdOfAgent(exec.agent) ?? '';
   if (store === undefined || owner === '') {
     ctx.logger?.warn?.(`[dsh-workbench] ${name} 的输出超过预算但落不了盘，改成截断`);
-    return boundedPreview(text, null);
+    return boundedPreview(output, null);
   }
   try {
     const ref = await store.saveText({
       owner: { sessionId: owner },
-      source: { kind: 'tool', toolName: name, callId: textOf(exec.callId), label: 'result' },
+      source: { kind: 'tool', toolName: name, callId: text(exec.callId), label: 'result' },
       suggestedName: `${name}.txt`,
-      content: text,
+      content: output,
     });
-    return boundedPreview(text, ref);
+    return boundedPreview(output, ref);
   } catch (error) {
     ctx.logger?.warn?.(`[dsh-workbench] ${name} 的输出落盘失败，改成截断：${String(error)}`);
-    return boundedPreview(text, null);
+    return boundedPreview(output, null);
   }
 }

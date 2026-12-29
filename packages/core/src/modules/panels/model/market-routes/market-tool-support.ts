@@ -1,5 +1,5 @@
 import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host-internal';
-import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
+import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf, text } from '@dsh-workbench/shared/host-internal';
 import {
   type BundleChange,
   type ModuleUpdateBlock,
@@ -15,7 +15,7 @@ import { pluginKeptText, type PluginUninstallOutcome } from '../publish/plugin-a
 import { installedBlockedText } from '../market-transaction/market-blocked-text';
 import { failedOf, failureTextOf, verdictPhraseOf } from '../market-transaction/install-verdict';
 import type { MarketSourceGateway } from './market-source-tools';
-import { argsOf, askOf, pair, presentTextOf, shortHeadline, textOf, workbenchModule } from '../approval/approval';
+import { argsOf, askOf, pair, presentTextOf, shortHeadline, workbenchModule } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { textOutput } from '../tools/tool-output';
@@ -205,14 +205,14 @@ export function idParameters(description: string): DshToolDefinition['parameters
 }
 
 export function modulePrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps): string | undefined {
-  return deps.probes?.moduleDenyOf?.(textOf(argsOf(call), 'id'));
+  return deps.probes?.moduleDenyOf?.(text(argsOf(call)['id']));
 }
 
 export function pluginPrecheck(updating: boolean) {
   return (call: ApprovalCall, deps: PanelsToolApprovalDeps): string | undefined => {
     const lookup = deps.probes?.pluginDenyOf;
     if (lookup === undefined) return undefined;
-    return lookup(textOf(argsOf(call), 'plugin'), updating);
+    return lookup(text(argsOf(call)['plugin']), updating);
   };
 }
 
@@ -243,7 +243,7 @@ export function moduleSupplyApproval(install: boolean) {
 
 export function bundleParse(raw: unknown): Parsed<unknown> {
   const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  return textOf(record, 'spec') === ''
+  return text(record['spec']) === ''
     ? refuse('缺少 spec（包名，可带版本，如 @scope/module@1.2.3）；也可以是 git 地址 / tarball / 本地绝对路径。')
     : ok(raw);
 }

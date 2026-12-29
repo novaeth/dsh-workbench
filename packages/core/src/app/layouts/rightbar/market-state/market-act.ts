@@ -1,3 +1,4 @@
+import { asRecord as recordOf } from '@dsh-workbench/shared';
 import { marketInstallTarget } from '@dsh-workbench/shared';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -21,10 +22,6 @@ import {
   verbOfAction,
 } from './market-action-spec';
 import type { MarketReloadOptions } from '../../market/market/use-market-reload';
-
-function recordOf(value: unknown): Readonly<Record<string, unknown>> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : undefined;
-}
 
 function moduleOf(value: unknown): UpdatedModule | undefined {
   const module = recordOf(recordOf(value)?.module);

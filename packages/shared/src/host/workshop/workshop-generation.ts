@@ -7,7 +7,8 @@ import { writeTextFile } from '../runtime/fs/fs-write.js';
 import { epochOf, now as timeNow } from '../runtime/time.js';
 import { acquireLock, LOCK_WAIT_MS, releaseLock, startHeartbeat } from './workshop-lock.js';
 import { writeWorkshopSkeleton } from './workshop-skeleton.js';
-import { messageOf, outcomeOf, readJson, recordOf } from './workshop-util.js';
+import { messageOf, recordOf } from '../../contract/guards.js';
+import { outcomeOf, readJson } from './workshop-util.js';
 
 export type WorkshopSeedMode = 'entry' | 'full' | 'sync';
 

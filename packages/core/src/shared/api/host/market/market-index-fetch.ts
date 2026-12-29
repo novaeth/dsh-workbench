@@ -7,15 +7,7 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
-import {
-  assembleMarketIndex,
-  gitUrlOk,
-  httpUrlProblem,
-  marketSourceKey,
-  parseMarketIndexJson,
-  writeJsonFileAsync,
-  writeTextFileAsync,
-} from '@dsh-workbench/shared/host-internal';
+import { assembleMarketIndex, gitUrlOk, httpUrlProblem, marketSourceKey, parseMarketIndexJson, writeJsonFileAsync, writeTextFileAsync, messageOf } from '@dsh-workbench/shared/host-internal';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 import {
@@ -66,10 +58,6 @@ export interface MarketIndexReaderOptions extends MarketFetchOptions {
 const DEFAULT_TTL_MS = 5 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 30 * 1000;
 const DEFAULT_MAX_BYTES = 4 * 1024 * 1024;
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function writeMeta(path: string, meta: { readonly fetchedAt: number; readonly commit?: string }): Promise<void> {
   return writeJsonFileAsync(path, meta);

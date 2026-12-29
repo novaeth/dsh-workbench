@@ -1,12 +1,13 @@
 import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed } from '@dsh-workbench/shared/host-internal';
 import type { ValueHandoff } from '@dsh-workbench/shared/host-internal';
-import { ok, refuse } from '@dsh-workbench/shared/host-internal';
+import { ok, refuse, text } from '@dsh-workbench/shared/host-internal';
 import { panelsHandoffEntry } from '../unit/handoff';
 import { textOutput } from './tool-output';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { BOARD_TARGETS, DEFAULT_BOARD_TARGET, type BoardTarget, type PanelEntry } from '../config';
 import type { PanelsService } from '../service';
-import { argumentTextOf, recordOf } from './tool-params';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { argumentTextOf } from './tool-params';
 import {
   PANELS_FOLLOW_TOOL,
   PANELS_HIDE_TOOL,
@@ -22,7 +23,6 @@ import {
   panelHeadline,
   pair,
   presentTextOf,
-  textOf,
   workbenchPanelRow,
 } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from './tool-descriptor';
@@ -150,7 +150,7 @@ function panelFollowParse(raw: unknown): Parsed<unknown> {
 function switchPrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps): string | undefined {
   const lookup = deps.probes?.switchDenyOf;
   if (lookup === undefined) return undefined;
-  return lookup(textOf(argsOf(call), 'id'));
+  return lookup(text(argsOf(call)['id']));
 }
 
 export interface PanelToolRuntime {

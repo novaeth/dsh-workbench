@@ -1,3 +1,4 @@
+import { recordOf } from '@dsh-workbench/shared/host-internal';
 import type { RecordExpect, RecordMove, RecordRefusal, RecordState } from '@dsh-workbench/shared/host-internal';
 import { stepGuidanceOf } from '../flow/step-guidance';
 
@@ -436,10 +437,6 @@ export function moveOrThrow(move: RecordMove, held: RecordState | null): RecordS
   throw new Error(recordRefusalText(move.code, held ?? undefined));
 }
 
-function plain(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-}
-
 export function domainOf(url: string): string {
   try {
     const host = new URL(url).hostname.toLowerCase();
@@ -450,13 +447,13 @@ export function domainOf(url: string): string {
 }
 
 export function readDomainsOf(design: unknown): readonly string[] {
-  const root = plain(design);
+  const root = recordOf(design);
   const many = root['reads'];
   const one = root['datasource'];
   const rows = Array.isArray(many) ? many : one === undefined ? [] : [one];
   const found = new Set<string>();
   for (const row of rows) {
-    const read = plain(row)['read'];
+    const read = recordOf(row)['read'];
     if (typeof read !== 'string') continue;
     for (const match of read.matchAll(/https?:\/\/[^\s"'`)\\]+/g)) {
       const domain = domainOf(match[0]);

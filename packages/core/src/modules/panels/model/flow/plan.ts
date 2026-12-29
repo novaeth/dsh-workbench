@@ -10,7 +10,7 @@ import {
 } from '@dsh-workbench/shared/host-internal';
 import { DIY_PLAN_TOOL, DIY_STEP_TOOL } from '../../unit';
 import { plainJson } from '../diy/diy-context';
-import { recordOf } from '../tools/tool-params';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
 import { argsOf, askOf, pair } from '../approval/approval';
 import type { PanelsToolDescriptor, PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
 import {

@@ -1,3 +1,4 @@
+import { text } from '@dsh-workbench/shared/host-internal';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
@@ -52,10 +53,6 @@ export interface PreflightEvidence {
   readonly evidence: string;
 }
 
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
 function stepOf(step: PreflightSnapshot['steps'][number]): PreflightEvidenceStep {
   const full: PreflightEvidenceStep = {
     id: step.id,
@@ -69,16 +66,16 @@ function stepOf(step: PreflightSnapshot['steps'][number]): PreflightEvidenceStep
 export function preflightEvidenceOf(snapshot: unknown, root: string): PreflightEvidence | null {
   if (typeof snapshot !== 'object' || snapshot === null) return null;
   const raw = snapshot as Partial<PreflightSnapshot>;
-  const phase = textOf(raw.phase);
+  const phase = (text(raw.phase) || undefined);
   if (phase === undefined) return null;
   const host = preflightHostOf(snapshot);
   const full: PreflightEvidence = {
     phase,
     from: host?.profile ?? 'unknown',
     ...(host?.at === null || host?.at === undefined ? {} : { at: host.at }),
-    failure: textOf(raw.failure),
-    guidance: textOf(raw.guidance),
-    error: textOf(raw.error),
+    failure: (text(raw.failure) || undefined),
+    guidance: (text(raw.guidance) || undefined),
+    error: (text(raw.error) || undefined),
     steps: Array.isArray(raw.steps) ? raw.steps.map(stepOf) : [],
     diy: raw.diyGap,
     host: raw.hostGap,

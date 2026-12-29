@@ -1,3 +1,4 @@
+import { text } from '../../contract/guards.js';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -83,10 +84,6 @@ export function hostLeaseFiles(profileDir: string): readonly string[] {
   }
 }
 
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
 function pidOf(value: unknown, minimum: number): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimum ? value : undefined;
 }
@@ -95,8 +92,8 @@ function hostRecordOf(file: string, raw: unknown): HostLeaseRecord | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const record = raw as Readonly<Record<string, unknown>>;
   const pid = pidOf(record['pid'], 1);
-  const startedAt = textOf(record['startedAt']);
-  const token = textOf(record['token']);
+  const startedAt = (text(record['startedAt']) || undefined);
+  const token = (text(record['token']) || undefined);
   const profile = record['profile'];
   if (pid === undefined || startedAt === undefined || token === undefined) return undefined;
   if (typeof profile !== 'string') return undefined;
@@ -194,8 +191,8 @@ function leaseRecordAt(file: string): UpdateLeaseRecord | undefined {
     if (typeof raw !== 'object' || raw === null) return undefined;
     const record = raw as Readonly<Record<string, unknown>>;
     const pid = pidOf(record['pid'], 0);
-    const startedAt = textOf(record['startedAt']);
-    const token = textOf(record['token']);
+    const startedAt = (text(record['startedAt']) || undefined);
+    const token = (text(record['token']) || undefined);
     if (pid === undefined || startedAt === undefined || token === undefined) return undefined;
     const kind = record['kind'];
     return {

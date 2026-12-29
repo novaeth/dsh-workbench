@@ -1,3 +1,4 @@
+import { text } from '../../../contract/guards.js';
 import { unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJsonFile } from '../../runtime/fs/fs-write.js';
@@ -38,14 +39,14 @@ export function readReinstallRecord(file: string): ReinstallRecord | undefined {
   if (record === undefined) return undefined;
   if (record['schema'] !== 1) return undefined;
   const state = record['state'];
-  const profile = textOf(record['profile']);
-  const profileDir = textOf(record['profileDir']);
-  const version = textOf(record['version']);
-  const at = textOf(record['at']);
+  const profile = (text(record['profile']) || undefined);
+  const profileDir = (text(record['profileDir']) || undefined);
+  const version = (text(record['version']) || undefined);
+  const at = (text(record['at']) || undefined);
   if (state !== 'pending' && state !== 'failed') return undefined;
   if (profile === undefined || profileDir === undefined || version === undefined || at === undefined) return undefined;
-  const from = textOf(record['from']);
-  const reason = textOf(record['reason']);
+  const from = (text(record['from']) || undefined);
+  const reason = (text(record['reason']) || undefined);
   const attempts = typeof record['attempts'] === 'number' && Number.isInteger(record['attempts']) && record['attempts'] >= 0
     ? record['attempts']
     : undefined;
@@ -62,6 +63,3 @@ export function readReinstallRecord(file: string): ReinstallRecord | undefined {
   };
 }
 
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}

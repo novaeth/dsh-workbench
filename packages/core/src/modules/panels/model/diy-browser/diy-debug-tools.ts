@@ -9,7 +9,8 @@ import {
   DIY_DEBUG_START_TOOL,
   DIY_DEBUG_STOP_TOOL,
 } from '../../unit';
-import { passParse, recordOf, argumentTextOf } from '../tools/tool-params';
+import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { passParse, argumentTextOf } from '../tools/tool-params';
 import type {
   PanelApprovalProbes,
   PanelsToolApprovalDeps,

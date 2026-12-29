@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import type { PostResource, RouteTable } from '@dsh-workbench/shared/host-internal';
-import { writeJsonFile } from '@dsh-workbench/shared/host-internal';
+import { writeJsonFile, text } from '@dsh-workbench/shared/host-internal';
 import type {
   PrereleaseChannel,
   WorkbenchModelChoice,
@@ -36,12 +36,6 @@ function booleanOf(value: unknown): boolean | undefined {
   return typeof value === 'boolean' ? value : undefined;
 }
 
-function textOf(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed === '' ? undefined : trimmed;
-}
-
 function isChannel(value: unknown): value is PrereleaseChannel {
   return typeof value === 'string' && (PRERELEASE_CHANNELS as readonly string[]).includes(value);
 }
@@ -60,8 +54,8 @@ function modelChoiceOf(value: unknown): WorkbenchModelChoice | null | undefined 
   if (value === null) return null;
   const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
   if (record === undefined) return undefined;
-  const provider = textOf(record['provider']);
-  const model = textOf(record['model']);
+  const provider = (text(record['provider']) || undefined);
+  const model = (text(record['model']) || undefined);
   return provider === undefined || model === undefined ? undefined : { provider, model };
 }
 
@@ -80,7 +74,7 @@ function settingsOf(raw: unknown): WorkbenchSettings {
     includePrerelease: prereleaseChannels.length > 0,
     prereleaseChannels,
     moduleModel: modelChoiceOf(record['moduleModel']) ?? null,
-    diyPresetSource: textOf(record['diyPresetSource']) ?? DEFAULT_WORKBENCH_SETTINGS.diyPresetSource,
+    diyPresetSource: (text(record['diyPresetSource']) || undefined) ?? DEFAULT_WORKBENCH_SETTINGS.diyPresetSource,
   };
 }
 
@@ -138,7 +132,7 @@ export function createWorkbenchSettingsStore(options: { readonly root: string })
               : []
           : (channelsOf(request.prereleaseChannels) ?? []);
       const requestedSource =
-        request.diyPresetSource === undefined ? current.diyPresetSource : textOf(request.diyPresetSource);
+        request.diyPresetSource === undefined ? current.diyPresetSource : (text(request.diyPresetSource) || undefined);
       if (requestedSource === undefined) {
         throw new Error('无法保存设置：DIY 模式必须从一个模式继承。');
       }

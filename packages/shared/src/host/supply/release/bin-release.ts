@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import type { BinInstall, BinNeed } from '../../../contract/needs.js';
@@ -177,10 +178,6 @@ export function releaseRecordOf(raw: unknown): ReleaseRecord | undefined {
   if (typeof repo !== 'string' || typeof version !== 'string' || version.trim() === '') return undefined;
   if (typeof asset !== 'string' || typeof at !== 'number') return undefined;
   return { name, repo, version, asset, at };
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 
