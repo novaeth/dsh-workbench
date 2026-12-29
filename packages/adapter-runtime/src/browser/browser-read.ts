@@ -6,7 +6,8 @@ import {
   browserSessionOf,
   type BrowserCommandFailure,
 } from './browser-command.js';
-import { asRecord, blockerOf, textOf } from './page-value.js';
+import { asRecord, textOf } from './page-value.js';
+import { blockerHintOf, blockerOfCode } from '../foundation/failure-facts.js';
 
 export { evalScriptArgOf };
 export { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION, BROWSER_SCREEN_SESSION };
@@ -151,7 +152,7 @@ export async function browserRead(options: BrowserReadOptions): Promise<BrowserR
 
   const pageCode = codeOf(page) || 'read-failed';
   const message = messageOf(page) || `读不到（${pageCode}）`;
-  const blocker = blockerOf(pageCode);
+  const blocker = blockerOfCode(pageCode);
   if (blocker === 'auth-required') {
     return {
       ok: false,
@@ -159,7 +160,7 @@ export async function browserRead(options: BrowserReadOptions): Promise<BrowserR
       at,
       pageCode,
       message,
-      hint: '去登录一次，再重试',
+      hint: blockerHintOf(blocker),
       detail: JSON.stringify(page),
       ...(loginUrl === undefined && url === undefined ? {} : { helpUrl: loginUrl ?? url }),
     };
@@ -171,7 +172,7 @@ export async function browserRead(options: BrowserReadOptions): Promise<BrowserR
       at,
       pageCode,
       message,
-      hint: '这个账号没有权限',
+      hint: blockerHintOf(blocker),
       detail: JSON.stringify(page),
     };
   }

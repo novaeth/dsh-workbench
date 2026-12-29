@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import { dshVersionIn, optionalOf, hasModuleRow, marketSpecPackage, needsOf as needsOfManifest, readDeclaration, runningVersionOf, splitNpmSpec, userRegistryOf } from '@dsh-workbench/shared/host-internal';
+import { dshVersionIn, isEffectiveApplication, optionalOf, hasModuleRow, marketSpecPackage, needsOf as needsOfManifest, readDeclaration, runningVersionOf, splitNpmSpec, userRegistryOf } from '@dsh-workbench/shared/host-internal';
 import type { BinNeed, BundleManager, InstalledModule, LibNeed, ProfileModule, ProfilePackage, ProfileReload, RegistryNotebook, Seam, SelfUpdateRequest, SelfUpdateStart, SupplyPort, UnitCapability, UnitMountDeps } from '@dsh-workbench/shared/host-internal';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallControl, createInstallRunner } from '../market-transaction/market-install-run';
@@ -426,7 +426,7 @@ export function createMarketService(options: {
           })
         : await removeAt(manager, pkg);
       const unitOf = unit === undefined ? {} : { unit };
-      if (change.application !== 'applied' && change.application !== 'restart-required') {
+      if (!isEffectiveApplication(change.application)) {
         return { change, keptFor: [], ...unitOf };
       }
       if (unit === undefined) return { change, keptFor: [] };

@@ -5,7 +5,8 @@ import {
   type BrowserCommandFailure,
   type BrowserCommandOutcome,
 } from './browser-command.js';
-import { asRecord, blockerOf, textOf } from './page-value.js';
+import { asRecord, textOf } from './page-value.js';
+import { blockerHintOf, blockerOfCode } from '../foundation/failure-facts.js';
 import { opencliResultOf } from '../cli/opencli-wire.js';
 
 export { urlOf } from './page-value.js';
@@ -171,11 +172,11 @@ function blockedFailureOf(
   if (failure.code !== 'cli-exec-failed') return undefined;
   if (failure.exitCode === undefined || failure.exitCode === null || failure.exitCode === 0) return undefined;
   const code = errorCodeOf(failure.stdout ?? '');
-  const blocker = blockerOf(code);
+  const blocker = blockerOfCode(code);
   if (blocker === undefined) return undefined;
   const message = textOf(errorRecordOf(failure.stdout ?? '')?.['message']) || `读不到（${code}）`;
   return failureOf(at, blocker, message, {
-    hint: blocker === 'auth-required' ? '去登录一次，再重试' : '这个账号没有权限',
+    hint: blockerHintOf(blocker),
     detail: failure.detail,
     url,
   });

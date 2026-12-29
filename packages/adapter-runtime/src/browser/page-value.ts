@@ -2,7 +2,7 @@ import { text as textOf } from '@dsh-workbench/shared/host-internal';
 export { textOf };
 import { opencliResultOf } from '../cli/opencli-wire.js';
 
-export { isPermissionPageCode, pageBlockerOf as blockerOf } from '@dsh-workbench/shared/host-internal';
+export { isPermissionPageCode } from '@dsh-workbench/shared/host-internal';
 
 export function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;

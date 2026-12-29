@@ -8,8 +8,7 @@ import { OPENCLI_CONNECT_ENV, OPENCLI_EXIT_SERVICE_UNAVAIL, OPENCLI_WINDOW_ENV }
 import { SeamError, type Seam } from '@dsh-workbench/shared/host-internal';
 import type { Opencli, OpencliResult, OpencliSession } from './opencli-types.js';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
-
-const FORBIDDEN_CODES = new Set(['FORBIDDEN', 'PERMISSION_DENIED']);
+import { blockerOfCode } from '../foundation/failure-facts.js';
 
 const SITE_SESSION_ARGS = ['--site-session', 'persistent'] as const;
 
@@ -122,12 +121,7 @@ export function createOpencli(options: {
       }
 
       const url = envelope === undefined ? undefined : helpUrlOf(envelope);
-      const blocked =
-        envelope?.code === 'AUTH_REQUIRED'
-          ? 'auth-required'
-          : envelope !== undefined && FORBIDDEN_CODES.has(envelope.code)
-            ? 'permission-denied'
-            : undefined;
+      const blocked = envelope === undefined ? undefined : blockerOfCode(envelope.code);
       if (envelope !== undefined && blocked !== undefined) {
         throw new WorkbenchDataError(blocked, envelope.message, {
           detail,

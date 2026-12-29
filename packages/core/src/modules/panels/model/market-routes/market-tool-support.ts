@@ -1,6 +1,10 @@
 import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host-internal';
-import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
-import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { depOnlyOutdated, hostSurface, isFailedApplication, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
+import {
+  type BundleChange,
+  type ModuleUpdateBlock,
+  type ModuleVersion,
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { DiscoverPayload, MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import { moduleVersionFactsOf } from '@/shared/api/host/release/module-version-facts';
@@ -163,7 +167,9 @@ export function describeInstall(
       ? '安装完成，已生效'
       : change.application === 'restart-required'
         ? `安装完成，要${hostSurface().restartHint} 才生效`
-        : `安装失败：${failureText(change)}`;
+        : change.application === 'overridden'
+          ? '被更高层的声明覆盖，本次未生效'
+          : `安装失败：${failureText(change)}`;
   const who = module.kind === 'module' ? `${module.unit}（${module.pkg}）` : module.pkg;
   const tail =
     supply.state === 'installed'
@@ -184,9 +190,10 @@ export function describePluginUninstall(pkg: string, outcome: PluginUninstallOut
 }
 
 export function describeWorkbenchUpdate(change: BundleChange): string {
-  if (change.application === 'failed' || change.application === 'cancelled') {
+  if (isFailedApplication(change.application)) {
     return `更新失败：${failureText(change)}`;
   }
+  if (change.application === 'overridden') return '被更高层的声明覆盖，本次未生效';
   return change.application === 'restart-required'
     ? `工作台已更新到新版本；要${hostSurface().restartHint} 才生效，重启由用户执行，agent 不要自行重启。`
     : '工作台已更新到新版本；客户端与宿主会自动更新生效，无需重启。';

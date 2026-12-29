@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
 import {
-  capabilityPayloadOf,
   emptyWorld,
-  installedPluginsOf,
+  marketInstalledOf,
+  marketSnapshotFactsOf,
   READ_ROUTES,
   type FaultMode,
   type Faults,
@@ -136,40 +136,6 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-function modulesOf(world: World) {
-  return world.machine.modules.filter((module) => module.packageModule !== false);
-}
-
-function versionsOf(world: World) {
-  return modulesOf(world).map((module) => ({
-    unit: module.unit,
-    pkg: module.pkg ?? '',
-    installed: module.installed,
-    ...(module.local === true ? { local: true } : {}),
-  }));
-}
-
-function workbenchOf(world: World) {
-  const workbench = world.machine.workbench;
-  if (workbench.broken === true) return null;
-  return {
-    pkg: workbench.pkg,
-    installed: workbench.installed,
-    ...(workbench.local === true ? { local: true } : {}),
-  };
-}
-
-function installedOf(world: World): readonly Record<string, unknown>[] {
-  return modulesOf(world).map((module) => ({
-      pkg: module.pkg ?? '',
-      unit: module.unit,
-      version: module.latest ?? module.installed,
-      sourceId: module.sourceId ?? 'registry',
-      sourceLabel: 'registry',
-      source: { type: 'npm' },
-    }));
-}
-
 function snapshotOf(
   world: World,
   configured: Record<string, unknown> | undefined,
@@ -179,14 +145,7 @@ function snapshotOf(
     revision: 1,
     epoch: 'e0',
     serverNow: Date.now(),
-    facts: {
-      installed: installedOf(world),
-      versions: versionsOf(world),
-      plugins: installedPluginsOf(world).plugins,
-      workbenchVersion: workbenchOf(world),
-      selfUpdate: world.machine.selfUpdate ?? null,
-      capabilities: Object.fromEntries(capabilityPayloadOf(world).units.map((unit) => [unit.unit, unit])),
-    },
+    facts: marketSnapshotFactsOf(world),
     activity: [],
     reads: [],
     restartRequired: [],
@@ -548,7 +507,7 @@ export function createFixtureHost(
       }
       if (route === 'panels/market-installed') {
         if (await answered(route, req, res)) return;
-        sendJson(res, 200, { ok: true, modules: installedOf(world) });
+        sendJson(res, 200, marketInstalledOf(world));
         return;
       }
       if (route === MARKET_SNAPSHOT_TAKEOVER.route || route === MARKET_JOURNAL_TAKEOVER.route) {

@@ -1,7 +1,6 @@
 import { restartLogLine } from './market-restart';
 import type { BundleInstallOutcome } from './market-types';
-
-const ADOPTED: ReadonlySet<string> = new Set(['applied', 'restart-required']);
+import { isEffectiveApplication } from '@dsh-workbench/shared/host-internal';
 
 export function noteInstalled(
   outcome: BundleInstallOutcome,
@@ -13,6 +12,6 @@ export function noteInstalled(
   const restart = restartLogLine(outcome.change);
   if (restart !== undefined) deps.logger?.info?.(restart);
   if (outcome.module.kind !== 'module') return;
-  if (!ADOPTED.has(outcome.change.application)) return;
+  if (!isEffectiveApplication(outcome.change.application)) return;
   deps.onInstalled?.(outcome.module.unit);
 }

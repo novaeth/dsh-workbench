@@ -450,6 +450,8 @@ cli ← browser ← data
 
 opencli 的运行时路径、`cli-manifest.json` catalog 与用户 site 命令面由 adapter-runtime 的 **opencli 命令面（opencli-command-face）** module（`foundation/opencli-command-face.ts`）拥有；adapter-supply 与 adapter-probe 经 adapter-runtime 的公开导出消费；module-tools 的判据保留自己的开发期静态读取（ADR-0207）。
 
+**opencli 版本判定（opencli version）** module（`adapter-runtime/src/cli/opencli-version.ts`）拥有 `--version` 文本解析与版本 + pin + 支持区间的判定（`pin | in-range | out-of-range | unknown`）；`opencli-status`、version-probe 与安装后自检共用这一份，probe 对 `unknown` 的放行与自检要求 pin 仍是两条显式规则（ADR-0253）。
+
 **浏览器桥（browser bridge）** module（`browser/browser-bridge.ts`）拥有浏览器操作的适配器机制：语义操作的执行与结果解码、窗口环境变量与结果回传；命令行语法（动词、旗标位置、卡片作用域注入、截图路径注入、窗口 / tab / 方言 / env）归浏览器命令行 module（ADR-0228）。工作台只提交语义请求并读 `BrowserBridgeResult`，不再持有命令行方言（ADR-0211）。
 
 **浏览器命令行（browser command line）** module（`browser/browser-command-line.ts`）拥有 opencli `browser` 命令的 argv 与整条命令行：语义操作（bind / eval / open / url / tabs / close-tab / close / network-watch / network-read）与会话读命令（eval / find / open / get url）、14 个工具的动词与 argsHelp、`--window` / `--tab` 位置、卡片作用域与截图路径注入、eval 脚本参数编码、方言改写与 `OPENCLI_WINDOW` / 连接 env；浏览器桥与浏览器命令会话只交语义请求 / 读命令（ADR-0228）。
@@ -485,6 +487,7 @@ interface DataError {
 - `browser`：复用浏览器适配器，读会话默认与屏会话分开。
 - **浏览器命令会话（browser command）** module（`adapter-runtime/src/browser/browser-command.ts`）拥有浏览器命令的 env / 后台行 / 方言 / 超时 / seam 执行 / 取消 / 一次重试；`browserRead` 与 `browserFind` 各自保留高层打开策略，失败码与提示统一；`opencli.ts` 的插件命令面不并入（ADR-0154）。
 - **浏览器命令尝试（browser command attempt）** module（`adapter-runtime/src/browser/browser-command-attempt.ts`）拥有一次命令尝试的结果形状与 `ShellOutcome → 成功 / 失败` 映射（aborted、timeout、exit 69、权限页、坏输出、启动失败）；各命令只交 argv 与文案，浏览器命令会话只做执行与重试（ADR-0194）。
+- **失败事实（failure facts）** module（`adapter-runtime/src/foundation/failure-facts.ts`）拥有阻断码 → 阻断类别（委托 shared 的 `pageBlockerOf`）、阻断类别 → 固定提示文案与命令失败码 → DataError 码；opencli 命令路径、浏览器读 / 查找与命令读共用它，不再各自保留码表与提示（ADR-0252）。
  - **数据准备（data prepare）** module（`adapter-runtime/src/data/data-prepare.ts`）拥有 DataReader 入口（`request` / `submit` / `requestMany` / `plan` / `submitPlan`）的校验与准备：配方 / calls / 计划校验、origin 检查、只读 GET 限制、执行缝可用性、脚本生成（`scriptOf` / `scriptOfMany` / `scriptOfPlan`）与失败映射、写计划的幂等键 / 分页 / 每步限制，以及 `invalid-request` 错误码 / 消息 / 信封（单条 `DataFailure`、批量 `allFailure`、计划 `allSame`）；入口只保留传输、通道与执行差异（ADR-0247）。
 - **浏览器会话租约（browser session lease）** module（`adapter-runtime/src/data/session-lease.ts`）拥有按会话排队、在飞引用计数、LRU / 空闲过期、写后关闭、进程登记与 dispose；排队超时 / 取消也收尾，会话在最后一个在飞调用结束且发生过写时关闭（ADR-0165）。
 - `command`：宿主执行命令，JSON 解析失败归 `parse`。
@@ -731,6 +734,7 @@ ctx.get('workbenchUnits').register(face);
 `mount()` 的返回值就是工作台与单元的契约；工作台不认业务、不认工具名。
 
 挂载面拿到的 `HostKit` 有两把会话读法：`sessionWorkspace(exec)` 是原始 cwd；`workspaceRootOf(exec)` 是**工作台目录根**（按 ADR-0134 解析）。模块与宿主插件工具写目录级状态、读看板配置时统一用 `workspaceRootOf`，不自己判断 cwd 归属。
+- **工具执行会话读取（tool exec session）** module（`shared/src/host/unit/tool/tool-kit.ts`）拥有工具执行上下文到会话 id / 工作区 cwd 的字段读取：`sessionIdOfAgent` 只读契约里的 `agent.session.id`，`sessionIdOf` 委托它，`sessionWorkspace` 读 `header.cwd`；spill owner 与审批 gate 都经 shared 入口，不再各自读 `header.id`（ADR-0255）。
 - 面板套件自己的工具由**工具描述表（panels tool descriptor）** module（`modules/panels/model/tools/tool-descriptor.ts` 定义描述符与编译；`panels-tool-descriptors.ts` 汇总各家族）按工具声明 parameters / output / parse / precheck / approval / execute；工具注册、ParseTable 与审批策略从同一份列表编译，`unit.ts` 的 manifest `writes` 与 pack 归属仍单独声明（ADR-0158）。
  - **面板工具面（panels tool surface）** module（`modules/panels/model/tools/tool-surface.ts`）拥有唯一有序家族表 `PANELS_TOOL_SURFACE`（每项带 family id、成员描述符、运行装配、启用条件与注册顺序；diy 家族保持原三段穿插）；`PANELS_TOOL_FAMILIES` / `PANELS_TOOL_FAMILY_IDS` 与 parse / 审批视图从该表派生，生产注册入口为 `registerPanelsToolSurface`，旧的逐家族 `registerX` 与 `compilePanelsToolSurface` 的 `register` 分支已删除；`panels/index.ts` 只交出运行依赖（ADR-0173、ADR-0210、ADR-0230）。
 - **长任务停止（long-task-stop）** module（`shared/src/host/unit/long-task-stop.ts`）拥有一次停止的查找、stopping、工作区围栏、`stoppable` 与 `stop(id, by)` 判定；`<unit>/runs/stop` 动作路由与 `workbench_long_tasks_stop` 工具只做各自的 envelope / 文案适配（ADR-0199）。
@@ -1039,6 +1043,8 @@ NeedState / UnitCapability
 
 依赖判定只读显式上下文 `ProbeContext = { env, platform }`：`probe-units` / `probe-verdict` / `probe-libs` / `dependency-probe` / `plugin-source` 的来源解析、registry 查找与安装命令构造都消费同一份上下文；`process.env` / `currentHostOs()` 只在入口缺省值读取一次，判定分支不再读进程状态（ADR-0238）。
 
+版本要求是否满足只由 shared 的 **版本要求策略（version range policy）** module（`shared/src/host/runtime/version/version-range.ts`）判：`checkVersionRange` 是固定 `release` policy 的包装，dsh 兼容（`dshCompatibilityOf` / `dshUnsatisfiedOf`）走 `runtime` policy，两者都经 `satisfiesVersionRequirement`；预发布策略不再由调用方猜，dsh 兼容 / 已装检查与发布 / 自更新门同口径（ADR-0250）。
+
 运行时版本本身不是模块的判断依据：模块只说「我要哪个运行时的哪几条命令」，版本由适配器报，名字由
 适配器的 profile 给。
 
@@ -1197,6 +1203,8 @@ app/client.tsx
  - **浏览器座位装配（browser seam slots）** module（`app/units/slots.ts` + `app/units/seat-table.ts`）拥有 `CLIENT_SEATS` 座位表（槽名 / 注入 / 边界 / 顺序 / priority）与唯一装配入口 `assembleClientSlots`；`app/client.tsx` 只调用它并交 ctx，locale 绑定、错误边界与失败上报都在 module 里（ADR-0244）。
 - **启动体检视图（gate view）** module（`app/layouts/env-gate/gate-view.ts`）拥有启动体检的动作、提示、步骤、修复卡顺序与重试目标投影；修复卡顺序为唯一准绳，`boot-gate` / `gate-dom` 只接线（ADR-0167）。
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
+- **市场落地判定（market landed）** module（`modules/panels/model/market-transaction/market-shared-landed.ts`）拥有 shared / dependency 目标「装着」的判定 `sharedTargetLandedOf`：`capabilities === null`、同名 need 非 ok、插件 broken 或 installed 追不上 latest 都算未落地；landing 与 `market-snapshot-source` 的 verify 共用它（ADR-0251，修正 ADR-0152 在能力不可得边角的结果）。
+- **市场写入结果类别（bundle application）** module（`shared/src/contract/protocol/bundle-install.ts`）拥有 `isShippedApplication` / `isEffectiveApplication` / `isFailedApplication` 三个谓词；`overridden` 属于已写入但不生效、不算失败，宿主文案按「被覆盖、本次未生效」说（ADR-0254）。
 - **市场失败与问题卡座位（market-failure-seat）** module（`app/layouts/rightbar/failure/market-failure-seat.ts`）拥有 failure 压过 problem、self / snapshot 卡合成与抑制、场景级 list / plugins / capability 问题卡、重试目标优先级与 `BuildApproval` 的 `action` / `approvedBuilds`；各显示面只渲染座位（ADR-0204）。
 - **长任务停止（long-task-stop）** module（`shared/src/host/unit/long-task-stop.ts`）拥有停止判定与回执结果形状；面板停止钮走的动作路由 payload 带行上的 `workspace`，与 agent 工具共用同一份判定（ADR-0199）。
 - **长任务等待动作（long-task-actions）** module（`shared/src/host/unit/long-task-actions.ts`）拥有回执 / 复查 / 确认 / 已查看的等待判定与结果形状；面板动作路由与 agent 工具只做各自的 envelope / 文案适配（ADR-0217）。

@@ -1,7 +1,8 @@
-import semver from 'semver';
 import type { DshHostContext } from '../../../api/dsh.js';
 import { text } from '../../../contract/guards.js';
 import { readJsonObject } from '../fs/read-json.js';
+import { isValidVersion } from './version.js';
+import { satisfiesVersionRequirement } from './version-range.js';
 
 export type DshRequirementSource = 'engines' | 'peer';
 
@@ -53,18 +54,18 @@ export function dshCompatibilityOf(input: {
   const engines = requirements.filter((item) => item.source === 'engines');
   if (engines.length === 0) return { verdict: 'unknown', reason: 'peer-only', requirements };
   const version = input.dshVersion?.trim() ?? '';
-  if (version === '' || semver.valid(version) === null) {
+  if (!isValidVersion(version)) {
     return { verdict: 'unknown', reason: 'missing-dsh-version', requirements };
   }
   const unsatisfied: DshRequirement[] = [];
   let malformed = false;
   for (const requirement of engines) {
-    const range = semver.validRange(requirement.range);
-    if (range === null) {
+    const verdict = satisfiesVersionRequirement(requirement.range, version, 'runtime');
+    if (verdict === 'malformed') {
       malformed = true;
       continue;
     }
-    if (!semver.satisfies(version, range, { includePrerelease: true })) unsatisfied.push(requirement);
+    if (verdict === 'unsatisfied') unsatisfied.push(requirement);
   }
   if (unsatisfied.length > 0) return { verdict: 'incompatible', requirements: unsatisfied };
   if (malformed) return { verdict: 'unknown', reason: 'malformed', requirements };
@@ -78,13 +79,12 @@ export function dshUnsatisfiedOf(input: {
   readonly dshVersion?: string | undefined;
 }): readonly DshRequirement[] | undefined {
   const version = input.dshVersion?.trim() ?? '';
-  if (version === '' || semver.valid(version) === null) return undefined;
+  if (!isValidVersion(version)) return undefined;
   const engines = input.requirements.filter((item) => item.source === 'engines');
   const judged = engines.length > 0 ? engines : input.requirements;
   const unsatisfied: DshRequirement[] = [];
   for (const requirement of judged) {
-    const range = semver.validRange(requirement.range);
-    if (range === null || !semver.satisfies(version, range)) {
+    if (satisfiesVersionRequirement(requirement.range, version, 'runtime') !== 'satisfied') {
       unsatisfied.push(requirement);
     }
   }
@@ -103,7 +103,7 @@ export function dshVersionFrom(
   const file = text(installAnchor);
   if (file === '') return undefined;
   const version = readJsonObject(file)?.['version'];
-  return typeof version === 'string' && semver.valid(version) !== null ? { version, from: file } : undefined;
+  return typeof version === 'string' && isValidVersion(version) ? { version, from: file } : undefined;
 }
 
 export function dshVersionIn(installAnchor: string | null | undefined): string | undefined {

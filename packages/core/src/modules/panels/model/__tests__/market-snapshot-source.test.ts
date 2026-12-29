@@ -220,4 +220,45 @@ describe('市场 snapshot 事实源', () => {
     channels = ['alpha'];
     expect((await snapshot.facts()).installed[0]).toMatchObject({ pkg: 'pkg-a', version: '1.9.0-alpha.0' });
   });
+
+  it('★★ shared 目标的 verify 与落地判定同口径：能力探测不可得时不算装上', async () => {
+    const withoutProbe = createMarketSnapshotSource({ ...deps, probeUnit: undefined, plugins: () => [] });
+    await expect(withoutProbe.verify(['shared:lib:foo', 'shared:lib:bar'])).resolves.toEqual([
+      { target: 'shared:lib:foo', installed: false },
+      { target: 'shared:lib:bar', installed: false },
+    ]);
+
+    const withProbe = createMarketSnapshotSource({
+      ...deps,
+      probeUnit: async () => ({ unit: 'a', status: 'ok' as const, needs: [] }),
+      plugins: () => [],
+    });
+    await expect(withProbe.verify(['shared:lib:foo'])).resolves.toEqual([
+      { target: 'shared:lib:foo', installed: true },
+    ]);
+  });
+
+  it('★★ shared 目标的 verify：need 不 ok 或插件 broken 都不算装上', async () => {
+    const badNeed = createMarketSnapshotSource({
+      ...deps,
+      probeUnit: async () => ({
+        unit: 'a',
+        status: 'ok' as const,
+        needs: [{ id: 'n', kind: 'lib' as const, name: 'foo', status: 'outdated' as const, detail: '' }],
+      }),
+      plugins: () => [],
+    });
+    await expect(badNeed.verify(['shared:lib:foo'])).resolves.toEqual([
+      { target: 'shared:lib:foo', installed: false },
+    ]);
+
+    const brokenPlugin = createMarketSnapshotSource({
+      ...deps,
+      probeUnit: async () => ({ unit: 'a', status: 'ok' as const, needs: [] }),
+      plugins: () => [{ pkg: 'foo', name: 'foo', broken: true }],
+    });
+    await expect(brokenPlugin.verify(['shared:lib:foo'])).resolves.toEqual([
+      { target: 'shared:lib:foo', installed: false },
+    ]);
+  });
 });

@@ -2,6 +2,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import {
   approvalFor,
   parseDenyOf,
+  sessionIdOfAgent,
   type ApprovalCall,
   type ToolUnit,
   type UnitMountResult,
@@ -30,14 +31,6 @@ export interface ApprovalGateDeps {
   readonly isFlowChild?: ((sessionId: string) => boolean) | undefined;
 }
 
-function sessionIdOf(agent: unknown): string | undefined {
-  if (typeof agent !== 'object' || agent === null) return undefined;
-  const session = (agent as { readonly session?: unknown }).session;
-  if (typeof session !== 'object' || session === null) return undefined;
-  const id = (session as { readonly id?: unknown }).id;
-  return typeof id === 'string' && id !== '' ? id : undefined;
-}
-
 export function createApprovalGate(
   deps: ApprovalGateDeps,
 ): (exec: ApprovalGateExec, next: () => Promise<ApprovalGateDecision>) => Promise<ApprovalGateDecision> {
@@ -46,7 +39,7 @@ export function createApprovalGate(
     const closed = name === undefined ? undefined : deps.deniedReasonOf?.(name, exec.agent);
     if (closed !== undefined) return { kind: 'deny', reason: closed };
     const tool = name === undefined ? undefined : deps.toolOf(name);
-    const session = sessionIdOf(exec.agent);
+    const session = sessionIdOfAgent(exec.agent) ?? undefined;
     if (session !== undefined && deps.isFlowChild?.(session) === true && name !== undefined) {
       const denied = flowChildDenial(name);
       if (denied !== undefined) return { kind: 'deny', reason: denied };

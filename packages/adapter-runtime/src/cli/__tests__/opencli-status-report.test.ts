@@ -155,6 +155,8 @@ describe('opencli 版本握手', () => {
     const report = runtime.report;
 
     expect(report.pin).toBe('3.0.0');
+    expect(runtime.copy.ready).toBe(false);
+    expect(runtime.copy.atPin).toBe(false);
     expect(report.compatible).toBe(false);
     expect(runtime.handshake.ok).toBe(false);
   });

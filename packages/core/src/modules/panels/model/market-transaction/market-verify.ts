@@ -1,9 +1,8 @@
+import { isShippedApplication } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import type { UnitCapability } from '@dsh-workbench/shared/host-internal';
 import type { DependencyTarget } from './market-dependency';
-
-const SHIPPED: ReadonlySet<string> = new Set(['applied', 'restart-required', 'overridden']);
 
 function failedAs(change: BundleChange, errorCode: string, errorDetail: string): BundleChange {
   return { ...change, application: 'failed', errorCode, errorDetail };
@@ -28,7 +27,7 @@ export function verifyBundleUpdate(input: {
   }
   const version = after.version === '' ? undefined : after.version;
   const withVersion: BundleChange = version === undefined ? change : { ...change, version };
-  if (restored !== undefined && SHIPPED.has(change.application)) {
+  if (restored !== undefined && isShippedApplication(change.application)) {
     return {
       change: failedAs(
         withVersion,
@@ -38,7 +37,7 @@ export function verifyBundleUpdate(input: {
       restored,
     };
   }
-  if (SHIPPED.has(change.application) && before !== undefined && version === before) {
+  if (isShippedApplication(change.application) && before !== undefined && version === before) {
     return {
       change: failedAs(withVersion, 'no-change', `更新前是 ${before}，更新完成后仍是 ${version}`),
       ...restoredPart,

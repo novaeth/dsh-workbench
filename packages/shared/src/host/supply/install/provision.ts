@@ -247,6 +247,6 @@ const MARKET_ACTION_VERBS = [
   'dismiss-followup',
 ] as const;
 
-function isMarketActionVerb(value: unknown): value is (typeof MARKET_ACTION_VERBS)[number] {
+export function isMarketActionVerb(value: unknown): value is (typeof MARKET_ACTION_VERBS)[number] {
   return typeof value === 'string' && (MARKET_ACTION_VERBS as readonly string[]).includes(value);
 }

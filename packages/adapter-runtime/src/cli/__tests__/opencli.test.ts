@@ -167,6 +167,27 @@ describe('createOpencli', () => {
     expect(fake.calls).toHaveLength(2);
   });
 
+  it('★ 断码按 shared 的口径认：TOKEN_EXPIRED 也是 auth-required（会重试一次）', async () => {
+    const envelope = ['ok: false', 'error:', '  code: TOKEN_EXPIRED', '  message: 登录已过期', '  exitCode: 4', ''].join('\n');
+    const fake = createFakeShell([
+      { exitCode: 4, stderr: envelope },
+      { stdout: '[]' },
+    ]);
+    const opencli = createOpencli({ seam: seamFor(fake.shell), plugin: 'demo' });
+
+    await opencli.json(['issues']);
+    expect(fake.calls).toHaveLength(2);
+  });
+
+  it('★ EACCES 归 permission-denied，不落成普通命令失败', async () => {
+    const envelope = ['ok: false', 'error:', '  code: EACCES', '  message: 没权限', '  exitCode: 1', ''].join('\n');
+    const fake = createFakeShell([{ exitCode: 1, stderr: envelope }]);
+    const opencli = createOpencli({ seam: seamFor(fake.shell), plugin: 'demo' });
+
+    await expectDataError(opencli.json(['issues']), 'permission-denied');
+    expect(fake.calls).toHaveLength(1);
+  });
+
   it('别的失败不重试（一次就是一次）', async () => {
     const fake = createFakeShell([{ exitCode: 1, stderr: 'boom' }]);
     const opencli = createOpencli({ seam: seamFor(fake.shell), plugin: 'inventory' });

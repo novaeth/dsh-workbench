@@ -1,9 +1,12 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { runtimePinOf } from '@dsh-workbench/shared/host-internal';
 import {
-  checkVersionRange,
-  runtimePinOf,
-} from '@dsh-workbench/shared/host-internal';
-import { OPENCLI_PIN, OPENCLI_PIN_ENV, OPENCLI_SUPPORTED_RANGE } from '@dsh-workbench/adapter-runtime';
+  OPENCLI_PIN,
+  OPENCLI_PIN_ENV,
+  OPENCLI_SUPPORTED_RANGE,
+  opencliVersionOf,
+  opencliVersionVerdictOf,
+} from '@dsh-workbench/adapter-runtime';
 
 export type OpencliVersionRun =
   | { kind: 'ok'; stdout: string }
@@ -29,11 +32,6 @@ export interface OpencliVersionVerdict {
 
 const RETRY_DELAY_MS = 1_000;
 
-function versionOf(text: string): string | undefined {
-  const match = /\bv?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/.exec(text);
-  return match?.[1];
-}
-
 export async function probeOpencliVersion(input: VersionProbeInput): Promise<OpencliVersionVerdict> {
   const attempts = Math.max(1, input.attempts);
   let result = await input.run();
@@ -44,13 +42,16 @@ export async function probeOpencliVersion(input: VersionProbeInput): Promise<Ope
   }
   if (result.kind === 'ok') {
     const detail = result.stdout.trim().split('\n')[0] ?? '';
-    const version = versionOf(detail);
+    const version = opencliVersionOf(detail);
     const pin = runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
-    if (version !== undefined && version !== pin) {
-      if (checkVersionRange(OPENCLI_SUPPORTED_RANGE, version) === 'unsatisfied') {
+    const verdict = opencliVersionVerdictOf({ version, pin, range: OPENCLI_SUPPORTED_RANGE });
+    if (version !== undefined) {
+      if (verdict === 'out-of-range') {
         return { ok: false, missing: true, installedVersion: version, detail: `装的是 ${version}，这段只认 ${OPENCLI_SUPPORTED_RANGE}`, stalled: false };
       }
-      return { ok: false, missing: false, behind: true, installedVersion: version, detail: `装的是 ${version}，这段固定 ${pin}`, stalled: false };
+      if (verdict === 'in-range') {
+        return { ok: false, missing: false, behind: true, installedVersion: version, detail: `装的是 ${version}，这段固定 ${pin}`, stalled: false };
+      }
     }
     return { ok: true, missing: false, ...(version === undefined ? {} : { installedVersion: version }), detail, stalled: false };
   }

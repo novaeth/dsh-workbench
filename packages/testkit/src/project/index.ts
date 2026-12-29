@@ -10,6 +10,7 @@ import type {
   MarketInstalledModule,
   MarketInstalledPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
+import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type {
   PanelPluginView,
   PanelUnitView,
@@ -21,6 +22,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { UnitManifestsPayload } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
+import { marketSnapshotPluginOf } from '@dsh-workbench/shared/host-internal';
 import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import type {
   CapabilityRow,
@@ -233,6 +235,33 @@ export function marketInstalledOf(world: World): MarketInstalledPayload {
     };
   });
   return { ok: true, modules };
+}
+
+export function marketSnapshotFactsOf(world: World): MarketSnapshotFacts {
+  const modules = world.machine.modules.filter((module) => module.packageModule !== false);
+  const workbench = world.machine.workbench;
+  return {
+    installed: marketInstalledOf(world).modules,
+    versions: modules.map((module) => ({
+      unit: module.unit,
+      pkg: module.pkg,
+      installed: module.installed,
+      ...(module.local === true ? { local: true } : {}),
+    })),
+    plugins: world.machine.plugins.map(marketSnapshotPluginOf),
+    workbenchVersion:
+      workbench.broken === true
+        ? null
+        : {
+            pkg: workbench.pkg,
+            installed: workbench.installed,
+            ...(workbench.local === true ? { local: true } : {}),
+          },
+    selfUpdate: world.machine.selfUpdate ?? null,
+    capabilities: Object.fromEntries(
+      capabilityPayloadOf(world).units.map((unit) => [unit.unit, unit]),
+    ),
+  };
 }
 
 export function installedPluginsOf(world: World): {

@@ -1,5 +1,11 @@
 import { quoteShellArgFor, runtimePinOf } from '@dsh-workbench/shared/host-internal';
-import { OPENCLI_PIN, OPENCLI_PIN_ENV } from '@dsh-workbench/adapter-runtime';
+import {
+  OPENCLI_PIN,
+  OPENCLI_PIN_ENV,
+  OPENCLI_SUPPORTED_RANGE,
+  opencliVersionOf,
+  opencliVersionVerdictOf,
+} from '@dsh-workbench/adapter-runtime';
 
 export interface InstallSmokeRun {
   readonly ok: boolean;
@@ -18,10 +24,6 @@ export function versionCommandLine(command: string, platform?: NodeJS.Platform):
   return `${quoteShellArgFor(command, platform)} --version`;
 }
 
-function versionOf(text: string): string | undefined {
-  return /\bv?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/.exec(text)?.[1];
-}
-
 export async function smokeInstalledCli(input: InstallSmokeInput): Promise<InstallSmokeRun> {
   const pin = input.pin ?? runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
   const line = versionCommandLine(input.command, input.platform);
@@ -33,8 +35,8 @@ export async function smokeInstalledCli(input: InstallSmokeInput): Promise<Insta
       detail: `装到了 ${input.dir}，但 ${line} 没跑通：${text === '' ? '（没有输出）' : text}`,
     };
   }
-  const version = versionOf(text);
-  if (version !== pin) {
+  const version = opencliVersionOf(text);
+  if (opencliVersionVerdictOf({ version, pin, range: OPENCLI_SUPPORTED_RANGE }) !== 'pin') {
     return {
       ok: false,
       detail: `装到了 ${input.dir}，但 ${line} 回的是 ${version ?? text}，要 ${pin}`,

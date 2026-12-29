@@ -6,9 +6,16 @@ export function sessionWorkspace(exec: ToolRunContext | undefined): string | nul
   return typeof cwd === 'string' && cwd.trim() !== '' ? cwd.trim() : null;
 }
 
-export function sessionIdOf(exec: ToolRunContext | undefined): string | null {
-  const id = exec?.agent?.session?.id;
+export function sessionIdOfAgent(agent: unknown): string | null {
+  if (typeof agent !== 'object' || agent === null) return null;
+  const session = (agent as { readonly session?: unknown }).session;
+  if (typeof session !== 'object' || session === null) return null;
+  const id = (session as { readonly id?: unknown }).id;
   return typeof id === 'string' && id.trim() !== '' ? id.trim() : null;
+}
+
+export function sessionIdOf(exec: ToolRunContext | undefined): string | null {
+  return sessionIdOfAgent(exec?.agent);
 }
 
 export function textOutput(text: string): ContentBlock[] {

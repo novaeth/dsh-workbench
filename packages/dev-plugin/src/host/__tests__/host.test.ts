@@ -530,6 +530,32 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     ]);
   });
 
+  it('★ 市场已装清单与快照的 installed 行都取 installed 版本，不取 latest', async () => {
+    const host = createFixtureHost(
+      world({
+        modules: [
+          installedModule('fixture-jenkins', {
+            installed: '1.0.0',
+            latest: '1.1.0',
+            sourceId: 'registry',
+          }),
+        ],
+        market: { sources: [{ id: 'registry', label: 'registry', kind: 'npm' }] },
+      }),
+    );
+    const installed = fakeResponse();
+    await host.handle('panels/market-installed', request('/workbench/api/panels/market-installed'), installed.res);
+    expect(installed.read().body).toMatchObject({
+      ok: true,
+      modules: [{ unit: 'fixture-jenkins', pkg: '@fixture/fixture-jenkins', version: '1.0.0', sourceId: 'registry' }],
+    });
+
+    const snapshot = fakeResponse();
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), snapshot.res);
+    const facts = (snapshot.read().body as { facts: { installed?: readonly { version?: string }[] } }).facts;
+    expect(facts.installed).toMatchObject([{ unit: 'fixture-jenkins', version: '1.0.0' }]);
+  });
+
   it('清单外的路由不会在这里被答成 200', async () => {
     const host = createFixtureHost(sample());
     const { res, read } = fakeResponse();

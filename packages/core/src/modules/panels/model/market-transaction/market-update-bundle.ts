@@ -5,6 +5,7 @@ import {
   corePeerOfManifest,
   corePeerVerdictOf,
   hasModuleRow,
+  isShippedApplication,
   profileBundlesOf,
   quoteShellArg,
   runningVersionOf,
@@ -45,10 +46,8 @@ export interface BundleUpdateDeps {
   readonly runningVersion?: string | undefined;
 }
 
-const SHIPPED_APPLICATIONS: ReadonlySet<string> = new Set(['applied', 'restart-required', 'overridden']);
-
 function stillStuck(change: BundleChange, after: InstalledModule, before: string | undefined): boolean {
-  if (!SHIPPED_APPLICATIONS.has(change.application)) return true;
+  if (!isShippedApplication(change.application)) return true;
   return before !== undefined && after.kind === 'module' && after.version === before;
 }
 
@@ -61,7 +60,7 @@ function remedyOf(
 ): { readonly command: string } | undefined {
   const name = deps.profileName ?? deps.profile;
   if (name === undefined) return undefined;
-  const stuck = !SHIPPED_APPLICATIONS.has(change.application);
+  const stuck = !isShippedApplication(change.application);
   const unchanged = before !== undefined && afterVersion === before;
   if (!stuck && !unchanged) return undefined;
   const add = `dsh plugin --profile ${name} add ${quoteShellArg(spec)}`;

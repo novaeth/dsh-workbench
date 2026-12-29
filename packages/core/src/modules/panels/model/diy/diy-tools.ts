@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import type { PanelStateStore } from '@dsh-workbench/shared/host-internal';
-import { PANEL_STATE_SERVICE, UNITS_SERVICE, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
+import { isFailedApplication, PANEL_STATE_SERVICE, UNITS_SERVICE, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
 import type { LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host-internal';
 import { gateStateOf } from './diy-gate';
 import type { DiyState } from '../runtime-state';
@@ -370,9 +370,11 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
         : outcome.change.application === 'applied'
           ? `未显示到看板：${panel.reason}。调用 workbench_diy_show（unit=${found.unit}）重试。`
           : restartRequired
-            ? `未显示到看板（${panel.reason}）：模块要重启一次工作台才会注册进面板。把这句话转告用户，` +
-              `重启后再调用 workbench_diy_show（unit=${found.unit}）。`
-            : `未显示到看板：${panel.reason}。先处理上面的安装失败，再显示到看板。`;
+          ? `未显示到看板（${panel.reason}）：模块要重启一次工作台才会注册进面板。把这句话转告用户，` +
+            `重启后再调用 workbench_diy_show（unit=${found.unit}）。`
+          : isFailedApplication(outcome.change.application)
+            ? `未显示到看板：${panel.reason}。先处理上面的安装失败，再显示到看板。`
+            : `未显示到看板：${panel.reason}。这次改动没有生效，先看上面的结果。`;
 
       const text = [
         `${verdict}：${found.unit}（${found.name}）`,

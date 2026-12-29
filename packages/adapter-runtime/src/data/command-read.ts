@@ -3,6 +3,7 @@ import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
 import { createOpencli } from '../cli/index.js';
 import { DEFAULT_TIMEOUT_MS } from './http.js';
 import { failure } from './result.js';
+import { dataErrorCodeOfFailure } from '../foundation/failure-facts.js';
 
 export function createCommandRead(options: {
   readonly seam: Seam | undefined;
@@ -31,16 +32,7 @@ export function createCommandRead(options: {
       return { ok: true, data: value };
     } catch (error) {
       if (!(error instanceof WorkbenchDataError)) return failure('command', String(error));
-      const code: DataErrorCode =
-        error.code === 'auth-required'
-          ? 'auth'
-          : error.code === 'permission-denied'
-            ? 'permission-denied'
-            : error.code === 'cli-timeout'
-            ? 'timeout'
-            : error.code === 'cli-bad-output'
-              ? 'parse'
-              : 'command';
+      const code: DataErrorCode = dataErrorCodeOfFailure(error.code);
       return failure(code, error.message, {
         ...(error.detail === undefined ? {} : { detail: error.detail }),
         ...(error.hint === undefined ? {} : { hint: error.hint }),

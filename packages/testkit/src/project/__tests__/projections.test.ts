@@ -6,6 +6,7 @@ import {
   installedModule,
   installedPlugin,
   marketInstalledOf,
+  marketSnapshotFactsOf,
   marketSource,
   longTaskRunsOf,
   longTasksOf,
@@ -77,6 +78,21 @@ function sample() {
     market: { sources: [marketSource('registry', { registry: 'https://registry.invalid/' })] },
   });
 }
+
+describe('市场快照事实投影', () => {
+  it('★ 已装清单取 installed（不取源上最新），版本表不带 latest，插件带 runtime-plugin 形', () => {
+    const facts = marketSnapshotFactsOf(sample());
+    expect(facts.installed).toMatchObject([{ unit: 'issues', pkg: '@fixture/issues', version: '0.1.0', sourceId: 'registry' }]);
+    expect(facts.versions.find((one) => one.unit === 'issues')).toEqual({
+      unit: 'issues',
+      pkg: '@fixture/issues',
+      installed: '0.1.0',
+    });
+    expect(facts.versions.find((one) => one.unit === 'issues')).not.toHaveProperty('latest');
+    expect(facts.plugins).toMatchObject([{ kind: 'runtime-plugin', pkg: '@fixture/notes', name: 'notes' }]);
+    expect(facts.capabilities?.['issues']?.status).toBe('ok');
+  });
+});
 
 describe('World 到契约 payload 的投影', () => {
   it('unit-manifests：清单、可装、被拒分开给', () => {

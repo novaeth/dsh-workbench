@@ -5,10 +5,16 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { readUserRegistries, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal';
+import {
+  marketSnapshotPluginOf,
+  readUserRegistries,
+  sharedNameOfTarget,
+  targetBodyOfKind,
+} from '@dsh-workbench/shared/host-internal';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
+import { sharedTargetLandedOf } from './market-shared-landed';
 import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 
@@ -110,16 +116,7 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
       return {
         installed: installedRows,
         versions,
-        plugins: plugins.map((entry) => ({
-          kind: 'runtime-plugin' as const,
-          pkg: entry.pkg,
-          ...(entry.name === undefined ? {} : { name: entry.name }),
-          ...(entry.installed === undefined ? {} : { installed: entry.installed }),
-          ...(entry.latest === undefined ? {} : { latest: entry.latest }),
-          ...(entry.local === true ? { local: true } : {}),
-          ...(entry.broken === true ? { broken: true } : {}),
-          ...(entry.runtimeProblem === undefined ? {} : { runtimeProblem: entry.runtimeProblem }),
-        })),
+        plugins: plugins.map(marketSnapshotPluginOf),
         workbenchVersion: deps.readWorkbench(),
         selfUpdate: deps.selfUpdate(),
         capabilities,
@@ -143,15 +140,7 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
         }
         const name = sharedNameOfTarget(target);
         if (name !== undefined) {
-          const needsOk = Object.values(current?.capabilities ?? {}).every((capability) =>
-            capability.needs.every((need) => need.name !== name || need.status === 'ok'),
-          );
-          const pluginOk = (current?.plugins ?? []).every((plugin) => {
-            if (plugin.name !== name && plugin.pkg !== name) return true;
-            if (plugin.broken === true) return false;
-            return !(plugin.installed !== undefined && plugin.latest !== undefined && deps.isNewer(plugin.latest, plugin.installed));
-          });
-          return { target, installed: needsOk && pluginOk };
+          return { target, installed: current !== undefined && sharedTargetLandedOf(current, target) };
         }
         return { target, installed: false };
       });

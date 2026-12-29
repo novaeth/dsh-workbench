@@ -2,6 +2,8 @@
 
 dev 期 dsh 夹具插件。不发布。
 
+夹具里的市场动作元数据（verb / kind / landing / journal target）只查 shared 的 provision 规格表，不另写一份（ADR-0256）。
+
 ## 它做什么
 
 - 宿主侧：用 dsh webServer 的 exact 路由接管 /workbench/api/* 里需要假的端点；

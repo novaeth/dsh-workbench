@@ -11,6 +11,8 @@
 | captures/real-host | 真宿主捕获（带版本/日期/来源），parity 的 oracle |
 | src/__tests__ | 契约 golden、投影、parity、覆盖门禁 |
 
+市场快照与已装清单的 World 投影（`marketSnapshotFactsOf` / `marketInstalledOf`）归 project；版本取 `installed`，不镜像源上最新（ADR-0257）。
+
 ## 加一个场景
 
 1. 在 world(...) 里写模块、能力、面板、preflight、bundle、faults；

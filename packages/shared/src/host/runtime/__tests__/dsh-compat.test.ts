@@ -119,6 +119,15 @@ describe('dsh 自己的加载判据：peer 也参与', () => {
     expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.3.1' })).toEqual([]);
   });
 
+  it('★ 稳定区间收区间内的预发布 dsh 版本：与发布 / 自更新门同一条 runtime policy', () => {
+    const manifest = { name: 'x', engines: { dsh: '>=0.2.0' } };
+    const requirements = dshRequirementsOf(manifest);
+    expect(verdictOf(manifest, '0.2.2-rc.5')).toMatchObject({ verdict: 'compatible' });
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.2.2-rc.5' })).toEqual([]);
+    expect(verdictOf(manifest, '0.1.9')).toMatchObject({ verdict: 'incompatible' });
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.1.9' })).toMatchObject([{ range: '>=0.2.0' }]);
+  });
+
   it('读不到 dsh 版本 → undefined（判不了，别说不兼容）', () => {
     const requirements = dshRequirementsOf({ name: 'x', peerDependencies: { '@deepseek-ai/dsh': '^0.2.0' } });
     expect(dshUnsatisfiedOf({ requirements })).toBeUndefined();

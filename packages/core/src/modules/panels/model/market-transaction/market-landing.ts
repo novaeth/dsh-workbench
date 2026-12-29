@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
-import { isNewerVersion, now, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal';
+import { isNewerVersion, now, targetBodyOfKind } from '@dsh-workbench/shared/host-internal';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,
@@ -9,6 +9,7 @@ import type {
   MarketSnapshotFacts,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { LandingRead, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { sharedTargetLandedOf } from './market-shared-landed';
 
 function unitOf(target: string): string | undefined {
   return targetBodyOfKind(target, 'unit');
@@ -61,29 +62,6 @@ function installedVersionOf(facts: MarketSnapshotFacts, target: string): string 
   return facts.versions.find((one) => one.unit === unit)?.installed;
 }
 
-function sharedNameOf(target: string): string | undefined {
-  return sharedNameOfTarget(target);
-}
-
-function sharedLandedOf(facts: MarketSnapshotFacts, target: string): boolean {
-  const name = sharedNameOf(target);
-  if (name === undefined || name === '') return false;
-  if (facts.capabilities === null) return false;
-  for (const capability of Object.values(facts.capabilities)) {
-    for (const need of capability.needs) {
-      if (need.name === name && need.status !== 'ok') return false;
-    }
-  }
-  for (const plugin of facts.plugins) {
-    if (plugin.name !== name && plugin.pkg !== name) continue;
-    if (plugin.broken === true) return false;
-    if (plugin.installed !== undefined && plugin.latest !== undefined && isNewerVersion(plugin.latest, plugin.installed)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 export function landsImmediately(kind: LandingKind): boolean {
   return kind === 'none' || kind === 'migration';
 }
@@ -92,7 +70,9 @@ export function marketLandedOf(entry: ActivityEntry, facts: MarketSnapshotFacts)
   const unit = unitOf(entry.target);
   const plugin = pluginOf(entry.target);
   if (landsImmediately(entry.landing)) return true;
-  if (entry.landing === 'shared' || entry.landing === 'dependency') return sharedLandedOf(facts, entry.target);
+  if (entry.landing === 'shared' || entry.landing === 'dependency') {
+    return sharedTargetLandedOf(facts, entry.target);
+  }
   if (entry.landing === 'workbench') {
     const state = facts.selfUpdate?.state;
     return state === 'ok' || state === 'pending-restart';

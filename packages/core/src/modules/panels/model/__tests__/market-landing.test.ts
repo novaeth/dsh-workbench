@@ -49,6 +49,39 @@ describe('市场落地判定', () => {
     expect(marketLandedOf(entryOf({ target: 'plugin:@p/x', landing: 'plugin' }), factsOf({ plugins: [{ kind: 'runtime-plugin', pkg: '@p/x', installed: '2.0.0', latest: '2.0.0' }] }))).toBe(true);
   });
 
+  it('★ 共用依赖：能力探测不可得不算落地，需要项不 ok 也不算', () => {
+    const entry = entryOf({ target: 'shared:lib:foo', landing: 'shared', kind: 'updating' });
+    expect(marketLandedOf(entry, factsOf({ capabilities: null }))).toBe(false);
+    expect(
+      marketLandedOf(
+        entry,
+        factsOf({
+          capabilities: {
+            a: {
+              unit: 'a',
+              status: 'ok',
+              needs: [{ id: 'n', kind: 'lib', name: 'foo', status: 'outdated', detail: '' }],
+            },
+          },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      marketLandedOf(
+        entry,
+        factsOf({
+          capabilities: {
+            a: {
+              unit: 'a',
+              status: 'ok',
+              needs: [{ id: 'n', kind: 'lib', name: 'foo', status: 'ok', detail: '' }],
+            },
+          },
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it('工作台看外部进程给的状态', () => {
     const entry = entryOf({ target: 'workbench:self', landing: 'workbench', kind: 'updating' });
     expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'ok' } }))).toBe(true);

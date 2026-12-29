@@ -12,6 +12,16 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { CapabilityRow, InstalledModule, WorkbenchState, World } from '@dsh-workbench/testkit';
+import {
+  isMarketActionVerb,
+  provisionActionSpecOf,
+  provisionJournalTargetOf,
+  provisionTargetOf,
+  splitNpmSpec,
+  targetBodyOfKind,
+  targetKindOf,
+} from '@dsh-workbench/shared/host-internal';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal';
 
 export interface FlowRead {
   readonly purpose: 'landing' | 'global' | 'verification';
@@ -134,6 +144,7 @@ export interface LiveIntent {
   readonly name?: string;
   readonly verb?: MarketActionVerb;
   readonly origin?: string;
+  readonly version?: string;
 }
 
 export interface LiveSnapshot {
@@ -160,24 +171,13 @@ function unitOfPkg(world: World, pkg: string): string {
   return world.catalog?.manifests.find((manifest) => manifest.id === name)?.id ?? name;
 }
 
-const ACTION_VERB: Readonly<Record<string, MarketActionVerb | undefined>> = {
-  install: 'install',
-  'install-bundle': 'install',
-  'install-version': 'update-version',
-  update: 'update-deps',
-  'update-bundle': 'update',
-  'update-dependency': 'update-deps',
-  'update-plugin': 'update',
-  uninstall: 'remove',
-  'remove-bundle': 'remove',
-  'uninstall-plugin': 'remove',
-  'update-workbench': 'update-workbench',
-  'migrate-workbench': 'migrate-workbench',
-  'dismiss-followup': 'dismiss-followup',
-};
+function actionSpecOf(action: string) {
+  return provisionActionSpecOf(action as ProvisionAction);
+}
 
-function verbOf(action: string): MarketActionVerb | undefined {
-  return ACTION_VERB[action];
+function bodyTextOf(body: Record<string, unknown> | undefined, key: string): string | undefined {
+  const value = body?.[key];
+  return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
 function outcomeOf(input: {
@@ -190,8 +190,11 @@ function outcomeOf(input: {
 }): ActivityOutcome | undefined {
   const { target, result } = input;
   if (result === undefined) return undefined;
-  if (target.startsWith('unit:')) {
-    const unit = input.unit ?? target.slice('unit:'.length);
+  const kind = targetKindOf(target);
+  const body = targetBodyOfKind(target, kind);
+  if (body === undefined) return undefined;
+  if (kind === 'unit') {
+    const unit = input.unit ?? body;
     const state =
       result === 'removed'
         ? 'removed'
@@ -200,18 +203,17 @@ function outcomeOf(input: {
           : 'updated';
     return { kind: 'module', unit, state, ...(input.version === undefined ? {} : { version: input.version }) };
   }
-  if (target.startsWith('plugin:')) {
-    const pkg = target.slice('plugin:'.length);
-    return { kind: 'plugin', pkg, state: result === 'removed' ? 'removed' : 'updated' };
+  if (kind === 'plugin') {
+    return { kind: 'plugin', pkg: body, state: result === 'removed' ? 'removed' : 'updated' };
   }
-  if (target.startsWith('shared:')) {
-    return { kind: 'dependency', id: target.slice('shared:'.length), state: 'installed' };
+  if (kind === 'shared') {
+    return { kind: 'dependency', id: body, state: 'installed' };
   }
-  if (target === 'workbench:self') {
+  if (kind === 'workbench' && body === 'self') {
     return { kind: 'workbench', state: 'pending-restart', ...(input.version === undefined ? {} : { version: input.version }) };
   }
-  if (target.startsWith('spec:')) {
-    return { kind: 'package', pkg: target.slice('spec:'.length), state: result };
+  if (kind === 'spec') {
+    return { kind: 'package', pkg: body, state: result };
   }
   return undefined;
 }
@@ -219,87 +221,93 @@ function outcomeOf(input: {
 function intentOf(
   action: string,
   target: string,
-  kind: ActivityKind,
-  landing: LandingKind,
   extra: {
+    readonly flowAction?: string;
+    readonly verb?: MarketActionVerb;
     readonly unit?: string;
     readonly name?: string;
     readonly version?: string;
     readonly origin?: string;
   } = {},
-): LiveIntent {
-  return { action, target, kind, landing, verb: verbOf(action), ...extra };
+): LiveIntent | undefined {
+  const spec = actionSpecOf(action);
+  if (spec === undefined) return undefined;
+  const { flowAction, verb: askedVerb, ...fields } = extra;
+  const verb = askedVerb ?? spec.meta.verb;
+  const present = Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value !== undefined),
+  ) as Partial<LiveIntent>;
+  return {
+    action: flowAction ?? action,
+    target,
+    kind: spec.kindByVerb?.[verb] ?? spec.meta.kind,
+    landing: spec.meta.landing,
+    verb,
+    ...present,
+  };
 }
 
 export function liveIntentOf(world: World, body: Record<string, unknown> | undefined): LiveIntent | undefined {
   const action = typeof body?.action === 'string' ? body.action : '';
-  const spec = typeof body?.spec === 'string' && body.spec !== '' ? body.spec : undefined;
-  const specVersion = spec === undefined ? undefined : spec.slice(spec.lastIndexOf('@') + 1);
-  const specPkg = spec === undefined ? undefined : spec.slice(0, spec.lastIndexOf('@'));
+  const actionSpec = actionSpecOf(action);
+  if (actionSpec === undefined) return undefined;
+  const targetField = provisionTargetOf(actionSpec.action);
+  const targetValue = bodyTextOf(body, targetField);
+  const spec = targetField === 'spec' ? targetValue : bodyTextOf(body, 'spec');
+  const ref = spec === undefined ? undefined : splitNpmSpec(spec);
+  const specPkg = ref?.name;
+  const specVersion = ref?.version;
   const unit =
-    typeof body?.unit === 'string' && body.unit !== ''
-      ? body.unit
-      : specPkg === undefined
-        ? undefined
-        : unitOfPkg(world, specPkg);
-  const name = typeof body?.name === 'string' && body.name !== '' ? body.name : undefined;
-  const id = typeof body?.id === 'string' && body.id !== '' ? body.id : undefined;
-  const origin = typeof body?.origin === 'string' && body.origin !== '' ? body.origin : undefined;
-  if (action === 'install-version' && unit !== undefined) {
-    const installed = world.machine.modules.some((module) => module.unit === unit);
-    return intentOf(installed ? 'update' : action, `unit:${unit}`, installed ? 'updating' : 'installing', 'version', {
-      unit,
-      ...(specVersion === undefined ? {} : { version: specVersion }),
-    });
-  }
-  if (action === 'install' || action === 'install-version') {
+    (targetField === 'unit' ? targetValue : undefined) ??
+    bodyTextOf(body, 'unit') ??
+    (specPkg === undefined ? undefined : unitOfPkg(world, specPkg));
+  const name = (targetField === 'name' ? targetValue : undefined) ?? bodyTextOf(body, 'name');
+  const id = (targetField === 'id' ? targetValue : undefined) ?? bodyTextOf(body, 'id');
+  const origin = bodyTextOf(body, 'origin');
+  const verb =
+    typeof body?.verb === 'string' && isMarketActionVerb(body.verb) ? body.verb : undefined;
+  if (action === 'install-version') {
     if (unit === undefined) return undefined;
-    return intentOf(action, `unit:${unit}`, 'installing', action === 'install-version' ? 'version' : 'roster', {
+    const installed = world.machine.modules.some((module) => module.unit === unit);
+    return intentOf(
+      action,
+      installed
+        ? provisionJournalTargetOf(action, { unit })
+        : provisionJournalTargetOf(action, { spec, unit }),
+      {
+        flowAction: installed ? 'update' : undefined,
+        verb,
+        unit,
+        version: specVersion,
+      },
+    );
+  }
+  if (action === 'install' || action === 'update' || action === 'uninstall' || action === 'update-bundle') {
+    if (unit === undefined) return undefined;
+    return intentOf(action, provisionJournalTargetOf(action, { unit }), {
+      verb,
       unit,
-      ...(specVersion === undefined ? {} : { version: specVersion }),
+      version: action === 'install' ? specVersion : undefined,
+      origin: action === 'update' || action === 'update-bundle' ? origin : undefined,
     });
   }
   if (action === 'install-bundle') {
-    if (specPkg === undefined || specPkg === '') return undefined;
-    return intentOf(action, `spec:${spec}`, 'installing', 'roster', {
-      ...(specVersion === undefined ? {} : { version: specVersion }),
+    if (specPkg === undefined || spec === undefined) return undefined;
+    return intentOf(action, provisionJournalTargetOf(action, { spec }), {
+      verb,
+      version: specVersion,
     });
   }
-  if (action === 'update' || action === 'update-bundle') {
-    if (unit === undefined) return undefined;
-    const deps = action === 'update';
-    return intentOf(action, `unit:${unit}`, deps ? 'updating-deps' : 'updating', deps ? 'capability' : 'version', {
-      unit,
-      ...(origin === undefined ? {} : { origin }),
-    });
-  }
-  if (action === 'uninstall') {
-    return unit === undefined ? undefined : intentOf(action, `unit:${unit}`, 'removing', 'removal', { unit });
-  }
-  if (action === 'remove-bundle') {
-    return name === undefined ? undefined : intentOf(action, `spec:${name}`, 'removing', 'removal', { name });
+  if (action === 'remove-bundle' || action === 'update-plugin' || action === 'uninstall-plugin') {
+    if (name === undefined) return undefined;
+    return intentOf(action, provisionJournalTargetOf(action, { name }), { verb, name });
   }
   if (action === 'update-dependency') {
-    return id === undefined
-      ? undefined
-      : intentOf(action, `shared:${id}`, 'updating-deps', 'shared', {
-          name: id,
-          ...(origin === undefined ? {} : { origin }),
-        });
-  }
-  if (action === 'update-plugin') {
-    return name === undefined ? undefined : intentOf(action, `plugin:${name}`, 'updating', 'plugin', { name });
-  }
-  if (action === 'uninstall-plugin') {
-    return name === undefined ? undefined : intentOf(action, `plugin:${name}`, 'removing', 'plugin', { name });
+    if (id === undefined) return undefined;
+    return intentOf(action, provisionJournalTargetOf(action, { id }), { verb, name: id, origin });
   }
   if (action === 'update-workbench' || action === 'migrate-workbench') {
-    return intentOf(
-      action,
-      'workbench:self',
-      action === 'migrate-workbench' ? 'migrating' : 'updating',
-      action === 'migrate-workbench' ? 'migration' : 'workbench',
-    );
+    return intentOf(action, provisionJournalTargetOf(action, {}), { verb });
   }
   return undefined;
 }
@@ -455,7 +463,7 @@ export function startRun(input: {
     flow: input.flow,
     startedAt: input.startedAt,
     status: 'working',
-    verb: input.flow.verb ?? verbOf(input.action),
+    verb: input.flow.verb ?? actionSpecOf(input.action)?.meta.verb,
     ...(input.flow.origin === undefined ? {} : { origin: input.flow.origin }),
     reads: [],
   };
@@ -555,12 +563,12 @@ export function finishLive(
     ...extra,
   });
   const restartOf = (version: string | undefined): LiveDone['restart'] => {
-    if (application !== 'restart-required' || action.kind === 'removing' || action.target === 'workbench:self') {
+    if (application !== 'restart-required' || action.kind === 'removing' || targetKindOf(action.target) === 'workbench') {
       return undefined;
     }
     return {
       target: action.target,
-      kind: action.target.startsWith('plugin:') ? 'plugin' : 'module',
+      kind: targetKindOf(action.target) === 'plugin' ? 'plugin' : 'module',
       ...(version === undefined ? {} : { version }),
     };
   };
@@ -701,7 +709,7 @@ export function liveSnapshotOf(state: LiveState): LiveSnapshot {
         failureCode: action.failureCode,
         restored: action.restored,
         outcome: action.outcome,
-        selfUpdateAt: action.target === 'workbench:self' ? action.startedAt : undefined,
+        selfUpdateAt: targetKindOf(action.target) === 'workbench' ? action.startedAt : undefined,
       }),
     );
   }
@@ -724,7 +732,7 @@ export function liveSnapshotOf(state: LiveState): LiveSnapshot {
         restored: run.restored,
         outcome: run.outcome,
         reason: run.reason as ReadReason | undefined,
-        selfUpdateAt: run.flow.target === 'workbench:self' ? run.startedAt : undefined,
+        selfUpdateAt: targetKindOf(run.flow.target) === 'workbench' ? run.startedAt : undefined,
       }),
     );
   }

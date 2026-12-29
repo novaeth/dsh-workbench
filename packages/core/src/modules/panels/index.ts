@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host-internal';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, isShippedApplication, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import type { InstalledRoster, McpToolsPort, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
@@ -462,7 +462,7 @@ export const panelsHost: UnitOwnedFace = {
             ?.application;
           if (
             request.spec !== undefined &&
-            (application === 'applied' || application === 'restart-required' || application === 'overridden')
+            isShippedApplication(application)
           ) {
             const used = transportOfSpec(request.spec);
             if (used !== undefined) await marketSources.rememberTransport(used.host, used.kind);

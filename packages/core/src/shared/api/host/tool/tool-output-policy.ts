@@ -1,4 +1,5 @@
 import type { DshContentBlock, DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { sessionIdOfAgent } from '@dsh-workbench/shared/host-internal';
 import {
   boundedPreview,
   exceedsBudget,
@@ -18,15 +19,11 @@ interface SpillStore {
 interface ToolExecLike {
   readonly name?: unknown;
   readonly callId?: unknown;
-  readonly agent?: { readonly session?: { readonly header?: { readonly id?: unknown } } };
+  readonly agent?: unknown;
 }
 
 function textOf(value: unknown): string {
   return typeof value === 'string' ? value : '';
-}
-
-function sessionOf(exec: ToolExecLike): string {
-  return textOf(exec.agent?.session?.header?.id);
 }
 
 export async function boundToolOutput(
@@ -38,7 +35,7 @@ export async function boundToolOutput(
   if (text === undefined || !exceedsBudget(text)) return undefined;
   const name = textOf(exec.name);
   const store = ctx.get('spillStore') as SpillStore | undefined;
-  const owner = sessionOf(exec);
+  const owner = sessionIdOfAgent(exec.agent) ?? '';
   if (store === undefined || owner === '') {
     ctx.logger?.warn?.(`[dsh-workbench] ${name} 的输出超过预算但落不了盘，改成截断`);
     return boundedPreview(text, null);

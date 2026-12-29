@@ -6,6 +6,7 @@ import { OPENCLI_PIN, OPENCLI_PIN_ENV, OPENCLI_SUPPORTED_RANGE } from '../founda
 import { OPENCLI_NPM_PACKAGE, OPENCLI_RUNTIME_ID, isolatedRoot } from '../foundation/paths.js';
 import { channelAdapterSiteDir } from '../data/channel-plugin.js';
 import { jsonAt, textOf } from './json-file.js';
+import { opencliVersionVerdictOf } from './opencli-version.js';
 
 export type OpencliSource = 'env' | 'isolated' | 'path';
 
@@ -86,6 +87,12 @@ export function opencliPin(): string {
   return runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
 }
 
+function supportedVersionVerdictOf(input: Parameters<typeof opencliVersionVerdictOf>[0]) {
+  const verdict = opencliVersionVerdictOf(input);
+  if (verdict !== 'pin' || input.version === undefined) return verdict;
+  return checkVersionRange(input.range, input.version) === 'unsatisfied' ? 'out-of-range' : verdict;
+}
+
 export interface ToolchainInstallState {
   readonly dir: string;
   readonly version?: string;
@@ -110,7 +117,8 @@ export function toolchainInstallStateOf(projectDir: string): ToolchainInstallSta
   if (!entry) {
     return { dir: projectDir, ...carried, entry: false, pin, range, ready: false, atPin: false, detail: '隔离副本缺 dist/src/main.js' };
   }
-  if (version === undefined || checkVersionRange(range, version) === 'unsatisfied') {
+  const verdict = supportedVersionVerdictOf({ version, pin, range });
+  if (version === undefined || verdict === 'out-of-range') {
     return {
       dir: projectDir,
       ...carried,
@@ -122,7 +130,7 @@ export function toolchainInstallStateOf(projectDir: string): ToolchainInstallSta
       detail: `隔离副本是 ${version ?? '读不到的版本'}，这段认 ${range}`,
     };
   }
-  const atPin = version === pin;
+  const atPin = verdict === 'pin';
   return { dir: projectDir, version, entry: true, pin, range, ready: true, atPin, detail: version };
 }
 
@@ -156,7 +164,7 @@ function opencliHandshakeNoteOf(
       en: `the runtime does not have ${report.pin} yet — restart dsh; if it persists, reinstall the workbench`,
     };
   }
-  if (checkVersionRange(report.range, report.cli) === 'unsatisfied') {
+  if (supportedVersionVerdictOf({ version: report.cli, pin: report.pin, range: report.range }) === 'out-of-range') {
     return {
       zh: `装的是 ${report.cli}，这段只认 ${report.range} —— 重启一次 dsh；还不行就重装工作台`,
       en: `installed ${report.cli} but this build accepts ${report.range} — restart dsh; if it persists, reinstall the workbench`,
@@ -173,7 +181,9 @@ function opencliHandshakeNoteOf(
 
 function opencliHandshakeTextOf(report: OpencliVersionReport): string {
   if (report.cli === undefined) return `隔离运行时里还没有 ${report.pin}`;
-  if (checkVersionRange(report.range, report.cli) === 'unsatisfied') return `已装 ${report.cli}，这段认 ${report.range}`;
+  if (supportedVersionVerdictOf({ version: report.cli, pin: report.pin, range: report.range }) === 'out-of-range') {
+    return `已装 ${report.cli}，这段认 ${report.range}`;
+  }
   if (!report.compatible) return `通道插件只接受 ${report.peer}，当前版本固定 ${report.pin}`;
   return `${report.cli} · 通道插件 ${report.channel ?? '未装'}`;
 }
@@ -195,10 +205,13 @@ export interface OpencliRuntimeStatus {
 
 export function opencliRuntimeOf(ctx: HostContextLike = NO_CONTEXT): OpencliRuntimeStatus {
   const resolution = opencliCommandOf(ctx);
+  const pin = opencliPin();
+  const range = OPENCLI_SUPPORTED_RANGE;
   const copy = toolchainInstallStateOf(toolchainDir());
   const copyVersion =
     copy.version !== undefined &&
-    (copy.ready || checkVersionRange(OPENCLI_SUPPORTED_RANGE, copy.version) === 'unsatisfied')
+    (copy.ready ||
+      supportedVersionVerdictOf({ version: copy.version, pin, range }) === 'out-of-range')
       ? copy.version
       : undefined;
   const cli =
@@ -207,10 +220,9 @@ export function opencliRuntimeOf(ctx: HostContextLike = NO_CONTEXT): OpencliRunt
       : resolution.source === 'isolated'
         ? copyVersion
         : pathVersionOf();
-  const pin = opencliPin();
-  const range = OPENCLI_SUPPORTED_RANGE;
   const channel = textOf(jsonAt(join(opencliChannelDir(), 'opencli-plugin.json'))?.['version']);
   const peer = opencliPeerRange();
+  const cliVersion = cli ?? pin;
   const report: OpencliVersionReport = {
     pin,
     range,
@@ -218,8 +230,8 @@ export function opencliRuntimeOf(ctx: HostContextLike = NO_CONTEXT): OpencliRunt
     ...(channel === undefined ? {} : { channel }),
     peer,
     compatible:
-      checkVersionRange(range, cli ?? pin) !== 'unsatisfied' &&
-      checkVersionRange(peer, cli ?? pin) !== 'unsatisfied',
+      supportedVersionVerdictOf({ version: cliVersion, pin, range }) !== 'out-of-range' &&
+      checkVersionRange(peer, cliVersion) !== 'unsatisfied',
   };
   const note = opencliHandshakeNoteOf(report);
   return {

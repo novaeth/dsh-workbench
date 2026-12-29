@@ -90,8 +90,16 @@ export type BundleApplication = 'applied' | 'restart-required' | 'overridden' | 
 
 export const SHIPPED_APPLICATIONS = ['applied', 'restart-required', 'overridden'] as const satisfies readonly BundleApplication[];
 
-export function isShippedApplication(value: BundleApplication): boolean {
-  return (SHIPPED_APPLICATIONS as readonly BundleApplication[]).includes(value);
+export function isShippedApplication(value: string | undefined): boolean {
+  return (SHIPPED_APPLICATIONS as readonly string[]).includes(value ?? '');
+}
+
+export function isEffectiveApplication(value: string | undefined): boolean {
+  return value === 'applied' || value === 'restart-required';
+}
+
+export function isFailedApplication(value: string | undefined): boolean {
+  return value === 'failed' || value === 'cancelled';
 }
 
 export const SELF_UPDATE_STATES = ['running', 'queued', 'ok', 'restored', 'failed', 'pending-restart'] as const;

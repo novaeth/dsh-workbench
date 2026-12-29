@@ -3,7 +3,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { boundToolOutput } from '../tool/tool-output-policy';
 import { installToolResultEffects, provideToolNames } from '../tool/tool-result-effects';
 
-const exec = { name: 'workbench_demo_list', callId: 'c1', agent: { session: { header: { id: 's1' } } } };
+const exec = { name: 'workbench_demo_list', callId: 'c1', agent: { session: { id: 's1' } } };
 const long = Array.from({ length: 20000 }, () => '中').join('');
 
 function ctxWith(store: unknown, warn = vi.fn()): DshHostContext {
@@ -61,6 +61,17 @@ describe('工作台工具输出兜底', () => {
     expect(textOf(bounded)).toContain('存不下');
   });
 
+  it('★ 会话 id 只读契约里的 session.id：header.id 不同也以 session.id 为准', async () => {
+    const saveText = vi.fn(async () => ({ locator: '/tmp/full.txt', retrievalHint: 'h' }));
+    const both = {
+      name: 'workbench_demo_list',
+      callId: 'c1',
+      agent: { session: { id: 'contract-id', header: { id: 'header-id', cwd: '/w' } } },
+    };
+    await boundToolOutput(ctxWith({ saveText }), both, [{ type: 'text', text: long }]);
+    expect(saveText).toHaveBeenCalledWith(expect.objectContaining({ owner: { sessionId: 'contract-id' } }));
+  });
+
   it('带非文本块：不碰（图片由平台自己处理）', async () => {
     const saveText = vi.fn();
     expect(
@@ -113,7 +124,7 @@ describe('两个 post-execute 效果装在一起', () => {
   it('★★ 工作台的工具：超预算换成预览 + 路径', async () => {
     const budget = install({ saveText: async () => ({ locator: '/tmp/full.txt', retrievalHint: 'h' }) });
     const decision = await budget(
-      { name: 'workbench_demo_list', callId: 'c1', agent: { session: { header: { id: 's1' } } } },
+      { name: 'workbench_demo_list', callId: 'c1', agent: { session: { id: 's1' } } },
       { content: [{ type: 'text', text: long }] },
       async () => ({ kind: 'accept' as const }),
     );

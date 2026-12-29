@@ -128,6 +128,15 @@ describe('运行中的 dsh 会不会加载这个模块', () => {
     expect(rosterOf(dir).compatibility).toEqual({});
     expect(rosterOf(dir).incompatibleOf('mod-f', '0.3.0-rc.1')).toMatchObject({ runtimeVersion: '0.3.0-rc.1' });
   });
+
+  it('★ 稳定区间也收预发布 dsh 版本：>=0.2.0 与 0.2.2-rc.5 视为满足', () => {
+    writeManifest(dir, 'mod-g', {
+      name: 'mod-g',
+      version: '1.0.0',
+      peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '>=0.2.0' },
+    });
+    expect(rosterOf(dir).incompatibleOf('mod-g', '0.2.2-rc.5')).toBeUndefined();
+  });
 });
 
 describe('dsh 自带的 bundle', () => {
