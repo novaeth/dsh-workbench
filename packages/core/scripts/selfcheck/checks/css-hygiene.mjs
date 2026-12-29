@@ -264,8 +264,10 @@ export const checks = [
         const text = read(full).replace(/\/\*[\s\S]*?\*\//g, '');
         const defined = new Set([...text.matchAll(/@keyframes\s+([A-Za-z_][\w-]*)/g)].map((m) => m[1]));
         for (const decl of text.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) {
-          for (const name of decl[1].match(/[A-Za-z_][\w-]*/g) ?? []) {
-            if (!KEYWORDS.has(name) && !defined.has(name)) missing.push(`${basename(full)}:${name}`);
+          const value = decl[1].replace(/(?:var|cubic-bezier|steps|calc|min|max|clamp)\([^)]*\)/g, ' ');
+          for (const name of value.split(/[\s,]+/)) {
+            if (!/^[A-Za-z_][\w-]*$/.test(name) || KEYWORDS.has(name)) continue;
+            if (!defined.has(name)) missing.push(`${basename(full)}:${name}`);
           }
         }
       }
