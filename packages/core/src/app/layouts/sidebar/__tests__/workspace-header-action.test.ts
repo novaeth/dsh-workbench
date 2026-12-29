@@ -26,6 +26,6 @@ describe('dsh 0.4 的 workspace 标题动作槽', () => {
 
   it('★ 添加入口走新会话语义（复用空白），不是打开历史首条', () => {
     expect(SIDEBAR).toContain('const { creating, busy, createFailed, pickProject, adoptWorkspace, addProject } = useWorkspaceIntake({');
-    expect(SIDEBAR).toContain('startSession: props.startSession,');
+    expect(SIDEBAR).toContain('startSession: sidebar.startSession,');
   });
 });

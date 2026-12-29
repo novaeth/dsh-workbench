@@ -8,7 +8,8 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const ROW_ACTION = read('workspace/WorkspaceRowAction.tsx');
 const ROW_LABEL = read('workspace/WorkspaceRowLabel.tsx');
 const SIDEBAR = read('Sidebar.tsx');
-const INJECT = read('sidebar-inject.ts');
+const CONTROLLER = read('sidebar-controller.ts');
+const START_SESSION = read('workspace-state/start-session.ts');
 const SLOTS = read('../../units/slots.ts');
 const MENU = read('workspace-menu/workspace-menu.ts');
 
@@ -25,9 +26,9 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
   });
 
   it('★ 菜单由官方 workspace target 打开：kind / workspaceId / path / displayTitle 都带上', () => {
-    expect(INJECT).toContain('createWorkspaceMenu({');
-    expect(INJECT).toContain('workspaceOf:');
-    expect(INJECT).toContain('canDelete:');
+    expect(CONTROLLER).toContain('createWorkspaceMenu({');
+    expect(CONTROLLER).toContain('workspaceOf:');
+    expect(CONTROLLER).toContain('canDelete:');
     expect(MENU).toContain('live.open(');
     expect(MENU).toContain("kind: 'workspace'");
     expect(MENU).toContain('workspaceId: workspace.workspaceId as WorkspaceId');
@@ -45,19 +46,18 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
   });
 
   it('★ 工作区菜单 target 和 active 通过官方 contextMenus 服务走，自绘菜单已删', () => {
-    expect(SLOTS).toContain('shortcutSeat(ctx)');
-    expect(SLOTS).toContain('...workspaceMenu,');
-    expect(SLOTS).toContain('hooks: { ...sessionMenu.hooks, ...workspaceMenu.hooks, ...shortcuts.hooks }');
-    expect(INJECT).toContain('hooks: { workspaceMenu: menu.state }');
-    expect(INJECT).toContain('sessionMenuOpener: menus()?.opener ?? NO_MENU_OPENER');
-    expect(INJECT).not.toContain('openSessionMenu');
-    expect(INJECT).toContain('sessionMenuOpener: menus()?.opener ?? NO_MENU_OPENER');
-    expect(SIDEBAR).toContain('openWorkspaceMenu={props.openWorkspaceMenu}');
-    expect(SIDEBAR).toContain('useWorkspaceMenu={props.useWorkspaceMenu}');
+    expect(SLOTS).toContain('createSidebarController(ctx, workspaceSnapshots)');
+    expect(SLOTS).toContain('inject: () => ({ sidebar })');
+    expect(CONTROLLER).toContain("ctx.get('contextMenus')");
+    expect(CONTROLLER).toContain('useWorkspaceMenu: selectorHookOf(menu.state)');
+    expect(CONTROLLER).toContain('useSessionMenuOpener: selectorHookOf(menus()?.opener ?? NO_MENU_OPENER)');
+    expect(CONTROLLER).not.toContain('openSessionMenu');
+    expect(SIDEBAR).toContain('openWorkspaceMenu={sidebar.openWorkspaceMenu}');
+    expect(SIDEBAR).toContain('useWorkspaceMenu={sidebar.useWorkspaceMenu}');
     expect(MENU).toContain('menus.resolve(target)');
     expect(MENU).not.toContain('<Menu');
     expect(MENU).not.toContain('@deepseek-ai/dsh-client-ui-primitives');
-    expect(INJECT).not.toContain('selectWorkspaceMenu');
+    expect(CONTROLLER).not.toContain('selectWorkspaceMenu');
     expect(SIDEBAR).not.toContain('editWorkspace');
     expect(SIDEBAR).not.toContain('archiveAllSessions');
     expect(SIDEBAR).not.toContain('workspaceAccess');
@@ -78,11 +78,11 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(MENU).toContain("action.id.startsWith('workspace.delete/')");
     expect(MENU).toContain('afterContent !== true');
     expect(MENU).toContain('matchesWorkspaceDeleteRow');
-    expect(INJECT).not.toContain("ctx.locale.bind('workspace')('delete.workspace')");
-    expect(INJECT).not.toContain('deleteWorkspaceLabel');
-    expect(INJECT).toContain("access.source('workspace', workspace.workspaceId as WorkspaceId, 'workspace/delete').getSnapshot()");
-    expect(SIDEBAR).toContain('deleteWorkspace={props.deleteWorkspace}');
-    expect(SIDEBAR).toContain('dismissWorkspaceDelete={props.dismissWorkspaceDelete}');
+    expect(CONTROLLER).not.toContain("ctx.locale.bind('workspace')('delete.workspace')");
+    expect(CONTROLLER).not.toContain('deleteWorkspaceLabel');
+    expect(CONTROLLER).toContain("access.source('workspace', workspace.workspaceId as WorkspaceId, 'workspace/delete').getSnapshot()");
+    expect(SIDEBAR).toContain('deleteWorkspace={sidebar.deleteWorkspace}');
+    expect(SIDEBAR).toContain('dismissWorkspaceDelete={sidebar.dismissWorkspaceDelete}');
     expect(SIDEBAR).not.toContain('closeWorkspaceMenu');
     expect(SIDEBAR).not.toContain('selectWorkspaceMenu');
   });
@@ -136,10 +136,10 @@ describe('右键工作区那一项：跟 dsh 官方同一套（指针位置开�
 
 describe('新会话收敛到官方 startSession', () => {
   it('★ 侧栏的新会话按钮直接调 startSession(当前工作区)；没有当前工作区就交给官方回落', () => {
-    expect(SIDEBAR).toContain('props.startSession(current?.workspaceId)');
+    expect(SIDEBAR).toContain('sidebar.startSession(current?.workspaceId)');
     expect(SIDEBAR).not.toContain('openNewSession');
-    expect(SLOTS).toContain('if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);');
-    expect(SLOTS).toContain('ctx.uiWorkspace.startSession(undefined)');
+    expect(SLOTS).toContain('startSessionOf(ctx, workspaceSnapshots)');
+    expect(START_SESSION).toContain('if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);');
   });
 });
 
@@ -148,8 +148,7 @@ describe('快捷键提示与无障碍：读官方命令目录，不写死键位'
   const SECTION = read('workspace/WorkspaceSection.tsx');
 
   it('★ 侧栏从官方命令目录取当前有效键位，不把 shortcuts 变成硬依赖', () => {
-    expect(INJECT).toContain('export function shortcutSeat(ctx: DshClientContext)');
-    expect(INJECT).toContain("ctx.get('shortcuts')?.catalog ?? NO_SHORTCUTS");
+    expect(CONTROLLER).toContain("ctx.get('shortcuts')?.catalog ?? NO_SHORTCUTS");
     expect(SIDEBAR).toContain("rows.find((row) => row.id === 'session.new')");
     expect(SIDEBAR).toContain("rows.find((row) => row.id === 'sidebar.left.toggle')");
     expect(SIDEBAR).toContain('newShortcut={newShortcut}');

@@ -3,8 +3,6 @@ import type {
   DshClientContext,
   MainPanelId,
   MessagesContribution,
-  SessionId,
-  SessionTarget,
   UnitClientApi,
   UnitClientFace,
   WorkspaceId,
@@ -17,13 +15,13 @@ import {
   mergeMessagesSkipping,
 } from '@dsh-workbench/shared';
 import { createClientUnitRegistry } from '@/kernel/client/registry';
-import { currentSessionId, type SessionSearch } from '@/modules/sessions';
+import { currentSessionId } from '@/modules/sessions';
 import { SchemaCard } from '@/shared/components/SchemaCard';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { clientSurface } from '@/shared/api/platform/client';
 import { createWorkspaceSnapshotAdapter } from '@/shared/api/workspace-snapshot';
 import { installContextChips } from '@/shared/api/context-chips';
-import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions } from '@/shared/api/diy';
+import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE } from '@/shared/api/diy';
 import { findWorkshop } from '@/shared/api/workshop-state';
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
@@ -34,7 +32,8 @@ import { createUnitManifestsReader } from '@/app/units/manifests';
 import { unitTitlesOf } from '@/app/units/unit-titles';
 import { createSidebarEditionBoot } from '@/app/layouts/sidebar/sidebar-edition-boot';
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
-import { readPanels, sessionMenuSeat, shortcutSeat, workspaceMenuSeat } from '@/app/layouts/sidebar/sidebar-inject';
+import { createSidebarController } from '@/app/layouts/sidebar/sidebar-controller';
+import { startSessionOf } from '@/app/layouts/sidebar/workspace-state/start-session';
 import { PanelIcon } from '@/app/layouts/sidebar/panel/PanelIcon';
 import { PanelTrailing } from '@/app/layouts/sidebar/panel/PanelTrailing';
 import { LongTaskDot } from '@/app/layouts/sidebar/footer/LongTaskDot';
@@ -157,20 +156,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
       workspaceSnapshots.environments.getSnapshot(),
     );
 
-  const startSessionIn = (workspaceId: string | undefined, prompt?: string): void => {
-    const workshop = workshopOf();
-    const options =
-      workspaceId === undefined
-        ? undefined
-        : diyDraftOptions(
-            workspaceId,
-            workshop?.state === 'ready' ? workshop.workspace.workspaceId : undefined,
-            prompt,
-          );
-    if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);
-    else if (options === undefined) ctx.uiWorkspace.startSession(workspaceId as WorkspaceId);
-    else ctx.uiWorkspace.startSession(workspaceId as WorkspaceId, options);
-  };
+  const startSessionIn = startSessionOf(ctx, workspaceSnapshots);
 
   const buildModule = (prompt?: string): void => {
     const workshop = workshopOf();
@@ -202,27 +188,10 @@ export function assembleClientSlots(ctx: DshClientContext): void {
 
   let ownSidebarRegistered = false;
 
-  const searchSessions: SessionSearch = (request, signal) => {
-    const sessions = ctx.get('sessions');
-    if (sessions === undefined) throw new Error('sessions service unavailable');
-    return sessions.searchStream(
-      {
-        query: request.query,
-        ...(request.archived === undefined ? {} : { archived: request.archived }),
-        ...(request.expanded === undefined ? {} : { expanded: request.expanded }),
-        ...(request.seen === undefined ? {} : { seen: request.seen as readonly SessionId[] }),
-        ...(request.continuation === undefined ? {} : { continuation: request.continuation }),
-      },
-      signal,
-    );
-  };
-
   const registerOwnSidebar = (): void => {
     if (ownSidebarRegistered) return;
     ownSidebarRegistered = true;
-    const sessionMenu = sessionMenuSeat(ctx);
-    const workspaceMenu = workspaceMenuSeat(ctx, workspaceSnapshots);
-    const shortcuts = shortcutSeat(ctx);
+    const sidebar = createSidebarController(ctx, workspaceSnapshots);
     const sidebarSeat = seatOf('sidebar');
     const iconSeat = seatOf('sidebar.panel.icon');
     const trailingSeat = seatOf('sidebar.panel.trailing');
@@ -251,33 +220,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
         sidebarSeat,
         {
           children: SIDEBAR_CHILD_SLOTS,
-          inject: () => ({
-            ...sessionMenu,
-            ...workspaceMenu,
-            hooks: { ...sessionMenu.hooks, ...workspaceMenu.hooks, ...shortcuts.hooks },
-            listPanels: () => readPanels(ctx),
-            hasPanelActions: () => ctx.slots.entriesOfSlot('sidebar.panellist.actions').length > 0,
-            subscribePanels: (callback: () => void) => {
-              const offPanels = ctx.slots.subscribe('sidebar.panellist', callback);
-              const offActions = ctx.slots.subscribe('sidebar.panellist.actions', callback);
-              return () => {
-                offPanels();
-                offActions();
-              };
-            },
-            openWorkspace: (workspaceId: string) => {
-              void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);
-            },
-            createWorkspace: (path: string) => ctx.workspaces.create({ path }),
-            pickDirectory: () => ctx.uiWorkspace.pickDirectory(),
-            openSession: (sessionId: string) => {
-              ctx.uiWorkspace.openSession(sessionId as SessionTarget);
-            },
-            startSession: startSessionIn,
-            toggleSidebar: () => ctx.layout.toggleSidebar(),
-            selectPanel: (panelId: string | null) => ctx.layout.selectPanel(panelId as MainPanelId | null),
-            searchSessions,
-          }),
+          inject: () => ({ sidebar }),
         },
         boundaryOf(sidebarSeat.slot, Sidebar),
       );

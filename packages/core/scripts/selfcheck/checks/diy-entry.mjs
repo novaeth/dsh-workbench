@@ -92,7 +92,7 @@ export const checks = [
       const outsideInject = (index) => injectAt < 0 || index < injectAt || index > injectEnd;
       const shellLines = read(pkg('src/app/units/slots.ts')).split('\n');
       const shellStartsAt = shellLines.findIndex((line) => line.includes('const startSessionIn = '));
-      const startsBody = shellStartsAt < 0 ? '' : shellLines.slice(shellStartsAt, shellStartsAt + 12).join('\n');
+      const startsFile = read(pkg('src/app/layouts/sidebar/workspace-state/start-session.ts'));
       const presetSites = read(pkg('src/shared/api/diy.ts'))
         .split('\n')
         .filter((line) => line.includes('agentPreset: DIY_PRESET_ID')).length;
@@ -101,19 +101,21 @@ export const checks = [
       report(
         '★ 落 DIY 模式只有一份实现（`diyStartOptions` 带 agentPreset），客户端一行都不许自己写 preset',
         shellStartsAt >= 0 &&
-          startsBody.includes('diyDraftOptions(') &&
-          startsBody.includes('ctx.uiWorkspace.startSession(') &&
+          shellLines.join('\n').includes('startSessionOf(ctx, workspaceSnapshots)') &&
+          startsFile.includes('diyDraftOptions(') &&
+          startsFile.includes('ctx.uiWorkspace.startSession(') &&
           presetSites === 1 &&
           presetMentions === 0 &&
           shellPresetMentions === 0,
-        `落模式实现 ${shellStartsAt >= 0 ? '在' : '找不到'} · agentPreset：实现里 ${presetSites} 处 / client.tsx ${presetMentions} 处 / slots.ts ${shellPresetMentions} 处`,
+        `落模式实现 ${startsFile.includes('diyDraftOptions(') ? '在 start-session.ts' : '找不到'} · agentPreset：实现里 ${presetSites} 处 / client.tsx ${presetMentions} 处 / slots.ts ${shellPresetMentions} 处`,
       );
     }),
   check('★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）', (_ctx, report) => {
       const entryLines = read(pkg('src/app/units/slots.ts')).split('\n');
       const implAt = entryLines.findIndex((line) => line.includes('const buildModule = '));
       const implBody = implAt < 0 ? '' : entryLines.slice(implAt, implAt + 12).join('\n');
-      const sidebarStartsIn = /startSession:\s*startSessionIn\b/.test(entryLines.join('\n'));
+      const controller = read(pkg('src/app/layouts/sidebar/sidebar-controller.ts'));
+      const sidebarStartsIn = controller.includes('startSessionOf(ctx, snapshots)');
       report(
         '★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）',
         implAt >= 0 &&

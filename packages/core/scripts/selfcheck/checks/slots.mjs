@@ -170,20 +170,21 @@ export const checks = [
   check('★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）', (_ctx, report) => {
       const clientEntry = read(pkg('src/app/client.tsx'));
       const shell = read(pkg('src/app/units/slots.ts'));
-      const seats = read(pkg('src/app/layouts/sidebar/sidebar-inject.ts'));
+      const controller = read(pkg('src/app/layouts/sidebar/sidebar-controller.ts'));
       const sessionRow = read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx'));
-      const rides = shell.includes('sessionMenuSeat(ctx)') &&
-        shell.includes('...sessionMenu') &&
+      const rides = shell.includes('createSidebarController(ctx, workspaceSnapshots)') &&
+        shell.includes('inject: () => ({ sidebar })') &&
         clientEntry.includes("'contextMenus'") &&
-        seats.includes("ctx.get('contextMenus')") &&
-        seats.includes('hooks: {');
+        controller.includes("ctx.get('contextMenus')") &&
+        controller.includes('useSessionMenuTarget:') &&
+        controller.includes('useSessionMenuOpener:');
       const opens = sessionRow.includes("renderFactorySlot('contextMenu.button', {") &&
         sessionRow.includes('target: menuTarget');
       const ownMenu = /<Menu\b/.test(sessionRow);
       const why = ownMenu
         ? '自定义左栏又自己开了 Menu —— 0.2.2 起会话菜单项不在槽里，点开只会是空菜单'
         : !rides
-          ? '左栏 inject 没接 contextMenus（sessionMenuSeat）'
+          ? '左栏控制器没接 contextMenus（createSidebarController）'
           : !opens
             ? 'SessionRow 的 ⋯ 没走官方 contextMenu.button 工厂'
             : '⋯ → renderFactorySlot(contextMenu.button, kind: session)';
@@ -347,20 +348,23 @@ export const checks = [
     !children.includes('sidebar.panellist.actions') ||
     read(pkg('src/app/layouts/sidebar/panel/PanelNav.tsx')).includes("renderSlot('sidebar.panellist.actions'"),
   ),
-  check('左栏 inject 提供十四个能力', (ctx, report) => {
+  check('左栏 inject 交出侧栏控制器（四个源 + 十三个动作）', (ctx, report) => {
       const { sidebar } = ctx;
 
       ctx.injected =
         typeof sidebar?.options.inject === 'function' ? sidebar.options.inject() : sidebar?.options.inject;
-      const { injected } = ctx;
+      const controller = ctx.injected?.sidebar;
       const SIDEBAR_CAPS = [
+        'useSessionMenuTarget',
+        'useSessionMenuOpener',
+        'useWorkspaceMenu',
+        'useShortcuts',
         'listPanels',
         'hasPanelActions',
         'subscribePanels',
         'openWorkspaceMenu',
         'deleteWorkspace',
         'dismissWorkspaceDelete',
-        'openWorkspace',
         'createWorkspace',
         'pickDirectory',
         'openSession',
@@ -370,9 +374,9 @@ export const checks = [
         'searchSessions',
       ];
       report(
-        '左栏 inject 提供十四个能力',
-        SIDEBAR_CAPS.every((name) => typeof injected?.[name] === 'function'),
-        SIDEBAR_CAPS.filter((name) => typeof injected?.[name] !== 'function').join('、') ||
+        '左栏 inject 交出侧栏控制器（四个源 + 十三个动作）',
+        SIDEBAR_CAPS.every((name) => typeof controller?.[name] === 'function'),
+        SIDEBAR_CAPS.filter((name) => typeof controller?.[name] !== 'function').join('、') ||
           SIDEBAR_CAPS.join(','),
       );
     }),

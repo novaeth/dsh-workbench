@@ -119,13 +119,13 @@ function fakeCtx(
 describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', () => {
   it('★ 打开会话只交给官方当前会话，不再另存项目', () => {
     const source = readFileSync(new URL('../client.tsx', import.meta.url), 'utf8');
-    const slots = readFileSync(new URL('../units/slots.ts', import.meta.url), 'utf8');
     expect(source).not.toContain('selectProject');
     expect(source).not.toContain('dsh-workbench.project');
     expect(source).not.toContain('当前会话切换时选中项目跟着走');
     expect(source).toContain('assembleClientSlots(ctx)');
     expect(source).not.toContain('ctx.slots.register');
-    expect(slots).toContain('ctx.uiWorkspace.openSession(sessionId as SessionTarget);');
+    const controller = readFileSync(new URL('../layouts/sidebar/sidebar-controller.ts', import.meta.url), 'utf8');
+    expect(controller).toContain('ctx.uiWorkspace.openSession(sessionId as SessionTarget)');
   });
 
   it('★ 正常环境：入口跑完、槽都注册上，没有任何跳过记录', () => {

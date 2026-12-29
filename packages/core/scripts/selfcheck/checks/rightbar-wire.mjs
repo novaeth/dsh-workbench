@@ -59,12 +59,9 @@ export const checks = [
   {
     title: '★ 左栏 inject 交出官方菜单打开口与工作区删除兜底',
     run(ctx, report) {
-      const caps = ['openWorkspaceMenu', 'deleteWorkspace', 'dismissWorkspaceDelete'];
-      report(
-        '★ 左栏 inject 交出官方菜单打开口与工作区删除兜底',
-        caps.every((name) => typeof ctx.injected?.[name] === 'function'),
-        caps.filter((name) => typeof ctx.injected?.[name] !== 'function').join('、') || caps.join(','),
-      );
+      const names = ['openWorkspaceMenu', 'deleteWorkspace', 'dismissWorkspaceDelete'];
+      const missing = names.filter((name) => typeof ctx.injected?.sidebar?.[name] !== 'function');
+      report('★ 左栏 inject 交出官方菜单打开口与工作区删除兜底', missing.length === 0, missing.join('、') || names.join(','));
     },
   },
   {

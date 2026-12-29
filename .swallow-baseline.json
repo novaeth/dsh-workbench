@@ -95,7 +95,7 @@
     "packages/core/src/app/layouts/sidebar/sidebar-edition-boot.ts|catch|3800bc3496cd": 2,
     "packages/core/src/app/layouts/sidebar/sidebar-edition-boot.ts|catch|4a7b773af23f": 1,
     "packages/core/src/app/layouts/sidebar/sidebar-edition-boot.ts|catch|f6a9ec893815": 1,
-    "packages/core/src/app/layouts/sidebar/sidebar-inject.ts|catch|90f8ab65d89a": 1,
+    "packages/core/src/app/layouts/sidebar/sidebar-controller.ts|catch|90f8ab65d89a": 1,
     "packages/core/src/app/layouts/workbench-settings/options/module-model-choices.ts|catch|f6a9ec893815": 1,
     "packages/core/src/modules/panels/index.ts|catch|f6a9ec893815": 1,
     "packages/core/src/modules/panels/model/diy-browser/diy-browser.ts|catch|45ab3bf840ec": 1,

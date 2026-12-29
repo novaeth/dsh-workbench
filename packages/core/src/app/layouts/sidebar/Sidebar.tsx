@@ -1,11 +1,8 @@
 import { createElement as h, useMemo } from 'react';
 import { Spinner } from '@dsh-workbench/shared';
 import type {
-  DshContextMenuTarget,
-  DshShortcutEntry,
   DshUseContextMenu,
   EnvironmentView,
-  PanelEntry,
   PanelInfo,
   RenderFactorySlot,
   RenderSlot,
@@ -14,7 +11,6 @@ import type {
   SnapshotSelectorHook,
   Translate,
   WorkspaceSnapshot,
-  WorkspaceView,
 } from '@dsh-workbench/shared';
 import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
 import {
@@ -22,7 +18,6 @@ import {
   UNGROUPED_LABEL_KEY,
   sessionGroupSceneOf,
   workspaceSortRecencyOf,
-  type SessionSearch,
 } from '@/modules/sessions';
 import { useWorkspaceIntake } from './workspace-state/workspace-intake';
 import { SidebarHeader } from './header/SidebarHeader';
@@ -34,30 +29,12 @@ import { cx } from '@dsh-workbench/shared';
 
 import { PanelList } from './panel/PanelNav';
 import { ProjectSwitcher } from './workspace/ProjectSwitcher';
-import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
-import type { WorkspaceMenuState } from './workspace-menu/workspace-menu';
 import { SessionList } from './session/SessionList';
 import { RecentGroup } from './recent/RecentGroup';
 import { useRecentSeats } from './recent/use-recent-seats';
+import type { SidebarController } from './sidebar-controller';
 
-export interface SidebarActions {
-  listPanels: () => PanelEntry[];
-  hasPanelActions: () => boolean;
-  subscribePanels: (callback: () => void) => () => void;
-  openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
-  markPointerInPicker: () => void;
-  deleteWorkspace: (workspaceId: string) => Promise<boolean>;
-  dismissWorkspaceDelete: () => void;
-  openWorkspace: (workspaceId: string) => void;
-  createWorkspace: (path: string) => Promise<{ workspaceId?: string } | undefined>;
-  pickDirectory: () => Promise<string | null>;
-  openSession: (sessionId: string) => void;
-  startSession: (workspaceId?: string) => void;
-  toggleSidebar: () => void;
-  selectPanel: (panelId: string | null) => void;
-}
-
-export type SidebarProps = SidebarActions & {
+export type SidebarProps = {
   collapsed: boolean;
   useRemoteAccess?: (action: 'session/create') => boolean;
   renderSlot: RenderSlot;
@@ -69,21 +46,17 @@ export type SidebarProps = SidebarActions & {
   usePanelInfo: SnapshotSelectorHook<PanelInfo>;
   useSessions: SnapshotSelectorHook<SessionsSnapshot>;
   useSessionStatus: SnapshotSelectorHook<SessionStatusSnapshot>;
-  useSessionMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
-  useSessionMenuOpener: SnapshotSelectorHook<string | null>;
-  useWorkspaceMenu: SnapshotSelectorHook<WorkspaceMenuState>;
-  useShortcuts: SnapshotSelectorHook<readonly DshShortcutEntry[]>;
   useContextMenu: DshUseContextMenu;
-  searchSessions: SessionSearch;
+  sidebar: SidebarController;
 };
 
 function useSidebarState(props: SidebarProps) {
-  const { usePanelInfo } = props;
+  const { usePanelInfo, sidebar } = props;
   const useWorkspaces = props.useWorkbenchWorkspaces ?? props.useWorkspaces;
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
-  const newShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
-  const searchShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.search'));
-  const toggleShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'sidebar.left.toggle'));
+  const newShortcut = sidebar.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
+  const searchShortcut = sidebar.useShortcuts((rows) => rows.find((row) => row.id === 'session.search'));
+  const toggleShortcut = sidebar.useShortcuts((rows) => rows.find((row) => row.id === 'sidebar.left.toggle'));
   const items = useWorkspaces((state) => state.items);
   const workspacePhase = useWorkspaces((state) => state.phase);
   const archived = useWorkspaces((state) => state.archivedSessionIds);
@@ -97,7 +70,7 @@ function useSidebarState(props: SidebarProps) {
     sessions,
     environments,
   );
-  const [panelEntries, hasPanelActions] = usePanelEntries(props);
+  const [panelEntries, hasPanelActions] = usePanelEntries(sidebar);
   const longTasks = useLongTaskPresence();
   const { current, archivedIds: archivedSet, attention } = useSidebarAttention({
     items,
@@ -113,7 +86,7 @@ function useSidebarState(props: SidebarProps) {
   );
   const { ungroupedWorkspace, hasUngrouped, displayUngrouped, listWorkspaces } = groupScene;
   const recentSeats = useRecentSeats();
-  const search = useSidebarSearch(props.openSession);
+  const search = useSidebarSearch(sidebar.openSession);
   const recency = useMemo(() => workspaceSortRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
   const { creating, busy, createFailed, pickProject, adoptWorkspace, addProject } = useWorkspaceIntake({
     items,
@@ -123,10 +96,10 @@ function useSidebarState(props: SidebarProps) {
     longTasks,
     ungroupedWorkspace,
     closeSearch: search.onClose,
-    createWorkspace: props.createWorkspace,
-    pickDirectory: props.pickDirectory,
-    openSession: props.openSession,
-    startSession: props.startSession,
+    createWorkspace: sidebar.createWorkspace,
+    pickDirectory: sidebar.pickDirectory,
+    openSession: sidebar.openSession,
+    startSession: sidebar.startSession,
   });
   return {
     session: {
@@ -143,7 +116,7 @@ function useSidebarState(props: SidebarProps) {
 }
 
 export function Sidebar(props: SidebarProps) {
-  const { collapsed, renderSlot, renderFactorySlot, t } = props;
+  const { collapsed, renderSlot, renderFactorySlot, t, sidebar } = props;
   const { session, shell } = useSidebarState(props);
   const {
     canCreateSession, newShortcut, searchShortcut, toggleShortcut, search, recentSeats, recency, current,
@@ -166,8 +139,8 @@ export function Sidebar(props: SidebarProps) {
         t={t}
         toggleShortcut={toggleShortcut}
         renderSlot={renderSlot}
-        onToggle={props.toggleSidebar}
-        onSelectPanel={props.selectPanel}
+        onToggle={sidebar.toggleSidebar}
+        onSelectPanel={sidebar.selectPanel}
       />
 
       <PanelList
@@ -175,7 +148,7 @@ export function Sidebar(props: SidebarProps) {
         hasActions={hasPanelActions}
         activePanelId={activePanelId}
         wide={wide}
-        onSelect={props.selectPanel}
+        onSelect={sidebar.selectPanel}
         renderSlot={renderSlot}
         renderFactorySlot={renderFactorySlot}
         t={t}
@@ -187,8 +160,8 @@ export function Sidebar(props: SidebarProps) {
           archivedIds={archivedSet} orderIds={recentSeats.order} orderRows={recentSeats.rows} orderLoaded={recentSeats.loaded} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
           openSession={search.openResult}
-          useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
-          useSessionMenuOpener={props.useSessionMenuOpener}
+          useContextMenu={props.useContextMenu} useSessionMenuTarget={sidebar.useSessionMenuTarget}
+          useSessionMenuOpener={sidebar.useSessionMenuOpener}
           renderSlot={renderSlot} renderFactorySlot={renderFactorySlot} t={t}
         />
       ) : null}
@@ -203,12 +176,12 @@ export function Sidebar(props: SidebarProps) {
         searchShortcut={searchShortcut}
         onRailSearch={() => {
           search.onOpen();
-          props.toggleSidebar();
+          sidebar.toggleSidebar();
         }}
         busy={busy}
         addWorkspace={adoptWorkspace}
         renderSlot={renderSlot}
-        onNewSession={() => props.startSession(current?.workspaceId)}
+        onNewSession={() => sidebar.startSession(current?.workspaceId)}
         switcher={(
           <ProjectSwitcher
             items={items}
@@ -227,11 +200,11 @@ export function Sidebar(props: SidebarProps) {
             }}
             onPick={pickProject}
             onAdd={addProject}
-            openWorkspaceMenu={props.openWorkspaceMenu}
-            markPointerInPicker={props.markPointerInPicker}
-            deleteWorkspace={props.deleteWorkspace}
-            dismissWorkspaceDelete={props.dismissWorkspaceDelete}
-            useWorkspaceMenu={props.useWorkspaceMenu}
+            openWorkspaceMenu={sidebar.openWorkspaceMenu}
+            markPointerInPicker={sidebar.markPointerInPicker}
+            deleteWorkspace={sidebar.deleteWorkspace}
+            dismissWorkspaceDelete={sidebar.dismissWorkspaceDelete}
+            useWorkspaceMenu={sidebar.useWorkspaceMenu}
             t={t}
           />
         )}
@@ -248,10 +221,10 @@ export function Sidebar(props: SidebarProps) {
             workspace={displayUngrouped ? ungroupedWorkspace : current} workspaces={listWorkspaces} pinnedIds={pinnedIds}
             archived={archived} panelActive={activePanelId !== null} pending={switcherLoading}
             longTasks={longTasks} query={search.query}
-            searchSessions={props.searchSessions} useSessions={props.useSessions}
-            useSessionStatus={props.useSessionStatus} onOpen={props.openSession}
+            searchSessions={sidebar.searchSessions} useSessions={props.useSessions}
+            useSessionStatus={props.useSessionStatus} onOpen={sidebar.openSession}
             onOpenSearchResult={search.openResult}
-            useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
+            useContextMenu={props.useContextMenu} useSessionMenuTarget={sidebar.useSessionMenuTarget}
             renderSlot={renderSlot} renderFactorySlot={renderFactorySlot} t={t}
           />
         ) : null}
