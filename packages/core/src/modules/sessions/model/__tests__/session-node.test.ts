@@ -16,6 +16,7 @@ import {
   sessionRows,
   sessionStatuses,
   workspaceOfSession,
+  type PendingInteractionKind,
 } from '../session-node';
 
 const t: Translate = (key, params) =>
@@ -147,7 +148,7 @@ describe('sessionStatuses：优先级顺序', () => {
   });
 
   it('★ 待交互还给尾格一句短话（dsh 的 trailingLabel），其余档位不给', () => {
-    const compact = (kind: string): string | undefined =>
+    const compact = (kind: PendingInteractionKind): string | undefined =>
       sessionStatuses({ ...plain, pendingInteraction: kind }, t)[0]?.trailingLabel;
 
     expect(compact('approval')).toBe('status.compact.approval');

@@ -5,13 +5,14 @@ import type {
   Translate,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { sessionNode, sessionRows } from './session-node';
+import { sessionNode, sessionRows, type PendingInteractionKind } from './session-node';
 
 export type AttentionSeverity = 'warning' | 'ongoing' | 'done';
 
 export interface WorkspaceAttention {
   readonly severity: AttentionSeverity;
   readonly count: number;
+  readonly pending?: PendingInteractionKind | undefined;
 }
 
 export interface LongTaskPresence {
@@ -103,17 +104,50 @@ const WORDS: Record<AttentionSeverity, string> = {
   done: 'project.attention.state.done',
 };
 
+const PENDING_SENTENCES: Record<PendingInteractionKind, { readonly one: string; readonly other: string }> = {
+  approval: { one: 'project.attention.approval.one', other: 'project.attention.approval.other' },
+  'plan-review': { one: 'project.attention.planReview.one', other: 'project.attention.planReview.other' },
+  question: { one: 'project.attention.answer.one', other: 'project.attention.answer.other' },
+};
+
+const PENDING_WORDS: Record<PendingInteractionKind, string> = {
+  approval: 'project.attention.state.approval',
+  'plan-review': 'project.attention.state.planReview',
+  question: 'project.attention.state.answer',
+};
+
 const NO_IDS: ReadonlySet<string> = new Set();
+
+interface SessionAttention {
+  readonly severity: AttentionSeverity;
+  readonly pending?: PendingInteractionKind | undefined;
+}
+
+function sessionAttention(
+  summary: SessionSummary,
+  statusById: SessionStatusSnapshot,
+  sessions: SessionsSnapshot,
+  longTaskIds: ReadonlySet<string> = NO_IDS,
+  longTaskWaitingIds: ReadonlySet<string> = NO_IDS,
+): SessionAttention | undefined {
+  const node = sessionNode(summary, statusById, sessions, NO_IDS, NO_IDS, longTaskIds, longTaskWaitingIds);
+  if (node.pendingInteraction !== undefined) {
+    return { severity: 'warning', pending: node.pendingInteraction };
+  }
+  if (node.longTaskWaiting) return { severity: 'warning' };
+  if (node.running || node.runningSubagentCount > 0 || node.longTask) return { severity: 'ongoing' };
+  if (node.completed) return { severity: 'done' };
+  return undefined;
+}
 
 function sessionAttentionOf(
   summary: SessionSummary,
   statusById: SessionStatusSnapshot,
   sessions: SessionsSnapshot,
   longTasks: LongTaskPresence | undefined,
-): AttentionSeverity | undefined {
-  return attentionOfSession(summary, statusById, sessions, longTasks?.bySession, longTasks?.waitingBySession);
+): SessionAttention | undefined {
+  return sessionAttention(summary, statusById, sessions, longTasks?.bySession, longTasks?.waitingBySession);
 }
-
 
 export function attentionOfSession(
   summary: SessionSummary,
@@ -122,12 +156,7 @@ export function attentionOfSession(
   longTaskIds: ReadonlySet<string> = NO_IDS,
   longTaskWaitingIds: ReadonlySet<string> = NO_IDS,
 ): AttentionSeverity | undefined {
-  const node = sessionNode(summary, statusById, sessions, NO_IDS, NO_IDS, longTaskIds, longTaskWaitingIds);
-  if (node.pendingInteraction !== undefined) return 'warning';
-  if (node.longTaskWaiting) return 'warning';
-  if (node.running || node.runningSubagentCount > 0 || node.longTask) return 'ongoing';
-  if (node.completed) return 'done';
-  return undefined;
+  return sessionAttention(summary, statusById, sessions, longTaskIds, longTaskWaitingIds)?.severity;
 }
 
 export interface AttentionPickInput {
@@ -147,7 +176,7 @@ export function attentionSessionIdOf(input: AttentionPickInput): string | null {
   for (const summary of sessionRows(workspace.sessionIds, input.sessions, input.archivedIds)) {
     const ofSession = sessionAttentionOf(summary, input.statusById, input.sessions, input.longTasks);
     if (ofSession === undefined) continue;
-    const rank = RANK[ofSession];
+    const rank = RANK[ofSession.severity];
     if (best === undefined || rank > bestRank || (rank === bestRank && isLater(summary, best))) {
       best = summary;
       bestRank = rank;
@@ -167,37 +196,21 @@ export function attentionOf(input: AttentionInput): Attention {
   let overall: WorkspaceAttention | null = null;
 
   for (const workspace of input.workspaces) {
-    let severity: AttentionSeverity | undefined;
-    let count = 0;
-    let tagged: AttentionSeverity | undefined;
-    let taggedCount = 0;
+    let all = EMPTY_TALLY;
+    let tagged = EMPTY_TALLY;
 
     for (const summary of sessionRows(workspace.sessionIds, input.sessions, input.archivedIds)) {
-      const ofSession = attentionOfSession(summary, input.statusById, input.sessions);
+      const ofSession = sessionAttention(summary, input.statusById, input.sessions);
       if (ofSession === undefined) continue;
-
-      if (severity === undefined || RANK[ofSession] > RANK[severity]) {
-        severity = ofSession;
-        count = 1;
-      } else if (ofSession === severity) {
-        count += 1;
-      }
-
-      if (ofSession !== 'ongoing') {
-        if (tagged === undefined || RANK[ofSession] > RANK[tagged]) {
-          tagged = ofSession;
-          taggedCount = 1;
-        } else if (ofSession === tagged) {
-          taggedCount += 1;
-        }
-      }
+      all = tallyAttention(all, ofSession);
+      if (ofSession.severity !== 'ongoing') tagged = tallyAttention(tagged, ofSession);
     }
 
-    if (severity === undefined) continue;
-    byWorkspace.set(workspace.workspaceId, { severity, count });
-    if (tagged === undefined) continue;
+    if (all.severity === undefined) continue;
+    byWorkspace.set(workspace.workspaceId, workspaceAttentionOf(all.severity, all));
+    if (tagged.severity === undefined) continue;
 
-    const own: WorkspaceAttention = { severity: tagged, count: taggedCount };
+    const own = workspaceAttentionOf(tagged.severity, tagged);
     overall = merge(overall, own);
     if (workspace.workspaceId !== input.currentWorkspaceId) elsewhere = merge(elsewhere, own);
   }
@@ -205,16 +218,53 @@ export function attentionOf(input: AttentionInput): Attention {
   return { byWorkspace, elsewhere, overall };
 }
 
+interface AttentionTally {
+  readonly severity: AttentionSeverity | undefined;
+  readonly count: number;
+  readonly pending: PendingInteractionKind | undefined;
+}
+
+const EMPTY_TALLY: AttentionTally = { severity: undefined, count: 0, pending: undefined };
+
+function tallyAttention(current: AttentionTally, next: SessionAttention): AttentionTally {
+  if (current.severity === undefined || RANK[next.severity] > RANK[current.severity]) {
+    return { severity: next.severity, count: 1, pending: next.pending };
+  }
+  if (next.severity !== current.severity) return current;
+  return {
+    severity: current.severity,
+    count: current.count + 1,
+    pending: current.pending === next.pending ? current.pending : undefined,
+  };
+}
+
+function workspaceAttentionOf(severity: AttentionSeverity, tally: AttentionTally): WorkspaceAttention {
+  return tally.pending === undefined
+    ? { severity, count: tally.count }
+    : { severity, count: tally.count, pending: tally.pending };
+}
+
 function merge(current: WorkspaceAttention | null, next: WorkspaceAttention): WorkspaceAttention {
   if (current === null || RANK[next.severity] > RANK[current.severity]) return next;
   if (next.severity !== current.severity) return current;
-  return { severity: current.severity, count: current.count + next.count };
+  const pending =
+    current.severity === 'warning' && current.pending === next.pending ? current.pending : undefined;
+  return pending === undefined
+    ? { severity: current.severity, count: current.count + next.count }
+    : { severity: current.severity, count: current.count + next.count, pending };
 }
 
 export function attentionLabel(attention: WorkspaceAttention, t: Translate): string {
-  return sentenceOf(t, attention.count, SENTENCES[attention.severity]);
+  const keys =
+    attention.severity === 'warning' && attention.pending !== undefined
+      ? PENDING_SENTENCES[attention.pending]
+      : SENTENCES[attention.severity];
+  return sentenceOf(t, attention.count, keys);
 }
 
 export function attentionWordLabel(attention: WorkspaceAttention, t: Translate): string {
+  if (attention.severity === 'warning' && attention.pending !== undefined) {
+    return t(PENDING_WORDS[attention.pending]);
+  }
   return t(WORDS[attention.severity]);
 }

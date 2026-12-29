@@ -14,6 +14,7 @@ import {
   attentionOfSession,
   attentionSessionIdOf,
   attentionWordLabel,
+  type WorkspaceAttention,
 } from '../attention';
 
 const t: Translate = (key, params) =>
@@ -121,9 +122,9 @@ describe('attentionOf', () => {
       currentWorkspaceId: 'wa',
     });
 
-    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'warning', count: 1 });
+    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'warning', count: 1, pending: 'approval' });
     expect(attention.elsewhere).toEqual({ severity: 'done', count: 1 });
-    expect(attention.overall).toEqual({ severity: 'warning', count: 1 });
+    expect(attention.overall).toEqual({ severity: 'warning', count: 1, pending: 'approval' });
   });
 
   it('★ 折叠态那份 `overall` 含当前工作区，但**跟 elsewhere 一样排除在跑**（用户：和展开态保持逻辑一致）', () => {
@@ -149,7 +150,7 @@ describe('attentionOf', () => {
     });
 
     expect(waiting.elsewhere).toBeNull();
-    expect(waiting.overall).toEqual({ severity: 'warning', count: 1 });
+    expect(waiting.overall).toEqual({ severity: 'warning', count: 1, pending: 'approval' });
   });
 
   it('★ 一个工作区一颗点：取最严重的那一档，计数是**那一档**的条数（别把在跑的算进"等你点头"）', () => {
@@ -166,8 +167,8 @@ describe('attentionOf', () => {
       currentWorkspaceId: null,
     });
 
-    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'warning', count: 1 });
-    expect(attention.elsewhere).toEqual({ severity: 'warning', count: 1 });
+    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'warning', count: 1, pending: 'plan-review' });
+    expect(attention.elsewhere).toEqual({ severity: 'warning', count: 1, pending: 'plan-review' });
   });
 
   it('★ 档序是 warning > done > ongoing：在跑最低（用户口径：loading 最不该叫人）', () => {
@@ -236,6 +237,46 @@ describe('attentionOf', () => {
     expect(attention.elsewhere).toEqual({ severity: 'warning', count: 2 });
   });
 
+  it('★ 待交互带着 kind 聚合：待回答的工作区不会被报成待审批', () => {
+    const sessions = snapshot([summary('a1')]);
+    const attention = attentionOf({
+      workspaces: [wa],
+      sessions,
+      statusById: statuses([['a1', { pendingInteraction: { kind: 'question' } }]]),
+      archivedIds: ARCHIVED_NONE,
+      currentWorkspaceId: null,
+    });
+
+    const own = attention.byWorkspace.get('wa');
+    expect(own).toEqual({ severity: 'warning', count: 1, pending: 'question' });
+    expect(attentionWordLabel(own as WorkspaceAttention, t)).toBe('project.attention.state.answer');
+    expect(attentionLabel(own as WorkspaceAttention, t)).toBe('project.attention.answer.one:1');
+  });
+
+  it('★ kind 不同的待交互混在同一格里 ⇒ 退回不带 kind 的待处理，不冒充其中一种', () => {
+    const sessions = snapshot([summary('b1'), summary('c1')]);
+    const attention = attentionOf({
+      workspaces: [wb, wc],
+      sessions,
+      statusById: statuses([
+        ['b1', { pendingInteraction: { kind: 'approval' } }],
+        ['c1', { pendingInteraction: { kind: 'question' } }],
+      ]),
+      archivedIds: ARCHIVED_NONE,
+      currentWorkspaceId: null,
+    });
+
+    expect(attention.byWorkspace.get('wb')).toEqual({ severity: 'warning', count: 1, pending: 'approval' });
+    expect(attention.byWorkspace.get('wc')).toEqual({ severity: 'warning', count: 1, pending: 'question' });
+    expect(attention.elsewhere).toEqual({ severity: 'warning', count: 2 });
+    expect(attentionWordLabel(attention.elsewhere as WorkspaceAttention, t)).toBe(
+      'project.attention.state.warning',
+    );
+    expect(attentionLabel(attention.elsewhere as WorkspaceAttention, t)).toBe(
+      'project.attention.warning.other:2',
+    );
+  });
+
   it('★ 同档跨工作区相加：两个工作区各有一条"跑完没看" ⇒ 2', () => {
     const sessions = snapshot([summary('b1'), summary('c1')]);
     const attention = attentionOf({
@@ -266,7 +307,7 @@ describe('attentionOf', () => {
       currentWorkspaceId: null,
     });
 
-    expect(attention.elsewhere).toEqual({ severity: 'warning', count: 1 });
+    expect(attention.elsewhere).toEqual({ severity: 'warning', count: 1, pending: 'approval' });
   });
 
   it('★ 先 warning 后 done ⇒ 还是 warning，计数不把 done 加进来', () => {
@@ -282,7 +323,7 @@ describe('attentionOf', () => {
       currentWorkspaceId: null,
     });
 
-    expect(attention.elsewhere).toEqual({ severity: 'warning', count: 1 });
+    expect(attention.elsewhere).toEqual({ severity: 'warning', count: 1, pending: 'approval' });
   });
 
   it('★ 只有"在跑"时触发器不打标签（`elsewhere === null`），但菜单行那颗点还在', () => {
@@ -463,6 +504,27 @@ describe('attentionLabel 与 attentionWordLabel', () => {
     expect(attentionWordLabel({ severity: 'warning', count: 1 }, t)).toBe('project.attention.state.warning');
     expect(attentionWordLabel({ severity: 'ongoing', count: 2 }, t)).toBe('project.attention.state.running');
     expect(attentionWordLabel({ severity: 'done', count: 1 }, t)).toBe('project.attention.state.done');
+  });
+
+  it('★★ 待交互按 kind 分开说：待审批 / 计划待审 / 待回答（长短句一起换）', () => {
+    expect(attentionWordLabel({ severity: 'warning', count: 1, pending: 'approval' }, t)).toBe(
+      'project.attention.state.approval',
+    );
+    expect(attentionWordLabel({ severity: 'warning', count: 1, pending: 'plan-review' }, t)).toBe(
+      'project.attention.state.planReview',
+    );
+    expect(attentionWordLabel({ severity: 'warning', count: 1, pending: 'question' }, t)).toBe(
+      'project.attention.state.answer',
+    );
+    expect(attentionLabel({ severity: 'warning', count: 1, pending: 'approval' }, t)).toBe(
+      'project.attention.approval.one:1',
+    );
+    expect(attentionLabel({ severity: 'warning', count: 2, pending: 'plan-review' }, t)).toBe(
+      'project.attention.planReview.other:2',
+    );
+    expect(attentionLabel({ severity: 'warning', count: 2, pending: 'question' }, t)).toBe(
+      'project.attention.answer.other:2',
+    );
   });
 });
 

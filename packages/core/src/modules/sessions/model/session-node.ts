@@ -18,8 +18,10 @@ export interface SessionNode {
   readonly pinned: boolean;
   readonly updatedAt: number;
   readonly cwd: string | undefined;
-  readonly pendingInteraction: string | undefined;
+  readonly pendingInteraction: PendingInteractionKind | undefined;
 }
+
+export type PendingInteractionKind = 'approval' | 'plan-review' | 'question';
 
 export interface SessionStatusDot {
   readonly state: 'ongoing' | 'warning' | 'done' | 'idle';
@@ -27,7 +29,7 @@ export interface SessionStatusDot {
   readonly trailingLabel?: string;
 }
 
-export function visiblePendingKind(kind: string | undefined): string | undefined {
+export function visiblePendingKind(kind: string | undefined): PendingInteractionKind | undefined {
   switch (kind) {
     case 'approval':
     case 'plan-review':
