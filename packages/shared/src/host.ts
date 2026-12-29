@@ -102,7 +102,7 @@ export { packageRootOf } from './host/supply/install/module-root.js';
 export { pathBase } from './lib/ui.js';
 export { planProblemOf } from './host/data/data-plan-check.js';
 export { planResultsOf } from './host/data/data-plan.js';
-export { recordOf } from './host/data/payload.js';
+export { recordOf } from './contract/guards.js';
 export { refuse } from './host/unit/tool/write-tool.js';
 export { resolveAdapterSet } from './host/adapters/adapter-set.js';
 export { runShell } from './host/shell/shell.js';
