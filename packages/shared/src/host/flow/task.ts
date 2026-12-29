@@ -1,4 +1,4 @@
-import { resolveValue } from './expr.js';
+import { flowTargetOf } from './cursor.js';
 import type { FlowHost } from './kit.js';
 import { flowInto } from './into.js';
 import type { FlowActionRegistry, FlowDefinition } from './types.js';
@@ -16,12 +16,6 @@ function payloadOf(value: unknown): FlowPayload {
   return typeof value === 'object' && value !== null
     ? (value as FlowPayload)
     : {};
-}
-
-function targetOf(flow: FlowDefinition, input: unknown): string {
-  if (flow.target === undefined) return flow.id;
-  const value = resolveValue(flow.target, { in: input, steps: {} });
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : flow.id;
 }
 
 /** 起一条流程的入参：注册表、流程、输入、工作区、动作与 flow host。 */
@@ -43,7 +37,7 @@ export interface StartFlowOptions {
 export function startFlow(options: StartFlowOptions): LongTaskSnapshot {
   return options.runs.start({
     workspace: options.workspace,
-    target: targetOf(options.flow, options.input),
+    target: flowTargetOf(options.flow, { in: options.input, steps: {} }),
     payload: { input: options.input },
     ...(options.session === undefined ? {} : { session: options.session }),
   });

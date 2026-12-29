@@ -3,6 +3,7 @@ import type { HumanWaitPort } from '../../contract/long-task/wait.js';
 import { HumanWaitUnavailableError } from '../../contract/long-task/wait.js';
 import { now as clockNow } from '../runtime/time.js';
 import { agentStopReasonText, agentSummaryOf } from './agent.js';
+import { flowShapeOf, flowTargetOf, flowStepDecisionOf } from './cursor.js';
 import { dataActionOf } from './data.js';
 import { evalPredicate, resolveInput, resolveValue } from './expr.js';
 import type {
@@ -16,7 +17,6 @@ import type {
   FlowAiStep,
   FlowDataPort,
   FlowDataStep,
-  FlowDefinition,
   FlowResult,
   FlowRunOptions,
   FlowRetry,
@@ -76,11 +76,7 @@ function forEachPort(): HumanWaitPort {
   return port;
 }
 
-export function targetOf(flow: FlowDefinition, scope: FlowScope): string {
-  if (flow.target === undefined) return flow.id;
-  const value = resolveValue(flow.target, scope);
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : flow.id;
-}
+export { flowTargetOf as targetOf };
 
 function stopped(steps: Readonly<Record<string, unknown>>, target: string): FlowResult {
   return { status: 'stopped', target, steps };
@@ -229,28 +225,10 @@ function agentActionOf(
   };
 }
 
-type StepShape =
-  | { readonly kind: 'action'; readonly step: FlowActionStep }
-  | { readonly kind: 'agent'; readonly step: FlowAgentStep }
-  | { readonly kind: 'ai'; readonly step: FlowAiStep }
-  | { readonly kind: 'data'; readonly step: FlowDataStep };
-
-function shapeOf(step: FlowActionStep | FlowAgentStep | FlowAiStep | FlowDataStep): StepShape {
-  if ('agent' in step) return { kind: 'agent', step };
-  if ('ai' in step) return { kind: 'ai', step };
-  if ('data' in step) return { kind: 'data', step };
-  return { kind: 'action', step };
-}
-
-function isModelStep(step: FlowActionStep | FlowAgentStep | FlowAiStep | FlowDataStep): boolean {
-  const kind = shapeOf(step).kind;
-  return kind === 'agent' || kind === 'ai';
-}
-
 async function runOneInner(options: RunOneOptions): Promise<unknown> {
   const { step, title, stepId, scope, actions, signal, runId, workspace, human, agentRunner, ai, data, sleep, now, emit } =
     options;
-  const shape = shapeOf(step);
+  const shape = flowShapeOf(step);
   const entry =
     shape.kind === 'agent'
       ? { name: step.id, action: agentActionOf(shape.step, title, scope, agentRunner), meta: {} }
@@ -262,7 +240,9 @@ async function runOneInner(options: RunOneOptions): Promise<unknown> {
               action: dataActionOf(shape.step, data, { sleep }),
               meta: {},
             }
-          : actions.get(shape.step.action);
+          : shape.kind === 'action'
+            ? actions.get(shape.step.action)
+            : undefined;
   if (entry === undefined) throw new Error('注册表里没有这个动作');
   const input = shape.kind === 'action' ? resolveInput(shape.step.with, scope) : undefined;
   const context: FlowActionContext = {
@@ -347,33 +327,33 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
     } catch {
     }
   };
-  const target = targetOf(flow, { in: input, steps });
-  const shouldStop = (): boolean =>
-    flow.stopWhen !== undefined && evalPredicate(flow.stopWhen, { in: input, steps });
+  const target = flowTargetOf(flow, { in: input, steps });
+  const scopeNow = () => ({ in: input, steps });
+  const stoppedNow = (): boolean => flowStepDecisionOf(flow, undefined, scopeNow()) === 'stop';
 
-  if (shouldStop()) return { status: 'ok', target, steps };
+  if (stoppedNow()) return { status: 'ok', target, steps };
 
   for (const step of flow.steps) {
     if (signal.aborted) return stopped(steps, target);
     const title = step.title ?? step.id;
     try {
-      if (shouldStop()) return { status: 'ok', target, steps };
-
-      if (step.when !== undefined && !evalPredicate(step.when, { in: input, steps })) {
+      const decision = flowStepDecisionOf(flow, step, scopeNow());
+      if (decision === 'stop') return { status: 'ok', target, steps };
+      if (decision === 'skip') {
         emit({ stepId: step.id, title, status: 'skipped' });
-        if (shouldStop()) return { status: 'ok', target, steps };
         continue;
       }
 
-      if (!('action' in step) && !('agent' in step) && !('ai' in step) && !('data' in step) && !('flow' in step)) {
+      const shape = flowShapeOf(step);
+      if (shape.kind === 'none') {
         throw new Error(`步骤 ${step.id} 没有执行体，run 跑不了；要用 open 由外部递结果`);
       }
 
-      if ('flow' in step) {
+      if (shape.kind === 'flow') {
         emit({ stepId: step.id, title, status: 'running' });
-        const subInput = resolveInput(step.with, { in: input, steps });
+        const subInput = resolveInput(shape.step.with, { in: input, steps });
         const nested = await runFlow({
-          flow: step.flow,
+          flow: shape.step.flow,
           input: subInput,
           actions,
           signal,
@@ -401,13 +381,14 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
         steps[step.id] = nested.steps;
         if (nested.status === 'stopped') return stopped(steps, target);
         emit({ stepId: step.id, title, status: 'ok' });
-        if (shouldStop()) return { status: 'ok', target, steps };
+        if (stoppedNow()) return { status: 'ok', target, steps };
         continue;
       }
 
-      const forEach = 'forEach' in step ? step.forEach : undefined;
+      const runnable = shape.step;
+      const forEach = 'forEach' in runnable ? runnable.forEach : undefined;
       if (forEach !== undefined) {
-        if ('data' in step) throw new Error(`步骤 ${step.id} 不支持 forEach`);
+        if (shape.kind === 'data') throw new Error(`步骤 ${step.id} 不支持 forEach`);
         const over = resolveValue(forEach.over, { in: input, steps });
         if (!Array.isArray(over)) {
           throw new Error(`步骤 ${step.id} 的 forEach.over 不是数组`);
@@ -422,7 +403,7 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
           if (signal.aborted) return stopped(steps, target);
           output.push(
             await runOne({
-              step,
+              step: runnable,
               title,
               stepId: `${step.id}[${index}]`,
               scope: { in: input, steps, item },
@@ -442,12 +423,12 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
         }
         steps[step.id] = output;
         emit({ stepId: step.id, title, status: 'ok' });
-        if (shouldStop()) return { status: 'ok', target, steps };
+        if (stoppedNow()) return { status: 'ok', target, steps };
         continue;
       }
 
       const value = await runOne({
-        step,
+        step: runnable,
         title,
         stepId: step.id,
         scope: { in: input, steps },
@@ -464,14 +445,14 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
         emit,
       });
       steps[step.id] = value;
-      const summary = isModelStep(step) ? agentSummaryOf(value) : undefined;
+      const summary = shape.kind === 'agent' || shape.kind === 'ai' ? agentSummaryOf(value) : undefined;
       emit({
         stepId: step.id,
         title,
         status: 'ok',
         ...(summary === undefined ? {} : { message: summary }),
       });
-      if (shouldStop()) return { status: 'ok', target, steps };
+      if (stoppedNow()) return { status: 'ok', target, steps };
     } catch (error) {
       if (signal.aborted || isAbortError(error)) return stopped(steps, target);
       if (error instanceof StepFailure) {

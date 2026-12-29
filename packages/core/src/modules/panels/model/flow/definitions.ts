@@ -14,6 +14,7 @@ import {
   DIY_RECORD_STOP_TOOL,
   DIY_STEP_TOOL,
 } from '../../unit';
+import { stepGuidanceOf } from './step-guidance';
 
 export interface DiyFlow extends Omit<FlowDefinition, 'steps'> {
   readonly steps: readonly FlowNodeStep[];
@@ -25,7 +26,6 @@ export interface StepNextContext {
 }
 
 export interface StepSpec {
-  readonly tool: string;
   readonly fields: readonly string[];
   readonly schema: Readonly<Record<string, unknown>>;
   readonly properties: Readonly<Record<string, unknown>>;
@@ -143,25 +143,31 @@ const openTools = {} as const;
 const UNIT_PROPERTY = { type: 'string', description: '模块标识。' };
 const wrongToolHint = `这一步用 ${DIY_STEP_TOOL} 提交`;
 
+function stepSpecEntryOf(
+  fields: readonly string[],
+  schemaProperties: Record<string, unknown>,
+  properties: Record<string, unknown>,
+  nextText: StepSpec['nextText'],
+): StepSpec {
+  return { fields, schema: schemaOf(fields, schemaProperties), properties, nextText, wrongToolHint };
+}
+
 export const STEP_SPECS: Readonly<Record<StepId, StepSpec>> = {
-  probe: {
-    tool: DIY_STEP_TOOL,
-    fields: ['sites'],
-    schema: schemaOf(['sites'], { sites: { type: 'array' } }),
-    properties: {
+  probe: stepSpecEntryOf(
+    ['sites'],
+    { sites: { type: 'array' } },
+    {
       sites: { type: 'array', description: '读取到的站点 / 表。', items: { type: 'string' } },
     },
-    nextText: () => '站点探完后提交 { sites }：读取到的站点 / 表',
-    wrongToolHint,
-  },
-  scan: {
-    tool: DIY_STEP_TOOL,
-    fields: ['needsSupplement', 'gaps'],
-    schema: schemaOf(['needsSupplement', 'gaps'], {
+    () => '站点探完后提交 { sites }：读取到的站点 / 表',
+  ),
+  scan: stepSpecEntryOf(
+    ['needsSupplement', 'gaps'],
+    {
       needsSupplement: { type: 'boolean' },
       gaps: { type: 'array', items: { type: 'string' } },
-    }),
-    properties: {
+    },
+    {
       needsSupplement: { type: 'boolean', description: '本次是否需要再补录一段。' },
       gaps: {
         type: 'array',
@@ -169,53 +175,44 @@ export const STEP_SPECS: Readonly<Record<StepId, StepSpec>> = {
         items: { type: 'string' },
       },
     },
-    nextText: () => '检查录制结果后提交 { needsSupplement, gaps }',
-    wrongToolHint,
-  },
-  build: {
-    tool: DIY_STEP_TOOL,
-    fields: ['unit'],
-    schema: schemaOf(['unit'], { unit: { type: 'string' } }),
-    properties: { unit: UNIT_PROPERTY },
-    nextText: () => '写界面前先查 workbench_diy_surface（组件与令牌），完成后提交 { unit }',
-    wrongToolHint,
-  },
-  install: {
-    tool: DIY_STEP_TOOL,
-    fields: ['unit', 'installed'],
-    schema: schemaOf(['unit', 'installed'], { unit: { type: 'string' }, installed: { type: 'boolean' } }),
-    properties: {
+    () => '检查录制结果后提交 { needsSupplement, gaps }',
+  ),
+  build: stepSpecEntryOf(
+    ['unit'],
+    { unit: { type: 'string' } },
+    { unit: UNIT_PROPERTY },
+    () => '写界面前先查 workbench_diy_surface（组件与令牌），完成后提交 { unit }',
+  ),
+  install: stepSpecEntryOf(
+    ['unit', 'installed'],
+    { unit: { type: 'string' }, installed: { type: 'boolean' } },
+    {
       unit: UNIT_PROPERTY,
       installed: { type: 'boolean', description: '是否安装成功。' },
     },
-    nextText: ({ destination }) =>
+    ({ destination }) =>
       destination === 'tweak'
         ? '确认新产物已热换后提交 { unit, installed }（不重复安装；只有安装声明变化或明确要求重启时才重启）'
         : '安装完成后提交 { unit, installed }',
-    wrongToolHint,
-  },
-  verify: {
-    tool: DIY_STEP_TOOL,
-    fields: ['passed', 'unverified'],
-    schema: schemaOf(['passed', 'unverified'], { passed: { type: 'array' }, unverified: { type: 'array' } }),
-    properties: {
+  ),
+  verify: stepSpecEntryOf(
+    ['passed', 'unverified'],
+    { passed: { type: 'array' }, unverified: { type: 'array' } },
+    {
       passed: { type: 'array', description: '已验证且通过的。', items: { type: 'string' } },
       unverified: { type: 'array', description: '未验证的，写明原因。', items: { type: 'string' } },
     },
-    nextText: ({ pageDebug }) =>
+    ({ pageDebug }) =>
       pageDebug
         ? '验证一遍后提交 { passed, unverified }'
         : '本机没有页面调试能力：按只读取证逐条验证，再提交 { passed, unverified }',
-    wrongToolHint,
-  },
-  ledger: {
-    tool: DIY_STEP_TOOL,
-    fields: ['design'],
-    schema: schemaOf(['design'], { design: { type: 'string' } }),
-    properties: { design: { type: 'string', description: '本次设计保存到哪个文件。' } },
-    nextText: () => '提交 { design }：本次设计保存的文件名',
-    wrongToolHint,
-  },
+  ),
+  ledger: stepSpecEntryOf(
+    ['design'],
+    { design: { type: 'string' } },
+    { design: { type: 'string', description: '本次设计保存到哪个文件。' } },
+    () => '提交 { design }：本次设计保存的文件名',
+  ),
 };
 
 export const DIY_BOARD_FLOW: DiyFlow = {
@@ -341,31 +338,32 @@ export function titleOf(
   return visibleSteps(destination, values).find((one) => one.id === step)?.title ?? step;
 }
 
-function planNextOf(destination: string | null): string {
+function planNextOf(destination: string | null, tool: string): string {
   if (destination === 'headless') {
-    return '补上输出 / 触发 / 批准 / 数据四段 { see, do, agent, data }（workbench_diy_plan）';
+    return `补上输出 / 触发 / 批准 / 数据四段 { see, do, agent, data }（${tool}）`;
   }
   if (destination === 'tweak') {
-    return '补上四段变化（新增 / 删除 / 修改）与改后的界面预览 { shots }（workbench_diy_plan）';
+    return `补上四段变化（新增 / 删除 / 修改）与改后的界面预览 { shots }（${tool}）`;
   }
-  return '补上方案四段 { see, do, agent, data } 与界面预览 { shots }（workbench_diy_plan）';
+  return `补上方案四段 { see, do, agent, data } 与界面预览 { shots }（${tool}）`;
 }
 
 export function nextStepTextOf(step: string, destination: string | null): string {
-  if (step === 'plan') return planNextOf(destination);
-  if (step === 'record') {
-    return '调 workbench_diy_record_prepare 开始录制，用户操作后再调 workbench_diy_record_read 读取并推进';
+  const guidance = stepGuidanceOf(step);
+  if (guidance?.action === 'plan') return planNextOf(destination, guidance.tool);
+  if (guidance?.action === 'record-prepare') {
+    if (step === 'supplement') {
+      return `上一段结束后调 ${guidance.tool} 开始下一段（上一段仍在录制会被拒），用户操作后再调 ${guidance.followUpTool ?? ''} 读取并推进`;
+    }
+    return `调 ${guidance.tool} 开始录制，用户操作后再调 ${guidance.followUpTool ?? ''} 读取并推进`;
   }
-  if (step === 'supplement') {
-    return '上一段结束后调 workbench_diy_record_prepare 开始下一段（上一段仍在录制会被拒），用户操作后再调 workbench_diy_record_read 读取并推进';
-  }
-  if (step === 'finish') {
-    return '读完详情后调 workbench_diy_record_stop 结束录制并完成流程；缺口如实保留';
+  if (guidance?.action === 'record-stop') {
+    return `读完详情后调 ${guidance.tool} 结束录制并完成流程；缺口如实保留`;
   }
   const spec = stepSpecOf(step);
-  if (spec === undefined) return `${step}（workbench_diy_step）`;
+  if (spec === undefined) return `${step}（${guidance?.tool ?? DIY_STEP_TOOL}）`;
   const pageDebug = step === 'verify' ? hostSurface().capabilities.pageDebug : false;
-  return `${spec.nextText({ destination, pageDebug })}（${spec.tool}）`;
+  return `${spec.nextText({ destination, pageDebug })}（${guidance?.tool ?? DIY_STEP_TOOL}）`;
 }
 
 export function deniedAtStep(step: FlowNodeStep): ReadonlySet<string> {

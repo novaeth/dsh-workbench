@@ -1,5 +1,6 @@
 import { clockOf } from '../runtime/time.js';
-import { beginMove, createHold } from './hold.js';
+import { recordRefusalOf } from './hold-refusal.js';
+import { beginMove, createHold, releaseBy } from './hold.js';
 /**
  * 录制交接的三个相位：`armed` 等用户在外站页面上动手，`recording` 正在录，`finished` 录完待取。
  */
@@ -127,34 +128,43 @@ function recordSeedOf(pact: RecordPact, now: number): RecordState {
  */
 export function createRecordStore(): RecordStore {
   const hold = createHold<RecordState>(RECORD_STALE_MS);
+  const phaseMove = (
+    action: 'started' | 'finished',
+    sessionId: string,
+    now: number,
+    next: (found: RecordState) => RecordState,
+  ): RecordMove => {
+    const refusal = recordRefusalOf(hold.live(now), action, sessionId);
+    if (refusal !== null) return { ok: false, code: refusal };
+    return hold.move(sessionId, now, (found) => ({ ok: true, state: next(found) }));
+  };
+  const phaseOf = (
+    found: RecordState,
+    phase: 'recording' | 'finished',
+    at: number,
+    now: number,
+  ): RecordState =>
+    phase === 'recording'
+      ? { ...found, phase, t0: at, at: now }
+      : { ...found, phase, t1: at, at: now };
 
   return {
     live: (now) => hold.live(now),
 
     begin: (pact) => beginMove(hold, pact, recordSeedOf),
 
-    started(sessionId, at, now) {
-      return hold.move(sessionId, now, (found) => {
-        if (found.phase === 'recording') return { ok: false, code: 'already-recording' };
-        if (found.phase !== 'armed') return { ok: false, code: 'not-armed' };
-        return { ok: true, state: { ...found, phase: 'recording', t0: at, at: now } };
-      });
-    },
+    started: (sessionId, at, now) =>
+      phaseMove('started', sessionId, now, (found) => phaseOf(found, 'recording', at, now)),
 
-    finished(sessionId, at, now) {
-      return hold.move(sessionId, now, (found) =>
-        found.phase === 'recording'
-          ? { ok: true, state: { ...found, phase: 'finished', t1: at, at: now } }
-          : { ok: false, code: 'not-recording' },
-      );
-    },
+    finished: (sessionId, at, now) =>
+      phaseMove('finished', sessionId, now, (found) => phaseOf(found, 'finished', at, now)),
 
     shotSeen(sessionId, n, now) {
       return hold.move(sessionId, now, (found) => ({ ok: true, state: { ...found, shotsSeen: n, at: now } }));
     },
 
     stop(sessionId, now) {
-      return hold.release(sessionId, now);
+      return releaseBy(hold, sessionId, now, (state) => recordRefusalOf(state, 'stop', sessionId));
     },
   };
 }

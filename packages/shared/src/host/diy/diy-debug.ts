@@ -1,5 +1,6 @@
 import { clockOf } from '../runtime/time.js';
-import { beginMove, createHold } from './hold.js';
+import { debugRefusalOf } from './hold-refusal.js';
+import { beginMove, createHold, releaseBy } from './hold.js';
 /**
  * 调试约定的两个相位：`debugging` 正占着用户的屏，`paused` 已暂停但仍持着约定。
  */
@@ -95,24 +96,28 @@ function debugSeedOf(pact: DebugPact, now: number): DebugState {
 export function createDebugStore(): DebugStore {
   const hold = createHold<DebugState>(DEBUG_STALE_MS);
 
-  const turn = (phase: DebugPhase) => (sessionId: string, now: number): DebugMove =>
-    hold.move(sessionId, now, (found) =>
-      found.phase === phase
-        ? { ok: false, code: phase === 'paused' ? 'already-paused' : 'already-debugging' }
-        : { ok: true, state: { ...found, phase, at: now } },
-    );
+  const turn = (phase: DebugPhase) => (sessionId: string, now: number): DebugMove => {
+    const held = hold.live(now);
+    const refusal = debugRefusalOf(held, phase === 'paused' ? 'pause' : 'resume', sessionId);
+    if (refusal !== null) return { ok: false, code: refusal };
+    return hold.move(sessionId, now, (found) => ({ ok: true, state: { ...found, phase, at: now } }));
+  };
 
   return {
     live: (now) => hold.live(now),
 
-    begin: (pact) => beginMove(hold, pact, debugSeedOf),
+    begin(pact) {
+      const refusal = debugRefusalOf(hold.live(pact.now), 'start', pact.sessionId);
+      if (refusal !== null) return { ok: false, code: refusal };
+      return beginMove(hold, pact, debugSeedOf);
+    },
 
     pause: turn('paused'),
 
     resume: turn('debugging'),
 
     stop(sessionId, now) {
-      return hold.release(sessionId, now);
+      return releaseBy(hold, sessionId, now, (state) => debugRefusalOf(state, 'stop', sessionId));
     },
   };
 }

@@ -100,7 +100,7 @@ interface HarnessOptions {
 
 function harness(options: HarnessOptions = {}): Harness {
   const tools: ToolDefinition[] = [];
-  const longTasks = createLongTaskHost({ scope: 'plugin-test', unit: '__UNIT__', bump: () => {} });
+  const longTasks = createLongTaskHost({ unit: '__UNIT__', bump: () => {} });
   const files = new Map<string, Map<string, unknown>>();
   const storeFor = (workspace: string | null) => {
     const key = workspace ?? '';

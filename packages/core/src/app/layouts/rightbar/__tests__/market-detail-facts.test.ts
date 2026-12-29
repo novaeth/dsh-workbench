@@ -153,6 +153,7 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
     const registry = facts.find((fact) => fact.labelKey === 'panels.market.detailRegistry');
 
     expect(registry?.action?.labelKey).toBe('panels.market.registryEdit');
+    expect(registry?.code).toBe(true);
     registry?.action?.onClick();
     expect(opened).toBe(1);
   });
@@ -297,6 +298,9 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
     expect(facts['panels.market.detailRepository']).toBe('https://git.example/acme/mod.git');
     expect(facts['panels.market.detailCommit']).toBe('abcdef123456');
     expect(facts['panels.market.detailDirectory']).toBe('packages/mod');
+    const detailFacts = marketDetailFacts(row, t);
+    expect(detailFacts.find((fact) => fact.labelKey === 'panels.market.detailCommit')?.code).toBe(true);
+    expect(detailFacts.find((fact) => fact.labelKey === 'panels.market.detailDirectory')?.code).toBe(true);
     expect(facts['panels.market.detailUpdateSource']).toBe(
       'git+https://git.example/acme/mod.git#abcdef123456&path:/packages/mod',
     );

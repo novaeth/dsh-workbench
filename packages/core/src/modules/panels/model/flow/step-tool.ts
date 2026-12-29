@@ -15,7 +15,7 @@ import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
 import { panelsToolDefinitionOf, registerTools } from '../tools/tool-registry-guard';
-import { flowPacksOf } from '../tools/toolbox';
+import { flowPacksOf, stepGuidanceOf } from './step-guidance';
 import { DIY_STEP_TOOL } from '../../unit';
 import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
 import {
@@ -247,16 +247,17 @@ export const stepToolDescriptors: readonly PanelsToolDescriptor<StepToolRuntime>
       const spec = stepSpecOf(running.id);
       if (spec === undefined) {
         const title = titleOf(running.id, destinationOf(runs.inputOf(session)), runs.valuesOf(session));
+        const guidance = stepGuidanceOf(running.id);
         const hint =
-          running.id === 'record'
-            ? '让用户操作后调用 workbench_diy_record_read 读取清单并推进；这一步不用 workbench_diy_step，也不用 workbench_diy_plan。'
-            : running.id === 'supplement'
-              ? '上一段结束后再次调用 workbench_diy_record_prepare 开始下一段（上一段仍在录制会被拒），用户操作后调用 workbench_diy_record_read 读回新增行并推进。'
-              : running.id === 'finish'
-                ? '读完详情后调用 workbench_diy_record_stop 结束录制，它会一并完成流程；这一步不用 workbench_diy_step。'
-                : running.id === 'plan'
-                  ? '方案步用 workbench_diy_plan 提交四段与界面预览；这一步不用 workbench_diy_step。'
-                  : '这一步不能用 workbench_diy_step 提交。';
+          guidance?.action === 'record-prepare'
+            ? running.id === 'supplement'
+              ? `上一段结束后再次调用 ${guidance.tool} 开始下一段（上一段仍在录制会被拒），用户操作后调用 ${guidance.followUpTool ?? ''} 读回新增行并推进。`
+              : `让用户操作后调用 ${guidance.followUpTool ?? ''} 读取清单并推进；这一步不用 ${DIY_STEP_TOOL}，也不用 workbench_diy_plan。`
+            : guidance?.action === 'record-stop'
+              ? `读完详情后调用 ${guidance.tool} 结束录制，它会一并完成流程；这一步不用 ${DIY_STEP_TOOL}。`
+              : guidance?.action === 'plan'
+                ? `方案步用 ${guidance.tool} 提交四段与界面预览；这一步不用 ${DIY_STEP_TOOL}。`
+                : `这一步不能用 ${DIY_STEP_TOOL} 提交。`;
         throw new Error(`当前停在「${title}」；${hint}`);
       }
       const fields = spec.fields;

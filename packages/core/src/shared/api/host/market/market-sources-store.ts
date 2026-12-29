@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 import type {
@@ -9,6 +9,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { currentMarketSourceOf, parseMarketSources, writeJsonFileAsync } from '@dsh-workbench/shared/host';
 import { marketSourcesFileOf } from './market-source-cache';
+import { readMarketSourcesConfig } from './market-sources-config';
 
 export type MarketSourcesWrite = Exclude<
   MarketSourcesAction,
@@ -31,17 +32,11 @@ export function selectedMarketSource(payload: MarketSourcesPayload): MarketSourc
 }
 
 function readPayload(path: string, logger?: { warn?(message: string): void }): MarketSourcesPayload {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(path, 'utf8'));
-  } catch {
-    return { sources: [], selected: null, transports: {} };
-  }
-  const parsed = parseMarketSources(raw);
-  for (const problem of parsed.problems) {
+  const snapshot = readMarketSourcesConfig({ file: path });
+  for (const problem of snapshot.problems) {
     logger?.warn?.(`[dsh-workbench] 丢掉一个不合格的索引源：${problem}`);
   }
-  return parsed.payload;
+  return snapshot.payload;
 }
 
 async function writePayload(path: string, payload: MarketSourcesPayload): Promise<void> {

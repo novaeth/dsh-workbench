@@ -30,3 +30,33 @@
   font-size: var(--dsw-font-xxs-12-font-size);
   box-decoration-break: clone;
 }
+
+.discoverFactEnd {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wb-len-8);
+}
+
+.discoverFactAction {
+  flex: none;
+  white-space: nowrap;
+}
+
+.discoverTags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--wb-len-6);
+}
+
+.discoverLink {
+  color: var(--dsw-alias-link);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.discoverLink:hover {
+  text-decoration: underline;
+}

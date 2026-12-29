@@ -448,6 +448,8 @@ opencli 的运行时路径、`cli-manifest.json` catalog 与用户 site 命令�
 
 **浏览器桥（browser bridge）** module（`browser/browser-bridge.ts`）拥有浏览器操作的适配器机制：语义操作（bind / eval / open / url / tabs / close-tab / close / network-watch / network-read）与 14 个浏览器工具的动词、旗标位置、卡片作用域注入、截图路径注入、窗口环境变量与结果解码；工作台只提交语义请求并读 `BrowserBridgeResult`，不再持有命令行方言（ADR-0211）。
 
+**前台应用（front-app）** module（`browser/front-app.ts`）拥有前台应用识别、浏览器抬起、窗口带回与焦点页记忆；`RuntimePort.frontApp` / `bringToFront` / `raiseBrowser` 只做端口接线，焦点记忆按运行时实例持有（ADR-0211、ADR-0216）。
+
 ### 4.4 DataReader
 
 <!-- doc-facts:begin data-contract -->
@@ -721,6 +723,9 @@ ctx.get('workbenchUnits').register(face);
 - 面板套件自己的工具由**工具描述表（panels tool descriptor）** module（`modules/panels/model/tools/tool-descriptor.ts` 定义描述符与编译；`panels-tool-descriptors.ts` 汇总各家族）按工具声明 parameters / output / parse / precheck / approval / execute；工具注册、ParseTable 与审批策略从同一份列表编译，`unit.ts` 的 manifest `writes` 与 pack 归属仍单独声明（ADR-0158）。
 - **面板工具面（panels tool surface）** module（`modules/panels/model/tools/tool-surface.ts`）拥有 18 个家族的纯描述符表与单一有序的 `PANELS_TOOL_SURFACE`（每项带运行装配、启用条件与注册顺序），以及 surface 编译 / 注册；`panels/index.ts` 只交出运行依赖，不再逐个调用注册函数（ADR-0173、ADR-0210）。
 - **长任务停止（long-task-stop）** module（`shared/src/host/unit/long-task-stop.ts`）拥有一次停止的查找、stopping、工作区围栏、`stoppable` 与 `stop(id, by)` 判定；`<unit>/runs/stop` 动作路由与 `workbench_long_tasks_stop` 工具只做各自的 envelope / 文案适配（ADR-0199）。
+- **长任务等待动作（long-task-actions）** module（`shared/src/host/unit/long-task-actions.ts`）拥有回执 / 复查 / 确认 / 已查看的等待判定与结果形状；`<unit>/runs` 路由与工具只做 envelope / 文案适配（ADR-0217）。
+- **长任务注册表（long-task-registries）** module（`kernel/host/long-task-registries.ts`）按插件 apply 持有每 `(unit, key)` 的树注册表，经 `LongTaskRegistryPort` 注入 shared 的 `createLongTaskHost`；同 key 复用 / `rebind` / 清表的实现由 shared 的 `createLongTaskRegistryPort` 提供，shared 不触 `globalThis`，长任务不再跨插件重载存活（ADR-0018、ADR-0133、ADR-0218）。
+- **调试 / 录制拒绝（hold-refusal）** module（`shared/src/host/diy/hold-refusal.ts`）拥有 Hold / 调试 / 录制的拒绝判定与拒绝码；store、precheck 与动作路由共用同一判定，文案仍留在调用点（ADR-0215）。
 - **模块版本事实（module-version-facts）** module（`shared/api/host/release/module-version-facts.ts`）拥有已装模块版本 payload 的领域推进（名册、拒因、探测、可见版本、阻断、读进度与工作台版本）；HTTP handler 只做 query 适配，`modules_list` 直接调用它，读取失败时保留市场清单并在文本与 `versionsProblem` 报告原因（ADR-0206）。
 
 ### 5.4 浏览器面
@@ -778,6 +783,8 @@ ctx.get('workbenchUnits').registerUnit({
 - 清单 `tools[].name` 与 `registerTools()` 实际名字对账；`writes: true` 必须有审批。
 - **宿主面挂载探针（mount probe）** module（`shared/src/testing/mount-probe.ts`）按完整的 `UnitMountDeps` 装配门禁用宿主、工具注册 / 注销、effect 释放与 dispose 幂等，并把实际构造的依赖键集与 `UNIT_MOUNT_DEP_NAMES` 对账；真实单元的挂载与释放仍归 `mount-units` / `unit-lifecycle`（ADR-0186）。
 - DIY 流程的步骤字段 / schema / 下一步 / 错工具提示由**流程定义** module（`modules/panels/model/flow/definitions.ts`）拥有；方案提交资格由 `flow/plan.ts` 唯一判定，parse、审批与执行依次调用同一判定（ADR-0157）。
+- **流程游标（flow-cursor）** module（`shared/src/host/flow/cursor.ts`）拥有步骤形状、`flow.target` 回落与每步 `stopWhen` 先于 `when` 的 `run` / `skip` / `stop` 判定；`run` / `open` / `check` / `task` 共用，`targetOf` 保留公开别名（ADR-0225）。
+- **流程步骤引导（step-guidance）** module（`modules/panels/model/flow/step-guidance.ts`）拥有步骤 → 工具 / pack / 下一步动作；`STEP_SPECS.tool` 与 `flowPacksOf` 归它，流程提示词迁到 `modules/panels/model/flow/diy-flow-prompt.ts`，整句文案仍归流程定义（ADR-0219）。
 - **JSON Schema 子集（json-schema）** module（`shared/src/host/schema/json-schema.ts`，shared 内部，不经 public barrel 导出）拥有类型（含 `integer` 与 `type` 数组）、枚举、必填、属性 / 数组递归与问题顺序；AI 结构化输出与流程步骤校验只映射各自的中文句子，流程侧不检查未知关键字（ADR-0201）。
 
 ### 5.6.1 工具包（按需加载）
@@ -899,6 +906,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
 - 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行来源只交领域事实（市场行先由市场行投影组装，见下），checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
 - **市场来源解析（market sources）** 的纯选择 helper（`shared/src/lib/market-index.ts`）提供 `currentMarketSourceOf` 与 `marketSourceOf(payload, askedId?)` 的「显式 id 否则当前来源」，浏览器与宿主共用；`shared/src/host/supply/market/market-sources.ts` 持有 `sources.json` 解析、来源 store 与发布目的地选择并重导出这两个 helper；发布预览、工具、审批与 module-tools 索引计划共用它。
+- **市场来源配置读取（market-sources-config）** module（`shared/api/host/market/market-sources-config.ts`）拥有 `sources.json` 的路径、文件读取、解析与 problems / readable；来源 store 与发布预览消费同一份结论，损坏时的静默空 / warn 与 unreadable 语义各自保留（ADR-0227）。
 - **市场来源缓存（market source cache）** module（`shared/api/host/market/market-source-cache.ts`）拥有缓存目录路径、git show 命令、git 失败分类、陈旧锁清理与切换来源时的缓存处理；索引读取、来源初始化与发现只交来源事实（ADR-0169）。
 - **当前模块来源**在发现页由**发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）统一：显示与来源动作共用 knownSources 优先的唯一来源，乐观选中，写入失败回到切换前来源并重读，仅来源实际变化才清空查询 / 分类 / 标签 / 排序 / 详情（ADR-0188）。
 - **市场检查状态（market check state）** module（`app/layouts/rightbar/market-check/`）拥有 checking / settled / busy / progress 与 journal 读取；界面不设客户端超时计时器，真实超时只来自宿主探针或写通道（ADR-0128 §4）。
@@ -1170,7 +1178,7 @@ app/client.tsx
 - **长任务停止（long-task-stop）** module（`shared/src/host/unit/long-task-stop.ts`）拥有停止判定与回执结果形状；面板停止钮走的动作路由 payload 带行上的 `workspace`，与 agent 工具共用同一份判定（ADR-0199）。
 - 市场行的字段推导由**市场行投影（market row projection）** module 拥有（ADR-0145）；模块清单来源与已安装来源只交事实，最终显示行的合并 / 排序仍归市场显示（market display）module。
 - 市场校验（`market-snapshot-source` 的 `verify`）只报告目标是否装着；可用性仍由市场显示（market display）module 的能力推导给出，校验结果不再携带一个没人读的 `usable`。
-- **市场快照客户端 store（market snapshot client store）** module（`app/layouts/rightbar/hooks/market-snapshot-store.ts`）拥有读取、重试、排队、超时与 epoch / revision 守护；`useMarketSnapshot` 只订阅 store 并在刷新标记变化时请求刷新，不再在 React effect 里实现状态机。
+- **市场快照客户端 store（market snapshot client store）** module（`app/layouts/rightbar/hooks/market-snapshot-store.ts`）拥有读取、重试、排队与超时；epoch / revision 守护与首次 `serverNow` 会话起点由 **快照守护（market-snapshot-guard）** module（`app/layouts/rightbar/hooks/market-snapshot-guard.ts`）拥有，store 注入使用；`useMarketSnapshot` 只订阅 store 并在刷新标记变化时请求刷新，不再在 React effect 里实现状态机（ADR-0224）。
 - **市场行动描述表（market action spec）** module（`app/layouts/rightbar/market-state/market-action-spec.ts`）拥有每个 `MarketRowAction` 的 verb、确认、移除 / 读回、假定生效、稳态 pending、标签 / 进度 / toast 与 journal 接管身份；活动 kind → toast key 也在表内，`toastTextOf` 只按传入的 key 取词；各消费者只查表（ADR-0156、ADR-0202）。
 - **能力 store（capability store）** module（`shared/hooks/runtime/capability-store.ts`）拥有能力表、探针、去重、重试、epoch、静默与复探调度，对外只暴露意图操作；hook 只订阅并在现有时机调用意图（ADR-0159）。
 - **单元设置状态机（unit setup machine）** module（`shared/hooks/unit/unit-setup-machine.ts`）拥有相位、读取 ticket、步骤提交 / 后退与整份保存；`useUnitSetup` 只按组件实例创建并订阅，行为与时机不变（ADR-0162）。
@@ -1183,7 +1191,7 @@ app/client.tsx
 - **加模块流程（add-module flow）** module（`app/layouts/market/add/add-module-flow.ts`）拥有加模块的结果 / 安装中 / 失败 / 非模块判定、待构建并集与结果动作矩阵；向导与任务视图共用同一视图与结果按钮组件（ADR-0171）。
 - **加模块会话（add-module session）** module（`app/layouts/market/add/add-module-session.ts`）拥有向导生命周期、预检（超时与网络失败归为检查失败）、安装 / 取消 / 移除、台账桥接与注入回调；`useAddModule` 只经 `useSyncExternalStore` 订阅快照（ADR-0187）。
 - **发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）拥有当前模块来源、读取竞态、来源写入后的失效 / 重读 / 刷新、乐观选中与失败回滚、筛选投影；显示与来源动作共用同一当前来源，`useDiscover` 只订阅快照（ADR-0188）。
-- 来源事实的标签 key、行投影与行组件由 `discover-view.ts` 的 `sourceFactRowsOf` / `SOURCE_FACT_LABEL_KEYS` 与 `discover-facts.tsx` 共用；详情与确认弹窗只交数据与 `omit` 规则（ADR-0209）。
+- 来源事实的标签 key 与行投影由 `discover-view.ts` 的 `sourceFactRowsOf` / `SOURCE_FACT_LABEL_KEYS` 给出；行渲染、值形态与行样式归 **事实行（fact-rows）** module（`app/layouts/market/fact-rows.tsx`），发现页、详情与确认弹窗只交数据与 `omit` 规则（ADR-0209、ADR-0223）。
 - **浏览器 store 骨架（store-kit）** module（`shared/hooks/store-kit.ts`）拥有监听器集合、`createStore`、定时器槽、快照比较与 intent 绑定；两个市场会话与 `edition` / `panel-hint` / `market-transient-state` / `module-versions-store` / `workspace-snapshot` 共用它，其余 store 待后续接入（ADR-0195）。
 - **Workspace 选择器（workspace picker）** module（`app/layouts/sidebar/workspace-state/workspace-picker.ts`）拥有选择器状态 reducer 与场景（分区、排序、打开时冻结顺序、reveal、搜索匹配、trigger 与未分组行）；React hook 只做接线，显示名 helper 仍留在 `workspace-name.ts`（ADR-0192）。
 
@@ -1207,6 +1215,7 @@ dsh-wb-module init      从模板建模块
 - **发布计划（release plan）** module（`module-tools/src/release/release-plan.mjs`）拥有发布模式 / 出口 / 版本 / manifest 变更集与有序步骤；`runRelease` 只按计划执行落盘，所有闸先于任何 `package.json` 或市场索引写入，失败闸不改变盘上字节（ADR-0190）。
 - **已发布市场索引读取（read-market-worktree）** module（`shared/src/host/supply/market/read-market-worktree.ts`）拥有 `source.path` 归一、entry 目录 / legacy 的选择、条目组装与 problems；发布预览与 release CLI 读同一份已发布索引，版本决策仍归 publish-version（ADR-0200）。
 - **源码事实（source facts）** module（`module-tools/src/support/source-facts.mjs`）用 TypeScript AST 给工具字面量、imports 与声明里查得到的站点事实；工具名只认 StringLiteral，prefs 以挂载结果的 `prefs` 为准，注释、正则与字符串里的伪引用不触发判据（ADR-0191）。
+- **注释策略（comment-policy）** module（`module-tools/src/support/comments.mjs`）拥有 TS / CSS 注释范围、directive 例外、JSDoc 贴靠位置与违规行号；core selfcheck 与 module-tools 的注释判据只交公开面成员名单与文件枚举（ADR-0220）。
 - 挂载探针由 shared 的 `testing/mount-probe` 提供；`contracts` 判据只交清单与测试夹具，不再各自装配替身（ADR-0186）。
 
 ### 8.2 skills
@@ -1283,6 +1292,7 @@ module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
 - **模块版本事实（module-version-facts）** module（`shared/api/host/release/module-version-facts.ts`）拥有模块版本读取的领域推进与读进度收尾；`bundle-routes.ts` 的 `moduleVersionsHandler` 只把 query 译成 `force` / `check` / `scope` 并包 envelope，agent 的 `modules_list` 与 HTTP 路由读同一份结果（ADR-0206）。
 - **发布版本决策（publish version）** module（`shared/src/host/runtime/version/publish-version.ts`）以 `max(本地版本, 市场最高已发布版本)` 为基线算目标版本；`patch` / `minor` / `major` 从基线升一档，绝对版本要严格高于已发布最高且不低于本地。预览、审批、执行后校验、状态报告与 release CLI 读同一结果，CLI 也读取所选市场条目的已发布版本；市场事实不可得时按没有已发布约束处理（ADR-0182）。
 - **已发布市场索引读取（read-market-worktree）** module（`shared/src/host/supply/market/read-market-worktree.ts`）把 `source.path` 归一、entry 目录（含空目录）优先于 legacy、坏条目 problems 收在一处；发布预览、审批与 release CLI 读同一份索引，预览遇 problems 按没有已发布事实处理，CLI 仍报错 / warn（ADR-0200）。
+- **registry 读取（registry-view）** module（`shared/src/host/supply/npm/registry-view.ts`，shared 内部）拥有一次 registry view 的命令字节、npm → pnpm 回退、失败三态与 TTL 缓存；release-probe、registry-declaration 与 package-route 共用，TTL 与 `force` 仍归调用点（ADR-0226）。
 - **发布请求（publish request）** module（`modules/panels/model/publish/publish-request.ts`）拥有字段读取、请求级规则、标签 / 分类校验与 `publishCoordinateOf` 的默认坐标；审批、预检、执行与 status 报告共用同一份结果，换行 / 空串标签与换行分类在审批阶段即拒（ADR-0205）。
 - `pnpm release` 前必须过完整 `pnpm run check`。
 - 发版另有强制更新日志闸（只对正式版本，`-beta` / `-rc` 预发布跳过）：目标版本必须已在
@@ -1365,7 +1375,7 @@ pnpm run check:gates:target
 
 | 判据 | 判什么 |
 |---|---|
-| `WB-A1` | 只有组合根可以 import `adapters-default` / 具体 adapter |
+| `WB-A1` | 只有组合根可以 import `adapters-default` / 具体 adapter；与 `check:adapter-defaults` 共用 `scripts/arch/adapter-imports.mjs` 的同一份 TS AST 扫描结论 |
 | `WB-A3` | `shared` / `core` 的非测试源码不出现适配器知识（适配器名、包名、环境变量、清单名、浏览器命令旗标与命令字面量）；浏览器桥、`RuntimeProfile` 与命令面契约承接这些知识 |
 | `SH-A1` | shared 不依赖、不 import adapter / core；`shared/src/adapters` 为空（例外只有三个统一入口模块：`src/host/seam/process.ts` 可用 execa、`src/host/runtime/fs/fs-write.ts` 可用 write-file-atomic、`src/host/runtime/lease.ts` 可用 proper-lockfile —— 它们是统一入口的机制，不是适配器实现） |
 | `TEST-1` | 全仓测试文件都在同目录的 `__tests__/` 下（模板 `.tpl` 也算） |

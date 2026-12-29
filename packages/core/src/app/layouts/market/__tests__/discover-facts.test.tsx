@@ -10,6 +10,7 @@ import type {
 import { DiscoverFacts } from '../discover/discover-facts';
 import { DiscoverDetail } from '../discover/discover-detail';
 import { DiscoverConfirm } from '../discover/discover-confirm';
+import factStyles from '../fact-rows.module.css';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();
@@ -84,6 +85,10 @@ describe('DiscoverFacts 组件', () => {
     expect(html).toContain('panels.discover.factDirectory');
     expect(html).toContain('packages/demo');
     expect(html).toContain('<code');
+    expect(html).toContain(`class="${factStyles.discoverFactRow}"`);
+    expect(html).toContain(`class="${factStyles.discoverFactKind}"`);
+    expect(html).toContain(`class="${factStyles.discoverFactValue}"`);
+    expect(html).toContain(`class="${factStyles.discoverCode}"`);
   });
 
   it('没有 author 就不画 author 行；空列表不画 fact 行', () => {

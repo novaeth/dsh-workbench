@@ -11,7 +11,7 @@ import {
 } from '../../../config/constants.js';
 import { createFakeShell } from '../../../testing/host-fakes.js';
 import { candidatesOf } from '../../runtime/version/version-facts.js';
-import { createReleaseProbe, type ReleaseProbeVerdict } from '../release/release-probe.js';
+import { createReleaseProbe, type ReleaseProbeVerdict, type TarballHead } from '../release/release-probe.js';
 import { createSeam } from '../../seam/run.js';
 
 const ROOT = join(tmpdir(), 'dsh-wb-release-probe');
@@ -169,6 +169,34 @@ describe('查新版那一次网络请求', () => {
     expect(await probe.latestVersion(options)).toBeUndefined();
     expect(await probe.latestVersion({ ...options, force: true })).toBe('2.0.0');
     expect(viewsOf(fake)).toHaveLength(3);
+  });
+
+  it('★★ npm 的候选 tarball 全缺时仍继续问 pnpm，并采用 pnpm 的候选', async () => {
+    const probed: string[] = [];
+    const fake = createFakeShell((call) => {
+      const line = String(call.command ?? '');
+      if (line.includes('dist.tarball')) {
+        const version = /@(1\.\d\.\d)/.exec(line)?.[1] ?? 'x';
+        return { stdout: `https://r.example/pkg-${version}.tgz\n` };
+      }
+      if (line.includes(' view ') && line.includes(' version')) {
+        return { stdout: line.startsWith('npm view') ? '1.2.0\n' : '1.3.0\n' };
+      }
+      return {};
+    });
+    const head: TarballHead = async (url) => {
+      probed.push(url);
+      return url.includes('1.2.0') ? 'missing' : 'ready';
+    };
+    const probe = createReleaseProbe({ head });
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT });
+
+    await expect(probe.latestVersion({ seam, name: '@a/mod', registry: REGISTRY })).resolves.toBe('1.3.0');
+    expect(viewsOf(fake)).toHaveLength(2);
+    expect(viewsOf(fake)[0]?.command).toContain('npm view');
+    expect(viewsOf(fake)[1]?.command).toContain(' view ');
+    expect(probed.some((url) => url.includes('1.2.0'))).toBe(true);
+    expect(probed.some((url) => url.includes('1.3.0'))).toBe(true);
   });
 });
 

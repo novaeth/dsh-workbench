@@ -1,5 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host';
@@ -127,6 +138,7 @@ export function linkToolchain(toolchain, modules) {
   mkdirSync(modules, { recursive: true });
   const from = join(toolchain, 'node_modules');
   for (const entry of readdirSync(from, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
     if (!entry.name.startsWith('@')) {
       symlinkSync(join(from, entry.name), join(modules, entry.name), 'junction');
       continue;
@@ -137,18 +149,28 @@ export function linkToolchain(toolchain, modules) {
     }
   }
   mkdirSync(join(modules, '@dsh-workbench'), { recursive: true });
+  const fromBin = join(from, '.bin');
+  if (existsSync(fromBin)) {
+    mkdirSync(join(modules, '.bin'), { recursive: true });
+    for (const entry of readdirSync(fromBin)) {
+      const target = join(modules, '.bin', entry);
+      copyFileSync(join(fromBin, entry), target);
+      if (process.platform !== 'win32') chmodSync(target, 0o755);
+    }
+  }
 }
 
 export function findToolchain() {
-  return readdirSync(PACKAGES_DIR, { withFileTypes: true })
+  const candidates = readdirSync(PACKAGES_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
     .map((entry) => join(PACKAGES_DIR, entry.name))
-    .find(
+    .filter(
       (dir) =>
         existsSync(join(dir, 'node_modules', '@dsh-workbench', 'core')) &&
         existsSync(join(dir, 'node_modules', '@dsh-workbench', 'module-tools')) &&
         existsSync(join(dir, 'node_modules', '.bin', 'vitest')),
     );
+  return candidates.find((dir) => existsSync(join(dir, 'node_modules', '.bin', 'jscpd'))) ?? candidates[0];
 }
 
 const PENDING = '（待填）';

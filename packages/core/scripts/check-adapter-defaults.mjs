@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADAPTER_IMPL_PACKAGES } from '../../../scripts/arch/adapter-packages.mjs';
+import { adapterImportFindingsOf } from '../../../scripts/arch/adapter-imports.mjs';
 
 const root = join(import.meta.dirname, '..');
 const packages = join(root, '..');
@@ -33,27 +34,12 @@ for (const name of ADAPTER_IMPL_PACKAGES) {
     if (/\.test\.|__tests__|fixture|mock|testing|fake/i.test(rel)) problems.push(`${pkgName} 的 dist 里混入测试/夹具：${rel}`);
   }
 }
-const concrete = `@dsh-workbench/(?:adapters-default|adapter-[a-z0-9-]+)(?:/[^'"]*)?`;
-const STATIC = new RegExp(`(?:from|import)\\s*['"]${concrete}['"]`);
-const DYNAMIC = new RegExp(`import\\s*\\([^'")]*['"]${concrete}['"]`);
-const REQUIRE = new RegExp(`require\\s*\\([^'")]*['"]${concrete}['"]`);
-const stripBlocks = (text) => text.replace(/\/\*[\s\S]*?\*\//g, ' ');
-const areas = [
-  { dir: join(root, 'src'), label: 'core' },
-  { dir: join(packages, 'shared', 'src'), label: 'shared' },
-  { dir: join(packages, 'module-tools', 'src'), label: 'module-tools' },
-];
-for (const area of areas) {
-  for (const file of walk(area.dir)) {
-    const rel = file.slice(area.dir.length + 1);
-    if (/\.test\.|__tests__/.test(rel)) continue;
-    if (!/\.(ts|tsx|mjs|js)$/.test(rel)) continue;
-    const text = stripBlocks(readFileSync(file, 'utf8'));
-    const where = `${area.label}/${rel}`;
-    if (STATIC.test(text) || DYNAMIC.test(text) || REQUIRE.test(text)) {
-      problems.push(`${where} 点名了具体适配器包；默认集合写在 package.json 的 workbench.adapterSet 里，代码只认协议`);
-    }
-  }
+for (const finding of adapterImportFindingsOf()) {
+  const where = finding.file
+    .replace(/^packages\/core\/src\//, 'core/')
+    .replace(/^packages\/shared\/src\//, 'shared/')
+    .replace(/^packages\/module-tools\/src\//, 'module-tools/');
+  problems.push(`${where} 点名了具体适配器包；默认集合写在 package.json 的 workbench.adapterSet 里，代码只认协议`);
 }
 
 const metaNames = Object.keys(meta.dependencies ?? {}).filter((one) => one.startsWith('@dsh-workbench/adapter-')).sort();

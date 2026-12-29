@@ -5,6 +5,7 @@ import { packageRootOf, seamOf, workshopSeedPlanOf } from '@dsh-workbench/shared
 import {
   backgroundLine,
   browserExtensionOf,
+  createFrontApp,
   libsBinDir,
   OPENCLI_BRAND_ICON,
   upgradeLegacyOpencliPlugins,
@@ -12,7 +13,7 @@ import {
 } from '@dsh-workbench/adapter-runtime';
 
 import { platformName } from '@dsh-workbench/adapter-probe';
-import { lastBridgeFacts, raiseBrowser, rememberFrontApp, restoreFocus } from '@dsh-workbench/adapter-probe';
+import { lastBridgeFacts } from '@dsh-workbench/adapter-probe';
 import {
   ensureLibsOpencliPeer,
   ensureVendorOpencliPeer,
@@ -57,6 +58,7 @@ export interface RuntimePortOptions {
 }
 
 export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort {
+  const frontApp = createFrontApp();
   return {
     packageRoot: packageRootOf,
 
@@ -186,17 +188,17 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
 
     async frontApp(ctx: DshHostContext) {
       const seam = seamOf(ctx);
-      return seam === undefined ? undefined : rememberFrontApp(seam, opencliCommandOf(ctx).command);
+      return seam === undefined ? undefined : frontApp.rememberFrontApp(seam, opencliCommandOf(ctx).command);
     },
 
     async bringToFront(ctx: DshHostContext, app: string) {
       const seam = seamOf(ctx);
-      return seam === undefined ? false : restoreFocus(seam, opencliCommandOf(ctx).command, app);
+      return seam === undefined ? false : frontApp.restoreFocus(seam, opencliCommandOf(ctx).command, app);
     },
 
     async raiseBrowser(ctx: DshHostContext) {
       const seam = seamOf(ctx);
-      return seam === undefined ? false : raiseBrowser(seam);
+      return seam === undefined ? false : frontApp.raiseBrowser(seam);
     },
 
     browserExtension(ctx) {

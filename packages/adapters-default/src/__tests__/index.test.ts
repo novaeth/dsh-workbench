@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createSeam } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { DEFAULT_ADAPTERS, createAdapterSet, createSupplyPort } from '../index.js';
+import * as adaptersDefault from '../index.js';
+import { DEFAULT_ADAPTERS, createAdapterSet } from '../index.js';
 
 const dirs: string[] = [];
 
@@ -31,22 +32,17 @@ describe('adapters-default', () => {
       'data',
     ]);
   });
-});
 
-describe('supply port', () => {
-  it('only exposes the port members, not the whole adapters-default namespace', () => {
-    const supply = createSupplyPort();
-    expect('latestVersion' in supply.env).toBe(true);
-    expect('resolvePluginSource' in supply.env).toBe(true);
-    expect('installedRoster' in supply.modules).toBe(true);
-    expect('startSelfUpdate' in supply.modules).toBe(true);
-    expect('installedRoster' in supply).toBe(false);
-    expect('createDataReader' in supply).toBe(false);
-    expect('createDataReader' in supply.env).toBe(false);
-    expect('createDataReader' in supply.modules).toBe(false);
-    expect('createOpencli' in supply).toBe(false);
-    expect('probeUnits' in supply).toBe(false);
-    expect('DEFAULT_ADAPTERS' in supply).toBe(false);
+  it('公开导出面只留六个运行时导出', () => {
+    expect(Object.keys(adaptersDefault).sort()).toEqual([
+      'DEFAULT_ADAPTERS',
+      'DEFAULT_ADAPTER_SET_ID',
+      'createAdapterSet',
+      'versionProjectFiles',
+      'versionSelfCheck',
+      'writeVersionProject',
+    ].sort());
+    expect('createSupplyPort' in adaptersDefault).toBe(false);
   });
 });
 

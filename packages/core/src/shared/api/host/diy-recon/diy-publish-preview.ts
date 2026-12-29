@@ -6,7 +6,6 @@ import type {
   MarketIndexEntry,
   MarketPublishDestination,
   MarketSourceConfig,
-  MarketSourcesPayload,
   PublishAcceptance,
   PublishChangelog,
   PublishPreview,
@@ -27,13 +26,11 @@ import {
   marketSourceKey,
   marketSourceOf,
   nextPublishVersionOf,
-  parseMarketSources,
   planChangelog,
   publishedEntryOf,
   publishVersionOf,
   publishableSourcesOf,
   readPublishedMarket,
-  readJsonObject,
   uniqueTrimmedStringsOf,
   workbenchRoot,
 } from '@dsh-workbench/shared/host';
@@ -41,35 +38,26 @@ import type { ChangelogKind } from '@dsh-workbench/shared/host';
 import type { GitRunner } from '../git/git-process';
 import { runGitProcess } from '../git/git-process';
 import { modulesIn, readDesignOfModule } from '../diy/diy-modules';
+import { readMarketSourcesConfig, type MarketSourcesConfigSnapshot } from '../market/market-sources-config';
 import { authorOf } from '../module/package-author';
 
 const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
 
-interface SourcesSnapshot {
-  readonly payload: MarketSourcesPayload;
-  readonly readable: boolean;
+function sourcesSnapshotOf(): MarketSourcesConfigSnapshot {
+  return readMarketSourcesConfig({ root: workbenchRoot() });
 }
 
-function sourcesSnapshotOf(): SourcesSnapshot {
-  const file = join(workbenchRoot(), 'market-index', 'sources.json');
-  const empty = parseMarketSources(undefined).payload;
-  if (!existsSync(file)) return { payload: empty, readable: true };
-  const raw = readJsonObject(file);
-  if (raw === undefined) return { payload: empty, readable: false };
-  return { payload: parseMarketSources(raw).payload, readable: true };
-}
-
-function gitSourceFrom(snapshot: SourcesSnapshot, id: string): MarketSourceConfig | undefined {
+function gitSourceFrom(snapshot: MarketSourcesConfigSnapshot, id: string): MarketSourceConfig | undefined {
   const source = marketSourceOf(snapshot.payload, id);
   if (source === undefined) return undefined;
   return publishableSourcesOf(snapshot.payload).some((one) => one.id === source.id) ? source : undefined;
 }
 
-function selectedGitSource(snapshot: SourcesSnapshot = sourcesSnapshotOf()): MarketSourceConfig | undefined {
+function selectedGitSource(snapshot: MarketSourcesConfigSnapshot = sourcesSnapshotOf()): MarketSourceConfig | undefined {
   return gitSourceFrom(snapshot, '');
 }
 
-function sourcesOf(snapshot: SourcesSnapshot): readonly PublishSource[] | undefined {
+function sourcesOf(snapshot: MarketSourcesConfigSnapshot): readonly PublishSource[] | undefined {
   const rows = snapshot.payload.sources
     .filter((one) => one.kind === 'git')
     .map((one) => ({
@@ -82,7 +70,7 @@ function sourcesOf(snapshot: SourcesSnapshot): readonly PublishSource[] | undefi
   return rows.length === 0 ? undefined : rows;
 }
 
-function sourceProblemOf(snapshot: SourcesSnapshot, id: string): PublishSourceProblem | undefined {
+function sourceProblemOf(snapshot: MarketSourcesConfigSnapshot, id: string): PublishSourceProblem | undefined {
   if (id === '') return undefined;
   const publishable = publishableSourcesOf(snapshot.payload);
   const found = marketSourceOf(snapshot.payload, id);

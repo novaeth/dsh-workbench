@@ -1,4 +1,4 @@
-import { commentViolationsOf } from '../../../src/checks/source.mjs';
+import { commentViolationsOf } from '../../../src/support/comments.mjs';
 
 const TITLE = '模块源码零注释判据自己有正负例';
 

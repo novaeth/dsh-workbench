@@ -68,6 +68,23 @@ describe('open：引擎不执行步骤，由外部逐步推进', () => {
     expect(events.map((one) => `${one.stepId}:${one.status}`)).toContain('b:skipped');
   });
 
+  it('★★ stopWhen 初始为真：直接结束，不再给 when 跳过的步骤发 skipped', async () => {
+    const stopped: FlowDefinition = {
+      id: 'stopped',
+      title: '已满足停止条件',
+      stopWhen: { $exists: { $lit: true } },
+      steps: [
+        { id: 'a', title: 'A', when: { $eq: [{ $lit: true }, { $lit: false }] } },
+        { id: 'b', title: 'B' },
+      ],
+    };
+    const { session, events } = openOf(stopped);
+
+    expect(session.current()).toBeNull();
+    expect(events).toEqual([]);
+    await expect(session.result).resolves.toEqual({ status: 'ok', target: 'stopped', steps: {} });
+  });
+
   it('★ 中止立刻结束，结果状态是 stopped，未推进的步骤不执行', async () => {
     const { session } = openOf();
 

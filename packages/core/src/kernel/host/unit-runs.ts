@@ -1,8 +1,19 @@
-import { answerRouteOf, longTaskStageById, param, recheckRouteOf, runsRouteOf, seenRouteOf, stopLongTaskOf, stopRouteOf } from '@dsh-workbench/shared/host';
+import {
+  answerLongTaskOf,
+  answerRouteOf,
+  param,
+  recheckLongTaskOf,
+  recheckRouteOf,
+  runsRouteOf,
+  seenLongTaskOf,
+  seenRouteOf,
+  stopLongTaskOf,
+  stopRouteOf,
+} from '@dsh-workbench/shared/host';
 import type {
-  HumanWaitProbeResult,
-  LongTaskStage,
-  LongTaskStageWait,
+  LongTaskAnswerOutcome,
+  LongTaskRecheckOutcome,
+  LongTaskSeenOutcome,
   LongTaskTreeRuns,
   UnitMountResult,
 } from '@dsh-workbench/shared/host';
@@ -23,15 +34,6 @@ function stageIdOf(payload: unknown): string | null {
   return typeof id === 'string' && id.trim() !== '' ? id : null;
 }
 
-function stringValuesOf(raw: unknown): Readonly<Record<string, string>> {
-  if (typeof raw !== 'object' || raw === null) return {};
-  const values: Record<string, string> = {};
-  for (const [key, value] of Object.entries(raw)) {
-    if (typeof value === 'string') values[key] = value;
-  }
-  return values;
-}
-
 function intentOf(payload: unknown): 'check' | 'confirm' {
   const intent = (payload as { readonly intent?: unknown } | null)?.intent;
   return intent === 'confirm' ? 'confirm' : 'check';
@@ -44,126 +46,108 @@ function workspaceOf(payload: unknown): string {
 
 const NOT_STOPPABLE = '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。';
 
-function recheckCapOf(wait: LongTaskStageWait): number {
-  return Math.max(500, Math.min(5000, wait.timeoutMs - 250));
-}
-
-async function probeWithin(
-  probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult>,
-  capMs: number,
-): Promise<HumanWaitProbeResult | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const timeout = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), capMs);
-    });
-    return await Promise.race([Promise.resolve(probe), timeout]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
-}
-
 function actionOf(resource: string, handle: (payload: unknown) => unknown, redact = false): RunsAction {
   return redact ? { resource, redact, handle } : { resource, handle };
 }
 
-function answerOf(unit: string, runs: LongTaskTreeRuns): RunsAction {
-  const handle = (payload: unknown): unknown => {
-      const got = waitingOf(runs, payload, '交回执');
-      if ('text' in got) return { ok: false, text: got.text };
-      const { id, stageId } = got;
-      const stage = got.stage;
-      if (stage.answerable !== true) return { ok: false, text: '这一步不能交回执，模块没有提供回执处理。' };
-      const fields = stage.intervention?.fields ?? [];
-      if (fields.length === 0) return { ok: false, text: '这一步没有回执表单。' };
-      const values = stringValuesOf((payload as { readonly values?: unknown } | null)?.values);
-      const missing = fields.filter(
-        (field) => field.required === true && (values[field.key] ?? '').trim() === '',
-      );
-      if (missing.length > 0) {
-        return { ok: false, text: '回执未提交，还差必填项：' + missing.map((field) => field.label).join('、') + '。' };
-      }
-      if (runs.answer(id, stageId, values) !== true) {
-        return { ok: false, text: '回执未提交：这一步已经不在等待。' };
-      }
-      return { ok: true, answered: true };
-  };
-  return actionOf(answerRouteOf(unit), handle, true);
+type SharedFailureKind = 'not-found' | 'missing-stage' | 'stopping';
+
+const SHARED_FAILURE_TEXT: Readonly<Record<SharedFailureKind, string>> = {
+  'not-found': '没有这条任务，列表可能已经变化。请重新打开面板。',
+  'missing-stage': '没有这一步，树可能已经变化。',
+  stopping: '这条任务正在停止，等它结束后再试。',
+};
+
+function isSharedFailure(outcome: {
+  readonly kind: string;
+}): outcome is { readonly kind: SharedFailureKind } {
+  return outcome.kind === 'not-found' || outcome.kind === 'missing-stage' || outcome.kind === 'stopping';
 }
 
-function waitingOf(
-  runs: LongTaskTreeRuns,
-  payload: unknown,
-  action: string,
-): { readonly id: string; readonly stageId: string; readonly stage: LongTaskStage } | { readonly text: string } {
-  const id = idOf(payload);
-  const stageId = stageIdOf(payload);
-  if (id === null) return { text: '没有指明要' + action + '哪一趟，请重试。' };
-  if (stageId === null) return { text: '没有指明要' + action + '哪一步，请重试。' };
-  const snapshot = runs.snapshot(id);
-  if (snapshot === null) return { text: '没有这条任务，列表可能已经变化。请重新打开面板。' };
-  const stage = longTaskStageById(snapshot.stages, stageId);
-  if (stage === null) return { text: '没有这一步，树可能已经变化。' };
-  if (snapshot.status === 'stopping') return { text: '这条任务正在停止，等它结束后再试。' };
-  if (snapshot.status === 'ok' || snapshot.status === 'stopped') {
-    return { text: '这条任务已经结束，不能再' + action + '。' };
-  }
-  if (stage.state !== 'waiting') return { text: '这一步不在等待，不能再' + action + '。' };
-  return { id, stageId, stage };
+function refusalOf(text: string): unknown {
+  return { ok: false, text };
 }
 
-async function probeResultOf(
-  probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult>,
-  capMs: number,
-): Promise<{ readonly ok: true; readonly result: HumanWaitProbeResult } | { readonly ok: false; readonly text: string }> {
-  try {
-    const result = await probeWithin(probe, capMs);
-    return { ok: true, result: result ?? 'checking' };
-  } catch {
-    return { ok: false, text: '复查失败，稍后再试。' };
-  }
+type AnswerFailureKind = Exclude<
+  LongTaskAnswerOutcome['kind'],
+  'answered' | 'missing-fields' | SharedFailureKind
+>;
+
+const ANSWER_FAILURE_TEXT: Readonly<Record<AnswerFailureKind, string>> = {
+  'missing-id': '没有指明要交回执哪一趟，请重试。',
+  'missing-stage-id': '没有指明要交回执哪一步，请重试。',
+  settled: '这条任务已经结束，不能再交回执。',
+  'not-waiting': '这一步不在等待，不能再交回执。',
+  'not-answerable': '这一步不能交回执，模块没有提供回执处理。',
+  'no-fields': '这一步没有回执表单。',
+  'not-answered': '回执未提交：这一步已经不在等待。',
+};
+
+type RecheckActionKind = 'missing-id' | 'missing-stage-id' | 'settled' | 'not-waiting';
+
+type RecheckFailureKind = Exclude<
+  LongTaskRecheckOutcome['kind'],
+  'confirmed' | 'probed' | 'rechecked' | SharedFailureKind | RecheckActionKind
+>;
+
+const RECHECK_ACTION_TEXT: Readonly<Record<RecheckActionKind, (action: string) => string>> = {
+  'missing-id': (action) => '没有指明要' + action + '哪一趟，请重试。',
+  'missing-stage-id': (action) => '没有指明要' + action + '哪一步，请重试。',
+  settled: (action) => '这条任务已经结束，不能再' + action + '。',
+  'not-waiting': (action) => '这一步不在等待，不能再' + action + '。',
+};
+
+const RECHECK_FAILURE_TEXT: Readonly<Record<RecheckFailureKind, string>> = {
+  'probe-missing': '这一步已经不在等待，复查没有发出去。',
+  'probe-failed': '复查失败，稍后再试。',
+  'not-resumable': '这一步没有复查入口，模块没有提供复查处理。',
+  'not-rechecked': '这一步已经不在等待，复查没有发出去。',
+  'not-confirmable-no-wait': '这一步不能按「我已处理」，只能复查。',
+  'not-confirmable-fields': '这一步要先交回执才能继续，不能按「我已处理」。',
+  'not-confirmable-handler': '这一步不能按「我已处理」。',
+  'not-confirmed': '这一步已经不在等待，「我已处理」没有发出去。',
+};
+
+type SeenFailureKind = Exclude<LongTaskSeenOutcome['kind'], 'seen' | SharedFailureKind>;
+
+const SEEN_FAILURE_TEXT: Readonly<Record<SeenFailureKind, string>> = {
+  'missing-id': '没有指明要标记哪一趟，请重试。',
+  'not-settled': '这条任务还在运行，结束后才能标记为已查看。',
+};
+
+function isRecheckActionKind(kind: string): kind is RecheckActionKind {
+  return (
+    kind === 'missing-id' || kind === 'missing-stage-id' || kind === 'settled' || kind === 'not-waiting'
+  );
 }
 
-function checkOf(
-  runs: LongTaskTreeRuns,
-  id: string,
-  stageId: string,
-  stage: LongTaskStage,
-): unknown {
-  const wait = stage.wait;
-  if (wait !== undefined) {
-    let probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult> | null;
-    try {
-      probe = runs.probe?.(id, stageId) ?? null;
-    } catch {
-      return { ok: false, text: '复查失败，稍后再试。' };
-    }
-    if (probe === null) return { ok: false, text: '这一步已经不在等待，复查没有发出去。' };
-    return probeResultOf(probe, recheckCapOf(wait));
+function answerResponseOf(outcome: LongTaskAnswerOutcome): unknown {
+  if (outcome.kind === 'answered') return { ok: true, answered: true };
+  if (outcome.kind === 'missing-fields') {
+    return {
+      ok: false,
+      text: '回执未提交，还差必填项：' + outcome.fields.map((field) => field.label).join('、') + '。',
+    };
   }
-  if (stage.resumable !== true) return { ok: false, text: '这一步没有复查入口，模块没有提供复查处理。' };
-  return runs.recheck(id, stageId)
-    ? { ok: true, result: 'unknown' }
-    : { ok: false, text: '这一步已经不在等待，复查没有发出去。' };
+  if (isSharedFailure(outcome)) return refusalOf(SHARED_FAILURE_TEXT[outcome.kind]);
+  return refusalOf(ANSWER_FAILURE_TEXT[outcome.kind]);
 }
 
-function confirmOf(
-  runs: LongTaskTreeRuns,
-  id: string,
-  stageId: string,
-  stage: LongTaskStage,
-): unknown {
-  const wait = stage.wait;
-  if (wait === undefined) {
-    return { ok: false, text: '这一步不能按「我已处理」，只能复查。' };
-  }
-  if ((stage.intervention?.fields ?? []).length > 0) {
-    return { ok: false, text: '这一步要先交回执才能继续，不能按「我已处理」。' };
-  }
-  if (runs.confirm === undefined) return { ok: false, text: '这一步不能按「我已处理」。' };
-  return runs.confirm(id, stageId)
-    ? { ok: true, resumed: true }
-    : { ok: false, text: '这一步已经不在等待，「我已处理」没有发出去。' };
+function recheckResponseOf(outcome: LongTaskRecheckOutcome, intent: 'check' | 'confirm'): unknown {
+  if (outcome.kind === 'confirmed') return { ok: true, resumed: true };
+  if (outcome.kind === 'probed') return { ok: true, result: outcome.result };
+  if (outcome.kind === 'rechecked') return { ok: true, result: 'unknown' };
+  if (isSharedFailure(outcome)) return refusalOf(SHARED_FAILURE_TEXT[outcome.kind]);
+  const kind = outcome.kind;
+  const action = intent === 'confirm' ? '按「我已处理」' : '复查';
+  if (isRecheckActionKind(kind)) return refusalOf(RECHECK_ACTION_TEXT[kind](action));
+  return refusalOf(RECHECK_FAILURE_TEXT[kind]);
+}
+
+function seenResponseOf(outcome: LongTaskSeenOutcome): unknown {
+  if (outcome.kind === 'seen') return { ok: true, seen: true };
+  if (isSharedFailure(outcome)) return refusalOf(SHARED_FAILURE_TEXT[outcome.kind]);
+  return refusalOf(SEEN_FAILURE_TEXT[outcome.kind]);
 }
 
 export function withRunsRoute(
@@ -197,27 +181,34 @@ export function withRunsRoute(
     },
   };
 
-  const seen: RunsAction = {
-    resource: seenRouteOf(unit),
-    handle(payload) {
-      const id = idOf(payload);
-      if (id === null) return { ok: false, text: '没有指明要标记哪一趟，请重试。' };
-      if (runs.snapshot(id) === null) return { ok: false, text: '没有这条任务，列表可能已经变化。请重新打开面板。' };
-      return runs.seen(id)
-        ? { ok: true, seen: true }
-        : { ok: false, text: '这条任务还在运行，结束后才能标记为已查看。' };
-    },
-  };
+  const seen = actionOf(seenRouteOf(unit), (payload) =>
+    seenResponseOf(seenLongTaskOf({ runs, id: idOf(payload) ?? '' })),
+  );
 
   const recheck = actionOf(recheckRouteOf(unit), async (payload) => {
     const intent = intentOf(payload);
-    const got = waitingOf(runs, payload, intent === 'confirm' ? '按「我已处理」' : '复查');
-    if ('text' in got) return { ok: false, text: got.text };
-    const { id, stageId, stage } = got;
-    return intent === 'confirm' ? confirmOf(runs, id, stageId, stage) : checkOf(runs, id, stageId, stage);
+    const outcome = await recheckLongTaskOf({
+      runs,
+      id: idOf(payload) ?? '',
+      stageId: stageIdOf(payload) ?? '',
+      intent,
+    });
+    return recheckResponseOf(outcome, intent);
   });
 
-  const answer = answerOf(unit, runs);
+  const answer = actionOf(
+    answerRouteOf(unit),
+    (payload) =>
+      answerResponseOf(
+        answerLongTaskOf({
+          runs,
+          id: idOf(payload) ?? '',
+          stageId: stageIdOf(payload) ?? '',
+          values: (payload as { readonly values?: unknown } | null)?.values,
+        }),
+      ),
+    true,
+  );
 
   return {
     ...result,

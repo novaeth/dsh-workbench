@@ -1,5 +1,5 @@
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, sessionIdOf } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION, recordRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host';
 import type { RecordStore } from '@dsh-workbench/shared/host';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { asRecord, asText, OUTPUT, plainJson, workspaceOf } from '../diy/diy-context';
@@ -74,7 +74,10 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
       typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax >= 0 ? Math.floor(rawMax) : DETAIL_MAX_BYTES;
     const sessionId = sessionIdOf(exec) ?? '';
     const held = store.live(Date.now());
-    if (held !== null && held.sessionId !== sessionId) moveOrThrow({ ok: false, code: 'not-owner' }, held);
+    if (held !== null) {
+      const refusal = recordRefusalOf(held, 'read', sessionId);
+      if (refusal !== null) moveOrThrow({ ok: false, code: refusal }, held);
+    }
     const file =
       held !== null ? held.captureFile : unit === '' ? '' : lastCaptureFileOf(captureFileOf(artifactsDir, unit));
     if (file === '') {

@@ -123,13 +123,12 @@ function transportOf(mounted: UnitMountResult): Transport {
   };
 }
 
-function chainOf(scope: string, stages: Stages): Chain {
+function chainOf(stages: Stages): Chain {
   const timeline = timelineOf();
   const bumps: Array<readonly string[]> = [];
   const changes: LongTaskTreeChange[] = [];
   let seq = 0;
   const box = createLongTaskHost({
-    scope,
     unit: UNIT,
     bump: (facts) => bumps.push([...facts]),
     notifyTree: (change) => changes.push(change),
@@ -217,7 +216,7 @@ function nameOf(error: unknown): string {
 
 describe('宿主整链：模块等待 → 路由 → 引擎 → 阶段收尾', () => {
   it('★★ 整链 1：模块 waitForHuman 之后，读路由快照是 needs-human 且阶段带 wait', async () => {
-    const chain = chainOf('chain-enter-wait', [
+    const chain = chainOf([
       {
         id: 'gray',
         title: '灰度',
@@ -256,7 +255,7 @@ describe('宿主整链：模块等待 → 路由 → 引擎 → 阶段收尾', (
   });
 
   it('★★ 整链 2：自动拍 checks 增长但 facts 不动；POST check 探针为假回 no', async () => {
-    const chain = chainOf('chain-check-no', [
+    const chain = chainOf([
       {
         id: 'gray',
         title: '灰度',
@@ -303,7 +302,7 @@ describe('宿主整链：模块等待 → 路由 → 引擎 → 阶段收尾', (
   it('★★ 整链 3：探针改为真后 POST check 回 resumed，模块 await 拿到 probe 并收尾', async () => {
     let resumed: HumanWaitResult | undefined;
     let ready = false;
-    const chain = chainOf('chain-check-resume', [
+    const chain = chainOf([
       {
         id: 'gray',
         title: '灰度',
@@ -344,7 +343,7 @@ describe('宿主整链：模块等待 → 路由 → 引擎 → 阶段收尾', (
 
   it('★★ 整链 4：纯手动等待 POST confirm 回 resumed user，阶段 done（点了有反应）', async () => {
     let resumed: HumanWaitResult | undefined;
-    const chain = chainOf('chain-confirm', [
+    const chain = chainOf([
       {
         id: 'gray',
         title: '灰度',
@@ -384,7 +383,7 @@ describe('宿主整链：模块等待 → 路由 → 引擎 → 阶段收尾', (
   it('★★ 整链 5：等待中 POST stop，waitForHuman 收到 AbortError，整趟 stopped 不卡在 stopping', async () => {
     let caught: unknown;
     let aborted = false;
-    const chain = chainOf('chain-stop', [
+    const chain = chainOf([
       {
         id: 'gray',
         title: '灰度',
@@ -425,7 +424,7 @@ describe('宿主整链：模块等待 → 路由 → 引擎 → 阶段收尾', (
   });
 
   it('★★ 整链 6：一个 run 两个等待节点，confirm 只结束被点那个', async () => {
-    const chain = chainOf('chain-two-waits', [
+    const chain = chainOf([
       {
         id: 'release',
         title: '发布',

@@ -18,6 +18,14 @@ function settleOf(runs: LongTaskTreeRegistry): Promise<LongTaskSnapshot> {
   });
 }
 
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 const definitionOf = (title: string): LongTaskTreeDefinition => ({
   key: 'release',
   stoppable: true,
@@ -29,7 +37,6 @@ describe('longTasks.define：阶段树接进 host', () => {
     const bumps: string[][] = [];
     const changes: LongTaskTreeChange[] = [];
     const box = createLongTaskHost({
-      scope: 'test-host-tree',
       unit: 'demo',
       bump: (facts) => {
         bumps.push([...facts]);
@@ -49,17 +56,36 @@ describe('longTasks.define：阶段树接进 host', () => {
     box.dispose();
   });
 
-  it('★★ 同一个 scope/unit/key 热重载不丢：复用注册表并按新定义起新的一趟', async () => {
-    const first = createLongTaskHost({ scope: 'test-host-hot', unit: 'demo', bump: () => {} });
-    const runsA = first.host.define(definitionOf('旧'));
-    const second = createLongTaskHost({ scope: 'test-host-hot', unit: 'demo', bump: () => {} });
-    const runsB = second.host.define(definitionOf('新'));
+  it('★★ 同一个 host 内同 unit/key 再次 define：复用注册表并按新定义起新的一趟', async () => {
+    const box = createLongTaskHost({ unit: 'demo', bump: () => {} });
+    const runsA = box.host.define(definitionOf('旧'));
+    const runsB = box.host.define(definitionOf('新'));
     expect(runsB).toBe(runsA);
     const settle = settleOf(runsB);
     const started = runsB.start({ workspace: '/w/a', target: 'release' });
     const done = await settle;
     expect(done.stages[0]?.title).toBe('新');
     expect(runsB.snapshot(started.id)?.stages[0]?.title).toBe('新');
+    box.dispose();
+  });
+
+  it('★★ 第二个 host 是另一张表：看不到第一个实例正在跑的任务', async () => {
+    const gate = deferred();
+    const first = createLongTaskHost({ unit: 'demo', bump: () => {} });
+    const runsA = first.host.define({
+      key: 'release',
+      stoppable: true,
+      stages: [{ id: 'a', title: '旧', run: async () => { await gate.promise; } }],
+    });
+    const second = createLongTaskHost({ unit: 'demo', bump: () => {} });
+    const runsB = second.host.define(definitionOf('新'));
+    expect(runsB).not.toBe(runsA);
+    const settled = settleOf(runsA);
+    const started = runsA.start({ workspace: '/w/a', target: 'release' });
+    expect(runsA.snapshot(started.id)?.status).toBe('running');
+    expect(runsB.snapshot(started.id)).toBeNull();
+    gate.resolve();
+    await settled;
     first.dispose();
     second.dispose();
   });
@@ -80,7 +106,7 @@ describe('longTasks.define：阶段树接进 host', () => {
   });
 
   it('★★ treeSnapshots：本单元 define 的运行汇总', async () => {
-    const box = createLongTaskHost({ scope: 'test-host-snapshots', unit: 'demo', bump: () => {} });
+    const box = createLongTaskHost({ unit: 'demo', bump: () => {} });
     const runs = box.host.define(definitionOf('A'));
     expect(box.host.treeSnapshots()).toEqual([]);
     const settle = settleOf(runs);

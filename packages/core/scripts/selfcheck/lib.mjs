@@ -3,7 +3,6 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import ts from 'typescript';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cssCommentRanges, tsCommentRanges } from '../../../module-tools/src/support/comments.mjs';
 
 export const PKG_URL = new URL('../../', import.meta.url);
 const strip = (path) => path.replace(/[/\\]+$/, '');
@@ -93,8 +92,6 @@ export function allSourceCss() {
     .map((file) => read(file))
     .join('\n');
 }
-
-const DIRECTIVE = /^(?:\/\/|\/\*)\s*(?:!?\s*@(?:license|preserve)\b|eslint-(?:disable|enable)\b|@ts-(?:ignore|expect-error|nocheck|check)\b|@vitest-|@jest-|@flow\b|@jsx|prettier-ignore\b|global\b|exported\b|c8\b|v8\b|istanbul\b|#\s*sourceMappingURL\b|@__PURE__|#__PURE__|\/?\s*<reference\b)/u;
 
 const CODE_EXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.css']);
 const CODE_SKIP = new Set([...JUNK, 'site-dist', 'private-docs', '.doc-audit', '.verify', '.pnpm-store', '.worktrees', 'worktrees', 'golden', 'vendor', '.runtime']);
@@ -236,48 +233,6 @@ export function walkCode(dir = REPO) {
   };
   if (existsSync(dir)) visit(dir);
   return out;
-}
-
-function hasExportModifier(node) {
-  return (
-    ts.canHaveModifiers(node) &&
-    (ts.getModifiers(node)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false)
-  );
-}
-
-function allowedJsDocEnds(text, memberInterfaces) {
-  const source = ts.createSourceFile('doc-policy.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const ends = new Set();
-  const add = (node) => {
-    for (const range of ts.getLeadingCommentRanges(text, node.getFullStart()) ?? []) {
-      const raw = text.slice(range.pos, range.end);
-      if (raw.startsWith('/**') && raw !== '/**/') ends.add(range.end);
-    }
-  };
-  const visit = (node) => {
-    if (hasExportModifier(node) || ts.isExportDeclaration(node) || ts.isExportAssignment(node)) add(node);
-    if (ts.isInterfaceDeclaration(node) && memberInterfaces.has(node.name.text)) {
-      for (const member of node.members) add(member);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return ends;
-}
-
-export function commentViolationsOf(text, { css = false, allowJsDoc = false, memberJsDoc = [] } = {}) {
-  const ranges = css
-    ? cssCommentRanges(text)
-    : tsCommentRanges(text).map((range) => ({ pos: range.pos, end: range.end }));
-  const allowed = !css && allowJsDoc ? allowedJsDocEnds(text, new Set(memberJsDoc)) : null;
-  const bad = [];
-  for (const range of ranges) {
-    const raw = text.slice(range.pos, range.end);
-    if (!css && DIRECTIVE.test(raw)) continue;
-    if (allowed !== null && allowed.has(range.end)) continue;
-    bad.push(text.slice(0, range.pos).split('\n').length);
-  }
-  return bad;
 }
 
 export function fakeRes() {

@@ -147,6 +147,7 @@ describe('共用依赖详情页：跟发现页同一套 tab 与本地包元数�
     expect(shown).toContain('panels.market.detailTabChangelog');
     expect(shown).toContain('编码插件');
     expect(shown).toContain('张三');
+    expect(shown).toContain('https://example.com/coding');
     expect(shown).toContain('panels.market.detailKeywords');
     expect(shown).toContain('opencli');
   });

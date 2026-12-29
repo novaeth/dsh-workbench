@@ -7,6 +7,7 @@ import {
   createMarketSnapshotClientStore,
   type MarketSnapshotClientStore,
 } from '../hooks/market-snapshot-store';
+import { createMarketSnapshotGuard, type MarketSnapshotGuard } from '../hooks/market-snapshot-guard';
 
 const SERVER_NOW = 1_000_000;
 
@@ -55,10 +56,11 @@ interface MountedSnapshot {
 
 const live: MountedSnapshot[] = [];
 
-function mountSnapshot(): MountedSnapshot {
+function mountSnapshot(guard: MarketSnapshotGuard = createMarketSnapshotGuard()): MountedSnapshot {
   const store: MarketSnapshotClientStore = createMarketSnapshotClientStore({
     read: readSnapshot,
     subscribeFact,
+    guard,
   });
   const unsubscribe = store.subscribe(() => {});
   const mounted = { last: () => store.getSnapshot(), unsubscribe };
@@ -80,10 +82,11 @@ afterEach(async () => {
 });
 
 describe('快照命中 revision 守护时', () => {
-  it('★ 把模块级已知最新快照落地：不再停在 loading', async () => {
+  it('★ 把共享 guard 的已知最新快照落地：不再停在 loading', async () => {
     const epoch = 'guard-loading';
-    const left = mountSnapshot();
-    const right = mountSnapshot();
+    const guard = createMarketSnapshotGuard();
+    const left = mountSnapshot(guard);
+    const right = mountSnapshot(guard);
     await settle();
     expect(pending).toHaveLength(2);
 
@@ -101,8 +104,9 @@ describe('快照命中 revision 守护时', () => {
 
   it('★ 已有一份旧值的入口命中守护时也前进到已知最新', async () => {
     const epoch = 'guard-ready';
-    const left = mountSnapshot();
-    const right = mountSnapshot();
+    const guard = createMarketSnapshotGuard();
+    const left = mountSnapshot(guard);
+    const right = mountSnapshot(guard);
     await settle();
     pending[0]?.resolve(ok(snapshotOf(20, epoch)));
     pending[1]?.resolve(ok(snapshotOf(20, epoch)));
@@ -124,8 +128,9 @@ describe('快照命中 revision 守护时', () => {
   it('★ epoch 换了之后不会把旧 epoch 的快照塞回新页面', async () => {
     const oldEpoch = 'epoch-before';
     const newEpoch = 'epoch-after';
-    const left = mountSnapshot();
-    const right = mountSnapshot();
+    const guard = createMarketSnapshotGuard();
+    const left = mountSnapshot(guard);
+    const right = mountSnapshot(guard);
     await settle();
     pending[0]?.resolve(ok(snapshotOf(40, oldEpoch)));
     pending[1]?.resolve(ok(snapshotOf(40, oldEpoch)));
@@ -257,9 +262,10 @@ describe('快照失败自动重试预算', () => {
 describe('多入口共享语义不回归', () => {
   it('★ 三个入口各至多一条在飞；在飞期间的刷新落地后各补一次', async () => {
     const epoch = 'shared';
-    const a = mountSnapshot();
-    const b = mountSnapshot();
-    const c = mountSnapshot();
+    const guard = createMarketSnapshotGuard();
+    const a = mountSnapshot(guard);
+    const b = mountSnapshot(guard);
+    const c = mountSnapshot(guard);
     await settle();
     expect(pending).toHaveLength(3);
 

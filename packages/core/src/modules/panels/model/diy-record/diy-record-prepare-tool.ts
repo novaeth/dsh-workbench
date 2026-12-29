@@ -1,5 +1,5 @@
 import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed, RecordExpect, RecordStore } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, ok, refuse, sessionIdOf } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION, ok, recordRefusalOf, refuse, sessionIdOf } from '@dsh-workbench/shared/host';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
@@ -47,10 +47,8 @@ function recordPreparePrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps)
   }
   if (deps.recording !== undefined) {
     const held = deps.recording();
-    if (held !== null && held.phase !== 'finished') {
-      const code = held.sessionId === call.session ? 'already-held' : 'held-by-other';
-      return recordRefusalText(code, held);
-    }
+    const refusal = recordRefusalOf(held, 'start', call.session ?? '');
+    if (refusal !== null) return recordRefusalText(refusal, held ?? undefined);
   }
   const probes = deps.probes;
   if (probes?.recordUrlDenyOf === undefined) return undefined;

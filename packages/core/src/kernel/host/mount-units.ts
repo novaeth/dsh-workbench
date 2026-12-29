@@ -19,6 +19,7 @@ import { homedir } from 'node:os';
 import type {
   LongTaskTreeChange,
   LongTaskTreeRuns,
+  LongTaskRegistryPort,
   Seam,
   UnitMountDeps,
   UnitMountResult,
@@ -160,7 +161,7 @@ export function mountUnits(
     seam?: Seam | undefined;
     longTasks?:
       | {
-          readonly scope: string;
+          readonly registries: LongTaskRegistryPort;
           readonly bump: (facts: readonly string[]) => void;
           readonly notifyTree?: ((change: LongTaskTreeChange) => void) | undefined;
         }
@@ -236,7 +237,7 @@ export function mountUnits(
       deps.longTasks === undefined
         ? undefined
         : createLongTaskHost({
-            scope: deps.longTasks.scope,
+            registries: deps.longTasks.registries,
             unit,
             bump: deps.longTasks.bump,
             ...(deps.longTasks.notifyTree === undefined

@@ -1,4 +1,3 @@
-import { now } from '../../runtime/time.js';
 import type { Seam } from '../../seam/run.js';
 import { productWrite } from '../../seam/intent.js';
 import type { PluginRelease } from '../../../contract/unit.js';
@@ -17,6 +16,7 @@ import { isNewerVersion } from '../../runtime/version/version.js';
 import { parseJsonLoose } from '../../../lib/text.js';
 import { quoteShellArg } from '../../shell/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
+import { createRegistryView, type RegistryView, type TimedCache } from '../npm/registry-view.js';
 import { candidatesOf } from '../../runtime/version/version-facts.js';
 import { parseLedgerVersion, parseVersion } from './release-versions.js';
 
@@ -24,33 +24,15 @@ function cacheFlag(cacheDir: string | undefined): string {
   return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
 }
 
-function npmViewLinesOf(rest: string): readonly string[] {
-  const pnpm = process.env.DSH_WB_PNPM?.trim() ?? '';
-  return [`npm view ${rest}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${rest}`];
-}
-
 export { parseLedgerVersion } from './release-versions.js';
 
 interface CacheEntry {
-  readonly at: number;
   readonly value: string | undefined;
-  readonly ttl: number;
-}
-
-type ViewRead =
-  | { readonly ok: true; readonly stdout: string }
-  | { readonly ok: false; readonly reason: 'absent' | 'unknown' };
-
-const ABSENT_MARKERS = ['E404', 'ERR_PNPM_FETCH_404', 'ETARGET', 'No match found', 'is not in this registry'] as const;
-
-function absentIn(text: string): boolean {
-  return ABSENT_MARKERS.some((marker) => text.includes(marker));
 }
 
 const WORKBENCH_SCOPE = '@dsh-workbench/';
 
 interface DepsEntry {
-  readonly at: number;
   readonly reason: 'ok' | 'absent' | 'unknown';
   readonly names: readonly string[];
 }
@@ -73,19 +55,27 @@ function scopedNamesOf(value: Readonly<Record<string, unknown>>): readonly strin
   return [...names].sort();
 }
 
-function depsCommandOf(input: {
-  readonly name: string;
-  readonly version: string;
-  readonly registry: string;
-  readonly cacheDir?: string | undefined;
-}): readonly string[] {
-  const spec = quoteShellArg(`${input.name}@${input.version}`);
-  const tail = `dependencies optionalDependencies --json --registry ${quoteShellArg(input.registry)}${cacheFlag(input.cacheDir)}`;
-  return npmViewLinesOf(`${spec} ${tail}`);
-}
-
-async function depsOnce(seam: Seam, commands: readonly string[]): Promise<DepsRead> {
-  const read = await viewOnce(seam, commands, VERSION_CHECK_TIMEOUT_MS, true);
+async function depsOnce(
+  view: RegistryView,
+  seam: Seam,
+  options: {
+    readonly name: string;
+    readonly version: string;
+    readonly registry: string;
+    readonly cacheDir?: string | undefined;
+  },
+): Promise<DepsRead> {
+  const read = await view.read({
+    seam,
+    target: `${options.name}@${options.version}`,
+    fields: ['dependencies', 'optionalDependencies'],
+    json: true,
+    registry: options.registry,
+    ...(options.cacheDir === undefined ? {} : { cacheDir: options.cacheDir }),
+    timeoutMs: VERSION_CHECK_TIMEOUT_MS,
+    fallback: 'pnpm',
+    acceptEmpty: true,
+  });
   if (!read.ok) return read;
   if (read.stdout === '') return { ok: true, names: [] };
   const parsed = parseJsonLoose(read.stdout);
@@ -96,7 +86,8 @@ async function depsOnce(seam: Seam, commands: readonly string[]): Promise<DepsRe
 }
 
 async function depsOfVersion(
-  cache: Map<string, DepsEntry>,
+  cache: TimedCache<DepsEntry>,
+  view: RegistryView,
   options: {
     readonly seam: Seam;
     readonly name: string;
@@ -109,48 +100,22 @@ async function depsOfVersion(
   const { seam, name, version, registry, force = false, cacheDir } = options;
   const key = `${registry}|${name}@${version}`;
   const hit = cache.get(key);
-  const ttl =
-    hit === undefined || hit.reason === 'ok'
-      ? VERSION_CHECK_TTL_MS
-      : hit.reason === 'unknown'
-        ? VERSION_CHECK_UNCONFIRMED_TTL_MS
-        : VERSION_CHECK_FAILURE_TTL_MS;
-  if (!force && hit !== undefined && now() - hit.at < ttl) {
+  if (!force && hit !== undefined) {
     return hit.reason === 'ok' ? { ok: true, names: hit.names } : { ok: false, reason: hit.reason };
   }
-  const read = await depsOnce(seam, depsCommandOf({ name, version, registry, cacheDir }));
+  const read = await depsOnce(view, seam, { name, version, registry, cacheDir });
   cache.set(
     key,
     read.ok
-      ? { at: now(), reason: 'ok', names: read.names }
-      : { at: now(), reason: read.reason, names: [] },
+      ? { reason: 'ok', names: read.names }
+      : { reason: read.reason, names: [] },
+    read.ok
+      ? VERSION_CHECK_TTL_MS
+      : read.reason === 'unknown'
+        ? VERSION_CHECK_UNCONFIRMED_TTL_MS
+        : VERSION_CHECK_FAILURE_TTL_MS,
   );
   return read;
-}
-
-async function viewOnce(
-  seam: Seam,
-  commands: readonly string[],
-  timeoutMs = VERSION_CHECK_TIMEOUT_MS,
-  acceptEmpty = false,
-): Promise<ViewRead> {
-  let absent = false;
-  for (const command of commands) {
-    const result = await seam
-      .run({
-        command,
-        intent: productWrite(),
-        retry: 'safe',
-        timeoutMs,
-        bestEffort: true,
-      })
-      .catch(() => undefined);
-    if (result === undefined) continue;
-    const stdout = result.exitCode === 0 ? result.stdout.trim() : '';
-    if (stdout !== '' || (acceptEmpty && result.exitCode === 0)) return { ok: true, stdout };
-    if (!result.timedOut && absentIn(`${result.stderr}\n${result.stdout}`)) absent = true;
-  }
-  return { ok: false, reason: absent ? 'absent' : 'unknown' };
 }
 
 function cacheTtlOf(read: string | undefined, unconfirmed: boolean): number {
@@ -172,13 +137,14 @@ export interface ReleaseProbe {
 }
 
 export function createReleaseProbe(input: { readonly head?: TarballHead | undefined } = {}): ReleaseProbe {
-  const latestCache = new Map<string, CacheEntry>();
-  const existsCache = new Map<string, ExistsEntry>();
-  const manifestCache = new Map<string, ManifestEntry>();
-  const depsCache = new Map<string, DepsEntry>();
+  const view = createRegistryView();
+  const latestCache = view.cache<CacheEntry>();
+  const existsCache = view.cache<ExistsEntry>();
+  const manifestCache = view.cache<ManifestEntry>();
+  const depsCache = view.cache<DepsEntry>();
   const head = input.head ?? defaultHead;
   const ready = (call: { seam: Seam; name: string; version: string; registry: string; force: boolean; cacheDir?: string | undefined }) =>
-    versionExists(existsCache, { ...call, head });
+    versionExists(existsCache, view, { ...call, head });
   const deps = (call: {
     seam: Seam;
     name: string;
@@ -186,18 +152,15 @@ export function createReleaseProbe(input: { readonly head?: TarballHead | undefi
     registry: string;
     force?: boolean;
     cacheDir?: string | undefined;
-  }) => depsOfVersion(depsCache, call);
+  }) => depsOfVersion(depsCache, view, call);
 
   return {
-    latestVersion: async (options) => latestVersionOf(latestCache, ready, options),
+    latestVersion: async (options) => latestVersionOf(latestCache, view, ready, options),
     missingReleaseParts: async (options) => missingPartsOf(ready, deps, options),
-    probeRelease: async (options) => probeOf(latestCache, ready, options),
-    versionManifestOf: async (options) => manifestOfVersion(manifestCache, options),
+    probeRelease: async (options) => probeOf(latestCache, view, ready, options),
+    versionManifestOf: async (options) => manifestOfVersion(manifestCache, view, options),
     reset: () => {
-      latestCache.clear();
-      existsCache.clear();
-      manifestCache.clear();
-      depsCache.clear();
+      view.reset();
     },
   };
 }
@@ -221,7 +184,6 @@ interface VersionManifestOptions {
 }
 
 interface ManifestEntry {
-  readonly at: number;
   readonly value: Readonly<Record<string, unknown>> | undefined;
 }
 
@@ -245,19 +207,6 @@ interface ProbeReleaseOptions {
   readonly prefix?: string | undefined;
 }
 
-function viewCommandOf(input: {
-  readonly name: string;
-  readonly registry: string;
-  readonly channels: readonly string[];
-  readonly cacheDir?: string | undefined;
-}): readonly string[] {
-  const target = input.channels.length > 0
-    ? `${quoteShellArg(input.name)} versions --json`
-    : `${quoteShellArg(input.name)} version`;
-  const tail = `--registry ${quoteShellArg(input.registry)}${cacheFlag(input.cacheDir)}`;
-  return npmViewLinesOf(`${target} ${tail}`);
-}
-
 export type RegistryPackageProbe =
   | { readonly status: 'found'; readonly version?: string }
   | { readonly status: 'not-found' }
@@ -269,11 +218,16 @@ export async function probeRegistryPackage(input: {
   readonly registry: string;
   readonly cacheDir?: string | undefined;
 }): Promise<RegistryPackageProbe> {
-  const read = await viewOnce(
-    input.seam,
-    viewCommandOf({ name: input.name, registry: input.registry, channels: [], cacheDir: input.cacheDir }).slice(0, 1),
-    REGISTRY_PROBE_TIMEOUT_MS,
-  );
+  const read = await createRegistryView().read({
+    seam: input.seam,
+    target: input.name,
+    fields: ['version'],
+    json: false,
+    registry: input.registry,
+    ...(input.cacheDir === undefined ? {} : { cacheDir: input.cacheDir }),
+    timeoutMs: REGISTRY_PROBE_TIMEOUT_MS,
+    fallback: 'never',
+  });
   if (!read.ok) return { status: read.reason === 'absent' ? 'not-found' : 'unreachable' };
   const version = parseVersion(read.stdout);
   return { status: 'found', ...(version === undefined ? {} : { version }) };
@@ -288,7 +242,7 @@ type ReadyOf = (call: {
   cacheDir?: string | undefined;
 }) => Promise<ExistsEntry>;
 
-async function latestVersionOf(latestCache: Map<string, CacheEntry>, ready: ReadyOf, options: {
+async function latestVersionOf(latestCache: TimedCache<CacheEntry>, view: RegistryView, ready: ReadyOf, options: {
   seam: Seam;
   name: string;
   registry: string;
@@ -299,12 +253,20 @@ async function latestVersionOf(latestCache: Map<string, CacheEntry>, ready: Read
   const { seam, name, registry, force = false, prereleaseChannels = [], cacheDir } = options;
   const key = `${registry}|${name}|${prereleaseChannels.join(',') || 'stable'}`;
   const hit = latestCache.get(key);
-  if (!force && hit !== undefined && now() - hit.at < hit.ttl) return hit.value;
+  if (!force && hit !== undefined) return hit.value;
 
   let read: string | undefined;
   let unconfirmed = false;
-  for (const command of viewCommandOf({ name, registry, channels: prereleaseChannels, cacheDir })) {
-    const result = await viewOnce(seam, [command]);
+  for await (const result of view.readEach({
+    seam,
+    target: name,
+    fields: prereleaseChannels.length > 0 ? ['versions'] : ['version'],
+    json: prereleaseChannels.length > 0,
+    registry,
+    ...(cacheDir === undefined ? {} : { cacheDir }),
+    timeoutMs: VERSION_CHECK_TIMEOUT_MS,
+    fallback: 'pnpm',
+  })) {
     const found = result.ok ? candidatesOf(result.stdout, prereleaseChannels) : [];
     for (const version of found.slice(0, MAX_TARBALL_PROBES)) {
       const entry = await ready({ seam, name, version, registry, force, cacheDir });
@@ -319,12 +281,11 @@ async function latestVersionOf(latestCache: Map<string, CacheEntry>, ready: Read
     }
     if (read !== undefined || unconfirmed) break;
   }
-  latestCache.set(key, { at: now(), value: read, ttl: cacheTtlOf(read, unconfirmed) });
+  latestCache.set(key, { value: read }, cacheTtlOf(read, unconfirmed));
   return read;
 }
 
 interface ExistsEntry {
-  readonly at: number;
   readonly check: ReleaseProbeVerdict;
 }
 
@@ -388,7 +349,7 @@ async function tarballOk(head: TarballHead, url: string): Promise<ReleaseProbeVe
   return head(url);
 }
 
-async function entryOf(input: {
+async function entryOf(view: RegistryView, input: {
   seam: Seam;
   name: string;
   version: string;
@@ -397,17 +358,23 @@ async function entryOf(input: {
   cacheDir?: string | undefined;
 }): Promise<ExistsEntry> {
   const { seam, name, version, registry, head, cacheDir } = input;
-  const commandsOf = (args: string): readonly string[] => {
-    const tail = `${args} --registry ${quoteShellArg(registry)}${cacheFlag(cacheDir)}`;
-    return npmViewLinesOf(`${quoteShellArg(`${name}@${version}`)} ${tail}`);
-  };
-  const tarball = await viewOnce(seam, commandsOf('dist.tarball'));
-  if (!tarball.ok) return { at: now(), check: tarball.reason === 'absent' ? 'missing' : 'unknown' };
-  return { at: now(), check: await tarballOk(head, tarball.stdout) };
+  const tarball = await view.read({
+    seam,
+    target: `${name}@${version}`,
+    fields: ['dist.tarball'],
+    json: false,
+    registry,
+    ...(cacheDir === undefined ? {} : { cacheDir }),
+    timeoutMs: VERSION_CHECK_TIMEOUT_MS,
+    fallback: 'pnpm',
+  });
+  if (!tarball.ok) return { check: tarball.reason === 'absent' ? 'missing' : 'unknown' };
+  return { check: await tarballOk(head, tarball.stdout) };
 }
 
 async function versionExists(
-  existsCache: Map<string, ExistsEntry>,
+  existsCache: TimedCache<ExistsEntry>,
+  view: RegistryView,
   options: {
     seam: Seam;
     name: string;
@@ -421,30 +388,38 @@ async function versionExists(
   const { force = false } = options;
   const key = `${options.registry}|${options.name}@${options.version}`;
   const hit = existsCache.get(key);
-  if (!force && hit !== undefined && (hit.check === 'ready' || now() - hit.at < checkTtlOf(hit.check))) return hit;
+  if (!force && hit !== undefined) return hit;
 
-  const entry = await entryOf(options);
-  existsCache.set(key, entry);
+  const entry = await entryOf(view, options);
+  existsCache.set(key, entry, entry.check === 'ready' ? Number.POSITIVE_INFINITY : checkTtlOf(entry.check));
   return entry;
 }
 
 async function manifestOfVersion(
-  cache: Map<string, ManifestEntry>,
+  cache: TimedCache<ManifestEntry>,
+  view: RegistryView,
   options: VersionManifestOptions,
 ): Promise<Readonly<Record<string, unknown>> | undefined> {
   const { seam, name, version, registry, force = false, cacheDir } = options;
   const key = `${registry}|${name}@${version}`;
   const hit = cache.get(key);
-  const ttl = hit?.value === undefined ? VERSION_CHECK_FAILURE_TTL_MS : VERSION_CHECK_TTL_MS;
-  if (!force && hit !== undefined && now() - hit.at < ttl) return hit.value;
-  const tail = `engines peerDependencies name --json --registry ${quoteShellArg(registry)}${cacheFlag(cacheDir)}`;
-  const found = await viewOnce(seam, npmViewLinesOf(`${quoteShellArg(`${name}@${version}`)} ${tail}`));
+  if (!force && hit !== undefined) return hit.value;
+  const found = await view.read({
+    seam,
+    target: `${name}@${version}`,
+    fields: ['engines', 'peerDependencies', 'name'],
+    json: true,
+    registry,
+    ...(cacheDir === undefined ? {} : { cacheDir }),
+    timeoutMs: VERSION_CHECK_TIMEOUT_MS,
+    fallback: 'pnpm',
+  });
   const parsed = found.ok ? parseJsonLoose(found.stdout) : undefined;
   const value =
     typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
       ? (parsed as Readonly<Record<string, unknown>>)
       : undefined;
-  cache.set(key, { at: now(), value });
+  cache.set(key, { value }, value === undefined ? VERSION_CHECK_FAILURE_TTL_MS : VERSION_CHECK_TTL_MS);
   return value;
 }
 
@@ -501,7 +476,8 @@ async function missingPartsOf(
 
 
 async function probeOf(
-  latestCache: Map<string, CacheEntry>,
+  latestCache: TimedCache<CacheEntry>,
+  view: RegistryView,
   ready: ReadyOf,
   options: {
   seam: Seam;
@@ -536,7 +512,7 @@ async function probeOf(
   const latest =
     source === undefined || !check
       ? undefined
-      : await latestVersionOf(latestCache, ready, {
+      : await latestVersionOf(latestCache, view, ready, {
           seam,
           name: pkg,
           registry: source,

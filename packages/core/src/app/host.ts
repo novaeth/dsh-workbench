@@ -36,6 +36,7 @@ import { shellLongTaskRows } from '@/shared/api/host/unit/long-tasks';
 import { createContextInjector, installContextInject, type ContextRenderer } from '@/shared/api/host/prompt/context-inject';
 import type { DshHostContext, UnitCall, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { mountUnits } from '@/kernel/host/mount-units';
+import { createLongTaskRegistries } from '@/kernel/host/long-task-registries';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
 import { createUnitProbe, probeRosterOf } from '@/kernel/host/unit-probe';
 import { createUnitRegistry, installableUnitsOf } from '@/kernel/host/unit-registry';
@@ -54,7 +55,6 @@ import { createPresetScope } from '@/shared/api/host/prompt/preset-scope';
 import { createClosedReasonOf } from '@/shared/api/host/tool/closed-tool-gate';
 import { effectiveWorkspaceOf, workspaceFolderPathsOf } from '@/shared/api/host/workbench/workspace-root';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench/workbench-priority';
-import { registerDiyFlowPrompt } from '@/shared/api/host/diy/diy-flow-prompt';
 import { registerWorkbenchEnvironment } from '@/shared/api/host/workbench/workbench-environment';
 import { createValueHandoff } from '@dsh-workbench/shared/host';
 import { MARKET_JOURNAL_SERVICE, PANELS_SERVICE, PLUGIN_ID, UNITS_SERVICE } from '@dsh-workbench/shared/host';
@@ -66,7 +66,7 @@ import { mountDiyPreset } from '@/shared/api/host/diy-preset/diy-preset-host';
 import { createFlowAgentGateway, FLOW_CHILD_HIDDEN_TOOLS, flowChildHiddenNames } from '@/shared/api/host/flow/agent';
 import { notifyLongTaskTreeChange } from '@/shared/api/host/unit/long-task-notice';
 import { installToolResultEffects, provideToolNames } from '@/shared/api/host/tool/tool-result-effects';
-import { workbenchStateHost } from '@/modules/panels';
+import { diyFlowPromptHost, workbenchStateHost } from '@/modules/panels';
 import { mountPluginTools } from './units/host-plugin-tools';
 export const name = 'dsh-workbench';
 interface ReleasedLookup { isReleased(id: string): boolean }
@@ -239,6 +239,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       facts.bump(callFacts(unit, { source: resource, args: asArgs(write.args), result: write.result }));
     }
   }
+  const longTaskRegistries = createLongTaskRegistries();
   const lifecycle = createUnitLifecycle({
     mount: (host, longTaskRuns) =>
       mountUnits([host], {
@@ -259,7 +260,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         bumpFacts: (names) => facts.bump(names),
         ...(seam === undefined ? {} : { seam }),
         longTasks: {
-          scope: process.env['DSH_HOME'] ?? '',
+          registries: longTaskRegistries,
           bump: (names) => facts.bump([...names, LONG_TASKS_ROUTE]),
           notifyTree: (change) =>
             notifyLongTaskTreeChange(ctx.get('agents') as AgentsLookup | undefined, host.unit, change, {
@@ -344,6 +345,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
 
   ctx.effect(() => () => {
     lifecycle.dispose();
+    longTaskRegistries.dispose();
   }, `${PLUGIN_ID}: 卸载时把单元摘干净`);
   ctx.effect(() => units.subscribe(sync), `${PLUGIN_ID}: 注册表变了就增删（装/卸一个模块 = 挂/卸它的面）`);
   ctx.effect(() => holdHostLock((message) => warn(ctx, message)), `${PLUGIN_ID}: 宿主运行时保留一把锁，自更新等它退出后才替换安装包`);
@@ -373,7 +375,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     return () => off?.();
   }, `${PLUGIN_ID}: 每次装配前刷新插件命令面（装配期不改工具表：收窄只在注册期）`);
   ctx.effect(() => registerWorkbenchPriority(ctx, flowAgents.isChild), `${PLUGIN_ID}: 工作台工具优先（系统提示词段）`);
-  ctx.effect(() => registerDiyFlowPrompt(ctx, flowAgents.isChild), `${PLUGIN_ID}: DIY 流程入口（系统提示词段）`);
+  ctx.effect(() => diyFlowPromptHost.register(ctx, flowAgents.isChild), `${PLUGIN_ID}: DIY 流程入口（系统提示词段）`);
   ctx.effect(() => registerWorkbenchEnvironment(ctx, flowAgents.isChild), `${PLUGIN_ID}: 运行环境（系统提示词段）`);
   ctx.effect(() => () => toolScope.disposeAll(), `${PLUGIN_ID}: 卸载时撤销工具面限制`);
 

@@ -13,6 +13,7 @@ import { singleSourceRules as toolchainRules } from '../../packages/module-tools
 import { MODULE_RULES } from '../../packages/module-tools/src/arch.mjs';
 import { GATE_STEPS } from '../gate/steps.mjs';
 import { ADAPTER_ALLOWED_IMPORTS, adapterPackageDirs } from '../arch/adapter-packages.mjs';
+import { adapterImportFindingsOf } from '../arch/adapter-imports.mjs';
 import {
   CLIENT_GRAPH_HOST_PATHS,
   HOST_GRAPH_CLIENT_PATHS,
@@ -105,17 +106,50 @@ function workbenchFindings() {
 
 
 function adapterUsageFindings() {
-  const findings = [];
-  for (const file of walkCode(WORKBENCH_SRC)) {
-    const rel = relative(WORKBENCH_SRC, file).split('\\').join('/');
-    if (rel === 'app/host.ts') continue;
-    for (const { spec } of importsOf(read(file))) {
-      if (spec === '@dsh-workbench/adapters-default' || /^@dsh-workbench\/adapter-/.test(spec)) {
-        findings.push(finding(`src/${rel}`, 1, `非组合根 import ${spec}`, '只从 shared/contract 取端口；具体 adapter 只在 app/host.ts 选'));
-      }
-    }
-  }
-  return findings;
+  return adapterImportFindingsOf().map((one) =>
+    finding(
+      one.file.startsWith('packages/core/src/') ? `src/${one.file.slice('packages/core/src/'.length)}` : one.file,
+      one.line,
+      `非组合根 import ${one.spec}`,
+      '只从 shared/contract 取端口；具体 adapter 只在 app/host.ts 选',
+    ),
+  );
+}
+
+function adapterUsageSelfTest() {
+  return inProbe(
+    {
+      'packages/core/src/a.ts': "import { a } from '@dsh-workbench/adapter-runtime';\nexport const x = a;\n",
+      'packages/core/src/b.ts': "export const load = () => import('@dsh-workbench/adapters-default');\n",
+      'packages/core/src/c.ts': "export const load = () => require('@dsh-workbench/adapter-probe');\n",
+      'packages/core/src/d.ts': "import type { X } from '@dsh-workbench/adapter-supply';\nexport type Y = X;\n",
+      'packages/core/src/e.ts': "// import { a } from '@dsh-workbench/adapter-runtime';\nexport const a = 1;\n",
+      'packages/core/src/f.ts': "export const s = \"from '@dsh-workbench/adapter-runtime'\";\n",
+      'packages/core/src/i.ts': "import x = require('@dsh-workbench/adapter-probe');\nexport const y = x;\n",
+      'packages/core/src/app/host.ts': "import { createAdapterSet } from '@dsh-workbench/adapters-default';\nexport const x = createAdapterSet;\n",
+      'packages/shared/src/g.ts': "import { a } from '@dsh-workbench/adapter-runtime';\nexport const x = a;\n",
+      'packages/module-tools/src/h.mjs': "export { x } from '@dsh-workbench/adapter-supply';\n",
+    },
+    ({ tmp }) => {
+      const found = adapterImportFindingsOf({ repoRoot: tmp });
+      const files = found.map((one) => one.file);
+      const byFile = new Map(found.map((one) => [one.file, one]));
+      return (
+        found.length === 7 &&
+        files.includes('packages/core/src/a.ts') &&
+        byFile.get('packages/core/src/a.ts')?.line === 1 &&
+        byFile.get('packages/core/src/b.ts')?.kind === 'dynamic' &&
+        byFile.get('packages/core/src/c.ts')?.kind === 'require' &&
+        byFile.get('packages/core/src/d.ts')?.typeOnly === true &&
+        byFile.get('packages/core/src/i.ts')?.kind === 'require' &&
+        files.includes('packages/shared/src/g.ts') &&
+        files.includes('packages/module-tools/src/h.mjs') &&
+        !files.includes('packages/core/src/e.ts') &&
+        !files.includes('packages/core/src/f.ts') &&
+        !files.includes('packages/core/src/app/host.ts')
+      );
+    },
+  );
 }
 
 function adapterPackageFindings() {
@@ -275,11 +309,11 @@ const GATES = [
       return contractEntryFindings(false, { exports: {} }, []).length === 2;
     }),
   gate('WB-A1', 'opencli / adapter 包 / 组合根边界', () => {
-      const findings = [...opencliFindings(walkCode(WORKBENCH_SRC), WORKBENCH_SRC), ...adapterPackageFindings(), ...adapterUsageFindings()];
-      return verdictOf(findings, 'opencli、adapter 包与组合根都收口');
-    }, () => {
-      return tempImportTest('src/app/host.ts', "import { x } from 'opencli';\n", /opencli/i);
-    }),
+    const findings = [...opencliFindings(walkCode(WORKBENCH_SRC), WORKBENCH_SRC), ...adapterPackageFindings(), ...adapterUsageFindings()];
+    return verdictOf(findings, 'opencli、adapter 包与组合根都收口');
+  }, () => {
+    return tempImportTest('src/app/host.ts', "import { x } from 'opencli';\n", /opencli/i) && adapterUsageSelfTest();
+  }),
   gate('WB-R1', '浏览器图里没有宿主传输层', () => {
       const graph = reachableFrom(join(WORKBENCH_SRC, 'app/client.tsx'), WORKBENCH_SRC, { valuesOnly: true });
       const findings = browserHostFindings(graph, WORKBENCH_SRC);

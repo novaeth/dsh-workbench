@@ -1,4 +1,6 @@
 import { planProblemOf } from '../data/data-plan.js';
+import { flowShapeOf } from './cursor.js';
+import type { FlowStepShape } from './cursor.js';
 import { flowUses } from './scan.js';
 import type {
   FlowActionRegistry,
@@ -255,6 +257,18 @@ function checkAgent(step: FlowAgentStep, at: string, seen: ReadonlySet<string>, 
   }
 }
 
+function checkAgentOrAi(
+  shape: Extract<FlowStepShape, { readonly kind: 'agent' | 'ai' }>,
+  at: string,
+  seen: Set<string>,
+  add: AddProblem,
+): void {
+  if (shape.kind === 'agent') checkAgent(shape.step, at, seen, add);
+  else checkAi(shape.step, at, seen, add);
+  checkCommon(shape.step, at, seen, add);
+  seen.add(shape.step.id);
+}
+
 function checkFlowAt(
   flow: FlowDefinition,
   actions: Pick<FlowActionRegistry, 'has'>,
@@ -292,78 +306,74 @@ function checkFlowAt(
     if (shapes.length > 0 && options.external === true) {
       add(`${at}`, `这一份流程由外部推进，步骤不能带执行体：现在有 ${shapes.join(' / ')}`);
     }
-    if (!('action' in step) && !('flow' in step) && !('data' in step) && !('agent' in step) && !('ai' in step)) {
+    const shape = flowShapeOf(step);
+    if (shape.kind === 'none') {
+      const node = shape.step;
       if (options.external !== true) add(`${at}`, '没有执行体的步骤只能用 open 跑，run 跑不了');
-      if (step.when !== undefined) {
-        checkPredicate(step.when, `${at}.when`, { seen, item: false, value: false }, add);
+      if (node.when !== undefined) {
+        checkPredicate(node.when, `${at}.when`, { seen, item: false, value: false }, add);
       }
-      if ('with' in step) add(`${at}`, '没有执行体的步骤不能带 with');
-      if (step.retry !== undefined) checkRetry(step.retry, at, add);
-      if (step.poll !== undefined) {
-        const poll = step.poll;
+      if ('with' in node) add(`${at}`, '没有执行体的步骤不能带 with');
+      if (node.retry !== undefined) checkRetry(node.retry, at, add);
+      if (node.poll !== undefined) {
+        const poll = node.poll;
         if (!Number.isFinite(poll.everyMs) || poll.everyMs < 1) add(`${at}.poll.everyMs`, 'poll.everyMs 要是正数');
         if (!Number.isFinite(poll.maxMs) || poll.maxMs < 0) add(`${at}.poll.maxMs`, 'poll.maxMs 不能为负');
         checkPredicate(poll.until, `${at}.poll.until`, { seen, item: false, value: true }, add);
       }
-      checkForEach(step.forEach, at, seen, add);
-      if (step.schema !== undefined && (typeof step.schema !== 'object' || step.schema === null)) {
+      checkForEach(node.forEach, at, seen, add);
+      if (node.schema !== undefined && (typeof node.schema !== 'object' || node.schema === null)) {
         add(`${at}.schema`, 'schema 要是对象');
       }
-      if (step.tools !== undefined) {
-        for (const one of step.tools.allow ?? []) {
+      if (node.tools !== undefined) {
+        for (const one of node.tools.allow ?? []) {
           if (typeof one !== 'string' || one.trim() === '') add(`${at}.tools.allow`, '工具名不能为空');
         }
       }
-      seen.add(step.id);
+      seen.add(node.id);
       return;
     }
 
-    if ('flow' in step) {
-      if (step.when !== undefined) {
-        checkPredicate(step.when, `${at}.when`, { seen, item: false, value: false }, add);
+    if (shape.kind === 'flow') {
+      const node = shape.step;
+      if (node.when !== undefined) {
+        checkPredicate(node.when, `${at}.when`, { seen, item: false, value: false }, add);
       }
-      if (step.with !== undefined) {
-        for (const [key, value] of Object.entries(step.with)) {
+      if (node.with !== undefined) {
+        for (const [key, value] of Object.entries(node.with)) {
           checkValue(value, `${at}.with.${key}`, { seen, item: false, value: false }, add);
         }
       }
-      checkFlowAt(step.flow, actions, options, `${at}.flow.`, add);
-      seen.add(step.id);
+      checkFlowAt(node.flow, actions, options, `${at}.flow.`, add);
+      seen.add(node.id);
       return;
     }
 
-    if ('data' in step) {
-      checkData(step, at, seen, add);
-      seen.add(step.id);
+    if (shape.kind === 'data') {
+      const node = shape.step;
+      checkData(node, at, seen, add);
+      seen.add(node.id);
       return;
     }
 
-    if ('agent' in step) {
-      checkAgent(step, at, seen, add);
-      checkCommon(step, at, seen, add);
-      seen.add(step.id);
+    if (shape.kind === 'agent' || shape.kind === 'ai') {
+      checkAgentOrAi(shape, at, seen, add);
       return;
     }
 
-    if ('ai' in step) {
-      checkAi(step, at, seen, add);
-      checkCommon(step, at, seen, add);
-      seen.add(step.id);
-      return;
-    }
+    const node = shape.step;
+    if (node.action.trim() === '') add(`${at}.action`, '动作名不能为空');
+    else if (!actions.has(node.action)) add(`${at}.action`, `注册表里没有这个动作：${node.action}`);
 
-    if (step.action.trim() === '') add(`${at}.action`, '动作名不能为空');
-    else if (!actions.has(step.action)) add(`${at}.action`, `注册表里没有这个动作：${step.action}`);
-
-    const item = step.forEach !== undefined;
-    if (step.with !== undefined) {
-      for (const [key, value] of Object.entries(step.with)) {
+    const item = node.forEach !== undefined;
+    if (node.with !== undefined) {
+      for (const [key, value] of Object.entries(node.with)) {
         checkValue(value, `${at}.with.${key}`, { seen, item, value: false }, add);
       }
     }
 
-    checkCommon(step, at, seen, add);
-    seen.add(step.id);
+    checkCommon(node, at, seen, add);
+    seen.add(node.id);
   });
 }
 

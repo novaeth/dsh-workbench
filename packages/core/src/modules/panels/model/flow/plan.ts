@@ -17,7 +17,7 @@ import {
   refuse,
   sessionIdOf,
 } from '@dsh-workbench/shared/host';
-import { DIY_PLAN_TOOL } from '../../unit';
+import { DIY_PLAN_TOOL, DIY_STEP_TOOL } from '../../unit';
 import { plainJson } from '../diy/diy-context';
 import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
 import { recordOf } from '../tools/tool-params';
@@ -35,6 +35,7 @@ import {
   type PlanApproval,
 } from './definitions';
 import { PROGRESS_OUTPUT, packNoteOf } from './step-tool';
+import { stepGuidanceOf } from './step-guidance';
 import type { DiyFlowRuns } from './runs';
 
 export type { PlanApproval, PlanBaseline } from './definitions';
@@ -288,14 +289,15 @@ function planStepMismatchText(step: PlanStepRef | null, destination: string): st
       : '现在还没到「确认方案」：先只提交去向与一句话复述；数据来源探查（probe）提交完后，在「确认方案」那一步再提交四段与界面预览。';
   }
   if (step.id !== 'plan') {
+    const guidance = stepGuidanceOf(step.id);
     const how =
-      step.id === 'record'
-        ? '这一步先调 workbench_diy_record_prepare 开始录制，用户操作后再调 workbench_diy_record_read'
-        : step.id === 'supplement'
-          ? '这一步等上一段结束后调 workbench_diy_record_prepare 开始下一段，用户操作后再调 workbench_diy_record_read'
-          : step.id === 'finish'
-            ? '这一步用 workbench_diy_record_stop 结束整场'
-            : stepSpecOf(step.id)?.wrongToolHint ?? '这一步用 workbench_diy_step 提交';
+      guidance?.action === 'record-prepare'
+        ? step.id === 'supplement'
+          ? `这一步等上一段结束后调 ${guidance.tool} 开始下一段，用户操作后再调 ${guidance.followUpTool ?? ''}`
+          : `这一步先调 ${guidance.tool} 开始录制，用户操作后再调 ${guidance.followUpTool ?? ''}`
+        : guidance?.action === 'record-stop'
+          ? `这一步用 ${guidance.tool} 结束整场`
+          : (stepSpecOf(step.id)?.wrongToolHint ?? `这一步用 ${DIY_STEP_TOOL} 提交`);
     return `现在停在「${step.title ?? step.id}」；${how}。方案四段与界面预览只在方案那一步提交。`;
   }
   return undefined;

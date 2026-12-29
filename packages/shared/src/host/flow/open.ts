@@ -1,6 +1,5 @@
 import type { FlowOpenOptions, FlowResult, FlowSession, FlowStepEvent, FlowStepPosition } from './types.js';
-import { evalPredicate } from './expr.js';
-import { targetOf } from './run.js';
+import { flowStepDecisionOf, flowTargetOf } from './cursor.js';
 import { schemaProblem } from './schema.js';
 
 export function openFlow(options: FlowOpenOptions): FlowSession {
@@ -28,7 +27,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
     finished = true;
     settle({
       status: stopped ? 'stopped' : 'ok',
-      target: targetOf(options.flow, { in: options.input, steps }),
+      target: flowTargetOf(options.flow, { in: options.input, steps }),
       steps,
     });
   };
@@ -39,15 +38,11 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
       const step = options.flow.steps[index];
       if (step === undefined) continue;
       const title = step.title ?? step.id;
-      if (step.when !== undefined && !evalPredicate(step.when, { in: options.input, steps })) {
+      const decision = flowStepDecisionOf(options.flow, step, { in: options.input, steps });
+      if (decision === 'stop') break;
+      if (decision === 'skip') {
         emit({ stepId: step.id, title, status: 'skipped' });
         continue;
-      }
-      if (
-        options.flow.stopWhen !== undefined &&
-        evalPredicate(options.flow.stopWhen, { in: options.input, steps })
-      ) {
-        break;
       }
       current = { index, stepId: step.id, title };
       schemaOfCurrent = 'schema' in step ? step.schema : undefined;

@@ -52,7 +52,9 @@ import { installedPlugins, pluginRoutes } from './model/publish/plugin-section';
 import { createMarketLanding } from './model/market-transaction/market-landing';
 import { pluginDirOf } from './model/publish/plugin-name';
 import { installedPackageRoutes } from './model/market-routes/installed-package-routes';
-import { createToolbox, flowPacksOf } from './model/tools/toolbox';
+import { createToolbox } from './model/tools/toolbox';
+import { flowPacksOf } from './model/flow/step-guidance';
+import { registerDiyFlowPrompt } from './model/flow/diy-flow-prompt';
 import { createFlowHost } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW } from './model/flow/definitions';
 import { BEFORE_FLOW, deniedAtStep } from './model/flow/definitions';
@@ -81,6 +83,7 @@ import { panelsUnit, screenOnlyToolsFor } from './unit';
 import { createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE, type WorkbenchState } from './model/runtime-state';
 
 export const workbenchStateHost = { mount: mountWorkbenchState };
+export const diyFlowPromptHost = { register: registerDiyFlowPrompt };
 export const panelsHost: UnitOwnedFace = {
   unit: panelsUnit.id,
   manifest: panelsUnit,

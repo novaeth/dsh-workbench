@@ -12,9 +12,10 @@ import { EntryAction, MarketIcon } from './discover-rows';
 import { DiscoverVersions } from './discover-versions';
 import { DiscoverDocPanel } from './discover-doc';
 import { DetailTabs, detailTabItems, type DetailTab } from '../detail/detail-tabs';
+import { FactRow } from '../fact-rows';
 import { MarketDetailTop } from '../../rightbar/market-detail/market-detail-top';
 import styles from '../MarketPage.module.css';
-import factStyles from './discover-facts.module.css';
+import factStyles from '../fact-rows.module.css';
 
 export interface DiscoverDetailProps {
   readonly t: Translate;
@@ -24,15 +25,6 @@ export interface DiscoverDetailProps {
   readonly onBack: () => void;
   readonly onInstall: (entry: DiscoverEntry, version: DiscoverVersionRow) => void;
   readonly onShowInstalled: (name: string) => void;
-}
-
-function FactRow({ kind, children }: { readonly kind: string; readonly children: ReturnType<typeof h> | string }) {
-  return (
-    <div className={factStyles.discoverFactRow}>
-      <span className={factStyles.discoverFactKind}>{kind}</span>
-      <span className={factStyles.discoverFactValue}>{children}</span>
-    </div>
-  );
 }
 
 interface OverviewPanelProps {
@@ -65,33 +57,33 @@ function OverviewPanel({ t, locale, entry, latest, market, onInstall }: Overview
       <section className={styles.discoverSection}>
         <h4 className={styles.discoverSectionTitle}>{t('panels.discover.detailSource')}</h4>
         <div className={styles.discoverFacts}>
-          <FactRow kind={t('panels.discover.factAuthor')}>
+          <FactRow label={t('panels.discover.factAuthor')}>
             {entry.author === undefined || entry.author === ''
               ? t('panels.discover.authorUnknown')
               : entry.author}
           </FactRow>
           {entry.homepage === undefined ? null : (
-            <FactRow kind={t('panels.discover.factHomepage')}>
-              <a className={styles.discoverLink} href={entry.homepage} target="_blank" rel="noopener noreferrer">
+            <FactRow label={t('panels.discover.factHomepage')}>
+              <a className={factStyles.discoverLink} href={entry.homepage} target="_blank" rel="noopener noreferrer">
                 {entry.homepage}
               </a>
             </FactRow>
           )}
           <DiscoverFacts t={t} rows={rows} />
-          {latest === undefined ? null : <FactRow kind={t('panels.discover.factPublished')}>{date}</FactRow>}
+          {latest === undefined ? null : <FactRow label={t('panels.discover.factPublished')}>{date}</FactRow>}
           {entry.category === undefined ? null : (
-            <FactRow kind={t('panels.discover.factCategory')}>{entry.category}</FactRow>
+            <FactRow label={t('panels.discover.factCategory')}>{entry.category}</FactRow>
           )}
           {entry.labels.length === 0 ? null : (
-            <FactRow kind={t('panels.discover.factLabels')}>
-              <span className={styles.discoverTags}>
+            <FactRow label={t('panels.discover.factLabels')}>
+              <span className={factStyles.discoverTags}>
                 {entry.labels.map((label) => (
                   <Tag key={label}>{label}</Tag>
                 ))}
               </span>
             </FactRow>
           )}
-          <FactRow kind={t('panels.discover.factMarket')}>{market}</FactRow>
+          <FactRow label={t('panels.discover.factMarket')}>{market}</FactRow>
         </div>
       </section>
       {entry.versions.length === 0 ? null : (

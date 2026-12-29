@@ -95,7 +95,7 @@ afterAll(() => {
 
 function harness(workspaceRoot: string = join(scratch, 'sample')): Harness {
   const tools: ToolDefinition[] = [];
-  const longTasks = createLongTaskHost({ scope: 'plugin-test', unit: 'project-overview', bump: () => {} });
+  const longTasks = createLongTaskHost({ unit: 'project-overview', bump: () => {} });
   const files = new Map<string, Map<string, unknown>>();
   const storeFor = (workspace: string | null) => {
     const key = workspace ?? '';

@@ -168,6 +168,7 @@ describe('发现页的纯展示逻辑', () => {
       commit: 'panels.discover.factCommit',
       directory: 'panels.discover.factDirectory',
     });
+    expect(new Set(Object.values(SOURCE_FACT_LABEL_KEYS)).size).toBe(5);
     expect(sourceFactRowsOf('@a/b', version())).toEqual([
       { kind: 'package', labelKey: 'panels.discover.factPackage', value: '@a/b' },
     ]);

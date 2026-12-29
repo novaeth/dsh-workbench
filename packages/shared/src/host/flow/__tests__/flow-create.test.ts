@@ -8,7 +8,7 @@ const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 
 function hostOf() {
   const flowHost = createFlowHost();
-  const longTasks = createLongTaskHost({ scope: 'test', unit: 'demo', bump: () => {} });
+  const longTasks = createLongTaskHost({ unit: 'demo', bump: () => {} });
   return { flowHost, longTasks };
 }
 

@@ -9,6 +9,7 @@ import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { doorOf, stopPageOf } from './diy-record-door';
 import { recordDetailToolDescriptor } from './diy-record-detail-tool';
+import { stepGuidanceOf } from '../flow/step-guidance';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { armRecordPage } from './diy-record';
 import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
@@ -31,7 +32,6 @@ import {
   DIY_RECORD_PREPARE_TOOL,
   DIY_RECORD_READ_TOOL,
   DIY_RECORD_STOP_TOOL,
-  DIY_STEP_TOOL,
 } from '../../unit';
 import {
   POLL_MS,
@@ -196,11 +196,12 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
       const atStep = writeFlowOf(flow, session);
       if (atStep !== null && atStep.id !== 'finish') {
         const title = atStep.title ?? atStep.id;
+        const guidance = stepGuidanceOf(atStep.id);
         const hint =
-          atStep.id === 'scan'
-            ? `先用 ${DIY_STEP_TOOL} 提交录制结果检查（needsSupplement / gaps）并推进流程，再到「完成」结束整场。`
-            : atStep.id === 'supplement'
-              ? `要补录就等上一段结束后调用 ${DIY_RECORD_PREPARE_TOOL} 开始下一段，用户操作后再调 ${DIY_RECORD_READ_TOOL} 读取并推进。`
+          atStep.id === 'scan' && guidance?.action === 'step'
+            ? `先用 ${guidance.tool} 提交录制结果检查（needsSupplement / gaps）并推进流程，再到「完成」结束整场。`
+            : atStep.id === 'supplement' && guidance?.action === 'record-prepare'
+              ? `要补录就等上一段结束后调用 ${guidance.tool} 开始下一段，用户操作后再调 ${guidance.followUpTool ?? ''} 读取并推进。`
               : `让用户完成操作后调用 ${DIY_RECORD_READ_TOOL} 读取清单并推进流程；要补录或重录再调 ${DIY_RECORD_PREPARE_TOOL}。`;
         return plainJson({
           ok: false,

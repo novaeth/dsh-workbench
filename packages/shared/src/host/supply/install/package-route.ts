@@ -1,8 +1,8 @@
-import { now } from '../../runtime/time.js';
 import type { Seam } from '../../seam/run.js';
 import { VERSION_CHECK_TTL_MS } from '../../../config/constants.js';
 import { dshRouteKindOf, splitNpmSpec, verdictOf, type PackageVerdict } from '../npm/package-kind.js';
 import { withPackageDir } from '../npm/package-content.js';
+import { createRegistryView, type TimedCache } from '../npm/registry-view.js';
 import { localDirOf } from '../../unit/face/local-declaration.js';
 
 export type PackageRouteKind = 'runtime-plugin' | 'dsh-bundle' | 'dsh-module' | 'neither';
@@ -53,17 +53,18 @@ function scratchRootOf(source: ScratchRootSource | undefined, seam: Seam): strin
 }
 
 export function createPackageRouter(options: PackageRouterOptions): PackageRouter {
-  const cache = new Map<string, { at: number; route: PackageRoute | null }>();
+  const view = createRegistryView();
+  const cache = view.cache<{ readonly route: PackageRoute | null }>();
   return {
     packageRouteOf: (routeOptions) => routeOf(cache, options, routeOptions),
     reset: () => {
-      cache.clear();
+      view.reset();
     },
   };
 }
 
 async function routeOf(
-  cache: Map<string, { at: number; route: PackageRoute | null }>,
+  cache: TimedCache<{ readonly route: PackageRoute | null }>,
   options: PackageRouterOptions,
   routeOptions: RouteOptions,
 ): Promise<PackageRoute | undefined> {
@@ -81,7 +82,7 @@ async function routeOf(
 
   const key = `${registry}|${routeOptions.spec}`;
   const hit = cache.get(key);
-  if (routeOptions.force !== true && hit !== undefined && now() - hit.at < VERSION_CHECK_TTL_MS) {
+  if (routeOptions.force !== true && hit !== undefined) {
     return hit.route ?? undefined;
   }
 
@@ -109,6 +110,6 @@ async function routeOf(
     );
     route = verdict === undefined ? undefined : routeOfVerdict(verdict, ref.name);
   }
-  cache.set(key, { at: now(), route: route ?? null });
+  cache.set(key, { route: route ?? null }, VERSION_CHECK_TTL_MS);
   return route;
 }

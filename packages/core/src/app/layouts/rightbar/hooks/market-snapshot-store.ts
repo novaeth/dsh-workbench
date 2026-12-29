@@ -7,14 +7,10 @@ import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
 import { errorStateOf } from '@/shared/hooks/data/resource-view';
 import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
 import { createLatestRead } from '@/shared/hooks/data/read-request';
+import { sharedMarketSnapshotGuard, type MarketSnapshotGuard } from './market-snapshot-guard';
 
-let sessionStartedAt: number | null = null;
-let lastEpoch: string | null = null;
-let lastRevision = -1;
-let lastAccepted: MarketSnapshot | null = null;
-
-export function marketSessionStartedAt(): number {
-  return sessionStartedAt ?? Date.now();
+export function marketSessionStartedAt(guard: MarketSnapshotGuard = sharedMarketSnapshotGuard): number {
+  return guard.startedAt();
 }
 
 const SNAPSHOT_TIMEOUT_MS = 120_000;
@@ -24,6 +20,7 @@ const SNAPSHOT_RETRY_MS = 2_000;
 export interface MarketSnapshotClientDeps {
   readonly read: (signal: AbortSignal) => Promise<ApiResponse<MarketSnapshot>>;
   readonly subscribeFact: (listener: () => void) => () => void;
+  readonly guard?: MarketSnapshotGuard | undefined;
 }
 
 export interface MarketSnapshotClientStore {
@@ -46,6 +43,7 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
   let queued = false;
   let notify: () => void = () => {};
   const latest = createLatestRead<MarketSnapshot>({ timeoutMs: SNAPSHOT_TIMEOUT_MS });
+  const guard = deps.guard ?? sharedMarketSnapshotGuard;
 
   const apply = (next: ResourceState<MarketSnapshot>): void => {
     state = next;
@@ -53,20 +51,8 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
   };
 
   function accept(value: MarketSnapshot): void {
-    if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) {
-      const known = lastAccepted;
-      if (known !== null) apply({ phase: 'ready', value: known, at: Date.now() });
-      return;
-    }
-    if (lastEpoch !== value.epoch) {
-      lastEpoch = value.epoch;
-      lastRevision = value.revision;
-    } else {
-      lastRevision = Math.max(lastRevision, value.revision);
-    }
-    lastAccepted = value;
-    sessionStartedAt ??= value.serverNow;
-    apply({ phase: 'ready', value, at: Date.now() });
+    const accepted = guard.accept(value);
+    apply({ phase: 'ready', value: accepted.snapshot, at: Date.now() });
   }
 
   async function startRead(): Promise<boolean | void> {
@@ -109,9 +95,10 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
   return store;
 }
 
-export function createMarketSnapshotStore(): MarketSnapshotClientStore {
+export function createMarketSnapshotStore(guard: MarketSnapshotGuard = sharedMarketSnapshotGuard): MarketSnapshotClientStore {
   return createMarketSnapshotClientStore({
     read: fetchMarketSnapshot,
     subscribeFact: (listener) => subscribeFactRevision(MARKET_FACT, listener),
+    guard,
   });
 }

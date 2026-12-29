@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STEP_SPECS, stepSpecOf } from '../model/flow/definitions';
+import { stepGuidanceOf } from '../model/flow/step-guidance';
 
 const STEPS = ['probe', 'scan', 'build', 'install', 'verify', 'ledger'] as const;
 
@@ -29,7 +30,7 @@ describe('步骤提交描述表', () => {
       const schema = spec.schema as { required?: readonly string[]; properties?: Record<string, unknown> };
       expect(schema.required, id).toEqual(FIELDS[id]);
       expect(Object.keys(schema.properties ?? {}), id).toEqual(FIELDS[id]);
-      expect(spec.tool, id).toBe('workbench_diy_step');
+      expect(stepGuidanceOf(id)?.tool, id).toBe('workbench_diy_step');
       expect(spec.wrongToolHint, id).toBe('这一步用 workbench_diy_step 提交');
       for (const field of FIELDS[id]) expect(spec.properties[field], `${id}.${field}`).toBeDefined();
     }

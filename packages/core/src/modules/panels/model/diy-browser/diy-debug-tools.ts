@@ -1,5 +1,5 @@
 import type { ApprovalCall, DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { sessionIdOf } from '@dsh-workbench/shared/host';
+import { debugRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host';
 import type { DebugMove, DebugRefusal, DebugState, DebugStore } from '@dsh-workbench/shared/host';
 import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
 import { pageAt } from './diy-page';
@@ -49,26 +49,19 @@ export function debugPrecheckOf(
   if (debugOf === undefined) return undefined;
   const held = debugOf();
   const session = call.session ?? '';
-  if (call.name === DIY_DEBUG_START_TOOL) {
-    if (held === null) return undefined;
-    return debugRefusalText(held.sessionId === session ? 'already-held' : 'held-by-other', held);
-  }
-  if (
-    call.name !== DIY_DEBUG_RESUME_TOOL &&
-    call.name !== DIY_DEBUG_PAUSE_TOOL &&
-    call.name !== DIY_DEBUG_STOP_TOOL
-  ) {
-    return undefined;
-  }
-  if (held === null) return debugRefusalText('none');
-  if (held.sessionId !== session) return debugRefusalText('not-owner', held);
-  if (call.name === DIY_DEBUG_RESUME_TOOL && held.phase === 'debugging') {
-    return debugRefusalText('already-debugging', held);
-  }
-  if (call.name === DIY_DEBUG_PAUSE_TOOL && held.phase === 'paused') {
-    return debugRefusalText('already-paused', held);
-  }
-  return undefined;
+  const action =
+    call.name === DIY_DEBUG_START_TOOL
+      ? 'start'
+      : call.name === DIY_DEBUG_PAUSE_TOOL
+        ? 'pause'
+        : call.name === DIY_DEBUG_RESUME_TOOL
+          ? 'resume'
+          : call.name === DIY_DEBUG_STOP_TOOL
+            ? 'stop'
+            : undefined;
+  if (action === undefined) return undefined;
+  const refusal = debugRefusalOf(held, action, session);
+  return refusal === null ? undefined : debugRefusalText(refusal, held ?? undefined);
 }
 
 export function renderDebugStart(state: DebugState): string {

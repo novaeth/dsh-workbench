@@ -47,7 +47,7 @@ CSS 处理。
 | `src/config/` | 常量与存储键 |
 | `src/i18n/` | zh / en 字典、合并与设置 |
 | `src/lib/` | 纯函数：文本、忙碌态、表单问题、看板事实 |
-| `src/host/` | 宿主侧内核与领域，按域分目录：`adapters/`（端口与 AdapterSet）、`supply/`（供给 / 安装 / registry / release）、`profile/`（profile 与配置同步）、`data/`（数据面、recipe 与页面结果信封 `page-answer.ts`）、`unit/`（单元面、工具与面板状态）、`runtime/`（文件写、租约、http、路径、版本：可见性与发布版本决策在 `runtime/version/version-facts.ts` / `publish-version.ts`）、`workshop/`（工坊路径、世代与播种）、`schema/`（JSON Schema 子集，内部模块）、`shell/`、`patch/`、`git/`、`diy/`，外加 `ai/`、`flow/`、`seam/` |
+| `src/host/` | 宿主侧内核与领域，按域分目录：`adapters/`（端口与 AdapterSet）、`supply/`（供给 / 安装 / registry / release；内部 `npm/registry-view.ts`）、`profile/`（profile 与配置同步）、`data/`（数据面、recipe 与页面结果信封 `page-answer.ts`）、`unit/`（单元面、工具与面板状态；长任务等待动作在 `long-task-actions.ts`）、`runtime/`（文件写、租约、http、路径、版本：可见性与发布版本决策在 `runtime/version/version-facts.ts` / `publish-version.ts`）、`workshop/`（工坊路径、世代与播种）、`schema/`（JSON Schema 子集，内部模块）、`shell/`、`patch/`、`git/`、`diy/`（含持有拒绝 `hold-refusal.ts`），外加 `ai/`、`flow/`（含游标 `cursor.ts`）、`seam/` |
 | `src/testing/` | 测试假件、声明读取与完整宿主面装配的 `mount-probe` |
 
 `src/index.ts` 与 `src/host.ts` 是**生成的 barrel**：新增文件后运行 `pnpm run barrels`，别手抄。

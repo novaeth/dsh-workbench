@@ -99,19 +99,6 @@ const SHELL_PACKS: readonly PackEntry[] = [
   kind: 'shell',
 }));
 
-export function flowPacksOf(step: string | null): readonly PackId[] {
-  switch (step) {
-    case 'probe':
-      return ['diy-probe'];
-    case 'build':
-      return ['diy-build'];
-    case 'verify':
-      return ['diy-page'];
-    default:
-      return [];
-  }
-}
-
 export interface Toolbox {
   catalog(workspace?: string | null): readonly PackEntry[];
   packsOf(session: string | null, preset: string | null): ReadonlySet<PackId>;

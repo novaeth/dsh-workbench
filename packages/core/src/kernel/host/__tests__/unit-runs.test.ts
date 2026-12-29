@@ -69,10 +69,9 @@ function humanOf(ctx: LongTaskStageContext<unknown>): HumanWaitPort {
 }
 
 function treeOf(
-  scope: string,
   stages: LongTaskTreeDefinition<unknown>['stages'],
 ): { readonly registry: LongTaskTreeRegistry; readonly facade: LongTaskTreeRuns; dispose(): void } {
-  const box = createLongTaskHost({ scope, unit: 'unit', bump: () => {} });
+  const box = createLongTaskHost({ unit: 'unit', bump: () => {} });
   const registry = box.host.define({ key: 'release', stoppable: true, stages });
   return { registry, facade: box.host.runs(), dispose: () => box.dispose() };
 }
@@ -322,7 +321,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
   });
 
   it('★★ confirm：有 wait 且无 fields → resumed(user)', async () => {
-    const tree = treeOf('unit-runs-confirm-auto', [
+    const tree = treeOf([
       {
         id: 'gray',
         title: '灰度',
@@ -424,7 +423,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
 
   it('★★ 引擎：auto 探针为真 → resumed；为假 → no', async () => {
     let waitResult: HumanWaitResult | undefined;
-    const resumed = treeOf('unit-runs-engine-probe-true', [
+    const resumed = treeOf([
       {
         id: 'gray',
         title: '灰度',
@@ -456,7 +455,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
     } finally {
       resumed.dispose();
     }
-    const missed = treeOf('unit-runs-engine-probe-no', [
+    const missed = treeOf([
       {
         id: 'gray',
         title: '灰度',
@@ -483,7 +482,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
 
   it('★★ 引擎：单飞时人工复查返回 checking', async () => {
     const release: Array<(value: boolean) => void> = [];
-    const tree = treeOf('unit-runs-engine-probe-single', [
+    const tree = treeOf([
       {
         id: 'gray',
         title: '灰度',
@@ -526,7 +525,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
   });
 
   it('★★ 引擎：纯手动 wait 的 check 返回 unavailable', async () => {
-    const tree = treeOf('unit-runs-engine-probe-manual', [
+    const tree = treeOf([
       {
         id: 'gray',
         title: '灰度',
@@ -551,7 +550,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
   });
 
   it('★★ 引擎：停着与收尾后的 probe / confirm 直接拒绝', async () => {
-    const tree = treeOf('unit-runs-engine-guard', [
+    const tree = treeOf([
       {
         id: 'gray',
         title: '灰度',

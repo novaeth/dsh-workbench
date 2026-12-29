@@ -5,6 +5,7 @@ import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { TerminalState } from '../market-rows/market-display';
 import { MarketDetail } from '../market-detail/market-detail';
+import { FactRow, FactRows } from '../../market/fact-rows';
 import { rowOf } from './row-fixture';
 
 const t = ((key: string) => key) as Translate;
@@ -26,13 +27,17 @@ function texts(node: unknown, out: string[] = []): string[] {
     return out;
   }
   if (typeof node !== 'object') return out;
-  const element = node as { props?: Record<string, unknown> };
+  const element = node as { readonly type?: unknown; readonly props?: Record<string, unknown> };
   const props = element.props;
   if (props === undefined) return out;
   const children = props['children'];
   for (const child of Array.isArray(children) ? children : [children]) {
     if (typeof child === 'string') out.push(child);
     else texts(child, out);
+  }
+  if (element.type === FactRows || element.type === FactRow) {
+    const render = element.type as (props: Record<string, unknown>) => unknown;
+    texts(render(props), out);
   }
   return out;
 }

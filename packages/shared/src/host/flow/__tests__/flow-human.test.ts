@@ -183,7 +183,7 @@ describe('flow 端口：普通步骤、嵌套与子组', () => {
 
   it('★★ createFlowTask：阶段自动拿到端口，等待落在 flow.<step>', async () => {
     const flowHost = createFlowHost();
-    const longTasks = createLongTaskHost({ scope: 'test', unit: 'flow-human', bump: () => {} });
+    const longTasks = createLongTaskHost({ unit: 'flow-human', bump: () => {} });
     const actions = flowHost.createActions();
     actions.register('gate', async (_input, ctx) => {
       await waitForHuman(ctx, { title: '等人', hint: '点一下继续' }, {});

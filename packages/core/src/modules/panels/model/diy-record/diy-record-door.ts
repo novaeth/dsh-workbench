@@ -1,6 +1,6 @@
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { RecordState, RecordStore } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, sessionIdOf } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION, recordRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host';
 
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { armRecordPage } from './diy-record';
@@ -34,7 +34,8 @@ export function doorOf(
 export function heldOf(store: RecordStore, sessionId: string): RecordState {
   const held = store.live(Date.now());
   if (held === null) throw new Error(recordMissingText());
-  if (held.sessionId !== sessionId) moveOrThrow({ ok: false, code: 'not-owner' }, held);
+  const refusal = recordRefusalOf(held, 'read', sessionId);
+  if (refusal !== null) moveOrThrow({ ok: false, code: refusal }, held);
   return held;
 }
 

@@ -1,10 +1,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { memberJsDocOf } from '../public-types.mjs';
+import { commentViolationsOf } from '../../../../module-tools/src/support/comments.mjs';
 import {
   allSourceCss,
   allowsJsDoc,
-  commentViolationsOf,
   pkg,
   publicSurfaceFiles,
   read,

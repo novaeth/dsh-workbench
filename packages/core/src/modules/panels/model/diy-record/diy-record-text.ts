@@ -1,4 +1,5 @@
 import type { RecordExpect, RecordMove, RecordRefusal, RecordState } from '@dsh-workbench/shared/host';
+import { stepGuidanceOf } from '../flow/step-guidance';
 
 import {
   DIY_RECORD_PREPARE_TOOL,
@@ -177,13 +178,14 @@ export function recordOpenGapsOf(values: Readonly<Record<string, unknown>>): rea
 }
 
 export function recordStepRefusalText(step: { readonly id: string; readonly title?: string | undefined }): string | null {
-  if (step.id === 'record' || step.id === 'supplement') return null;
+  const guidance = stepGuidanceOf(step.id);
+  if (guidance?.action === 'record-prepare') return null;
   const title = step.title ?? step.id;
-  if (step.id === 'finish') {
-    return `当前停在「${title}」这一步。读完详情后调用 ${DIY_RECORD_STOP_TOOL} 结束录制并完成流程；不要开始新的一段。`;
+  if (guidance?.action === 'record-stop') {
+    return `当前停在「${title}」这一步。读完详情后调用 ${guidance.tool} 结束录制并完成流程；不要开始新的一段。`;
   }
-  if (step.id === 'scan') {
-    return `当前停在「${title}」这一步。先用 workbench_diy_step 提交录制结果检查（needsSupplement / gaps）并推进流程，不要开始新的一段。`;
+  if (step.id === 'scan' && guidance?.action === 'step') {
+    return `当前停在「${title}」这一步。先用 ${guidance.tool} 提交录制结果检查（needsSupplement / gaps）并推进流程，不要开始新的一段。`;
   }
   return `当前停在「${title}」这一步，别的 DIY 流程正在运行；先调用 ${DIY_STEP_TOOL}（cancel: true，附 reason）终止它，再开始录制。`;
 }
@@ -196,24 +198,26 @@ export function recordReadNextTextOf(
   if (!over) return '';
   const missingNow = missing.length > 0 ? `还缺 ${missing.join(' / ')}。` : '';
   if (step === null) return `${missingNow}当前没有录制流程在运行：调用 ${DIY_RECORD_STOP_TOOL} 结束整场。`;
-  if (step.id === 'scan') {
-    return `${missingNow}下一步：检查录制结果（${DIY_STEP_TOOL} · needsSupplement / gaps）；需要补录时给 needsSupplement: true 并列出缺口。`;
+  const guidance = stepGuidanceOf(step.id);
+  if (step.id === 'scan' && guidance?.action === 'step') {
+    return `${missingNow}下一步：检查录制结果（${guidance.tool} · needsSupplement / gaps）；需要补录时给 needsSupplement: true 并列出缺口。`;
   }
-  if (step.id === 'supplement') {
-    return `${missingNow}要补录就调用 ${DIY_RECORD_PREPARE_TOOL} 开始下一段，用户操作后再调 ${DIY_RECORD_READ_TOOL}。`;
+  if (step.id === 'supplement' && guidance?.action === 'record-prepare') {
+    return `${missingNow}要补录就调用 ${guidance.tool} 开始下一段，用户操作后再调 ${guidance.followUpTool ?? ''}。`;
   }
-  if (step.id === 'finish') {
-    return `${missingNow}材料已录完：到「完成」后调用 ${DIY_RECORD_STOP_TOOL} 结束整场；仍缺的在交代里如实保留。`;
+  if (step.id === 'finish' && guidance?.action === 'record-stop') {
+    return `${missingNow}材料已录完：到「完成」后调用 ${guidance.tool} 结束整场；仍缺的在交代里如实保留。`;
   }
   return `${missingNow}按当前步骤继续。`;
 }
 
 export function recordSegmentCapTextOf(step: { readonly id: string } | null, cap: number): string {
+  const guidance = step === null ? undefined : stepGuidanceOf(step.id);
   const how =
-    step?.id === 'finish'
-      ? `调用 ${DIY_RECORD_STOP_TOOL} 结束整场`
+    guidance?.action === 'record-stop'
+      ? `调用 ${guidance.tool} 结束整场`
       : step?.id === 'scan'
-        ? `先用 ${DIY_STEP_TOOL} 提交录制结果检查并推进，再用 ${DIY_RECORD_STOP_TOOL} 结束整场`
+        ? `先用 ${guidance?.tool ?? DIY_STEP_TOOL} 提交录制结果检查并推进，再用 ${DIY_RECORD_STOP_TOOL} 结束整场`
         : `先用 ${DIY_RECORD_READ_TOOL} 读取并推进到「完成」，再用 ${DIY_RECORD_STOP_TOOL} 结束整场`;
   return `本场已录制 ${String(cap)} 段，达到上限。${how}，并把缺口写入交代。`;
 }

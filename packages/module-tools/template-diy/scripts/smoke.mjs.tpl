@@ -184,7 +184,7 @@ function moduleStore(workspace) {
   };
 }
 const flowHost = createFlowHost();
-const longTaskHost = createLongTaskHost({ scope: `smoke-${UNIT_ID}`, unit: UNIT_ID, bump: () => {} });
+const longTaskHost = createLongTaskHost({ unit: UNIT_ID, bump: () => {} });
 const hostDeps = {
   ctx: {
     get: (name) =>

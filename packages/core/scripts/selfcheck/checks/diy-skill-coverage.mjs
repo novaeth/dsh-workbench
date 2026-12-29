@@ -10,7 +10,8 @@ const PLAN_TOOL = pkg('src/modules/panels/model/flow/plan.ts');
 const DEFINITIONS = pkg('src/modules/panels/model/flow/definitions.ts');
 const STEP_TOOL = pkg('src/modules/panels/model/flow/step-tool.ts');
 const NEXT_STEP = DEFINITIONS;
-const FLOW_PROMPT = pkg('src/shared/api/host/diy/diy-flow-prompt.ts');
+const STEP_GUIDANCE = pkg('src/modules/panels/model/flow/step-guidance.ts');
+const FLOW_PROMPT = pkg('src/modules/panels/model/flow/diy-flow-prompt.ts');
 const WRITES = pkg('skills/workbench-module-diy/WRITES.md');
 const FAMILY = pkg('skills/workbench-module-diy/FAMILY.md');
 const FLOW_CONSTANTS = ['DIY_BOARD_FLOW', 'DIY_TWEAK_FLOW', 'DIY_WRITE_RECORD_FLOW'];
@@ -247,17 +248,29 @@ function recordToolProblemsOf(input) {
   if (!/`finish` 由 `workbench_diy_record_stop` 结束/u.test(input.flow)) {
     problems.push('FLOW.md 流程头没写 finish 由 workbench_diy_record_stop 结束');
   }
-  if (!/workbench_diy_record_stop ends it/u.test(input.prompt)) {
-    problems.push('DIY_FLOW_TEXT 没写 workbench_diy_record_stop 结束录制流程');
+  if (
+    !/export const DIY_FLOW_TEXT/u.test(input.prompt) ||
+    !/stepGuidanceOf\(/u.test(input.prompt) ||
+    !/ends it/u.test(input.prompt)
+  ) {
+    problems.push('DIY_FLOW_TEXT 没经 stepGuidanceOf 派生或没写结束录制流程');
   }
   if (/finish:\s*\[/u.test(input.step)) {
     problems.push('workbench_diy_step 仍能直接提交 finish 步（绕过 record_stop 清理）');
   }
-  if (!/step === 'finish'[^}]*workbench_diy_record_stop/u.test(input.next)) {
-    problems.push('definitions.ts 的 finish 提示没指到 workbench_diy_record_stop');
+  if (
+    !/stepGuidanceOf\(/u.test(input.next) ||
+    !/case 'finish':[\s\S]*?DIY_RECORD_STOP_TOOL/u.test(input.guidance)
+  ) {
+    problems.push('definitions.ts 的 finish 提示没经 stepGuidanceOf 指到 workbench_diy_record_stop');
   }
-  if (!/step === 'record'[^}]*workbench_diy_record_read/u.test(input.next)) {
-    problems.push('definitions.ts 的 record 提示没指到 workbench_diy_record_read（会落到兜底，误报用 workbench_diy_step）');
+  if (
+    !/stepGuidanceOf\(/u.test(input.next) ||
+    !/case 'record':[\s\S]*?tool:\s*DIY_RECORD_PREPARE_TOOL[\s\S]*?followUpTool:\s*DIY_RECORD_READ_TOOL/u.test(
+      input.guidance,
+    )
+  ) {
+    problems.push('definitions.ts 的 record 提示没经 stepGuidanceOf 指到 workbench_diy_record_prepare / workbench_diy_record_read');
   }
   if (!/上一段结束后再调/u.test(input.family) || !/上一段仍在录制会被当场拒/u.test(input.family)) {
     problems.push('FAMILY.md 没写清补录条件（上一段结束后再调 prepare；上一段仍在录制会被当场拒）');
@@ -273,6 +286,7 @@ function recordToolCoverage() {
     flow: read(FLOW),
     skill: read(SKILL),
     prompt: read(FLOW_PROMPT),
+    guidance: read(STEP_GUIDANCE),
     step: read(STEP_TOOL),
     next: read(NEXT_STEP),
     family: read(FAMILY),
@@ -282,6 +296,7 @@ function recordToolCoverage() {
     flow: '## `diy-write-record`\n`workbench_diy_record_stop` 推进',
     skill: '`workbench_diy_record_stop` 推进',
     prompt: 'done: true marks completion',
+    guidance: "const x = 'nope';",
     step: "finish: ['done'],",
     next: "const STEP_NEXT = { finish: 'x' }",
     family: '补录时直接再次调用 prepare',
@@ -290,7 +305,7 @@ function recordToolCoverage() {
   return {
     problems: recordToolProblemsOf(input),
     negative: dirty.length === 8,
-    clean: '录制流程推进 / 结束工具与补录条件在提示词 / skill / step-tool / definitions 一致 · 8 条负例全被认出',
+    clean: '录制流程推进 / 结束工具与补录条件在提示词 / skill / step-tool / step-guidance 一致 · 8 条负例全被认出',
   };
 }
 

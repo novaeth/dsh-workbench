@@ -878,36 +878,6 @@
   padding: 0;
 }
 
-.discoverFactEnd {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--wb-len-8);
-}
-
-.discoverFactAction {
-  flex: none;
-  white-space: nowrap;
-}
-
-.discoverTags {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--wb-len-6);
-}
-
-.discoverLink {
-  color: var(--dsw-alias-link);
-  overflow-wrap: anywhere;
-  text-decoration: none;
-}
-
-.discoverLink:hover {
-  text-decoration: underline;
-}
-
 .discoverVersions {
   list-style: none;
   margin: 0;

@@ -9,22 +9,39 @@ import type {
   LongTaskTreeRegistry,
 } from '../../contract/long-task/tree.js';
 
-export function sharedLongTaskTreeRegistry<S>(
-  scope: string,
-  key: string,
-  definition: LongTaskTreeDefinition<S>,
-  options?: LongTaskTreeOptions,
-): LongTaskTreeRegistry<S> {
-  const store = globalThis as unknown as Record<symbol, LongTaskTreeRegistry<S> | undefined>;
-  const slot = Symbol.for(`dsh-workbench:long-task-tree:${scope}:${key}`);
-  const existing = store[slot];
-  if (existing !== undefined) {
-    existing.rebind(definition);
-    return existing;
-  }
-  const created = createLongTaskTreeRegistry(definition, options);
-  store[slot] = created;
-  return created;
+export interface LongTaskRegistryPort {
+  registryFor<S>(
+    unit: string,
+    key: string,
+    definition: LongTaskTreeDefinition<S>,
+    options?: LongTaskTreeOptions,
+  ): LongTaskTreeRegistry<S>;
+}
+
+export function createLongTaskRegistryPort(): LongTaskRegistryPort & { dispose(): void } {
+  const entries = new Map<string, LongTaskTreeRegistry<unknown>>();
+  return {
+    registryFor<S>(
+      unit: string,
+      key: string,
+      definition: LongTaskTreeDefinition<S>,
+      options?: LongTaskTreeOptions,
+    ) {
+      const slot = `${unit}:${key}`;
+      const existing = entries.get(slot);
+      if (existing !== undefined) {
+        const registry = existing as unknown as LongTaskTreeRegistry<S>;
+        registry.rebind(definition);
+        return registry;
+      }
+      const created = createLongTaskTreeRegistry(definition, options);
+      entries.set(slot, created as unknown as LongTaskTreeRegistry<unknown>);
+      return created;
+    },
+    dispose() {
+      entries.clear();
+    },
+  };
 }
 
 /** 一个单元的树读口与动作口：所有 define 出来的注册表收在一处。 */
@@ -49,23 +66,20 @@ export interface LongTaskHost {
 }
 
 export function createLongTaskHost(options: {
-  readonly scope: string;
   readonly unit: string;
   readonly bump: (facts: readonly string[]) => void;
   readonly notifyTree?: ((change: LongTaskTreeChange) => void) | undefined;
   readonly tree?: LongTaskTreeOptions | undefined;
+  readonly registries?: LongTaskRegistryPort | undefined;
 }): { readonly host: LongTaskHost; dispose(): void } {
   const offs: Array<() => void> = [];
   const trees = new Set<TreeHandle>();
+  const local = createLongTaskRegistryPort();
+  const registries = options.registries ?? local;
   return {
     host: {
       define(definition) {
-        const registry = sharedLongTaskTreeRegistry(
-          options.scope,
-          `${options.unit}:${definition.key}`,
-          definition,
-          options.tree,
-        );
+        const registry = registries.registryFor(options.unit, definition.key, definition, options.tree);
         offs.push(
           registry.onChange((change) => {
             options.bump([runsRouteOf(options.unit)]);
@@ -102,6 +116,7 @@ export function createLongTaskHost(options: {
     dispose() {
       for (const off of offs.splice(0)) off();
       trees.clear();
+      if (options.registries === undefined) local.dispose();
     },
   };
 }

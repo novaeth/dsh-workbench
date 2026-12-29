@@ -51,6 +51,7 @@ interface AdapterSet {
   拉回来用的就是这一对；平台分支住在适配器里，工作台只问。
   `raiseBrowser` 把浏览器整体抬到系统最前（录制的窗口只在 Chrome 内部置顶，系统级那一步归它）
   —— 录制开窗后立刻调一次，失败就静默跳过。
+  实现（前台应用识别、命令与焦点页记忆）归 adapter-runtime 的 front-app module（ADR-0216）。
   它是**中立**的：端口不点名任何具体运行时，运行时叫什么由模块清单的 `runtime` / `runs` 声明。
   `profile` 可带 `brandIcon`（SVG data URL）：市场行的插件图标由适配器交品牌标，工作台只做通用渲染，
   没给时回落到 dsh 自带插件标；适配器契约要求给出来的值非空。
@@ -79,6 +80,10 @@ const set = createAdapterSet(ctx);
 `createAdapterSet` 只装配端口、返回完整 `AdapterSet`，不写 root。`runtime.seed` 由宿主 `apply`
 无条件调一次（默认集合与第三方完整集合同一条路），所以工厂自己再 seed 只会双写。
 它不依赖 `core` 包（方向是 core → adapters-default）。
+
+默认包的公开导出面只有 `createAdapterSet`、`DEFAULT_ADAPTER_SET_ID`、`DEFAULT_ADAPTERS` 与 setup 代际的
+`versionProjectFiles` / `versionSelfCheck` / `writeVersionProject`；其余实现包符号直接从各自的包引入
+（ADR-0222）。
 
 ## 第三方 set
 
@@ -210,10 +215,11 @@ it('过适配器契约', () => {
 ## 门禁
 
 `pnpm run check:adapter-defaults` 除了包图，还扫 `core/src`、`shared/src`、`module-tools/src`：
-生产源码（测试除外）里任何具体适配器的字面量 import / require——含裸副作用 import、
-`import(/* @vite-ignore */ …)`、无空格的 `from'…'`、`adapter-*` 与子路径——都判红。
-`core` 的 `app/host.ts` 走动态 spec，本来就不在字面量范围内。门禁只认字面量：
-`import(pkg)`、模板串与字符串拼接不在这条范围内，那类写法靠 review。
+生产源码（测试除外）里任何具体适配器的字面量 import / require——含裸副作用 import、`export … from`、
+字面量动态 `import('…')`、`require('…')`、TS `import x = require('…')`、`adapter-*` 与子路径——都判红。
+判定由 `scripts/arch/adapter-imports.mjs` 的同一份 TS AST 扫描给出，`WB-A1` 也消费它；
+`core` 的 `app/host.ts` 是唯一按文件例外。门禁只认字面量：模板串与字符串拼接不在这条范围内，
+那类写法靠 review。
 
 目标门禁里的 `WB-A3` 钉住另一条边界：`shared` 与 `core` 的非测试源码不出现适配器知识
 （适配器名 / 包名 / 环境变量、npm scope、清单文件名、浏览器命令旗标与 `['browser', …]` 字面量）。

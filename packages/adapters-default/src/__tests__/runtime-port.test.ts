@@ -68,3 +68,14 @@ describe('浏览器扩展：端口只做转交', () => {
     expect(existsSync(stable)).toBe(false);
   });
 });
+
+describe('前台应用：端口只做转交', () => {
+  it('★ 没有 seam 时 frontApp / bringToFront / raiseBrowser 都安全返回', async () => {
+    const port = createRuntimePort();
+    const ctx = { get: () => undefined } as never;
+
+    expect(await port.frontApp?.(ctx)).toBeUndefined();
+    expect(await port.bringToFront?.(ctx, 'com.apple.TextEdit')).toBe(false);
+    expect(await port.raiseBrowser?.(ctx)).toBe(false);
+  });
+});

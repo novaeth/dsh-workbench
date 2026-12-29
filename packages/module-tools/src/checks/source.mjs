@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
-import { cssCommentRanges, tsCommentRanges } from '../support/comments.mjs';
+import { commentViolationsOf } from '../support/comments.mjs';
 import { sourceFactsOf } from '../support/source-facts.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { isSeedSpecifier } from '../build/seed.mjs';
@@ -19,21 +19,9 @@ const SIDE_TEXT = {
 };
 
 const COMMENT_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css']);
-const COMMENT_DIRECTIVE = /^(?:\/\/|\/\*)\s*(?:!?\s*@(?:license|preserve)\b|eslint-(?:disable|enable)\b|@ts-(?:ignore|expect-error|nocheck|check)\b|@vitest-|@jest-|@flow\b|@jsx|prettier-ignore\b|global\b|exported\b|c8\b|v8\b|istanbul\b|#\s*sourceMappingURL\b|@__PURE__|#__PURE__|\/?\s*<reference\b)/u;
 
 function codeFiles(dir) {
   return sourceFilesOf(dir, { extensions: COMMENT_EXT, skipDirs: ['node_modules', 'dist'] });
-}
-
-export function commentViolationsOf(text, { css = false } = {}) {
-  const ranges = css ? cssCommentRanges(text) : tsCommentRanges(text);
-  const bad = [];
-  for (const range of ranges) {
-    const raw = text.slice(range.pos, range.end);
-    if (!css && COMMENT_DIRECTIVE.test(raw)) continue;
-    bad.push(text.slice(0, range.pos).split('\n').length);
-  }
-  return bad;
 }
 
 function sharedProblem(name, rel, specifier, side, dynamic) {
