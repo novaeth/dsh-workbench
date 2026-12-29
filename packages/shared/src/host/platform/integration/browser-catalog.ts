@@ -1,4 +1,4 @@
-import { join, win32 } from 'node:path';
+import { posix, win32 } from 'node:path';
 import type { DesktopBrowserId } from '../../../contract/protocol/preflight-wake.js';
 import type { HostOs } from '../../../contract/protocol/platform.js';
 import { quoteShellArgFor } from '../ops/shell.js';
@@ -99,13 +99,13 @@ export function browserInstallCandidates(
 ): readonly string[] {
   const spec = catalogEntryOf(id);
   if (platform === 'darwin') {
-    return [`/Applications/${spec.label}.app`, join(options.home, 'Applications', `${spec.label}.app`)];
+    return [`/Applications/${spec.label}.app`, posix.join(options.home, 'Applications', `${spec.label}.app`)];
   }
   if (platform === 'linux') return [spec.linuxBinary];
   if (platform === 'win32') {
     const programFiles = options.env.ProgramFiles ?? options.env.PROGRAMFILES ?? 'C:\\Program Files';
     const programFilesX86 = options.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
-    const localAppData = options.env.LOCALAPPDATA ?? join(options.home, 'AppData', 'Local');
+    const localAppData = options.env.LOCALAPPDATA ?? win32.join(options.home, 'AppData', 'Local');
     const bases =
       id === 'edge' || id === 'chrome' || id === 'brave'
         ? [programFiles, programFilesX86, localAppData]

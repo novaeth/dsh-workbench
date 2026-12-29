@@ -11,7 +11,7 @@
     }
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --format=esm --platform=node --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=node --outfile=dist/index.js --external:@dsh-workbench/shared",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --testTimeout=20000"
   },
