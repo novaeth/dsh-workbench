@@ -11,11 +11,7 @@ export {
 } from './registry-choice';
 
 export function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
+  return URL.canParse(url) ? new URL(url).host : url;
 }
 
 const OFFICIAL_NPM_HOST = 'registry.npmjs.org';
