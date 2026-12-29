@@ -217,11 +217,11 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     expect(DEBUG_FOOTER_ID).not.toBe('cordis-panel');
     expect(DEBUG_FOOTER_ORDER).toBeGreaterThan(0);
     expect(SEAT_TABLE).toContain("slot: 'sidebar.footer.action'");
-    expect(REGISTER).toContain('injectSlot(ctx, longTaskSeat.slot');
+    expect(REGISTER).toContain("mountSeat(ctx, seatOf('sidebar.footer.action', { id: LONG_TASK_FOOTER_ID }), {}, LongTaskFooterAction)");
     expect(SEAT_TABLE).toContain('id: DEBUG_FOOTER_ID');
     expect(SEAT_TABLE).toContain('order: DEBUG_FOOTER_ORDER');
     expect(SEAT_TABLE).toContain('locale: LOCALE_NS');
-    expect(REGISTER).toContain('registerSeat(ctx, debugSeat, {}, DebugFooterAction)');
+    expect(REGISTER).toContain("mountSeat(ctx, seatOf('sidebar.footer.action', { id: DEBUG_FOOTER_ID }), {}, DebugFooterAction)");
   });
 });
 

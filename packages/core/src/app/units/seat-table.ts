@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import { MARKET_PANEL_ID } from '@/app/layouts/market/panel';
@@ -7,6 +8,8 @@ import {
   LONG_TASK_FOOTER_ID,
   LONG_TASK_FOOTER_ORDER,
 } from '@/app/layouts/sidebar/footer/footer-actions';
+import { boundaryOf } from '@/shared/components/EntryBoundary';
+import { attemptEntry } from '@/shared/hooks/runtime/entry-report';
 
 const WORKBENCH_SETTINGS_SECTION_ID = 'workbench-settings';
 
@@ -17,7 +20,6 @@ export interface ClientSeatSpec {
   readonly order?: number | undefined;
   readonly priority?: number | undefined;
   readonly locale?: string | undefined;
-  readonly boundary?: string | undefined;
 }
 
 export type ClientSlotName =
@@ -38,22 +40,22 @@ export type ClientSlotName =
   | 'conversation.session.header.corner';
 
 export const CLIENT_SEATS: readonly ClientSeatSpec[] = [
-  { slot: 'sidebar', priority: -1, locale: LOCALE_NS, boundary: 'sidebar' },
-  { slot: 'sidebar.panel.icon', boundary: 'sidebar.panel.icon' },
-  { slot: 'sidebar.panel.trailing', boundary: 'sidebar.panel.trailing' },
-  { slot: 'shell.leading', priority: 1, locale: LOCALE_NS, boundary: 'shell.leading' },
-  { slot: 'sidebar.session.row.leading', id: 'long-task', order: 50, locale: LOCALE_NS, boundary: 'sidebar.session.row.leading' },
-  { slot: 'sidebar.session.row.hover', id: 'long-task', order: 50, locale: LOCALE_NS, boundary: 'sidebar.session.row.hover' },
+  { slot: 'sidebar', priority: -1, locale: LOCALE_NS },
+  { slot: 'sidebar.panel.icon' },
+  { slot: 'sidebar.panel.trailing' },
+  { slot: 'shell.leading', priority: 1, locale: LOCALE_NS },
+  { slot: 'sidebar.session.row.leading', id: 'long-task', order: 50, locale: LOCALE_NS },
+  { slot: 'sidebar.session.row.hover', id: 'long-task', order: 50, locale: LOCALE_NS },
   { slot: 'sidebar.panellist', id: MARKET_PANEL_ID, order: 30, locale: LOCALE_NS },
   { slot: 'main', key: MARKET_PANEL_ID, locale: LOCALE_NS },
   { slot: 'sidebar.footer.action', id: LONG_TASK_FOOTER_ID, order: LONG_TASK_FOOTER_ORDER, locale: LOCALE_NS },
   { slot: 'sidebar.footer.action', id: DEBUG_FOOTER_ID, order: DEBUG_FOOTER_ORDER, locale: LOCALE_NS },
   { slot: 'settings.section', id: WORKBENCH_SETTINGS_SECTION_ID, order: 40, locale: LOCALE_NS },
   { slot: 'settings.section.icon', id: WORKBENCH_SETTINGS_SECTION_ID },
-  { slot: 'rightbar', priority: -1, locale: LOCALE_NS, boundary: 'rightbar' },
-  { slot: 'conversation.approval.detail', priority: -1, locale: LOCALE_NS, boundary: 'conversation.approval.detail' },
-  { slot: 'conversation.input.dock', id: 'workbench-flow', order: 10, locale: LOCALE_NS, boundary: 'conversation.input.dock' },
-  { slot: 'conversation.session.header.corner', priority: -1, locale: LOCALE_NS, boundary: 'conversation.session.header.corner' },
+  { slot: 'rightbar', priority: -1, locale: LOCALE_NS },
+  { slot: 'conversation.approval.detail', priority: -1, locale: LOCALE_NS },
+  { slot: 'conversation.input.dock', id: 'workbench-flow', order: 10, locale: LOCALE_NS },
+  { slot: 'conversation.session.header.corner', priority: -1, locale: LOCALE_NS },
 ];
 
 export function seatOf(
@@ -98,11 +100,11 @@ export function seatConfigOf(spec: ClientSeatSpec): SeatConfig {
   return out;
 }
 
-export function injectSlot(ctx: DshClientContext, slot: ClientSlotName, callback: () => unknown): () => void {
+function injectSlot(ctx: DshClientContext, slot: ClientSlotName, callback: () => unknown): () => void {
   return ctx.slots.inject(slot as never, callback as never) as () => void;
 }
 
-export function registerSeat(
+function registerSeat(
   ctx: DshClientContext,
   spec: ClientSeatSpec,
   extra: Record<string, unknown>,
@@ -114,6 +116,31 @@ export function registerSeat(
   );
 }
 
-export function registerFactory(ctx: DshClientContext, options: Record<string, unknown>, component: unknown): unknown {
+function registerFactory(ctx: DshClientContext, options: Record<string, unknown>, component: unknown): unknown {
   return ctx.slots.registerFactory(options as never, component as never);
+}
+
+export interface SeatFactoryMount {
+  readonly options: Record<string, unknown>;
+  readonly component: unknown;
+}
+
+export function mountSeat(
+  ctx: DshClientContext,
+  spec: ClientSeatSpec,
+  extra: Record<string, unknown>,
+  component: unknown,
+  factories: readonly SeatFactoryMount[] = [],
+): () => void {
+  let dispose: () => void = () => undefined;
+  attemptEntry(spec.slot, () => {
+    dispose = injectSlot(ctx, spec.slot, function* () {
+      for (const factory of factories) {
+        const name = typeof factory.options.name === 'string' ? factory.options.name : spec.slot;
+        yield registerFactory(ctx, factory.options, boundaryOf(name, factory.component as ComponentType<object>));
+      }
+      yield registerSeat(ctx, spec, extra, boundaryOf(spec.slot, component as ComponentType<object>));
+    });
+  });
+  return () => dispose();
 }

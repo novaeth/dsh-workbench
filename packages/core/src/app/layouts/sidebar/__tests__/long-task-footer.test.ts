@@ -51,7 +51,7 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
   it('★★ 跟调试那条一样挂进 sidebar.footer.action：会话列表档位只切会话，不带走工作台状态行', () => {
     expect(LONG_TASK_FOOTER_ID).toBe('workbench-long-task');
     expect(LONG_TASK_FOOTER_ORDER).toBeLessThan(DEBUG_FOOTER_ORDER);
-    expect(REGISTER).toContain('injectSlot(ctx, longTaskSeat.slot');
+    expect(REGISTER).toContain("mountSeat(ctx, seatOf('sidebar.footer.action', { id: LONG_TASK_FOOTER_ID }), {}, LongTaskFooterAction)");
     expect(SEAT_TABLE).toContain('id: LONG_TASK_FOOTER_ID');
     expect(SEAT_TABLE).toContain('order: LONG_TASK_FOOTER_ORDER');
     expect(SEAT_TABLE).toContain('locale: LOCALE_NS');

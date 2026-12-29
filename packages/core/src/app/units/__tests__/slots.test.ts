@@ -41,7 +41,15 @@ function harness() {
     slots: {
       inject: (name: string, callback: () => unknown) => {
         injected.push(name);
-        return callback();
+        const result = callback();
+        if (typeof result === 'function') return result as () => void;
+        if (result !== null && typeof result === 'object' && Symbol.iterator in result) {
+          const disposers = [...(result as Iterable<() => void>)];
+          return () => {
+            for (const dispose of [...disposers].reverse()) dispose();
+          };
+        }
+        return () => undefined;
       },
       register: (config: RegisteredSeat) => {
         registered.push(config);
@@ -88,23 +96,21 @@ function findSeat(registered: readonly RegisteredSeat[], name: string, id?: stri
 describe('浏览器侧槽位元数据表', () => {
   it('★ 座位表写清槽名、顺序与边界：sidebar / children / factories / leading / long-task / market / footer / settings / rightbar / conversation', () => {
     expect(CLIENT_SEATS).toEqual([
-      { slot: 'sidebar', priority: -1, locale: 'workbench', boundary: 'sidebar' },
-      { slot: 'sidebar.panel.icon', boundary: 'sidebar.panel.icon' },
-      { slot: 'sidebar.panel.trailing', boundary: 'sidebar.panel.trailing' },
-      { slot: 'shell.leading', priority: 1, locale: 'workbench', boundary: 'shell.leading' },
+      { slot: 'sidebar', priority: -1, locale: 'workbench' },
+      { slot: 'sidebar.panel.icon' },
+      { slot: 'sidebar.panel.trailing' },
+      { slot: 'shell.leading', priority: 1, locale: 'workbench' },
       {
         slot: 'sidebar.session.row.leading',
         id: 'long-task',
         order: 50,
         locale: 'workbench',
-        boundary: 'sidebar.session.row.leading',
       },
       {
         slot: 'sidebar.session.row.hover',
         id: 'long-task',
         order: 50,
         locale: 'workbench',
-        boundary: 'sidebar.session.row.hover',
       },
       { slot: 'sidebar.panellist', id: 'workbench-market', order: 30, locale: 'workbench' },
       { slot: 'main', key: 'workbench-market', locale: 'workbench' },
@@ -112,14 +118,13 @@ describe('浏览器侧槽位元数据表', () => {
       { slot: 'sidebar.footer.action', id: 'workbench-debug', order: 10, locale: 'workbench' },
       { slot: 'settings.section', id: 'workbench-settings', order: 40, locale: 'workbench' },
       { slot: 'settings.section.icon', id: 'workbench-settings' },
-      { slot: 'rightbar', priority: -1, locale: 'workbench', boundary: 'rightbar' },
-      { slot: 'conversation.approval.detail', priority: -1, locale: 'workbench', boundary: 'conversation.approval.detail' },
-      { slot: 'conversation.input.dock', id: 'workbench-flow', order: 10, locale: 'workbench', boundary: 'conversation.input.dock' },
+      { slot: 'rightbar', priority: -1, locale: 'workbench' },
+      { slot: 'conversation.approval.detail', priority: -1, locale: 'workbench' },
+      { slot: 'conversation.input.dock', id: 'workbench-flow', order: 10, locale: 'workbench' },
       {
         slot: 'conversation.session.header.corner',
         priority: -1,
         locale: 'workbench',
-        boundary: 'conversation.session.header.corner',
       },
     ]);
   });

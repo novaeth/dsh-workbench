@@ -71,7 +71,15 @@ function fakeCtx(
       inject: (name: string, callback: () => unknown) => {
         if (name === options.throwOn) throw new Error(`槽 ${name} 在这一代 dsh 上不存在`);
         seen.injected.push(name);
-        return callback();
+        const result = callback();
+        if (typeof result === 'function') return result as () => void;
+        if (result !== null && typeof result === 'object' && Symbol.iterator in result) {
+          const disposers = [...(result as Iterable<() => void>)];
+          return () => {
+            for (const dispose of [...disposers].reverse()) dispose();
+          };
+        }
+        return () => undefined;
       },
       register: (config: { name: string; inject?: () => Record<string, unknown> }) => {
         seen.registered.push(config.name);

@@ -1200,7 +1200,7 @@ app/client.tsx
 - **审批加载（approval load）** module（`app/layouts/approval-load.ts`）拥有需加载审批画面的加载输入、reload key、失败兜底、过期结果取消与按 key 的 React 适配（key 变化当次渲染清空已加载值）；审批画面表只声明哪些画面要加载，`approval-detail` 只渲染结果（ADR-0185、ADR-0196）。
  - **审批座位（approval seat）** module（`app/layouts/approval-seat.tsx`）拥有画面到座位（publish / market / plan / rows）的映射与加载结果消费；`approval-detail.tsx` 只做入口接线；`shellApprovalPlan` 与 `ApprovalPlanView` 归 `approval-screens.ts`，行构造器归 `approval-rows.ts`（ADR-0249）。
  - **发布预览字段（publish preview fields）** module（`shared/hooks/data/publish-preview-fields.ts`）拥有发布预览请求的字段声明、query 编码与加载 key；`readPublishPreview` 吃一份输入对象，`approval-load` / `approval-screens` 只读这份声明（ADR-0243）。
- - **浏览器座位装配（browser seam slots）** module（`app/units/slots.ts` + `app/units/seat-table.ts`）拥有 `CLIENT_SEATS` 座位表（槽名 / 注入 / 边界 / 顺序 / priority）与唯一装配入口 `assembleClientSlots`；`app/client.tsx` 只调用它并交 ctx，locale 绑定、错误边界与失败上报都在 module 里（ADR-0244）。
+ - **浏览器座位装配（browser seam slots）** module（`app/units/slots.ts` + `app/units/seat-table.ts`）拥有 `CLIENT_SEATS` 座位表（槽名 / 顺序 / priority）与唯一装配入口 `assembleClientSlots`；座位一律经 `mountSeat` 登记并包进以槽名为标签的错误边界，清理与失败上报同在一处（ADR-0244）。
 - **启动体检视图（gate view）** module（`app/layouts/env-gate/gate-view.ts`）拥有启动体检的动作、提示、步骤、修复卡顺序与重试目标投影；修复卡顺序为唯一准绳，`boot-gate` / `gate-dom` 只接线（ADR-0167）。
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
 - **市场落地判定（market landed）** module（`modules/panels/model/market-transaction/market-shared-landed.ts`）拥有 shared / dependency 目标「装着」的判定 `sharedTargetLandedOf`：`capabilities === null`、同名 need 非 ok、插件 broken 或 installed 追不上 latest 都算未落地；landing 与 `market-snapshot-source` 的 verify 共用它（ADR-0251，修正 ADR-0152 在能力不可得边角的结果）。

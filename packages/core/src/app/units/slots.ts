@@ -17,7 +17,6 @@ import {
 import { createClientUnitRegistry } from '@/kernel/client/registry';
 import { currentSessionId } from '@/modules/sessions';
 import { SchemaCard } from '@/shared/components/SchemaCard';
-import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { clientSurface } from '@/shared/api/platform/client';
 import { createWorkspaceSnapshotAdapter } from '@/shared/api/workspace-snapshot';
 import { installContextChips } from '@/shared/api/context-chips';
@@ -68,9 +67,7 @@ import { mountClientTeardown } from '@/app/layouts/client-teardown';
 import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate';
 import { releaseGate } from '@/app/layouts/env-gate/gate-release';
 import {
-  injectSlot,
-  registerFactory,
-  registerSeat,
+  mountSeat,
   seatOf,
   type ClientSeatSpec,
   type ClientSlotName,
@@ -192,39 +189,36 @@ export function assembleClientSlots(ctx: DshClientContext): void {
     if (ownSidebarRegistered) return;
     ownSidebarRegistered = true;
     const sidebar = createSidebarController(ctx, workspaceSnapshots);
-    const sidebarSeat = seatOf('sidebar');
     const iconSeat = seatOf('sidebar.panel.icon');
     const trailingSeat = seatOf('sidebar.panel.trailing');
-    injectSlot(ctx, sidebarSeat.slot, function* () {
-      yield registerFactory(
-        ctx,
+    mountSeat(
+      ctx,
+      seatOf('sidebar'),
+      {
+        children: SIDEBAR_CHILD_SLOTS,
+        inject: () => ({ sidebar }),
+      },
+      Sidebar,
+      [
         {
-          name: iconSeat.slot,
-          scope: 'root',
-          children: { 'sidebar.panellist': { kind: 'list', scope: 'root' } },
+          options: {
+            name: iconSeat.slot,
+            scope: 'root',
+            children: { 'sidebar.panellist': { kind: 'list', scope: 'root' } },
+          },
+          component: PanelIcon,
         },
-        boundaryOf(iconSeat.slot, PanelIcon),
-      );
-      yield registerFactory(
-        ctx,
         {
-          name: trailingSeat.slot,
-          scope: 'root',
-          inline: true,
-          children: { 'sidebar.panellist.trailing': { kind: 'list', scope: 'root', inline: true } },
+          options: {
+            name: trailingSeat.slot,
+            scope: 'root',
+            inline: true,
+            children: { 'sidebar.panellist.trailing': { kind: 'list', scope: 'root', inline: true } },
+          },
+          component: PanelTrailing,
         },
-        boundaryOf(trailingSeat.slot, PanelTrailing),
-      );
-      yield registerSeat(
-        ctx,
-        sidebarSeat,
-        {
-          children: SIDEBAR_CHILD_SLOTS,
-          inject: () => ({ sidebar }),
-        },
-        boundaryOf(sidebarSeat.slot, Sidebar),
-      );
-    });
+      ],
+    );
   };
   attemptEntry('sidebar', () => createSidebarEditionBoot({ ctx, register: registerOwnSidebar }).start());
 
@@ -234,29 +228,22 @@ export function assembleClientSlots(ctx: DshClientContext): void {
       startSessionIn(undefined);
     };
     ctx.effect(
-      () => injectSlot(ctx, seat.slot, () =>
-        registerSeat(
-          ctx,
-          seat,
-          { inject: () => ({ toggleSidebar: () => ctx.layout.toggleSidebar(), startSession }) },
-          boundaryOf(seat.slot, LeadingControls),
-        ),
+      () => mountSeat(
+        ctx,
+        seat,
+        { inject: () => ({ toggleSidebar: () => ctx.layout.toggleSidebar(), startSession }) },
+        LeadingControls,
       ),
       'dsh-workbench: 窗口左上角的重开与新建',
     );
   });
 
   const registerLongTaskSeat = (slot: ClientSlotName, component: unknown): void => {
-    const seat = seatOf(slot, { id: 'long-task' });
-    attemptEntry(seat.slot, () =>
-      injectSlot(ctx, seat.slot, () =>
-        registerSeat(
-          ctx,
-          seat,
-          { inject: () => ({ t: ctx.locale.bind(LOCALE_NS) }) },
-          boundaryOf(seat.slot, component as never),
-        ),
-      ),
+    mountSeat(
+      ctx,
+      seatOf(slot, { id: 'long-task' }),
+      { inject: () => ({ t: ctx.locale.bind(LOCALE_NS) }) },
+      component,
     );
   };
   registerLongTaskSeat('sidebar.session.row.leading', LongTaskDot);
@@ -265,27 +252,21 @@ export function assembleClientSlots(ctx: DshClientContext): void {
   attemptEntry('market-panel', () => {
     const t = ctx.locale.bind(LOCALE_NS);
     const titleOf = marketTitleResolver(ctx);
-    const entrySeat = seatOf('sidebar.panellist', { id: MARKET_PANEL_ID });
-    injectSlot(ctx, entrySeat.slot, () =>
-      registerSeat(
-        ctx,
-        entrySeat,
-        {
-          label: () => t('panels.tab.market'),
-        },
-        makeMarketEntryIcon(units, manifestReads, t, titleOf),
-      ),
+    mountSeat(
+      ctx,
+      seatOf('sidebar.panellist', { id: MARKET_PANEL_ID }),
+      {
+        label: () => t('panels.tab.market'),
+      },
+      makeMarketEntryIcon(units, manifestReads, t, titleOf),
     );
-    const panelSeat = seatOf('main', { key: MARKET_PANEL_ID });
-    injectSlot(ctx, panelSeat.slot, () =>
-      registerSeat(
-        ctx,
-        panelSeat,
-        {
-          inject: () => ({ units, manifestReads, titleOf, buildModule }),
-        },
-        MarketPanel,
-      ),
+    mountSeat(
+      ctx,
+      seatOf('main', { key: MARKET_PANEL_ID }),
+      {
+        inject: () => ({ units, manifestReads, titleOf, buildModule }),
+      },
+      MarketPanel,
     );
   });
   attemptEntry('market-auto-check', () => {
@@ -299,40 +280,23 @@ export function assembleClientSlots(ctx: DshClientContext): void {
   });
   attemptEntry('footer-actions', () => {
     const debug = clientSurface().capabilities.debugFooter;
-    const longTaskSeat = seatOf('sidebar.footer.action', { id: LONG_TASK_FOOTER_ID });
-    const debugSeat = seatOf('sidebar.footer.action', { id: DEBUG_FOOTER_ID });
-    injectSlot(ctx, longTaskSeat.slot, () => {
-      const disposers = [
-        registerSeat(ctx, longTaskSeat, {}, LongTaskFooterAction),
-      ];
-      if (debug) {
-        disposers.push(registerSeat(ctx, debugSeat, {}, DebugFooterAction));
-      }
-      return () => {
-        for (const dispose of disposers) dispose();
-      };
-    });
+    mountSeat(ctx, seatOf('sidebar.footer.action', { id: LONG_TASK_FOOTER_ID }), {}, LongTaskFooterAction);
+    if (debug) mountSeat(ctx, seatOf('sidebar.footer.action', { id: DEBUG_FOOTER_ID }), {}, DebugFooterAction);
   });
   attemptEntry('workbench-settings', () => {
-    const sectionSeat = seatOf('settings.section');
-    injectSlot(ctx, sectionSeat.slot, () =>
-      registerSeat(
-        ctx,
-        sectionSeat,
-        {
-          label: () => ctx.locale.bind(LOCALE_NS)('workbenchSettings.nav'),
-          inject: () => ({
-            t: ctx.locale.bind(LOCALE_NS),
-            official: ctx.locale.bind(AGENT_PRESET_LOCALE_NS),
-          }),
-        },
-        WorkbenchSettingsSection,
-      ),
+    mountSeat(
+      ctx,
+      seatOf('settings.section'),
+      {
+        label: () => ctx.locale.bind(LOCALE_NS)('workbenchSettings.nav'),
+        inject: () => ({
+          t: ctx.locale.bind(LOCALE_NS),
+          official: ctx.locale.bind(AGENT_PRESET_LOCALE_NS),
+        }),
+      },
+      WorkbenchSettingsSection,
     );
-    const iconSeat = seatOf('settings.section.icon');
-    injectSlot(ctx, iconSeat.slot, () =>
-      registerSeat(ctx, iconSeat, {}, WorkbenchSettingsIcon),
-    );
+    mountSeat(ctx, seatOf('settings.section.icon'), {}, WorkbenchSettingsIcon);
   });
   ctx.effect(() => {
     const workshop = workshopOf()?.workspace;
@@ -391,11 +355,9 @@ export function assembleClientSlots(ctx: DshClientContext): void {
     component: unknown,
     inject: (session: unknown) => Record<string, unknown>,
   ): void => {
-    attemptEntry(spec.slot, () =>
-      injectSlot(ctx, spec.slot, () => registerSeat(ctx, spec, { inject }, component)),
-    );
+    mountSeat(ctx, spec, { inject }, component);
   };
-  injectSeat(approvalSeat, boundaryOf(approvalSeat.slot, WorkbenchApprovalDetail), approvalDetailInject);
-  injectSeat(inputDockSeat, boundaryOf(inputDockSeat.slot, FlowProgress), inputDockInject);
-  injectSeat(headerCornerSeat, boundaryOf(headerCornerSeat.slot, ColumnSwitch), headerCornerInject);
+  injectSeat(approvalSeat, WorkbenchApprovalDetail, approvalDetailInject);
+  injectSeat(inputDockSeat, FlowProgress, inputDockInject);
+  injectSeat(headerCornerSeat, ColumnSwitch, headerCornerInject);
 }
