@@ -9,43 +9,25 @@ import { invalidateMarketSource, refreshMarketSource } from '../market/use-modul
 import { localeNow } from './discover-view';
 import {
   createDiscoverSession,
-  type DiscoverController,
   type DiscoverSnapshot,
   type DiscoverSession,
 } from './discover-session';
-import { bindIntents } from '@/shared/hooks/store-kit';
+import { facesOf, type DiscoverFaces } from '../discover-faces';
 
 export type { InstallTarget } from './discover-session';
 export type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-export type { DiscoverController } from './discover-session';
-
-const DISCOVER_INTENTS = [
-  'reload',
-  'setQuery',
-  'setCategory',
-  'toggleLabel',
-  'setSort',
-  'showMore',
-  'openDetail',
-  'closeDetail',
-  'setDetailEntry',
-  'setChoice',
-  'setManageOpen',
-  'setInitOpen',
-  'initialize',
-  'enableSource',
-  'readOnlySource',
-  'addSource',
-  'removeSourceById',
-  'selectSource',
-  'install',
-] as const;
+export type {
+  DiscoverDetailFace,
+  DiscoverFaces,
+  DiscoverQueryFace,
+  DiscoverSourcesFace,
+} from '../discover-faces';
 
 export function useDiscover(
   t: Translate,
   active: boolean,
   onAddModule: (preset: AddModulePreset) => void,
-): DiscoverController {
+): DiscoverFaces {
   const latest = useRef({ t, onAddModule });
   useEffect(() => {
     latest.current = { t, onAddModule };
@@ -90,8 +72,5 @@ export function useDiscover(
     session.snapshot,
     session.snapshot,
   );
-  return useMemo<DiscoverController>(
-    () => ({ ...bindIntents(snapshot, session, DISCOVER_INTENTS), t }),
-    [snapshot, session, t],
-  );
+  return useMemo<DiscoverFaces>(() => facesOf(snapshot, session), [snapshot, session]);
 }

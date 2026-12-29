@@ -69,7 +69,6 @@ export interface DiscoverIntents {
   showMore(): void;
   openDetail(name: string): void;
   closeDetail(): void;
-  setDetailEntry(name: string | null): void;
   setChoice(value: InstallTarget | null): void;
   setManageOpen(open: boolean): void;
   setInitOpen(open: boolean): void;
@@ -82,7 +81,6 @@ export interface DiscoverIntents {
   install(url?: string): void;
 }
 
-export type DiscoverController = DiscoverSnapshot & DiscoverIntents & { readonly t: Translate };
 
 export interface DiscoverTimers {
   setTimeout(run: () => void, ms: number): unknown;

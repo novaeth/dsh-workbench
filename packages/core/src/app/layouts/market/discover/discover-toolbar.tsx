@@ -14,11 +14,12 @@ import { DiscoverCategories } from './discover-categories';
 import { DiscoverSearch } from './discover-search';
 import type { DiscoverSort } from './discover-view';
 import { sourceLabelsOf } from './discover-view';
-import type { DiscoverController } from './use-discover';
+import type { DiscoverQueryFace, DiscoverSourcesFace } from '../discover-faces';
 import styles from '../MarketPage.module.css';
 
 export interface DiscoverToolbarProps {
-  readonly d: DiscoverController;
+  readonly query: DiscoverQueryFace;
+  readonly sources: DiscoverSourcesFace;
   readonly t: Translate;
   readonly readStale: boolean;
 }
@@ -26,15 +27,15 @@ export interface DiscoverToolbarProps {
 const TEXT_DELAY_MS = 250;
 
 export function DiscoverToolbar(props: DiscoverToolbarProps) {
-  const { t, d } = props;
-  const { query, setQuery } = d;
+  const { t, query: view, sources } = props;
+  const { query, setQuery } = view;
   const [text, setText] = useState(query);
   const [open, setOpen] = useState<'market' | 'filter' | 'sort' | null>(null);
-  const selectedSource = marketSourceOf({ sources: d.sources, selected: d.selected });
-  const sourceLabels = sourceLabelsOf(d.sources);
-  const market = selectedSource === undefined ? '' : (sourceLabels.get(selectedSource.id) ?? selectedSource.label);
+  const selectedSource = marketSourceOf({ sources: sources.sources, selected: sources.selected });
+  const sourceLabels = sourceLabelsOf(sources.sources);
+  const marketName = selectedSource === undefined ? '' : (sourceLabels.get(selectedSource.id) ?? selectedSource.label);
   const sortName = t(
-    d.sort === 'default' ? 'panels.discover.sortDefault' : 'panels.discover.sortPublished',
+    view.sort === 'default' ? 'panels.discover.sortDefault' : 'panels.discover.sortPublished',
   );
 
   useEffect(() => {
@@ -52,8 +53,8 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
           onClose={() => setOpen(null)}
           portal
           autoFocus
-          selectedId={d.selected ?? undefined}
-          items={d.sources.map((source) => ({ id: source.id, label: sourceLabels.get(source.id) ?? source.label }))}
+          selectedId={sources.selected ?? undefined}
+          items={sources.sources.map((source) => ({ id: source.id, label: sourceLabels.get(source.id) ?? source.label }))}
           footer={[
             {
               id: 'manage',
@@ -63,8 +64,8 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
           ]}
           onSelect={(id) => {
             setOpen(null);
-            if (id === 'manage') (() => d.setManageOpen(true))();
-            else d.selectSource(id);
+            if (id === 'manage') (() => sources.setManageOpen(true))();
+            else sources.selectSource(id);
           }}
           anchor={
             <Button
@@ -74,16 +75,16 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
               className={styles.discoverMarketButton}
               aria-haspopup="menu"
               aria-expanded={open === 'market'}
-              aria-label={t('panels.discover.marketMenu', { market })}
+              aria-label={t('panels.discover.marketMenu', { market: marketName })}
               onClick={() => setOpen(open === 'market' ? null : 'market')}
             >
-              <span className={styles.discoverMarketName}>{market}</span>
+              <span className={styles.discoverMarketName}>{marketName}</span>
               <IconChevronDownOutlineRegular size={12} aria-hidden="true" />
             </Button>
           }
         />
-        <DiscoverSearch t={t} value={text} disabled={d.loading} onChange={setText} />
-        {d.labels.length === 0 ? null : (
+        <DiscoverSearch t={t} value={text} disabled={view.loading} onChange={setText} />
+        {view.labels.length === 0 ? null : (
           <Menu
             className={styles.discoverLabels}
             open={open === 'filter'}
@@ -91,9 +92,9 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
             portal
             autoFocus
             align="end"
-            selectedIds={[...d.selectedLabels]}
-            items={d.labels.map((label) => ({ id: label, label }))}
-            onSelect={d.toggleLabel}
+            selectedIds={[...view.selectedLabels]}
+            items={view.labels.map((label) => ({ id: label, label }))}
+            onSelect={view.toggleLabel}
             anchor={
               <Button
                 type="button"
@@ -104,9 +105,9 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
                 icon={<IconSlidersTwoOutlineRegular size={13} />}
                 onClick={() => setOpen(open === 'filter' ? null : 'filter')}
               >
-                {d.selectedLabels.length === 0
+                {view.selectedLabels.length === 0
                   ? t('panels.discover.labelsMenu')
-                  : t('panels.discover.labelsCount', { count: String(d.selectedLabels.length) })}
+                  : t('panels.discover.labelsCount', { count: String(view.selectedLabels.length) })}
               </Button>
             }
           />
@@ -118,14 +119,14 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
           portal
           autoFocus
           align="end"
-          selectedId={d.sort}
+          selectedId={view.sort}
           items={[
             { id: 'default', label: t('panels.discover.sortDefault') },
             { id: 'published', label: t('panels.discover.sortPublished') },
           ]}
           onSelect={(id) => {
             setOpen(null);
-            d.setSort(id as DiscoverSort);
+            view.setSort(id as DiscoverSort);
           }}
           anchor={
             <Button
@@ -134,7 +135,7 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
               variant="ghost"
               aria-haspopup="menu"
               aria-expanded={open === 'sort'}
-              disabled={d.loading}
+              disabled={view.loading}
               onClick={() => setOpen(open === 'sort' ? null : 'sort')}
             >
               {t('panels.discover.sortWith', { label: sortName })}
@@ -143,7 +144,7 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
           }
         />
         {props.readStale ? (
-          <StaleMark label={t('panels.refreshFailed')} disabled={d.loading} onRetry={d.reload} />
+          <StaleMark label={t('panels.refreshFailed')} disabled={view.loading} onRetry={view.reload} />
         ) : null}
         <Tooltip label={t('panels.discover.refresh')} side="bottom" portal delayMs={500} focusDelayMs={500}>
           <Button
@@ -152,17 +153,17 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
             variant="ghost"
             className={styles.discoverRefresh}
             aria-label={t('panels.discover.refresh')}
-            disabled={d.loading}
-            onClick={d.reload}
-            icon={d.loading ? <StateDot state="ongoing" /> : <IconRefreshOutlineRegular size={14} />}
+            disabled={view.loading}
+            onClick={view.reload}
+            icon={view.loading ? <StateDot state="ongoing" /> : <IconRefreshOutlineRegular size={14} />}
           />
         </Tooltip>
       </div>
       <DiscoverCategories
         t={t}
-        categories={d.categories}
-        category={d.category}
-        onCategory={d.setCategory}
+        categories={view.categories}
+        category={view.category}
+        onCategory={view.setCategory}
       />
     </div>
   );

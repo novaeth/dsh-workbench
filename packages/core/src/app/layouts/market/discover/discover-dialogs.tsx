@@ -1,35 +1,36 @@
 import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import type { DiscoverController } from './use-discover';
+import type { DiscoverDetailFace, DiscoverSourcesFace } from '../discover-faces';
 import { DiscoverConfirm } from './discover-confirm';
 import { DiscoverInitDialog } from './discover-init-dialog';
 import { DiscoverSourcesDialog } from './discover-sources-dialog';
 
 export interface DiscoverDialogsProps {
   readonly t: Translate;
-  readonly d: DiscoverController;
+  readonly sources: DiscoverSourcesFace;
+  readonly detail: DiscoverDetailFace;
 }
 
-export function DiscoverDialogs({ t, d }: DiscoverDialogsProps) {
+export function DiscoverDialogs({ t, sources, detail }: DiscoverDialogsProps) {
   return (
     <Fragment>
-      <DiscoverSourcesDialog t={t} d={d} />
+      <DiscoverSourcesDialog t={t} sources={sources} />
       <DiscoverConfirm
         t={t}
-        locale={d.locale}
-        choice={d.choice}
-        transports={d.transports}
-        onCancel={() => d.setChoice(null)}
-        onConfirm={d.install}
+        locale={detail.locale}
+        choice={detail.choice}
+        transports={sources.transports}
+        onCancel={() => detail.setChoice(null)}
+        onConfirm={detail.install}
       />
       <DiscoverInitDialog
-        key={d.initOpen ? 'open' : 'closed'}
+        key={sources.initOpen ? 'open' : 'closed'}
         t={t}
-        open={d.initOpen}
-        defaultBranch={d.defaultBranch}
-        busy={d.busy}
-        onClose={() => d.setInitOpen(false)}
-        onConfirm={d.initialize}
+        open={sources.initOpen}
+        defaultBranch={sources.defaultBranch}
+        busy={sources.busy}
+        onClose={() => sources.setInitOpen(false)}
+        onConfirm={sources.initialize}
       />
     </Fragment>
   );

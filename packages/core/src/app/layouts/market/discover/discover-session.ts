@@ -36,7 +36,6 @@ import type {
 } from '../discover-session-types';
 
 export type {
-  DiscoverController,
   DiscoverIntents,
   DiscoverProblemView,
   DiscoverSession,
@@ -475,10 +474,6 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     },
     closeDetail: () => {
       detail = null;
-      publish();
-    },
-    setDetailEntry: (name) => {
-      detail = name;
       publish();
     },
     setChoice: (value) => {

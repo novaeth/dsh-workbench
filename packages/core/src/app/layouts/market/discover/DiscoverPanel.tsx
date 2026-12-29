@@ -16,12 +16,14 @@ import {
   DiscoverUninitialized,
 } from './discover-states';
 import { useDiscover } from './use-discover';
-import type { DiscoverController } from './use-discover';
+import type { DiscoverQueryFace } from '../discover-faces';
 import type { AddModulePreset } from '../add/use-add-module';
 import { sourceLabelsOf, unfiltered } from './discover-view';
 import styles from '../MarketPage.module.css';
 
-function readFailureOf(d: DiscoverController, t: Translate, failed: boolean): string | null {
+type ReadFailureInput = Pick<DiscoverQueryFace, 'loading' | 'problem' | 'payload'>;
+
+function readFailureOf(d: ReadFailureInput, t: Translate, failed: boolean): string | null {
   if (d.loading || !failed) return null;
   if (d.problem?.kind === 'sandbox') return d.problem.detail.trim() === '' ? t('panels.discover.sandbox') : d.problem.detail;
   return d.payload?.state === 'invalid' ? t('panels.discover.invalid') : t('panels.discover.unreadable');
@@ -47,28 +49,28 @@ export interface DiscoverPanelProps {
 }
 
 export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetailChange }: DiscoverPanelProps) {
-  const d = useDiscover(t, active, onAddModule);
-  const detailOpen = d.detailEntry !== null;
+  const { query: q, sources: s, detail: det } = useDiscover(t, active, onAddModule);
+  const detailOpen = det.detailEntry !== null;
   useLayoutEffect(() => {
     onDetailChange?.(detailOpen);
   }, [detailOpen, onDetailChange]);
   const marketLabel =
-    d.selected === null ? '' : (sourceLabelsOf(d.sources).get(d.selected) ?? '');
+    s.selected === null ? '' : (sourceLabelsOf(s.sources).get(s.selected) ?? '');
 
-  const payloadFailed = d.payload !== null && (d.payload.state === 'invalid' || d.payload.state === 'unreadable');
-  const readFailedNow = d.payload === null ? null : readFailureOf(d, t, payloadFailed);
+  const payloadFailed = q.payload !== null && (q.payload.state === 'invalid' || q.payload.state === 'unreadable');
+  const readFailedNow = q.payload === null ? null : readFailureOf(q, t, payloadFailed);
   const staleNow =
-    d.payload === null
+    q.payload === null
       ? false
-      : staleHintOf({ payload: d.payload, loading: d.loading, failure: d.failure, readFailed: readFailedNow });
+      : staleHintOf({ payload: q.payload, loading: q.loading, failure: q.failure, readFailed: readFailedNow });
 
   const toolbar = (
-    <DiscoverToolbar key={d.selected ?? 'none'} t={t} readStale={staleNow} d={d} />
+    <DiscoverToolbar key={s.selected ?? 'none'} t={t} readStale={staleNow} query={q} sources={s} />
   );
 
-  const dialogs = <DiscoverDialogs t={t} d={d} />;
+  const dialogs = <DiscoverDialogs t={t} sources={s} detail={det} />;
   const slowHint =
-    !d.manageOpen && d.loading && d.slow ? (
+    !s.manageOpen && q.loading && q.slow ? (
       <p className={styles.discoverNotice} role="note">
         <IconWarningOutlineRegular size={14} aria-hidden="true" />
         <span>{t('panels.discover.slowHint')}</span>
@@ -76,41 +78,41 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
     ) : null;
 
   let body: JSX.Element;
-  if (d.payload === null) {
+  if (q.payload === null) {
     body = (
       <Fragment>
-        {d.sources.length === 0 ? null : toolbar}
-        {d.loading ? (
+        {s.sources.length === 0 ? null : toolbar}
+        {q.loading ? (
           <DiscoverSkeleton label={t('panels.discover.loading')} />
         ) : (
-          <DiscoverFailure t={t} text={t('panels.discover.sourcesFailed')} onRetry={d.reload} />
+          <DiscoverFailure t={t} text={t('panels.discover.sourcesFailed')} onRetry={q.reload} />
         )}
         {slowHint}
-        {d.writeFailed === null ? null : <p className={styles.discoverError}>{d.writeFailed}</p>}
+        {s.writeFailed === null ? null : <p className={styles.discoverError}>{s.writeFailed}</p>}
       </Fragment>
     );
-  } else if (d.payload.state === 'no-source') {
-    body = <DiscoverNoSource t={t} onAdd={() => d.setManageOpen(true)} />;
+  } else if (q.payload.state === 'no-source') {
+    body = <DiscoverNoSource t={t} onAdd={() => s.setManageOpen(true)} />;
   } else {
     const failed = payloadFailed;
     const readFailed = readFailedNow;
-    const uninitialized = d.loading ? null : d.uninitialized;
-    const retrying = d.loading && failed;
-    const emptyText = unfiltered({ query: d.query, category: d.category, labels: d.selectedLabels })
+    const uninitialized = q.loading ? null : q.uninitialized;
+    const retrying = q.loading && failed;
+    const emptyText = unfiltered({ query: q.query, category: q.category, labels: q.selectedLabels })
       ? t('panels.discover.empty')
       : t('panels.discover.noMatch');
     body = (
       <Fragment>
-        {d.detailEntry === null ? toolbar : null}
-        {d.loading && !d.manageOpen ? <DiscoverLoading label={t('panels.discover.loading')} /> : null}
+        {det.detailEntry === null ? toolbar : null}
+        {q.loading && !s.manageOpen ? <DiscoverLoading label={t('panels.discover.loading')} /> : null}
         {slowHint}
         {uninitialized === null ? (
           readFailed === null ? null : (
             <DiscoverReadFailure
               t={t}
               text={readFailed}
-              auth={d.problem?.kind === 'git-auth'}
-              onRetry={d.reload}
+              auth={q.problem?.kind === 'git-auth'}
+              onRetry={q.reload}
             />
           )
         ) : (
@@ -118,40 +120,40 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
             t={t}
             path={uninitialized.path}
             empty={uninitialized.empty}
-            onInit={() => d.setInitOpen(true)}
+            onInit={() => s.setInitOpen(true)}
           />
         )}
-        {d.notice === null ? null : (
+        {s.notice === null ? null : (
           <p className={styles.discoverNotice} role="note">
             <IconWarningOutlineRegular size={14} aria-hidden="true" />
-            <span>{d.notice}</span>
+            <span>{s.notice}</span>
           </p>
         )}
-        {d.writeFailed === null ? null : <p className={styles.discoverError}>{d.writeFailed}</p>}
-        {d.detailEntry !== null ? (
+        {s.writeFailed === null ? null : <p className={styles.discoverError}>{s.writeFailed}</p>}
+        {det.detailEntry !== null ? (
           <DiscoverDetail
             t={t}
-            locale={d.locale}
-            entry={d.detailEntry}
+            locale={det.locale}
+            entry={det.detailEntry}
             market={marketLabel}
-            onBack={d.closeDetail}
-            onInstall={(entry, version) => d.setChoice({ entry, version })}
+            onBack={det.closeDetail}
+            onInstall={(entry, version) => det.setChoice({ entry, version })}
             onShowInstalled={onShowInstalled}
           />
-        ) : readFailed !== null || uninitialized !== null || retrying ? null : d.shown.length === 0 ? (
+        ) : readFailed !== null || uninitialized !== null || retrying ? null : q.shown.length === 0 ? (
           <DiscoverEmptyText text={emptyText} />
         ) : (
           <DiscoverRows
             t={t}
-            locale={d.locale}
-            entries={d.shown}
-            onOpen={d.openDetail}
-            onInstall={(entry, version) => d.setChoice({ entry, version })}
+            locale={q.locale}
+            entries={q.shown}
+            onOpen={det.openDetail}
+            onInstall={(entry, version) => det.setChoice({ entry, version })}
             onShowInstalled={onShowInstalled}
           />
         )}
-        {d.detailEntry !== null || d.total <= d.shown.length ? null : (
-          <Button type="button" variant="outline" size="sm" className={styles.discoverMore} onClick={d.showMore}>
+        {det.detailEntry !== null || q.total <= q.shown.length ? null : (
+          <Button type="button" variant="outline" size="sm" className={styles.discoverMore} onClick={q.showMore}>
             {t('panels.discover.showMore')}
           </Button>
         )}

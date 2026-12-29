@@ -9,14 +9,14 @@ import {
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { sameSourceUrl, sourceFromUrl } from './discover-view';
-import type { DiscoverController } from './use-discover';
+import type { DiscoverSourcesFace } from '../discover-faces';
 import { DiscoverLoading } from './discover-states';
 import { DiscoverSourceConfirm, DiscoverSourceItem } from './discover-source-item';
 import styles from '../MarketPage.module.css';
 
 export interface DiscoverSourcesDialogProps {
   readonly t: Translate;
-  readonly d: DiscoverController;
+  readonly sources: DiscoverSourcesFace;
 
 
 
@@ -38,12 +38,12 @@ export interface DiscoverSourcesDialogProps {
 type UrlProblem = 'invalid' | 'duplicate';
 
 export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
-  const { t, d } = props;
+  const { t, sources: face } = props;
   const [url, setUrl] = useState('');
   const [problem, setProblem] = useState<UrlProblem | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const pending = d.busy || d.addingSource || d.pendingSourceId !== null;
-  const selectedVisible = d.sources.some((source) => source.id === d.selected);
+  const pending = face.busy || face.addingSource || face.pendingSourceId !== null;
+  const selectedVisible = face.sources.some((source) => source.id === face.selected);
   const add = (): void => {
     if (pending) return;
     const parsed = sourceFromUrl(url);
@@ -51,22 +51,22 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
       setProblem('invalid');
       return;
     }
-    if (d.sources.some((source) => sameSourceUrl(source.url, parsed.source.url))) {
+    if (face.sources.some((source) => sameSourceUrl(source.url, parsed.source.url))) {
       setProblem('duplicate');
       return;
     }
     setProblem(null);
     setUrl('');
-    d.addSource(url);
+    face.addSource(url);
   };
   return (
     <Modal
-      open={d.manageOpen}
+      open={face.manageOpen}
       onClose={() => {
         setUrl('');
         setProblem(null);
         setRemoving(null);
-        (() => d.setManageOpen(false))();
+        (() => face.setManageOpen(false))();
       }}
       title={t('panels.discover.sourcesTitle')}
       closeLabel={t('panels.discover.close')}
@@ -74,8 +74,8 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
       className={styles.discoverDialog}
     >
       <div className={styles.discoverDialogBody}>
-        {d.loading && !selectedVisible ? (
-          d.slow ? (
+        {face.loading && !selectedVisible ? (
+          face.slow ? (
             <p className={styles.discoverNotice} role="note">
               <IconWarningOutlineRegular size={14} aria-hidden="true" />
               <span>{t('panels.discover.slowHint')}</span>
@@ -84,25 +84,25 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
             <DiscoverLoading label={t('panels.discover.loading')} />
           )
         ) : null}
-        {d.sources.length === 0 ? null : (
+        {face.sources.length === 0 ? null : (
           <ul className={styles.discoverSourceList} aria-label={t('panels.discover.sourcesLabel')}>
-            {d.sources.map((source) => (
+            {face.sources.map((source) => (
               <Fragment key={source.id}>
                 <DiscoverSourceItem
                   t={t}
                   source={source}
-                  selected={source.id === d.selected}
-                  loading={d.loading}
-                  slow={d.slow}
-                  problem={!d.loading && d.problem?.id === source.id ? d.problem.detail : null}
+                  selected={source.id === face.selected}
+                  loading={face.loading}
+                  slow={face.slow}
+                  problem={!face.loading && face.problem?.id === source.id ? face.problem.detail : null}
                   pending={pending}
                   enable={sourceCapabilitiesOf(source).policyActions.includes('enable')}
                   disable={sourceCapabilitiesOf(source).policyActions.includes('disable')}
-                  working={source.id === d.pendingSourceId}
-                  onSelect={() => d.selectSource(source.id)}
+                  working={source.id === face.pendingSourceId}
+                  onSelect={() => face.selectSource(source.id)}
                   onRemove={() => setRemoving(source.id)}
-                  onEnable={() => d.enableSource(source.id)}
-                  onReadOnly={() => d.readOnlySource(source.id)}
+                  onEnable={() => face.enableSource(source.id)}
+                  onReadOnly={() => face.readOnlySource(source.id)}
                 />
                 {removing === source.id ? (
                   <DiscoverSourceConfirm
@@ -110,7 +110,7 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
                     label={source.label}
                     onCancel={() => setRemoving(null)}
                     onConfirm={() => {
-                      d.removeSourceById(source.id);
+                      face.removeSourceById(source.id);
                       setRemoving(null);
                     }}
                   />
@@ -142,16 +142,16 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
             type="submit"
             variant="primary"
             size="sm"
-            aria-busy={d.addingSource}
-            icon={d.addingSource ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={13} />}
+            aria-busy={face.addingSource}
+            icon={face.addingSource ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={13} />}
             disabled={pending || url.trim() === ''}
           >
-            {d.addingSource ? t('panels.discover.addingSource') : t('panels.discover.addSource')}
+            {face.addingSource ? t('panels.discover.addingSource') : t('panels.discover.addSource')}
           </Button>
         </form>
-        {d.writeFailed === null ? null : (
+        {face.writeFailed === null ? null : (
           <p className={styles.discoverError} role="alert">
-            {d.writeFailed}
+            {face.writeFailed}
           </p>
         )}
         {problem === null ? null : (
