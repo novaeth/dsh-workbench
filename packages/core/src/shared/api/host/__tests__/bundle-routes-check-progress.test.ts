@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext, ProfileModule, Seam } from '@dsh-workbench/shared/host-internal';
 import { WORKBENCH_ADAPTERS, isNewerVersion } from '@dsh-workbench/shared/host-internal';
-import { MarketJournal } from '../market/market-journal';
+import { createMarketJournal } from '../market/market-journal';
 import { moduleVersionsHandler as moduleVersionsHandlerOf } from '../release/bundle-routes';
 
 const moduleVersionsHandler = (
@@ -84,11 +84,11 @@ const ROWS: readonly ProfileModule[] = [
 
 describe('检查更新的逐模块进度', () => {
   it('★ 本地 / 非 registry 的行不算进总数，只报可探源的 N/N', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     const gates = new Map<string, Deferred<string | undefined>>();
     const seen: { done: number; total: number }[] = [];
-    journal.subscribe(() => {
-      const progress = journal.journalSnapshot(1).reads[0]?.progress;
+    journal.snapshot.subscribe(() => {
+      const progress = journal.snapshot.journalSnapshot(1).reads[0]?.progress;
       if (progress !== undefined) seen.push({ done: progress.done, total: progress.total });
     });
     const ctx = fakeContext({
@@ -107,7 +107,7 @@ describe('检查更新的逐模块进度', () => {
       undefined,
       undefined,
       undefined,
-      journal,
+      journal.reads,
     )(new URLSearchParams());
 
     await flush();
@@ -127,17 +127,17 @@ describe('检查更新的逐模块进度', () => {
       { done: 2, total: 2 },
       { done: 2, total: 2 },
     ]);
-    const read = journal.journalSnapshot(1).reads[0];
+    const read = journal.snapshot.journalSnapshot(1).reads[0];
     expect(read).toMatchObject({ purpose: 'check', scope: { mode: 'all' }, status: 'completed', outcome: 'unchecked' });
     expect(read?.progress).toMatchObject({ done: 2, total: 2 });
   });
 
   it('★ 全部要探源的行：从 0/N 起报，一路到 N/N', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     const gates = new Map<string, Deferred<string | undefined>>();
     const seen: { done: number; total: number }[] = [];
-    journal.subscribe(() => {
-      const progress = journal.journalSnapshot(1).reads[0]?.progress;
+    journal.snapshot.subscribe(() => {
+      const progress = journal.snapshot.journalSnapshot(1).reads[0]?.progress;
       if (progress !== undefined) seen.push({ done: progress.done, total: progress.total });
     });
     const ctx = fakeContext({
@@ -156,7 +156,7 @@ describe('检查更新的逐模块进度', () => {
       undefined,
       undefined,
       undefined,
-      journal,
+      journal.reads,
     )(new URLSearchParams());
 
     await flush();
@@ -174,7 +174,7 @@ describe('检查更新的逐模块进度', () => {
   });
 
   it('★ 探源抛错 → 这次读标 failed/probe-error，错原样抛出去', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     const ctx = fakeContext({
       found: ROWS,
       latestVersion: async () => {
@@ -183,10 +183,10 @@ describe('检查更新的逐模块进度', () => {
     });
 
     await expect(
-      moduleVersionsHandler(ctx, seam, undefined, undefined, undefined, undefined, journal)(new URLSearchParams()),
+      moduleVersionsHandler(ctx, seam, undefined, undefined, undefined, undefined, journal.reads)(new URLSearchParams()),
     ).rejects.toThrow('probe-boom');
 
-    expect(journal.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(journal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'failed',
       reason: 'probe-error',
@@ -194,7 +194,7 @@ describe('检查更新的逐模块进度', () => {
   });
 
   it('★ check=0：一个源都不探，也不建读', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     let probed = 0;
     const ctx = fakeContext({
       found: ROWS,
@@ -211,12 +211,12 @@ describe('检查更新的逐模块进度', () => {
       undefined,
       undefined,
       undefined,
-      journal,
+      journal.reads,
     )(new URLSearchParams({ check: '0' }))) as { readonly modules: readonly unknown[] };
 
     expect(answer.modules).toHaveLength(4);
     expect(probed).toBe(0);
-    expect(journal.journalSnapshot(1).reads).toEqual([]);
+    expect(journal.snapshot.journalSnapshot(1).reads).toEqual([]);
   });
 
   it('没有 journal 时照旧：探源完成但没有读', async () => {

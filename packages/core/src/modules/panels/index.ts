@@ -239,7 +239,7 @@ export const panelsHost: UnitOwnedFace = {
 
     const marketRoot = workbenchRoot();
     const marketJournal = wireMarketJournal({ ctx, bumpFacts });
-    const marketWithJournal = withMarketJournal(market, marketJournal);
+    const marketWithJournal = withMarketJournal(market, marketJournal.activity);
     const snapshotSource = createMarketSnapshotSource({
       profileDir,
       modules: () => roster().modules(),
@@ -338,17 +338,17 @@ export const panelsHost: UnitOwnedFace = {
     return {
       routes: {
         ...panelRoutes(panels, values),
-        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), supply: supply.env, journal: marketJournal, ...(seam === undefined ? {} : { seam }), readPrereleaseChannels }),
+        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), supply: supply.env, journal: marketJournal.reads, ...(seam === undefined ? {} : { seam }), readPrereleaseChannels }),
         ...diyDebugRoutes(debug),
         ...diyFlowRoutes(diyRuns),
         ...diyRecordRoutes(record),
         ...marketDiscoverRoutes(discover),
         ...marketSourcesRoutes(marketSources),
-        ...marketSnapshotRoutes(marketJournal, () => snapshotSource.facts()),
-        ...marketActionRoutes(marketJournal),
+        ...marketSnapshotRoutes(marketJournal.snapshot, () => snapshotSource.facts()),
+        ...marketActionRoutes(marketJournal.activity),
         ...marketInstalledRoutes(
           marketInstalledPortsOf({ sources: marketSources, index: marketIndex, snapshot: snapshotSource }),
-          marketJournal,
+          marketJournal.reads,
         ),
         ...installedPackageRoutes((pkg) => installedPackages.info(pkg)),
         ...publishPreviewRoutes(

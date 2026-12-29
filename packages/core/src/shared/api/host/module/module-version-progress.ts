@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { now } from '@dsh-workbench/shared/host-internal';
 import type { Seam } from '@dsh-workbench/shared/host-internal';
-import type { MarketJournal } from '../market/market-journal';
+import type { MarketReadsFace } from '../market/market-journal';
 
 export interface CheckReadProgress {
   advance(): void;
@@ -22,7 +22,7 @@ export function probeableModuleOf(
   return (module.registry ?? fallback) !== undefined;
 }
 
-export function checkReadProgressOf(journal: MarketJournal, total: number): CheckReadProgress {
+export function checkReadProgressOf(journal: MarketReadsFace, total: number): CheckReadProgress {
   const readId = randomUUID();
   let done = 0;
   const report = (): void => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ActivityEntry, MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
 import { createMarketLanding, marketLandedOf, marketLandingFailureOf } from '../market-transaction/market-landing';
 
 function entryOf(patch: Partial<ActivityEntry>): ActivityEntry {
@@ -96,13 +96,13 @@ describe('市场落地判定', () => {
     vi.useFakeTimers();
     try {
       const startedAt = Date.now();
-      const journal = new MarketJournal();
-      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
-      journal.landing('w1', undefined, undefined, startedAt);
+      const journal = createMarketJournal();
+      journal.activity.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.activity.landing('w1', undefined, undefined, startedAt);
       const ok = factsOf({ selfUpdate: { state: 'ok', at: new Date(startedAt + 1).toISOString() } });
       const stop = createMarketLanding(journal, () => ok).start();
       await vi.advanceTimersByTimeAsync(60_000);
-      expect(journal.snapshot(ok).activity[0]).toMatchObject({ status: 'succeeded', outcome: { kind: 'workbench', state: 'ok' } });
+      expect(journal.snapshot.snapshot(ok).activity[0]).toMatchObject({ status: 'succeeded', outcome: { kind: 'workbench', state: 'ok' } });
       stop();
     } finally {
       vi.useRealTimers();
@@ -113,13 +113,13 @@ describe('市场落地判定', () => {
     vi.useFakeTimers();
     try {
       const startedAt = Date.now();
-      const journal = new MarketJournal();
-      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
-      journal.landing('w1', undefined, undefined, startedAt);
+      const journal = createMarketJournal();
+      journal.activity.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.activity.landing('w1', undefined, undefined, startedAt);
       const none = factsOf({ selfUpdate: null });
       const stop = createMarketLanding(journal, () => none).start();
       await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1000 + 60_000);
-      expect(journal.snapshot(none).activity[0]).toMatchObject({
+      expect(journal.snapshot.snapshot(none).activity[0]).toMatchObject({
         status: 'failed',
         failureCode: 'workbench-missing',
       });
@@ -133,13 +133,13 @@ describe('市场落地判定', () => {
     vi.useFakeTimers();
     try {
       const startedAt = Date.now();
-      const journal = new MarketJournal();
-      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
-      journal.landing('w1', undefined, undefined, startedAt);
+      const journal = createMarketJournal();
+      journal.activity.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.activity.landing('w1', undefined, undefined, startedAt);
       const noAt = factsOf({ selfUpdate: { state: 'ok' } });
       const stop = createMarketLanding(journal, () => noAt).start();
       await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1000 + 60_000);
-      expect(journal.snapshot(noAt).activity[0]).toMatchObject({
+      expect(journal.snapshot.snapshot(noAt).activity[0]).toMatchObject({
         status: 'failed',
         failureCode: 'workbench-missing',
       });
@@ -154,16 +154,16 @@ describe('市场落地判定', () => {
     try {
       const startedAt = Date.now();
       const run = async (state: 'failed' | 'restored'): Promise<ActivityEntry | undefined> => {
-        const journal = new MarketJournal();
-        journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
-        journal.landing('w1', undefined, undefined, startedAt);
+        const journal = createMarketJournal();
+        journal.activity.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+        journal.activity.landing('w1', undefined, undefined, startedAt);
         const facts = factsOf({
           selfUpdate: { state, at: new Date(startedAt + 1000).toISOString() },
         });
         const stop = createMarketLanding(journal, () => facts).start();
         await vi.advanceTimersByTimeAsync(60_000);
         stop();
-        return journal.snapshot(facts).activity[0];
+        return journal.snapshot.snapshot(facts).activity[0];
       };
 
       expect(await run('failed')).toMatchObject({ status: 'failed', failureCode: 'write-failed' });
@@ -177,14 +177,14 @@ describe('市场落地判定', () => {
     vi.useFakeTimers();
     try {
       const startedAt = Date.now();
-      const journal = new MarketJournal();
-      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
-      journal.landing('w1', undefined, undefined, startedAt);
+      const journal = createMarketJournal();
+      journal.activity.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.activity.landing('w1', undefined, undefined, startedAt);
       const oldOk = factsOf({ selfUpdate: { state: 'ok', at: new Date(startedAt - 1000).toISOString() } });
       const stop = createMarketLanding(journal, () => oldOk).start();
       await vi.advanceTimersByTimeAsync(60_000);
-      expect(journal.snapshot(oldOk).activity[0]?.status).toBe('awaiting-landing');
-      expect(journal.snapshot(oldOk).activity[0]?.outcome).toBeUndefined();
+      expect(journal.snapshot.snapshot(oldOk).activity[0]?.status).toBe('awaiting-landing');
+      expect(journal.snapshot.snapshot(oldOk).activity[0]?.outcome).toBeUndefined();
       stop();
     } finally {
       vi.useRealTimers();
@@ -194,15 +194,15 @@ describe('市场落地判定', () => {
   it('调度器到点发一条落地读，确认后写成功', async () => {
     vi.useFakeTimers();
     try {
-      const journal = new MarketJournal();
+      const journal = createMarketJournal();
       const startedAt = Date.now();
-      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt });
-      journal.landing('r1');
+      journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt });
+      journal.activity.landing('r1');
       const facts = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] });
       const stop = createMarketLanding(journal, () => facts).start();
       await vi.advanceTimersByTimeAsync(900);
-      expect(journal.snapshot(facts).activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
-      expect(journal.snapshot(facts).reads.filter((read) => read.purpose === 'landing')).toHaveLength(1);
+      expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
+      expect(journal.snapshot.snapshot(facts).reads.filter((read) => read.purpose === 'landing')).toHaveLength(1);
       stop();
     } finally {
       vi.useRealTimers();
@@ -218,7 +218,7 @@ describe('市场落地判定', () => {
   it('★ 没有待确认目标时不去读 facts', async () => {
     vi.useFakeTimers();
     try {
-      const journal = new MarketJournal();
+      const journal = createMarketJournal();
       const readFacts = vi.fn(() => emptyMarketFacts());
       const verify = vi.fn(async () => []);
       const stop = createMarketLanding(journal, readFacts, verify).start();
@@ -235,10 +235,10 @@ describe('市场落地判定', () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      const journal = new MarketJournal();
-      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
-      journal.landing('r1', '2.0.0');
-      journal.interrupt();
+      const journal = createMarketJournal();
+      journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
+      journal.activity.landing('r1', '2.0.0');
+      journal.snapshot.interrupt();
       const resolved = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '2.0.0' }] });
       let calls = 0;
       let resolveFacts: ((value: MarketSnapshotFacts) => void) | undefined;
@@ -256,7 +256,7 @@ describe('市场落地判定', () => {
 
       resolveFacts?.(resolved);
       await vi.advanceTimersByTimeAsync(2_000);
-      expect(journal.snapshot(emptyMarketFacts()).activity[0]).toMatchObject({ status: 'succeeded' });
+      expect(journal.snapshot.snapshot(emptyMarketFacts()).activity[0]).toMatchObject({ status: 'succeeded' });
       stop();
     } finally {
       warn.mockRestore();
@@ -268,10 +268,10 @@ describe('市场落地判定', () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      const journal = new MarketJournal();
-      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
-      journal.landing('r1', '2.0.0');
-      journal.interrupt();
+      const journal = createMarketJournal();
+      journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
+      journal.activity.landing('r1', '2.0.0');
+      journal.snapshot.interrupt();
       const current = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '2.0.0' }] });
       const verify = vi.fn(async () => {
         await new Promise((resolve) => globalThis.setTimeout(resolve, 20_000));
@@ -279,7 +279,7 @@ describe('市场落地判定', () => {
       });
       const stop = createMarketLanding(journal, () => current, verify).start();
       await vi.advanceTimersByTimeAsync(30_000);
-      expect(journal.snapshot(current).activity[0]).toMatchObject({ status: 'succeeded' });
+      expect(journal.snapshot.snapshot(current).activity[0]).toMatchObject({ status: 'succeeded' });
       stop();
     } finally {
       warn.mockRestore();
@@ -291,18 +291,18 @@ describe('市场落地判定', () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      const journal = new MarketJournal();
-      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
-      journal.landing('r1', '2.0.0');
-      journal.interrupt();
+      const journal = createMarketJournal();
+      journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
+      journal.activity.landing('r1', '2.0.0');
+      journal.snapshot.interrupt();
       const current = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] });
       const verify = vi.fn(async () => {
         throw new Error('probe down');
       });
       const stop = createMarketLanding(journal, () => current, verify).start();
       await vi.advanceTimersByTimeAsync(60_000);
-      expect(journal.snapshot(current).activity[0]).toMatchObject({ status: 'interrupted' });
-      expect(journal.snapshot(current).restartRequired[0]).toMatchObject({ state: 'confirming' });
+      expect(journal.snapshot.snapshot(current).activity[0]).toMatchObject({ status: 'interrupted' });
+      expect(journal.snapshot.snapshot(current).restartRequired[0]).toMatchObject({ state: 'confirming' });
       stop();
     } finally {
       warn.mockRestore();

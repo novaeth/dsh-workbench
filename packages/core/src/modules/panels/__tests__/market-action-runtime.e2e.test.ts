@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MarketActionPayload } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { MARKET_ACTION_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
-import { emptyMarketFacts, KEEP_MS, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { KEEP_MS, createMarketJournal, emptyMarketFacts, type MarketJournal } from '@/shared/api/host/market/market-journal';
 import { dispatchMarket } from '../model/market-routes/market-dispatch';
 import { withMarketJournal } from '../model/market-transaction/market-journal-write';
 import { marketActionRoutes } from '../model/market-routes/market-action-routes';
@@ -45,7 +45,7 @@ function harness(journal: MarketJournal, options: HarnessOptions = {}) {
   const queries: string[] = [];
   const timers: Timer[] = [];
   const refreshes = { count: 0 };
-  const route = marketActionRoutes(journal)[MARKET_ACTION_ROUTE];
+  const route = marketActionRoutes(journal.activity)[MARKET_ACTION_ROUTE];
   let failures = options.failFirst ?? 0;
   let seq = 0;
   const runtime = createMarketActionRuntime({
@@ -82,12 +82,12 @@ function harness(journal: MarketJournal, options: HarnessOptions = {}) {
 }
 
 function land(journal: MarketJournal, at = Date.now() + 1_000): void {
-  const reads = journal.beginLandingReads(at);
-  journal.completeLandingReads(reads, () => true, at);
+  const reads = journal.reads.beginLandingReads(at);
+  journal.reads.completeLandingReads(reads, () => true, at);
 }
 
 function updateMarket(journal: MarketJournal, run: () => Promise<unknown> = async () => ({ unit: 'argos' })): MarketService {
-  return withMarketJournal({ update: run } as unknown as MarketService, journal);
+  return withMarketJournal({ update: run } as unknown as MarketService, journal.activity);
 }
 
 async function dispatchUpdate(journal: MarketJournal, requestId: string, unit = 'argos'): Promise<void> {
@@ -109,7 +109,7 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('★ 页面卸载期间落定：回来释放，提示只弹一次', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     await dispatchUpdate(journal, 'req-1');
     const { runtime, toasts } = harness(journal);
     pendingOf('req-1');
@@ -128,7 +128,7 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('动作还在跑：保持登记与页面锁，不落结论', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     await dispatchUpdate(journal, 'req-2');
     const { runtime, toasts } = harness(journal);
     pendingOf('req-2');
@@ -140,11 +140,11 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('★ 终态被 prune（查询 unknown）：安静释放、不弹结论、重读列表', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     await dispatchUpdate(journal, 'req-3');
     land(journal);
-    journal.prune(Date.now() + KEEP_MS + 1);
-    expect(journal.snapshot(facts).activity).toHaveLength(0);
+    journal.snapshot.prune(Date.now() + KEEP_MS + 1);
+    expect(journal.snapshot.snapshot(facts).activity).toHaveLength(0);
     const { runtime, toasts, refreshes } = harness(journal);
     pendingOf('req-3');
     beginOf(runtime, 'req-3');
@@ -156,14 +156,14 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('★ 失败终态：释放锁、不弹成功；失败留在宿主事实里', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     const market = updateMarket(journal, async () => {
       throw new Error('boom');
     });
     await expect(
       dispatchMarket(market, { action: 'update', unit: 'argos', requestId: 'req-4', verb: 'update' }),
     ).rejects.toThrow('boom');
-    expect(journal.snapshot(facts).activity[0]).toMatchObject({ requestId: 'req-4', status: 'failed' });
+    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({ requestId: 'req-4', status: 'failed' });
     const { runtime, toasts } = harness(journal);
     pendingOf('req-4');
     beginOf(runtime, 'req-4');
@@ -174,22 +174,22 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('★ 待重启终态：提示一次，重启要求留在宿主事实里', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     await dispatchUpdate(journal, 'req-5');
     land(journal);
-    journal.restartRequired({ target: 'unit:argos', kind: 'module', requestId: 'req-5', reason: 'applied' });
+    journal.activity.restartRequired({ target: 'unit:argos', kind: 'module', requestId: 'req-5', reason: 'applied' });
     const { runtime, toasts } = harness(journal);
     pendingOf('req-5');
     beginOf(runtime, 'req-5');
     await runtime.reconcile();
     await runtime.reconcile();
     expect(toasts).toEqual([toastTextOf('update', 'argos', t)]);
-    expect(journal.snapshot(facts).restartRequired).toMatchObject([{ target: 'unit:argos', state: 'pending' }]);
+    expect(journal.snapshot.snapshot(facts).restartRequired).toMatchObject([{ target: 'unit:argos', state: 'pending' }]);
     runtime.dispose();
   });
 
   it('★ 对账请求失败：保持、按退避重试；重试成功后落定', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     await dispatchUpdate(journal, 'req-6');
     land(journal);
     const { runtime, toasts, timers } = harness(journal, { failFirst: 1 });
@@ -209,7 +209,7 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('批量：还有一条在跑就先不放锁；全部落定才出一条汇总', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     await dispatchUpdate(journal, 'req-a', 'a');
     await dispatchUpdate(journal, 'req-b', 'b');
     const { runtime, toasts } = harness(journal);
@@ -221,12 +221,12 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
       ],
       toastTextOf('update', undefined, t, 2),
     );
-    const reads = journal.beginLandingReads(Date.now() + 1_000);
-    journal.completeLandingReads(reads.filter((read) => read.target === 'unit:a'), () => true, Date.now() + 1_000);
+    const reads = journal.reads.beginLandingReads(Date.now() + 1_000);
+    journal.reads.completeLandingReads(reads.filter((read) => read.target === 'unit:a'), () => true, Date.now() + 1_000);
     await runtime.reconcile();
     expect(marketTransientFacts().pending).not.toBeNull();
     expect(toasts).toEqual([]);
-    journal.completeLandingReads(reads.filter((read) => read.target === 'unit:b'), () => true, Date.now() + 1_000);
+    journal.reads.completeLandingReads(reads.filter((read) => read.target === 'unit:b'), () => true, Date.now() + 1_000);
     await runtime.reconcile();
     expect(marketTransientFacts().pending).toBeNull();
     expect(toasts).toEqual([toastTextOf('update', undefined, t, 2)]);
@@ -234,7 +234,7 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('★ 批量部分失败：页面文案说清几条失败，运行时不弹成功', async () => {
-    const { runtime, toasts } = harness(new MarketJournal());
+    const { runtime, toasts } = harness(createMarketJournal());
     const send = async (body: Record<string, unknown>): Promise<WriteOutcome<unknown>> => {
       const unit = String(body.unit ?? body.name ?? '');
       if (unit === 'b') {
@@ -267,10 +267,10 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   });
 
   it('★ 工作台自更新：由自更新收尾，运行时不重复弹', async () => {
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     const market = withMarketJournal(
       { updateWorkbench: async () => ({ change: { application: 'applied' } }) } as unknown as MarketService,
-      journal,
+      journal.activity,
     );
     await dispatchMarket(market, {
       action: 'update-workbench',

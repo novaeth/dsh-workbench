@@ -219,7 +219,7 @@ function runningLandingTargetsOf(reads: readonly ReadEntry[]): ReadonlySet<strin
   );
 }
 
-export class MarketJournal {
+class JournalCore {
   private revision = 0;
   private epoch = 'e0';
   private activity: ActivityEntry[] = [];
@@ -464,17 +464,7 @@ export class MarketJournal {
     if (entry !== undefined) this.clearRestartOf(requestId);
   }
 
-  failActivity(
-    requestId: string,
-    input: {
-      readonly code: ActivityFailureCode;
-      readonly restored?: string;
-      readonly detail?: string;
-      readonly command?: string;
-      readonly exitCode?: number | null;
-      readonly output?: string;
-    },
-  ): void {
+  failActivity(requestId: string, input: ActivityFailureInput): void {
     this.activity = this.activity.map((entry) =>
       entry.requestId === requestId
         ? {
@@ -832,15 +822,7 @@ export class MarketJournal {
     this.bump();
   }
 
-  restartRequired(input: {
-    readonly target: string;
-    readonly kind: 'module' | 'plugin' | 'shared';
-    readonly requestId: string;
-    readonly reason: 'applied' | 'interrupted' | 'unknown';
-    readonly version?: string;
-    readonly beforeVersion?: string;
-    readonly since?: number;
-  }): void {
+  restartRequired(input: RestartRequiredInput): void {
     if (this.restart.some((record) => record.target === input.target)) return;
     this.restart = [
       ...this.restart,
@@ -867,6 +849,137 @@ export class MarketJournal {
     const entry = this.activity.find((one) => one.requestId === requestId);
     if (entry !== undefined) this.restart = this.restart.filter((record) => record.target !== entry.target);
   }
+}
+
+export interface ActivityFailureInput {
+  readonly code: ActivityFailureCode;
+  readonly restored?: string;
+  readonly detail?: string;
+  readonly command?: string;
+  readonly exitCode?: number | null;
+  readonly output?: string;
+}
+
+export interface RestartRequiredInput {
+  readonly target: string;
+  readonly kind: 'module' | 'plugin' | 'shared';
+  readonly requestId: string;
+  readonly reason: 'applied' | 'interrupted' | 'unknown';
+  readonly version?: string;
+  readonly beforeVersion?: string;
+  readonly since?: number;
+}
+
+export interface MarketActivityFace {
+  begin(input: JournalStart): void;
+  landing(requestId: string, version?: string, beforeVersion?: string, selfUpdateAt?: number, at?: number): void;
+  rekey(requestId: string, target: string, landing?: LandingKind): void;
+  setOutcome(requestId: string, settlement: ActivitySettlement): void;
+  landed(requestId: string): void;
+  failActivity(requestId: string, input: ActivityFailureInput): void;
+  cancelActivity(requestId: string): void;
+  overriddenActivity(requestId: string): void;
+  fail(requestId: string, failure?: string, reason?: ReadReason): void;
+  cancel(requestId: string): void;
+  activityProgress(requestId: string, progress: ProgressReport): void;
+  activityOf(requestId: string): ActivityEntry | undefined;
+  restartRequired(input: RestartRequiredInput): void;
+  clearRestart(target: string): void;
+  confirmTarget(target: string, installed: boolean, currentVersion?: string): boolean;
+  confirmationTargets(): readonly string[];
+  unconfirm(target: string): void;
+}
+
+export interface MarketReadsFace {
+  readStart(input: JournalReadStart): void;
+  readProgress(readId: string, progress: ProgressReport): void;
+  readComplete(
+    readId: string,
+    outcome: 'concluded' | 'landed' | 'not-landed' | 'confirmed' | 'not-installed' | 'unchecked',
+    at?: number,
+  ): void;
+  readFailed(readId: string, reason: ReadReason): void;
+  landingWaitMs(at?: number, canVerify?: boolean): number;
+  beginLandingReads(at?: number): readonly LandingRead[];
+  completeLandingReads(
+    reads: readonly LandingRead[],
+    landed: (entry: ActivityEntry) => boolean,
+    at?: number,
+  ): void;
+  failLandingReads(reads: readonly LandingRead[], reason: ReadReason, at?: number): void;
+  retryLandingReads(reads: readonly LandingRead[], at?: number): void;
+  exhaust(at?: number): void;
+  timeoutRunning(targets?: readonly string[]): void;
+}
+
+export interface MarketSnapshotFace {
+  snapshot(facts: MarketSnapshotFacts, serverNow?: number): MarketSnapshot;
+  journalSnapshot(serverNow?: number, includeTrace?: boolean): MarketJournalSnapshot;
+  serialize(): string;
+  restore(text: string): void;
+  prune(at?: number): void;
+  interrupt(): void;
+  markUnreadable(reason: string): void;
+  clearUnreadable(): void;
+  subscribe(listener: (reason: JournalBumpReason) => void): () => void;
+}
+
+export interface MarketJournal {
+  readonly activity: MarketActivityFace;
+  readonly reads: MarketReadsFace;
+  readonly snapshot: MarketSnapshotFace;
+}
+
+export type LandingJournal = Pick<MarketJournal, 'activity' | 'reads' | 'snapshot'>;
+
+export function createMarketJournal(): MarketJournal {
+  const core = new JournalCore();
+  return {
+    activity: {
+      begin: (input) => core.begin(input),
+      landing: (requestId, version, beforeVersion, selfUpdateAt, at) =>
+        core.landing(requestId, version, beforeVersion, selfUpdateAt, at),
+      rekey: (requestId, target, landing) => core.rekey(requestId, target, landing),
+      setOutcome: (requestId, settlement) => core.setOutcome(requestId, settlement),
+      landed: (requestId) => core.landed(requestId),
+      failActivity: (requestId, input) => core.failActivity(requestId, input),
+      cancelActivity: (requestId) => core.cancelActivity(requestId),
+      overriddenActivity: (requestId) => core.overriddenActivity(requestId),
+      fail: (requestId, failure, reason) => core.fail(requestId, failure, reason),
+      cancel: (requestId) => core.cancel(requestId),
+      activityProgress: (requestId, progress) => core.activityProgress(requestId, progress),
+      activityOf: (requestId) => core.activityOf(requestId),
+      restartRequired: (input) => core.restartRequired(input),
+      clearRestart: (target) => core.clearRestart(target),
+      confirmTarget: (target, installed, currentVersion) => core.confirmTarget(target, installed, currentVersion),
+      confirmationTargets: () => core.confirmationTargets(),
+      unconfirm: (target) => core.unconfirm(target),
+    },
+    reads: {
+      readStart: (input) => core.readStart(input),
+      readProgress: (readId, progress) => core.readProgress(readId, progress),
+      readComplete: (readId, outcome, at) => core.readComplete(readId, outcome, at),
+      readFailed: (readId, reason) => core.readFailed(readId, reason),
+      landingWaitMs: (at, canVerify) => core.landingWaitMs(at, canVerify),
+      beginLandingReads: (at) => core.beginLandingReads(at),
+      completeLandingReads: (reads, landed, at) => core.completeLandingReads(reads, landed, at),
+      failLandingReads: (reads, reason, at) => core.failLandingReads(reads, reason, at),
+      retryLandingReads: (reads, at) => core.retryLandingReads(reads, at),
+      exhaust: (at) => core.exhaust(at),
+      timeoutRunning: (targets) => core.timeoutRunning(targets),
+    },
+    snapshot: {
+      snapshot: (facts, serverNow) => core.snapshot(facts, serverNow),
+      journalSnapshot: (serverNow, includeTrace) => core.journalSnapshot(serverNow, includeTrace),
+      serialize: () => core.serialize(),
+      restore: (text) => core.restore(text),
+      prune: (at) => core.prune(at),
+      interrupt: () => core.interrupt(),
+      markUnreadable: (reason) => core.markUnreadable(reason),
+      clearUnreadable: () => core.clearUnreadable(),
+      subscribe: (listener) => core.subscribe(listener),
+    },
+  };
 }
 
 export function emptyMarketFacts(): MarketSnapshotFacts {

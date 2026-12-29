@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeTextFileAsync } from '@dsh-workbench/shared/host-internal';
-import { MarketJournal } from './market-journal';
+import { createMarketJournal, type MarketJournal } from './market-journal';
 
 export interface MarketJournalStore {
   readonly journal: MarketJournal;
@@ -14,25 +14,25 @@ export function marketJournalFileOf(root: string): string {
 
 export function createMarketJournalStore(root: string): MarketJournalStore {
   const path = marketJournalFileOf(root);
-  const journal = new MarketJournal();
+  const journal = createMarketJournal();
   if (existsSync(path)) {
     try {
-      journal.restore(readFileSync(path, 'utf8'));
+      journal.snapshot.restore(readFileSync(path, 'utf8'));
     } catch (error) {
       console.warn('[dsh-workbench] market journal unreadable', error);
-      journal.markUnreadable(error instanceof Error ? error.message : String(error));
+      journal.snapshot.markUnreadable(error instanceof Error ? error.message : String(error));
     }
   }
-  journal.interrupt();
-  journal.prune();
+  journal.snapshot.interrupt();
+  journal.snapshot.prune();
   let writing: Promise<void> = Promise.resolve();
-  journal.subscribe(() => {
+  journal.snapshot.subscribe(() => {
     writing = writing
       .then(async () => {
         mkdirSync(dirname(path), { recursive: true });
-        await writeTextFileAsync(path, journal.serialize());
-        journal.clearUnreadable();
-        journal.prune();
+        await writeTextFileAsync(path, journal.snapshot.serialize());
+        journal.snapshot.clearUnreadable();
+        journal.snapshot.prune();
       })
       .catch((error) => {
         console.warn('[dsh-workbench] market journal write failed', error);

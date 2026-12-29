@@ -21,14 +21,14 @@ import {
   PACKAGE_REGISTRY_PROBE_ROUTE,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { MARKET_GIT_PROBE_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketJournal } from '@/shared/api/host/market/market-journal';
+import type { MarketReadsFace } from '@/shared/api/host/market/market-journal';
 export function createHostRoutes(input: {
   readonly ctx: DshHostContext;
   readonly facts: FactLog;
   readonly runtimes: Readonly<Record<string, RuntimeStatus>>;
   readonly running: string | undefined;
   readonly profile: ProfilePort;
-  readonly journal?: (() => MarketJournal | undefined) | undefined;
+  readonly journal?: (() => MarketReadsFace | undefined) | undefined;
   readonly diag?: DiagRoutesDeps | undefined;
   readonly runGit?: GitRunner | undefined;
 }): RouteTable {

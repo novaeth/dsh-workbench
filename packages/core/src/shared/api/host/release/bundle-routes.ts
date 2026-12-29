@@ -16,7 +16,7 @@ import {
   type BundleRegistry,
   type WorkbenchSelfUpdate,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { MarketJournal } from '../market/market-journal.js';
+import type { MarketReadsFace } from '../market/market-journal.js';
 import { bundlePreflightOf } from './bundle-preflight.js';
 import { moduleVersionFactsOf } from './module-version-facts.js';
 
@@ -57,7 +57,7 @@ export function moduleVersionsHandler(
   running?: string | undefined,
   selfUpdate?: (() => WorkbenchSelfUpdate | undefined) | undefined,
   diag?: DiagRecorder | undefined,
-  journal?: MarketJournal | undefined,
+  journal?: MarketReadsFace | undefined,
 ): RouteHandler {
   return async (search) => {
     const facts = await moduleVersionFactsOf({

@@ -20,7 +20,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INSTALLED_ROUTE, type GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { randomUUID } from 'node:crypto';
-import type { MarketJournal } from '@/shared/api/host/market/market-journal';
+import type { MarketReadsFace } from '@/shared/api/host/market/market-journal';
 import type { ProfileModule, RouteTable } from '@dsh-workbench/shared/host-internal';
 import { workbenchEntryOf } from './workbench-entry';
 
@@ -118,7 +118,7 @@ export interface MarketInstalledPorts {
   read(): MarketInstalledPayload | Promise<MarketInstalledPayload>;
   refresh(options: MarketInstalledOptions): Promise<DiscoverProblem | undefined>;
 }
-export function marketInstalledRoutes(ports: MarketInstalledPorts, journal?: MarketJournal): RouteTable {
+export function marketInstalledRoutes(ports: MarketInstalledPorts, journal?: MarketReadsFace): RouteTable {
   return {
     [MARKET_INSTALLED_ROUTE]: async (search) => {
       const options: MarketInstalledOptions = {

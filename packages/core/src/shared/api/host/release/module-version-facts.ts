@@ -21,7 +21,7 @@ import type {
   WorkbenchSelfUpdate,
   WorkbenchVersion,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { MarketJournal } from '../market/market-journal.js';
+import type { MarketReadsFace } from '../market/market-journal.js';
 import { effectiveRegistryOf } from '../market/effective-registry.js';
 import { checkReadProgressOf, probeableModuleOf } from '../module/module-version-progress.js';
 import { workbenchVersion } from './bundle-workbench-version.js';
@@ -45,7 +45,7 @@ export interface ModuleVersionFactsInput {
   readonly running?: string | undefined;
   readonly selfUpdate?: (() => WorkbenchSelfUpdate | undefined) | undefined;
   readonly diag?: DiagRecorder | undefined;
-  readonly journal?: MarketJournal | undefined;
+  readonly journal?: MarketReadsFace | undefined;
   readonly options: ModuleVersionFactsOptions;
 }
 

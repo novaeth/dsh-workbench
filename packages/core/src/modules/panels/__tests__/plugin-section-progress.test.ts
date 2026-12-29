@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EnvSupplyPort, Seam } from '@dsh-workbench/shared/host-internal';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
-import { MarketJournal } from '@/shared/api/host/market/market-journal';
+import { createMarketJournal } from '@/shared/api/host/market/market-journal';
 import { installedPlugins, pluginRoutes, type PluginCheckProgress } from '../model/publish/plugin-section';
 import { createPluginLedger } from '../model/publish/plugin-ledger';
 
@@ -109,18 +109,18 @@ describe('检查更新的逐插件进度', () => {
     const ledger = rig();
     filled(ledger);
     const { supply, gates } = gatedSupply();
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     const seen: number[] = [];
-    journal.subscribe(() => {
-      const progress = journal.journalSnapshot(1).reads[0]?.progress;
+    journal.snapshot.subscribe(() => {
+      const progress = journal.snapshot.journalSnapshot(1).reads[0]?.progress;
       if (progress !== undefined) seen.push(progress.done);
     });
-    const handler = pluginRoutes({ ledger, seam, supply, journal, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
+    const handler = pluginRoutes({ ledger, seam, supply, journal: journal.reads, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
 
     const answer = handler(new URLSearchParams());
 
     await flush();
-    expect(journal.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(journal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       scope: { mode: 'all' },
       status: 'running',
@@ -129,13 +129,13 @@ describe('检查更新的逐插件进度', () => {
 
     gates.get(ONE)?.resolve(undefined);
     await flush();
-    expect(journal.journalSnapshot(1).reads[0]?.progress?.done).toBe(1);
+    expect(journal.snapshot.journalSnapshot(1).reads[0]?.progress?.done).toBe(1);
 
     gates.get(TWO)?.resolve(undefined);
     await answer;
 
     expect(seen).toEqual([0, 1, 2, 2]);
-    const read = journal.journalSnapshot(1).reads[0];
+    const read = journal.snapshot.journalSnapshot(1).reads[0];
     expect(read).toMatchObject({ status: 'completed', outcome: 'unchecked' });
     expect(read?.progress).toMatchObject({ done: 2, total: 2 });
   });
@@ -148,12 +148,12 @@ describe('检查更新的逐插件进度', () => {
         throw new Error('probe-boom');
       },
     } as unknown as Pick<EnvSupplyPort, 'probeRelease'>;
-    const journal = new MarketJournal();
-    const handler = pluginRoutes({ ledger, seam, supply, journal, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
+    const journal = createMarketJournal();
+    const handler = pluginRoutes({ ledger, seam, supply, journal: journal.reads, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
 
     await expect(Promise.resolve(handler(new URLSearchParams()))).rejects.toThrow('probe-boom');
 
-    expect(journal.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(journal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'failed',
       reason: 'probe-error',
@@ -164,11 +164,11 @@ describe('检查更新的逐插件进度', () => {
     const ledger = rig();
     ledger.intend({ package: ONE, registry: REGISTRY });
     const supply = { probeRelease: async () => undefined } as unknown as Pick<EnvSupplyPort, 'probeRelease'>;
-    const journal = new MarketJournal();
-    const handler = pluginRoutes({ ledger, seam, supply, journal, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
+    const journal = createMarketJournal();
+    const handler = pluginRoutes({ ledger, seam, supply, journal: journal.reads, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
 
     await handler(new URLSearchParams({ check: '0' }));
 
-    expect(journal.journalSnapshot(1).reads).toEqual([]);
+    expect(journal.snapshot.journalSnapshot(1).reads).toEqual([]);
   });
 });

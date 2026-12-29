@@ -111,7 +111,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     runtimes: runtimeHealth,
     running: runningVersionOf(import.meta.url),
     profile: adapters.profile,
-    journal: () => ctx.get(MARKET_JOURNAL_SERVICE) as MarketJournal | undefined,
+    journal: () => (ctx.get(MARKET_JOURNAL_SERVICE) as MarketJournal | undefined)?.reads,
     diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
     runGit,
   });

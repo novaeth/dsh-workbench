@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdapterSet, DshHostContext, Seam } from '@dsh-workbench/shared/host-internal';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
-import { MarketJournal } from '../market/market-journal';
+import { createMarketJournal } from '../market/market-journal';
 import { moduleVersionFactsOf, resetRefusalLog } from '../release/module-version-facts';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 
@@ -123,18 +123,18 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
         return '0.2.0';
       },
     });
-    const journal = new MarketJournal();
+    const journal = createMarketJournal();
     const facts = await moduleVersionFactsOf({
       ctx: ctxOf({ dir, manager: managerOf({ resolved: 'https://registry.example/' }), adapters }),
       seam: SEAM,
       readPrereleaseChannels: () => [],
-      journal,
+      journal: journal.reads,
       options: { force: false, check: false, scope: 'all' },
     });
 
     expect(facts.modules).toMatchObject([{ unit: 'mod', pkg: '@a/mod', installed: '0.1.2' }]);
     expect(calls).toEqual([]);
-    expect(journal.journalSnapshot(1).reads).toEqual([]);
+    expect(journal.snapshot.journalSnapshot(1).reads).toEqual([]);
     expect(facts.selfUpdate).toBeUndefined();
   });
 
@@ -209,7 +209,7 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
 
   it('读进度：成功收尾标记完成；探源抛错时标失败并原样抛出', async () => {
     const dir = profileWith();
-    const okJournal = new MarketJournal();
+    const okJournal = createMarketJournal();
     const ok = await moduleVersionFactsOf({
       ctx: ctxOf({
         dir,
@@ -218,17 +218,17 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
       }),
       seam: SEAM,
       readPrereleaseChannels: () => [],
-      journal: okJournal,
+      journal: okJournal.reads,
       options: { force: false, check: true, scope: 'all' },
     });
     expect(ok.modules).toHaveLength(1);
-    expect(okJournal.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(okJournal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'completed',
       outcome: 'unchecked',
     });
 
-    const badJournal = new MarketJournal();
+    const badJournal = createMarketJournal();
     const badCtx = ctxOf({
       dir,
       manager: managerOf({ resolved: 'https://registry.example/' }),
@@ -243,11 +243,11 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
         ctx: badCtx,
         seam: SEAM,
         readPrereleaseChannels: () => [],
-        journal: badJournal,
+        journal: badJournal.reads,
         options: { force: false, check: true, scope: 'all' },
       }),
     ).rejects.toThrow('probe-boom');
-    expect(badJournal.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(badJournal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'failed',
       reason: 'probe-error',

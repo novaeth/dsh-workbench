@@ -9,7 +9,7 @@ import {
 import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
-import { MarketJournal, restartKindOf } from '@/shared/api/host/market/market-journal';
+import { restartKindOf, type MarketActivityFace } from '@/shared/api/host/market/market-journal';
 import { landsImmediately } from './market-landing';
 
 interface FailureFacts {
@@ -129,7 +129,7 @@ interface JournalContext {
 }
 
 async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBundleOptions>(
-  journal: MarketJournal,
+  journal: MarketActivityFace,
   options: O,
   run: (options: O) => Promise<T>,
   context: JournalContext,
@@ -250,7 +250,7 @@ function serviceCallOf(market: MarketService, method: MarketWriteMethod): Method
   return (...args) => (market[method] as unknown as MethodCall)(...args);
 }
 
-function journaledMethod(binding: MarketWriteBinding, market: MarketService, journal: MarketJournal) {
+function journaledMethod(binding: MarketWriteBinding, market: MarketService, journal: MarketActivityFace) {
   const call = serviceCallOf(market, binding.method);
   const method = binding.method;
   const journalBinding = binding.journal;
@@ -270,7 +270,7 @@ function journaledMethod(binding: MarketWriteBinding, market: MarketService, jou
     });
 }
 
-export function withMarketJournal(market: MarketService, journal: MarketJournal): MarketWriter {
+export function withMarketJournal(market: MarketService, journal: MarketActivityFace): MarketWriter {
   const writer: Record<string, unknown> = { list: () => market.list() };
   for (const binding of Object.values(MARKET_WRITE_BINDINGS)) {
     writer[binding.method] = journaledMethod(binding, market, journal);

@@ -10,7 +10,7 @@ import {
 } from '@dsh-workbench/shared/host-internal';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
-import type { MarketJournal } from '@/shared/api/host/market/market-journal';
+import type { MarketReadsFace } from '@/shared/api/host/market/market-journal';
 import type { PluginLedger } from './plugin-ledger';
 import { pluginOnDisk } from './plugin-name';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
@@ -34,7 +34,7 @@ function pluginProbeable(local: boolean | undefined, registry: string | undefine
   return seam !== undefined && local !== true && registry !== undefined;
 }
 
-function beginPluginCheck(journal: MarketJournal, total: number): PluginCheckRead {
+function beginPluginCheck(journal: MarketReadsFace, total: number): PluginCheckRead {
   const readId = randomUUID();
   journal.readStart({
     readId,
@@ -118,7 +118,7 @@ type PluginRoutesOptions = {
   readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly supply: Pick<EnvSupplyPort, 'probeRelease'>;
   readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
-  readonly journal?: MarketJournal | undefined;
+  readonly journal?: MarketReadsFace | undefined;
 };
 
 function pluginsReadOptions(

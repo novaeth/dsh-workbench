@@ -49,8 +49,8 @@ describe('市场 journal 接线', () => {
       } as never,
       bumpFacts: (names) => facts.push([...names]),
     });
-    journal.readStart({ readId: 'read1', purpose: 'global', scope: { mode: 'all' } });
-    journal.readProgress('read1', { kind: 'targets', done: 1, total: 2, at: 1 });
+    journal.reads.readStart({ readId: 'read1', purpose: 'global', scope: { mode: 'all' } });
+    journal.reads.readProgress('read1', { kind: 'targets', done: 1, total: 2, at: 1 });
 
     expect(facts).toContainEqual([MARKET_FACT, MARKET_JOURNAL_FACT]);
     expect(facts).toContainEqual([MARKET_JOURNAL_FACT]);

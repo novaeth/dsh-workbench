@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET_FACT, MARKET_JOURNAL_FACT, factOfRoute } from '@dsh-workbench/shared/contract/facts';
 import { MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
 import { marketSnapshotRoutes } from '../market-routes/market-snapshot-routes';
 
 describe('market/snapshot 路由', () => {
   it('返回 journal 快照并带上 facts', async () => {
-    const journal = new MarketJournal();
-    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
-    const route = marketSnapshotRoutes(journal, () => ({ ...emptyMarketFacts(), versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] }))[MARKET_SNAPSHOT_ROUTE];
+    const journal = createMarketJournal();
+    journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    const route = marketSnapshotRoutes(journal.snapshot, () => ({ ...emptyMarketFacts(), versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] }))[MARKET_SNAPSHOT_ROUTE];
     const snapshot = await route?.(new URLSearchParams());
     expect(snapshot).toMatchObject({ ok: true, revision: 1, activity: [{ requestId: 'r1' }], facts: { versions: [{ unit: 'a' }] } });
   });
 
   it('轻量 journal 路由只返回台账，不带 facts', async () => {
-    const journal = new MarketJournal();
-    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
-    journal.activityProgress('r1', { kind: 'steps', done: 1, total: 3, stage: 'download', at: 11 });
-    const route = marketSnapshotRoutes(journal, () => emptyMarketFacts())[MARKET_JOURNAL_ROUTE];
+    const journal = createMarketJournal();
+    journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    journal.activity.activityProgress('r1', { kind: 'steps', done: 1, total: 3, stage: 'download', at: 11 });
+    const route = marketSnapshotRoutes(journal.snapshot, () => emptyMarketFacts())[MARKET_JOURNAL_ROUTE];
     const view = (await route?.(new URLSearchParams())) as Record<string, unknown> | undefined;
 
     expect(view).toMatchObject({ ok: true, activity: [{ requestId: 'r1', progress: { done: 1, total: 3 } }] });
