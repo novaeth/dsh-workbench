@@ -14,6 +14,7 @@ import {
   type MarketAddTaskSeed,
   type MarketAddTaskTexts,
 } from '../market-detail/market-add-task-types';
+import type { MarketToastKind } from './market-toast';
 import { marketWriteResultOf } from '../../market/market-write-result';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
 
@@ -30,7 +31,7 @@ export type {
 
 export interface MarketAddTaskDeps {
   readonly reconcile: () => void;
-  readonly toast: (text: string) => void;
+  readonly toast: (text: string, kind?: MarketToastKind | undefined) => void;
   readonly refresh: () => void;
   readonly now: () => number;
 }
@@ -117,11 +118,16 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
     const failed = phase === 'failed' || write?.kind === 'failed';
     const partial = phase === 'settled' && write?.kind === 'partial';
     if (addViewing) {
-      if (phase === 'settled' && !cancelled && !failed) deps.toast(partial ? texts.viewPartial : texts.viewDone);
+      if (phase === 'settled' && !cancelled && !failed) {
+        deps.toast(partial ? texts.viewPartial : texts.viewDone, partial ? 'warning' : undefined);
+      }
       return;
     }
     if (cancelled) return;
-    deps.toast(failed ? texts.failed : partial ? texts.partial : texts.done);
+    deps.toast(
+      failed ? texts.failed : partial ? texts.partial : texts.done,
+      failed || partial ? 'warning' : undefined,
+    );
   }
 
   return {

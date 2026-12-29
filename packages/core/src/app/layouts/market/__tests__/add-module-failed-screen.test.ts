@@ -183,6 +183,33 @@ describe('添加模块：宿主只回了一句话时那一屏（原本正文全�
   });
 });
 
+describe('添加模块：安装任务弹窗不显示输入引导语', () => {
+  it('★ 安装任务弹窗没有输入提示，输入弹窗保留输入提示', () => {
+    const task = {
+      requestId: 'r0',
+      spec: '@p/widgets',
+      phase: 'installing',
+      since: 1,
+      outcome: null,
+      failure: null,
+      late: null,
+    } as unknown as MarketAddTask;
+    const taskDialog = invoke(
+      AddModuleTaskModal({ t, task, state: stateOf('installing'), onClose: () => undefined }),
+    ) as unknown as { props: Record<string, unknown> };
+    expect(taskDialog.props['description']).toBeUndefined();
+
+    holder.state = stateOf('done-applied');
+    const wizardModal = invoke(
+      AddModuleDialog({ t, open: true, onClose: () => undefined, onInstalled: () => undefined }),
+    );
+    const wizardDialog = invoke(wizardModal) as unknown as { props: Record<string, unknown> };
+    expect(wizardDialog.props['description']).toBe(
+      zh['panels.market.add.description'].replace('{plugin}', '插件'),
+    );
+  });
+});
+
 describe('添加模块：安装中可以切到后台', () => {
   it('★ 点后台运行只关弹窗，不发取消；任务留给页头「后台任务」', () => {
     const onClose = vi.fn();

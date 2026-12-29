@@ -198,6 +198,7 @@ export function AddModuleTaskModal({
     <AddModuleModal
       t={t}
       title={t('panels.market.add.viewTask')}
+      showDescription={false}
       onClose={close}
       footer={
         <AddModuleTaskFooter

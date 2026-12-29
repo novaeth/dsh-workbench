@@ -10,19 +10,23 @@ export function AddModuleModal({
   onClose,
   footer,
   children,
+  showDescription = true,
 }: {
   readonly t: Translate;
   readonly title: string;
   readonly onClose: () => void;
   readonly footer: ReactNode;
   readonly children: ReactNode;
+  readonly showDescription?: boolean | undefined;
 }) {
   return (
     <Modal
       open
       onClose={onClose}
       title={title}
-      description={t('panels.market.add.description', runtimeTermsOf(t))}
+      {...(showDescription
+        ? { description: t('panels.market.add.description', runtimeTermsOf(t)) }
+        : {})}
       closeLabel={t('panels.market.add.close')}
       className={styles.dialog}
       contentClassName={styles.content}

@@ -35,13 +35,17 @@ const BEGIN = {
 
 function runtimeOf(query: (requestId: string) => Promise<MarketActionPayload>) {
   const toasts: string[] = [];
+  const toastKinds: Array<string | undefined> = [];
   const refresh = vi.fn();
   let runtime: ReturnType<typeof createMarketActionRuntime> | null = null;
   const add = createMarketAddTask({
     reconcile: () => {
       void runtime?.reconcile();
     },
-    toast: (text) => toasts.push(text),
+    toast: (text, kind) => {
+      toasts.push(text);
+      toastKinds.push(kind);
+    },
     refresh,
     now: () => 1_000,
   });
@@ -54,7 +58,7 @@ function runtimeOf(query: (requestId: string) => Promise<MarketActionPayload>) {
     now: () => 1_000,
     add,
   });
-  return { runtime, add, toasts, refresh };
+  return { runtime, add, toasts, toastKinds, refresh };
 }
 
 function never(requestId: string): Promise<MarketActionPayload> {
@@ -265,6 +269,7 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     away.add.begin(BEGIN);
     away.add.settle(BEGIN.requestId, failedOutcome);
     expect(away.toasts).toEqual([BEGIN.failedText]);
+    expect(away.toastKinds).toEqual(['warning']);
   });
 
   it('★ 部分成功落定：不喊安装完成，弹部分成功提示并指向安装任务', () => {
@@ -281,6 +286,7 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     away.add.begin(partialTexts);
     away.add.settle(BEGIN.requestId, partialOutcome);
     expect(away.toasts).toEqual([partialTexts.partialText]);
+    expect(away.toastKinds).toEqual(['warning']);
     expect(away.add.current()).toMatchObject({ phase: 'settled', outcome: partialOutcome });
     expect(addTaskStatusOf(away.add.current() as never)).toBe('partial');
 
@@ -289,6 +295,7 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     viewing.add.view(BEGIN.requestId);
     viewing.add.settle(BEGIN.requestId, partialOutcome);
     expect(viewing.toasts).toEqual([partialTexts.viewPartialText]);
+    expect(viewing.toastKinds).toEqual(['warning']);
   });
 
   it('★ 部分成功重试成功后：供给结论翻成 installed，状态回已完成，不再弹缺依赖提示', () => {

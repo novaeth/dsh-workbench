@@ -5,7 +5,7 @@ import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import type { Translate } from '@dsh-workbench/shared';
 
 import { Spinner } from '@dsh-workbench/shared';
-import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { useMarketCheckState } from '../rightbar/market-check/market-check';
 import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows/market-rows';
@@ -76,11 +76,20 @@ function MarketToast({
 }) {
   const current = currentToast(toasts);
   if (current === undefined) return null;
-  return current.kind === 'progress' ? (
-    <Toast key={current.id} text={current.text} icon={<Spinner size={14} />} onDone={onDone} />
-  ) : (
-    <Toast key={current.id} text={current.text} tone="success" onDone={onDone} />
-  );
+  if (current.kind === 'progress') {
+    return <Toast key={current.id} text={current.text} icon={<Spinner size={14} />} onDone={onDone} />;
+  }
+  if (current.kind === 'warning') {
+    return (
+      <Toast
+        key={current.id}
+        text={current.text}
+        icon={<IconWarningOutlineRegular size={14} aria-hidden="true" />}
+        onDone={onDone}
+      />
+    );
+  }
+  return <Toast key={current.id} text={current.text} tone="success" onDone={onDone} />;
 }
 
 function useMarketPanelReload(input: {

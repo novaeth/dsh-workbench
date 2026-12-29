@@ -1,4 +1,4 @@
-import type { ToastItem } from './market-toast';
+import type { MarketToastKind, ToastItem } from './market-toast';
 import { createListeners } from '@/shared/hooks/store-kit';
 
 let toastSeq = 0;
@@ -17,7 +17,7 @@ export function subscribeMarketToasts(listener: () => void): () => void {
   return toastListeners.subscribe(listener);
 }
 
-export function pushMarketToast(text: string, kind?: 'progress' | undefined): void {
+export function pushMarketToast(text: string, kind?: MarketToastKind | undefined): void {
   toastSeq += 1;
   toastQueue = [...toastQueue, { id: toastSeq, text, ...(kind === undefined ? {} : { kind }) }];
   emitToasts();
