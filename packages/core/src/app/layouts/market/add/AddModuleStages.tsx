@@ -15,7 +15,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 
 import type { InstallFailure } from '@dsh-workbench/shared';
-import { failureCode, failureReason, restartWhy, resultKindOf, supplyKey } from './add-module-text';
+import { failureCode, failureReason, restartWhy, resultKindOf, supplyKey } from './add-module-failure';
 import type { AddModuleOutcome, AddModuleState } from './use-add-module';
 
 export interface AddModuleResultView {

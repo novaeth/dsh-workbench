@@ -3,7 +3,7 @@ import {
   STORAGE_KEY_MARKET_REGISTRY,
   STORAGE_KEY_MARKET_REGISTRY_CUSTOM,
 } from '@dsh-workbench/shared';
-import { registryOptions } from '../add/add-module-text';
+import { registryOptions } from '../registry/registry-options';
 import {
   DEFAULT_REGISTRY_CHOICE,
   parseRegistryChoice,

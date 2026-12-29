@@ -33,7 +33,7 @@ export type {
   AddModuleState,
   AddModuleTarget,
 } from './add-module-session';
-export type { AddModulePhase, AddModulePreview } from './add-module-text';
+export type { AddModulePhase, AddModulePreview } from './add-module-session-types';
 
 export interface UseAddModuleOptions {
   readonly t: Translate;

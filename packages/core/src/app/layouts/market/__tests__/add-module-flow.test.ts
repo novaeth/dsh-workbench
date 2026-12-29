@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BundleSupplyState } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { addModuleBuildsOf, addModuleFlowViewOf } from '../add/add-module-flow';
+import { addModuleBuildsOf, addModuleFlowViewOf, pendingBuildsOfOutcome } from '../add/add-module-flow';
 
 function outcomeOf(
   application: 'applied' | 'failed' | 'overridden',
@@ -79,5 +79,19 @@ describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () =>
     expect(installing.installing).toBe(true);
     expect(installing.result).toBe(false);
     expect(installing.actions).toEqual([]);
+  });
+});
+
+describe('批准清单：装包与装依赖两处的一份合集', () => {
+  it('两处都有 → 合起来去重；只有一处 → 就那一处', () => {
+    expect(
+      pendingBuildsOfOutcome({
+        change: { pendingBuilds: ['sharp'] },
+        supply: { pendingBuilds: ['sharp', '@jackwener/opencli'] },
+      }),
+    ).toEqual(['sharp', '@jackwener/opencli']);
+    expect(pendingBuildsOfOutcome({ change: {}, supply: { pendingBuilds: ['esbuild'] } })).toEqual(['esbuild']);
+    expect(pendingBuildsOfOutcome({ change: { pendingBuilds: ['esbuild'] }, supply: {} })).toEqual(['esbuild']);
+    expect(pendingBuildsOfOutcome({ change: {} })).toEqual([]);
   });
 });

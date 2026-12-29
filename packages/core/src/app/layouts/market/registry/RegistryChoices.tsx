@@ -1,7 +1,7 @@
 import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { TextField } from '@dsh-workbench/shared';
-import { customRegistryAllowed, optionLabel, type RegistryChoice, type RegistryOption } from '../add/add-module-text';
+import { customRegistryAllowed, optionLabel, type RegistryChoice, type RegistryOption } from './registry-options';
 import styles from './RegistryChoices.module.css';
 
 export interface RegistryChoicesProps {

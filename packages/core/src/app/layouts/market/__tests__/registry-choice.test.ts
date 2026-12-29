@@ -10,7 +10,7 @@ import {
   sameChoiceOf,
   sameRegistryUrl,
 } from '../registry/registry-choice';
-import { registryOptions } from '../add/add-module-text';
+import { registryOptions } from '../registry/registry-options';
 
 describe('registry choice 规则', () => {
   const options = registryOptions({

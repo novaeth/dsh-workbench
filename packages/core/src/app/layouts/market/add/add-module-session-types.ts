@@ -12,13 +12,38 @@ import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/marke
 import type { MarketAddTaskOutcome, MarketAddTaskInput } from '../../rightbar/market-detail/market-add-task-types';
 import type { MarketAddTaskFailure } from '../../rightbar/market-detail/market-add-task-late';
 import type { RegistryPrefs } from './add-module-registry-prefs';
-import type {
-  AddModulePhase,
-  AddModulePreview,
-  RegistryChoice,
-  RegistryOption,
-} from './add-module-text';
+import type { RegistryChoice, RegistryOption } from '../registry/registry-choice';
 import type { StoreSession } from '@/shared/hooks/store-kit';
+
+export type AddModulePhase = 'idle' | 'inspecting' | 'preview' | 'installing' | 'result';
+
+export type PreviewSource =
+  | { readonly kind: 'registry'; readonly registry: string }
+  | {
+      readonly kind: 'git';
+      readonly repo: string;
+      readonly ref?: string;
+      readonly refKind?: 'commit' | 'branch';
+      readonly dir?: string;
+    }
+  | { readonly kind: 'path'; readonly dir: string }
+  | { readonly kind: 'tarball' };
+
+export interface PreviewFacts {
+  readonly name?: string | undefined;
+  readonly version?: string | undefined;
+  readonly description?: string | undefined;
+}
+
+export interface AddModulePreview {
+  readonly kind: 'module' | 'plugin';
+  readonly name: string;
+  readonly version: string;
+  readonly description: string;
+  readonly source: PreviewSource;
+  readonly pluginName?: string;
+  readonly origins: readonly string[];
+}
 
 export interface AddModuleOutcome {
   readonly change: BundleChange;

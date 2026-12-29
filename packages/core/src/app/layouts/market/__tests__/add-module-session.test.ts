@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import type { ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
 import type {
   BundleInspectionAccepted,
   BundleInspectionPayload,
+  BundleInspectionPlugin,
   BundleInstallPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createAddModuleSession } from '../add/add-module-session';
@@ -612,5 +614,149 @@ describe('add-module session：dispose 与后台安装', () => {
     expect(h.settled).toHaveLength(1);
     expect(h.dropped).toEqual(['m']);
     expect(h.installed).toEqual([undefined]);
+  });
+});
+
+describe('add-module session：预检预览的来源', () => {
+  async function previewAfterCheck(
+    spec: string,
+    inspection: BundleInspectionAccepted | BundleInspectionPlugin,
+  ) {
+    const { session, harness } = sessionWith({
+      readInspection: () => Promise.resolve<ApiResponse<BundleInspectionPayload>>({ ok: true, inspection }),
+    });
+    session.setSpec(spec);
+    session.check();
+    await flush();
+    harness.clock.advance(MIN_BUSY_MS);
+    return session.snapshot().preview;
+  }
+
+  it('★ 预检那两态各画各的：模块态带简介、插件态带插件名（同一个浮层、同一条装的路）', async () => {
+    const module = await previewAfterCheck('@dsh-workbench/module-hello@0.1.2', {
+      status: 'accepted',
+      kind: 'registry',
+      name: '@dsh-workbench/module-hello',
+      version: '0.1.2',
+      description: '最小样本模块',
+      bundle: true,
+      registry: 'https://r.example/',
+    });
+    expect(module).toEqual({
+      kind: 'module',
+      name: '@dsh-workbench/module-hello',
+      version: '0.1.2',
+      description: '最小样本模块',
+      source: { kind: 'registry', registry: 'https://r.example/' },
+      origins: [],
+    });
+
+    const plugin = await previewAfterCheck('opencli-plugin-dashboards@1.0.16', {
+      status: 'plugin',
+      pkg: 'opencli-plugin-dashboards',
+      pluginName: 'dashboards',
+      version: '1.0.16',
+      registry: null,
+    });
+    expect(plugin).toEqual({
+      kind: 'plugin',
+      name: 'opencli-plugin-dashboards',
+      version: '1.0.16',
+      description: '',
+      source: { kind: 'registry', registry: '' },
+      pluginName: 'dashboards',
+      origins: [],
+    });
+
+    expect(
+      await previewAfterCheck('/Users/me/my-module', {
+        status: 'accepted',
+        kind: 'path',
+        bundle: null,
+        registry: null,
+      }),
+    ).toMatchObject({
+      kind: 'module',
+      name: 'my-module',
+      source: { kind: 'path', dir: '/Users/me/my-module' },
+    });
+  });
+
+  it('★ git 规格不拿整串地址当名字：名字取 &path: 的末段，来源拆成仓库 / 提交 / 路径', async () => {
+    const spec =
+      'git+ssh://git@example.com/example/dsh-workbench-market.git#e87c7a16fa526028f6b13c04b021a159c5ec7c87&path:/artifacts/@dsh-workbench/module-llm-wallet-details';
+
+    const preview = await previewAfterCheck(spec, {
+      status: 'accepted',
+      kind: 'git',
+      bundle: true,
+      registry: null,
+    });
+
+    expect(preview).toEqual({
+      kind: 'module',
+      name: '@dsh-workbench/module-llm-wallet-details',
+      version: '',
+      description: '',
+      source: {
+        kind: 'git',
+        repo: 'example.com/example/dsh-workbench-market',
+        ref: 'e87c7a1',
+        refKind: 'commit',
+        dir: 'artifacts/@dsh-workbench/module-llm-wallet-details',
+      },
+      origins: [],
+    });
+
+    const branch = await previewAfterCheck('git+https://git.example.com/a/b.git#feature/wallet-details', {
+      status: 'accepted',
+      kind: 'git',
+      bundle: true,
+      registry: null,
+    });
+    expect(branch?.source).toEqual({
+      kind: 'git',
+      repo: 'git.example.com/a/b',
+      ref: 'feature/wallet-details',
+      refKind: 'branch',
+    });
+  });
+
+  it('★ 预览：版本、描述、来源都从检查结果来（原 add-preview*）', async () => {
+    const preview = await previewAfterCheck('@acme/module-hello', {
+      status: 'accepted',
+      kind: 'registry',
+      name: '@acme/module-hello',
+      version: '0.1.2',
+      description: '最小样本模块',
+      bundle: true,
+      registry: 'https://registry.npmmirror.com/',
+    });
+
+    expect(preview).toMatchObject({ kind: 'module', version: '0.1.2', description: '最小样本模块' });
+    expect(preview?.source).toMatchObject({ kind: 'registry' });
+  });
+
+  it('★ git 来源：仓库地址与引用不丢（原 add-preview-git）', async () => {
+    const preview = await previewAfterCheck('git+https://github.com/acme/module-hello.git#main', {
+      status: 'accepted',
+      kind: 'git',
+      bundle: true,
+      registry: null,
+    });
+
+    expect(preview?.source).toMatchObject({ kind: 'git', repo: 'github.com/acme/module-hello', ref: 'main' });
+  });
+
+  it('★ 插件预览：插件名与来源（原 add-preview-plugin）', async () => {
+    const preview = await previewAfterCheck('acme-plugin-dashboards', {
+      status: 'plugin',
+      pkg: 'acme-plugin-dashboards',
+      pluginName: 'dashboards',
+      version: '1.0.0',
+      registry: 'https://registry.npmmirror.com/',
+    });
+
+    expect(preview).toMatchObject({ kind: 'plugin', pluginName: 'dashboards', version: '1.0.0' });
   });
 });

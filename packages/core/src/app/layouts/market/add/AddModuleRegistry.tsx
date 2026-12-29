@@ -2,7 +2,7 @@ import { createElement as h, useRef } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import styles from './AddModule.module.css';
 import { IconChevronDownOutlineRegular, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives';
-import { registryName } from './add-module-text';
+import { registryName } from '../registry/registry-options';
 import type { AddModuleState } from './use-add-module';
 import { RegistryChoices } from '../registry/RegistryChoices';
 

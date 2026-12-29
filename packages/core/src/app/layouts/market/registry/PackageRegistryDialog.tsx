@@ -10,7 +10,7 @@ import {
   registryOptions,
   type RegistryChoice,
   type RegistryOption,
-} from '../add/add-module-text';
+} from './registry-options';
 import {
   customRegistryAllowed,
   initialChoiceOf,

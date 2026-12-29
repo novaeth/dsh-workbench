@@ -3,7 +3,8 @@ import type { Translate } from '@dsh-workbench/shared';
 import styles from './AddModule.module.css';
 import { TextField } from '@dsh-workbench/shared';
 import { runtimeTermsOf } from '@/shared/hooks/data/runtime-terms';
-import { GUIDE_ITEMS, problemKey } from './add-module-text';
+import { GUIDE_ITEMS } from './add-module-text';
+import { problemKey } from './add-module-failure';
 import { AddModuleRegistry } from './AddModuleRegistry';
 import type { AddModuleState } from './use-add-module';
 import {

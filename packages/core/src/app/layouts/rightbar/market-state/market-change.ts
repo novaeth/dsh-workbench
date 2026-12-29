@@ -1,7 +1,7 @@
 import type { Translate } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { isShippedApplication } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { failureCode, failureReason } from '../../market/add/add-module-text';
+import { failureCode, failureReason } from '../../market/add/add-module-failure';
 
 export function changeOf(value: unknown): BundleChange | undefined {
   const change = (value as { readonly change?: unknown } | null | undefined)?.change;

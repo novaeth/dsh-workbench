@@ -1,5 +1,5 @@
 import type { BundleChange, BundleSupplyPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { AddModulePhase } from './add-module-text';
+import type { AddModulePhase } from './add-module-session-types';
 import { marketWriteResultOf } from '../market-write-result';
 
 export type AddModuleTaskPhase = 'installing' | 'settled' | 'failed';
@@ -29,6 +29,13 @@ export interface AddModuleFlowView {
   readonly actions: readonly AddModuleResultAction[];
 }
 
+export function pendingBuildsOfOutcome(outcome: {
+  readonly change?: Pick<BundleChange, 'pendingBuilds'>;
+  readonly supply?: Pick<BundleSupplyPayload, 'pendingBuilds'>;
+}): readonly string[] {
+  return [...new Set([...(outcome.change?.pendingBuilds ?? []), ...(outcome.supply?.pendingBuilds ?? [])])];
+}
+
 export function addModuleBuildsOf(input: {
   readonly outcome?:
     | {
@@ -42,8 +49,7 @@ export function addModuleBuildsOf(input: {
   const outcome = input.outcome ?? null;
   return [
     ...new Set([
-      ...(outcome?.change.pendingBuilds ?? []),
-      ...(outcome?.supply.pendingBuilds ?? []),
+      ...pendingBuildsOfOutcome({ ...(outcome === null ? {} : { change: outcome.change, supply: outcome.supply }) }),
       ...(input.failureBuilds ?? []),
     ]),
   ];
