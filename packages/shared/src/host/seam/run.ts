@@ -8,8 +8,8 @@ import { shellKindOf } from '../shell/shell-text.js';
 import { callOperatorOf, invocationOf, quotedArgvLine, quotedLineOf } from '../shell/shell-render.js';
 import { runShell, type ShellResult } from '../shell/shell.js';
 import { denialMessageOf, deniedPathOf, sandboxDeniedOf } from './denial.js';
-import { runFactOf } from './facts.js';
-import { abortedResult, errorHookOf, killHookOf, killTreeOf } from './handles.js';
+import { hostFactOf, runFactOf } from './facts.js';
+import { abortedResult, childLifecycleOf, killTreeOf } from './handles.js';
 import { seamProductEnv } from './env.js';
 import { definedEnvOf, hostEnvOf } from './host-env.js';
 import { desktopBundledBins } from '../runtime/desktop-runtime.js';
@@ -312,82 +312,27 @@ export function createSeam(ports: SeamPorts): Seam {
       windowsHide: true,
     });
     child.unref();
-    record({
-      at: now(),
-      verb: 'spawn',
-      command: displayOf(request.target),
-      intent: 'host',
-      mode: 'host',
-      workspaceRoot: '',
-      exitCode: null,
-      timedOut: false,
-      stalled: false,
-    });
     const display = displayOf(request.target);
-    const errorListeners = new Set<(error: Error) => void>();
-    const exitWaiters: Array<(event: SpawnExit) => void> = [];
-    let settled: SpawnExit | undefined;
-    let failure: Error | undefined;
-    const settleExit = (event: SpawnExit): void => {
-      if (settled !== undefined) return;
-      settled = event;
-      for (const waiter of exitWaiters.splice(0)) waiter(event);
-    };
-    child.onExit((event) => settleExit(event));
-    child.onError((error) => {
-      failure = error;
-      settleExit({ code: null, signal: null });
-      if (errorListeners.size === 0) {
-        ports.logger?.warn?.(`[dsh-workbench] 起进程没跑起来（${display}）：${String(error)}`);
-        return;
-      }
-      for (const listener of errorListeners) listener(error);
+    record(hostFactOf('spawn', request.target, now()));
+    const lifecycle = childLifecycleOf(child, {
+      warn: (error) => ports.logger?.warn?.(`[dsh-workbench] 起进程没跑起来（${display}）：${String(error)}`),
     });
     return {
       pid: child.pid,
       logFile,
-      exit: () =>
-        settled === undefined
-          ? new Promise<SpawnExit>((resolve) => exitWaiters.push(resolve))
-          : Promise.resolve(settled),
-      onError: errorHookOf(() => failure, errorListeners),
-      kill: killHookOf(child),
+      exit: () => lifecycle.exit(),
+      onError: (listener) => lifecycle.onError(listener),
+      kill: (signal) => lifecycle.kill(signal),
     };
   }
 
   function openHost(request: OpenRequest): ChannelHandle {
     const invocation = targetInvocationOf(request.target, undefined);
     const child: ProcessChild = pipeSpawn(invocation, request.env, request.cwd);
-    record({
-      at: now(),
-      verb: 'open',
-      command: displayOf(request.target),
-      intent: 'host',
-      mode: 'host',
-      workspaceRoot: '',
-      exitCode: null,
-      timedOut: false,
-      stalled: false,
-    });
     const display = displayOf(request.target);
-    const errorListeners = new Set<(error: Error) => void>();
-    const exitListeners = new Set<(event: SpawnExit) => void>();
-    let failure: Error | undefined;
-    let settled: SpawnExit | undefined;
-    const settleExit = (event: SpawnExit): void => {
-      if (settled !== undefined) return;
-      settled = event;
-      for (const listener of exitListeners) listener(event);
-    };
-    child.onExit((event) => settleExit(event));
-    child.onError((error) => {
-      failure = error;
-      settleExit({ code: null, signal: null });
-      if (errorListeners.size === 0) {
-        ports.logger?.warn?.(`[dsh-workbench] 双向通道启动失败（${display}）：${String(error)}`);
-        return;
-      }
-      for (const listener of errorListeners) listener(error);
+    record(hostFactOf('open', request.target, now()));
+    const lifecycle = childLifecycleOf(child, {
+      warn: (error) => ports.logger?.warn?.(`[dsh-workbench] 双向通道启动失败（${display}）：${String(error)}`),
     });
     return {
       pid: child.pid,
@@ -400,16 +345,9 @@ export function createSeam(ports: SeamPorts): Seam {
           offErr();
         };
       },
-      onExit(listener) {
-        if (settled !== undefined) {
-          listener(settled);
-          return () => {};
-        }
-        exitListeners.add(listener);
-        return () => exitListeners.delete(listener);
-      },
-      onError: errorHookOf(() => failure, errorListeners),
-      kill: killHookOf(child),
+      onExit: (listener) => lifecycle.onExit(listener),
+      onError: (listener) => lifecycle.onError(listener),
+      kill: (signal) => lifecycle.kill(signal),
     };
   }
 

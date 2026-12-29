@@ -704,6 +704,7 @@ export function createAdapterSet(ctx): AdapterOverride {
   没声明就不给执行缝门面。模块起命令走 `deps.seam`，不直接拿 dsh 的 shell 服务（模块判据会拦）。
   Windows 上这个门面起的命令按平台例外用 `danger-full-access`（只读不覆盖），详见 [PLATFORM-BOUNDARIES.md](PLATFORM-BOUNDARIES.md) §8。
   工作台自己的执行缝：`run` 走 dsh 的 `ctx.shell` + `ctx.sandboxPolicy`，不另写 shell；`spawn` / `open` / 宿主后台命令走工作台自己的 process host（detached、双向管道、完整 env）。宿主侧不 require dsh 包，dsh 类型只经 `@dsh-workbench/shared` 的别名层；bash / pwsh 由组合层按 `process.platform` 选，执行缝不翻译方言。
+  子进程句柄的生命周期（settled 锁存、`exit()` 一次性 promise、`onExit` / `onError`、`kill`、`errorOf`）由 `seam/handles.ts` 的 `childLifecycleOf` 唯一拥有，`spawnHost` / `openHost` 只填参数与 warn 文案；host 的 `spawn` / `open` fact 由 `seam/facts.ts` 的 `hostFactOf` 生成（ADR-0304）。
   它不是进程隔离：模块宿主代码与宿主同进程，安全边界仍是「装不装模块 + 审批」。
 - `workbenchFaces` 只给门禁算可达性，运行期不读。
 - 不认识的键会让清单被拒；拼错由 `protocol` 判据与运行时同一套拦下。
@@ -1506,3 +1507,4 @@ pnpm run check:gates:target
 | ADR-0299 | `packages/shared/src/host/diy/diy-preset.ts`、`packages/shared/src/lib/preset-name.ts` | DIY 模式说明文本、回退描述与内置模式来源名 |
 | ADR-0302 | `packages/core/src/app/layouts/market/market/module-versions-tickets.ts` | 读票的七个计数器、两张检查座位与 `allChecking`，以及 `superseded` / `land` / `release` 的先后裁决 |
 | ADR-0303 | `packages/adapter-probe/src/self-update/self-update-step-runners.ts`、`self-update-switch.ts` | 自更新 8 种步骤按 kind 查表分派，每步一个 runner（`apply(step, ctx) → StepOutcome`）；switch 一支的事务日志与恢复路径归 `self-update-switch.ts` |
+| ADR-0304 | `packages/shared/src/host/seam/handles.ts`、`facts.ts` | 子进程句柄生命周期（settled 锁存、exit / onExit / onError / kill / errorOf）与 host 的 spawn / open fact 十字段 |

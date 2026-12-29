@@ -1,5 +1,5 @@
 import type { ShellResult } from '../shell/shell.js';
-import type { ProcessChild } from './exec.js';
+import type { ProcessChild, SpawnExit } from './exec.js';
 
 export function abortedResult(): ShellResult {
   return {
@@ -38,4 +38,57 @@ export function errorHookOf(
 
 export function killHookOf(child: ProcessChild): (signal?: string) => void {
   return (signal) => killTreeOf(child, signal ?? 'SIGTERM');
+}
+
+export interface ChildLifecycleHooks {
+  readonly warn: (error: Error) => void;
+}
+
+export interface ChildLifecycle {
+  exit(): Promise<SpawnExit>;
+  onExit(listener: (event: SpawnExit) => void): () => void;
+  onError(hook: (error: Error) => void): () => void;
+  kill(signal?: string): void;
+  errorOf(): Error | undefined;
+}
+
+export function childLifecycleOf(child: ProcessChild, hooks: ChildLifecycleHooks): ChildLifecycle {
+  const errorListeners = new Set<(error: Error) => void>();
+  const exitListeners = new Set<(event: SpawnExit) => void>();
+  let failure: Error | undefined;
+  let settled: SpawnExit | undefined;
+  const settleExit = (event: SpawnExit): void => {
+    if (settled !== undefined) return;
+    settled = event;
+    for (const listener of exitListeners) listener(event);
+  };
+  child.onExit((event) => settleExit(event));
+  child.onError((error) => {
+    failure = error;
+    settleExit({ code: null, signal: null });
+    if (errorListeners.size === 0) {
+      hooks.warn(error);
+      return;
+    }
+    for (const listener of errorListeners) listener(error);
+  });
+  return {
+    exit: () =>
+      settled === undefined
+        ? new Promise<SpawnExit>((resolve) => {
+            exitListeners.add(resolve);
+          })
+        : Promise.resolve(settled),
+    onExit(listener) {
+      if (settled !== undefined) {
+        listener(settled);
+        return () => {};
+      }
+      exitListeners.add(listener);
+      return () => exitListeners.delete(listener);
+    },
+    onError: errorHookOf(() => failure, errorListeners),
+    kill: killHookOf(child),
+    errorOf: () => failure,
+  };
 }

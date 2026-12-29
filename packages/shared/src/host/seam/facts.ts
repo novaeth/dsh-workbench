@@ -1,5 +1,7 @@
 import { now } from '../runtime/time.js';
+import { quotedArgvLine } from '../shell/shell-render.js';
 import type { ShellResult } from '../shell/shell.js';
+import type { SeamTarget } from './exec.js';
 import type {
   SeamDenial,
   SeamFact,
@@ -34,5 +36,19 @@ export function runFactOf(input: RunFactInput): SeamFact {
     timedOut: input.result.timedOut,
     stalled: input.result.stalled,
     ...(input.denial === undefined ? {} : { denial: input.denial }),
+  };
+}
+
+export function hostFactOf(verb: 'spawn' | 'open', target: SeamTarget, at: number): SeamFact {
+  return {
+    at,
+    verb,
+    command: 'argv' in target ? quotedArgvLine(target.argv) : target.line,
+    intent: 'host',
+    mode: 'host',
+    workspaceRoot: '',
+    exitCode: null,
+    timedOut: false,
+    stalled: false,
   };
 }
