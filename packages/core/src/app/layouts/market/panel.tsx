@@ -8,14 +8,12 @@ import { Spinner } from '@dsh-workbench/shared';
 import { IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { useMarketCheckState } from '../rightbar/market-check/market-check';
-import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows/market-rows';
 import { MarketView } from '../rightbar/market-sections/MarketView';
 import type { MarketReadProblems } from '../rightbar/market-rows/market-display';
 import { currentToast, type ToastItem } from '../rightbar/market-state/market-toast';
 import { useMarketToasts } from '../rightbar/hooks/use-market-toast';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-rows/market-names';
-import type { MarketRefusal } from './market/market-scene-rows';
 import { DiscoverPanel } from './discover/DiscoverPanel';
 import { MarketHeader } from './market/market-header';
 import { useMarketTab } from './market/market-tab';
@@ -138,26 +136,22 @@ function useMarketReadProblems(
 function useMarketPanelDerived(input: {
   readonly t: Translate;
   readonly buildModule: (prompt?: string) => void;
-  readonly modules: ModuleVersionsView['modules'];
   readonly versions: ModuleVersionsView;
   readonly forceProbe: () => void;
   readonly reloadCapability: () => void;
   readonly setAdding: (next: AddModulePreset | null) => void;
   readonly notify: (text: string) => void;
-  readonly refusals: readonly MarketRefusal[];
 }) {
-  const { t, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify, refusals } = input;
+  const { t, buildModule, versions, forceProbe, reloadCapability, setAdding, notify } = input;
   const openAddModule = useCallback((): void => setAdding({ spec: '' }), [setAdding]);
   const onBuildModule = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
-  const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
-  const installed = modules === null ? undefined : withClientRefusals(modules, refusals);
   const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
   const checkWorkbench = useCallback((): void => {
     void runWorkbenchVersionCheck(true).then((hasUpdate) => {
       if (hasUpdate === false) notify(t('panels.market.toastAlreadyLatest'));
     });
   }, [notify, t]);
-  return { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench };
+  return { openAddModule, onBuildModule, reload, recheck, checkPart, checkWorkbench };
 }
 
 export function MarketPanel({
@@ -174,7 +168,8 @@ export function MarketPanel({
   buildModule: (prompt?: string) => void;
 }) {
   const { toasts, notify, done } = useMarketToasts();
-  const { versions, manifests, installable, manifestProblem, capability: capabilityView, refusals } = useMarketRead(units, manifestReads, t, titleOf);
+  const read = useMarketRead(units, manifestReads, t, titleOf);
+  const { versions, manifestProblem, capability: capabilityView } = read;
   const { capabilities, checkedAt, checking, failed: capabilityFailed, forceProbe, reload: reloadCapability } = capabilityView;
   const {
     modules,
@@ -185,7 +180,6 @@ export function MarketPanel({
     stale: versionsStale,
     plugins,
     workbench,
-    selfUpdate,
     checking: versionsChecking,
     allChecking: versionsAllChecking,
     modulesCheck,
@@ -202,7 +196,7 @@ export function MarketPanel({
 
   const { tab, setTab } = useMarketTab();
   const { installedDetailOpen, discoverDetailOpen, setInstalledDetailOpen, setDiscoverDetailOpen, installedPanel, discoverPanel, trackInstalledScroll, trackDiscoverScroll } = useMarketPanelScroll();
-  const { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify, refusals });
+  const { openAddModule, onBuildModule, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, buildModule, versions, forceProbe, reloadCapability, setAdding, notify });
 
   const check = useMarketCheckState({
     capabilities: { loaded: capabilities !== null, checking, failed: capabilityFailed, checkedAt },
@@ -246,28 +240,19 @@ export function MarketPanel({
       >
         <MarketView
           t={t}
-          titleOf={titleOf}
-          manifests={manifests}
-          installable={installable}
-          capabilities={capabilities}
+          read={read}
           runtimePluginMarket={pluginMarketOf(runtimeCapabilities)}
           check={check}
           onChanged={reload}
           onPending={setActing}
-          updates={updates}
           modulesCheck={modulesCheck}
           pluginsCheck={pluginsCheck}
           workbenchCheck={workbenchCheck}
           onCheckWorkbench={checkWorkbench}
           marketProblem={marketProblem !== null}
           onCheck={checkPart}
-          installed={installed}
-          refusals={refusals}
           unreadable={unreadable}
           readProblems={readProblems}
-          workbench={workbench}
-          selfUpdate={selfUpdate}
-          plugins={plugins}
           defaults={machineBoard?.defaults ?? []}
           changed={machineBoard?.changed ?? {}}
           onBuildModule={onBuildModule}

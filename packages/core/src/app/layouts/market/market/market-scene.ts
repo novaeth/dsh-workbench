@@ -60,6 +60,8 @@ export interface MarketRead {
   readonly refusals: readonly MarketRefusal[];
   readonly installed: readonly InstalledWorkbenchModule[] | undefined;
   readonly names: MarketNameMap;
+  readonly updates: ModuleUpdateMap | undefined;
+  readonly checking: boolean;
 }
 
 export function useMarketRead(
@@ -78,7 +80,73 @@ export function useMarketRead(
   const installed =
     versions.modules === null ? undefined : withClientRefusals(versions.modules, refusals);
   const names = marketNamesOf(t, installed ?? [], titleOf);
-  return { versions, manifests, installable, manifestProblem, capability, refusals, installed, names };
+  const updates = useMemo(() => marketUpdatesOf(versions.modules), [versions.modules]);
+  const checking = capability.checking || versions.checking || capability.checkedAt === null;
+  return {
+    versions,
+    manifests,
+    installable,
+    manifestProblem,
+    capability,
+    refusals,
+    installed,
+    names,
+    updates,
+    checking,
+  };
+}
+
+export interface MarketSceneInputs {
+  readonly defaults: readonly string[];
+  readonly changed: Readonly<Record<string, number>>;
+  readonly held?: ReadonlySet<string> | undefined;
+  readonly pinnedId: string | null;
+  readonly removingId: string | null;
+  readonly toldAt: string | null | undefined;
+}
+
+const NO_HELD: ReadonlySet<string> = new Set();
+
+export const ENTRY_INPUTS: MarketSceneInputs = {
+  defaults: [],
+  changed: {},
+  held: NO_HELD,
+  pinnedId: null,
+  removingId: null,
+  toldAt: null,
+};
+
+export interface MarketSceneParts {
+  readonly scene: MarketScene;
+  readonly pluginList: readonly MarketRow[];
+  readonly self: MarketRow | undefined;
+}
+
+export function sceneOf(read: MarketRead, inputs: MarketSceneInputs): MarketSceneParts {
+  const pluginRead = marketPluginReadOf(
+    read.versions.plugins ?? null,
+    new Set(inputs.defaults),
+    inputs.changed,
+  );
+  const scene = marketSceneOf({
+    manifests: read.manifests,
+    installable: read.installable,
+    capabilities: read.capability.capabilities,
+    updates: read.updates,
+    installed: read.installed,
+    refusals: read.refusals,
+    names: read.names,
+    defaults: inputs.defaults,
+    changed: inputs.changed,
+    held: inputs.held ?? pluginRead.held,
+    pinnedId: inputs.pinnedId,
+    removingId: inputs.removingId,
+  });
+  return {
+    scene,
+    pluginList: pluginRead.rows,
+    self: workbenchRow(read.versions.workbench, read.versions.selfUpdate, inputs.toldAt),
+  };
 }
 
 export interface MarketEntryScene {
@@ -95,24 +163,8 @@ export function useMarketEntryScene(
   t: Translate,
   titleOf: TitleResolve,
 ): MarketEntryScene {
-  const { versions, manifests, installable, capability, refusals, installed, names } = useMarketRead(
-    units,
-    manifestReads,
-    t,
-    titleOf,
-  );
-  const pluginRead = marketPluginReadOf(versions.plugins, new Set<string>(), {});
-  const self = workbenchRow(versions.workbench, versions.selfUpdate, null);
-  const scene = marketSceneOf({
-    manifests,
-    installable,
-    capabilities: capability.capabilities,
-    updates: marketUpdatesOf(versions.modules),
-    installed,
-    refusals,
-    names,
-  });
-  const checking = capability.checking || versions.checking || capability.checkedAt === null;
+  const read = useMarketRead(units, manifestReads, t, titleOf);
+  const { scene, pluginList, self } = sceneOf(read, ENTRY_INPUTS);
   const shared = scene.shared;
   const snapshotRead = useMarketSnapshot(0);
   const display = useMarketProjection({
@@ -120,11 +172,11 @@ export function useMarketEntryScene(
     rows: scene.rows,
     self,
     installedList: scene.installedList,
-    pluginList: pluginRead.rows,
+    pluginList,
     shared,
-    checking,
+    checking: read.checking,
   });
-  return { versions, shared, checking, display, snapshotPhase: snapshotRead.phase };
+  return { versions: read.versions, shared, checking: read.checking, display, snapshotPhase: snapshotRead.phase };
 }
 
 export interface MarketViewLiveInput {
@@ -207,76 +259,31 @@ export function useMarketViewLive(input: MarketViewLiveInput): {
 }
 
 export interface MarketPageSceneInput {
-  readonly t: Translate;
-  readonly titleOf: TitleResolve;
-  readonly manifests: readonly UnitManifest[];
-  readonly installable: ReadonlySet<string> | null | undefined;
-  readonly capabilities: CapabilityMap | null;
-  readonly updates: ModuleUpdateMap | undefined;
-  readonly installed: readonly InstalledWorkbenchModule[] | undefined;
-  readonly refusals: readonly MarketRefusal[] | undefined;
+  readonly read: MarketRead;
   readonly defaults: readonly string[];
   readonly changed: Readonly<Record<string, number>>;
   readonly pending: Pending | null;
   readonly failed: MarketFailure | null;
-  readonly heldPlugins: ReadonlySet<string>;
+  readonly toldAt: string | null | undefined;
 }
 
-export interface MarketPageScene {
-  readonly names: MarketNameMap;
-  readonly effective: CapabilityMap | null;
-  readonly rows: readonly MarketRow[];
-  readonly shared: readonly SharedRow[];
-  readonly installedList: readonly MarketRow[];
-  readonly unitUsable: ReadonlyMap<string, boolean>;
+export interface MarketPageScene extends MarketSceneParts {
   readonly steady: ReturnType<typeof useHeldRow>;
   readonly pinned: MarketRow | undefined;
   readonly removing: string | null;
 }
 
 export function useMarketScene(input: MarketPageSceneInput): MarketPageScene {
-  const {
-    t,
-    titleOf,
-    manifests,
-    installable,
-    capabilities,
-    updates,
-    installed,
-    refusals,
-    defaults,
-    changed,
-    pending,
-    failed,
-    heldPlugins,
-  } = input;
-  const names = marketNamesOf(t, installed ?? [], titleOf);
+  const { read, defaults, changed, pending, failed, toldAt } = input;
   const removing = removingIdOf(pending, failed);
-  const steady = useHeldRow(pending, (id) => manifests.some((manifest) => manifest.id === id));
+  const steady = useHeldRow(pending, (id) => read.manifests.some((manifest) => manifest.id === id));
   const pinned = pinnedRowOf(pending, steady.held);
-  const scene = marketSceneOf({
-    manifests,
-    installable,
-    capabilities,
-    updates,
-    installed,
-    refusals,
-    names,
+  const parts = sceneOf(read, {
     defaults,
     changed,
-    held: heldPlugins,
     pinnedId: pinned?.id ?? null,
     removingId: removing,
+    toldAt,
   });
-  return {
-    names,
-    effective: scene.effective,
-    rows: scene.rows,
-    shared: scene.shared,
-    installedList: scene.installedList,
-    unitUsable: scene.unitUsable,
-    steady,
-    pinned,
-    removing,
-  };
+  return { ...parts, steady, pinned, removing };
 }
