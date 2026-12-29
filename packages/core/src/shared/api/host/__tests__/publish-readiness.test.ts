@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { join } from 'node:path';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { GitRunner } from '../git/git-process';
 import {
@@ -39,7 +40,7 @@ function gitOf(replies: Readonly<Record<string, string>>): { run: GitRunner; cal
 }
 
 describe('发布就绪：作者来源矩阵', () => {
-  const modulesOf = () => [{ unit: 'demo', dir: '/w/demo' }];
+  const modulesOf = () => [{ unit: 'demo', dir: join('/w', 'demo') }];
   const manifestOf = (author?: string) =>
     JSON.stringify({
       name: '@t/demo',
@@ -58,11 +59,11 @@ describe('发布就绪：作者来源矩阵', () => {
     const git = gitOf({});
     const deps = {
       modulesOf: () => [
-        { unit: 'demo', dir: '/w/demo' },
-        { unit: 'sibling', dir: '/w/sibling' },
+        { unit: 'demo', dir: join('/w', 'demo') },
+        { unit: 'sibling', dir: join('/w', 'sibling') },
       ],
       readFile: (file: string) =>
-        file === '/w/sibling/package.json' ? manifestOf('Sibling') : manifestOf(),
+        file === join('/w', 'sibling', 'package.json') ? manifestOf('Sibling') : manifestOf(),
       sourcesOf: () => snapshotOf([SOURCE], 'team'),
       marketOf: () => ({ indexPath: '/wb/idx.json', index: indexWithAuthor('Market Author') }),
     };
@@ -74,11 +75,11 @@ describe('发布就绪：作者来源矩阵', () => {
     const git = gitOf({});
     const deps = {
       modulesOf: () => [
-        { unit: 'demo', dir: '/w/demo' },
-        { unit: 'sibling', dir: '/w/sibling' },
+        { unit: 'demo', dir: join('/w', 'demo') },
+        { unit: 'sibling', dir: join('/w', 'sibling') },
       ],
       readFile: (file: string) =>
-        file === '/w/sibling/package.json' ? manifestOf('Sibling') : manifestOf(),
+        file === join('/w', 'sibling', 'package.json') ? manifestOf('Sibling') : manifestOf(),
       sourcesOf: () => snapshotOf([SOURCE], 'team'),
       marketOf: () => ({ indexPath: '/wb/idx.json', index: indexWithAuthor('') }),
     };
@@ -88,14 +89,14 @@ describe('发布就绪：作者来源矩阵', () => {
   it('同工坊作者不唯一：退回本机 git 身份，再退回最近提交作者', async () => {
     const deps = {
       modulesOf: () => [
-        { unit: 'demo', dir: '/w/demo' },
-        { unit: 'a', dir: '/w/a' },
-        { unit: 'b', dir: '/w/b' },
+        { unit: 'demo', dir: join('/w', 'demo') },
+        { unit: 'a', dir: join('/w', 'a') },
+        { unit: 'b', dir: join('/w', 'b') },
       ],
       readFile: (file: string) =>
-        file === '/w/a/package.json'
+        file === join('/w', 'a', 'package.json')
           ? manifestOf('A')
-          : file === '/w/b/package.json'
+          : file === join('/w', 'b', 'package.json')
             ? manifestOf('B')
             : manifestOf(),
       sourcesOf: () => snapshotOf([], null),
@@ -183,9 +184,9 @@ describe('发布就绪：缺口矩阵', () => {
 
 describe('就绪查询：假文件 / 假市场事实喂进去一份结论', () => {
   const deps = {
-    modulesOf: () => [{ unit: 'demo', dir: '/w/demo' }],
+    modulesOf: () => [{ unit: 'demo', dir: join('/w', 'demo') }],
     readFile: (file: string) =>
-      file === '/w/demo/package.json'
+      file === join('/w', 'demo', 'package.json')
         ? JSON.stringify({
             name: '@t/demo',
             version: '1.2.0',
@@ -193,7 +194,7 @@ describe('就绪查询：假文件 / 假市场事实喂进去一份结论', () =
             publishConfig: { registry: 'https://r.example/' },
             dsh: { workbench: { market: { labels: ['交付', '看板'], category: '任务与协作' } } },
           })
-        : file === '/w/demo/CHANGELOG.md'
+        : file === join('/w', 'demo', 'CHANGELOG.md')
           ? '# 更新日志\n\n## 1.2.0\n- 已有条目\n'
           : undefined,
     fileExists: () => false,

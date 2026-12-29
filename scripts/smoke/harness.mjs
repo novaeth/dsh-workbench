@@ -8,7 +8,7 @@ export const PWSH_PREAMBLE = '[Console]::OutputEncoding=[Text.Encoding]::UTF8;';
 
 export async function loadHost() {
   const root = fileURLToPath(new URL('../..', import.meta.url));
-  return import(pathToFileURL(join(root, 'packages', 'shared', 'dist', 'host.js')).href);
+  return import(pathToFileURL(join(root, 'packages', 'shared', 'dist', 'host-internal.js')).href);
 }
 
 export function createReporter() {

@@ -21,8 +21,9 @@ describe('alias 判据消费 AST import 事实', () => {
         const result = await alias.run({ root });
         expect(result.status).toBe('fail');
         expect(result.problems).toHaveLength(2);
-        expect(result.problems.some((one) => one.includes('src/client.tsx:2 用了 @/app/typed'))).toBe(true);
-        expect(result.problems.some((one) => one.includes('src/other.ts:1 用了 @/app/entry'))).toBe(true);
+        const problems = result.problems.map((one) => one.replaceAll('\\', '/'));
+        expect(problems.some((one) => one.includes('src/client.tsx:2 用了 @/app/typed'))).toBe(true);
+        expect(problems.some((one) => one.includes('src/other.ts:1 用了 @/app/entry'))).toBe(true);
       },
     );
   });

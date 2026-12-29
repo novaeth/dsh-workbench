@@ -141,7 +141,12 @@ describe('browser-command-line · 语义操作', () => {
 });
 
 describe('browser-command-line · 会话命令', () => {
-  const sessionOptions = { command: '/usr/bin/opencli', session: 'workbench-read', dialect: 'flag' } as const;
+  const sessionOptions = {
+    command: '/usr/bin/opencli',
+    session: 'workbench-read',
+    dialect: 'flag',
+    platform: 'linux',
+  } as const;
   const sessionEnv = { OPENCLI_WINDOW: 'background', OPENCLI_BROWSER_CONNECT_TIMEOUT: '10' };
 
   const commands: ReadonlyArray<readonly [string, Parameters<typeof browserSessionLineOf>[0], readonly string[]]> = [
@@ -176,7 +181,7 @@ describe('browser-command-line · 会话命令', () => {
   it('★★ 位置方言：会话走位置参数', () => {
     const built = browserSessionLineOf(
       { kind: 'eval', script: 'return 1' },
-      { command: '/usr/bin/opencli', session: 'workbench-read', dialect: 'positional' },
+      { command: '/usr/bin/opencli', session: 'workbench-read', dialect: 'positional', platform: 'linux' },
     );
     expect(built.argv).toEqual(['browser', 'workbench-read', 'eval', 'return 1', '--window', 'background']);
     expect(built.line).toBe(lineText(['browser', 'workbench-read', 'eval', 'return 1', '--window', 'background']));

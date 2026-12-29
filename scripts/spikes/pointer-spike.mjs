@@ -2,7 +2,7 @@ import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, rea
 import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
 import { execa } from 'execa';
-import { reconcileWorkbenchLinks } from '../../packages/shared/dist/host.js';
+import { reconcileWorkbenchLinks } from '../../packages/shared/dist/host-internal.js';
 import { pruneVersions } from '../../packages/adapter-probe/dist/self-update/self-update-prune.js';
 
 const IS_WIN = process.platform === 'win32';

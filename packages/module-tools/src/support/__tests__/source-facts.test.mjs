@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { mountedFactsOf, reachableFrom, sourceFactsOf } from '../source-facts.mjs';
@@ -181,7 +181,7 @@ describe('reachableFrom', () => {
       for (const name of ['reexport.ts', 'types.ts', 'dynamic.ts', 'ghost.ts', 'commented.ts']) {
         writeFileSync(join(src, name), 'export {};\n');
       }
-      const reached = [...reachableFrom(root, 'demo', 'src/host.ts')].map((file) => file.split('/').at(-1)).sort();
+      const reached = [...reachableFrom(root, 'demo', 'src/host.ts')].map((file) => basename(file)).sort();
       expect(reached).toEqual(['dynamic.ts', 'host.ts', 'reexport.ts']);
     } finally {
       rmSync(root, { recursive: true, force: true });
