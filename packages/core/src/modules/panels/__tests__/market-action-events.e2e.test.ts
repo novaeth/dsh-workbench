@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
 import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
-import { createMarketLanding } from '../model/market-transaction/market-landing';
+import { createMarketLanding, landingAttemptsOf } from '../model/market-transaction/market-landing';
 import { toastTextOf } from '@/app/layouts/rightbar/market-rows/market-view-text';
 import { withMarketJournal } from '../model/market-transaction/market-journal-write';
 import { dispatchMarket } from '../model/market-routes/market-dispatch';
@@ -35,8 +35,12 @@ describe('市场动作事件端到端', () => {
     });
 
     const at = Date.now() + 1000;
-    const reads = journal.reads.beginLandingReads(at);
-    journal.reads.completeLandingReads(reads, () => true, at);
+    const reads = landingAttemptsOf(journal.activity.landingView(), at);
+    journal.activity.openLandingAttempts(reads, at);
+    journal.activity.concludeLandingReads(
+      reads.map((read) => ({ read, outcome: 'landed' as const })),
+      at,
+    );
 
     expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
       status: 'succeeded',

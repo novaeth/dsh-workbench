@@ -1,7 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ActivityEntry, MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { LandingView } from '@/shared/api/host/market/market-journal';
 import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
-import { createMarketLanding, marketLandedOf, marketLandingFailureOf } from '../market-transaction/market-landing';
+import {
+  createMarketLanding,
+  exhaustedLandingOf,
+  landingAttemptsOf,
+  landingWaitMsOf,
+  marketLandedOf,
+  marketLandingFailureOf,
+  stalledWorkingOf,
+  WORKBENCH_FAST_WINDOW_MS,
+  WORKING_MAX_AGE_MS,
+} from '../market-transaction/market-landing';
 
 function entryOf(patch: Partial<ActivityEntry>): ActivityEntry {
   return {
@@ -308,5 +319,82 @@ describe('市场落地判定', () => {
       warn.mockRestore();
       vi.useRealTimers();
     }
+  });
+});
+
+function viewOf(patch: Partial<LandingView>): LandingView {
+  return { entries: [], runningLanding: new Set<string>(), confirming: [], ...patch };
+}
+
+describe('市场落地规则（视图 + 时钟，不拉账本）', () => {
+  it('落地读按退避排：0 → 800 → 2800，没到点不开读', () => {
+    const entry = entryOf({ startedAt: 0, landingStartedAt: 0 });
+    expect(landingAttemptsOf(viewOf({ entries: [entry] }), 0)).toHaveLength(0);
+    expect(landingAttemptsOf(viewOf({ entries: [entry] }), 799)).toHaveLength(0);
+    expect(landingAttemptsOf(viewOf({ entries: [entry] }), 800)).toHaveLength(1);
+    const waited = entryOf({ startedAt: 0, landingStartedAt: 0, landingAttempts: 1, lastLandingAt: 800 });
+    expect(landingAttemptsOf(viewOf({ entries: [waited] }), 1000)).toHaveLength(0);
+    expect(landingAttemptsOf(viewOf({ entries: [waited] }), 2800)).toHaveLength(1);
+  });
+
+  it('正在跑落地读的目标不重复开读', () => {
+    const entry = entryOf({ startedAt: 0, landingStartedAt: 0 });
+    const view = viewOf({ entries: [entry], runningLanding: new Set(['unit:a']) });
+    expect(landingAttemptsOf(view, 800)).toHaveLength(0);
+    expect(landingWaitMsOf(view, 800)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('确认耗尽：次数到 20 或等满 10 分钟都算耗尽', () => {
+    const many = entryOf({ requestId: 'r-many', landingAttempts: 20, landingStartedAt: 0, startedAt: 0 });
+    expect(exhaustedLandingOf(viewOf({ entries: [many] }), 1_000)).toEqual(['r-many']);
+    const old = entryOf({ requestId: 'r-old', landingStartedAt: 0, startedAt: 0 });
+    expect(exhaustedLandingOf(viewOf({ entries: [old] }), 600_000)).toEqual(['r-old']);
+    expect(exhaustedLandingOf(viewOf({ entries: [old] }), 599_999)).toEqual([]);
+  });
+
+  it('工作台不进耗尽：先 1.5s 快查，超过 10 分钟后放慢到 60s，也不被 10 分钟耗尽', () => {
+    const entry = entryOf({ requestId: 'w1', target: 'workbench:self', landing: 'workbench', startedAt: 0 });
+    expect(landingWaitMsOf(viewOf({ entries: [entry] }), 0)).toBe(1_500);
+    expect(landingWaitMsOf(viewOf({ entries: [entry] }), WORKBENCH_FAST_WINDOW_MS + 1)).toBe(60_000);
+    expect(exhaustedLandingOf(viewOf({ entries: [entry] }), 600_000)).toEqual([]);
+    expect(landingAttemptsOf(viewOf({ entries: [entry] }), 60_000)).toHaveLength(1);
+  });
+
+  it('working 卡死：超过 10 分钟挑出来，工作台不算', () => {
+    const at = 1_000_000;
+    const stalled = entryOf({
+      requestId: 'r-work',
+      status: 'working',
+      startedAt: at - WORKING_MAX_AGE_MS - 1,
+    });
+    expect(stalledWorkingOf(viewOf({ entries: [stalled] }), at)).toEqual(['r-work']);
+    const fresh = entryOf({ requestId: 'r-fresh', status: 'working', startedAt: at - 10 });
+    expect(stalledWorkingOf(viewOf({ entries: [fresh] }), at)).toEqual([]);
+    const workbench = entryOf({
+      requestId: 'w-work',
+      target: 'workbench:self',
+      landing: 'workbench',
+      status: 'working',
+      startedAt: at - WORKING_MAX_AGE_MS - 1,
+    });
+    expect(stalledWorkingOf(viewOf({ entries: [workbench] }), at)).toEqual([]);
+  });
+
+  it('待确认目标每 800ms 排一次期，只有能 verify 时才算；interrupted 不依赖 canVerify', () => {
+    expect(landingWaitMsOf(viewOf({ confirming: ['unit:a'] }), 20, true)).toBe(800);
+    expect(landingWaitMsOf(viewOf({ confirming: ['unit:a'] }), 20, false)).toBe(Number.POSITIVE_INFINITY);
+    const interrupted = entryOf({ status: 'interrupted', startedAt: 0 });
+    expect(landingWaitMsOf(viewOf({ entries: [interrupted] }), 20, false)).toBe(800);
+  });
+
+  it('落地预算从进 awaiting-landing 算，不看动作开始得多早', () => {
+    const at = 1_000_000;
+    const entry = entryOf({
+      startedAt: at - WORKING_MAX_AGE_MS - 1,
+      landingStartedAt: at,
+    });
+    const wait = landingWaitMsOf(viewOf({ entries: [entry] }), at);
+    expect(wait).toBe(800);
+    expect(landingAttemptsOf(viewOf({ entries: [entry] }), at + wait)).toHaveLength(1);
   });
 });

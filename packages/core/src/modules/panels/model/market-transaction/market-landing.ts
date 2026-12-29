@@ -8,8 +8,24 @@ import type {
   LandingKind,
   MarketSnapshotFacts,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { LandingJournal, LandingRead } from '@/shared/api/host/market/market-journal';
+import type {
+  LandingConclusion,
+  LandingJournal,
+  LandingRead,
+  LandingView,
+} from '@/shared/api/host/market/market-journal';
 import { sharedTargetLandedOf } from './market-shared-landed';
+
+export const LANDING_BACKOFF_MS = [800, 2000, 5000, 10000, 30000, 60000] as const;
+export const LANDING_MAX_ATTEMPTS = 20;
+export const LANDING_MAX_AGE_MS = 600_000;
+export const WORKING_MAX_AGE_MS = 600_000;
+export const WORKBENCH_POLL_MS = 1_500;
+export const WORKBENCH_POLL_SLOW_MS = 60_000;
+export const WORKBENCH_FAST_WINDOW_MS = 10 * 60_000;
+const VERIFY_MAX_ATTEMPTS = 20;
+const FACTS_TIMEOUT_MS = 30_000;
+const VERIFY_TIMEOUT_MS = FACTS_TIMEOUT_MS + 15_000;
 
 function unitOf(target: string): string | undefined {
   return targetBodyOfKind(target, 'unit');
@@ -23,8 +39,80 @@ function versionCaughtUp(installed: string, latest: string): boolean {
   return !isNewerVersion(latest, installed);
 }
 
-const FACTS_TIMEOUT_MS = 30_000;
-const VERIFY_TIMEOUT_MS = FACTS_TIMEOUT_MS + 15_000;
+function isWorkbenchEntry(entry: ActivityEntry): boolean {
+  return entry.target === 'workbench:self';
+}
+
+function landingBaseOf(entry: ActivityEntry): number {
+  return entry.landingStartedAt ?? entry.startedAt;
+}
+
+function exhaustedOf(entry: ActivityEntry, at: number): boolean {
+  if (isWorkbenchEntry(entry)) return false;
+  const attempts = entry.landingAttempts ?? 0;
+  return attempts >= LANDING_MAX_ATTEMPTS || at - landingBaseOf(entry) >= LANDING_MAX_AGE_MS;
+}
+
+function workbenchWaitOf(entry: ActivityEntry, at: number): number {
+  const base = entry.selfUpdateAt ?? entry.startedAt;
+  return at - base < WORKBENCH_FAST_WINDOW_MS ? WORKBENCH_POLL_MS : WORKBENCH_POLL_SLOW_MS;
+}
+
+function delayOf(entry: ActivityEntry, at: number): number {
+  if (isWorkbenchEntry(entry)) {
+    return Math.max(0, (entry.lastLandingAt ?? entry.startedAt) + workbenchWaitOf(entry, at) - at);
+  }
+  const attempts = entry.landingAttempts ?? 0;
+  const backoff = LANDING_BACKOFF_MS[Math.min(attempts, LANDING_BACKOFF_MS.length - 1)];
+  return Math.max(0, (entry.lastLandingAt ?? landingBaseOf(entry)) + backoff - at);
+}
+
+export function landingWaitMsOf(view: LandingView, at: number, canVerify = true): number {
+  let wait = Number.POSITIVE_INFINITY;
+  for (const entry of view.entries) {
+    if (entry.status === 'working') {
+      wait = Math.min(
+        wait,
+        isWorkbenchEntry(entry)
+          ? workbenchWaitOf(entry, at)
+          : Math.max(0, entry.startedAt + WORKING_MAX_AGE_MS - at),
+      );
+      continue;
+    }
+    if (entry.status !== 'awaiting-landing' || view.runningLanding.has(entry.target)) continue;
+    if (isWorkbenchEntry(entry)) {
+      wait = Math.min(wait, workbenchWaitOf(entry, at));
+      continue;
+    }
+    if (exhaustedOf(entry, at)) return 0;
+    wait = Math.min(wait, delayOf(entry, at));
+  }
+  if (canVerify && view.confirming.length > 0) return Math.min(wait, 800);
+  if (view.entries.some((entry) => entry.status === 'interrupted')) return Math.min(wait, 800);
+  return wait;
+}
+
+export function landingAttemptsOf(view: LandingView, at: number): LandingRead[] {
+  const opened: LandingRead[] = [];
+  for (const entry of view.entries) {
+    if (entry.status !== 'awaiting-landing' || view.runningLanding.has(entry.target)) continue;
+    if (exhaustedOf(entry, at) || delayOf(entry, at) > 0) continue;
+    opened.push({ readId: randomUUID(), requestId: entry.requestId, target: entry.target });
+  }
+  return opened;
+}
+
+export function exhaustedLandingOf(view: LandingView, at: number): string[] {
+  return view.entries
+    .filter((entry) => entry.status === 'awaiting-landing' && !isWorkbenchEntry(entry) && exhaustedOf(entry, at))
+    .map((entry) => entry.requestId);
+}
+
+export function stalledWorkingOf(view: LandingView, at: number): string[] {
+  return view.entries
+    .filter((entry) => entry.status === 'working' && !isWorkbenchEntry(entry) && at - entry.startedAt >= WORKING_MAX_AGE_MS)
+    .map((entry) => entry.requestId);
+}
 
 type VerifyResult = readonly { readonly target: string; readonly installed: boolean }[];
 
@@ -215,7 +303,7 @@ export function createMarketLanding(
   let deadline = 0;
   const later = (): void => {
     if (stopped) return;
-    const wait = journal.reads.landingWaitMs(undefined, verify !== undefined);
+    const wait = landingWaitMsOf(journal.activity.landingView(), now(), verify !== undefined);
     if (!Number.isFinite(wait)) return;
     const next = now() + Math.max(0, wait);
     if (timer !== null && deadline <= next) return;
@@ -232,31 +320,35 @@ export function createMarketLanding(
   };
 
   const settle = async (): Promise<void> => {
-    journal.reads.exhaust();
-    const reads: readonly LandingRead[] = journal.reads.beginLandingReads();
-    if (reads.length === 0) return;
+    const openedAt = now();
+    const view = journal.activity.landingView();
+    journal.activity.stallWorking(stalledWorkingOf(view, openedAt));
+    journal.activity.exhaustLanding(exhaustedLandingOf(view, openedAt), openedAt);
+    const attempts = landingAttemptsOf(journal.activity.landingView(), openedAt);
+    if (attempts.length === 0) return;
+    journal.activity.openLandingAttempts(attempts, openedAt);
     let current: MarketSnapshotFacts;
     try {
       current = await readFacts();
     } catch (error) {
       console.warn('[dsh-workbench] market landing read failed', error);
-      journal.reads.retryLandingReads(reads);
+      journal.activity.concludeLandingReads(attempts.map((read) => ({ read, outcome: 'unchecked' as const })));
       return;
     }
     const failed: LandingRead[] = [];
-    const rest: LandingRead[] = [];
+    const rest: LandingConclusion[] = [];
     const at = now();
-    for (const read of reads) {
+    for (const read of attempts) {
       const entry = journal.activity.activityOf(read.requestId);
       if (entry !== undefined && entry.landing === 'workbench') {
         const decision = workbenchDecisionOf(entry, current, at);
         if (decision.kind === 'wait') {
-          journal.reads.retryLandingReads([read], at);
+          journal.activity.concludeLandingReads([{ read, outcome: 'unchecked' }], at);
           continue;
         }
-        const finish = (settle: () => void): void => {
-          settle();
-          journal.reads.completeLandingReads([read], () => false, at);
+        const finish = (settleOne: () => void): void => {
+          settleOne();
+          journal.activity.concludeLandingReads([{ read, outcome: 'not-landed' }], at);
         };
         if (decision.kind === 'missing') {
           finish(() => journal.activity.failActivity(read.requestId, { code: 'workbench-missing' }));
@@ -274,15 +366,15 @@ export function createMarketLanding(
         }
       }
       if (entry !== undefined && marketLandingFailureOf(entry, current) !== undefined) failed.push(read);
-      else rest.push(read);
+      else rest.push({ read, outcome: entry !== undefined && marketLandedOf(entry, current) ? 'landed' : 'not-landed' });
     }
-    if (failed.length > 0) journal.reads.failLandingReads(failed, 'unknown');
-    if (rest.length > 0) journal.reads.completeLandingReads(rest, (entry) => marketLandedOf(entry, current));
+    if (failed.length > 0) journal.activity.failLandingReads(failed, 'unknown');
+    if (rest.length > 0) journal.activity.concludeLandingReads(rest);
   };
 
   const verifyConfirming = async (): Promise<void> => {
     if (verify === undefined) return;
-    const pending = journal.activity.confirmationTargets();
+    const pending = journal.activity.landingView().confirming;
     if (pending.length === 0) {
       verifyAttempts.clear();
       return;
@@ -318,13 +410,13 @@ export function createMarketLanding(
       }
       const attempts = (verifyAttempts.get(one.target) ?? 0) + 1;
       verifyAttempts.set(one.target, attempts);
-      if (attempts >= 20) journal.activity.unconfirm(one.target);
+      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.activity.unconfirm(one.target);
     }
     for (const target of pending) {
       if (returned.has(target)) continue;
       const attempts = (verifyAttempts.get(target) ?? 0) + 1;
       verifyAttempts.set(target, attempts);
-      if (attempts >= 20) journal.activity.unconfirm(target);
+      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.activity.unconfirm(target);
     }
   };
 

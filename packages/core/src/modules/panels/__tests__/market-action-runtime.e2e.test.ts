@@ -5,6 +5,7 @@ import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import { KEEP_MS, createMarketJournal, emptyMarketFacts, type MarketJournal } from '@/shared/api/host/market/market-journal';
 import { dispatchMarket } from '../model/market-routes/market-dispatch';
 import { withMarketJournal } from '../model/market-transaction/market-journal-write';
+import { landingAttemptsOf } from '../model/market-transaction/market-landing';
 import { marketActionRoutes } from '../model/market-routes/market-action-routes';
 import type { MarketService } from '../model/market-routes/market';
 import {
@@ -82,8 +83,12 @@ function harness(journal: MarketJournal, options: HarnessOptions = {}) {
 }
 
 function land(journal: MarketJournal, at = Date.now() + 1_000): void {
-  const reads = journal.reads.beginLandingReads(at);
-  journal.reads.completeLandingReads(reads, () => true, at);
+  const reads = landingAttemptsOf(journal.activity.landingView(), at);
+  journal.activity.openLandingAttempts(reads, at);
+  journal.activity.concludeLandingReads(
+    reads.map((read) => ({ read, outcome: 'landed' as const })),
+    at,
+  );
 }
 
 function updateMarket(journal: MarketJournal, run: () => Promise<unknown> = async () => ({ unit: 'argos' })): MarketService {
@@ -221,12 +226,20 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
       ],
       toastTextOf('update', undefined, t, 2),
     );
-    const reads = journal.reads.beginLandingReads(Date.now() + 1_000);
-    journal.reads.completeLandingReads(reads.filter((read) => read.target === 'unit:a'), () => true, Date.now() + 1_000);
+    const at = Date.now() + 1_000;
+    const reads = landingAttemptsOf(journal.activity.landingView(), at);
+    journal.activity.openLandingAttempts(reads, at);
+    journal.activity.concludeLandingReads(
+      reads.filter((read) => read.target === 'unit:a').map((read) => ({ read, outcome: 'landed' as const })),
+      at,
+    );
     await runtime.reconcile();
     expect(marketTransientFacts().pending).not.toBeNull();
     expect(toasts).toEqual([]);
-    journal.reads.completeLandingReads(reads.filter((read) => read.target === 'unit:b'), () => true, Date.now() + 1_000);
+    journal.activity.concludeLandingReads(
+      reads.filter((read) => read.target === 'unit:b').map((read) => ({ read, outcome: 'landed' as const })),
+      at,
+    );
     await runtime.reconcile();
     expect(marketTransientFacts().pending).toBeNull();
     expect(toasts).toEqual([toastTextOf('update', undefined, t, 2)]);

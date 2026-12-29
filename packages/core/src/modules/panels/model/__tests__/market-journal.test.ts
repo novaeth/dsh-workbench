@@ -4,11 +4,42 @@ import {
   createMarketJournal,
   emptyMarketFacts,
   restartKindOf,
+} from '@/shared/api/host/market/market-journal';
+import type { LandingRead, MarketJournal } from '@/shared/api/host/market/market-journal';
+import {
+  exhaustedLandingOf,
+  landingAttemptsOf,
+  landingWaitMsOf,
+  stalledWorkingOf,
   WORKBENCH_FAST_WINDOW_MS,
   WORKING_MAX_AGE_MS,
-} from '@/shared/api/host/market/market-journal';
+} from '../market-transaction/market-landing';
 
 const facts = emptyMarketFacts();
+
+function dueOf(journal: MarketJournal, at: number): LandingRead[] {
+  const opened = landingAttemptsOf(journal.activity.landingView(), at);
+  journal.activity.openLandingAttempts(opened, at);
+  return opened;
+}
+
+function concludeOf(
+  journal: MarketJournal,
+  reads: readonly LandingRead[],
+  landed: (read: LandingRead) => boolean,
+  at: number,
+): void {
+  journal.activity.concludeLandingReads(
+    reads.map((read) => ({ read, outcome: landed(read) ? ('landed' as const) : ('not-landed' as const) })),
+    at,
+  );
+}
+
+function exhaustOf(journal: MarketJournal, at: number): void {
+  const view = journal.activity.landingView();
+  journal.activity.stallWorking(stalledWorkingOf(view, at));
+  journal.activity.exhaustLanding(exhaustedLandingOf(view, at), at);
+}
 
 describe('宿主市场 journal', () => {
   it('待重启按 target 归类', () => {
@@ -21,9 +52,9 @@ describe('宿主市场 journal', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 0 });
     journal.activity.landing('r1', undefined, undefined, undefined, 0);
-    const reads = journal.reads.beginLandingReads(1000);
+    const reads = dueOf(journal, 1000);
     expect(reads).toHaveLength(1);
-    journal.reads.retryLandingReads(reads, 2000);
+    journal.activity.concludeLandingReads(reads.map((read) => ({ read, outcome: 'unchecked' as const })), 2000);
     const snapshot = journal.snapshot.snapshot(facts, 2000);
     expect(snapshot.activity[0]?.status).toBe('awaiting-landing');
     expect(snapshot.reads[0]).toMatchObject({ status: 'completed', outcome: 'unchecked' });
@@ -40,7 +71,7 @@ describe('宿主市场 journal', () => {
       status: 'working',
       startedAt: at - WORKING_MAX_AGE_MS - 1,
     });
-    journal.reads.exhaust(at);
+    exhaustOf(journal, at);
     expect(journal.snapshot.snapshot(facts, at).activity[0]).toMatchObject({
       status: 'interrupted',
       reason: 'timeout',
@@ -74,7 +105,7 @@ describe('宿主市场 journal', () => {
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
     journal.activity.landing('r1');
     journal.snapshot.interrupt();
-    expect(journal.reads.landingWaitMs(20)).toBe(800);
+    expect(landingWaitMsOf(journal.activity.landingView(), 20)).toBe(800);
   });
 
   it('确认成功会清掉 restart 标记', () => {
@@ -116,8 +147,7 @@ describe('宿主市场 journal', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'removing', landing: 'removal', startedAt: 10 });
     journal.activity.landing('r1', undefined, undefined, undefined, 10);
-    const reads = journal.reads.beginLandingReads(810);
-    journal.reads.completeLandingReads(reads, () => true, 810);
+    concludeOf(journal, dueOf(journal, 810), () => true, 810);
     expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({ status: 'succeeded', result: 'removed' });
   });
 
@@ -125,21 +155,20 @@ describe('宿主市场 journal', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
     journal.activity.landing('r1', undefined, undefined, undefined, 0);
-    expect(journal.reads.beginLandingReads(0)).toHaveLength(0);
-    const first = journal.reads.beginLandingReads(800);
+    expect(dueOf(journal, 0)).toHaveLength(0);
+    const first = dueOf(journal, 800);
     expect(first).toHaveLength(1);
-    journal.reads.completeLandingReads(first, () => false, 800);
-    expect(journal.reads.beginLandingReads(1000)).toHaveLength(0);
-    expect(journal.reads.beginLandingReads(2800)).toHaveLength(1);
+    concludeOf(journal, first, () => false, 800);
+    expect(dueOf(journal, 1000)).toHaveLength(0);
+    expect(dueOf(journal, 2800)).toHaveLength(1);
   });
 
   it('确认耗尽标 unconfirmed，不是 failed', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
     journal.activity.landing('r1', undefined, undefined, undefined, 0);
-    const reads = journal.reads.beginLandingReads(800);
-    journal.reads.completeLandingReads(reads, () => false, 800);
-    journal.reads.exhaust(600_000);
+    concludeOf(journal, dueOf(journal, 800), () => false, 800);
+    exhaustOf(journal, 600_000);
     const snapshot = journal.snapshot.snapshot(facts, 600_000);
     expect(snapshot.activity[0]).toMatchObject({
       status: 'unconfirmed',
@@ -176,7 +205,7 @@ describe('宿主市场 journal', () => {
     journal.activity.restartRequired({ target: 'unit:a', kind: 'module', requestId: 'r1', reason: 'applied' });
     journal.activity.restartRequired({ target: 'unit:a', kind: 'module', requestId: 'r1', reason: 'applied' });
     expect(journal.snapshot.snapshot(facts).restartRequired[0]).toMatchObject({ state: 'pending' });
-    journal.activity.clearRestart('unit:a');
+    journal.activity.landed('r1');
     expect(journal.snapshot.snapshot(facts).restartRequired).toHaveLength(0);
   });
 
@@ -250,7 +279,7 @@ describe('宿主市场 journal', () => {
 
     journal.activity.begin({ requestId: 'r2', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 20 });
     journal.activity.landing('r2', undefined, undefined, undefined, 20);
-    journal.reads.completeLandingReads(journal.reads.beginLandingReads(820), () => true, 900);
+    concludeOf(journal, dueOf(journal, 820), () => true, 900);
 
     const snapshot = journal.snapshot.snapshot(facts, 950);
     expect(snapshot.activity.find((one) => one.requestId === 'r2')).toMatchObject({ status: 'succeeded' });
@@ -283,14 +312,14 @@ describe('宿主市场 journal', () => {
     for (let i = 0; i < 20; i += 1) journal.activity.unconfirm('unit:a');
 
     expect(journal.snapshot.snapshot(facts, 40).restartRequired[0]).toMatchObject({ state: 'pending' });
-    expect(journal.reads.landingWaitMs(40, true)).not.toBe(800);
+    expect(landingWaitMsOf(journal.activity.landingView(), 40, true)).not.toBe(800);
   });
 
   it('★ 已到终态的活动不会被迟到的 landing 打回 awaiting', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'shared:lib:a', kind: 'updating-deps', landing: 'shared', startedAt: 0 });
     journal.activity.landing('r1', undefined, undefined, undefined, 0);
-    journal.reads.completeLandingReads(journal.reads.beginLandingReads(800), () => true, 900);
+    concludeOf(journal, dueOf(journal, 800), () => true, 900);
     expect(journal.snapshot.snapshot(facts, 1000).activity[0]).toMatchObject({ status: 'succeeded' });
 
     journal.activity.landing('r1');
@@ -447,12 +476,12 @@ describe('宿主市场 journal', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt: 0 });
     journal.activity.landing('w1');
-    expect(journal.reads.landingWaitMs(0)).toBe(1_500);
-    expect(journal.reads.landingWaitMs(WORKBENCH_FAST_WINDOW_MS + 1)).toBe(60_000);
-    journal.reads.exhaust(600_000);
+    expect(landingWaitMsOf(journal.activity.landingView(), 0)).toBe(1_500);
+    expect(landingWaitMsOf(journal.activity.landingView(), WORKBENCH_FAST_WINDOW_MS + 1)).toBe(60_000);
+    exhaustOf(journal, 600_000);
     const snapshot = journal.snapshot.snapshot(facts, 600_000);
     expect(snapshot.activity[0]?.status).toBe('awaiting-landing');
-    expect(journal.reads.beginLandingReads(60_000)).toHaveLength(1);
+    expect(dueOf(journal, 60_000)).toHaveLength(1);
   });
 });
 
@@ -462,7 +491,7 @@ describe('动作预算与落地修正（B2/B3）', () => {
   it('★ 10 分钟动作预算耗尽只是「还不知道」：未装时确认不直接落 failed', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: at - WORKING_MAX_AGE_MS - 1 });
-    journal.reads.exhaust(at);
+    exhaustOf(journal, at);
     expect(journal.snapshot.snapshot(facts, at).activity[0]).toMatchObject({ status: 'interrupted', failure: 'no-response' });
 
     expect(journal.activity.confirmTarget('unit:a', false)).toBe(false);
@@ -472,20 +501,20 @@ describe('动作预算与落地修正（B2/B3）', () => {
   it('★ 预算耗尽后真实落地能修正：写通道回来就进 awaiting-landing，落地读确认成功', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: at - WORKING_MAX_AGE_MS - 1 });
-    journal.reads.exhaust(at);
+    exhaustOf(journal, at);
     journal.activity.landing('r1', '2.0.0', undefined, undefined, at);
     expect(journal.snapshot.snapshot(facts, at).activity[0]).toMatchObject({ status: 'awaiting-landing', version: '2.0.0' });
 
-    const reads = journal.reads.beginLandingReads(at + 800);
+    const reads = dueOf(journal, at + 800);
     expect(reads).toHaveLength(1);
-    journal.reads.completeLandingReads(reads, () => true, at + 900);
+    concludeOf(journal, reads, () => true, at + 900);
     expect(journal.snapshot.snapshot(facts, at + 900).activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
   });
 
   it('★ 预算耗尽后 installed=true 也不算假成功：写通道没回来前确认不落终态', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: at - WORKING_MAX_AGE_MS - 1 });
-    journal.reads.exhaust(at);
+    exhaustOf(journal, at);
 
     expect(journal.activity.confirmTarget('unit:a', true, '2.0.0')).toBe(false);
     expect(journal.snapshot.snapshot(facts, at).activity[0]).toMatchObject({ status: 'interrupted' });
@@ -516,8 +545,8 @@ describe('动作预算与落地修正（B2/B3）', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
     journal.activity.landing('r1', '2.0.0', undefined, undefined, 0);
-    journal.reads.completeLandingReads(journal.reads.beginLandingReads(800), () => false, 800);
-    journal.reads.exhaust(600_000);
+    concludeOf(journal, dueOf(journal, 800), () => false, 800);
+    exhaustOf(journal, 600_000);
     expect(journal.snapshot.snapshot(facts, 600_000).activity[0]).toMatchObject({
       status: 'unconfirmed',
       failure: 'confirmation-exhausted',
@@ -536,23 +565,23 @@ describe('动作预算与落地修正（B2/B3）', () => {
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: at - WORKING_MAX_AGE_MS - 1 });
     journal.activity.landing('r1', '2.0.0', undefined, undefined, at);
 
-    const wait = journal.reads.landingWaitMs(at);
+    const wait = landingWaitMsOf(journal.activity.landingView(), at);
     expect(wait).toBeGreaterThan(0);
-    expect(journal.reads.beginLandingReads(at + wait)).toHaveLength(1);
+    expect(dueOf(journal, at + wait)).toHaveLength(1);
   });
 
   it('★★ 落地读重试不因动作开始得早而提前耗尽（至少一次落地读）', () => {
     const journal = createMarketJournal();
     journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: at - WORKING_MAX_AGE_MS - 1 });
     journal.activity.landing('r1', '2.0.0', undefined, undefined, at);
-    const first = journal.reads.beginLandingReads(at + 800);
+    const first = dueOf(journal, at + 800);
     expect(first).toHaveLength(1);
-    journal.reads.completeLandingReads(first, () => false, at + 800);
+    concludeOf(journal, first, () => false, at + 800);
 
-    const second = journal.reads.beginLandingReads(at + 2800);
+    const second = dueOf(journal, at + 2800);
     expect(second).toHaveLength(1);
-    journal.reads.completeLandingReads(second, () => false, at + 2800);
-    journal.reads.exhaust(at + 2800);
+    concludeOf(journal, second, () => false, at + 2800);
+    exhaustOf(journal, at + 2800);
     expect(journal.snapshot.snapshot(facts, at + 2800).activity[0]).toMatchObject({ status: 'awaiting-landing' });
   });
 });
@@ -685,7 +714,7 @@ describe('journal 公开操作', () => {
       purpose: 'landing',
       scope: { mode: 'targets', targets: ['unit:a'] },
     });
-    journal.reads.failLandingReads(
+    journal.activity.failLandingReads(
       [{ readId: 'read1', target: 'unit:a', requestId: 'r1' }],
       'probe-error',
       100,
@@ -698,34 +727,6 @@ describe('journal 公开操作', () => {
     expect(snapshot.activity.find((one) => one.requestId === 'r1')).toMatchObject({
       status: 'failed',
       failureCode: 'read-failed',
-    });
-  });
-
-  it('timeoutRunning 按目标或全部把运行中的读判超时', () => {
-    const journal = createMarketJournal();
-    journal.reads.readStart({ readId: 'all', purpose: 'global', scope: { mode: 'all' } });
-    journal.reads.readStart({
-      readId: 'target',
-      purpose: 'landing',
-      scope: { mode: 'targets', targets: ['unit:a'] },
-    });
-    journal.reads.readStart({
-      readId: 'other',
-      purpose: 'landing',
-      scope: { mode: 'targets', targets: ['unit:b'] },
-    });
-    journal.reads.timeoutRunning(['unit:a']);
-    const snapshot = journal.snapshot.snapshot(facts, 100);
-    expect(snapshot.reads.find((one) => one.readId === 'all')).toMatchObject({
-      status: 'failed',
-      reason: 'timeout',
-    });
-    expect(snapshot.reads.find((one) => one.readId === 'target')).toMatchObject({ status: 'failed' });
-    expect(snapshot.reads.find((one) => one.readId === 'other')).toMatchObject({ status: 'running' });
-    journal.reads.timeoutRunning();
-    expect(journal.snapshot.snapshot(facts, 100).reads.find((one) => one.readId === 'other')).toMatchObject({
-      status: 'failed',
-      reason: 'timeout',
     });
   });
 
