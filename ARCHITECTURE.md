@@ -927,7 +927,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - profile 的 `cordis.patch.yml` 由**patch 文档（patch document）** module（`shared/src/host/patch/patch-document.ts`）用 YAML AST 读块与元数据，并在上面提供模块行同步与 config-sync 合并；两种写法的字节与错误出口保持（ADR-0164）。
 - 左栏档位的块停用 / 启用并回 patch 文档：`sidebar-edition.ts` 只经 `readPatchDocument` 的 `blockById` / `blockDisabled` / `withBlockDisabled` 读写 `ui-sidebar` 块，保留现有 disabled 语义（含注释 / CRLF 容忍与 `!!js` 守卫行不改写）（ADR-0168）。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
-- 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行来源只交领域事实（市场行先由市场行投影组装，见下），checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
+- 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行来源只交领域事实（市场行先由市场行投影组装，见下），checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `useMarketViewState` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
 - **市场来源解析（market sources）** 的纯选择 helper（`shared/src/lib/market-index.ts`）提供 `currentMarketSourceOf` 与 `marketSourceOf(payload, askedId?)` 的「显式 id 否则当前来源」，浏览器与宿主共用；`shared/src/host/supply/market/market-sources.ts` 持有 `sources.json` 解析、来源 store 与发布目的地选择并重导出这两个 helper；发布预览、工具、审批与 module-tools 索引计划共用它。
 - **市场来源配置读取（market-sources-config）** module（`shared/api/host/market/market-sources-config.ts`）拥有 `sources.json` 的路径、文件读取、解析与 problems / readable；来源 store 与发布预览消费同一份结论，损坏时的静默空 / warn 与 unreadable 语义各自保留（ADR-0227）。
 - **市场来源缓存（market source cache）** module（`shared/api/host/market/market-source-cache.ts`）拥有缓存目录路径、git show 命令、git 失败分类、陈旧锁清理与切换来源时的缓存处理；索引读取、来源初始化与发现只交来源事实（ADR-0169）。

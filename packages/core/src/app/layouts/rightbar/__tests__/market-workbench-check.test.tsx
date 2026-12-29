@@ -6,6 +6,7 @@ import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { MarketSection } from '../market-sections/market-section';
 import { MarketBody } from '../market-detail/market-body';
+import { bodyOf } from './market-view-fixture';
 import { rowOf } from './row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
@@ -111,7 +112,7 @@ describe('工作台那一行右侧的「检查更新」', () => {
 
   it('★ 点这颗钮只重查工作台自己的版本，不碰模块与能力', () => {
     const onCheckWorkbench = vi.fn();
-    const tree = MarketBody({
+    const tree = MarketBody(bodyOf({
       t,
       self: WORKBENCH,
       shown: [],
@@ -129,7 +130,7 @@ describe('工作台那一行右侧的「检查更新」', () => {
       onCheckWorkbench,
       onRecheck: () => undefined,
       rechecking: false,
-    });
+    }));
     const selfSection = findFirst(tree, MarketSection);
     const props = selfSection?.props as
       | { check?: { onCheck?: () => void; checking?: boolean } }

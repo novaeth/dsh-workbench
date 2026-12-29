@@ -10,6 +10,7 @@ import { snapshotNoticeCardOf, snapshotReadCardOf } from '../failure/market-prob
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketAct } from '../market-state/market-act';
 import { MarketBody } from '../market-detail/market-body';
+import { bodyOf } from './market-view-fixture';
 import { rowOf } from './row-fixture';
 
 const t: Translate = (key, params) => {
@@ -66,7 +67,7 @@ function bodyHtml(
 ): string {
   const display = buildMarketDisplay(withWorking(), failedClient(NETWORK), [ROW]);
   return renderToStaticMarkup(
-    h(MarketBody, {
+    h(MarketBody, bodyOf({
       t,
       self: self ?? undefined,
       shown: [ROW],
@@ -88,7 +89,7 @@ function bodyHtml(
       onRecheck: () => undefined,
       rechecking: false,
       onOpenDetail: () => undefined,
-    }),
+    })),
   );
 }
 

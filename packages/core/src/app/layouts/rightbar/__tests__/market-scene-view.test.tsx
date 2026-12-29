@@ -6,6 +6,7 @@ import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { MarketSceneView } from '../market-sections/market-scene-view';
+import { stateOf } from './market-view-fixture';
 import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import { rowOf } from './row-fixture';
 
@@ -53,7 +54,7 @@ describe('MarketScene 单对象接口与唯一确认框', () => {
     );
     const html = renderToStaticMarkup(
       h(MarketSceneView, {
-        scene: {
+        state: stateOf({
           t,
           self: undefined,
           shown: [moduleRow],
@@ -80,7 +81,7 @@ describe('MarketScene 单对象接口与唯一确认框', () => {
           settled: true,
           nothing: false,
           onBack: () => undefined,
-        },
+        }),
       }),
     );
     const ack = t('panels.market.confirmUninstallAck');

@@ -1,58 +1,42 @@
 import { Fragment, createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-pending-rows';
-import type { DetailDependency } from './market-detail-deps';
+import type { MarketRow } from '../market-rows/market-row-types';
 import { targetIdOfRow } from '../market-state/market-target';
 import { actionSpecOf } from '../market-state/market-action-spec';
-import type { MarketDisplayState } from '../market-rows/market-display';
 import { MarketDetail } from './market-detail';
 import { PackageRegistryDialog } from '../../market/registry/PackageRegistryDialog';
 import { pushMarketToast } from '../market-state/market-action-runtime';
 import { marketApprovalOf } from '../failure/market-failure-seat';
+import { failureForId } from '../failure/market-failure-pick';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
 import { runtimeProfileValue, useRuntimeStatuses } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { workbenchRuntimeFact } from './market-detail-facts';
 import type { DetailTab } from '../../market/detail/detail-tabs';
+import type {
+  MarketActionsView,
+  MarketDetailView,
+  MarketDisplayView,
+} from '../market-sections/market-view-state';
 
 export function MarketDetailPage({
   t,
   row,
+  detail,
   display,
-  pending,
-  failure,
-  notice,
-  boardBusy,
-  onBack,
-  onConfirming,
-  onDefault,
-  onAct,
-  onRecheck,
-  rechecking,
-  dependencies,
-  depsUnknown,
+  actions,
 }: {
   readonly t: Translate;
   readonly row: MarketRow;
-  readonly display?: MarketDisplayState | undefined;
-  readonly pending: Pending | null;
-  readonly failure: MarketFailure | null;
-  readonly notice: string | null;
-  readonly boardBusy?: boolean | undefined;
-  readonly onBack: () => void;
-  readonly onConfirming: (id: string | null) => void;
-  readonly onDefault: (id: string, next: boolean) => Promise<void>;
-  readonly onAct: (
-    id: string,
-    action: MarketRowAction,
-    options?: { readonly approvedBuilds?: readonly string[] | undefined },
-  ) => Promise<void>;
-  readonly onRecheck: () => void;
-  readonly rechecking: boolean;
-  readonly dependencies?: readonly DetailDependency[] | undefined;
-  readonly depsUnknown?: boolean | undefined;
+  readonly detail: MarketDetailView;
+  readonly display: MarketDisplayView;
+  readonly actions: MarketActionsView;
 }) {
+  const { display: displayState, pending, failed, notice } = display;
+  const { detailDependencies: dependencies, onBack } = detail;
+  const { act: onAct, onConfirming, setDefault: onDefault, boardBusy, onRecheck, rechecking } = actions;
+  const failure = failureForId(displayState, failed, row.id);
+  const depsUnknown = displayState === undefined ? true : displayState.depsUnknownOf(row.id);
   const [tab, setTab] = useState<DetailTab>('overview');
   const [registryOpen, setRegistryOpen] = useState(false);
   const [saved, setSaved] = useState<
@@ -70,8 +54,8 @@ export function MarketDetailPage({
       ? undefined
       : (): void => void onAct(row.id, approval.action, { approvedBuilds: approval.approvedBuilds });
   const target = targetIdOfRow(row);
-  const progress = display?.progress.get(target);
-  const terminal = display?.terminal.get(target);
+  const progress = displayState?.progress.get(target);
+  const terminal = displayState?.terminal.get(target);
   const info = useInstalledInfo(row.pkg);
   const runtimes = useRuntimeStatuses();
   const runtime =

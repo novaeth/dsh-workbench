@@ -6,7 +6,8 @@ import type { MarketFailure, MarketRowAction } from '../market-rows/market-row-t
 import { SHARED_STATE_KEY, sharedActions, type SharedRow } from '../market-rows/market-rows';
 import { packageIcon, sharedRowKind } from '../market-rows/market-row-icon';
 import { MarketRowFailure } from '../market-sections/market-section';
-import { marketFailureSeatOf } from '../failure/market-failure-seat';
+import { marketApprovalOf, marketFailureSeatOf } from '../failure/market-failure-seat';
+import { failureForId } from '../failure/market-failure-pick';
 import { SharedActions } from '../shell/shared-actions';
 import { sharedDetailFacts } from './market-detail-facts';
 import type { Pending } from '../market-rows/market-pending-rows';
@@ -23,6 +24,11 @@ import {
 import type { DetailTab } from '../../market/detail/detail-tabs';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
 import styles from '../../market/MarketPage.module.css';
+import type {
+  MarketActionsView,
+  MarketDetailView,
+  MarketDisplayView,
+} from '../market-sections/market-view-state';
 
 
 export interface SharedDetailProps extends InstalledDetailCommonProps {
@@ -122,10 +128,42 @@ export function SharedDetail({
   });
 }
 
-export type SharedDetailPageProps = Omit<SharedDetailProps, 'tab' | 'onTab' | 'info'>;
+export interface SharedDetailPageProps {
+  readonly t: Translate;
+  readonly row: SharedRow;
+  readonly detail: MarketDetailView;
+  readonly display: MarketDisplayView;
+  readonly actions: MarketActionsView;
+}
 
-export function SharedDetailPage(props: SharedDetailPageProps) {
+export function SharedDetailPage({ t, row, detail, display, actions }: SharedDetailPageProps) {
   const [tab, setTab] = useState<DetailTab>('overview');
-  const info = useInstalledInfo(sharedPackageOf(props.row));
-  return <SharedDetail {...props} tab={tab} onTab={setTab} info={info} />;
+  const info = useInstalledInfo(sharedPackageOf(row));
+  const { display: displayState, pending, failed } = display;
+  const { onBack } = detail;
+  const { act, onRecheck, rechecking } = actions;
+  const failure = failureForId(displayState, failed, row.id);
+  const onApproveBuilds = (): void => {
+    const approval = marketApprovalOf(failure);
+    if (approval !== null) {
+      void act(row.id, approval.action, { approvedBuilds: approval.approvedBuilds });
+    }
+  };
+  return (
+    <SharedDetail
+      t={t}
+      row={row}
+      display={displayState}
+      pending={pending}
+      failure={failure}
+      onBack={onBack}
+      onAct={(action) => void act(row.id, action)}
+      onApproveBuilds={onApproveBuilds}
+      onRecheck={onRecheck}
+      rechecking={rechecking}
+      tab={tab}
+      onTab={setTab}
+      info={info}
+    />
+  );
 }

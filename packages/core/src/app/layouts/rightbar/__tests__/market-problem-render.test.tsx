@@ -10,6 +10,7 @@ import { WORKBENCH_ROW_ID, workbenchRow } from '../market-rows/market-workbench-
 import { selfUpdateFailureCardOf } from '../failure/market-problem-card';
 import { MarketSection } from '../market-sections/market-section';
 import { MarketBody } from '../market-detail/market-body';
+import { bodyOf } from './market-view-fixture';
 import { MarketDetail } from '../market-detail/market-detail';
 import { buildMarketDisplay } from '../market-rows/market-display';
 import { displayOfPending } from './display-fixture';
@@ -65,7 +66,7 @@ describe('市场页上的进行中分组（渲染）', () => {
     });
     const display = displayOfPending([row], { id: 'a', action: 'install', since: 0 }, false);
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [row],
@@ -84,7 +85,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html).not.toContain('进行中');
     expect(html).toContain('未就绪');
@@ -111,7 +112,7 @@ describe('市场页上的进行中分组（渲染）', () => {
     });
     const display = displayOfPending([a, b], null, false);
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [a],
@@ -130,7 +131,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html).toContain('A');
     expect(html).toContain('B');
@@ -155,7 +156,7 @@ describe('市场页上的进行中分组（渲染）', () => {
     });
     const display = displayOfPending([b, a], null, false);
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [b, a],
@@ -174,7 +175,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html.indexOf('甲')).toBeLessThan(html.indexOf('乙'));
   });
@@ -203,7 +204,7 @@ describe('市场页上的进行中分组（渲染）', () => {
     };
     const display = buildMarketDisplay(snapshot, { clientSessionStartedAt: 0 }, [row]);
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [row],
@@ -222,7 +223,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html).toContain('data-terminal="failed"');
     expect(html).toContain('操作失败');
@@ -283,7 +284,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       [row],
     );
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [row],
@@ -302,7 +303,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html).toContain('正在安装依赖');
     expect(html).not.toContain('正在安装…');
@@ -338,7 +339,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       [row],
     );
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [row],
@@ -357,7 +358,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html).not.toContain('已卸载');
     expect(html).not.toContain('DSH_WORKBENCH_CNCI_API_KEY');
@@ -379,7 +380,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       row,
     ]);
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [row],
@@ -398,7 +399,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html).not.toContain('已卸载');
     expect(html).not.toContain('DSH_WORKBENCH_CNCI_API_KEY');
@@ -434,7 +435,7 @@ describe('市场页上的进行中分组（渲染）', () => {
     );
     expect(display.progress.has('unit:argocd')).toBe(true);
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         self: undefined,
         shown: [row],
@@ -453,7 +454,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         onRecheck: () => undefined,
         rechecking: false,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
     expect(html).toContain('正在卸载');
     expect(html).not.toMatch(/marketStateText[^>]*>已安装/);
@@ -466,7 +467,7 @@ describe('市场页上的失败卡（渲染）', () => {
       problems: { manifests: { kind: 'manifests', detail: 'EACCES: /x/installed.json' } },
     });
     return renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         t,
         display,
         self: undefined,
@@ -485,7 +486,7 @@ describe('市场页上的失败卡（渲染）', () => {
         onRecheck: () => undefined,
         rechecking,
         onOpenDetail: () => undefined,
-      }),
+      })),
     );
   };
 

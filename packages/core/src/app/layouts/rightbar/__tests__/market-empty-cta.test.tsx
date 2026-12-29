@@ -7,6 +7,7 @@ import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import { MarketBody } from '../market-detail/market-body';
+import { bodyOf } from './market-view-fixture';
 
 const CORE = '@dsh-workbench/core';
 
@@ -25,7 +26,7 @@ const SELF = workbenchRow({ pkg: CORE, installed: '1.5.6' });
 
 function render(installedList: readonly MarketRow[], onBuildModule?: () => void): string {
   return renderToStaticMarkup(
-    h(MarketBody, {
+    h(MarketBody, bodyOf({
       t,
       self: SELF,
       shown: [],
@@ -42,7 +43,7 @@ function render(installedList: readonly MarketRow[], onBuildModule?: () => void)
       onRecheck: () => undefined,
       rechecking: false,
       ...(onBuildModule === undefined ? {} : { onBuildModule }),
-    }),
+    })),
   );
 }
 

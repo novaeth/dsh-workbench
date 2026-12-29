@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { MarketBody } from '../market-detail/market-body';
+import { bodyOf } from './market-view-fixture';
 
 const t = ((key: string) => key) as Translate;
 
 function render(runtimePluginMarket: boolean | undefined): string[] {
-  const tree = MarketBody({
+  const tree = MarketBody(bodyOf({
     t,
     runtimePluginMarket,
     self: undefined,
@@ -22,7 +23,7 @@ function render(runtimePluginMarket: boolean | undefined): string[] {
     checks: { modules: null, plugins: null },
     onRecheck: () => undefined,
     rechecking: false,
-  });
+  }));
   return titles(tree as never);
 }
 

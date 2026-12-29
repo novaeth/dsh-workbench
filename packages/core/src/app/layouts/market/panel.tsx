@@ -8,7 +8,8 @@ import { Spinner } from '@dsh-workbench/shared';
 import { IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { useMarketCheckState } from '../rightbar/market-check/market-check';
-import { MarketView } from '../rightbar/market-sections/MarketView';
+import { MarketSceneView } from '../rightbar/market-sections/market-scene-view';
+import { useMarketViewState } from '../rightbar/market-sections/use-market-view-state';
 import type { MarketReadProblems } from '../rightbar/market-rows/market-display';
 import { currentToast, type ToastItem } from '../rightbar/market-state/market-toast';
 import { useMarketToasts } from '../rightbar/hooks/use-market-toast';
@@ -209,6 +210,26 @@ export function MarketPanel({
   const { headerBusy } = check;
   const addEntry = useAddTaskEntry({ t, busy: headerBusy, dialogOpen: adding !== null });
   const readProblems = useMarketReadProblems(capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure);
+  const marketView = useMarketViewState({
+    t,
+    read,
+    runtimePluginMarket: pluginMarketOf(runtimeCapabilities),
+    check,
+    onChanged: reload,
+    onPending: setActing,
+    modulesCheck,
+    pluginsCheck,
+    workbenchCheck,
+    onCheckWorkbench: checkWorkbench,
+    marketProblem: marketProblem !== null,
+    onCheck: checkPart,
+    unreadable,
+    readProblems,
+    defaults: machineBoard?.defaults ?? [],
+    changed: machineBoard?.changed ?? {},
+    onBuildModule,
+    onDetailChange: setInstalledDetailOpen,
+  });
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
   return (
     <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'} data-window-drag>
@@ -238,26 +259,7 @@ export function MarketPanel({
         hidden={tab !== 'installed'}
         onScroll={trackInstalledScroll}
       >
-        <MarketView
-          t={t}
-          read={read}
-          runtimePluginMarket={pluginMarketOf(runtimeCapabilities)}
-          check={check}
-          onChanged={reload}
-          onPending={setActing}
-          modulesCheck={modulesCheck}
-          pluginsCheck={pluginsCheck}
-          workbenchCheck={workbenchCheck}
-          onCheckWorkbench={checkWorkbench}
-          marketProblem={marketProblem !== null}
-          onCheck={checkPart}
-          unreadable={unreadable}
-          readProblems={readProblems}
-          defaults={machineBoard?.defaults ?? []}
-          changed={machineBoard?.changed ?? {}}
-          onBuildModule={onBuildModule}
-          onDetailChange={setInstalledDetailOpen}
-        />
+        <MarketSceneView state={marketView} />
         <AddModuleDialog
           t={t}
           open={adding !== null}

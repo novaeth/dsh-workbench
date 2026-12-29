@@ -4,7 +4,12 @@ import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { FailureCard } from '../failure/FailureCard';
 import { MarketEmpty } from '../market-sections/MarketStates';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
-import type { MarketBodyExtras, MarketBodyProps } from './market-body-props';
+import type {
+  MarketActionsView,
+  MarketChecksView,
+  MarketDisplayView,
+  MarketListView,
+} from '../market-sections/market-view-state';
 import { marketRowTitle, updatablePlugins } from '../market-rows/market-rows';
 import { marketOrder, marketSections } from '../market-sections/market-sections';
 import { MarketSection } from '../market-sections/market-section';
@@ -68,40 +73,47 @@ function marketBodyFacts(input: {
 
 export function MarketBody({
   t,
-  self,
-  shown,
+  list,
   display,
-  pluginList,
-  installedList,
-  unreadable = [],
-  pending,
-  failed,
-  notice,
-  noticeAction,
-  onNoticeAction,
-  noticeCard,
-  onSnapshotRetry,
-  snapshotRetrying = false,
-  act,
-  onConfirming,
-  setDefault,
-  boardBusy,
   checks,
-  workbenchCheck,
-  onCheckWorkbench,
-  onRecheck,
-  rechecking,
-  runtimePluginMarket,
-  onOpenDetail,
-  onBuildModule,
-}: MarketBodyProps & MarketBodyExtras) {
-  const failureOf = (id: string): MarketFailure | null => failureForId(display, failed, id);
-  const readFailure = display?.readFailure ?? null;
+  actions,
+}: {
+  readonly t: Translate;
+  readonly list: MarketListView;
+  readonly display: MarketDisplayView;
+  readonly checks: MarketChecksView;
+  readonly actions: MarketActionsView;
+}) {
+  const { self, shown, pluginList, installedList, unreadable = [], runtimePluginMarket } = list;
+  const {
+    display: displayState,
+    pending,
+    failed,
+    notice,
+    noticeAction,
+    noticeCard,
+    snapshotRetrying = false,
+  } = display;
+  const { checks: checkNodes, workbenchCheck, onCheckWorkbench } = checks;
+  const {
+    act,
+    onOpenDetail,
+    onConfirming,
+    setDefault,
+    boardBusy,
+    onRecheck,
+    rechecking,
+    onNoticeAction,
+    onSnapshotRetry,
+    onBuildModule,
+  } = actions;
+  const failureOf = (id: string): MarketFailure | null => failureForId(displayState, failed, id);
+  const readFailure = displayState?.readFailure ?? null;
   const { pluginRows, installedRows, pendingSection, pluginSection } =
-    marketBodyFacts({ t, display, shown, installedList, pluginList });
+    marketBodyFacts({ t, display: displayState, shown, installedList, pluginList });
   const cards = marketSceneCardsOf({
     t,
-    display,
+    display: displayState,
     failed,
     self,
     noticeCard,
@@ -111,9 +123,9 @@ export function MarketBody({
   });
   const common = {
     t,
-    snapshotLoading: display?.snapshotLoading === true,
-    progressOf: display === undefined ? undefined : (row: MarketRow) => display.progress.get(targetIdOfRow(row)),
-    terminalOf: display === undefined ? undefined : (row: MarketRow) => display.terminal.get(targetIdOfRow(row)),
+    snapshotLoading: displayState?.snapshotLoading === true,
+    progressOf: displayState === undefined ? undefined : (row: MarketRow) => displayState.progress.get(targetIdOfRow(row)),
+    terminalOf: displayState === undefined ? undefined : (row: MarketRow) => displayState.terminal.get(targetIdOfRow(row)),
     onDefault: setDefault,
     boardBusy,
     pending,
@@ -164,7 +176,7 @@ export function MarketBody({
           rows={installedRows}
           keepHead
           titleNote={h(MarketUnreadableBadge, { t, rows: unreadable })}
-          headAction={checks.modules}
+          headAction={checkNodes.modules}
         />
       )}
       {installedRows.length === 0 && readFailure === null && pendingSection === undefined ? (
@@ -187,7 +199,7 @@ export function MarketBody({
           keepHead={cards.plugins.kind === 'card'}
           headAction={
             <Fragment>
-              {checks.plugins}
+              {checkNodes.plugins}
               {h(UpdateAllPlugins, { t, rows: updatablePlugins(pluginRows), act, pending })}
             </Fragment>
           }

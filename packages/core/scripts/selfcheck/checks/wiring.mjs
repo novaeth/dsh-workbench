@@ -63,11 +63,11 @@ export const checks = [
     title: '★ 市场页装完/卸完只重取、不强探（宿主在动作里已经强探过并回写了缓存）',
     run(ctx, report) {
 
-      const marketOnChanged = marketPanel().match(/onChanged=\{[^}]*\}/g) ?? [];
+      const marketOnChanged = marketPanel().match(/onChanged:\s*reload\b/g) ?? [];
       report(
         '★ 市场页装完/卸完只重取、不强探（宿主在动作里已经强探过并回写了缓存）',
-        marketOnChanged.length === 1 && marketOnChanged[0] === 'onChanged={reload}',
-        `market/panel.tsx 里的绑定是 ${marketOnChanged.join(' ') || '（没找到）'}（应当是 onChanged={reload}）`,
+        marketOnChanged.length === 1,
+        `market/panel.tsx 里 onChanged: reload 出现 ${String(marketOnChanged.length)} 处（应当是 1 处）`,
       );
     },
   },
@@ -171,7 +171,7 @@ export const checks = [
         'app/layouts/market/add/add-module-session.ts',
         'app/layouts/rightbar/shell/ModulesPage.tsx',
         'app/layouts/rightbar/market-check/use-market-checks.ts',
-        'app/layouts/rightbar/market-sections/MarketView.tsx',
+        'app/layouts/rightbar/market-sections/use-market-view-state.ts',
         'app/layouts/workbench-settings/items/ConfigSyncItem.tsx',
         'app/layouts/workbench-settings/items/NewWorkbenchItem.tsx',
         'app/layouts/workbench-settings/items/SidebarEditionItem.tsx',
@@ -220,7 +220,8 @@ export const checks = [
   {
     title: '★ 市场显示只有一个结果端点（页面、行、徽标、详情都从 MarketDisplayState 取，不自己判进行中）',
     run(_ctx, report) {
-      const view = read(pkg('src/app/layouts/rightbar/market-sections/MarketView.tsx'));
+      const view = read(pkg('src/app/layouts/rightbar/market-sections/use-market-view-state.ts'));
+      const sceneView = read(pkg('src/app/layouts/rightbar/market-sections/market-scene-view.tsx'));
       const scene = marketScene();
       const body = read(pkg('src/app/layouts/rightbar/market-detail/market-body.tsx'));
       const panel = marketPanel();
@@ -228,13 +229,14 @@ export const checks = [
       const projection = read(pkg('src/app/layouts/rightbar/market-rows/market-display.ts'));
       const pageReads =
         scene.includes('useMarketDisplay(') &&
-        view.includes('<MarketSceneView') &&
+        panel.includes('<MarketSceneView') &&
         scene.includes('useMarketReadRequest(display') &&
-        !view.includes('marketLandedOf(');
+        !view.includes('marketLandedOf(') &&
+        !sceneView.includes('marketLandedOf(');
       const bodyReads =
         body.includes('display.sections') &&
-        body.includes('display.progress') &&
-        body.includes('display.terminal') &&
+        body.includes('displayState.progress') &&
+        body.includes('displayState.terminal') &&
         body.includes('failureForId(display');
       const badgeReads =
         scene.includes('useMarketProjection(') &&
@@ -249,7 +251,7 @@ export const checks = [
         ok
           ? '页面 · 行 · 徽标 · 落地都在一份 display 上'
           : [
-              pageReads ? '' : 'MarketView 没走 useMarketDisplay / display.failures / readRequest 或还在自己算 landed',
+              pageReads ? '' : '市场视图没走 useMarketDisplay / display.failures / readRequest 或还在自己算 landed',
               bodyReads ? '' : 'MarketBody 没从 display 取 sections / progress / terminal',
               badgeReads ? '' : '入口徽标没从快照 facts 建行',
               hostOwnsLanding ? '' : 'market-settle-hold 还在自己确认落地',

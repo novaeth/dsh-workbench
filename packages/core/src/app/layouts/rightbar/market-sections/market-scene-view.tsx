@@ -1,90 +1,33 @@
 import { Fragment, createElement as h } from 'react';
-import type { MarketBodyProps, MarketSceneExtras } from '../market-detail/market-body-props';
+import type { MarketViewState } from './market-view-state';
 import { MarketBody } from '../market-detail/market-body';
 import { MarketChecking, MarketEmpty } from './MarketStates';
 import { FailureCard } from '../failure/FailureCard';
-import { marketApprovalOf, marketRetryRunOf, marketSceneCardsOf } from '../failure/market-failure-seat';
+import { marketRetryRunOf, marketSceneCardsOf } from '../failure/market-failure-seat';
 import { MarketUnreadableBadge } from './market-unreadable-badge';
 import { MarketDetailPage } from '../market-detail/market-detail-page';
 import { SharedDetailPage } from '../market-detail/market-shared-detail';
 import { UninstallConfirm } from '../market-detail/market-uninstall';
-import { failureForId } from '../failure/market-failure-pick';
 
-export type MarketScene = MarketBodyProps & MarketSceneExtras;
-
-export function MarketSceneView({ scene }: { readonly scene: MarketScene }) {
-  const {
-    t,
-    display,
-    unreadable = [],
-    pending,
-    failed,
-    notice,
-    act,
-    onConfirming,
-    setDefault,
-    boardBusy,
-    onRecheck,
-    rechecking,
-    detailRow,
-    detailShared,
-    detailDependencies,
-    confirming,
-    confirmingRow,
-    rowById,
-    settled,
-    nothing,
-    onBack,
-    onBuildModule,
-    self,
-    noticeCard,
-    onSnapshotRetry,
-    snapshotRetrying,
-  } = scene;
-  const detailCommon = { t, display, pending, onBack, onRecheck, rechecking };
-  const readFailure = display?.readFailure ?? null;
-  const failureFor = (id: string): typeof failed => failureForId(display, failed, id);
+export function MarketSceneView({ state }: { readonly state: MarketViewState }) {
+  const { t, list, display, checks, detail, actions } = state;
+  const { display: displayState, failed, noticeCard, snapshotRetrying } = display;
+  const { settled } = checks;
+  const { detailRow, detailShared, confirming, confirmingRow, rowById } = detail;
+  const { act, onConfirming, onRecheck, rechecking, onSnapshotRetry } = actions;
+  const readFailure = displayState?.readFailure ?? null;
+  const page = { t, detail, display, actions };
   let content: JSX.Element;
   if (detailShared !== undefined) {
-    const sharedFailure = failureFor(detailShared.id);
-    content = (
-      <SharedDetailPage
-        key={detailShared.id}
-        row={detailShared}
-        {...detailCommon}
-        failure={sharedFailure}
-        onAct={(action) => void act(detailShared.id, action)}
-        onApproveBuilds={() => {
-          const approval = marketApprovalOf(sharedFailure);
-          if (approval !== null) {
-            void act(detailShared.id, approval.action, { approvedBuilds: approval.approvedBuilds });
-          }
-        }}
-      />
-    );
+    content = <SharedDetailPage key={detailShared.id} row={detailShared} {...page} />;
   } else if (detailRow !== undefined) {
-    const moduleFailure = failureFor(detailRow.id);
-    content = (
-      <MarketDetailPage
-        key={detailRow.id}
-        row={detailRow}
-        {...detailCommon}
-        dependencies={detailDependencies}
-        depsUnknown={display === undefined ? true : display.depsUnknownOf(detailRow.id)}
-        failure={moduleFailure}
-        notice={notice}
-        boardBusy={boardBusy}
-        onConfirming={onConfirming}
-        onDefault={setDefault}
-        onAct={act}
-      />
-    );
+    content = <MarketDetailPage key={detailRow.id} row={detailRow} {...page} />;
   } else if (!settled) {
     const cards = marketSceneCardsOf({
       t,
-      display,
+      display: displayState,
       failed,
-      self,
+      self: list.self,
       noticeCard,
       onSnapshotRetry,
       snapshotRetrying,
@@ -103,15 +46,15 @@ export function MarketSceneView({ scene }: { readonly scene: MarketScene }) {
     } else {
       content = <MarketChecking t={t} />;
     }
-  } else if (nothing && readFailure === null) {
+  } else if (list.nothing && readFailure === null) {
     content = (
       <>
-        {h(MarketUnreadableBadge, { t, rows: unreadable })}
-        <MarketEmpty t={t} {...(onBuildModule === undefined ? {} : { onBuildModule })} />
+        {h(MarketUnreadableBadge, { t, rows: list.unreadable })}
+        <MarketEmpty t={t} {...(actions.onBuildModule === undefined ? {} : { onBuildModule: actions.onBuildModule })} />
       </>
     );
   } else {
-    content = <MarketBody {...scene} />;
+    content = <MarketBody t={t} list={list} display={display} checks={checks} actions={actions} />;
   }
   return (
     <>

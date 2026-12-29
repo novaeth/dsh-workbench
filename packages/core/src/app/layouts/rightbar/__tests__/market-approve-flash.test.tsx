@@ -11,6 +11,7 @@ import type { Pending } from '../market-rows/market-pending-rows';
 import type { SharedRow } from '../market-detail/market-shared-rows';
 import { MarketBody } from '../market-detail/market-body';
 import { MarketSceneView } from '../market-sections/market-scene-view';
+import { bodyOf, stateOf } from './market-view-fixture';
 import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import { rowOf } from './row-fixture';
 
@@ -143,7 +144,7 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
       origin: 'unit:issues',
     });
     const html = renderToStaticMarkup(
-      h(MarketBody, { ...bodyProps, display, pending: pendingState, failed: failedState }),
+      h(MarketBody, bodyOf({ ...bodyProps, display, pending: pendingState, failed: failedState })),
     );
     expect(html).toContain(t('panels.market.updatingDeps'));
     expect(html).not.toContain(t('panels.market.failure.operation'));
@@ -159,12 +160,12 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
       origin: 'unit:issues',
     });
     const html = renderToStaticMarkup(
-      h(MarketBody, {
+      h(MarketBody, bodyOf({
         ...bodyProps,
         display,
         pending,
         failed: null,
-      }),
+      })),
     );
     expect(html).toContain(t('panels.market.updatingDeps'));
     expect(html).not.toContain(t('panels.market.failure.operation'));
@@ -179,7 +180,7 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
     });
     const html = renderToStaticMarkup(
       h(MarketSceneView, {
-        scene: {
+        state: stateOf({
           ...bodyProps,
           display,
           pending,
@@ -194,7 +195,7 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
           nothing: false,
           onOpenDetail: () => undefined,
           onBack: () => undefined,
-        },
+        }),
       }),
     );
     expect(html).toContain(t('panels.market.updatingDeps'));
@@ -215,7 +216,7 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
     });
     const html = renderToStaticMarkup(
       h(MarketSceneView, {
-        scene: {
+        state: stateOf({
           ...bodyProps,
           display,
           pending: sharedPending,
@@ -230,7 +231,7 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
           nothing: false,
           onOpenDetail: () => undefined,
           onBack: () => undefined,
-        },
+        }),
       }),
     );
     expect(html).toContain(t('panels.market.updatingDeps'));
