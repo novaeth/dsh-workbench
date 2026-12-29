@@ -5,7 +5,7 @@ import type { ApiError, Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ClientFacts } from '../market-rows/market-display';
-import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import { snapshotNoticeCardOf, snapshotReadCardOf } from '../failure/market-problem-card';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketAct } from '../market-state/market-act';
@@ -65,7 +65,7 @@ function bodyHtml(
   card: ReturnType<typeof snapshotNoticeCardOf> | undefined,
   self: MarketRow | null = SELF,
 ): string {
-  const display = buildMarketDisplay(withWorking(), failedClient(NETWORK), [ROW]);
+  const display = deriveMarketDisplay({ snapshot: withWorking(), facts: failedClient(NETWORK), rows: [ROW] });
   return renderToStaticMarkup(
     h(MarketBody, bodyOf({
       t,
@@ -93,8 +93,8 @@ function bodyHtml(
   );
 }
 
-function noticeOf(error: ApiError): ReturnType<typeof buildMarketDisplay>['notice'] {
-  return buildMarketDisplay(emptyMarketSnapshot(), failedClient(error)).notice;
+function noticeOf(error: ApiError): ReturnType<typeof deriveMarketDisplay>['notice'] {
+  return deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: failedClient(error) }).notice;
 }
 
 describe('市场快照读失败', () => {
@@ -115,11 +115,11 @@ describe('市场快照读失败', () => {
 
   it('★ 日志损坏优先于读失败', () => {
     const snapshot = { ...emptyMarketSnapshot(), journalError: 'damaged' };
-    expect(buildMarketDisplay(snapshot, failedClient(NETWORK)).notice?.kind).toBe('journal-error');
+    expect(deriveMarketDisplay({ snapshot: snapshot, facts: failedClient(NETWORK) }).notice?.kind).toBe('journal-error');
   });
 
   it('★ 读成功时不挂这张卡', () => {
-    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0 });
+    const display = deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: { clientSessionStartedAt: 0 } });
     expect(snapshotNoticeCardOf(t, display)).toBeUndefined();
   });
 });
@@ -165,10 +165,10 @@ describe('快照读失败卡', () => {
   });
 
   it('★ 只有看板确实还有进行中的行，才说操作未确认', () => {
-    const idle = buildMarketDisplay(emptyMarketSnapshot(), failedClient(NETWORK), [ROW]);
+    const idle = deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: failedClient(NETWORK), rows: [ROW] });
     expect(snapshotNoticeCardOf(t, idle)?.fact).toBe('看板可能不是最新的。请重试；仍然失败时，把详情复制给 agent。');
 
-    const busy = buildMarketDisplay(withWorking(), failedClient(NETWORK), [ROW]);
+    const busy = deriveMarketDisplay({ snapshot: withWorking(), facts: failedClient(NETWORK), rows: [ROW] });
     expect(snapshotNoticeCardOf(t, busy)?.fact).toBe(
       '看板可能不是最新的，进行中的操作未确认。请重试；仍然失败时，把详情复制给 agent。',
     );
@@ -177,7 +177,7 @@ describe('快照读失败卡', () => {
 
 describe('读失败卡画在市场页上', () => {
   it('★ 卡挂在工作台那一行里，跟模块行的失败卡同一套位子', () => {
-    const display = buildMarketDisplay(withWorking(), failedClient(NETWORK), [ROW]);
+    const display = deriveMarketDisplay({ snapshot: withWorking(), facts: failedClient(NETWORK), rows: [ROW] });
     const html = bodyHtml(snapshotNoticeCardOf(t, display));
 
     const firstRow = html.indexOf('<li class="_marketRow');
@@ -189,7 +189,7 @@ describe('读失败卡画在市场页上', () => {
   });
 
   it('★ 没有工作台那一行时，卡退回失败位独立显示', () => {
-    const display = buildMarketDisplay(withWorking(), failedClient(NETWORK), [ROW]);
+    const display = deriveMarketDisplay({ snapshot: withWorking(), facts: failedClient(NETWORK), rows: [ROW] });
     const html = bodyHtml(snapshotNoticeCardOf(t, display), null);
 
     const before = html.slice(0, html.indexOf('无法读取工作台数据'));

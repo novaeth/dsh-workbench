@@ -7,7 +7,7 @@ import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { MarketSceneView } from '../market-sections/market-scene-view';
 import { stateOf } from './market-view-fixture';
-import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import { rowOf } from './row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
@@ -47,11 +47,7 @@ const moduleRow: MarketRow = rowOf({
 
 describe('MarketScene 单对象接口与唯一确认框', () => {
   it('详情视图下场景根部只渲染一次卸载确认框', () => {
-    const display = buildMarketDisplay(
-      { ...emptyMarketSnapshot(), serverNow: 2000 },
-      { clientSessionStartedAt: 0, pending: null },
-      [moduleRow],
-    );
+    const display = deriveMarketDisplay({ snapshot: { ...emptyMarketSnapshot(), serverNow: 2000 }, facts: { clientSessionStartedAt: 0, pending: null }, rows: [moduleRow] });
     const html = renderToStaticMarkup(
       h(MarketSceneView, {
         state: stateOf({

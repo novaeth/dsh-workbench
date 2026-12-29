@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NeedState, UnitCapability, UnitManifest } from '@dsh-workbench/shared';
-import { buildMarketDisplay, emptyMarketSnapshot } from '../../rightbar/market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../../rightbar/market-rows/market-display';
 import type { ClientFacts } from '../../rightbar/market-rows/market-display';
 import { marketSceneRowsOf } from '../market/market-scene-rows';
 
@@ -44,7 +44,7 @@ describe('市场行只有一份来源', () => {
       version: { installed: '1.2.1' },
     });
     expect(
-      buildMarketDisplay(emptyMarketSnapshot(), client, [...scene.rows, ...scene.installedList]).badge,
+      deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: client, rows: [...scene.rows, ...scene.installedList] }).badge,
     ).toMatchObject({ labelKey: 'panels.market.hasProblem', tone: 'danger' });
   });
 
@@ -59,7 +59,7 @@ describe('市场行只有一份来源', () => {
       stateKey: 'panels.market.notLoaded',
     });
     expect(
-      buildMarketDisplay(emptyMarketSnapshot(), client, [...scene.rows, ...scene.installedList]).badge,
+      deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: client, rows: [...scene.rows, ...scene.installedList] }).badge,
     ).toMatchObject({ labelKey: 'panels.market.hasProblem' });
   });
 
@@ -103,7 +103,7 @@ describe('市场行只有一份来源', () => {
     });
     expect(scene.rows[0]).toMatchObject({ state: 'unchecked' });
     expect(
-      buildMarketDisplay(emptyMarketSnapshot(), client, [...scene.rows, ...scene.installedList]).badge,
+      deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: client, rows: [...scene.rows, ...scene.installedList] }).badge,
     ).toBeNull();
   });
 });

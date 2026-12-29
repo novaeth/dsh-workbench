@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
-import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import {
   marketApprovalOf,
   marketFailureSeatOf,
@@ -214,13 +214,13 @@ describe('场景级卡选择：self / list / plugins / capability', () => {
   });
 
   it('★ list / plugins / capability 问题卡都从 display.problems 取并走重查', () => {
-    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0 }, [], [], {
+    const display = deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: { clientSessionStartedAt: 0 }, rows: [], readState: {
       problems: {
         manifests: { kind: 'manifests', detail: 'EACCES: /x/installed.json' },
         plugins: { kind: 'plugins', detail: 'EACCES: /x/plugins.json' },
         capability: { kind: 'capability', detail: 'boom' },
       },
-    });
+    } });
     const cards = marketSceneCardsOf({
       t,
       display,

@@ -1,15 +1,13 @@
 import type {
   ActivityEntry,
   MarketSnapshot,
-  MarketSnapshotFacts,
   MarketViewSnapshot,
   ReadEntry,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkPartsOf } from '../market-sections/market-check-progress';
 import { marketUnitUsableOf } from '../display/market-unit-usable';
 import { activityMessageOf, failureFactsOf, workbenchFailureDetailOf } from '../failure/market-failure-facts';
-import { awaitingVerificationOf } from '../market-state/market-awaiting';
-import { depSettledOf, failureEntriesOf, retryOf } from '../failure/market-failure-latest';
+import { failureEntriesOf, retryOf } from '../failure/market-failure-latest';
 import type {
   ClientFacts,
   MarketDisplayState,
@@ -33,19 +31,13 @@ import type { MarketReadState } from './market-read-problems';
 import type { MarketSection } from '../market-sections/market-sections';
 import type { PanelHint } from '../../panel-hint';
 import { checkingRow, removedRow, restartRequiredRow, unconfirmedRow } from './market-row-finalize';
-import { WORKBENCH_ROW_ID } from './market-workbench-row';
 import type { MarketRow } from './market-row-types';
 import { pendingRowOf, withPinnedRow, type Pending } from './market-pending-rows';
 import type { MarketNameMap } from './market-names';
-import type { SharedRow } from '../market-detail/market-shared-rows';
 import { marketSections } from '../market-sections/market-sections';
-import { newestSpecEntryOf, terminalOfEntry } from '../market-state/market-terminal';
 import { originTargetOf, rowIdOfEntry, targetIdOfRow, targetKindOf } from '../market-state/market-target';
-import {
-  aliasSpecProgress,
-  badgeOfRows,
-  progressStepOf,
-} from '../display/market-display-helpers';
+import { badgeOfRows } from '../display/market-display-helpers';
+import { targetDisplayOf } from './market-target-display';
 
 export type { MarketViewSnapshot };
 
@@ -73,43 +65,7 @@ function pendingSupersedesEntry(entry: ActivityEntry, pending: Pending | null | 
 
 export { emptyMarketSnapshot } from '../display/market-empty-snapshot';
 
-export { aliasSpecProgress, progressStepOf } from '../display/market-display-helpers';
-
-function workbenchUpdateLanded(facts: MarketSnapshotFacts): boolean {
-  const state = facts.selfUpdate?.state;
-  return state === 'ok' || state === 'pending-restart';
-}
-
-function workbenchRowInFlight(rows: readonly MarketRow[]): boolean {
-  const row = rows.find((one) => one.kind === 'workbench');
-  return row?.selfUpdateProgress !== undefined;
-}
-
-function holdWorkbenchProgress(input: {
-  readonly rows: readonly MarketRow[];
-  readonly facts: MarketSnapshotFacts;
-  readonly entry: ActivityEntry | undefined;
-  readonly progress: Map<string, MarketProgress>;
-  readonly terminal: Map<string, TerminalState>;
-  readonly terminalAt: Map<string, number>;
-}): void {
-  const { rows, facts, entry, progress, terminal, terminalAt } = input;
-  const landed = workbenchUpdateLanded(facts);
-  const ownedByUpdate = entry === undefined || entry.kind === 'updating';
-  if (!workbenchRowInFlight(rows)) {
-    if (landed && ownedByUpdate) progress.delete(WORKBENCH_ROW_ID);
-    return;
-  }
-  terminal.delete(WORKBENCH_ROW_ID);
-  terminalAt.delete(WORKBENCH_ROW_ID);
-  if (progress.has(WORKBENCH_ROW_ID)) return;
-  progress.set(WORKBENCH_ROW_ID, {
-    requestId: entry?.requestId ?? WORKBENCH_ROW_ID,
-    kind: 'updating',
-    phase: 'awaiting-landing',
-    slow: false,
-  });
-}
+export { progressStepOf } from '../display/market-display-helpers';
 
 function withChecking(rows: readonly MarketRow[], checking: boolean): MarketRow[] {
   if (!checking) return [...rows];
@@ -140,6 +96,101 @@ export interface MarketDisplayInput {
   readonly names?: MarketNameMap | undefined;
 }
 
+function activitiesOf(
+  target: string,
+  row: MarketRow | undefined,
+  latest: readonly ActivityEntry[],
+): ActivityEntry[] {
+  const main = row !== undefined && row.kind !== 'plugin' && row.kind !== 'workbench';
+  const pkg = main ? row.pkg : undefined;
+  return latest.filter((entry) => {
+    const origin = originTargetOf(entry);
+    if (entry.target === target) return true;
+    if (origin !== undefined && origin !== entry.target && origin === target) return true;
+    return pkg !== undefined && pkg !== '' && targetKindOf(entry.target) === 'spec' && entry.target.includes(pkg);
+  });
+}
+
+function readsOf(
+  target: string,
+  reads: readonly ReadEntry[],
+  activities: readonly ActivityEntry[],
+): ReadEntry[] {
+  const wanted = new Set<string>([target]);
+  for (const entry of activities) {
+    wanted.add(entry.target);
+    const origin = originTargetOf(entry);
+    if (origin !== undefined) wanted.add(origin);
+  }
+  return reads.filter((read) => read.scope.mode === 'all' || read.scope.targets.some((one) => wanted.has(one)));
+}
+
+function latestActivitiesOf(activity: readonly ActivityEntry[]): Map<string, ActivityEntry> {
+  const latest = new Map<string, ActivityEntry>();
+  for (const entry of activity) {
+    const current = latest.get(entry.target);
+    if (
+      current === undefined ||
+      entry.startedAt > current.startedAt ||
+      (entry.startedAt === current.startedAt && entry.requestId > current.requestId)
+    ) {
+      latest.set(entry.target, entry);
+    }
+  }
+  return latest;
+}
+
+function targetDisplaysOf(
+  snapshot: MarketSnapshot,
+  clientFacts: ClientFacts,
+  rows: readonly MarketRow[],
+  latest: ReadonlyMap<string, ActivityEntry>,
+): {
+  readonly progress: Map<string, MarketProgress>;
+  readonly terminal: Map<string, TerminalState>;
+  readonly terminalAt: Map<string, number>;
+} {
+  const rowKeys = new Map<string, MarketRow>();
+  for (const row of rows) {
+    const id = targetIdOfRow(row);
+    if (!rowKeys.has(id)) rowKeys.set(id, row);
+  }
+  const keys = new Set<string>(rowKeys.keys());
+  for (const target of clientFacts.rowTargets ?? []) keys.add(target);
+  for (const entry of latest.values()) {
+    keys.add(entry.target);
+    const origin = originTargetOf(entry);
+    if (origin !== undefined) keys.add(origin);
+  }
+  for (const record of snapshot.restartRequired) keys.add(record.target);
+  for (const read of snapshot.reads) {
+    if (read.scope.mode !== 'targets') continue;
+    for (const target of read.scope.targets) keys.add(target);
+  }
+  const progress = new Map<string, MarketProgress>();
+  const terminal = new Map<string, TerminalState>();
+  const terminalAt = new Map<string, number>();
+  const latestList = [...latest.values()];
+  for (const target of keys) {
+    const row = rowKeys.get(target);
+    const activities = activitiesOf(target, row, latestList);
+    const display = targetDisplayOf({
+      target,
+      ...(row?.pkg === undefined ? {} : { pkg: row.pkg }),
+      ...(row === undefined ? {} : { row }),
+      activities,
+      reads: readsOf(target, snapshot.reads, activities),
+      restarts: snapshot.restartRequired.filter((record) => record.target === target),
+      facts: { client: clientFacts, market: snapshot.facts },
+      serverNow: snapshot.serverNow,
+    });
+    if (display.progress !== undefined) progress.set(target, display.progress);
+    if (display.terminal !== undefined) terminal.set(target, display.terminal);
+    if (display.at !== undefined) terminalAt.set(target, display.at);
+  }
+  return { progress, terminal, terminalAt };
+}
+
 const NO_NAMES: MarketNameMap = new Map();
 
 export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplayState {
@@ -166,174 +217,13 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
   const readState = input.readState;
   const problems = problemsOf(readState?.problems);
   const depsUnknownOf = (id: string): boolean => capabilityUnknownOf(readState?.capabilities, id);
-  const progress = new Map<string, MarketProgress>();
-  const terminal = new Map<string, TerminalState>();
-  const terminalAt = new Map<string, number>();
-  const latest = new Map<string, ActivityEntry>();
-  for (const entry of snapshot.activity) {
-    const current = latest.get(entry.target);
-    if (current === undefined || entry.startedAt > current.startedAt || (entry.startedAt === current.startedAt && entry.requestId > current.requestId)) {
-      latest.set(entry.target, entry);
-    }
-  }
-  for (const [target, entry] of latest) {
-    const origin = originTargetOf(entry);
-    if (entry.status === 'working' || entry.status === 'awaiting-landing' || entry.status === 'queued' || entry.status === 'interrupted') {
-      const progressEntry: MarketProgress = {
-        ...(entry.label === undefined ? {} : { label: entry.label }),
-        requestId: entry.requestId,
-        kind: entry.kind,
-        phase: entry.status,
-        slow: snapshot.serverNow - entry.startedAt > 15_000,
-        ...(entry.progress === undefined ? {} : { step: progressStepOf(entry) }),
-      };
-      progress.set(target, progressEntry);
-      if (origin !== undefined && origin !== target) progress.set(origin, progressEntry);
-      continue;
-    }
-    if (entry.status === 'failed' && depSettledOf(snapshot.facts.capabilities, entry.target)) continue;
-    if (awaitingVerificationOf(snapshot.reads, entry, [target, origin])) {
-      progress.set(target, { requestId: entry.requestId, kind: entry.kind, phase: 'confirming', slow: false });
-      continue;
-    }
-    const state = terminalOfEntry(entry);
-    if (state === undefined) continue;
-    terminal.set(target, state);
-    terminalAt.set(target, entry.startedAt);
-    if (origin !== undefined && origin !== target) {
-      terminal.set(origin, state);
-      terminalAt.set(origin, entry.startedAt);
-    }
-  }
-  for (const row of rows) {
-    if (row.kind === 'plugin' || row.kind === 'workbench') continue;
-    const unitTarget = targetIdOfRow(row);
-    if (targetKindOf(unitTarget) !== 'unit') continue;
-    const spec = newestSpecEntryOf(row, latest);
-    if (spec === undefined) continue;
-    const direct = latest.get(unitTarget);
-    if (direct !== undefined && direct.startedAt > spec.startedAt) continue;
-    const state = terminalOfEntry(spec);
-    if (state === undefined) {
-      terminal.delete(unitTarget);
-      terminalAt.delete(unitTarget);
-      continue;
-    }
-    terminal.set(unitTarget, state);
-    terminalAt.set(unitTarget, spec.startedAt);
-  }
-  holdWorkbenchProgress({
-    rows,
-    facts: snapshot.facts,
-    entry: latest.get(WORKBENCH_ROW_ID),
-    progress,
-    terminal,
-    terminalAt,
-  });
-  for (const record of snapshot.restartRequired) {
-    if (progress.has(record.target)) continue;
-    const existing = terminal.get(record.target);
-    if (
-      existing === 'failed' ||
-      existing === 'unconfirmed' ||
-      existing === 'probe-timeout' ||
-      existing === 'unknown' ||
-      existing === 'absent' ||
-      existing === 'removed'
-    ) {
-      continue;
-    }
-    if (record.state === 'pending') terminal.set(record.target, 'restart-required');
-    if (record.state === 'confirming') {
-      terminal.delete(record.target);
-      progress.set(record.target, {
-        requestId: record.requestId,
-        kind: 'installing',
-        phase: 'confirming',
-        slow: false,
-      });
-    }
-  }
-  for (const read of snapshot.reads) {
-    if (read.purpose !== 'landing' || read.status !== 'failed') continue;
-    const targets = read.scope.mode === 'targets' ? read.scope.targets : (clientFacts.rowTargets ?? []);
-    for (const target of targets) {
-      const entry = latest.get(target);
-      if (entry === undefined || entry.requestId !== read.requestId) continue;
-      if (entry.status !== 'awaiting-landing' && entry.status !== 'interrupted') continue;
-      progress.delete(target);
-      terminal.set(target, 'failed');
-    }
-  }
-  const unknownTargets = new Set(
-    rows.filter((row) => row.state === 'unknown' || row.state === 'unchecked').map(targetIdOfRow),
-  );
-  const latestReads = new Map<string, ReadEntry>();
-  for (const read of snapshot.reads) {
-    if (read.purpose !== 'global' && read.purpose !== 'verification') continue;
-    const targets = read.scope.mode === 'targets' ? read.scope.targets : (clientFacts.rowTargets ?? []);
-    for (const target of targets) {
-      const current = latestReads.get(target);
-      if (current === undefined || read.startedAt > current.startedAt) latestReads.set(target, read);
-    }
-  }
-  for (const [target, read] of latestReads) {
-    const stale =
-      read.status === 'completed' &&
-      read.concludedAt !== undefined &&
-      read.concludedAt < clientFacts.clientSessionStartedAt;
-    if (stale) {
-      if (progress.has(target)) continue;
-      const existing = terminal.get(target);
-      if (existing !== 'failed' && existing !== 'unconfirmed') {
-        progress.delete(target);
-        if (clientFacts.lastConclusions?.has(target) !== true) terminal.set(target, 'unknown');
-      }
-      continue;
-    }
-    if (read.status === 'failed') {
-      const existing = terminal.get(target);
-      if (existing !== 'failed' && existing !== 'unconfirmed') {
-        progress.delete(target);
-        terminal.set(target, read.purpose === 'landing' ? 'failed' : 'probe-timeout');
-      }
-      continue;
-    }
-    if (read.status === 'completed' && read.purpose === 'verification') {
-      const live = progress.get(target);
-      if (live !== undefined && live.phase !== 'interrupted') continue;
-      if (terminal.has(target)) continue;
-      progress.delete(target);
-      const removing = latest.get(target)?.kind === 'removing';
-      if (read.outcome === 'confirmed') terminal.set(target, removing ? 'removed' : 'succeeded');
-      else if (read.outcome === 'not-installed') terminal.set(target, removing ? 'removed' : 'failed');
-      else terminal.set(target, 'unknown');
-      continue;
-    }
-    if (progress.has(target) || terminal.has(target)) continue;
-    if (read.status === 'running' && unknownTargets.has(target)) {
-      progress.set(target, {
-        requestId: read.requestId ?? read.readId,
-        kind: 'checking',
-        phase: 'checking',
-        slow: snapshot.serverNow - read.startedAt > 15_000,
-      });
-    }
-    if (read.status === 'interrupted') {
-      progress.set(target, {
-        requestId: read.requestId ?? read.readId,
-        kind: 'checking',
-        phase: 'checking',
-        slow: false,
-      });
-    }
-  }
+  const latest = latestActivitiesOf(snapshot.activity);
+  const { progress, terminal, terminalAt } = targetDisplaysOf(snapshot, clientFacts, rows, latest);
   const checkProgress = checkPartsOf(snapshot.reads, snapshot.serverNow);
   const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal).filter(
     (row) => !(terminal.get(targetIdOfRow(row)) === 'removed' && row.version?.installed !== undefined),
   );
   const mainRows = displayRows.filter((row) => row.kind !== 'plugin' && row.kind !== 'workbench');
-  aliasSpecProgress(progress, mainRows);
   const inProgress = mainRows.filter((row) => progress.has(targetIdOfRow(row)));
   const pluginRows = displayRows.filter(
     (row) => row.kind === 'plugin' && terminal.get(targetIdOfRow(row)) !== 'removed',
@@ -446,19 +336,4 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
     revision: snapshot.revision,
     epoch: snapshot.epoch,
   };
-}
-
-export function buildMarketDisplay(
-  snapshot: MarketSnapshot,
-  clientFacts: ClientFacts,
-  rows: readonly MarketRow[] = [],
-  _shared: readonly SharedRow[] = [],
-  readState?: MarketReadState,
-): MarketDisplayState {
-  return deriveMarketDisplay({
-    snapshot,
-    facts: clientFacts,
-    rows,
-    ...(readState === undefined ? {} : { readState }),
-  });
 }

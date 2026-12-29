@@ -1,4 +1,4 @@
-import { buildMarketDisplay } from '../market-rows/market-display';
+import { deriveMarketDisplay } from '../market-rows/market-display';
 import { targetIdOfRow } from '../market-state/market-target';
 import { emptyMarketSnapshot } from '../market-rows/market-display';
 import type { ClientFacts, MarketDisplayState } from '../market-rows/market-display';
@@ -50,5 +50,5 @@ export function displayOfPending(
           ],
   };
   const facts: ClientFacts = { clientSessionStartedAt: now };
-  return buildMarketDisplay(snapshot, facts, rows);
+  return deriveMarketDisplay({ snapshot: snapshot, facts: facts, rows: rows });
 }

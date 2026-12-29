@@ -243,7 +243,7 @@ export const checks = [
         scene.includes('useMarketSnapshot(') &&
         !panel.includes('marketUpdatesOf(versions.modules)');
       const hostOwnsLanding = !hold.includes('verifyMarketTarget(');
-      const projectionOwned = projection.includes('export function buildMarketDisplay(');
+      const projectionOwned = projection.includes('export function deriveMarketDisplay(');
       const ok = pageReads && bodyReads && badgeReads && hostOwnsLanding && projectionOwned;
       report(
         '★ 市场显示只有一个结果端点（页面、行、徽标、详情都从 MarketDisplayState 取，不自己判进行中）',

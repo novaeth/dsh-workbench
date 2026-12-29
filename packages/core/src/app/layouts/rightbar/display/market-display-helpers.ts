@@ -2,7 +2,7 @@ import type { PanelHint } from '../../panel-hint';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display-types';
 import type { MarketRow } from '../market-rows/market-row-types';
-import { targetIdOfId, targetIdOfRow, targetKindOf } from '../market-state/market-target';
+import { targetIdOfId } from '../market-state/market-target';
 
 function hasSignal(row: MarketRow, signal: MarketRow['signals'][number]): boolean {
   return row.signals.includes(signal);
@@ -46,19 +46,6 @@ export function badgeOfRows(
     ) ??
     warning((row) => hasSignal(row, 'has-new'), 'panels.market.hasNew')
   );
-}
-
-export function aliasSpecProgress(
-  progress: Map<string, MarketProgress>,
-  rows: readonly MarketRow[],
-): void {
-  for (const [target, entry] of progress) {
-    if (targetKindOf(target) !== 'spec') continue;
-    for (const row of rows) {
-      const id = targetIdOfRow(row);
-      if (row.pkg !== undefined && target.includes(row.pkg) && !progress.has(id)) progress.set(id, entry);
-    }
-  }
 }
 
 export function progressStepOf(entry: ActivityEntry): MarketProgress['step'] {

@@ -213,6 +213,13 @@ export default {
           '文件按角色平铺（types、entry、needs、verify、reconcile…）正是它收掉 install/update 互引后的形状；' +
           '再按子目录切开就会把刚收拢的 seam 又拆回去，等事务内部出现独立子域再分。',
       },
+      {
+        rule: 'S27',
+        glob: 'src/app/layouts/rightbar/market-rows/**',
+        reason:
+          '市场行显示的一整条链（行类型、行装配、按目标归约、进度文案、徽标与过滤）平铺在同一目录，' +
+          '文件名就是角色名；按子目录再切会把行、归约与汇总的同一份契约拆到两处，等出现独立子域再分。',
+      },
     ],
   },
 };

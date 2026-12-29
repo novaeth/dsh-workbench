@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ClientFacts } from '../market-rows/market-display';
-import { buildMarketDisplay } from '../market-rows/market-display';
+import { deriveMarketDisplay } from '../market-rows/market-display';
 import type { MarketRow, MarketState } from '../market-rows/market-row-types';
 import { rowOf } from './row-fixture';
 
@@ -28,8 +28,8 @@ function row(id: string, patch: Partial<Parameters<typeof rowOf>[0]> = {}): Mark
   return rowOf({ id, ...patch });
 }
 
-const badgeOf = (rows: readonly MarketRow[], activity: readonly ActivityEntry[] = []): ReturnType<typeof buildMarketDisplay>['badge'] =>
-  buildMarketDisplay(snapshot(activity), client, rows).badge;
+const badgeOf = (rows: readonly MarketRow[], activity: readonly ActivityEntry[] = []): ReturnType<typeof deriveMarketDisplay>['badge'] =>
+  deriveMarketDisplay({ snapshot: snapshot(activity), facts: client, rows: rows }).badge;
 
 const working = (target: string): ActivityEntry => ({
   requestId: 'r1',
@@ -130,7 +130,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
       landing: 'roster',
       startedAt: 10,
     };
-    const display = buildMarketDisplay(snapshot([unconfirmed]), client, [row('a', { state: 'unknown' })]);
+    const display = deriveMarketDisplay({ snapshot: snapshot([unconfirmed]), facts: client, rows: [row('a', { state: 'unknown' })] });
     expect(display.badge).toMatchObject({ labelKey: 'panels.market.unchecked', tone: 'warning' });
     expect(display.marketRows[0]?.signals).toContain('retry');
   });

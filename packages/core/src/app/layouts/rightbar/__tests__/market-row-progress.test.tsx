@@ -8,7 +8,7 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import type { Pending } from '../market-rows/market-pending-rows';
 import { MarketSection } from '../market-sections/market-section';
 import { emptyMarketSnapshot } from '../display/market-empty-snapshot';
-import { buildMarketDisplay, type MarketProgress, type TerminalState } from '../market-rows/market-display';
+import { deriveMarketDisplay, type MarketProgress, type TerminalState } from '../market-rows/market-display';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import { rowOf } from './row-fixture';
 
@@ -123,11 +123,7 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
         },
       },
     };
-    const display = buildMarketDisplay(
-      snapshot,
-      { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
-      [stale],
-    );
+    const display = deriveMarketDisplay({ snapshot: snapshot, facts: { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) }, rows: [stale] });
     const html = section(
       stale,
       null,
@@ -165,11 +161,7 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
         },
       ],
     };
-    const display = buildMarketDisplay(
-      snapshot,
-      { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
-      [stale],
-    );
+    const display = deriveMarketDisplay({ snapshot: snapshot, facts: { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) }, rows: [stale] });
     const html = section(
       stale,
       null,
@@ -205,11 +197,7 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
         selfUpdate: { state: 'ok' as const, version: '1.7.6', at: '2026-12-23T07:22:21.662Z' },
       },
     };
-    const display = buildMarketDisplay(
-      snapshot,
-      { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
-      [row],
-    );
+    const display = deriveMarketDisplay({ snapshot: snapshot, facts: { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) }, rows: [row] });
     const html = section(
       row,
       null,

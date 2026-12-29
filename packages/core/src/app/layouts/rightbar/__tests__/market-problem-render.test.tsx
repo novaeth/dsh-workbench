@@ -12,7 +12,7 @@ import { MarketSection } from '../market-sections/market-section';
 import { MarketBody } from '../market-detail/market-body';
 import { bodyOf } from './market-view-fixture';
 import { MarketDetail } from '../market-detail/market-detail';
-import { buildMarketDisplay } from '../market-rows/market-display';
+import { deriveMarketDisplay } from '../market-rows/market-display';
 import { displayOfPending } from './display-fixture';
 import { emptyMarketSnapshot } from '../market-rows/market-display';
 import { rowOf } from './row-fixture';
@@ -202,7 +202,7 @@ describe('市场页上的进行中分组（渲染）', () => {
         },
       ],
     };
-    const display = buildMarketDisplay(snapshot, { clientSessionStartedAt: 0 }, [row]);
+    const display = deriveMarketDisplay({ snapshot: snapshot, facts: { clientSessionStartedAt: 0 }, rows: [row] });
     const html = renderToStaticMarkup(
       h(MarketBody, bodyOf({
         t,
@@ -265,8 +265,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canUpdate: false,
       canUninstall: true,
     });
-    const display = buildMarketDisplay(
-      {
+    const display = deriveMarketDisplay({ snapshot: {
         ...emptyMarketSnapshot(),
         serverNow: 100,
         activity: [
@@ -279,10 +278,7 @@ describe('市场页上的进行中分组（渲染）', () => {
             startedAt: 10,
           },
         ],
-      },
-      { clientSessionStartedAt: 0 },
-      [row],
-    );
+      }, facts: { clientSessionStartedAt: 0 }, rows: [row] });
     const html = renderToStaticMarkup(
       h(MarketBody, bodyOf({
         t,
@@ -320,8 +316,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canUpdate: false,
       canUninstall: false,
     });
-    const display = buildMarketDisplay(
-      {
+    const display = deriveMarketDisplay({ snapshot: {
         ...emptyMarketSnapshot(),
         serverNow: 100,
         activity: [
@@ -334,10 +329,7 @@ describe('市场页上的进行中分组（渲染）', () => {
             startedAt: 10,
           },
         ],
-      },
-      { clientSessionStartedAt: 0 },
-      [row],
-    );
+      }, facts: { clientSessionStartedAt: 0 }, rows: [row] });
     const html = renderToStaticMarkup(
       h(MarketBody, bodyOf({
         t,
@@ -376,9 +368,9 @@ describe('市场页上的进行中分组（渲染）', () => {
       canUpdate: false,
       canUninstall: false,
     });
-    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0, snapshotLoading: true }, [
+    const display = deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: { clientSessionStartedAt: 0, snapshotLoading: true }, rows: [
       row,
-    ]);
+    ] });
     const html = renderToStaticMarkup(
       h(MarketBody, bodyOf({
         t,
@@ -415,8 +407,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canUninstall: true,
       pkg: '@p/module-argocd',
     });
-    const display = buildMarketDisplay(
-      {
+    const display = deriveMarketDisplay({ snapshot: {
         ...emptyMarketSnapshot(),
         serverNow: 100,
         activity: [
@@ -429,10 +420,7 @@ describe('市场页上的进行中分组（渲染）', () => {
             startedAt: 10,
           },
         ],
-      },
-      { clientSessionStartedAt: 0 },
-      [row],
-    );
+      }, facts: { clientSessionStartedAt: 0 }, rows: [row] });
     expect(display.progress.has('unit:argocd')).toBe(true);
     const html = renderToStaticMarkup(
       h(MarketBody, bodyOf({
@@ -463,9 +451,9 @@ describe('市场页上的进行中分组（渲染）', () => {
 
 describe('市场页上的失败卡（渲染）', () => {
   const listFailureHtml = (rechecking: boolean): string => {
-    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0 }, [], [], {
+    const display = deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: { clientSessionStartedAt: 0 }, rows: [], readState: {
       problems: { manifests: { kind: 'manifests', detail: 'EACCES: /x/installed.json' } },
-    });
+    } });
     return renderToStaticMarkup(
       h(MarketBody, bodyOf({
         t,

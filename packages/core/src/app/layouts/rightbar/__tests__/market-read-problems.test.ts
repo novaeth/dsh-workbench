@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientFacts, MarketReadState } from '../market-rows/market-display';
-import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 
 const client: ClientFacts = { clientSessionStartedAt: 0 };
 
 const displayOf = (state?: MarketReadState) =>
-  buildMarketDisplay(emptyMarketSnapshot(), client, [], [], state);
+  deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: client, rows: [], readState: state });
 
 describe('市场读失败单据：唯一来源是 MarketDisplayState', () => {
   it('清单超时压过版本失败', () => {

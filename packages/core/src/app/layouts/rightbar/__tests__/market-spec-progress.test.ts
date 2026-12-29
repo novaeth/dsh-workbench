@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketRow } from '../market-rows/market-row-types';
-import type { MarketProgress } from '../market-rows/market-display-types';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { aliasSpecProgress, progressStepOf } from '../market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot, progressStepOf } from '../market-rows/market-display';
 import { rowOf } from './row-fixture';
 
 const STEP = {
@@ -16,16 +15,6 @@ const STEP = {
 
 describe('更新进度：spec activity 映射回模块行', () => {
   it('★ spec 目标上的步骤也让对应模块行看到', () => {
-    const entry: MarketProgress = {
-      requestId: 'r1',
-      kind: 'updating',
-      phase: 'working',
-      slow: false,
-      step: STEP,
-    };
-    const progress = new Map<string, MarketProgress>([
-      ['spec:git+ssh://example/market.git#abc&path:/artifacts/@acme/module-argocd', entry],
-    ]);
     const row: MarketRow = rowOf({
       id: 'argocd',
       titleKey: 'argocd',
@@ -34,10 +23,25 @@ describe('更新进度：spec activity 映射回模块行', () => {
       canUninstall: true,
       pkg: '@acme/module-argocd',
     });
+    const snapshot = {
+      ...emptyMarketSnapshot(),
+      serverNow: 10,
+      activity: [
+        {
+          requestId: 'r1',
+          target: 'spec:git+ssh://example/market.git#abc&path:/artifacts/@acme/module-argocd',
+          kind: 'updating',
+          status: 'working',
+          landing: 'none',
+          startedAt: 5,
+          progress: STEP,
+        },
+      ],
+    } as Parameters<typeof deriveMarketDisplay>[0]['snapshot'];
 
-    aliasSpecProgress(progress, [row]);
+    const display = deriveMarketDisplay({ snapshot, facts: { clientSessionStartedAt: 0 }, rows: [row] });
 
-    expect(progress.get('unit:argocd')?.step).toEqual(STEP);
+    expect(display.progress.get('unit:argocd')?.step).toEqual(STEP);
   });
 
   it('★ 落地确认算最后一步，不另起检查文案', () => {

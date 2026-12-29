@@ -9,7 +9,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ClientFacts, MarketViewSnapshot } from '../market-rows/market-display';
 import type { MarketRow } from '../market-rows/market-row-types';
-import { buildMarketDisplay } from '../market-rows/market-display';
+import { deriveMarketDisplay } from '../market-rows/market-display';
 import { displayOfPending } from './display-fixture';
 import { marketDotOf } from '../market-rows/market-rows';
 import { rowOf as baseRowOf } from './row-fixture';
@@ -61,8 +61,7 @@ const run = (parts: Parameters<typeof snapshot>[0]): MarketViewSnapshot => ({
 
 describe('market activity slice', () => {
   it('★ 动作刚成功、确认读还在跑 → 行停在「确认中」，不闪回动作前的旧状态', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('succeeded', 20, 'r2')],
         reads: [
           read({
@@ -73,17 +72,14 @@ describe('market activity slice', () => {
             startedAt: 21,
           }),
         ],
-      }),
-      client(0),
-      [rowOf('a', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('a', 'outdated')] });
 
     expect(display.progress.get('unit:a')?.phase).toBe('confirming');
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
   it('★ 动作成功、也没有待确认的读 → 照旧落终态', () => {
-    const display = buildMarketDisplay(run({ activity: [write('succeeded', 20, 'r2')] }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('succeeded', 20, 'r2')] }), facts: client(0) });
 
     expect(display.terminal.get('unit:a')).toBe('succeeded');
     expect(display.progress.has('unit:a')).toBe(false);
@@ -91,8 +87,7 @@ describe('market activity slice', () => {
 
   it('shared:bin 的进度/失败按 origin 挂回发起动作的模块行', () => {
     const row = baseRowOf({ id: 'mod', titleKey: 'mod.mine', state: 'installed' });
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'r-bin',
@@ -104,16 +99,12 @@ describe('market activity slice', () => {
             startedAt: 10,
           },
         ],
-      }),
-      client(0),
-      [row],
-    );
+      }), facts: client(0), rows: [row] });
     expect(display.progress.get('shared:bin:gh')?.requestId).toBe('r-bin');
     expect(display.progress.get('unit:mod')?.requestId).toBe('r-bin');
     expect(display.inProgress.map((one) => one.id)).toContain('mod');
 
-    const failed = buildMarketDisplay(
-      run({
+    const failed = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'r-bin',
@@ -126,17 +117,13 @@ describe('market activity slice', () => {
             startedAt: 10,
           },
         ],
-      }),
-      client(0),
-      [row],
-    );
+      }), facts: client(0), rows: [row] });
     expect(failed.failures[0]?.id).toBe('mod');
     expect(failed.terminal.get('unit:mod')).toBe('failed');
   });
 
   it('★ 失败带上命令与真实退出码，输出用原始输出（不是把那句文案再抄一遍）', () => {
-    const failed = buildMarketDisplay(
-      run({
+    const failed = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'r-libs',
@@ -153,10 +140,7 @@ describe('market activity slice', () => {
             startedAt: 10,
           },
         ],
-      }),
-      client(0),
-      [rowOf('argocd', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('argocd', 'outdated')] });
 
     const failure = failed.failures[0];
     expect(failure?.command).toBe("pnpm add --dir /w/libs 'opencli-workflow@1.1.35'");
@@ -166,8 +150,7 @@ describe('market activity slice', () => {
   });
 
   it('★ 旧记录只有文案时不再把它当输出重复一遍（卡片不展开那截）', () => {
-    const failed = buildMarketDisplay(
-      run({
+    const failed = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'r-old',
@@ -181,18 +164,14 @@ describe('market activity slice', () => {
             startedAt: 10,
           },
         ],
-      }),
-      client(0),
-      [rowOf('argocd', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('argocd', 'outdated')] });
 
     expect(failed.failures[0]?.detail).toBeUndefined();
     expect(failed.failures[0]?.exitCode).toBeUndefined();
   });
 
   it('★ 旧记录里那句「展开下面的输出」不再留着（没有输出就不许它许诺）', () => {
-    const failed = buildMarketDisplay(
-      run({
+    const failed = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'r-legacy',
@@ -206,28 +185,20 @@ describe('market activity slice', () => {
             startedAt: 10,
           },
         ],
-      }),
-      client(0),
-      [rowOf('argocd', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('argocd', 'outdated')] });
 
     expect(failed.failures[0]?.message).toBe('命令失败（退出码 1）。');
     expect(failed.failures[0]?.detail).toBeUndefined();
   });
 
   it('★ dsh 判了「不兼容」的行不被「刚装完」的过渡态盖成「正在检测」', () => {
-    const display = buildMarketDisplay(
-      run({ activity: [write('succeeded', 10)] }),
-      client(0),
-      [rowOf('a', 'blocked')],
-    );
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('succeeded', 10)] }), facts: client(0), rows: [rowOf('a', 'blocked')] });
     const row = display.marketRows.find((one) => one.id === 'a');
     expect(row?.state).toBe('blocked');
   });
 
   it('★ 自更新失败的机器码不上面：卡里用日志尾，不是 incomplete', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'w1',
@@ -245,10 +216,7 @@ describe('market activity slice', () => {
           at: '2026-10-23T01:00:00.000Z',
           tail: '装这一版没成 / ERR_PNPM_FIXTURE',
         },
-      }),
-      client(0),
-      [rowOf('workbench:self', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('workbench:self', 'outdated')] });
 
     expect(display.failures[0]?.message).toBe('');
     expect(display.failures[0]?.detail).toBe('装这一版没成 / ERR_PNPM_FIXTURE');
@@ -256,8 +224,7 @@ describe('market activity slice', () => {
   });
 
   it('★ 自更新失败但没留下日志：不拿机器码凑数', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'w2',
@@ -271,18 +238,14 @@ describe('market activity slice', () => {
           },
         ],
         selfUpdate: { state: 'failed', at: '2026-10-23T01:00:00.000Z' },
-      }),
-      client(0),
-      [rowOf('workbench:self', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('workbench:self', 'outdated')] });
 
     expect(display.failures[0]?.message).toBe('');
     expect(display.failures[0]?.detail).toBeUndefined();
   });
 
   it('★ 自更新失败但没留下日志：journal 里那句原因进详情，不再只剩「更新失败」', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'w3',
@@ -295,17 +258,13 @@ describe('market activity slice', () => {
             startedAt: 10,
           },
         ],
-      }),
-      client(0),
-      [rowOf('workbench:self', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('workbench:self', 'outdated')] });
 
     expect(display.failures[0]?.detail).toContain('发布还不完整');
   });
 
   it('★ 自更新失败：日志尾与原因同时留在详情里，谁也不挤掉谁', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'w4',
@@ -319,10 +278,7 @@ describe('market activity slice', () => {
           },
         ],
         selfUpdate: { state: 'failed', at: '2026-10-23T01:00:00.000Z', tail: '装这一版没成 / ERR_PNPM_FIXTURE' },
-      }),
-      client(0),
-      [rowOf('workbench:self', 'outdated')],
-    );
+      }), facts: client(0), rows: [rowOf('workbench:self', 'outdated')] });
 
     const detail = display.failures[0]?.detail ?? '';
     expect(detail).toContain('EBUSY');
@@ -337,8 +293,7 @@ describe('market activity slice', () => {
       pkg: '@p/x',
       state: 'installed',
     });
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'r1',
@@ -350,16 +305,12 @@ describe('market activity slice', () => {
             result: 'removed',
           },
         ],
-      }),
-      client(0),
-      [row],
-    );
+      }), facts: client(0), rows: [row] });
     expect(display.pluginList).toEqual([]);
   });
 
   it('shows progress while a landing read is still not landed', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('awaiting-landing', 0)],
         reads: [
           read({
@@ -372,16 +323,13 @@ describe('market activity slice', () => {
             concludedAt: 30,
           }),
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
     expect(display.progress.get('unit:a')?.phase).toBe('awaiting-landing');
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
   it('moves to succeeded only when the landing read lands', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('succeeded', 10)],
         reads: [
           read({
@@ -394,21 +342,18 @@ describe('market activity slice', () => {
             concludedAt: 30,
           }),
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
     expect(display.progress.has('unit:a')).toBe(false);
     expect(display.terminal.get('unit:a')).toBe('succeeded');
   });
 
   it('keeps the write on the same path while it is working', () => {
-    const display = buildMarketDisplay(run({ activity: [write('working', 0)] }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('working', 0)] }), facts: client(0) });
     expect(display.progress.get('unit:a')?.phase).toBe('working');
   });
 
   it('does not use an old completed read as a conclusion after F5', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'read1',
@@ -420,15 +365,12 @@ describe('market activity slice', () => {
             concludedAt: 20,
           }),
         ],
-      }),
-      client(100),
-    );
+      }), facts: client(100) });
     expect(display.readRequest).toEqual({ reason: 'f5', scope: { mode: 'all' } });
   });
 
   it('★ 一笔 scope=all 的成功读覆盖全量：旧的按目标 stale 不再单独补读', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'stale',
@@ -449,16 +391,13 @@ describe('market activity slice', () => {
             concludedAt: 40,
           }),
         ],
-      }),
-      client(30),
-    );
+      }), facts: client(30) });
 
     expect(display.readRequest).toBeNull();
   });
 
   it('目标级的新读只清它覆盖的那几个目标，别的旧目标照旧补读', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'stale',
@@ -479,64 +418,48 @@ describe('market activity slice', () => {
             concludedAt: 40,
           }),
         ],
-      }),
-      client(30),
-    );
+      }), facts: client(30) });
 
     expect(display.readRequest).toEqual({ reason: 'f5', scope: { mode: 'targets', targets: ['unit:b'] } });
   });
 
   it('exposes restart-required as a terminal state', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('succeeded', 10)],
         restartRequired: [
           { requestId: 'r1', target: 'unit:a', kind: 'module', state: 'pending', since: 20, reason: 'applied' },
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
     expect(display.terminal.get('unit:a')).toBe('restart-required');
   });
 
   it('★ 待重启那一行是黄点（能用但有事要处理），不是绿点', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('succeeded', 10)],
         restartRequired: [
           { requestId: 'r1', target: 'unit:a', kind: 'module', state: 'pending', since: 20, reason: 'applied' },
         ],
-      }),
-      client(0),
-      [baseRowOf({ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canUninstall: true })],
-    );
+      }), facts: client(0), rows: [baseRowOf({ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canUninstall: true })] });
 
     expect(display.marketRows[0]).toMatchObject({ state: 'inactive' });
     expect(marketDotOf(display.marketRows[0] as never)).toBe('warning');
   });
 
   it('★ 已卸载/状态未知的行不再沿用旧的 green level', () => {
-    const unknown = buildMarketDisplay(
-      run({ activity: [write('unconfirmed', 10)] }),
-      client(0),
-      [baseRowOf({ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canUninstall: true })],
-    );
+    const unknown = deriveMarketDisplay({ snapshot: run({ activity: [write('unconfirmed', 10)] }), facts: client(0), rows: [baseRowOf({ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canUninstall: true })] });
     expect(unknown.marketRows[0]).toMatchObject({ state: 'unknown' });
     expect('level' in (unknown.marketRows[0] as object)).toBe(false);
     expect(marketDotOf(unknown.marketRows[0] as never)).toBe('idle');
   });
 
   it('turns host restart into interrupted progress, not failed', () => {
-    const display = buildMarketDisplay(run({ activity: [write('interrupted', 10)] }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('interrupted', 10)] }), facts: client(0) });
     expect(display.progress.get('unit:a')?.phase).toBe('interrupted');
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
   it('does not let an old failed activity suppress a newer working one', () => {
-    const display = buildMarketDisplay(
-      run({ activity: [write('failed', 30), write('working', 40, 'r2')] }),
-      client(0),
-    );
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('failed', 30), write('working', 40, 'r2')] }), facts: client(0) });
     expect(display.progress.get('unit:a')?.requestId).toBe('r2');
     expect(display.terminal.has('unit:a')).toBe(false);
   });
@@ -553,7 +476,7 @@ describe('market activity slice', () => {
     };
     const working = write('working', 20, 'r2');
 
-    const afterUpdate = buildMarketDisplay(run({ activity: [failedDep, working] }), client(0));
+    const afterUpdate = deriveMarketDisplay({ snapshot: run({ activity: [failedDep, working] }), facts: client(0) });
 
     expect(afterUpdate.progress.get('unit:a')?.requestId).toBe('r2');
     expect(afterUpdate.failures).toHaveLength(0);
@@ -571,7 +494,7 @@ describe('market activity slice', () => {
     };
     const failedUpdate = write('failed', 30, 'r2');
 
-    const display = buildMarketDisplay(run({ activity: [failedDep, failedUpdate] }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [failedDep, failedUpdate] }), facts: client(0) });
 
     expect(display.failures).toHaveLength(1);
     expect(display.failures[0]?.requestId).toBe('r2');
@@ -589,7 +512,7 @@ describe('market activity slice', () => {
     };
     const succeeded = write('succeeded', 30, 'r2');
 
-    const display = buildMarketDisplay(run({ activity: [failedDep, succeeded] }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [failedDep, succeeded] }), facts: client(0) });
 
     expect(display.failures).toHaveLength(0);
     expect(display.terminal.get('unit:a')).toBe('succeeded');
@@ -613,7 +536,7 @@ describe('market activity slice', () => {
       },
     };
 
-    const display = buildMarketDisplay(run({ activity: [failedDep], capabilities }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [failedDep], capabilities }), facts: client(0) });
 
     expect(display.failures).toHaveLength(0);
     expect(display.terminal.has('unit:a')).toBe(false);
@@ -637,7 +560,7 @@ describe('market activity slice', () => {
       },
     };
 
-    const display = buildMarketDisplay(run({ activity: [failedDep], capabilities }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [failedDep], capabilities }), facts: client(0) });
 
     expect(display.failures).toHaveLength(0);
     expect(display.terminal.has('unit:a')).toBe(false);
@@ -663,7 +586,7 @@ describe('market activity slice', () => {
       },
     };
 
-    const display = buildMarketDisplay(run({ activity: [failedDep], capabilities }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [failedDep], capabilities }), facts: client(0) });
 
     expect(display.failures).toHaveLength(1);
   });
@@ -679,54 +602,41 @@ describe('market activity slice', () => {
       startedAt: 10,
     };
 
-    const display = buildMarketDisplay(run({ activity: [failedDep] }), client(0));
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [failedDep] }), facts: client(0) });
 
     expect(display.failures).toHaveLength(1);
   });
 
   it('★ 装依赖进行中与失败都认在 installing-deps 上，失败后还能点「安装」重试', () => {
-    const working = buildMarketDisplay(
-      run({ activity: [{ ...write('working', 10), kind: 'installing-deps' }] }),
-      client(0),
-    );
-    const failed = buildMarketDisplay(
-      run({ activity: [{ ...write('failed', 10), kind: 'installing-deps' }] }),
-      client(0),
-    );
+    const working = deriveMarketDisplay({ snapshot: run({ activity: [{ ...write('working', 10), kind: 'installing-deps' }] }), facts: client(0) });
+    const failed = deriveMarketDisplay({ snapshot: run({ activity: [{ ...write('failed', 10), kind: 'installing-deps' }] }), facts: client(0) });
 
     expect(working.progress.get('unit:a')?.kind).toBe('installing-deps');
     expect(failed.failures[0]?.retry).toBe('install');
   });
 
   it('lets failed win over restart-required', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('failed', 30)],
         restartRequired: [
           { requestId: 'r1', target: 'unit:a', kind: 'module', state: 'pending', since: 40, reason: 'applied' },
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
     expect(display.terminal.get('unit:a')).toBe('failed');
   });
 
   it('moves a pending restart marker to confirming on host restart', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         restartRequired: [
           { requestId: 'r1', target: 'unit:a', kind: 'module', state: 'confirming', since: 30, reason: 'interrupted' },
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
     expect(display.progress.get('unit:a')?.phase).toBe('confirming');
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
   it('shows checking for a running target read and unknown for unchecked without old conclusion', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'read1',
@@ -736,17 +646,13 @@ describe('market activity slice', () => {
             startedAt: 10,
           }),
         ],
-      }),
-      client(0),
-      [rowOf('a', 'unknown')],
-    );
+      }), facts: client(0), rows: [rowOf('a', 'unknown')] });
     expect(display.progress.get('unit:a')?.kind).toBe('checking');
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
   it('★ 点「检查全部更新」时，已有结论的行不逐行闪「正在检测」（进度在页头）', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'read1',
@@ -756,16 +662,12 @@ describe('market activity slice', () => {
             startedAt: 10,
           }),
         ],
-      }),
-      client(0, new Set(['unit:a'])),
-      [rowOf('a', 'installed')],
-    );
+      }), facts: client(0, new Set(['unit:a'])), rows: [rowOf('a', 'installed')] });
     expect(display.progress.has('unit:a')).toBe(false);
   });
 
   it('★ 动作落地后的确认读（verification）：有结论的行不闪回「正在检测」', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'read1',
@@ -775,17 +677,13 @@ describe('market activity slice', () => {
             startedAt: 10,
           }),
         ],
-      }),
-      client(0, new Set(['unit:a'])),
-      [rowOf('a', 'installed')],
-    );
+      }), facts: client(0, new Set(['unit:a'])), rows: [rowOf('a', 'installed')] });
     expect(display.progress.has('unit:a')).toBe(false);
   });
 
   it('keeps a trusted old conclusion on unchecked', () => {
     const facts = { ...client(0), lastConclusions: new Set(['unit:a']) };
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'read1',
@@ -797,15 +695,12 @@ describe('market activity slice', () => {
             concludedAt: 20,
           }),
         ],
-      }),
-      facts,
-    );
+      }), facts: facts });
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
   it('closes an interrupted activity only through a bound verification read', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('interrupted', 10)],
         reads: [
           read({
@@ -818,9 +713,7 @@ describe('market activity slice', () => {
             concludedAt: 30,
           }),
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
     expect(display.progress.has('unit:a')).toBe(false);
     expect(display.terminal.get('unit:a')).toBe('succeeded');
   });
@@ -836,34 +729,26 @@ describe('market activity slice', () => {
       concludedAt: 30,
     });
     expect(
-      buildMarketDisplay(run({ activity: [write('interrupted', 10)], reads: [verification] }), client(0)).terminal.get(
+      deriveMarketDisplay({ snapshot: run({ activity: [write('interrupted', 10)], reads: [verification] }), facts: client(0) }).terminal.get(
         'unit:a',
       ),
     ).toBe('failed');
     expect(
-      buildMarketDisplay(
-        run({ activity: [write('interrupted', 10, 'r1', 'removing')], reads: [verification] }),
-        client(0),
-      ).terminal.get('unit:a'),
+      deriveMarketDisplay({ snapshot: run({ activity: [write('interrupted', 10, 'r1', 'removing')], reads: [verification] }), facts: client(0) }).terminal.get('unit:a'),
     ).toBe('removed');
   });
 
   it('expands a scope=all read to the current row targets', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({ readId: 'read1', purpose: 'global', scope: { mode: 'all' }, status: 'running', startedAt: 10 }),
         ],
-      }),
-      client(0, new Set(['unit:a'])),
-      [rowOf('a', 'unknown')],
-    );
+      }), facts: client(0, new Set(['unit:a'])), rows: [rowOf('a', 'unknown')] });
     expect(display.progress.get('unit:a')?.kind).toBe('checking');
   });
 
   it('keeps an unchecked read as "no conclusion" instead of stamping unknown', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({
             readId: 'read1',
@@ -875,21 +760,16 @@ describe('market activity slice', () => {
             concludedAt: 20,
           }),
         ],
-      }),
-      client(0, new Set(['unit:a'])),
-    );
+      }), facts: client(0, new Set(['unit:a'])) });
     expect(display.terminal.get('unit:a')).toBeUndefined();
   });
 
   it('maps a scope=all failed read to probe-timeout', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           read({ readId: 'read1', purpose: 'global', scope: { mode: 'all' }, status: 'failed', reason: 'timeout', startedAt: 10 }),
         ],
-      }),
-      client(0, new Set(['unit:a'])),
-    );
+      }), facts: client(0, new Set(['unit:a'])) });
     expect(display.terminal.get('unit:a')).toBe('probe-timeout');
   });
 
@@ -899,7 +779,7 @@ describe('market activity slice', () => {
       titleKey: 'unit.a',
       state: 'unchecked',
     });
-    const display = buildMarketDisplay(run({ activity: [write('working', 0)] }), client(0), [row]);
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('working', 0)] }), facts: client(0), rows: [row] });
     expect(display.marketRows).toEqual([row]);
     expect(display.inProgress).toEqual([row]);
     expect(display.sections.some((section) => section.id === 'in-progress')).toBe(false);
@@ -925,8 +805,7 @@ describe('market activity slice', () => {
   });
 
   it('turns a real landing read failure into failed', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [write('awaiting-landing', 10)],
         reads: [
           read({
@@ -940,9 +819,7 @@ describe('market activity slice', () => {
             concludedAt: 30,
           }),
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
     expect(display.terminal.get('unit:a')).toBe('failed');
   });
 
@@ -952,7 +829,7 @@ describe('market activity slice', () => {
       titleKey: 'a',
       state: 'unknown',
     });
-    const display = buildMarketDisplay(run({ activity: [write('succeeded', 0)] }), client(0), [row]);
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('succeeded', 0)] }), facts: client(0), rows: [row] });
     expect(display.marketRows[0]?.state).toBe('checking');
     expect(display.marketRows[0]?.stateKey).toBe('panels.market.checking');
   });
@@ -976,29 +853,17 @@ describe('market activity slice', () => {
     ];
 
     for (const state of ['pending-restart', 'ok'] as const) {
-      const landed = buildMarketDisplay(
-        run({ activity, selfUpdate: { state, at: '2026-12-08T06:00:00.000Z' } }),
-        client(0),
-        [row],
-      );
+      const landed = deriveMarketDisplay({ snapshot: run({ activity, selfUpdate: { state, at: '2026-12-08T06:00:00.000Z' } }), facts: client(0), rows: [row] });
       expect(landed.progress.has('workbench:self'), state).toBe(false);
     }
 
-    const running = buildMarketDisplay(
-      run({ activity, selfUpdate: { state: 'running', at: '2026-12-08T06:00:00.000Z' } }),
-      client(0),
-      [row],
-    );
+    const running = deriveMarketDisplay({ snapshot: run({ activity, selfUpdate: { state: 'running', at: '2026-12-08T06:00:00.000Z' } }), facts: client(0), rows: [row] });
     expect(running.progress.get('workbench:self')?.phase).toBe('awaiting-landing');
 
-    const migrating = buildMarketDisplay(
-      run({
+    const migrating = deriveMarketDisplay({ snapshot: run({
         activity: [{ ...activity[0], requestId: 'r-mig', kind: 'migrating' }],
         selfUpdate: { state: 'pending-restart', at: '2026-12-08T06:00:00.000Z' },
-      }),
-      client(0),
-      [row],
-    );
+      }), facts: client(0), rows: [row] });
     expect(migrating.progress.get('workbench:self')?.requestId).toBe('r-mig');
   });
 
@@ -1009,7 +874,7 @@ describe('market activity slice', () => {
       kind: 'workbench',
       state: 'pending-restart',
     });
-    const display = buildMarketDisplay(run({}), client(0), [row]);
+    const display = deriveMarketDisplay({ snapshot: run({}), facts: client(0), rows: [row] });
     expect(display.badge?.labelKey).toBe('panels.market.pendingRestart');
   });
 
@@ -1019,30 +884,25 @@ describe('market activity slice', () => {
       titleKey: 'a',
       state: 'unknown',
     });
-    const display = buildMarketDisplay(run({ activity: [write('working', 0)] }), client(0), [row]);
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [write('working', 0)] }), facts: client(0), rows: [row] });
     expect(display.progress.size).toBe(1);
     expect(display.badge).toBeNull();
   });
 
   it('★ 行内动作带真实步骤', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           { ...write('working', 10), progress: { kind: 'steps', done: 2, total: 6, stage: 'execute', at: 11 } },
           { ...write('awaiting-landing', 20, 'r2'), target: 'unit:b' },
         ],
-      }),
-      client(0),
-      [rowOf('a', 'installed'), rowOf('b', 'installed')],
-    );
+      }), facts: client(0), rows: [rowOf('a', 'installed'), rowOf('b', 'installed')] });
 
     expect(display.progress.get('unit:a')?.step).toMatchObject({ done: 2, total: 6, stage: 'execute' });
     expect(display.progress.get('unit:b')?.phase).toBe('awaiting-landing');
   });
 
   it('★ 检查读聚成模块/插件/合计三段进度', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         reads: [
           {
             readId: 'r-mod',
@@ -1061,9 +921,7 @@ describe('market activity slice', () => {
             progress: { kind: 'targets', done: 1, total: 2, stage: 'check', part: 'plugins', at: 13 },
           },
         ],
-      }),
-      client(0),
-    );
+      }), facts: client(0) });
 
     expect(display.checkProgress.modules).toMatchObject({ done: 3, total: 7 });
     expect(display.checkProgress.plugins).toMatchObject({ done: 1, total: 2 });
@@ -1095,8 +953,7 @@ describe('spec 上的安装挂回模块行', () => {
   });
 
   it('★ 卸载之后又按 spec 装回来：旧的「已卸载」不再压着这一行', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           removal(10),
           {
@@ -1109,18 +966,14 @@ describe('spec 上的安装挂回模块行', () => {
             result: 'installed',
           },
         ],
-      }),
-      client(0),
-      [row()],
-    );
+      }), facts: client(0), rows: [row()] });
 
     expect(display.terminal.get('unit:argocd')).toBe('succeeded');
     expect(display.marketRows[0]?.state).toBe('installed');
   });
 
   it('★ 卸载比那次安装更晚：还是「已卸载」', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           {
             requestId: 'r-install',
@@ -1133,10 +986,7 @@ describe('spec 上的安装挂回模块行', () => {
           },
           removal(20),
         ],
-      }),
-      client(0),
-      [row()],
-    );
+      }), facts: client(0), rows: [row()] });
 
     expect(display.terminal.get('unit:argocd')).toBe('removed');
     expect(display.marketRows[0]?.state).toBe('missing');
@@ -1144,18 +994,13 @@ describe('spec 上的安装挂回模块行', () => {
   });
 
   it('★ 卸载成功但旧版本还在行上：带已装版本的行直接消失，不闪「已卸载」', () => {
-    const display = buildMarketDisplay(
-      run({ activity: [removal(20)] }),
-      client(0),
-      [row({ version: { installed: '1.2.2' } })],
-    );
+    const display = deriveMarketDisplay({ snapshot: run({ activity: [removal(20)] }), facts: client(0), rows: [row({ version: { installed: '1.2.2' } })] });
 
     expect(display.marketRows).toEqual([]);
   });
 
   it('★ 重装还在跑：先别报「已卸载」，跟着进度走', () => {
-    const display = buildMarketDisplay(
-      run({
+    const display = deriveMarketDisplay({ snapshot: run({
         activity: [
           removal(10),
           {
@@ -1167,10 +1012,7 @@ describe('spec 上的安装挂回模块行', () => {
             startedAt: 20,
           },
         ],
-      }),
-      client(0),
-      [row()],
-    );
+      }), facts: client(0), rows: [row()] });
 
     expect(display.terminal.has('unit:argocd')).toBe(false);
     expect(display.progress.has('unit:argocd')).toBe(true);

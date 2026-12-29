@@ -12,7 +12,7 @@ import type { SharedRow } from '../market-detail/market-shared-rows';
 import { MarketBody } from '../market-detail/market-body';
 import { MarketSceneView } from '../market-sections/market-scene-view';
 import { bodyOf, stateOf } from './market-view-fixture';
-import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import { rowOf } from './row-fixture';
 
 const t: Translate = (key, params) => {
@@ -51,7 +51,7 @@ function displayWithFailedDependency(input: {
   readonly pending: Pending | null;
   readonly requestId: string;
   readonly origin?: string | undefined;
-}): ReturnType<typeof buildMarketDisplay> {
+}): ReturnType<typeof deriveMarketDisplay> {
   const snapshot = {
     ...emptyMarketSnapshot(),
     serverNow: 2000,
@@ -68,7 +68,7 @@ function displayWithFailedDependency(input: {
       },
     ],
   };
-  return buildMarketDisplay(snapshot, { clientSessionStartedAt: 0, pending: input.pending }, input.rows);
+  return deriveMarketDisplay({ snapshot: snapshot, facts: { clientSessionStartedAt: 0, pending: input.pending }, rows: input.rows });
 }
 
 const pending: Pending = {
