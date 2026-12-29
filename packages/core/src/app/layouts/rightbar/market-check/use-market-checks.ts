@@ -6,6 +6,7 @@ import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import type { VersionsCheck } from '../../market/market/use-module-versions';
 import type { VersionsPart } from '../../market/market/use-module-versions';
 import { sectionChecksOf } from '../market-sections/market-section-checks';
+import { checkTotalOf } from '../market-sections/market-check-progress';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { latestCheckSummary } from '../market-rows/market-rows';
@@ -50,8 +51,8 @@ export function useMarketChecks(input: MarketChecksInput): MarketChecks {
       disabled: input.pending !== null,
       moduleSourceFailed: input.marketProblem,
       globalChecking: check.freshness.checking && input.pending === null,
-      moduleTotal: (input.installed ?? []).filter((one) => one.local !== true).length,
-      pluginTotal: (input.plugins ?? []).filter((one) => one.local !== true).length,
+      moduleTotal: checkTotalOf(input.installed, [], undefined),
+      pluginTotal: checkTotalOf([], input.plugins, undefined),
       ...(progress === undefined || input.pending !== null ? {} : { progress }),
       onCheck: input.onCheck,
     },

@@ -16,7 +16,7 @@ describe('进市场页要不要补一次检查', () => {
 
 describe('侧栏徽标与市场页是同一份行', () => {
   it('★ 入口、页面与看板都从 marketSceneOf 出行，不各算一份', () => {
-    expect(page).toContain('useMarketEntryScene(units, t, titleOf)');
+    expect(page).toContain('useMarketEntryScene(units, manifestReads, t, titleOf)');
     expect(scene).toContain('marketSceneRowsOf(');
     expect(scene).toContain('useCapabilityMap(0)');
     expect(scene).toContain('marketUnitUsableOf(');

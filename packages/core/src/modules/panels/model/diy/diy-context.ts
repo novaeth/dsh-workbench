@@ -5,8 +5,8 @@ import { adaptersOf, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared
 import { modulesIn } from '@/shared/api/host/diy/diy-modules';
 import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { hostSurface } from '@dsh-workbench/shared/host-internal';
 import type { PanelsService } from '../service';
+import { failureDetailOf, verdictPhraseOf } from '../market-transaction/install-verdict';
 import { textOutput } from '../tools/tool-output';
 
 export function unitTool(options: {
@@ -64,14 +64,14 @@ export function plainJson<T>(value: T): T {
 }
 
 export function verdictOf(change: BundleChange): string {
-  if (change.application === 'applied') return '安装完成，已生效';
-  if (change.application === 'restart-required') {
-    return `安装完成，要${hostSurface().restartHint} 才生效（安装新模块、同名重装、替换已有包都会如此）`;
+  if (change.application === 'failed') {
+    const tail = failureDetailOf(change);
+    return `安装失败（${change.errorCode ?? 'failed'}）${tail === '' ? '' : `：${tail}`}`;
   }
-  if (change.application === 'overridden') return '被更高层的声明覆盖，本次未生效';
-  if (change.application === 'cancelled') return '安装已取消，未生效';
-  const tail = (change.packageResult?.output ?? change.errorDetail ?? '').trim().split('\n').slice(-3).join(' | ');
-  return `安装失败（${change.errorCode ?? 'failed'}）${tail === '' ? '' : `：${tail}`}`;
+  const phrase = verdictPhraseOf(change);
+  return change.application === 'restart-required'
+    ? `${phrase}（安装新模块、同名重装、替换已有包都会如此）`
+    : phrase;
 }
 
 export function showOrReason(

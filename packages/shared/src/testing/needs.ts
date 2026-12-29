@@ -7,6 +7,7 @@ import type {
   NeedKind,
   SupplySource,
 } from '../contract/needs.js';
+import { needIdOf } from '../contract/needs.js';
 import type { NeedState } from '../contract/unit/unit-capability.js';
 import type { UnitCapability } from '../contract/unit/unit-capability.js';
 import type { UnitManifest } from '../contract/unit.js';
@@ -65,7 +66,7 @@ export function needStateOf(
   extra: Partial<NeedState> = {},
 ): NeedState {
   return {
-    id: need.id ?? `${need.kind}:${need.name}`,
+    id: needIdOf(need),
     kind: need.kind as NeedKind,
     name: need.name,
     status,

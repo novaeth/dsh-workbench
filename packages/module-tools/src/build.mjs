@@ -8,6 +8,7 @@ import { SEED_SPECIFIERS } from './build/seed.mjs';
 import { cssInjectionCode } from './build/css-injection.mjs';
 import { CLIENT_ENTRY_CANDIDATES, HOST_ENTRY_CANDIDATES } from './contract/faces.mjs';
 import { writeStamp } from './support/stamp.mjs';
+import { resolveModuleSpecifier } from './support/module-specifier.mjs';
 
 const SHELL_CLIENT = '@dsh-workbench/core/client';
 const RESOLVE_EXTENSIONS = ['.ts', '.tsx', '.js', '.json'];
@@ -34,13 +35,7 @@ function aliasResolver({ root, unit }) {
             `${args.path} 必须从 kit 获取（运行时需要单例），不能内联进模块包 —— 内联就是第二份实例`,
           );
         }
-        let base;
-        if (unit !== undefined && args.path.startsWith(`@/modules/${unit}/`)) {
-          base = join(localSrc, args.path.slice(`@/modules/${unit}/`.length));
-        } else {
-          const platform = /^@\/platforms\/[^/]+\/(.+)$/.exec(args.path);
-          if (platform) base = join(localSrc, 'platforms', platform[1]);
-        }
+        const base = resolveModuleSpecifier(args.path, { srcRoot: localSrc, unit });
         if (base === undefined) {
           throw new Error(
             `${args.path} 指向工作台源码，模块不得这样引用 —— 请改从包名引入（@dsh-workbench/shared 或 /host）；` +

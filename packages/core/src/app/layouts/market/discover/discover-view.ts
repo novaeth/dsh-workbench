@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
 import 'dayjs/locale/zh-cn';
-import { marketText } from '@dsh-workbench/shared';
+import { marketText, sourceCapabilitiesOf } from '@dsh-workbench/shared';
 import type {
   DiscoverEntry,
   DiscoverSourceRow,
@@ -225,7 +225,7 @@ export function sameSourceUrl(left: string, right: string): boolean {
 export type DiscoverSourceState = 'writable' | 'read-only';
 
 export function sourceStateOf(source: DiscoverSourceRow): DiscoverSourceState {
-  return source.kind === 'git' && source.policy === 'artifacts-in-repo' ? 'writable' : 'read-only';
+  return sourceCapabilitiesOf(source).display === 'writable' ? 'writable' : 'read-only';
 }
 
 function sourceSuffix(url: string): string {

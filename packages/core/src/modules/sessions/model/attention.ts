@@ -6,8 +6,13 @@ import type {
   WorkspaceView,
 } from '@dsh-workbench/shared';
 import { sessionNode, sessionRows, type PendingInteractionKind } from './session-node';
+import {
+  attentionOfNode,
+  type AttentionSeverity,
+  type NodeAttention,
+} from './session-attention';
 
-export type AttentionSeverity = 'warning' | 'ongoing' | 'done';
+export type { AttentionSeverity } from './session-attention';
 
 export interface WorkspaceAttention {
   readonly severity: AttentionSeverity;
@@ -118,26 +123,15 @@ const PENDING_WORDS: Record<PendingInteractionKind, string> = {
 
 const NO_IDS: ReadonlySet<string> = new Set();
 
-interface SessionAttention {
-  readonly severity: AttentionSeverity;
-  readonly pending?: PendingInteractionKind | undefined;
-}
-
 function sessionAttention(
   summary: SessionSummary,
   statusById: SessionStatusSnapshot,
   sessions: SessionsSnapshot,
   longTaskIds: ReadonlySet<string> = NO_IDS,
   longTaskWaitingIds: ReadonlySet<string> = NO_IDS,
-): SessionAttention | undefined {
+): NodeAttention | undefined {
   const node = sessionNode(summary, statusById, sessions, NO_IDS, NO_IDS, longTaskIds, longTaskWaitingIds);
-  if (node.pendingInteraction !== undefined) {
-    return { severity: 'warning', pending: node.pendingInteraction };
-  }
-  if (node.longTaskWaiting) return { severity: 'warning' };
-  if (node.running || node.runningSubagentCount > 0 || node.longTask) return { severity: 'ongoing' };
-  if (node.completed) return { severity: 'done' };
-  return undefined;
+  return attentionOfNode(node);
 }
 
 function sessionAttentionOf(
@@ -145,7 +139,7 @@ function sessionAttentionOf(
   statusById: SessionStatusSnapshot,
   sessions: SessionsSnapshot,
   longTasks: LongTaskPresence | undefined,
-): SessionAttention | undefined {
+): NodeAttention | undefined {
   return sessionAttention(summary, statusById, sessions, longTasks?.bySession, longTasks?.waitingBySession);
 }
 
@@ -226,7 +220,7 @@ interface AttentionTally {
 
 const EMPTY_TALLY: AttentionTally = { severity: undefined, count: 0, pending: undefined };
 
-function tallyAttention(current: AttentionTally, next: SessionAttention): AttentionTally {
+function tallyAttention(current: AttentionTally, next: NodeAttention): AttentionTally {
   if (current.severity === undefined || RANK[next.severity] > RANK[current.severity]) {
     return { severity: next.severity, count: 1, pending: next.pending };
   }

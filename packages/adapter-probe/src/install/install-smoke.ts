@@ -3,8 +3,8 @@ import {
   OPENCLI_PIN,
   OPENCLI_PIN_ENV,
   OPENCLI_SUPPORTED_RANGE,
+  opencliUsableOf,
   opencliVersionOf,
-  opencliVersionVerdictOf,
 } from '@dsh-workbench/adapter-runtime';
 
 export interface InstallSmokeRun {
@@ -36,7 +36,7 @@ export async function smokeInstalledCli(input: InstallSmokeInput): Promise<Insta
     };
   }
   const version = opencliVersionOf(text);
-  if (opencliVersionVerdictOf({ version, pin, range: OPENCLI_SUPPORTED_RANGE }) !== 'pin') {
+  if (!opencliUsableOf({ version, pin, range: OPENCLI_SUPPORTED_RANGE })) {
     return {
       ok: false,
       detail: `装到了 ${input.dir}，但 ${line} 回的是 ${version ?? text}，要 ${pin}`,

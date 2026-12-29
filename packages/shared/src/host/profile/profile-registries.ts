@@ -1,5 +1,10 @@
 import type { RegistryEntry, RegistryNotebook } from '../adapters/adapter-types.js';
-import { normalizeRegistry, sameRegistry, scopeOf } from '../adapters/adapter-types.js';
+import { scopeOf } from '../adapters/adapter-types.js';
+import {
+  normalizeRegistry,
+  registryAddressOf,
+  sameRegistryAddress,
+} from '../../lib/registry-address.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
@@ -13,10 +18,12 @@ export function sourcesFromLockfile(text: string): readonly RegistryEntry[] {
     if (entry.registry === undefined) continue;
     const scope = scopeOf(entry.name);
     if (scope === null) continue;
-    const root = normalizeRegistry(entry.registry);
+    const parsed = registryAddressOf(entry.registry);
+    if (!parsed.ok) continue;
+    const root = parsed.address;
     const seen = found.get(scope);
     if (seen === undefined) found.set(scope, root);
-    else if (!sameRegistry(seen, root)) found.set(scope, null);
+    else if (!sameRegistryAddress(seen, root)) found.set(scope, null);
   }
   return [...found.entries()]
     .filter((entry): entry is [string, string] => entry[1] !== null)

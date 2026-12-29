@@ -765,9 +765,9 @@ describe('classifyFailure（失败时给人话指引的依据）', () => {
     ).toBe('network');
   });
 
-  it('★ 401 / 403 不是网络问题：别让人去查代理', () => {
-    expect(classifyFailure('ERR_PNPM_FETCH_401  Unauthorized')).toBe('unknown');
-    expect(classifyFailure('ERR_PNPM_FETCH_403  Forbidden')).toBe('unknown');
+  it('★ 401 / 403 归 auth：不是网络问题，也别让人去查代理', () => {
+    expect(classifyFailure('ERR_PNPM_FETCH_401  Unauthorized')).toBe('auth');
+    expect(classifyFailure('ERR_PNPM_FETCH_403  Forbidden')).toBe('auth');
   });
 
   it('命令不存在 → missing', () => {

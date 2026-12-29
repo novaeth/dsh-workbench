@@ -49,12 +49,33 @@ export function insideWorkshop(root: string, target: string): boolean {
  * @returns 椅面画着 → 本板 `ok` / 别板 `other-board`；没画着 → 页面已走 `off-workspace`，否则 `panel-closed`。
  */
 export function boardSituation(probe: BoardProbe, workshop: string | null): BoardSituation {
-  if (!probe.workbench || workshop === null) return 'unknown';
+  return boardOfProbe(probe, workshop).situation;
+}
+
+export function boardOfProbe(
+  probe: BoardProbe,
+  workshop: string | null,
+): { readonly fact: BoardFactState; readonly situation: BoardSituation } {
   const drawn = probe.bar && probe.open && probe.drawn;
-  if (drawn) {
-    if (probe.board === '') return 'unknown';
-    return insideWorkshop(workshop, probe.board) ? 'ok' : 'other-board';
-  }
-  if (probe.where !== '' && !insideWorkshop(workshop, probe.where)) return 'off-workspace';
-  return 'panel-closed';
+  const fact: BoardFactState = !probe.workbench
+    ? 'unknown'
+    : !drawn
+      ? 'hidden'
+      : probe.board === '' || workshop === null
+        ? 'unknown'
+        : insideWorkshop(workshop, probe.board)
+          ? 'workshop'
+          : 'other';
+  const situation: BoardSituation = !probe.workbench || workshop === null
+    ? 'unknown'
+    : drawn
+      ? probe.board === ''
+        ? 'unknown'
+        : insideWorkshop(workshop, probe.board)
+          ? 'ok'
+          : 'other-board'
+      : probe.where !== '' && !insideWorkshop(workshop, probe.where)
+        ? 'off-workspace'
+        : 'panel-closed';
+  return { fact, situation };
 }

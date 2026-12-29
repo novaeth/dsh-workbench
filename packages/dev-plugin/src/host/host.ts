@@ -9,7 +9,7 @@ import {
   type Faults,
   type World,
 } from '@dsh-workbench/testkit';
-import { createFactLog, type FactLog } from '@dsh-workbench/shared/host-internal';
+import { createFactLog, isTerminalActivityStatus, type FactLog } from '@dsh-workbench/shared/host-internal';
 import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { applyFault, reply, sendJson } from './reply';
@@ -36,11 +36,9 @@ import {
   type LiveState,
 } from './live';
 
-const TERMINAL_ACTIVITY_STATUSES = new Set(['succeeded', 'failed', 'cancelled', 'overridden', 'unconfirmed']);
-
 export function marketActionStateOf(entry: ActivityEntry | undefined): 'in-flight' | 'settled' | 'unknown' {
   if (entry === undefined) return 'unknown';
-  return TERMINAL_ACTIVITY_STATUSES.has(entry.status) ? 'settled' : 'in-flight';
+  return isTerminalActivityStatus(entry.status) ? 'settled' : 'in-flight';
 }
 
 const CONTROL_ENDPOINT = '/workbench/api/__fixture/scene';

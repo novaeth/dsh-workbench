@@ -518,7 +518,7 @@ describe('座位的查找顺序：模块自己的 renderer → 外壳那张表 �
 
   it('★ 注册处把外壳那张表交出去（不交这一族永远是空的）', () => {
     expect(SLOTS).toContain('renderShell: shellApprovalRenderer(');
-    expect(SLOTS).toContain('units.declared');
+    expect(SLOTS).toContain('manifestReads.snapshot().manifests');
     expect(SLOTS).toContain("'conversation.approval.detail'");
   });
 

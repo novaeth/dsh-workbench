@@ -1,36 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { latestDesktopOf } from '../desktop-smoke/remote.mjs';
+import { rangeSatisfiedOf } from './opencli-compat.mjs';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('../desktop-smoke/fixture.json', import.meta.url), 'utf8'));
-const CONSTANTS = readFileSync(
-  new URL('../../packages/adapter-runtime/src/foundation/opencli-identity.ts', import.meta.url),
-  'utf8',
-);
-const EXTENSION_BACKGROUND = readFileSync(
-  new URL('../../packages/adapter-runtime/vendor/browser-extension/dist/background.js', import.meta.url),
-  'utf8',
-);
-const CLI_PIN = /OPENCLI_PIN\s*=\s*'([^']+)'/u.exec(CONSTANTS)?.[1] ?? '';
-const EXTENSION_COMPAT_RANGE = /compatRange:\s*"([^"]+)"/u.exec(EXTENSION_BACKGROUND)?.[1] ?? '';
+const CONSTANTS = JSON.parse(readFileSync(new URL('./opencli-constants.json', import.meta.url), 'utf8'));
+const CLI_PIN = CONSTANTS.pin;
+const EXTENSION_COMPAT_RANGE = CONSTANTS.extensionCompatRange;
 const json = process.argv.includes('--json');
 const heartbeat = process.argv.includes('--heartbeat');
 
 function orderKeyOf(text) {
   const found = /(\d+)\.(\d+)\.(\d+)/u.exec(text ?? '');
   return found === null ? undefined : [found[1], found[2], found[3]].map((one) => one.padStart(8, '0')).join('.');
-}
-
-function rangeAcceptsOf(range) {
-  const found = /^(>=|>|\^)?\s*(\d+)\.(\d+)\.(\d+)$/u.exec(range.trim());
-  if (found === null) return undefined;
-  const operator = found[1] ?? '';
-  const floor = orderKeyOf(`${found[2]}.${found[3]}.${found[4]}`);
-  return (key) => {
-    if (operator === '>') return key > floor;
-    if (operator === '>=') return key >= floor;
-    if (operator === '^') return key >= floor && key.slice(0, 8) === floor.slice(0, 8);
-    return key === floor;
-  };
 }
 
 function driftOf(pinned, latest) {
@@ -56,10 +37,10 @@ const opencliCliVersion = typeof opencliCli.version === 'string' ? opencliCli.ve
 const cliChanged = opencliCliVersion !== '' && CLI_PIN !== '' && opencliCliVersion !== CLI_PIN;
 
 function extensionCompatOf() {
-  const key = orderKeyOf(opencliCliVersion);
-  const accepts = rangeAcceptsOf(EXTENSION_COMPAT_RANGE);
-  if (key === undefined || accepts === undefined) return 'unknown';
-  return accepts(key) ? 'ok' : 'unsatisfied';
+  if (opencliCliVersion === '' || EXTENSION_COMPAT_RANGE === '') return 'unknown';
+  const satisfied = rangeSatisfiedOf(CONSTANTS.extensionCompatSets, opencliCliVersion);
+  if (satisfied === undefined) return 'unknown';
+  return satisfied ? 'ok' : 'unsatisfied';
 }
 const extensionCompat = extensionCompatOf();
 const extensionIncompatible = extensionCompat === 'unsatisfied';

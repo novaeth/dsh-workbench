@@ -11,6 +11,7 @@ import {
   forgetMarketSourceCache,
   gitShowCommandOf,
   marketIndexBaseOf,
+  marketIndexDirIn,
   marketSourcePathsOf,
   marketSourcesFileOf,
   missingGitText,
@@ -63,6 +64,14 @@ describe('marketSourcePathsOf', () => {
     expect(sourceFilePath('', 'index.json')).toBe('index.json');
     expect(sourceFilePath('/market/', 'index.json')).toBe('market/index.json');
     expect(sourceFilePath('///', 'meta.json')).toBe('meta.json');
+  });
+
+  it('仓内索引目录按来源 path 归一，缺省是 market', () => {
+    expect(marketIndexDirIn({})).toBe('market');
+    expect(marketIndexDirIn({ path: '' })).toBe('market');
+    expect(marketIndexDirIn({ path: '///' })).toBe('market');
+    expect(marketIndexDirIn({ path: '/index/' })).toBe('index');
+    expect(marketIndexDirIn({ path: 'docs/market/' })).toBe('docs/market');
   });
 });
 

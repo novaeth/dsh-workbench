@@ -38,12 +38,12 @@ import type { DshHostContext, UnitCall, ToolScopeContext } from '@dsh-workbench/
 import { mountUnits } from '@/kernel/host/mount-units';
 import { createLongTaskRegistries } from '@/kernel/host/long-task-registries';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
+import { UNIT_HEALTH_SERVICE, createUnitHealth } from '@/kernel/host/unit-health';
 import { createUnitProbe, probeRosterOf } from '@/kernel/host/unit-probe';
 import { createUnitRegistry, installableUnitsOf } from '@/kernel/host/unit-registry';
 import { createProfileApply } from '@/shared/api/host/workbench/profile-apply';
 import { mountBuildPush } from '@/shared/api/host/unit/build-push';
 import { bindRosterFacts } from '@/shared/api/host/unit/unit-roster-facts';
-import { refusalRowsOf } from '@/shared/api/host/unit/unit-refusals';
 import { createDraftStore, createWorkspaceStore, withLibRunners } from '@dsh-workbench/shared/host-internal';
 import { CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import { PROFILE_CREATE_ROUTE } from '@dsh-workbench/shared/contract/protocol/profile-create';
@@ -173,12 +173,6 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   });
   ctx.provide(UNITS_SERVICE, units);
   ctx.provide(PANEL_STATE_SERVICE, panelState);
-  routes[UNIT_MANIFESTS_ROUTE] = () => ({
-    ok: true,
-    manifests: units.manifests(),
-    installable: installableUnitsOf(units),
-    refusals: refusalRowsOf(units),
-  });
   assembleHostUnits(units);
   mountBuildPush({ ctx, units, apply: applyProfile, profileDir });
   const liveManifests = (): readonly UnitManifest[] => units.manifests();
@@ -272,12 +266,21 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       }),
     routes,
     renderers,
-    onFailure: (unit, reason) => units.fail(unit, reason),
-    onRecovered: (unit) => units.recovered(unit),
     onGateChange: () => toolScope.reapply(),
     warn: (message) => ctx.logger?.warn?.(message),
     postChannels,
     wrote,
+  });
+  const health = createUnitHealth({
+    failureOf: (unit) => lifecycle.failureOf(unit)?.reason,
+    units,
+  });
+  ctx.provide(UNIT_HEALTH_SERVICE, health);
+  routes[UNIT_MANIFESTS_ROUTE] = () => ({
+    ok: true,
+    manifests: units.manifests(),
+    installable: installableUnitsOf(units),
+    refusals: health.refusals(),
   });
   routes[LONG_TASKS_ROUTE] = () => ({ ok: true, runs: shellLongTaskRows(lifecycle.longTaskRuns()) });
   const factsOfUnit = (unit: string): readonly string[] => lifecycle.factsOfUnit(unit);
@@ -328,9 +331,9 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         const found = await adapters.probe.probeUnits({ ...common, units: probeRoster().map(probeInput) });
         return { units: found.map((item) => ({ ...item, released: releasedOf(item.unit) })) };
       }
-      const failure = lifecycle.failureOf(unit);
+      const failure = health.failureOf(unit);
       if (failure !== undefined) {
-        return { unit, status: 'failed', required: [], missing: [], detail: failure.reason };
+        return { unit, status: 'failed', required: [], missing: [], detail: failure };
       }
       return probeOne(unit, force);
     });

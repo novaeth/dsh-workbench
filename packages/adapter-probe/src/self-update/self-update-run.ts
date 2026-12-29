@@ -3,6 +3,7 @@ import { basename, dirname, join } from 'node:path';
 import {
   activeHostLeases,
   clearReinstallRecord,
+  dshRequirementRecordOf,
   ensureProfileBundle,
   ensureReleaseAge,
   readReinstallRecord,
@@ -42,6 +43,7 @@ import { versionGateOf, type VersionEntryProbe } from './version/version-gate.js
 import { isRealDir } from './version/version-migrate.js';
 import { runSelfUpdateCommand } from './self-update-command.js';
 import { writeCommittedMarker, writeSelfUpdateProgress } from './self-update-progress.js';
+import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
 
 export { runSelfUpdateCommand, profileInstallArgs } from './self-update-command.js';
 
@@ -208,7 +210,8 @@ async function applyStep(
       return { ok: false, detail: `装这一版没成（退出码 ${first.code === null ? '拿不到' : String(first.code)}）：${tailLines(first.output, 8)}` };
     }
     const missing = versionMissingOf({ versionDir: plan.versionDir, version: plan.version, packages: plan.packages });
-    if (missing.length === 0) return { ok: true, detail: `安装完成：${plan.version}` };
+    const recovery = recoveryOf(installFailureFactsOf(first.output, missing.length > 0), 'self-update');
+    if (recovery !== 'clear-store') return { ok: true, detail: `安装完成：${plan.version}` };
     log(`装完少了 ${String(missing.length)} 个包（${missing.join('、')}），清掉 node_modules 重装一遍`);
     removePath(join(plan.versionDir, 'node_modules'));
     const second = await runSelfUpdateCommand(step, deps);
@@ -243,9 +246,7 @@ async function applyStep(
     }
     if (gate.compatibility.verdict === 'incompatible') {
       const need = gate.compatibility.requirements.map((item) => `${item.pkg} 要 ${item.range}`).join('、');
-      const requirements = Object.fromEntries(
-        gate.compatibility.requirements.map((item) => [item.source === 'engines' ? 'engines.dsh' : item.pkg, item.range]),
-      );
+      const requirements = dshRequirementRecordOf(gate.compatibility.requirements);
       return {
         ok: false,
         detail: `新版本跟这一台 dsh ${plan.dshVersion ?? ''} 不兼容（${need}），不切过去`,

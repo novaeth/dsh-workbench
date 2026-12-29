@@ -48,6 +48,7 @@ export interface UnitSetupMachineView {
 
 export interface UnitSetupMachine {
   snapshot(): UnitSetupMachineSnapshot;
+  view(): UnitSetupMachineView;
   subscribe(listener: () => void): () => void;
   start(): void;
   retry(): void;
@@ -108,6 +109,10 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
     };
   }
 
+  function view(): UnitSetupMachineView {
+    return viewOf(state);
+  }
+
   function load(): void {
     const currentRead = options.read;
     if (currentRead === undefined) return;
@@ -139,8 +144,8 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
     void Promise.resolve().then(load);
   }
 
-  function next(view?: UnitSetupMachineView): void {
-    const current = view ?? viewOf(state);
+  function next(rendered?: UnitSetupMachineView): void {
+    const current = rendered ?? viewOf(state);
     const step = current.step;
     if (step === undefined || current.busy || !current.canLeave) return;
     update({ busy: true, error: null });
@@ -167,8 +172,8 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
     })();
   }
 
-  function back(view?: UnitSetupMachineView): void {
-    const current = view ?? viewOf(state);
+  function back(rendered?: UnitSetupMachineView): void {
+    const current = rendered ?? viewOf(state);
     const id = current.step?.id;
     if (id === undefined) return;
     const index = current.steps.findIndex((candidate) => candidate.id === id);
@@ -177,8 +182,8 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
     if (previous !== undefined) update({ stepId: previous.id });
   }
 
-  function saveAll(view?: UnitSetupMachineView): void {
-    const current = view ?? viewOf(state);
+  function saveAll(rendered?: UnitSetupMachineView): void {
+    const current = rendered ?? viewOf(state);
     const write = options.write;
     if (write === undefined || current.busy) return;
     update({ busy: true, error: null });
@@ -201,6 +206,7 @@ export function createUnitSetupMachine(options: UseUnitSetupOptions): UnitSetupM
 
   return {
     snapshot,
+    view,
     subscribe(listener) {
       listeners.add(listener);
       return () => {

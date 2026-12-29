@@ -4,8 +4,8 @@ import {
   OPENCLI_PIN,
   OPENCLI_PIN_ENV,
   OPENCLI_SUPPORTED_RANGE,
+  opencliUsableVerdictOf,
   opencliVersionOf,
-  opencliVersionVerdictOf,
 } from '@dsh-workbench/adapter-runtime';
 
 export type OpencliVersionRun =
@@ -44,7 +44,7 @@ export async function probeOpencliVersion(input: VersionProbeInput): Promise<Ope
     const detail = result.stdout.trim().split('\n')[0] ?? '';
     const version = opencliVersionOf(detail);
     const pin = runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
-    const verdict = opencliVersionVerdictOf({ version, pin, range: OPENCLI_SUPPORTED_RANGE });
+    const verdict = opencliUsableVerdictOf({ version, pin, range: OPENCLI_SUPPORTED_RANGE });
     if (version !== undefined) {
       if (verdict === 'out-of-range') {
         return { ok: false, missing: true, installedVersion: version, detail: `装的是 ${version}，这段只认 ${OPENCLI_SUPPORTED_RANGE}`, stalled: false };

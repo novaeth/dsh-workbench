@@ -7,6 +7,7 @@ import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { MarketJournal } from '../market/market-journal';
 import { moduleVersionFactsOf, resetRefusalLog } from '../release/module-version-facts';
+import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 
 const temps: string[] = [];
 
@@ -73,12 +74,14 @@ function ctxOf(options: {
   readonly manager: unknown;
   readonly adapters?: AdapterSet | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
+  readonly health?: unknown;
 }): DshHostContext {
   const known: Record<string, unknown> = {
     pluginManager: options.manager,
     profileContext: { dir: options.dir },
   };
   if (options.adapters !== undefined) known['workbenchAdapters'] = options.adapters;
+  if (options.health !== undefined) known[UNIT_HEALTH_SERVICE] = options.health;
   return {
     get: (key: string) => known[key],
     ...(options.logger === undefined ? {} : { logger: options.logger }),
@@ -307,5 +310,23 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
     expect(second.modules[0]?.refused?.join(' ')).toContain('apiVersion');
     expect(warned).toHaveLength(1);
     expect(warned[0]).toContain('@a/mod');
+  });
+
+  it('★ 被拒事实从 unit-health 读（同一 unit 多条时取最新一条）', async () => {
+    const dir = profileWith();
+    const health = {
+      refusals: () => [
+        { unit: 'mod', reasons: ['旧拒因'] },
+        { unit: 'mod', reasons: ['最后一条拒因'] },
+      ],
+    };
+    const facts = await moduleVersionFactsOf({
+      ctx: ctxOf({ dir, manager: managerOf(), health }),
+      seam: undefined,
+      readPrereleaseChannels: () => [],
+      options: { force: false, check: false, scope: 'all' },
+    });
+
+    expect(facts.modules[0]?.refused).toEqual(['最后一条拒因']);
   });
 });

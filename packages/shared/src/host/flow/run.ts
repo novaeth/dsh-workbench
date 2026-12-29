@@ -6,6 +6,7 @@ import { agentStopReasonText, agentSummaryOf } from './agent.js';
 import { flowShapeOf, flowTargetOf, flowStepDecisionOf } from './cursor.js';
 import { dataActionOf } from './data.js';
 import { evalPredicate, resolveInput, resolveValue } from './expr.js';
+import { flowForEachMaxOf, flowPollEveryMsOf, flowPollMaxMsOf, flowRetryAttemptsOf, flowRetryDelayOf } from './limits.js';
 import type {
   FlowAction,
   FlowActionContext,
@@ -112,8 +113,8 @@ async function callWithRetry(
   signal: AbortSignal,
   onAttempt?: (attempt: number) => void,
 ): Promise<unknown> {
-  const attempts = Math.max(0, Math.min(5, Math.trunc(retry?.attempts ?? 0)));
-  const delayMs = Math.max(0, Math.min(60_000, Math.trunc(retry?.delayMs ?? 0)));
+  const attempts = flowRetryAttemptsOf(retry);
+  const delayMs = flowRetryDelayOf(retry);
   let last: unknown;
   for (let attempt = 1; attempt <= attempts + 1; attempt += 1) {
     if (signal.aborted) throw abortError();
@@ -268,9 +269,8 @@ async function runOneInner(options: RunOneOptions): Promise<unknown> {
   const poll = 'poll' in step ? step.poll : undefined;
   if (poll !== undefined) {
     if (shape.kind !== 'action') throw new Error(`步骤 ${step.id} 不支持 poll`);
-    const everyMs = Math.max(100, Math.min(60_000, Math.trunc(poll.everyMs)));
-    const rawMax = Math.trunc(poll.maxMs);
-    const maxMs = rawMax === 0 ? 0 : Math.max(everyMs, Math.min(1_800_000, rawMax));
+    const everyMs = flowPollEveryMsOf(poll.everyMs);
+    const maxMs = flowPollMaxMsOf(everyMs, poll.maxMs);
     const startedAt = now();
     let pollAttempt = 0;
     for (;;) {
@@ -385,7 +385,7 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
         if (!Array.isArray(over)) {
           throw new Error(`步骤 ${step.id} 的 forEach.over 不是数组`);
         }
-        const max = Math.max(1, Math.min(50, Math.trunc(forEach.max)));
+        const max = flowForEachMaxOf(forEach.max);
         if (over.length > max) {
           throw new Error(`步骤 ${step.id} 的 forEach 有 ${over.length} 项，超过上限 ${max}`);
         }

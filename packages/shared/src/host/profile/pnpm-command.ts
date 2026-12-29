@@ -5,6 +5,7 @@ import { parse } from 'yaml';
 import { splitShellLine } from '../platform/ops/shell-text.js';
 import { readJsonObject } from '../runtime/fs/read-json.js';
 import { runtimeNodePath } from '../runtime/desktop-runtime.js';
+import { quoteShellArg } from '../platform/ops/shell-text.js';
 
 export interface PnpmCommand {
   readonly command: string;
@@ -64,4 +65,31 @@ export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = 
   if (pnpmCjs !== undefined) return withStore({ command: node, args: [pnpmCjs] });
   if (configured !== undefined) return withStore(fallback);
   return withStore({ command: 'corepack', args: [manager] });
+}
+
+export interface ProfilePnpmLine {
+  readonly verb: 'add' | 'install' | 'remove';
+  readonly mode?: string | undefined;
+  readonly packages?: readonly string[] | undefined;
+  readonly saveExact?: boolean | undefined;
+  readonly registry?: string | undefined;
+  readonly env?: NodeJS.ProcessEnv | undefined;
+}
+
+export function profilePnpmLineOf(profileDir: string, call: ProfilePnpmLine): string {
+  const pnpm = profilePnpmCommand(profileDir, call.env);
+  const prefix = [pnpm.command, ...pnpm.args].map(quoteShellArg).join(' ');
+  const store = pnpm.storeDir === undefined ? '' : ` --store-dir ${quoteShellArg(pnpm.storeDir)}`;
+  const dir = quoteShellArg(profileDir);
+  const packages = (call.packages ?? []).map(quoteShellArg).join(' ');
+  if (call.verb === 'install') {
+    const mode = call.mode === undefined ? '' : ` ${call.mode}`;
+    return `${prefix} install${mode} --dir ${dir}${store}`;
+  }
+  if (call.verb === 'add') {
+    const saveExact = call.saveExact === true ? ' --save-exact' : '';
+    const registry = call.registry === undefined ? '' : ` --registry ${quoteShellArg(call.registry)}`;
+    return `${prefix} add --dir ${dir}${packages === '' ? '' : ` ${packages}`}${saveExact}${store}${registry}`;
+  }
+  return `${prefix} remove --dir ${dir}${store}${packages === '' ? '' : ` ${packages}`}`;
 }

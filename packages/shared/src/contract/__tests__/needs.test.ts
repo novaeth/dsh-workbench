@@ -3,6 +3,7 @@ import {
   NEED_KINDS,
   NEED_KIND_SPECS,
   SUPPLY_SOURCE_KINDS,
+  needIdOf,
   needProblemsOf,
   needsProblemsOf,
 } from '../needs.js';
@@ -15,6 +16,16 @@ function errorsOf(need: unknown): readonly string[] {
 }
 
 describe('needs 校验矩阵', () => {
+  it('空白 id 与缺省 id 的 needIdOf 都是 kind:name；声明校验仍拒空白 id', () => {
+    expect(needIdOf({ kind: 'lib', name: 'demo', purpose: '测试', id: '   ' })).toBe('lib:demo');
+    expect(needIdOf({ kind: 'lib', name: 'demo', purpose: '测试' })).toBe('lib:demo');
+    expect(
+      needsProblemsOf('demo', [
+        { kind: 'lib', name: 'demo', purpose: '测试', id: '   ' },
+      ]).errors.join(' '),
+    ).toContain('id 是空串');
+  });
+
   it('★ 四种 kind 的最小声明都过；注册表与 NEED_KINDS 一一对应', () => {
     expect(
       needsProblemsOf('demo', [

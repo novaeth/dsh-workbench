@@ -135,7 +135,7 @@ export function createBrowserRig() {
         if (key === 'shell') return shell;
         if (key === 'workbenchSeam') return seam;
         if (key === UNITS_SERVICE) {
-          return { all: () => [{ unit: 'demo' }], refusals: () => [], failureOf: () => undefined };
+          return { all: () => [{ unit: 'demo' }], refusals: () => [] };
         }
         if (key === DIY_DEBUG_SERVICE) return store;
         if (key === WORKBENCH_ADAPTERS) {

@@ -1,12 +1,14 @@
 import { createElement as h } from 'react';
 import dayjs from 'dayjs';
-import type { LongTaskTreeStatus, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
+import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import {
   ProgressBar,
   Spinner,
   longTaskIsLive,
+  longTaskProgressToneOf,
   longTaskProgressIsValid,
   longTaskSegmentsOf,
+  longTaskStateKeyOf,
   useLongTaskStopArm,
   type ProgressBarTone,
 } from '@dsh-workbench/shared';
@@ -19,15 +21,6 @@ import type { LongTaskActions } from '@/shared/hooks/data/use-long-task-actions'
 import { elapsedOf, fullDurationText } from './long-task-format';
 import { LongTaskStageTree } from './LongTaskStageTree';
 import styles from './LongTaskDetail.module.css';
-
-const STATE_LABEL: Readonly<Record<LongTaskTreeStatus, string>> = {
-  running: 'longTask.state.running',
-  stopping: 'longTask.state.stopping',
-  'needs-human': 'longTask.state.needsHuman',
-  stopped: 'longTask.state.stopped',
-  ok: 'longTask.state.ok',
-  failed: 'longTask.state.failed',
-};
 
 export interface LongTaskDetailProps {
   readonly row: ShellLongTaskRow;
@@ -51,16 +44,7 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
   const progress = longTaskProgressIsValid(row.progress)
     ? t('longTask.progress.text', { done: row.progress.done, total: row.progress.total })
     : null;
-  const progressTone: ProgressBarTone =
-    row.status === 'failed'
-      ? 'bad'
-      : row.status === 'needs-human'
-        ? 'warn'
-        : row.status === 'ok'
-          ? 'ok'
-          : row.status === 'stopped'
-            ? 'neutral'
-            : 'busy';
+  const progressTone: ProgressBarTone = longTaskProgressToneOf(row.status);
   const stopLabel = stopArm.armed
     ? t('longTask.stopConfirm')
     : stopping
@@ -122,7 +106,7 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
           row.status === 'running'
             ? h('span', { className: styles.statusBusy }, h(Spinner, { size: 10 }))
             : null,
-          h('span', { className: styles.status, 'data-status': row.status }, t(STATE_LABEL[row.status])),
+          h('span', { className: styles.status, 'data-status': row.status }, t(longTaskStateKeyOf(row.status))),
           duration === null ? null : h('span', { className: styles.statusTime }, duration),
         ),
         progress === null

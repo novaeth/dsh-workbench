@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { apiGet } from '@dsh-workbench/shared';
 import { PANELS_FACT } from '@dsh-workbench/shared/contract/facts';
 import {
@@ -8,24 +8,24 @@ import {
   type PanelsPayload,
 } from '@dsh-workbench/shared/contract/protocol/panels';
 
-import { useFactRevision } from '@/shared/hooks/data/use-facts';
+import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import type { EnvironmentView, SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { currentContextOf } from '@/app/layouts/current-context';
+import {
+  createPanelBoardStore,
+  type PanelBoardRead,
+  type PanelBoardReadResponse,
+  type PanelBoardStore,
+  type PanelBoardView,
+} from '../board/panel-board-store';
 
 export type { PanelPluginUnit, PanelUnit };
 
-export type PanelBoardView = Omit<PanelsPayload, 'ok'>;
+export type { PanelBoardRead, PanelBoardView } from '../board/panel-board-store';
+export { shouldDropPanels } from '../board/panel-board-store';
 
-export function shouldDropPanels(workspace: string | null, previous: string | null): boolean {
-  return workspace !== previous;
-}
-
-export interface PanelBoardRead {
-  readonly board: PanelBoardView | null;
-  readonly failed: boolean;
-  readonly detail: string | null;
-  readonly code: string | null;
-  readonly stale: boolean;
+function readPanels(workspace: string | null): Promise<PanelBoardReadResponse> {
+  return apiGet<PanelsPayload>(PANELS_ROUTE, workspace === null ? {} : { path: workspace });
 }
 
 export function useEnabledUnitsState(
@@ -33,74 +33,17 @@ export function useEnabledUnitsState(
   workspace: string | null,
   active = true,
 ): PanelBoardRead {
-  const [enabled, setEnabled] = useState<PanelBoardView | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [failureCode, setFailureCode] = useState<string | null>(null);
-  const [stale, setStale] = useState(false);
-  const boardRef = useRef<PanelBoardView | null>(null);
-  const lastWorkspace = useRef<string | null>(workspace);
-  const factRev = useFactRevision(PANELS_FACT);
-
+  const [store] = useState<PanelBoardStore>(() =>
+    createPanelBoardStore({
+      read: readPanels,
+      subscribeFact: (listener) => subscribeFactRevision(PANELS_FACT, listener),
+    }),
+  );
   useEffect(() => {
-    let cancelled = false;
-    if (shouldDropPanels(workspace, lastWorkspace.current)) {
-      lastWorkspace.current = workspace;
-      boardRef.current = null;
-      setEnabled(null);
-    }
-    if (!active) {
-      boardRef.current = null;
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    const read = async (): Promise<void> => {
-      let response: Awaited<ReturnType<typeof apiGet<PanelsPayload>>>;
-      try {
-        response = await apiGet<PanelsPayload>(PANELS_ROUTE, workspace === null ? {} : { path: workspace });
-      } catch (error) {
-        if (cancelled) return;
-        setStale(boardRef.current !== null);
-        setFailure(boardRef.current === null ? (error instanceof Error ? error.message : String(error)) : null);
-        setFailureCode(null);
-        return;
-      }
-      if (cancelled) return;
-      if (response.ok !== true) {
-        setStale(boardRef.current !== null);
-        setFailure(boardRef.current === null ? response.error.message : null);
-        setFailureCode(boardRef.current === null ? response.error.code : null);
-        return;
-      }
-      setFailure(null);
-      setFailureCode(null);
-      setStale(false);
-      if (!Array.isArray(response.units)) return;
-      const next = {
-        units: response.units,
-        plugins: Array.isArray(response.plugins) ? response.plugins : [],
-        defaults: Array.isArray(response.defaults) ? response.defaults : [],
-        own: response.own === true,
-        changed: response.changed ?? {},
-      };
-      boardRef.current = next;
-      setEnabled(next);
-    };
-
-    void read();
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshToken, factRev, workspace, active]);
-
-  return {
-    board: active ? enabled : null,
-    failed: active && failure !== null,
-    detail: active ? failure : null,
-    code: active ? failureCode : null,
-    stale: active && stale,
-  };
+    store.sync({ refreshToken, workspace, active });
+  }, [store, refreshToken, workspace, active]);
+  useEffect(() => () => store.dispose(), [store]);
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }
 
 export function useEnabledUnits(

@@ -468,7 +468,13 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
 describe('浏览器那半的拒因也进同一行（C-9）', () => {
   it('★ 浏览器那半说「宿主还没担保它的清单」= 刚装完没重启那一类 → 走「重启就会出来」，不摆「更新 / 卸载」', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const units = createClientUnitRegistry();
+    const units = createClientUnitRegistry({
+      manifests: {
+        snapshot: () => ({ manifests: [], installable: null, settled: false, problem: null }),
+        subscribe: () => () => undefined,
+        refresh: () => undefined,
+      },
+    });
     units.register({ unit: 'ghost', card: () => null });
 
     const rows = installedRows(

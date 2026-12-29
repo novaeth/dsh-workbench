@@ -9,7 +9,9 @@ import {
   type LongTaskSegment,
   type LongTaskTreeStatus,
 } from '../../../contract/long-task/tree.js';
+import { answerValuesOf, missingRequiredFieldsOf } from '../../../contract/long-task/presentation.js';
 import type { PresentationInterventionField as LongTaskInterventionField } from '../../../contract/long-task/presentation.js';
+import { longTaskProgressToneOf } from '../../../contract/long-task/row.js';
 import {
   LongTaskInterventionActions,
   type LongTaskRowInterventionAction,
@@ -121,15 +123,13 @@ interface InterventionFormProps {
 function InterventionForm({ fields, submit }: InterventionFormProps) {
   const [values, setValues] = useState<Readonly<Record<string, string>>>({});
   const submitBusy = submit.busy === true;
-  const requiredMissing = fields.some(
-    (field) => field.required === true && (values[field.key] ?? '').trim() === '',
-  );
+  const requiredMissing = missingRequiredFieldsOf(fields, values).length > 0;
   const submitFailed = submit.failed ?? '';
 
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (submitBusy || requiredMissing) return;
-    submit.onSubmit({ ...values });
+    submit.onSubmit(answerValuesOf(fields, values, 'touched'));
   };
 
   return (
@@ -288,16 +288,7 @@ export function LongTaskRow(props: LongTaskRowProps) {
     props.progress === undefined || !longTaskProgressIsValid(props.progress)
       ? undefined
       : props.progress;
-  const progressTone: ProgressBarTone =
-    props.status === 'ok'
-      ? 'ok'
-      : props.status === 'failed'
-        ? 'bad'
-        : props.status === 'stopped' || props.status === 'stopping'
-          ? 'neutral'
-          : props.status === 'needs-human'
-            ? 'warn'
-            : 'busy';
+  const progressTone: ProgressBarTone = longTaskProgressToneOf(props.status);
 
   const stepShown = step !== '' && !props.headline.includes(step);
   const trail = props.durationText ?? '';

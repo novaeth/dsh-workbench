@@ -1,18 +1,9 @@
 import { createElement as h, Fragment } from 'react';
 import dayjs from 'dayjs';
-import type { LongTaskTreeStatus, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
-import { LongTaskRow, interventionHasBody, longTaskIsLive, longTaskSegmentsOf } from '@dsh-workbench/shared';
+import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
+import { LongTaskRow, interventionHasBody, longTaskIsLive, longTaskSegmentsOf, longTaskStateKeyOf } from '@dsh-workbench/shared';
 import { compactDuration, elapsedOf, fullDurationText } from './long-task-format';
 import { interventionOf, type LongTaskInterventionHandlers } from './long-task-intervention';
-
-const STATE_KEYS: Readonly<Record<LongTaskTreeStatus, string>> = {
-  running: 'longTask.state.running',
-  stopping: 'longTask.state.stopping',
-  'needs-human': 'longTask.state.needsHuman',
-  stopped: 'longTask.state.stopped',
-  ok: 'longTask.state.ok',
-  failed: 'longTask.state.failed',
-};
 
 export interface SchemaLongTaskViewProps extends LongTaskInterventionHandlers {
   readonly rows: readonly ShellLongTaskRow[];
@@ -113,7 +104,7 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         ...(needAction === undefined ? {} : { action: needAction }),
         ...(durationText === '' ? {} : { durationText }),
         ...(durationTitle === undefined ? {} : { durationTitle }),
-        dotLabel: t(STATE_KEYS[row.status]),
+        dotLabel: t(longTaskStateKeyOf(row.status)),
         ...(dot === undefined ? {} : { dot }),
         ...(row.status === 'failed' && row.why !== undefined ? { problem: row.why } : {}),
         ...(bareNeed && onOpenDetail === undefined ? { hint: intervention?.title ?? '' } : {}),

@@ -7,6 +7,7 @@ import { gateStateOf } from './diy-gate';
 import type { DiyState } from '../runtime-state';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
+import { UNIT_HEALTH_SERVICE, type UnitHealth } from '@/kernel/host/unit-health';
 import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon/diy-recon';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
@@ -113,6 +114,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       const { ctx, panels } = runtime;
       const { root, units } = await unitsAt(ctx, exec);
       const registry = ctx.get(UNITS_SERVICE) as UnitRegistry | undefined;
+      const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
       const panelEntries = panelEntriesOf(panels, root);
       const wanted = asText(asRecord(raw)['unit']);
       const picked = wanted === '' ? units : units.filter((one) => one.unit === wanted);
@@ -139,7 +141,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
             installed: one.installed,
             known: panelEntries.some((entry) => entry.id === one.unit),
             open: panels.isEnabled(one.unit, root),
-            health: healthOf({ registry, unit: one.unit, installed: one.installed }),
+            health: healthOf({ health, unit: one.unit, installed: one.installed }),
             mountedAt: registry?.addedAt?.(one.unit),
             applied: registry?.applyOf?.(one.unit),
             ...(gate === undefined ? {} : { gateAt: gate.at }),
@@ -185,6 +187,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       const { installed, units } = unitsOf(ctx, root);
       const panelState = ctx.get(PANEL_STATE_SERVICE) as PanelStateStore | undefined;
       const registry = ctx.get(UNITS_SERVICE) as UnitRegistry | undefined;
+      const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
       const panelEntries = panelEntriesOf(panels, root);
       const snapshot = panelState?.snapshot(root) ?? { workspace: root, at: 0, units: [] };
       const wanted = asText(asRecord(raw)['unit']);
@@ -200,7 +203,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
           return {
             unit,
             name: nameOf.get(unit) ?? '',
-            health: healthOf({ registry, unit, installed: installed.includes(unit) }),
+            health: healthOf({ health, unit, installed: installed.includes(unit) }),
             ...(mountedAt === undefined ? {} : { mountedAt }),
             ...(report === undefined ? {} : { report }),
           };

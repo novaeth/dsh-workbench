@@ -1,14 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { MARKET_INDEX_DIR } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
   gitUrlOk,
   marketBranchOk,
   marketEntryFilesOfLegacy,
-  marketSourceKey,
   tailLines,
   writeTextFile,
 } from '@dsh-workbench/shared/host-internal';
@@ -17,7 +15,9 @@ import { runGitProcess } from '../git/git-process';
 import {
   MARKET_SANDBOX_DETAIL,
   forgetMarketSourceCache,
-  marketIndexBaseOf,
+  marketIndexDirIn,
+  marketSourcePathsOf,
+  messageOf,
   sandboxBlockedText,
 } from './market-source-cache';
 import type { MarketSourcesStore } from './market-sources-store';
@@ -47,10 +47,6 @@ export interface MarketSourceInitOptions {
 
 const DEFAULT_TIMEOUT_MS = 120 * 1000;
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function createMarketSourceInitializer(options: MarketSourceInitOptions): MarketSourceInitializer {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const runGit = options.runGit ?? runGitProcess;
@@ -70,7 +66,7 @@ export function createMarketSourceInitializer(options: MarketSourceInitOptions):
         throw new Error(`git 跑不起来：${messageOf(error)}`, { cause: error });
       }
     };
-    const workdir = join(marketIndexBaseOf(options.root), marketSourceKey(source), 'worktree');
+    const workdir = marketSourcePathsOf(options.root, source).worktree;
     mkdirSync(dirname(workdir), { recursive: true });
     if (!existsSync(join(workdir, '.git'))) {
       const cloned = await git(['clone', source.url, workdir]);
@@ -109,7 +105,7 @@ export function createMarketSourceInitializer(options: MarketSourceInitOptions):
       if (created.exitCode !== 0) throw new Error(`建分支 ${branch} 没过：${tailLines(created.stderr, 4)}`);
     }
 
-    const indexPath = ((source.path ?? MARKET_INDEX_DIR).replace(/^\/+/, '') || MARKET_INDEX_DIR).replace(/\/+$/, '');
+    const indexPath = marketIndexDirIn(source);
     const indexDir = join(workdir, indexPath);
     const indexMarker = join(indexDir, 'README.md');
     const stampOnly = request.stampOnly === true;

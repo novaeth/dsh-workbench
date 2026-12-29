@@ -1451,3 +1451,52 @@ pnpm run check:gates:target
 | 换整套适配器 | 发布 `adapters-set` 包，profile 里 `workbench.config.adapterSet` 指向它，重启 |
 | 加模块能力 | `UnitMountResult` 的 routes / tools / prefs / actions / provision / context / longTasks |
 | 加检查 | `module-tools` 判据或 `scripts/gates/target.mjs` |
+
+## 13. 判定与规则的归属
+
+这些 module 是相关规则、判定、构造与边界的单一归属；每个条目对应一份 ADR，行为约束以 ADR 为准。
+
+| ADR | Owner | 拥有 |
+|---|---|---|
+| ADR-0258 | `packages/shared/src/lib/registry-address.ts`（宿主侧 `packages/shared/src/host/supply/npm/npm-registry.ts` 重导出） | npm registry 地址的解析与合法性、host 小写、默认端口去除、路径尾斜杠归一与地址等价 |
+| ADR-0259 | `packages/shared/src/host/platform/integration/browser-catalog.ts` | 五个浏览器在三个 OS 的安装位置、进程名、可执行文件名、前台应用名与启动命令，以及 `browserInstallCandidates` / `browserProcessOf` / `browserAppNamesOf` / `browserLaunchOf` / `browserExecutableOf` |
+| ADR-0260 | `packages/core/src/app/layouts/market/market-write-result.ts` | 市场写入结果归为 effective / written / overridden / failed / cancelled / not-a-module，并给出 effective / failed 派生 |
+| ADR-0261 | `packages/core/src/modules/panels/model/market-transaction/install-verdict.ts` | 市场安装的结论短语、失败详情与失败判定 |
+| ADR-0262 | `packages/shared/src/lib/market-source-capabilities.ts` | 索引源的可写、可发布、展示用可写态、审批行类别与允许的 policy 动作 |
+| ADR-0263 | `packages/adapter-probe/src/runtime/install-attempt.ts` | 安装输出文本的失败事实分类，以及按具名策略给出的重试 / 清库 / 自愈 / 不重试 |
+| ADR-0264 | `packages/core/src/kernel/host/unit-health.ts` | 单元失败事实、按 unit 取最新的被拒记录与声明事实的只读读面；`UNIT_HEALTH_SERVICE` 与 `createUnitHealth` |
+| ADR-0265 | `packages/core/src/shared/api/host/market/discover-doc.ts` | 市场 / 已装文档的 kind → 文件名、200 KiB 上限、空 / 缺 / 读不到判定与文档缓存；git / npm / 已装盘读取是 adapter |
+| ADR-0266 | `packages/shared/src/lib/progress-category.ts` | stage / action → `ProgressCategory` 的映射，以及缺失时是否落 prepare |
+| ADR-0267 | `packages/module-tools/src/support/import-facts.mjs` | 源码 import 事实的 AST 抽取（static / export-from / type-only / dynamic / require / import-equals）与本地说明符解析 |
+| ADR-0268 | `packages/module-tools/src/support/module-rules.mjs`、`packages/module-tools/src/arch.mjs` | 模块 model / components 的禁止依赖清单、协议本地重声明与测试目录规则，仓库门禁与 module-tools 共用；清单字段校验使用 `packages/shared/src/contract/unit/unit-declaration.ts` 的 `declarationProblemsOf` |
+| ADR-0269 | `packages/module-tools/src/support/module-specifier.mjs` | 模块 `@/` 说明符的分类与分类到解析路径的映射 |
+| ADR-0270 | `packages/shared/src/lib/market-activity-outcome.ts` | 活动终态判断与 `ActivityOutcome` 构造；终态集合来自 `packages/shared/src/contract/protocol/market-activity.ts` 的 `TERMINAL_STATUSES` |
+| ADR-0271 | `packages/module-tools/src/contract/generated-file.mjs` | 生成物的声明、渲染、路径、存在性、手写保护与新鲜度契约；datasource / sites / declared-tools 描述符与 sync 共用 |
+| ADR-0272 | `packages/shared/src/host/supply/npm/plugin-dir.ts` | 插件目录的 manifest 读取、命令文件判定与插件名字段识别 |
+| ADR-0273 | `packages/shared/src/host/profile/pnpm-command.ts` | profile 的 pnpm 命令拼装：前缀 quoting、`--dir`、`--store-dir` 与动词 / 参数排序 |
+| ADR-0274 | `packages/core/src/kernel/client/unit-manifests.ts` | 模块清单读取生命周期：事实订阅、排队、超时、取消、落定与 problem 状态、manifests / installable 快照 |
+| ADR-0275 | `packages/shared/src/contract/long-task/presentation.ts` | 长任务回执的必填字段缺失判定与提交值组装 |
+| ADR-0276 | `packages/shared/src/contract/readers/auth-loss.ts` | AuthLoss 字段合法性、problem 形状与路径、primitive value、trim 与归一 |
+| ADR-0277 | `packages/core/src/app/layouts/market/registry/registry-choice.ts` | 登记源选择的合法性、初始推导、对账与 choice → registry 字符串；地址规则来自 `packages/shared/src/lib/registry-address.ts` |
+| ADR-0278 | `packages/adapter-runtime/src/cli/opencli-version.ts` | opencli 版本判定与「pin 且在支持区间内」的可用判定 |
+| ADR-0279 | `packages/adapter-runtime/src/data/channel.ts` | 通道读的资格、状态、按需安装、执行、解码与回落到页面脚本；DataReader 只接线 |
+| ADR-0280 | `packages/adapter-probe/src/preflight/preflight-step-registry.ts` | 启动体检的步骤身份、出现条件、顺序，以及 only / skip / patchStep 派生 |
+| ADR-0281 | `packages/shared/src/components/card/frame/card-view-validate.ts` | CardView 的运行时形状校验与字段检查表 |
+| ADR-0282 | `packages/shared/src/contract/needs.ts` | need 的稳定身份 `needIdOf` / `needIdOfRaw` 与 need 声明校验 |
+| ADR-0283 | `packages/shared/src/contract/long-task/row.ts` | 长任务状态的当前阶段、进度色档与状态词键 |
+| ADR-0284 | `packages/core/src/shared/api/host/market/market-source-cache.ts`、`packages/shared/src/host/supply/market/market-index-parse.ts` | 市场源缓存的根 / 目录 / indexFile / repo / worktree 布局与仓内索引目录归一 |
+| ADR-0285 | `packages/core/src/shared/hooks/unit/unit-setup-machine.ts` | 单元设置状态机的相位、step、canLeave / canBack 与 next / back / saveAll 迁移 |
+| ADR-0286 | `packages/core/src/app/layouts/rightbar/board/panel-board-store.ts` | 面板配置 / 已启用单元的读取生命周期：board、失败详情与 code、stale、换工作区丢弃与在飞取消；hook 是 adapter |
+| ADR-0287 | `packages/core/src/app/layouts/env-gate/preflight-session.ts` | 启动体检的轮询、失败降级、forcePlan、重试目标、唤醒 / 打开扩展请求与回执；boot-gate 只做 DOM 接线 |
+| ADR-0288 | `packages/core/src/app/layouts/rightbar/market-sections/market-check-progress.ts` | 检查进度的条目资格、done / total、workbenchCounted、分段进度与 workbench 计入条件 |
+| ADR-0289 | `packages/core/src/modules/panels/model/policy/panel-visibility.ts` | 模块在某工作区的可用性、可用单元集合与隐藏工具 |
+| ADR-0290 | `packages/core/src/modules/sessions/model/session-attention.ts` | 会话节点的注意力优先级、严重度与待处理状态 |
+| ADR-0291 | `packages/core/src/modules/panels/model/market-transaction/workbench-entry.ts` | 市场索引条目是否为工作台模块 |
+| ADR-0292 | `packages/core/src/modules/panels/model/diy/diy-toolchain.ts` | 按给定根与候选目录定位 `dsh-wb-module` 的 bin / dir，以及定位错误 |
+| ADR-0293 | `scripts/ci/opencli-constants.mjs`、`scripts/ci/opencli-constants.json` | opencli pin 与支持区间的常量生成物由 adapter-runtime 的 `OPENCLI_PIN` / `OPENCLI_SUPPORTED_RANGE` 与 vendor 扩展的 `compatRange` 生成；版本判定归 `packages/adapter-runtime/src/cli/opencli-version.ts` |
+| ADR-0294 | `packages/shared/src/host/flow/limits.ts` | 流程定义的 retry / forEach / poll / ai 数值边界、clamp 与 check 侧 range problem 投影，以及步骤 id 语法（不含 `.`） |
+| ADR-0295 | `packages/shared/src/contract/data-limits.ts` | 读取请求 timeoutMs 的合法区间 1000–120000、默认值 25000 与 timeout problem |
+| ADR-0296 | `packages/adapter-probe/src/probe/probe-verdict.ts` | NeedState 的严重度排序、最差选择与 aggregate |
+| ADR-0297 | `packages/shared/src/host/runtime/version/dsh-compat.ts` | `DshRequirement` 的对外键映射与记录映射 |
+| ADR-0298 | `packages/shared/src/lib/workspace/board-fact.ts`、`packages/shared/src/host/unit/board-fact.ts` | 看板状态的探针判定、situation 与 board fact 投影 |
+| ADR-0299 | `packages/shared/src/host/diy/diy-preset.ts`、`packages/shared/src/lib/preset-name.ts` | DIY 模式说明文本、回退描述与内置模式来源名 |

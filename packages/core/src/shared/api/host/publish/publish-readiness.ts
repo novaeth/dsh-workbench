@@ -20,8 +20,6 @@ import {
   highestVersionOf,
   marketArtifactRoot,
   marketEntryLabels,
-  marketIndexDirOf,
-  marketSourceKey,
   marketSourceOf,
   nextPublishVersionOf,
   planChangelog,
@@ -37,6 +35,7 @@ import type { GitRunner } from '../git/git-process';
 import { runGitProcess } from '../git/git-process';
 import { modulesIn, readDesignOfModule } from '../diy/diy-modules';
 import { readMarketSourcesConfig, type MarketSourcesConfigSnapshot } from '../market/market-sources-config';
+import { marketIndexDirIn, marketSourcePathsOf } from '../market/market-source-cache';
 import { authorOf } from '../module/package-author';
 
 const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
@@ -159,12 +158,13 @@ function sourceMarketOf(source: MarketSourceConfig, root: string): {
   readonly indexPath: string;
   readonly index: MarketIndex | undefined;
 } {
-  const worktree = join(root, 'market-index', marketSourceKey(source), 'worktree');
+  const worktree = marketSourcePathsOf(root, source).worktree;
   try {
     const published = readPublishedMarket({ worktree, sourcePath: source.path });
     return { indexPath: published.indexPath, index: published.index };
-  } catch {
-    return { indexPath: marketIndexDirOf(source.path), index: undefined };
+  } catch (error) {
+    console.warn('[dsh-workbench] 本地市场索引读不出来，按未发布处理', error);
+    return { indexPath: marketIndexDirIn(source), index: undefined };
   }
 }
 

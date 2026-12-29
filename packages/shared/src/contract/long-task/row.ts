@@ -1,4 +1,4 @@
-import type { LongTaskSnapshot, LongTaskStage } from './tree.js';
+import type { LongTaskSnapshot, LongTaskStage, LongTaskTreeStatus } from './tree.js';
 import { longTaskDeepestStage } from './tree.js';
 import type { PresentationIntervention } from './presentation.js';
 import type { ShellLongTaskRow } from '../protocol/long-tasks.js';
@@ -10,6 +10,25 @@ export function longTaskCurrentStage(snapshot: LongTaskSnapshot): LongTaskStage 
     longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'stopped') ??
     longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'failed')
   );
+}
+
+export function longTaskProgressToneOf(
+  status: LongTaskTreeStatus,
+): 'neutral' | 'ok' | 'warn' | 'bad' | 'busy' {
+  if (status === 'failed') return 'bad';
+  if (status === 'needs-human') return 'warn';
+  if (status === 'ok') return 'ok';
+  if (status === 'stopped') return 'neutral';
+  return 'busy';
+}
+
+export function longTaskStateKeyOf(status: LongTaskTreeStatus): string {
+  if (status === 'running') return 'longTask.state.running';
+  if (status === 'stopping') return 'longTask.state.stopping';
+  if (status === 'needs-human') return 'longTask.state.needsHuman';
+  if (status === 'stopped') return 'longTask.state.stopped';
+  if (status === 'ok') return 'longTask.state.ok';
+  return 'longTask.state.failed';
 }
 
 export function longTaskRowOf(

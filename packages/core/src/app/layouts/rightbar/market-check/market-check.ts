@@ -3,7 +3,7 @@ import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { VersionsCheck } from '../../market/market/use-module-versions';
 import { useMarketJournal } from '../hooks/use-market-snapshot';
 import type { CheckProgress } from '../market-sections/market-check-progress';
-import { checkDoneOf, checkProgressOf, checkTotalOf } from '../market-sections/market-check-progress';
+import { checkPartsOf, checkProgressOf } from '../market-sections/market-check-progress';
 
 export interface MarketFreshness {
   readonly loaded: boolean;
@@ -85,13 +85,20 @@ export interface MarketCheckHookInput {
 export function useMarketCheckState(input: MarketCheckHookInput): MarketCheckState {
   const journal = useMarketJournal(0);
   const sectionProgress =
-    journal.value === undefined ? undefined : checkProgressOf(journal.value.reads, journal.value.serverNow);
+    journal.value === undefined ? undefined : checkPartsOf(journal.value.reads, journal.value.serverNow);
+  const counts = checkProgressOf({
+    modules: input.modules,
+    plugins: input.plugins,
+    workbench: input.workbench,
+    ...(sectionProgress === undefined ? {} : { parts: sectionProgress }),
+    modulesChecking: input.versions.modulesCheck.checking,
+  });
   const progress =
     sectionProgress?.all === undefined
       ? undefined
       : {
-          done: checkDoneOf(sectionProgress.all.done, input.workbench, input.versions.modulesCheck.checking),
-          total: checkTotalOf(input.modules, input.plugins, input.workbench),
+          done: counts.done,
+          total: counts.total,
         };
   return marketCheckOf({
     capabilities: input.capabilities,

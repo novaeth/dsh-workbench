@@ -1,4 +1,12 @@
-import { PLUGIN_ID, asRecord, forgetUserRegistry, isRegistryDependencySpec, setUserRegistry, text } from '@dsh-workbench/shared/host-internal';
+import {
+  PLUGIN_ID,
+  asRecord,
+  forgetUserRegistry,
+  isRegistryDependencySpec,
+  registryAddressOf,
+  setUserRegistry,
+  text,
+} from '@dsh-workbench/shared/host-internal';
 import { PACKAGE_REGISTRY_RESOURCE, type PackageRegistryPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 export interface PackageRegistryRequest {
@@ -16,13 +24,8 @@ export interface PackageRegistryDeps {
 }
 
 function normalizeRegistryUrl(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (!URL.canParse(trimmed)) return undefined;
-  const url = new URL(trimmed);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
-  if (url.username !== '' || url.password !== '') return undefined;
-  if (!url.pathname.endsWith('/')) url.pathname += '/';
-  return url.href;
+  const parsed = registryAddressOf(value);
+  return parsed.ok ? parsed.address : undefined;
 }
 
 export function parsePackageRegistryAction(payload: unknown): PackageRegistryRequest {

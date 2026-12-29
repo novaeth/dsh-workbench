@@ -3,6 +3,7 @@ import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, 
 import { Tip } from '@/shared/components/Tip';
 import { StaleMark } from '@/shared/components/StaleMark';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
+import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import type {
   EnvironmentView,
   SessionsSnapshot,
@@ -65,6 +66,7 @@ export interface RightbarActions {
   buildModule: (prompt?: string) => void;
   reloadManifests: () => void;
   units: ClientUnitRegistry;
+  manifestReads: UnitManifests;
 }
 
 function selectAll<T>(value: T): T {
@@ -318,7 +320,7 @@ function BoardContent({
 }
 
 export function Rightbar(props: RightbarProps) {
-  const { units, modules, manifests, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board } = useRightbarWiring(props);
+  const { modules, manifests, manifestReadFailure, manifestsSettled, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board } = useRightbarWiring(props);
   const boardWorkspace = board.path;
   const noProject = board.noProject;
   const pending = board.pending;
@@ -335,8 +337,8 @@ export function Rightbar(props: RightbarProps) {
   const view = boardStateOf({
     configRead: panelBoard !== null,
     configFailed: panelRead.failed,
-    manifestsFailed: units.manifestReadFailure() !== null,
-    manifestsSettled: units.manifestsSettled(),
+    manifestsFailed: manifestReadFailure !== null,
+    manifestsSettled,
     modules: visibleModules,
     counts: boardCountsOf(enabledUnits),
     noProject,
@@ -408,7 +410,7 @@ export function Rightbar(props: RightbarProps) {
         titleKeyOf={titleKeyOf}
         refreshing={summary.refreshing}
         refreshEnabled={feedEnabled}
-        readStale={panelRead.stale || units.manifestReadFailure() !== null}
+        readStale={panelRead.stale || manifestReadFailure !== null}
         at={summary.at}
         onRefresh={refreshPanel}
         modulesOpen={modulesOpen}
@@ -444,8 +446,8 @@ export function Rightbar(props: RightbarProps) {
           onOpenModules: () => setModulesOpen(true),
           onCardFailure,
           buildModule: props.buildModule,
-          manifestsFailed: units.manifestReadFailure() !== null,
-          readDetail: units.manifestReadFailure() ?? panelRead.detail,
+          manifestsFailed: manifestReadFailure !== null,
+          readDetail: manifestReadFailure ?? panelRead.detail,
           readCode: panelRead.code,
           onRetryRead: retryBoardRead,
           t: props.t,
@@ -492,6 +494,11 @@ function useRightbarWiring(props: RightbarProps) {
   const unitsRevision = useCallback(() => units.version(), [units]);
   useSyncExternalStore(subscribeUnits, unitsRevision);
 
+  const subscribeManifests = useCallback((listener: () => void) => props.manifestReads.subscribe(listener), [props.manifestReads]);
+  const manifestsSnapshot = useCallback(() => props.manifestReads.snapshot(), [props.manifestReads]);
+  const manifestSnapshot = useSyncExternalStore(subscribeManifests, manifestsSnapshot, manifestsSnapshot);
+  const manifestReadFailure = manifestSnapshot.problem?.message ?? null, manifestsSettled = manifestSnapshot.settled;
+
   const modules = units.board;
   const manifests = units.manifests();
   const titleKeyOf = (kind: string): string | undefined => modules.stepOwner(kind)?.steps?.[kind]?.titleKey;
@@ -510,5 +517,5 @@ function useRightbarWiring(props: RightbarProps) {
   }, [refreshPanel, reloadManifests]);
   const { capabilities } = useCapabilityMap(panelToken);
   const board = useBoardWorkspace(workspaces, sessions, environments);
-  return { units, subscribeUnits, unitsRevision, modules, manifests, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board };
+  return { units, subscribeUnits, unitsRevision, modules, manifests, manifestReadFailure, manifestsSettled, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board };
 }

@@ -13,12 +13,13 @@ import type {
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { CapabilityRow, InstalledModule, WorkbenchState, World } from '@dsh-workbench/testkit';
 import {
+  activityOutcomeOf,
+  isTerminalActivityStatus,
   isMarketActionVerb,
   provisionActionSpecOf,
   provisionJournalTargetOf,
   provisionTargetOf,
   splitNpmSpec,
-  targetBodyOfKind,
   targetKindOf,
 } from '@dsh-workbench/shared/host-internal';
 import type { ProvisionAction } from '@dsh-workbench/shared/host-internal';
@@ -178,44 +179,6 @@ function actionSpecOf(action: string) {
 function bodyTextOf(body: Record<string, unknown> | undefined, key: string): string | undefined {
   const value = body?.[key];
   return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
-function outcomeOf(input: {
-  readonly action: string;
-  readonly target: string;
-  readonly unit?: string;
-  readonly name?: string;
-  readonly result?: 'installed' | 'removed';
-  readonly version?: string;
-}): ActivityOutcome | undefined {
-  const { target, result } = input;
-  if (result === undefined) return undefined;
-  const kind = targetKindOf(target);
-  const body = targetBodyOfKind(target, kind);
-  if (body === undefined) return undefined;
-  if (kind === 'unit') {
-    const unit = input.unit ?? body;
-    const state =
-      result === 'removed'
-        ? 'removed'
-        : input.action === 'install' || input.action === 'install-bundle'
-          ? 'installed'
-          : 'updated';
-    return { kind: 'module', unit, state, ...(input.version === undefined ? {} : { version: input.version }) };
-  }
-  if (kind === 'plugin') {
-    return { kind: 'plugin', pkg: body, state: result === 'removed' ? 'removed' : 'updated' };
-  }
-  if (kind === 'shared') {
-    return { kind: 'dependency', id: body, state: 'installed' };
-  }
-  if (kind === 'workbench' && body === 'self') {
-    return { kind: 'workbench', state: 'pending-restart', ...(input.version === undefined ? {} : { version: input.version }) };
-  }
-  if (kind === 'spec') {
-    return { kind: 'package', pkg: body, state: result };
-  }
-  return undefined;
 }
 
 function intentOf(
@@ -483,7 +446,7 @@ export function applyPhaseMachine(world: World, phase: FlowPhase): World {
 export function applyRunPhase(run: LiveRun, phase: FlowPhase, at: number): void {
   if (phase.status !== undefined) {
     run.status = phase.status;
-    if (phase.status === 'succeeded' || phase.status === 'failed' || phase.status === 'cancelled' || phase.status === 'unconfirmed' || phase.status === 'overridden') {
+    if (isTerminalActivityStatus(phase.status)) {
       run.finishedAt = at;
     }
   }
@@ -497,10 +460,12 @@ export function applyRunPhase(run: LiveRun, phase: FlowPhase, at: number): void 
   });
   if (phase.result !== undefined) {
     run.result = phase.result;
-    run.outcome ??= outcomeOf({
+    run.outcome ??= activityOutcomeOf({
       action: run.action,
+      kind: run.flow.kind,
       target: run.flow.target,
       result: phase.result,
+      status: run.status,
       ...(run.version === undefined ? {} : { version: run.version }),
     });
   }
@@ -550,12 +515,13 @@ export function finishLive(
     status: 'succeeded',
     application: app,
     outcome:
-      outcomeOf({
+      activityOutcomeOf({
         action: action.action,
+        kind: action.kind,
         target: action.target,
         ...(action.unit === undefined ? {} : { unit: action.unit }),
-        ...(action.name === undefined ? {} : { name: action.name }),
         result,
+        status: 'succeeded',
         ...(version === undefined ? {} : { version }),
       }) ?? { kind: 'package', pkg: action.target, state: result },
     ...(version === undefined ? {} : { version }),

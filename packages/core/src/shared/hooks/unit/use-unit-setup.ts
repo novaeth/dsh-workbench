@@ -45,21 +45,8 @@ export function useUnitSetup(options: UseUnitSetupOptions): UnitSetup {
       },
     }),
   );
-  const state = useSyncExternalStore(machine.subscribe, machine.snapshot, machine.snapshot);
-  const steps = options.steps;
-  const step = steps.find((candidate) => candidate.id === state.stepId);
-  const index = steps.findIndex((candidate) => candidate.id === state.stepId);
-  const canLeave = step?.canLeave?.(state.values) ?? true;
-  const view = {
-    phase: state.phase,
-    steps,
-    step,
-    values: state.values,
-    busy: state.busy,
-    error: state.error,
-    canLeave,
-    canBack: index > 0,
-  };
+  useSyncExternalStore(machine.subscribe, machine.snapshot, machine.snapshot);
+  const view = machine.view();
   useEffect(() => {
     machine.start();
   }, [machine]);

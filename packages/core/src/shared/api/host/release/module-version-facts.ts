@@ -10,11 +10,10 @@ import {
   dshVersionIn,
   isValidVersion,
   PLUGIN_ID,
-  UNITS_SERVICE,
   visibleLatestVersionOf,
   visibleVersionsOf,
 } from '@dsh-workbench/shared/host-internal';
-import type { UnitRefusal } from '@/kernel/host/unit-registry';
+import { UNIT_HEALTH_SERVICE, type UnitHealth } from '@/kernel/host/unit-health';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import type {
   ModuleVersion,
@@ -94,8 +93,9 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
     return empty;
   }
   const found = roster.modules();
+  const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
   const refusals = new Map<string, readonly string[]>(
-    ((ctx.get(UNITS_SERVICE) as { refusals(): readonly UnitRefusal[] } | undefined)?.refusals() ?? [])
+    (health?.refusals() ?? [])
       .filter((one) => one.unit !== '')
       .map((one) => [one.unit, one.reasons]),
   );

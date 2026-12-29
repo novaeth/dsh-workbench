@@ -1,6 +1,7 @@
 import { asRecord as recordOf, text as textOf } from '../../contract/guards.js';
 import type { CallOverrides, CredentialSource, RecipeAuth, RequestRecipe } from '../../contract/readers/data.js';
 import { authLossProblemsOf } from '../git/auth-loss.js';
+import { timeoutProblemOf } from '../../contract/data-limits.js';
 import {
   bodyProblemOf,
   DEFAULT_MAX_BYTES,
@@ -117,10 +118,8 @@ export function recipeProblemOf(recipe: unknown, overrides?: CallOverrides): str
   if (shared.length > 0) return shared[0]!.problem;
   if (box['session'] !== undefined && textOf(box['session']) === '') return 'session 不能为空';
   if (box['timeoutMs'] !== undefined) {
-    const timeout = box['timeoutMs'];
-    if (typeof timeout !== 'number' || !Number.isInteger(timeout) || timeout <= 0) {
-      return 'timeoutMs 要是正整数';
-    }
+    const problem = timeoutProblemOf(box['timeoutMs']);
+    if (problem !== undefined) return problem;
   }
   if (box['authLoss'] !== undefined) {
     const issue = authLossProblemsOf('authLoss', box['authLoss'])[0];

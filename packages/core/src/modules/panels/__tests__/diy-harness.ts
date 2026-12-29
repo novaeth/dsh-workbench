@@ -30,6 +30,7 @@ import { createDiyState, type DiyState } from '../model/runtime-state';
 import { stopObservers, withObserverCleanup } from '../model/diy-browser/diy-observers';
 import type { BundleInstallOutcome } from '../model/market-routes/market';
 import { createPanelsService } from '../model/service';
+import { UNIT_HEALTH_SERVICE, createUnitHealth } from '@/kernel/host/unit-health';
 import { panelsUnit } from '../unit';
 import { fakeWorkspace, fakeWorkspaceRegistry } from './fake-workspace-registry';
 
@@ -251,8 +252,11 @@ export function createDiyRig() {
     const registry = {
       all: () => mounted.map((unit) => ({ unit })),
       refusals: () => options.refused ?? [],
-      failureOf: (unit: string) => options.failures?.[unit],
     };
+    const health = createUnitHealth({
+      failureOf: (unit) => options.failures?.[unit],
+      units: registry,
+    });
     const panelState = options.panelState ?? createPanelStateStore();
     const raw = options.debug ?? createDebugStore();
     const pact = options.pact === undefined ? 's1' : options.pact;
@@ -287,6 +291,7 @@ export function createDiyRig() {
         }
         if (key === WORKBENCH_ADAPTERS) return adapters(options.bridge);
         if (key === UNITS_SERVICE) return registry;
+        if (key === UNIT_HEALTH_SERVICE) return health;
         if (key === PANEL_STATE_SERVICE) return panelState;
         if (key === DIY_DEBUG_SERVICE) return debug;
         if (key === DIY_RECORD_SERVICE) return record;

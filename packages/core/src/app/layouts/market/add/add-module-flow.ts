@@ -1,5 +1,6 @@
 import type { BundleChange, BundleSupplyPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { AddModulePhase } from './add-module-text';
+import { marketWriteResultOf } from '../market-write-result';
 
 export type AddModuleTaskPhase = 'installing' | 'settled' | 'failed';
 
@@ -21,6 +22,7 @@ export interface AddModuleFlowView {
   readonly result: boolean;
   readonly installing: boolean;
   readonly failed: boolean;
+  readonly overridden: boolean;
   readonly notModule: boolean;
   readonly builds: readonly string[];
   readonly removePkg: string | undefined;
@@ -49,17 +51,19 @@ export function addModuleBuildsOf(input: {
 
 export function addModuleFlowViewOf(input: AddModuleFlowInput): AddModuleFlowView {
   const installing = input.phase === 'installing' || input.taskPhase === 'installing';
+  const write = input.outcome === null ? null : marketWriteResultOf(input.outcome.change, input.outcome.supply.state);
   const result =
     input.taskPhase === undefined
       ? input.phase === 'result'
       : input.taskPhase === 'settled' || input.taskPhase === 'failed';
   const failed =
     input.taskPhase === undefined
-      ? result && (input.outcome === null || input.outcome.change.application === 'failed')
+      ? result && (input.outcome === null || write?.kind === 'failed')
       : result &&
         (input.taskPhase === 'failed' ||
           input.outcome === null ||
-          input.outcome.change.application === 'failed');
+          write?.kind === 'failed');
+  const overridden = result && write?.kind === 'overridden';
   const builds = addModuleBuildsOf({ outcome: input.outcome, failureBuilds: input.failureBuilds });
   const notModule = input.outcome?.supply.state === 'not-a-module';
   const removePkg = input.outcome?.module?.pkg;
@@ -74,6 +78,7 @@ export function addModuleFlowViewOf(input: AddModuleFlowInput): AddModuleFlowVie
     result,
     installing,
     failed,
+    overridden,
     notModule,
     builds,
     removePkg,

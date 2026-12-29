@@ -1,7 +1,6 @@
-import type { RuntimeProfile, Translate } from '@dsh-workbench/shared';
+import type { Query, RuntimeProfile, Translate } from '@dsh-workbench/shared';
 import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host-internal';
 import styles from './BootGate.module.css';
-import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { apiGet } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import { runtimeProfileValue } from '@/shared/hooks/runtime/use-runtime-capabilities';
@@ -10,8 +9,8 @@ import { brandMarkIcon, createFixCard, el, spinnerIcon, type FixCardView } from 
 import { gateViewOf, type GateStepView, type GateViewEnv } from './gate-view';
 import { deploymentOf, hostLabel } from '@/app/layouts/host-requirement';
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
+import { createPreflightSession, type PreflightSession } from './preflight-session';
 
-const POLL_MS = 400;
 const BOTTOM_SLACK_PX = 2;
 
 function nullOnFailure<T>(promise: Promise<T>): Promise<T | null> {
@@ -27,26 +26,6 @@ function logAtBottom(viewport: { readonly scrollTop: number; readonly scrollHeig
   const rest = viewport.scrollHeight - viewport.clientHeight;
   if (rest <= BOTTOM_SLACK_PX) return true;
   return rest - viewport.scrollTop <= BOTTOM_SLACK_PX;
-}
-
-function createForcePlan(): {
-  next(): { hard?: 1; only?: string };
-  again(only?: string | undefined): void;
-} {
-  let asked: string | undefined;
-  let hard = false;
-  return {
-    next() {
-      const query = hard ? { hard: 1 as const } : asked === undefined ? {} : { only: asked };
-      hard = false;
-      asked = undefined;
-      return query;
-    },
-    again(only?: string | undefined) {
-      if (only === undefined) hard = true;
-      else asked = only;
-    },
-  };
 }
 
 export interface BootGate {
@@ -103,27 +82,14 @@ export function createBootGate(
 
   let bootHintShown = true;
   let closed = false;
-  let failures = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let cancelled = false;
-  const forcePlan = createForcePlan();
   let lastSnapshot: PreflightSnapshot | null = null;
-  let lastRetryTarget: string | undefined;
   let runtimeProfile: RuntimeProfile | undefined;
-  let retried = 0;
-  const unreachable = (message: string | undefined): PreflightSnapshot => ({
-    phase: 'failed',
-    at: Date.now(),
-    steps: [{ id: 'bridge', status: 'failed', ...(message === undefined ? {} : { detail: message }) }],
-    ...(message === undefined ? {} : { error: message }),
-    guidance: 'retry',
-  });
+  let session: PreflightSession | null = null;
 
   function close(): void {
     if (closed) return;
     closed = true;
-    cancelled = true;
-    if (timer !== undefined) clearTimeout(timer);
+    session?.stop();
     overlay.remove();
     if (root !== null) root.inert = previousInert;
     openDataReadGate();
@@ -198,7 +164,7 @@ export function createBootGate(
   function envOf(): GateViewEnv {
     return {
       deployment: deploymentOf(),
-      retried,
+      retried: session?.retried ?? 0,
       host: hostLabel(),
       bridgeFixes: runtimeProfile?.bridge ?? runtimeProfileValue()?.bridge,
     };
@@ -207,7 +173,7 @@ export function createBootGate(
   function render(snapshot: PreflightSnapshot): 'close' | 'hold' | 'wait' {
     lastSnapshot = snapshot;
     const view = gateViewOf(snapshot, envOf(), t);
-    lastRetryTarget = view.retryTarget;
+    session?.rememberRetryTarget(view.retryTarget);
     bridgeCard.status(undefined);
     bridgeCard.openStatus(undefined);
     const installing = snapshot.phase === 'installing';
@@ -272,70 +238,29 @@ export function createBootGate(
     return view.action;
   }
 
-  async function poll(): Promise<void> {
-    if (cancelled) return;
-    const response = await nullOnFailure(request<PreflightSnapshot>('preflight', forcePlan.next()));
-    if (cancelled) return;
-
-    if (response === null || !response.ok) {
-      failures += 1;
-      if (failures === 1) {
-        try {
-          render(unreachable(response === null ? undefined : response.error?.message));
-        } catch (error) {
-          console.warn('[workbench] 启动页降级卡没画出来', error);
-        }
-      }
-      timer = setTimeout(() => void poll(), POLL_MS);
-      return;
-    }
-
-    let action: 'close' | 'hold' | 'wait';
-    try {
-      action = render(response);
-    } catch (error) {
-      failures += 1;
-      console.warn('[workbench] 启动页快照没画出来，继续轮询', error);
-      timer = setTimeout(() => void poll(), POLL_MS);
-      return;
-    }
-    failures = 0;
-    if (action === 'close') {
-      close();
-      options.onReleased?.();
-      return;
-    }
-    if (action === 'hold') return;
-    timer = setTimeout(() => void poll(), POLL_MS);
-  }
-
   function retryNow(): void {
-    retried += 1;
-    forcePlan.again(lastRetryTarget);
     for (const one of cards) {
       one.root.hidden = true;
       one.setBusy(true);
     }
-    void poll();
+    session?.retryNow();
   }
 
   async function wakeBrowserNow(): Promise<void> {
     bridgeCard.status(t('env.wake.opening'));
-    const reply = await nullOnFailure(request<WakeBrowserReply>(WAKE_BROWSER_ROUTE));
-    if (reply === null || !reply.ok) {
+    const outcome = session === null ? 'failed' : await session.wakeBrowserNow();
+    if (outcome === 'failed') {
       bridgeCard.status(t('env.wake.failed'));
       return;
     }
-    if (reply.status === 'connected') {
+    if (outcome === 'connected') {
       bridgeCard.status(t('env.checking'));
-      forcePlan.again();
-      void poll();
       return;
     }
     bridgeCard.status(
-      reply.status === 'browser-open'
+      outcome === 'browser-open'
         ? t('env.wake.browserOpen')
-        : reply.status === 'no-browser'
+        : outcome === 'no-browser'
           ? t('env.wake.noBrowser')
           : t('env.wake.failed'),
     );
@@ -343,10 +268,8 @@ export function createBootGate(
 
   async function openExtensionsNow(): Promise<void> {
     bridgeCard.openStatus(undefined);
-    const reply = await nullOnFailure(
-      request<WakeBrowserReply>(WAKE_BROWSER_ROUTE, { target: 'extensions' }),
-    );
-    if (reply === null || !reply.ok || reply.status !== 'browser-open') {
+    const outcome = session === null ? 'failed' : await session.openExtensionsNow();
+    if (outcome !== 'opened') {
       bridgeCard.openStatus(t('env.bridge.openFailed'));
       return;
     }
@@ -360,7 +283,20 @@ export function createBootGate(
     })
     .catch(() => undefined);
 
-  void poll();
+  session = createPreflightSession({
+    request: <T>(route: string, query?: Query) => nullOnFailure(request<T>(route, query)),
+    timers: {
+      setTimeout: (fn, ms) => setTimeout(fn, ms),
+      clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    },
+    onSnapshot: (snapshot) => render(snapshot),
+    onClose: () => {
+      close();
+      options.onReleased?.();
+    },
+    warn: (message, error) => console.warn(message, error),
+  });
+  session.start();
 
   return { close };
 }

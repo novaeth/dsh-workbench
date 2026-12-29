@@ -90,7 +90,7 @@ export { describeRecipe } from './host/data/recipe.js';
 export { expandPlanPathsOf } from './host/data/site.js';
 export { factOfRoute } from './contract/facts.js';
 export { flowInto } from './host/flow/into.js';
-export { isBrowserAppName } from './host/platform/integration/front-app.js';
+export { isBrowserAppName } from './host/platform/integration/browser-catalog.js';
 export { isRecord } from './contract/guards.js';
 export { libInstallCommand } from './host/supply/install/lib-install.js';
 export { libUninstallCommand } from './host/supply/install/lib-install.js';

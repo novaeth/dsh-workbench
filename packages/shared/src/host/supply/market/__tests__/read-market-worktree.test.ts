@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MarketIndexEntry } from '../../../../contract/protocol/market-index.js';
-import { marketIndexDirOf, publishedEntryOf, readPublishedMarket } from '../read-market-worktree.js';
+import { marketIndexDirOf } from '../market-index-parse.js';
+import { publishedEntryOf, readPublishedMarket } from '../read-market-worktree.js';
 
 const roots: string[] = [];
 

@@ -4,6 +4,7 @@ import { sourceFilesOf } from '../support/files.mjs';
 import { sourceFactsOf } from '../support/source-facts.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { resultOf } from '../support/result.mjs';
+import { moduleSpecifierOf } from '../support/module-specifier.mjs';
 
 export const title = '模块不指向工作台';
 
@@ -22,8 +23,9 @@ export async function run(options = {}) {
       for (const one of sourceFactsOf(text, file).imports) {
         if (!one.specifier.startsWith('@/')) continue;
         const specifier = one.specifier;
-        const own = specifier.startsWith(`@/modules/${unit}/`);
-        const selfPlatform = specifier.startsWith('@/platforms/') && !viaPlatform;
+        const classification = moduleSpecifierOf(specifier, { unit });
+        const own = classification.kind === 'own';
+        const selfPlatform = classification.kind === 'platform' && !viaPlatform;
         if (own || selfPlatform) continue;
         problems.push(
           `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${one.line} 用了 ${specifier} —— ` +

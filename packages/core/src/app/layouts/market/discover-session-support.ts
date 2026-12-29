@@ -1,4 +1,4 @@
-import { marketInstallTarget, marketText } from '@dsh-workbench/shared';
+import { marketInstallTarget, marketText, sourceCapabilitiesOf } from '@dsh-workbench/shared';
 import type { WriteOutcome } from '@dsh-workbench/shared';
 import type {
   DiscoverSourceRow,
@@ -37,7 +37,7 @@ export function mergeKnownSources(previous: KnownSources | null, next: KnownSour
 export function sourceRowsOf(sources: readonly MarketSourceConfig[]): readonly DiscoverSourceRow[] {
   return sources.map((source) => ({
     ...source,
-    writable: source.kind === 'http' ? false : null,
+    writable: sourceCapabilitiesOf(source).writable,
   }));
 }
 

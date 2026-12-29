@@ -1,6 +1,9 @@
 import { parse } from 'yaml';
 import type { DshAgentPresetDefinition, DshAgentPresetDocument } from '../../api/dsh.js';
 import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT } from '../../contract/protocol/diy.js';
+import { presetSourceNameOf } from '../../lib/preset-name.js';
+
+export { presetSourceNameOf } from '../../lib/preset-name.js';
 
 /** DIY preset 在模式菜单里的名字。 */
 export const DIY_PRESET_NAME = '工作台 DIY 模式';
@@ -12,25 +15,23 @@ export const DIY_PRESET_DESCRIPTION =
 /** DIY preset 在模式菜单里的排序（排在 dsh 出厂的几个模式之后）。 */
 export const DIY_PRESET_ORDER = 9;
 
-const BUILT_IN_PRESET_NAMES: Readonly<Record<string, string>> = {
-  standard: '标准模式',
-  chat: '聊天模式',
-  ptc: 'PTC 模式',
-  minimal: '极简模式',
-  cordis: '创造模式',
-};
-
 const NEVER_SOURCE_PRESET_IDS: ReadonlySet<string> = new Set(['cordis']);
 
-/**
- * 一个模式在说明里怎么称呼：自定义模式用名册里的 `name`，dsh 出厂的几个没有名字，按 id 取。
- * @param id 模式 id。
- * @param name 名册里的显示名。
- */
-export function presetSourceNameOf(id: string, name?: string | null): string {
-  const trimmed = typeof name === 'string' ? name.trim() : '';
-  if (trimmed !== '') return trimmed;
-  return BUILT_IN_PRESET_NAMES[id] ?? id;
+export function diyPresetDescriptionOf(sourceName: string): string {
+  return `${DIY_PRESET_DESCRIPTION}（基于「${sourceName}」）`;
+}
+
+export function diyPresetFallbackDescriptionOf(
+  description: string,
+  sourceId: string,
+  reason: string,
+): string {
+  const sourceName = presetSourceNameOf(sourceId);
+  const generated = `（基于「${sourceName}」）`;
+  if (description.endsWith(generated)) {
+    return `${description.slice(0, -generated.length)}（基于${sourceName}；${reason}）`;
+  }
+  return `${description}（${reason}）`;
 }
 
 const JS_EXPRESSION_TAG = 'tag:yaml.org,2002:js';
@@ -241,7 +242,7 @@ export function diyPresetFrom(
   return {
     id: DIY_PRESET_ID,
     name: DIY_PRESET_NAME,
-    description: `${DIY_PRESET_DESCRIPTION}（基于「${sourceName}」）`,
+    description: diyPresetDescriptionOf(sourceName),
     order: DIY_PRESET_ORDER,
     plugins: plugins as unknown as DshAgentPresetDefinition['plugins'],
   };

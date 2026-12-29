@@ -101,6 +101,40 @@ describe('已安装页问索引：谁有新版本', () => {
     expect(rows.find((row) => row.pkg === '@t/b')?.route).toBeUndefined();
   });
 
+  it('★ 只靠 label 或 category 认出的工作台条目，已装行同样带 route=module', async () => {
+    const sourceOf = {
+      type: 'git' as const,
+      url: 'https://host/org/repo.git',
+      commit: 'a'.repeat(40),
+      path: 'packages/@t/a',
+    };
+    const rows = await installedFromIndexes({
+      sources: [source('s1')],
+      cached: () => ({
+        format: 1,
+        plugins: [
+          { name: '@t/label', metadata: { labels: ['workbench'] }, versions: [{ version: '1.2.0', source: sourceOf }] },
+          { name: '@t/category', metadata: { category: 'workbench' }, versions: [{ version: '1.2.0', source: sourceOf }] },
+          {
+            name: '@t/other',
+            metadata: { category: 'workbench', labels: ['other'] },
+            versions: [{ version: '1.2.0', source: sourceOf }],
+          },
+        ],
+      }),
+      modules: [
+        moduleOf('@t/label', '1.1.0', 'label'),
+        moduleOf('@t/category', '1.1.0', 'category'),
+        moduleOf('@t/other', '1.1.0', 'other'),
+      ],
+      dependencyOf: () => undefined,
+      isNewer: newer,
+    });
+    expect(rows.find((row) => row.pkg === '@t/label')?.route).toBe('module');
+    expect(rows.find((row) => row.pkg === '@t/category')?.route).toBe('module');
+    expect(rows.find((row) => row.pkg === '@t/other')?.route).toBeUndefined();
+  });
+
 
   it('★ 索引里有更高的版本才算一条；传输按「当初装它那种」先试，通了就不再多探', async () => {
     const fake = probeOf({ 'ssh://git@host/org/repo.git': 'ok' });

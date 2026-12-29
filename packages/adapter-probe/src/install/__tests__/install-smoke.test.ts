@@ -13,11 +13,11 @@ function runner(result: { ok: boolean; detail: string }) {
 
 describe('smokeInstalledCli', () => {
   it('命令回的就是那棵树的版本 → 过', async () => {
-    const run = runner({ ok: true, detail: '1.8.8' });
+    const run = runner({ ok: true, detail: '2.2.0' });
 
-    const verdict = await smokeInstalledCli({ command: 'opencli', dir: DIR, run, pin: '1.8.8' });
+    const verdict = await smokeInstalledCli({ command: 'opencli', dir: DIR, run, pin: '2.2.0' });
 
-    expect(verdict).toEqual({ ok: true, detail: '1.8.8' });
+    expect(verdict).toEqual({ ok: true, detail: '2.2.0' });
     expect(run).toHaveBeenCalledWith("'opencli' --version");
   });
 
@@ -25,14 +25,14 @@ describe('smokeInstalledCli', () => {
     const verdict = await smokeInstalledCli({
       command: 'opencli',
       dir: DIR,
-      run: runner({ ok: true, detail: '1.8.7' }),
-      pin: '1.8.8',
+      run: runner({ ok: true, detail: '2.3.0' }),
+      pin: '2.2.0',
     });
 
     expect(verdict.ok).toBe(false);
     expect(verdict.detail).toContain(DIR);
-    expect(verdict.detail).toContain('1.8.7');
-    expect(verdict.detail).toContain('1.8.8');
+    expect(verdict.detail).toContain('2.3.0');
+    expect(verdict.detail).toContain('2.2.0');
   });
 
   it('★ 命令没跑通 → 把树被指向别处时那句原文带出来', async () => {
@@ -40,7 +40,7 @@ describe('smokeInstalledCli', () => {
       command: 'C:\\Users\\me\\.dsh\\workbench\\opencli\\bin\\opencli.cmd',
       dir: DIR,
       run: runner({ ok: false, detail: 'dsh-workbench: opencli 的隔离运行时还没装好（D:\\wb\\opencli\\toolchain）。' }),
-      pin: '1.8.8',
+      pin: '2.2.0',
     });
 
     expect(verdict.ok).toBe(false);
@@ -53,7 +53,7 @@ describe('smokeInstalledCli', () => {
       command: 'opencli',
       dir: DIR,
       run: runner({ ok: false, detail: '  ' }),
-      pin: '1.8.8',
+      pin: '2.2.0',
     });
 
     expect(verdict.detail).toContain('没有输出');
@@ -69,6 +69,18 @@ describe('smokeInstalledCli', () => {
     });
 
     expect(verdict).toEqual({ ok: true, detail: '2.2.0' });
+  });
+
+  it('★ pin 落在支持区间外 → 版本就算等于 pin 也不认', async () => {
+    const verdict = await smokeInstalledCli({
+      command: 'opencli',
+      dir: DIR,
+      run: runner({ ok: true, detail: '3.0.0' }),
+      pin: '3.0.0',
+    });
+
+    expect(verdict.ok).toBe(false);
+    expect(verdict.detail).toContain('3.0.0');
   });
 });
 

@@ -1,5 +1,4 @@
-import { storeMismatchIn } from '@dsh-workbench/shared/host-internal';
-import { transientFetchIn } from '../runtime/transient-fetch.js';
+import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
 
 const TRANSIENT_ATTEMPTS = 3;
 
@@ -58,9 +57,15 @@ export async function installWithRetry(
   command: string,
   wording: InstallRetryWording,
 ): Promise<InstallRetryResult> {
-  const mismatchOf = deps.mismatch ?? ((attempt: InstallAttempt) => !attempt.ok && storeMismatchIn(attempt.detail));
+  const mismatchOf =
+    deps.mismatch ??
+    ((attempt: InstallAttempt) =>
+      !attempt.ok &&
+      recoveryOf(installFailureFactsOf(attempt.detail), 'transient-retry') === 'clear-store');
+  const retryOf = (attempt: InstallAttempt): boolean =>
+    !attempt.ok && recoveryOf(installFailureFactsOf(attempt.detail), 'transient-retry') === 'retry';
   let first = await deps.run(command);
-  for (let tries = 1; tries < TRANSIENT_ATTEMPTS && !first.ok && transientFetchIn(first.detail); tries += 1) {
+  for (let tries = 1; tries < TRANSIENT_ATTEMPTS && retryOf(first); tries += 1) {
     deps.log?.(
       `${wording.logPrefix ?? '[dsh-workbench] '}${wording.what} 临时抓不到（第 ${String(tries)} 次）：源上可能还没铺开，${String((TRANSIENT_WAIT_MS * tries) / 1000)} 秒后重试`,
     );

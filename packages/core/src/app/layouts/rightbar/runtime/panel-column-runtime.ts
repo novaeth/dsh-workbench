@@ -1,6 +1,7 @@
 import type { DshClientContext, DshLayoutPanels, DshSidebarRight } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
+import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { openBootLongTaskDetail, setLongTaskNavigation, type LongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import { Rightbar, type RightbarActions } from '../shell/Rightbar';
@@ -18,6 +19,7 @@ export interface RightbarObservable {
 export interface PanelColumnRuntimeOptions {
   readonly ctx: DshClientContext;
   readonly units: ClientUnitRegistry;
+  readonly manifestReads: UnitManifests;
   readonly buildModule: (prompt?: string) => void;
   readonly reloadManifests: () => void;
   readonly openMarket: () => void;
@@ -86,6 +88,7 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
     buildModule: options.buildModule,
     reloadManifests: options.reloadManifests,
     units,
+    manifestReads: options.manifestReads,
   };
 
   const armWorkbenchColumn = (): void => {

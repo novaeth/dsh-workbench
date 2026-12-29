@@ -7,6 +7,7 @@ import { scopedModulePackages } from '../support/scope.mjs';
 import { isSeedSpecifier } from '../build/seed.mjs';
 import { LIB_CAPABILITIES } from '@dsh-workbench/shared/host-internal';
 import { resultOf } from '../support/result.mjs';
+import { moduleSpecifierOf } from '../support/module-specifier.mjs';
 
 const SHARED_SPECIFIERS = new Set(['@dsh-workbench/shared', '@dsh-workbench/shared/host']);
 
@@ -140,28 +141,30 @@ export async function run(options = {}) {
           );
           continue;
         }
-        if (specifier === '@/app' || specifier.startsWith('@/app/')) {
+        const classification = moduleSpecifierOf(specifier, { unit });
+        if (classification.kind === 'app') {
           problems.push(
             `${name}: ${rel} 里 import 了 ${specifier} —— 模块不得访问工作台的入口层，只能通过 kit 与 mount(deps)`,
           );
           continue;
         }
-        const cross = /^@\/modules\/([^/]+)\//.exec(specifier);
-        if (cross !== null && cross[1] !== unit) {
+        if (classification.kind === 'other-module') {
           problems.push(
             `${name}: ${rel} 里 import 了 ${specifier} —— 模块之间不得互相 import（另一个模块未安装就没有这份源码）`,
           );
           continue;
         }
-        const platform = /^@\/platforms\/([^/]+)\/(.+)$/.exec(specifier);
-        if (platform !== null && viaPlatform) {
+        if (classification.kind === 'platform' && viaPlatform) {
           problems.push(
             `${name}: ${rel} 里 import 了 ${specifier} —— 这个模块已经改用平台包了，平台知识通过包名` +
               `（例如 @acme-dsh-workbench/platform），不得再使用 @/platforms/*`,
           );
-        } else if (platform !== null && !existsSync(join(srcDir, 'platforms', `${platform[2]}.ts`))) {
+        } else if (
+          classification.kind === 'platform' &&
+          !existsSync(join(srcDir, 'platforms', `${classification.path}.ts`))
+        ) {
           problems.push(
-            `${name}: ${rel} 里 import 了 ${specifier}，但本包 src/platforms/${platform[2]}.ts 不存在 —— ` +
+            `${name}: ${rel} 里 import 了 ${specifier}，但本包 src/platforms/${classification.path}.ts 不存在 —— ` +
               `平台知识要么放在自己包中的 src/platforms/，要么完全使用平台包，两条路径只能选择一条`,
           );
         }

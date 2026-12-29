@@ -1,8 +1,9 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Seam } from '@dsh-workbench/shared/host-internal';
-import { toolchainRun, unitToolchainOf } from '../model/diy/diy-toolchain';
+import { toolchainIn, toolchainRun, unitToolchainOf } from '../model/diy/diy-toolchain';
 import { createDiyRig } from './diy-harness';
 
 const rig = createDiyRig();
@@ -102,5 +103,67 @@ describe('toolchainRun', () => {
 
     expect(requests[0]?.['session']).toBe(session);
     expect(requests[0]?.['env']).toEqual({ A: '1' });
+  });
+});
+
+describe('toolchainIn：根与候选模块目录里找 dsh-wb-module', () => {
+  const roots: string[] = [];
+
+  function tempRoot(): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-toolchain-'));
+    roots.push(root);
+    return root;
+  }
+
+  function withBin(dir: string): string {
+    const file = path.join(dir, 'node_modules', '.bin', 'dsh-wb-module');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '');
+    return file;
+  }
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('根有就用根', () => {
+    const root = tempRoot();
+    const mod = path.join(root, 'packages', 'module-a');
+    fs.mkdirSync(mod, { recursive: true });
+    const bin = withBin(root);
+    withBin(mod);
+
+    expect(toolchainIn(root, [mod])).toEqual({ bin, dir: root });
+  });
+
+  it('根没有就按候选顺序找第一个有工具的模块目录', () => {
+    const root = tempRoot();
+    const first = path.join(root, 'packages', 'module-a');
+    const second = path.join(root, 'packages', 'module-b');
+    fs.mkdirSync(first, { recursive: true });
+    fs.mkdirSync(second, { recursive: true });
+    const bin = withBin(second);
+
+    expect(toolchainIn(root, [first, second])).toEqual({ bin, dir: second });
+  });
+
+  it('兜底脚本路径也认', () => {
+    const root = tempRoot();
+    const mod = path.join(root, 'packages', 'module-a');
+    fs.mkdirSync(mod, { recursive: true });
+    const file = path.join(mod, 'node_modules', '@dsh-workbench', 'module-tools', 'bin', 'dsh-wb-module.mjs');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '');
+
+    expect(toolchainIn(root, [mod])).toEqual({ bin: file, dir: mod });
+  });
+
+  it('都没有给 null', () => {
+    const root = tempRoot();
+    const mod = path.join(root, 'packages', 'module-a');
+    fs.mkdirSync(mod, { recursive: true });
+
+    expect(toolchainIn(root, [mod])).toBeNull();
+    expect(toolchainIn(root, [])).toBeNull();
   });
 });

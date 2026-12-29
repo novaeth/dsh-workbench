@@ -162,6 +162,35 @@ describe('createMarketDocReader：git 源从索引仓库的产物目录里读', 
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('★ git 里读到的文档是空的 → missing（与 npm / 已装盘一致，交给上一层回退）', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'wb-market-doc-'));
+    const blank = fakeGit(() => ({ exitCode: 0, stdout: '' }));
+    const blankSpace = fakeGit(() => ({ exitCode: 0, stdout: '  \n\t' }));
+    try {
+      const target = {
+        name: '@demo/probe',
+        version: '0.1.0',
+        source: { type: 'git' as const, url: gitSource().url, commit: COMMIT, path: 'packages/probe' },
+      };
+      expect(await createMarketDocReader({ root, runGit: blank.runGit }).read(gitSource(), target, 'readme')).toEqual({
+        ok: false,
+        kind: 'readme',
+        version: '0.1.0',
+        reason: 'missing',
+      });
+      expect(
+        await createMarketDocReader({ root, runGit: blankSpace.runGit }).read(gitSource(), target, 'changelog'),
+      ).toEqual({
+        ok: false,
+        kind: 'changelog',
+        version: '0.1.0',
+        reason: 'missing',
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('createMarketDocReader：npm 源只有说明（readme），没有更新日志', () => {

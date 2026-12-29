@@ -2,8 +2,6 @@ import {
   BROWSER_READ_SESSIONS,
   BROWSER_SESSION_IDLE_MS,
   allSame,
-  noWrite,
-  pageErrorOf,
   planResultsOf,
   readPageAnswer,
   scriptArgProblemOf,
@@ -23,9 +21,7 @@ import type {
   PlanResults,
   RequestRecipe,
   SubmitPlanOptions,
-  PageAnswer,
 } from '@dsh-workbench/shared/host-internal';
-import { opencliResultOf } from '../cli/opencli-wire.js';
 import { browserRead, type BrowserReadResult } from '../browser/index.js';
 import { attachOf } from './attachment.js';
 import { readHttp } from './http.js';
@@ -36,29 +32,12 @@ import { prepareDataOf } from './data-prepare.js';
 import { readSessionOf, sessionOf, writeSessionOf, type DataReaderOptions } from './types.js';
 import {
   allFailure,
+  answerFailureOf,
   asRecord,
   browserFailure,
   failure,
-  pickOf,
 } from './result.js';
-import {
-  channelCallOf,
-  channelCommandLine,
-  ensureChannel,
-  type ChannelCall,
-  type ChannelState,
-} from './channel.js';
-
-function pageFailureOf(answer: PageAnswer, loginUrl: string | undefined): DataResult<unknown> {
-  const pageCode = answer.ok ? '' : answer.pageCode;
-  return {
-    ok: false,
-    error: pageErrorOf(answer, {
-      ...(loginUrl === undefined ? {} : { loginUrl }),
-      defaultMessage: `读不到（${pageCode === '' ? 'unknown' : pageCode}）`,
-    }),
-  };
-}
+import { createChannelReader } from './channel.js';
 
 export * from './channel-plugin.js';
 export * from './legacy-upgrade.js';
@@ -83,6 +62,10 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
   });
 
   const readCommand = createCommandRead({ seam: options.seam, command });
+  const channel = createChannelReader({
+    enabled: options.channel !== false,
+    ...(options.channelInstalled === undefined ? {} : { installed: options.channelInstalled }),
+  });
 
   type BrowserReadInput = Parameters<typeof browserRead>[0];
 
@@ -199,48 +182,6 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     return { ok: true, data: unwrapped.result.value };
   }
 
-  const channelState: { value: ChannelState } = { value: 'unknown' };
-
-  async function readChannel(
-    seam: Seam,
-    call: ChannelCall,
-    recipe: RequestRecipe,
-    signal: AbortSignal | undefined,
-  ): Promise<DataResult<unknown> | undefined> {
-    const result = await seam
-      .run({
-        command: channelCommandLine(call),
-        intent: noWrite(),
-        retry: recipe.request.method === 'GET' ? 'safe' : 'never',
-        timeoutMs: call.timeoutMs + 5000,
-        bestEffort: true,
-        ...(signal === undefined ? {} : { signal }),
-      })
-      .catch(() => undefined);
-    if (result === undefined) return undefined;
-    if (result.aborted) return failure('aborted', '已停止', { pageCode: 'aborted' });
-    if (result.timedOut) return failure('timeout', `通道读超时（${call.timeoutMs}ms）`);
-    if (result.exitCode !== 0) return undefined;
-    const parsed = opencliResultOf(result.stdout);
-    if (parsed === undefined) return undefined;
-    const box = asRecord(parsed);
-    if (box === undefined) return undefined;
-    if (box['ok'] !== true) {
-      return pageFailureOf(readPageAnswer(box, { defaultPageCode: '', includeHint: false }), recipe.loginUrl);
-    }
-    if (recipe.response?.kind === 'text') {
-      return typeof box['text'] === 'string'
-        ? { ok: true, data: box['text'] }
-        : failure('parse', '通道没有回 text', { detail: JSON.stringify(parsed).slice(0, 2000) });
-    }
-    const path = recipe.response?.path;
-    if (path === undefined) return { ok: true, data: box['data'] };
-    const value = pickOf(box['data'], path);
-    return value === undefined
-      ? failure('parse', `返回里没有 ${path} 这一格`, { detail: JSON.stringify(parsed).slice(0, 2000) })
-      : { ok: true, data: value };
-  }
-
   async function readRecipe(
     recipe: RequestRecipe,
     overrides: CallOverrides | undefined,
@@ -250,15 +191,15 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     const prepared = prepareDataOf({ mode, recipe, overrides, seam: options.seam });
     if (!prepared.ok) return prepared.result;
     const seam = prepared.seam;
-    const call =
-      options.channel === false || recipe.authLoss !== undefined
-        ? undefined
-        : channelCallOf(recipe, overrides ?? {}, command);
-    if (call !== undefined && (await ensureChannel(seam, command, channelState, options.channelInstalled))) {
-      const viaChannel = await readChannel(seam, call, recipe, callOptions.signal);
-      if (viaChannel !== undefined) return viaChannel;
-      channelState.value = 'unavailable';
-    }
+    const viaChannel = await channel.read({
+      seam,
+      run: (request) => seam.run(request).catch(() => undefined),
+      command,
+      recipe,
+      overrides: overrides ?? {},
+      ...(callOptions.signal === undefined ? {} : { signal: callOptions.signal }),
+    });
+    if (viaChannel !== undefined) return viaChannel;
     const scripted = prepared.scriptOf();
     if (!scripted.ok) return scripted;
     const got = await guardedBrowser({
@@ -316,7 +257,7 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
         out[name] = failure('parse', `页面脚本 ${name} 这条没有 data / text`);
         continue;
       }
-      out[name] = pageFailureOf(answer, recipe.loginUrl);
+      out[name] = answerFailureOf(answer, recipe.loginUrl);
     }
     return out;
   }

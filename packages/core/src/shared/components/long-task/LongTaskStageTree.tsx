@@ -8,7 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 import type { LongTaskSnapshot, LongTaskStage, Translate } from '@dsh-workbench/shared';
-import { interventionHasBody } from '@dsh-workbench/shared';
+import {
+  answerValuesOf,
+  interventionHasBody,
+  missingRequiredFieldsOf,
+} from '@dsh-workbench/shared';
 import {
   Button,
   IconRightUpOutlineRegular,
@@ -141,16 +145,12 @@ export function LongTaskStageTree({
     const fields = intervention.fields ?? [];
     const values = valuesOf(stage.id);
     const answerable = stage.answerable === true && fields.length > 0;
-    const missing = fields.some(
-      (field) => field.required === true && (values[field.key] ?? '').trim() === '',
-    );
+    const missing = missingRequiredFieldsOf(fields, values).length > 0;
     const change = writeValuesOf(stage.id);
     const submit = (event: FormEvent<HTMLFormElement>): void => {
       event.preventDefault();
       if (!answerable || missing || answering === true) return;
-      const sent: Record<string, string> = {};
-      for (const field of fields) sent[field.key] = values[field.key] ?? '';
-      onAnswer?.(stage.id, sent);
+      onAnswer?.(stage.id, answerValuesOf(fields, values, 'complete'));
     };
     const actions: ReactNode[] = [];
     for (const action of intervention.actions ?? []) {

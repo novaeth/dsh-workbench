@@ -7,46 +7,21 @@ import { PACKAGE_REGISTRY_RESOURCE } from '@dsh-workbench/shared/contract/protoc
 import { readBundleRegistries, readPackageRegistryProbe } from '@/shared/hooks/data/bundle-queries';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import {
-  customRegistryAllowed,
-  registryOf,
   registryOptions,
   type RegistryChoice,
   type RegistryOption,
 } from '../add/add-module-text';
+import {
+  customRegistryAllowed,
+  initialChoiceOf,
+  normalizedRegistryOf,
+  registryOfChoice,
+  sameRegistryUrl,
+} from './registry-choice';
 import { RegistryChoices } from './RegistryChoices';
 import styles from './PackageRegistryDialog.module.css';
 
 const MODAL_NAME = 'wb-package-registry';
-
-function normalized(value: string): string {
-  const trimmed = value.trim();
-  if (!URL.canParse(trimmed)) return trimmed;
-  const url = new URL(trimmed);
-  if (!url.pathname.endsWith('/')) url.pathname += '/';
-  return url.href;
-}
-
-function sameRegistry(left: string, right: string): boolean {
-  return normalized(left) === normalized(right);
-}
-
-function initialChoiceOf(
-  current: string | undefined,
-  options: readonly RegistryOption[],
-  resolved: string | null,
-): { readonly choice: RegistryChoice; readonly custom: string } {
-  const value = current?.trim() ?? '';
-  if (value === '') return { choice: { kind: 'default', value: '' }, custom: '' };
-  const matched = options.find(
-    (option) => option.choice.kind === 'url' && sameRegistry(option.choice.value, value),
-  );
-  if (matched !== undefined) return { choice: matched.choice, custom: '' };
-  if (resolved !== null && sameRegistry(resolved, value)) {
-    const fallback = options.find((option) => option.choice.kind === 'default');
-    if (fallback !== undefined) return { choice: fallback.choice, custom: '' };
-  }
-  return { choice: { kind: 'custom', value: '' }, custom: value };
-}
 
 function initialRegistryState(current: string | undefined, found: BundleRegistries | null) {
   const resolved = found?.resolved ?? null;
@@ -99,14 +74,14 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
     };
   }, [current]);
 
-  const wanted = choice.kind === 'default' ? resolvedRegistry : registryOf(choice, custom) ?? null;
+  const wanted = choice.kind === 'default' ? resolvedRegistry : registryOfChoice(choice, custom) ?? null;
   const valid = choice.kind !== 'custom' || customRegistryAllowed(custom);
   const unchanged =
     choice.kind === 'default'
       ? current === undefined ||
         current.trim() === '' ||
-        (resolvedRegistry !== null && sameRegistry(current, resolvedRegistry))
-      : current !== undefined && sameRegistry(current, wanted ?? '');
+        (resolvedRegistry !== null && sameRegistryUrl(current, resolvedRegistry))
+      : current !== undefined && sameRegistryUrl(current, wanted ?? '');
   const canSave = loaded && valid && !unchanged && !write.busy && !checking;
 
   const save = (): void => {
@@ -118,7 +93,7 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
     }
     setProbeError(null);
     setChecking(true);
-    void readPackageRegistryProbe(pkg, normalized(probeTarget)).then(
+    void readPackageRegistryProbe(pkg, normalizedRegistryOf(probeTarget)).then(
       (result) => {
         if (!result.ok || result.status !== 'found') {
           setChecking(false);

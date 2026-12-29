@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe('已安装包的元数据与文档：先从本机包目录读，读不到就说缺失', () => {
-  it('★ 元数据、README 与 CHANGELOG 都从 profile 的 node_modules 里取', () => {
+  it('★ 元数据、README 与 CHANGELOG 都从 profile 的 node_modules 里取', async () => {
     const root = tempRoot();
     const profileDir = join(root, 'profile');
     const dir = join(profileDir, 'node_modules', '@a', 'hello');
@@ -52,13 +52,13 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
       homepage: 'https://example.com/hello',
       keywords: ['演示', '模块'],
     });
-    expect(reader.doc('@a/hello', '1.2.3', 'readme')).toEqual({
+    expect(await reader.doc('@a/hello', '1.2.3', 'readme')).toEqual({
       ok: true,
       kind: 'readme',
       version: '1.2.3',
       text: '# 说明',
     });
-    expect(reader.doc('@a/hello', '1.2.3', 'changelog')).toEqual({
+    expect(await reader.doc('@a/hello', '1.2.3', 'changelog')).toEqual({
       ok: true,
       kind: 'changelog',
       version: '1.2.3',
@@ -66,7 +66,7 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
     });
   });
 
-  it('★ 安装源 link 到 profile 外（工作台自己那份）也读得到', () => {
+  it('★ 安装源 link 到 profile 外（工作台自己那份）也读得到', async () => {
     const root = tempRoot();
     const profileDir = join(root, 'profile');
     const source = join(root, 'checkout', 'packages', 'core');
@@ -80,7 +80,7 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
     const reader = createInstalledPackageReader({ profileDir, sharedLibsDir: null });
 
     expect(reader.info('@dsh-workbench/core')).toMatchObject({ description: '工作台' });
-    expect(reader.doc('@dsh-workbench/core', '1.2.7', 'readme')).toEqual({
+    expect(await reader.doc('@dsh-workbench/core', '1.2.7', 'readme')).toEqual({
       ok: true,
       kind: 'readme',
       version: '1.2.7',
@@ -88,7 +88,7 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
     });
   });
 
-  it('★ 版本对不上时不拿别的版本冒充，直接说缺失', () => {
+  it('★ 版本对不上时不拿别的版本冒充，直接说缺失', async () => {
     const root = tempRoot();
     const profileDir = join(root, 'profile');
     writePackage(
@@ -101,7 +101,7 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
       sharedLibsDir: null,
     });
 
-    expect(reader.doc('@a/hello', '1.0.0', 'readme')).toEqual({
+    expect(await reader.doc('@a/hello', '1.0.0', 'readme')).toEqual({
       ok: false,
       kind: 'readme',
       version: '1.0.0',
@@ -109,7 +109,7 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
     });
   });
 
-  it('★ 包里没带文档时给 missing，不编内容', () => {
+  it('★ 包里没带文档时给 missing，不编内容', async () => {
     const root = tempRoot();
     const profileDir = join(root, 'profile');
     writePackage(join(profileDir, 'node_modules', 'plain'), { version: '1.0.0' });
@@ -118,11 +118,29 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
       sharedLibsDir: null,
     });
 
-    expect(reader.doc('plain', '1.0.0', 'readme')).toMatchObject({
+    expect(await reader.doc('plain', '1.0.0', 'readme')).toMatchObject({
       ok: false,
       reason: 'missing',
     });
     expect(reader.info('plain')).toMatchObject({ pkg: 'plain', version: '1.0.0', keywords: [] });
+  });
+
+  it('★ 文档是空文件时给 missing，不把空串当内容', async () => {
+    const root = tempRoot();
+    const profileDir = join(root, 'profile');
+    writePackage(
+      join(profileDir, 'node_modules', 'empty-doc'),
+      { name: 'empty-doc', version: '1.0.0' },
+      { 'README.md': '   \n' },
+    );
+    const reader = createInstalledPackageReader({ profileDir, sharedLibsDir: null });
+
+    expect(await reader.doc('empty-doc', '1.0.0', 'readme')).toEqual({
+      ok: false,
+      kind: 'readme',
+      version: '1.0.0',
+      reason: 'missing',
+    });
   });
 
   it('★ 本机插件目录按插件账本给出的路径读', () => {
@@ -157,7 +175,7 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
     });
   });
 
-  it('★ 包名带路径穿越时不往目录外读', () => {
+  it('★ 包名带路径穿越时不往目录外读', async () => {
     const root = tempRoot();
     const profileDir = join(root, 'profile');
     mkdirSync(join(profileDir, 'node_modules'), { recursive: true });
@@ -169,7 +187,7 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
     });
 
     expect(reader.info('../secret')).toBeNull();
-    expect(reader.doc('../secret', '9.9.9', 'readme')).toMatchObject({
+    expect(await reader.doc('../secret', '9.9.9', 'readme')).toMatchObject({
       ok: false,
       reason: 'missing',
     });

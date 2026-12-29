@@ -1,3 +1,11 @@
+export {
+  normalizeRegistry,
+  registryAddressOf,
+  sameRegistry,
+  sameRegistryAddress,
+} from '../../../lib/registry-address.js';
+export type { RegistryAddressResult } from '../../../lib/registry-address.js';
+
 function envValue(
   env: Readonly<Record<string, string | undefined>>,
   name: string,

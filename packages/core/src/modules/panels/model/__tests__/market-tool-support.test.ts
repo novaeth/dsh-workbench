@@ -20,6 +20,12 @@ describe('安装结果的文案按 application 类别给', () => {
     expect(text).toContain('安装失败');
   });
 
+  it('cancelled 说取消，不说安装失败', () => {
+    const text = describeInstall('@a/b@1.0.0', module, { state: 'no-needs' }, changeOf('cancelled'), 'p');
+    expect(text).toContain('安装已取消，未生效');
+    expect(text).not.toContain('安装失败');
+  });
+
   it('工作台更新的 overridden 不说已更新', () => {
     expect(describeWorkbenchUpdate(changeOf('overridden'))).toBe('被更高层的声明覆盖，本次未生效');
     expect(describeWorkbenchUpdate(changeOf('failed'))).toContain('更新失败');

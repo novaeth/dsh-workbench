@@ -3,6 +3,7 @@ import type { InstallFailure } from '@dsh-workbench/shared';
 import { appliedUnitsOf } from '../../rightbar/market-state/market-change';
 import { addModuleBuildsOf } from './add-module-flow';
 import { reconcileRegistryChoice } from './add-module-registry-prefs';
+import { marketWriteResultOf } from '../market-write-result';
 import {
   heldWizardPhase,
   previewOf,
@@ -278,7 +279,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
         ...(value.plugin === undefined ? {} : { plugin: value.plugin }),
       });
       for (const unit of appliedUnitsOf(value)) deps.dropCapabilityConclusion(unit);
-      if (value.change.application === 'applied' || value.change.application === 'restart-required') {
+      if (marketWriteResultOf(value.change, value.supply.state).effective) {
         deps.onInstalled();
       }
     }, () => {
@@ -449,7 +450,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
         return;
       }
       const change = removeChangeOf(result.value);
-      const applied = change?.application === 'applied' || change?.application === 'restart-required';
+      const applied = change !== null && marketWriteResultOf(change).effective;
       if (!applied) {
         failure = change?.errorDetail ?? change?.errorCode ?? deps.texts().failed;
         publish();

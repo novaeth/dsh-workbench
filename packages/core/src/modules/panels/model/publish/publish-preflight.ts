@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { DshHostContext, Seam } from '@dsh-workbench/shared/host-internal';
 import { noWrite, quoteShellArg, seamOf } from '@dsh-workbench/shared/host-internal';
 import { moduleFactOf } from '@/shared/api/host/publish/publish-readiness';
-import { toolchainArgvOf, toolchainBinOf } from '@/shared/api/host/diy-recon/diy-surface';
+import { toolchainArgvOf } from '@/shared/api/host/diy-recon/diy-surface';
 import { GATE_COMMANDS, type GatePassStore } from '../diy/diy-gate';
 import { gatePassKeyOf, gatePassProblemOf, commandsDigestOf } from '@/shared/api/host/diy/diy-gate-pass';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
@@ -15,6 +15,7 @@ import {
 } from './publish-request';
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import { releaseCliResultOf, releaseCliTailOf, type ReleaseCliNeeds } from './release-cli-result';
+import { toolchainIn } from '../diy/diy-toolchain';
 
 export const PREFLIGHT_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -100,13 +101,14 @@ async function preflight(
   }
   const seam = seamOf(ctx);
   if (seam === undefined) return reasonOf('本机没有 shell 服务，无法发布。', ask.unit);
-  const bin = toolchainBinOf(root) ?? toolchainBinOf(fact.dir);
-  if (bin === null) {
+  const located = toolchainIn(root, [fact.dir]);
+  if (located === null) {
     return reasonOf(
       `当前工作区没有 dsh-wb-module（${join(root, 'node_modules')} 下不存在）。先执行 pnpm install。`,
       ask.unit,
     );
   }
+  const bin = located.bin;
   const requestResult = publishRequestOf(ask.arguments);
   if (!requestResult.ok) return reasonOf(requestResult.problem, ask.unit);
   const request = requestResult.request;

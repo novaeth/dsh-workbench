@@ -5,6 +5,9 @@ import type {
   Translate,
 } from '@dsh-workbench/shared';
 import type { SessionDirectory } from '@dsh-workbench/shared';
+import { attentionOfNode, type PendingInteractionKind } from './session-attention';
+
+export type { PendingInteractionKind } from './session-attention';
 
 export interface SessionNode {
   readonly id: string;
@@ -20,8 +23,6 @@ export interface SessionNode {
   readonly cwd: string | undefined;
   readonly pendingInteraction: PendingInteractionKind | undefined;
 }
-
-export type PendingInteractionKind = 'approval' | 'plan-review' | 'question';
 
 export interface SessionStatusDot {
   readonly state: 'ongoing' | 'warning' | 'done' | 'idle';
@@ -79,6 +80,8 @@ export function sessionNode(
 }
 
 export function sessionStatuses(node: SessionNode, t: Translate): SessionStatusDot[] {
+  const attention = attentionOfNode(node);
+  if (attention === undefined) return [{ state: 'idle', label: t('status.idle') }];
   const subagents: SessionStatusDot | undefined =
     node.runningSubagentCount > 0
       ? {
@@ -92,15 +95,8 @@ export function sessionStatuses(node: SessionNode, t: Translate): SessionStatusD
         }
       : undefined;
 
-  const longTask: SessionStatusDot = { state: 'ongoing', label: t('status.longTask') };
-
-  const longTaskWaiting: SessionStatusDot = {
-    state: 'warning',
-    label: t('status.longTaskWaiting'),
-  };
-
   let pending: SessionStatusDot | undefined;
-  switch (node.pendingInteraction) {
+  switch (attention.pending) {
     case 'approval':
       pending = {
         state: 'warning',
@@ -128,13 +124,18 @@ export function sessionStatuses(node: SessionNode, t: Translate): SessionStatusD
   }
 
   if (pending !== undefined) return subagents === undefined ? [pending] : [pending, subagents];
-  if (node.longTaskWaiting) {
+  if (attention.severity === 'warning') {
+    const longTaskWaiting: SessionStatusDot = {
+      state: 'warning',
+      label: t('status.longTaskWaiting'),
+    };
     const rest: SessionStatusDot[] = node.running
       ? [{ state: 'ongoing', label: t('status.running') }]
       : [];
     if (subagents !== undefined) rest.push(subagents);
     return [longTaskWaiting, ...rest];
   }
+  const longTask: SessionStatusDot = { state: 'ongoing', label: t('status.longTask') };
   if (node.running) {
     const primary: SessionStatusDot = { state: 'ongoing', label: t('status.running') };
     const rest = node.longTask ? [longTask] : [];
@@ -143,8 +144,7 @@ export function sessionStatuses(node: SessionNode, t: Translate): SessionStatusD
   }
   if (node.longTask) return subagents === undefined ? [longTask] : [longTask, subagents];
   if (subagents !== undefined) return [subagents];
-  if (node.completed) return [{ state: 'done', label: t('status.completed') }];
-  return [{ state: 'idle', label: t('status.idle') }];
+  return [{ state: 'done', label: t('status.completed') }];
 }
 
 function mainSessionOf(list: SessionsSnapshot): SessionSummary | undefined {
@@ -271,12 +271,5 @@ export function requiredSessionWatermark(input: SessionWatermarkInput): number {
 }
 
 export function sessionNeedsAttention(node: SessionNode): boolean {
-  return (
-    node.running ||
-    node.runningSubagentCount > 0 ||
-    node.longTask ||
-    node.longTaskWaiting ||
-    node.pendingInteraction !== undefined ||
-    node.completed
-  );
+  return attentionOfNode(node) !== undefined;
 }

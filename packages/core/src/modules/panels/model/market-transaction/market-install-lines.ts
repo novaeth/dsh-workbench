@@ -1,4 +1,4 @@
-import { allowLocalSubdep, hostCommandStep, localSubdepIn, profilePnpmCommand, quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import { allowLocalSubdep, hostCommandStep, localSubdepIn, profilePnpmLineOf } from '@dsh-workbench/shared/host-internal';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal';
 
 export function moduleInstallLine(options: {
@@ -6,11 +6,12 @@ export function moduleInstallLine(options: {
   readonly profileDir: string;
   readonly registry?: string | undefined;
 }): string {
-  const pnpm = profilePnpmCommand(options.profileDir);
-  const prefix = [pnpm.command, ...pnpm.args].map(quoteShellArg).join(' ');
-  const store = pnpm.storeDir === undefined ? '' : ` --store-dir ${quoteShellArg(pnpm.storeDir)}`;
-  const registry = options.registry === undefined ? '' : ` --registry ${quoteShellArg(options.registry)}`;
-  return `${prefix} add --dir ${quoteShellArg(options.profileDir)} ${quoteShellArg(options.spec)} --save-exact${store}${registry}`;
+  return profilePnpmLineOf(options.profileDir, {
+    verb: 'add',
+    packages: [options.spec],
+    saveExact: true,
+    ...(options.registry === undefined ? {} : { registry: options.registry }),
+  });
 }
 
 interface RealignDeps {
@@ -51,10 +52,7 @@ export async function retryLocalSubdep(input: {
 }
 
 function profileInstallCommand(profileDir: string, mode: string): string {
-  const pnpm = profilePnpmCommand(profileDir);
-  const prefix = [pnpm.command, ...pnpm.args].map(quoteShellArg).join(' ');
-  const store = pnpm.storeDir === undefined ? '' : ` --store-dir ${quoteShellArg(pnpm.storeDir)}`;
-  return `${prefix} install ${mode} --dir ${quoteShellArg(profileDir)}${store}`;
+  return profilePnpmLineOf(profileDir, { verb: 'install', mode });
 }
 
 export function profileInstallLine(profileDir: string): string {

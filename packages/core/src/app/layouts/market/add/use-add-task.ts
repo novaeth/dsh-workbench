@@ -6,6 +6,7 @@ import {
   viewMarketAddTask,
   type MarketAddTask,
 } from '../../rightbar/market-state/market-action-runtime';
+import { marketWriteResultOf } from '../market-write-result';
 
 export function useAddTask(): MarketAddTask | null {
   return useSyncExternalStore(subscribeMarketAddTask, marketAddTask);
@@ -18,14 +19,18 @@ export interface AddTaskEntry {
   readonly disabled: boolean;
 }
 
-export type AddTaskStatus = 'installing' | 'settled' | 'failed' | 'cancelled';
+export type AddTaskStatus = 'installing' | 'settled' | 'failed' | 'cancelled' | 'overridden';
 
 export function addTaskStatusOf(task: MarketAddTask): AddTaskStatus {
   if (task.phase === 'installing') return 'installing';
   if (task.phase === 'failed') return 'failed';
-  const application = task.outcome?.change.application;
-  if (application === 'failed') return 'failed';
-  if (application === 'cancelled') return 'cancelled';
+  const outcome = task.outcome ?? null;
+  if (outcome !== null) {
+    const kind = marketWriteResultOf(outcome.change, outcome.supply.state).kind;
+    if (kind === 'failed') return 'failed';
+    if (kind === 'cancelled') return 'cancelled';
+    if (kind === 'overridden') return 'overridden';
+  }
   return 'settled';
 }
 

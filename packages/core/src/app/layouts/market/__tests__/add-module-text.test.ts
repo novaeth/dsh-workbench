@@ -381,6 +381,16 @@ describe('添加模块浮层：文案与来源选项（按 dsh 插件页的骨�
       'panels.market.add.removedRestart',
     );
     expect(verdictKey(change({ application: 'failed' }))).toBe('panels.market.add.failed');
+    expect(verdictKey(change({ application: 'overridden' }))).toBe(
+      'panels.market.failure.code.overridden',
+    );
+    expect(
+      resultKindOf({
+        change: change({ application: 'overridden' }),
+        supplyState: 'installed',
+        plugin: false,
+      }),
+    ).toBe('overridden');
   });
 });
 

@@ -112,16 +112,16 @@ export const checks = [
     title: '★ 面板名单只在换工作区时清空（事实推送重读清空 = 整块板的卡都重打平台）',
     run(ctx, report) {
 
-      const panelsSource = read(pkg('src/app/layouts/rightbar/shell/use-panels.ts'));
-      const panelClears = panelsSource.match(/setEnabled\(null\)/g) ?? [];
-      const clearAt = panelsSource.indexOf('setEnabled(null)');
-      const guardedClear = clearAt >= 0 && panelsSource.slice(Math.max(0, clearAt - 200), clearAt).includes('shouldDropPanels(');
+      const panelsSource = read(pkg('src/app/layouts/rightbar/board/panel-board-store.ts'));
+      const panelClears = panelsSource.match(/board = null;/g) ?? [];
+      const guardedClear = /if \(workspaceChanged\) \{\s*board = null;/.test(panelsSource);
+      const dropCall = /shouldDropPanels\(next\.workspace, knownWorkspace\)/.test(panelsSource);
       report(
         '★ 面板名单只在换工作区时清空（事实推送重读清空 = 整块板的卡都重打平台）',
-        panelClears.length === 1 && guardedClear,
-        panelClears.length === 0
-          ? 'use-panels.ts 里没有 setEnabled(null)（重读的语义变了？）'
-          : `${panelClears.length} 处 setEnabled(null)，${guardedClear ? '在 shouldDropPanels 判断里' : '不在 shouldDropPanels 判断里'}（应当只有 1 处且在判断里）`,
+        dropCall && panelClears.length === 2 && guardedClear,
+        !dropCall
+          ? 'panel-board-store.ts 里没有按 shouldDropPanels 判断换工作区'
+          : `${panelsSource.match(/board = null;/g)?.length ?? 0} 处清空，换工作区那处${guardedClear ? '在判断里' : '不在判断里'}（应当只有换工作区和销毁重启各清一次）`,
       );
     },
   },

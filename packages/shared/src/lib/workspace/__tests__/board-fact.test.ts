@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardSituation, insideWorkshop, type BoardProbe } from '../board-fact.js';
+import { boardOfProbe, boardSituation, insideWorkshop, type BoardProbe } from '../board-fact.js';
 
 const WORKSHOP = '/w/workbench/diy';
 const FL0XIN = '/w/floxin-app';
@@ -17,6 +17,13 @@ const probe = (over: Partial<BoardProbe> = {}): BoardProbe => ({
 const gone = { bar: false, board: '', open: false, drawn: false } as const;
 
 describe('干不了活是为什么：先看人在不在工坊，再看板画没画在屏上', () => {
+  it('两个投影出自同一判定：没画时 fact=hidden，situation 分 off-workspace / panel-closed', () => {
+    expect(boardOfProbe(probe({ ...gone }), WORKSHOP)).toEqual({ fact: 'hidden', situation: 'panel-closed' });
+    expect(boardOfProbe(probe({ where: FL0XIN, ...gone }), WORKSHOP)).toEqual({ fact: 'hidden', situation: 'off-workspace' });
+    expect(boardOfProbe(probe({ workbench: false }), WORKSHOP)).toEqual({ fact: 'unknown', situation: 'unknown' });
+    expect(boardOfProbe(probe({ board: WORKSHOP }), WORKSHOP)).toEqual({ fact: 'workshop', situation: 'ok' });
+  });
+
   it('★★ 在位 ⇒ ok（跟 boardFactOf === "workshop" 是同一个条件）', () => {
     expect(boardSituation(probe(), WORKSHOP)).toBe('ok');
     expect(boardSituation(probe({ board: `${WORKSHOP}/packages` }), WORKSHOP)).toBe('ok');

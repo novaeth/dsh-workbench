@@ -1,5 +1,5 @@
-import type { DataError, DataErrorCode, DataFailure, DataResult } from '@dsh-workbench/shared/host-internal';
-import { dataCodeOfPage, pageFailureOf, pageStatusOf } from '@dsh-workbench/shared/host-internal';
+import type { DataError, DataErrorCode, DataFailure, DataResult, PageAnswer } from '@dsh-workbench/shared/host-internal';
+import { dataCodeOfPage, pageErrorOf, pageFailureOf, pageStatusOf } from '@dsh-workbench/shared/host-internal';
 import type { BrowserReadResult } from '../browser/index.js';
 
 export function failure(code: DataErrorCode, message: string, extra: Partial<DataError> = {}): DataFailure {
@@ -46,6 +46,17 @@ export function pageFailure(pageCode: string, message: string, loginUrl?: string
       ...facts,
       message,
     },
+  };
+}
+
+export function answerFailureOf(answer: PageAnswer, loginUrl?: string): DataResult<unknown> {
+  const pageCode = answer.ok ? '' : answer.pageCode;
+  return {
+    ok: false,
+    error: pageErrorOf(answer, {
+      ...(loginUrl === undefined ? {} : { loginUrl }),
+      defaultMessage: `读不到（${pageCode === '' ? 'unknown' : pageCode}）`,
+    }),
   };
 }
 

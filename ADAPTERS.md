@@ -232,3 +232,11 @@ it('过适配器契约', () => {
 目标门禁里的 `WB-A3` 钉住另一条边界：`shared` 与 `core` 的非测试源码不出现适配器知识
 （适配器名 / 包名 / 环境变量、npm scope、清单文件名、浏览器命令旗标与 `['browser', …]` 字面量）。
 适配器的名字、包名、版本、清单与浏览器命令机制经 `RuntimeProfile`、浏览器桥与命令面契约交给工作台。
+
+## 判定归属
+
+- 安装失败事实与恢复策略归 `packages/adapter-probe/src/runtime/install-attempt.ts`；preflight、install-retry、toolchain 与 self-update-run 交出输出文本，恢复次数与触发条件留在调用点（ADR-0263）。
+- opencli 的「pin 且在支持区间内」由 `packages/adapter-runtime/src/cli/opencli-version.ts` 的 `opencliUsableVerdictOf` / `opencliUsableOf` 判定；status、install-smoke 与 version-probe 共用（ADR-0278）。
+- 通道读的资格、状态、按需安装、执行、解码与回落到页面脚本归 `packages/adapter-runtime/src/data/channel.ts`；DataReader 只接线（ADR-0279）。
+- 启动体检的步骤身份、出现条件、顺序与 only / skip / patchStep 派生归 `packages/adapter-probe/src/preflight/preflight-step-registry.ts` 的一张有序登记表（ADR-0280）。
+- 探针 NeedState 的严重度排序与最差汇总归 `packages/adapter-probe/src/probe/probe-verdict.ts` 的 `rankOf` / `worstOf` / `aggregate`（ADR-0296）。

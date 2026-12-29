@@ -217,7 +217,7 @@ describe('站点表', () => {
     expect(problems).toMatch(/host\.sites\.oa\.origin: .*只能是站点根/);
     expect(problems).toMatch(/host\.sites\.oa\.loginUrl 不是合法地址/);
     expect(problems).toMatch(/host\.sites\.oa\.session 不能为空/);
-    expect(problems).toMatch(/host\.sites\.oa\.timeoutMs 要在 1000\.\.120000/);
+    expect(problems).toMatch(/host\.sites\.oa\.timeoutMs 要在 1000\.\.120000 之间/);
     expect(problems).toMatch(/host\.sites\.oa\.authLoss 的 equals 与 in 只给一个/);
     expect(problems).toMatch(/host\.sites\.oa\.envelope\.dataPath 不能为空/);
     expect(problems).toMatch(/host\.sites\.oa\.pagination\.pageParam 不能为空/);

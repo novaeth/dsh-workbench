@@ -108,6 +108,15 @@ kit；它不引用 dsh。官方 `Dsh*` 别名只留给工作台内部（宿主�
 `selfcheck` 会拒绝 `dependencies` 里出现 `@deepseek-ai/dsh*`。这条一旦判红，profile 里就会多出
 第二份 dsh 插件层。
 
+## 判定规则的归属
+
+- 安装源地址：`lib/registry-address.ts`（浏览器与宿主共用），宿主侧 `host/supply/npm/npm-registry.ts` 重导出；`.npmrc` 只加不改。
+- 浏览器身份：`host/platform/integration/browser-catalog.ts` 一张表派生安装候选、进程 / 前台名单与启动入口。
+- 市场来源能力：`lib/market-source-capabilities.ts` 给出可写 / 可发布 / 展示 / 审批 / policy 动作。
+- 活动结果：`lib/market-activity-outcome.ts` 与 `contract/protocol/market-activity.ts` 的 `TERMINAL_STATUSES` 共用于真实宿主与 dev 夹具。
+- 流程边界：`host/flow/limits.ts`；数据读取超时：`contract/data-limits.ts`；进度类别：`lib/progress-category.ts`。
+- 长任务答案字段：`contract/long-task/presentation.ts`；长任务视图事实：`contract/long-task/row.ts`；CardView 校验：`components/card/frame/card-view-validate.ts`；authLoss：`contract/readers/auth-loss.ts`；need 身份：`contract/needs.ts`；dsh 需求键：`host/runtime/version/dsh-compat.ts`；看板投影：`lib/workspace/board-fact.ts`；DIY 模式说明：`host/diy/diy-preset.ts`。
+
 ## 相关文档
 
 | 想了解 | 读 |

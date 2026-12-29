@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregate, binStateOf, extensionStateOf } from '../../index.js';
+import { aggregate, binStateOf, extensionStateOf, rankOf, worstOf } from '../../index.js';
 import { binNeedOf, extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 
 
@@ -119,6 +119,26 @@ describe('extensionStateOf：没有来源时不拼旧更新命令', () => {
 
     expect(state.status).toBe('outdated');
     expect(state.command).toBeUndefined();
+  });
+});
+
+describe('NeedState 严重度与最差汇总', () => {
+  const states = ['ok', 'unchecked', 'outdated', 'unsatisfied', 'missing'] as const;
+
+  it('严重度顺序：ok < unchecked < outdated < unsatisfied < missing', () => {
+    expect(states.map((state) => rankOf(state))).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('worstOf 取最差的一条；unchecked 比 ok 差', () => {
+    const ok = needStateOf(WORKFLOW, 'ok');
+    const unchecked = needStateOf(WORKFLOW, 'unchecked');
+    const outdated = needStateOf(WORKFLOW, 'outdated');
+    const unsatisfied = needStateOf(WORKFLOW, 'unsatisfied');
+    const missing = needStateOf(WORKFLOW, 'missing');
+
+    expect(worstOf([ok, unchecked])).toBe(unchecked);
+    expect(worstOf([missing, outdated, unsatisfied])).toBe(missing);
+    expect(worstOf([unsatisfied, outdated])).toBe(unsatisfied);
   });
 });
 

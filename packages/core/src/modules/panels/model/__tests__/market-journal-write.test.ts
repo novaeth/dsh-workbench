@@ -346,6 +346,40 @@ describe('市场动作的真实进度', () => {
     expect(progress?.at).toEqual(expect.any(Number));
   });
 
+  it('★ 进度类别由 stage / action 算出，写入后读回也带 category', async () => {
+    const journal = new MarketJournal();
+    let derived: unknown;
+    let explicit: unknown;
+    let plain: unknown;
+    let saved = '';
+    const market = withMarketJournal(
+      fakeMarket({
+        install: async (_unit: string, options?: { readonly report?: ActionProgressReport }) => {
+          options?.report?.({ done: 0, total: 2, stage: 'execute', action: 'install-deps' });
+          derived = journal.snapshot(facts).activity[0]?.progress;
+          saved = journal.serialize();
+          options?.report?.({ done: 1, total: 2, stage: 'execute', category: 'wire' });
+          explicit = journal.snapshot(facts).activity[0]?.progress;
+          options?.report?.({ done: 2, total: 2, stage: 'execute' });
+          plain = journal.snapshot(facts).activity[0]?.progress;
+          return { unit: 'a' };
+        },
+      }),
+      journal,
+    );
+
+    await market.install('a', {
+      intent: marketWriteIntentOf({ action: 'install', unit: 'a', requestId: 'req-progress-category' }),
+    });
+
+    expect(derived).toMatchObject({ category: 'install' });
+    expect(explicit).toMatchObject({ category: 'wire' });
+    expect(plain).toMatchObject({ category: 'prepare' });
+    const restored = new MarketJournal();
+    restored.restore(saved);
+    expect(restored.snapshot(facts).activity[0]?.progress).toMatchObject({ category: 'install' });
+  });
+
   it('★ 当前动作带进 journal，不改写回退', async () => {
     const journal = new MarketJournal();
     let live: unknown;

@@ -5,15 +5,9 @@ import type {
   MarketIndexEntry,
   MarketIndexProblem,
 } from '../../../contract/protocol/market-index.js';
-import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '../../../contract/protocol/market-index.js';
+import { MARKET_INDEX_PATH } from '../../../contract/protocol/market-index.js';
 import { assembleMarketIndex, collectMarketEntryFiles } from './market-index.js';
-import { parseMarketIndexJson } from './market-index-parse.js';
-
-export function marketIndexDirOf(sourcePath: string | undefined): string {
-  const asked = (sourcePath ?? '').trim();
-  const trimmed = asked.replace(/^\/+|\/+$/g, '');
-  return trimmed === '' ? MARKET_INDEX_DIR : trimmed;
-}
+import { marketIndexDirOf, parseMarketIndexJson } from './market-index-parse.js';
 
 export function readPublishedMarket(input: {
   readonly worktree: string;

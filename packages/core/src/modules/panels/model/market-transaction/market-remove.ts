@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbench/shared/host-internal';
-import { forgetPackageSource, forgetUserRegistry, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host-internal';
+import { forgetPackageSource, forgetUserRegistry, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmLineOf, scopeOf } from '@dsh-workbench/shared/host-internal';
 import { retryLocalSubdep } from './market-install-lines';
 import { retryAfterRegistryFix, type RegistryFixDeps } from './market-registry';
 import type { SyncRowsSnapshot } from '../market-routes/market-route';
@@ -97,10 +97,7 @@ export interface RemoveModuleRowOptions {
 }
 
 export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Promise<BundleChange> {
-  const pnpm = profilePnpmCommand(options.profileDir);
-  const prefix = [pnpm.command, ...pnpm.args].map(quoteShellArg).join(' ');
-  const store = pnpm.storeDir === undefined ? '' : ` --store-dir ${quoteShellArg(pnpm.storeDir)}`;
-  const line = `${prefix} remove --dir ${quoteShellArg(options.profileDir)}${store} ${quoteShellArg(options.pkg)}`;
+  const line = profilePnpmLineOf(options.profileDir, { verb: 'remove', packages: [options.pkg] });
   const linked = join(options.profileDir, 'node_modules', options.pkg);
   const reportOptions =
     options.report === undefined ? undefined : { report: options.report, source: 'bundle-remove' };

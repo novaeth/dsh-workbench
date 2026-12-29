@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEY_RIGHTBAR, type DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
+import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import { openLongTaskDetailOf, setLongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import type { RightbarPersistence } from '../shell/store';
 import { createPanelColumnRuntime, type PanelColumnRuntimeOptions } from '../runtime/panel-column-runtime';
@@ -42,6 +43,11 @@ function fixture(options: { persistence?: RightbarPersistence; official?: Record
   const runtimeOptions: PanelColumnRuntimeOptions = {
     ctx,
     units: {} as ClientUnitRegistry,
+    manifestReads: {
+      snapshot: () => ({ manifests: [], installable: null, settled: false, problem: null }),
+      subscribe: () => () => undefined,
+      refresh: () => undefined,
+    } as UnitManifests,
     buildModule: vi.fn(),
     reloadManifests: vi.fn(),
     openMarket: vi.fn(),

@@ -3,7 +3,7 @@ import lockfile from 'proper-lockfile';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { quoteShellArg, quoteShellArgFor, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal';
-import { storeMismatchIn } from '@dsh-workbench/shared/host-internal';
+import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
 import { hostSurface } from '../runtime/platform.js';
 import { desktopNodeExecutable, desktopPnpmPath } from '../runtime/desktop-runtime.js';
 import type { PnpmProcess } from '../runtime/desktop-runtime.js';
@@ -103,7 +103,7 @@ async function runWithStoreHeal(
   remove: (path: string) => void,
 ): Promise<{ ok: boolean; detail: string }> {
   const first = await run(command);
-  if (first.ok || !storeMismatchIn(first.detail)) return first;
+  if (first.ok || recoveryOf(installFailureFactsOf(first.detail), 'store-heal') !== 'clear-store') return first;
   try {
     remove(nodeModules);
   } catch (error) {

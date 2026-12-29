@@ -5,7 +5,7 @@ import type {
   MarketViewSnapshot,
   ReadEntry,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { checkProgressOf } from '../market-sections/market-check-progress';
+import { checkPartsOf } from '../market-sections/market-check-progress';
 import { marketUnitUsableOf } from '../display/market-unit-usable';
 import { activityMessageOf, failureFactsOf, workbenchFailureDetailOf } from '../failure/market-failure-facts';
 import { awaitingVerificationOf } from '../market-state/market-awaiting';
@@ -328,7 +328,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
       });
     }
   }
-  const checkProgress = checkProgressOf(snapshot.reads, snapshot.serverNow);
+  const checkProgress = checkPartsOf(snapshot.reads, snapshot.serverNow);
   const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal).filter(
     (row) => !(terminal.get(targetIdOfRow(row)) === 'removed' && row.version?.installed !== undefined),
   );

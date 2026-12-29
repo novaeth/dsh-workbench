@@ -1,4 +1,5 @@
 import { asRecord as recordOf, pathSegmentsProblem, text as textOf } from '../../contract/guards.js';
+import { primitiveValueOf } from '../../contract/readers/auth-loss.js';
 import {
   CONTENT_TYPES,
   CREDENTIAL_HEADERS,
@@ -10,10 +11,6 @@ import {
   type PageProbeContext,
 } from './page-probe-types.js';
 import { responseProblemsOf } from './page-probe-response.js';
-
-function primitiveValue(value: unknown): boolean {
-  return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
-}
 
 function refsOf(value: unknown, acc: string[] = []): string[] {
   if (typeof value === 'string') {
@@ -190,6 +187,12 @@ function requestFieldProblems(
   }
 }
 
+function loopMaxProblemsOf(problems: PageProblem[], path: string, max: unknown): void {
+  if (max !== undefined && (typeof max !== 'number' || !Number.isInteger(max) || max < 1 || max > MAX_LOOP)) {
+    problems.push({ path, problem: `${path} 要在 1..${String(MAX_LOOP)}` });
+  }
+}
+
 function planStepProblems(box: Record<string, unknown>, context: PageProbeContext): PageProblem[] {
   const problems: PageProblem[] = [];
   const name = box['name'];
@@ -258,13 +261,7 @@ function planStepProblems(box: Record<string, unknown>, context: PageProbeContex
     if (asValue === 'index' || asValue === 'page') {
       problems.push({ path: 'repeat.as', problem: 'repeat.as 不能用 index / page（那是内置的序号变量）' });
     }
-    const max = repeat['max'];
-    if (
-      max !== undefined &&
-      (typeof max !== 'number' || !Number.isInteger(max) || max < 1 || max > MAX_LOOP)
-    ) {
-      problems.push({ path: 'repeat.max', problem: `repeat.max 要在 1..${String(MAX_LOOP)}` });
-    }
+    loopMaxProblemsOf(problems, 'repeat.max', repeat['max']);
   }
   if (whileValue !== undefined) {
     const whileOne = whileBox ?? {};
@@ -276,16 +273,10 @@ function planStepProblems(box: Record<string, unknown>, context: PageProbeContex
     if (pathIssue !== undefined) problems.push({ path: 'while.path', problem: pathIssue });
     if (whileOne['equals'] === undefined) {
       problems.push({ path: 'while.equals', problem: 'while.equals 不能为空' });
-    } else if (!primitiveValue(whileOne['equals'])) {
+    } else if (!primitiveValueOf(whileOne['equals'])) {
       problems.push({ path: 'while.equals', problem: 'while.equals 只支持字符串 / 数字 / 布尔 / null' });
     }
-    const max = whileOne['max'];
-    if (
-      max !== undefined &&
-      (typeof max !== 'number' || !Number.isInteger(max) || max < 1 || max > MAX_LOOP)
-    ) {
-      problems.push({ path: 'while.max', problem: `while.max 要在 1..${String(MAX_LOOP)}` });
-    }
+    loopMaxProblemsOf(problems, 'while.max', whileOne['max']);
     const responseKind = recordOf(box['response'])?.['kind'];
     if (responseKind !== undefined && responseKind !== 'json') {
       problems.push({ path: 'while', problem: 'while 只支持 json 响应' });

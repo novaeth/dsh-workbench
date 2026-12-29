@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import { importsOf } from '../../packages/module-tools/src/support/import-facts.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -17,76 +17,14 @@ const SOURCE = /\.(?:ts|tsx|mjs|js)$/;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'coverage', '__tests__']);
 
-function scriptKindOf(fileName) {
-  if (/\.(?:tsx|jsx)$/.test(fileName)) return ts.ScriptKind.TSX;
-  if (/\.(?:js|mjs|cjs)$/.test(fileName)) return ts.ScriptKind.JS;
-  return ts.ScriptKind.TS;
-}
-
-function allTypeOnly(elements) {
-  return elements.length > 0 && elements.every((element) => element.isTypeOnly === true);
-}
-
-function importClauseTypeOnly(clause) {
-  if (clause === undefined) return false;
-  if (clause.isTypeOnly === true) return true;
-  if (clause.name !== undefined) return false;
-  const bindings = clause.namedBindings;
-  return bindings !== undefined && ts.isNamedImports(bindings) && allTypeOnly(bindings.elements);
-}
-
-function exportTypeOnly(node) {
-  if (node.isTypeOnly === true) return true;
-  const clause = node.exportClause;
-  return clause !== undefined && ts.isNamedExports(clause) && allTypeOnly(clause.elements);
-}
-
-function literalArgumentOf(node) {
-  const argument = node.arguments[0];
-  return argument !== undefined && ts.isStringLiteral(argument) ? argument.text : undefined;
-}
-
 function concreteAdapterSpecOf(spec) {
   return CONCRETE_ADAPTER.test(spec);
 }
 
-function adapterImportsOf(fileName, text) {
-  const sourceFile = ts.createSourceFile(
-    String(fileName),
-    String(text),
-    ts.ScriptTarget.Latest,
-    true,
-    scriptKindOf(String(fileName)),
-  );
-  const found = [];
-  const lineOf = (node) => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-  const add = (node, spec, kind, typeOnly) => {
-    found.push({ spec, line: lineOf(node), kind, typeOnly });
-  };
-  const visit = (node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      add(node, node.moduleSpecifier.text, 'static', importClauseTypeOnly(node.importClause));
-    }
-    if (ts.isExportDeclaration(node) && node.moduleSpecifier !== undefined && ts.isStringLiteral(node.moduleSpecifier)) {
-      add(node, node.moduleSpecifier.text, 'static', exportTypeOnly(node));
-    }
-    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
-      const expression = node.moduleReference.expression;
-      if (ts.isStringLiteral(expression)) add(node, expression.text, 'require', node.isTypeOnly === true);
-    }
-    if (ts.isCallExpression(node)) {
-      const spec = literalArgumentOf(node);
-      if (spec !== undefined) {
-        if (node.expression.kind === ts.SyntaxKind.ImportKeyword) add(node, spec, 'dynamic', false);
-        else if (ts.isIdentifier(node.expression) && node.expression.text === 'require') {
-          add(node, spec, 'require', false);
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-  return found;
+function kindOf(form) {
+  if (form === 'dynamic') return 'dynamic';
+  if (form === 'require' || form === 'import-equals') return 'require';
+  return 'static';
 }
 
 function sourceFilesOf(dir) {
@@ -120,13 +58,13 @@ export function adapterImportFindingsOf({
     for (const file of sourceFilesOf(join(base, root))) {
       const rel = relative(base, file).split('\\').join('/');
       if (allowed.has(rel)) continue;
-      for (const use of adapterImportsOf(file, readFileSync(file, 'utf8'))) {
-        if (!concreteAdapterSpecOf(use.spec)) continue;
+      for (const use of importsOf(readFileSync(file, 'utf8'), { fileName: file })) {
+        if (!concreteAdapterSpecOf(use.specifier)) continue;
         findings.push({
           file: rel,
           line: use.line,
-          spec: use.spec,
-          kind: use.kind,
+          spec: use.specifier,
+          kind: kindOf(use.form),
           typeOnly: use.typeOnly,
         });
       }

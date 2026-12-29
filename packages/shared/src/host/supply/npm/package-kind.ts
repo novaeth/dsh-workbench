@@ -1,10 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
 export { splitNpmSpec } from '../../data/spec.js';
 export type { NpmRef } from '../../data/spec.js';
 import { asRecord } from '../../../contract/guards.js';
 import { dshRecordOf, packageManifestOf, packageNameOf } from '../../unit/face/local-declaration.js';
-import { pluginAt } from './plugin.js';
+import { pluginAt } from './plugin-dir.js';
+export { hasCommandFile, isCommandFile, pluginManifestOf } from './plugin-dir.js';
 
 export type PackageKind = 'runtime-plugin' | 'dsh-bundle' | 'workbench-module' | 'both' | 'neither';
 
@@ -22,30 +21,6 @@ export function dshRouteKindOf(raw: unknown): 'dsh-bundle' | 'workbench-module' 
   const workbench = asRecord(record['workbench']);
   const unit = workbench?.['unit'];
   return typeof unit === 'string' && unit.trim() !== '' ? 'workbench-module' : undefined;
-}
-
-export function isCommandFile(name: string): boolean {
-  if (name.endsWith('.d.ts') || name.endsWith('.test.ts')) return false;
-  if (name.endsWith('.d.js')) return false;
-  return name.endsWith('.ts') || name.endsWith('.js');
-}
-
-export function pluginManifestOf(dir: string, manifestFile: string): Readonly<Record<string, unknown>> | undefined {
-  try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(dir, manifestFile), 'utf8'));
-    if (Array.isArray(parsed)) return undefined;
-    return asRecord(parsed);
-  } catch {
-    return undefined;
-  }
-}
-
-export function hasCommandFile(dir: string): boolean {
-  try {
-    return fs.readdirSync(dir).some(isCommandFile);
-  } catch {
-    return false;
-  }
 }
 
 export function dshMarkersOf(raw: unknown): boolean {
@@ -69,5 +44,4 @@ export function verdictOf(dir: string, manifestFile: string): PackageVerdict | u
     ...(plugin?.name === undefined ? {} : { pluginName: plugin.name }),
   };
 }
-
 

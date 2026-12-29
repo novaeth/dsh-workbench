@@ -7,7 +7,13 @@ import type {
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host-internal';
-import { diyPresetFrom, now, presetPluginsOf, presetSourceNameOf } from '@dsh-workbench/shared/host-internal';
+import {
+  diyPresetFallbackDescriptionOf,
+  diyPresetFrom,
+  now,
+  presetPluginsOf,
+  presetSourceNameOf,
+} from '@dsh-workbench/shared/host-internal';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
 const RETRY_MS = 250;
@@ -106,16 +112,13 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
           ? `[dsh-workbench] dsh 里没有「${source}」这个模式；DIY 模式改为从「${DIY_PRESET_SOURCE_DEFAULT}」派生`
           : `[dsh-workbench] 「${source}」无法派生 DIY 模式；改为从「${DIY_PRESET_SOURCE_DEFAULT}」派生`,
       );
-      const generated = '（基于「标准模式」）';
       const base = fallback.definition.description ?? '';
       return {
         ok: true,
         source: fallback.source,
         definition: {
           ...fallback.definition,
-          description: base.endsWith(generated)
-            ? `${base.slice(0, -generated.length)}（基于标准模式；${reason}）`
-            : `${base}（${reason}）`,
+          description: diyPresetFallbackDescriptionOf(base, DIY_PRESET_SOURCE_DEFAULT, reason),
         },
       };
     }

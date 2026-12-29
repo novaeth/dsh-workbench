@@ -15,6 +15,23 @@ import { DECLARED_TOOLS_FILE } from './contract/declared-tools.mjs';
 import { SITES_FILE } from './contract/sites-file.mjs';
 import { SEED_SPECIFIERS } from './build/seed.mjs';
 import { CLIENT_FACE, HOST_FACE } from './contract/faces.mjs';
+import {
+  componentImportFindingsOf,
+  isMisplacedTest,
+  modelImportFindingsOf,
+  protocolDeclarationsOf,
+} from './support/module-rules.mjs';
+
+export {
+  COMPONENT_BANNED,
+  COMPONENT_FILE,
+  MODEL_BANNED,
+  MODEL_FILE,
+  componentImportFindingsOf,
+  misplacedTests,
+  modelImportFindingsOf,
+  protocolDeclarationsOf,
+} from './support/module-rules.mjs';
 
 const LAYERS = { model: 1, components: 2, host: 10 };
 
@@ -91,84 +108,49 @@ const DESIGN = {
   ],
 };
 
-const MODEL_FILE = /^src\/(model\/|messages\.ts$)/;
-const MODEL_BANNED = [
-  /^react(?:\/|$)/,
-  /^react-dom(?:\/|$)/,
-  /^@deepseek-ai\//,
-  /^@dsh-workbench\/core(?:\/client)?$/,
-  /^@dsh-workbench\/shared\/host$/,
-  /^node:/,
-  /^opencli(?:\/|$)/,
-  /^@\/components(?:\/|$)/,
-  /^(?:\.\.?\/)+(?:components|host|client)(?:\/|$)/,
-  /^(?:@\/|\.\.?\/)(?:host|client)$/,
-];
-
-const COMPONENT_FILE = /^src\/components\//;
-const COMPONENT_BANNED = [
-  /^@dsh-workbench\/shared\/host$/,
-  /^@dsh-workbench\/core$/,
-  /^node:/,
-  /^opencli(?:\/|$)/,
-  /^(?:\.\.?\/)+(?:host|client)$/,
-  /^(?:@\/)(?:host|client)$/,
-];
 function findingOf(rule, file, line, column, text, hint) {
   return { rule, file, line, ...(column === undefined ? {} : { column }), text, hint };
 }
 
+function importRuleOf(findingsOf, { id, title, hint, messageOf, fixOf }) {
+  return createRule({
+    id,
+    domain: 'structure',
+    level: 'L2',
+    severity: 'error',
+    title,
+    hint,
+    run(ctx) {
+      const findings = [];
+      for (const record of ctx.records) {
+        for (const fact of findingsOf(record.rel, ctx.facts.get(record.rel)?.imports ?? [])) {
+          findings.push(findingOf(fact.rule, record.rel, fact.line, fact.column, messageOf(fact), fixOf(fact)));
+        }
+      }
+      return findings;
+    },
+  });
+}
 
-const modelStaysPure = createRule({
+const modelStaysPure = importRuleOf(modelImportFindingsOf, {
   id: 'S81',
-  domain: 'structure',
-  level: 'L2',
-  severity: 'error',
   title: '模块核心（model / messages）不碰宿主、UI 与运行时',
   hint:
     'model / messages 是模块里最底的一层：只放纯逻辑、状态机、文案。' +
     'React、kit、dsh、opencli、node:*、组件与两个面都不得 import；需要使用类型时从 core/contract 取 import type。',
-  run(ctx) {
-    const findings = [];
-    for (const record of ctx.records) {
-      if (!MODEL_FILE.test(record.rel)) continue;
-      for (const fact of ctx.facts.get(record.rel)?.imports ?? []) {
-        if (fact.typeOnly) continue;
-        if (!MODEL_BANNED.some((pattern) => pattern.test(fact.spec))) continue;
-        findings.push(findingOf('S81', record.rel, fact.line, fact.column, `模块核心 import 了 ${fact.spec}`, '把宿主 / UI / 运行时的依赖推到 components 或两个面；核心只依赖纯类型与纯函数'));
-      }
-    }
-    return findings;
-  },
+  messageOf: (fact) => `模块核心 import 了 ${fact.spec}`,
+  fixOf: () => '把宿主 / UI / 运行时的依赖推到 components 或两个面；核心只依赖纯类型与纯函数',
 });
 
-const componentsStayBrowser = createRule({
+const componentsStayBrowser = importRuleOf(componentImportFindingsOf, {
   id: 'S82',
-  domain: 'structure',
-  level: 'L2',
-  severity: 'error',
   title: '模块视图不碰宿主面',
   hint:
     'components 只消费 props：可以使用 kit 与纯数据，不得 import 宿主入口、shared/host、dsh 原语或 node:*。' +
     '取数、写、路由都在两个面与 model 里。',
-  run(ctx) {
-    const findings = [];
-    for (const record of ctx.records) {
-      if (!COMPONENT_FILE.test(record.rel)) continue;
-      for (const fact of ctx.facts.get(record.rel)?.imports ?? []) {
-        if (fact.typeOnly) continue;
-        if (!COMPONENT_BANNED.some((pattern) => pattern.test(fact.spec))) continue;
-        findings.push(findingOf('S82', record.rel, fact.line, fact.column, `模块视图 import 了 ${fact.spec}`, '组件只接收数据与回调；宿主侧能力放 src/host.ts，浏览器侧取数放面的 hooks'));
-      }
-    }
-    return findings;
-  },
+  messageOf: (fact) => `模块视图 import 了 ${fact.spec}`,
+  fixOf: () => '组件只接收数据与回调；宿主侧能力放 src/host.ts，浏览器侧取数放面的 hooks',
 });
-
-const LOCAL_PROTOCOL =
-  /\b(?:interface|type)\s+(UnitModuleFace|UnitMountResult|UnitClientFace|UnitClientApi|UnitModuleRegistry|UnitClientRegistry|UnitRegistry|HostContext|ClientContext|BoardProps)\b/g;
-
-const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
 const protocolsStayCanonical = createRule({
   id: 'S83',
@@ -183,16 +165,13 @@ const protocolsStayCanonical = createRule({
     const findings = [];
     for (const record of ctx.records) {
       const text = readFileSync(record.abs, 'utf8');
-      for (const match of text.matchAll(LOCAL_PROTOCOL)) {
-        findings.push(findingOf('S83', record.rel, lineOf(text, match.index), undefined, `本地声明 ${match[1]}`, '删掉，改 import type from @dsh-workbench/core/contract'));
+      for (const decl of protocolDeclarationsOf(text)) {
+        findings.push(findingOf('S83', record.rel, decl.line, undefined, `本地声明 ${decl.name}`, '删掉，改 import type from @dsh-workbench/core/contract'));
       }
     }
     return findings;
   },
 });
-
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?(?:\.tpl)?$/;
-const TESTS_HOME = /(?:^|\/)__tests__\//;
 
 const testsLiveInFolders = createRule({
   id: 'S84',
@@ -204,8 +183,7 @@ const testsLiveInFolders = createRule({
   run(ctx) {
     const findings = [];
     for (const record of ctx.records) {
-      if (!TEST_FILE.test(record.rel)) continue;
-      if (TESTS_HOME.test(record.rel)) continue;
+      if (!isMisplacedTest(record.rel)) continue;
       findings.push(findingOf('S84', record.rel, 1, undefined, `测试文件不在 __tests__ 目录里：${record.rel}`, '挪进同目录的 __tests__/，相对路径的 import 各退一级。'));
     }
     return findings;

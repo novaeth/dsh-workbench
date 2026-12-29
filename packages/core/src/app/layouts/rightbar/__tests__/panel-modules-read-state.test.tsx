@@ -79,7 +79,7 @@ describe('面板配置浮层 · 读数的中间态', () => {
 
     expect(rightbar).toContain('boardRead={panelRead}');
     expect(rightbar).toContain('onRetryRead={retryBoardRead}');
-    expect(rightbar).toContain('readStale={panelRead.stale || units.manifestReadFailure() !== null}');
+    expect(rightbar).toContain('readStale={panelRead.stale || manifestReadFailure !== null}');
     for (const part of [
       'failed={boardRead.failed}',
       'detail={boardRead.detail}',

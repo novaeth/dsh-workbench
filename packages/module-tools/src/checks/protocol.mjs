@@ -1,4 +1,4 @@
-import { declarationProblemsOf } from '@dsh-workbench/shared/host-internal';
+import { moduleDeclarationProblemsOf } from '../support/module-manifest.mjs';
 
 export const title = '模块声明协议';
 
@@ -13,7 +13,7 @@ export async function run(options = {}) {
   for (const pkg of packages) {
     const raw = pkg.manifest.dsh?.workbench;
     if (raw === undefined) continue;
-    problems.push(...declarationProblemsOf(pkg.manifest.name, raw));
+    problems.push(...moduleDeclarationProblemsOf(pkg.manifest.name, raw));
     if (typeof raw === 'object' && raw !== null && Number.isInteger(raw.apiVersion)) {
       declared += 1;
       versions.add(raw.apiVersion);

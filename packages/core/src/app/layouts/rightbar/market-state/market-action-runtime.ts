@@ -27,6 +27,7 @@ import { actionToastOf, addTaskTextsOf } from './market-action-text';
 import { adoptableAddOf, adoptableActionsOf } from './market-action-adoption';
 import { rowIdOfEntry } from './market-target';
 import { pushMarketToast } from './market-action-toast';
+import { marketWriteResultOf } from '../../market/market-write-result';
 
 export type {
   MarketAddTask,
@@ -206,8 +207,9 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
     deps.refresh();
     const texts = addTexts;
     if (texts === null) return;
-    const cancelled = outcome?.change.application === 'cancelled';
-    const failed = phase === 'failed' || outcome?.change.application === 'failed';
+    const write = outcome === null ? null : marketWriteResultOf(outcome.change, outcome.supply.state);
+    const cancelled = write?.kind === 'cancelled';
+    const failed = phase === 'failed' || write?.kind === 'failed';
     if (addViewing) {
       if (phase === 'settled' && !cancelled && !failed) deps.toast(texts.viewDone);
       return;

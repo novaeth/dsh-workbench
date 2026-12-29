@@ -1,7 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { callsProblemOf, envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal';
 import { readsOf, writesOf } from './design-record.mjs';
+import { generatedFileOf, stringLiteralOf, stripGenerated } from './generated-file.mjs';
 
 export { readsOf, writesOf };
 
@@ -92,22 +91,13 @@ export function datasourceEntriesOf(design, sites) {
   return entries;
 }
 
-function stringLiteral(value) {
-  return `'${value
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')
-    .replace(/\t/g, '\\t')}'`;
-}
-
 export function keyLiteral(key) {
   if (key === '__proto__') return "['__proto__']";
-  return /^[A-Za-z_$][\w$]*$/.test(key) ? key : stringLiteral(key);
+  return /^[A-Za-z_$][\w$]*$/.test(key) ? key : stringLiteralOf(key);
 }
 
 export function tsLiteral(value, indent) {
-  if (typeof value === 'string') return stringLiteral(value);
+  if (typeof value === 'string') return stringLiteralOf(value);
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (value === null || value === undefined) return 'null';
   if (Array.isArray(value)) {
@@ -145,36 +135,33 @@ export function renderDatasource(design, sites) {
   return lines.join('\n');
 }
 
-export function datasourceProblemOf(dir, design, sites) {
-  const at = join(dir, DATASOURCE_FILE);
-  let entries;
-  let expected;
-  try {
-    entries = datasourceEntriesOf(design, sites);
-    expected = renderDatasource(design, sites);
-  } catch (error) {
-    return `design.json 里的配方无法解析站点或信封：${error.message}`;
-  }
-  if (entries.length === 0) {
-    if (!existsSync(at)) return undefined;
-    return (
-      `${DATASOURCE_FILE} 存在，但 design.json 中没有带 key + recipe 的读 / 写 —— ` +
-      '请补上配方（运行 `dsh-wb-module sync` 刷新），或删除该生成物'
-    );
-  }
-  if (!existsSync(at)) {
-    return `${DATASOURCE_FILE} 不存在 —— design.json 中有带 key + recipe 的读 / 写，就应有生成物，请运行 \`dsh-wb-module sync\``;
-  }
-  const strip = (source) => source.replace(/\s+/g, '').replace(/"/g, "'");
-  const actual = strip(readFileSync(at, 'utf8'));
-  if (actual !== strip(expected)) {
+export const datasourceFile = generatedFileOf({
+  path: DATASOURCE_FILE,
+  header: 'export const DATASOURCE = {',
+  headerText: 'export const DATASOURCE',
+  applies: ({ design, sites }) => datasourceEntriesOf(design, sites).length > 0,
+  render: ({ design, sites }) => renderDatasource(design, sites),
+  unused: () =>
+    `${DATASOURCE_FILE} 存在，但 design.json 中没有带 key + recipe 的读 / 写 —— ` +
+    '请补上配方（运行 `dsh-wb-module sync` 刷新），或删除该生成物',
+  missing: () =>
+    `${DATASOURCE_FILE} 不存在 —— design.json 中有带 key + recipe 的读 / 写，就应有生成物，请运行 \`dsh-wb-module sync\``,
+  stale: ({ design, sites }, actual) => {
+    const entries = datasourceEntriesOf(design, sites);
     const drifting = entries
-      .filter((entry) => !actual.includes(strip(`  ${keyLiteral(entry.key)}: ${tsLiteral(entry.recipe, 1)},`)))
+      .filter((entry) => !actual.includes(stripGenerated(`  ${keyLiteral(entry.key)}: ${tsLiteral(entry.recipe, 1)},`)))
       .map((entry) => entry.key);
     return (
       `${DATASOURCE_FILE} 的 ${drifting.length === 0 ? '配方' : drifting.join(' / ')} 与 design.json 对不上` +
       '（生成物过期，或有人手动修改过）—— 请运行 `dsh-wb-module sync` 刷新。不要手动修改：该文件是生成的'
     );
+  },
+});
+
+export function datasourceProblemOf(dir, design, sites) {
+  try {
+    return datasourceFile.problemOf(dir, { design, sites });
+  } catch (error) {
+    return `design.json 里的配方无法解析站点或信封：${error.message}`;
   }
-  return undefined;
 }

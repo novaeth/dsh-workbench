@@ -223,7 +223,15 @@ export function isKnownNeedKind(value: unknown): value is NeedKind {
  * @returns 标识串。
  */
 export function needIdOf(need: Need): string {
-  return need.id === undefined || need.id.trim() === '' ? `${need.kind}:${need.name}` : need.id;
+  return needIdOfRaw(need);
+}
+
+export function needIdOfRaw(need: { readonly id?: unknown; readonly kind?: unknown; readonly name?: unknown }): string {
+  const written = typeof need.id === 'string' ? need.id : '';
+  if (written.trim() !== '') return written;
+  const kind = typeof need.kind === 'string' ? need.kind : '';
+  const name = typeof need.name === 'string' ? need.name : '';
+  return `${kind}:${name}`;
 }
 
 function sourceProblemsOf(raw: unknown, at: string): readonly string[] {
@@ -538,8 +546,7 @@ export function needsProblemsOf(label: string, raw: unknown): NeedsProblems {
     errors.push(...found.errors);
     warnings.push(...found.warnings);
     if (found.errors.length > 0 || !isRecord(one)) return;
-    const kind = text(one['kind']);
-    const id = text(one['id']) === '' ? `${kind}:${text(one['name'])}` : text(one['id']);
+    const id = needIdOfRaw(one);
     if (seen.has(id)) errors.push(`${label}.needs 里 ${id} 重复了 —— 每条 need 的 id 要唯一`);
     seen.add(id);
   });

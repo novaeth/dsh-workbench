@@ -175,6 +175,20 @@ describe('capability store · 结论与订阅', () => {
     await store.readCapabilities({ mode: 'cache' });
     expect(store.getSnapshot()?.['u']?.status).toBe('unchecked');
   });
+
+  it('need 的身份按 id 比：kind:name 相同但 id 不同也算契约变了', async () => {
+    const first = [{ ...needOf('bin', 'opencli', 'missing'), id: 'custom-a' }];
+    const second = [{ ...needOf('bin', 'opencli', 'unchecked'), id: 'custom-b' }];
+    const { apiGet } = scripted([
+      ok({ unit: 'u', status: 'missing', needs: first }),
+      ok({ unit: 'u', status: 'unchecked', needs: second }),
+    ]);
+    store = createCapabilityStore({ apiGet });
+
+    await store.readCapabilities({ mode: 'cache' });
+    await store.readCapabilities({ mode: 'cache' });
+    expect(store.getSnapshot()?.['u']?.status).toBe('unchecked');
+  });
 });
 
 describe('capability store · 读取模式', () => {

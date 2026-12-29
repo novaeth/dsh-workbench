@@ -5,7 +5,7 @@ import type {
   SessionsSnapshot,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { LOCALE_NS } from '@dsh-workbench/shared';
+import { DIY_PRESET_SOURCE_DEFAULT, LOCALE_NS, presetSourceNameOf } from '@dsh-workbench/shared';
 import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
 import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
 import { currentSessionId } from '@/modules/sessions';
@@ -74,7 +74,9 @@ export function installWorkshopPreset(
       })
       .catch((error: unknown) => {
         learning = false;
-        console.warn(`[dsh-workbench] 读不到 dsh 的默认模式，工坊会话按标准模式处理 —— ${String(error)}`);
+        console.warn(
+          `[dsh-workbench] 读不到 dsh 的默认模式，工坊会话按${presetSourceNameOf(DIY_PRESET_SOURCE_DEFAULT)}处理 —— ${String(error)}`,
+        );
       });
   };
 

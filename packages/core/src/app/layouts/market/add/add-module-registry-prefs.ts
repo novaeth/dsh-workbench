@@ -4,41 +4,22 @@ import {
   readText,
   writeText,
 } from '@dsh-workbench/shared';
+import { registryAddressOf } from '@dsh-workbench/shared';
 import {
-  customRegistryAllowed,
+  DEFAULT_REGISTRY_CHOICE,
+  parseRegistryChoice,
   type RegistryChoice,
-  type RegistryKind,
-  type RegistryOption,
-} from './add-module-text';
+} from '../registry/registry-choice';
+
+export {
+  DEFAULT_REGISTRY_CHOICE,
+  parseRegistryChoice,
+  reconcileRegistryChoice,
+} from '../registry/registry-choice';
 
 export interface RegistryPrefs {
   readonly choice: RegistryChoice;
   readonly custom: string;
-}
-
-export const DEFAULT_REGISTRY_CHOICE: RegistryChoice = { kind: 'default', value: '' };
-
-function isRegistryKind(value: unknown): value is RegistryKind {
-  return value === 'default' || value === 'url' || value === 'custom';
-}
-
-export function parseRegistryChoice(raw: string | null): RegistryChoice {
-  if (raw === null) return DEFAULT_REGISTRY_CHOICE;
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return DEFAULT_REGISTRY_CHOICE;
-  }
-  if (typeof value !== 'object' || value === null) return DEFAULT_REGISTRY_CHOICE;
-  const record = value as { readonly kind?: unknown; readonly value?: unknown };
-  if (!isRegistryKind(record.kind)) return DEFAULT_REGISTRY_CHOICE;
-  if (record.kind === 'default') return DEFAULT_REGISTRY_CHOICE;
-  if (record.kind === 'custom') return { kind: 'custom', value: '' };
-  if (typeof record.value !== 'string' || !customRegistryAllowed(record.value)) {
-    return DEFAULT_REGISTRY_CHOICE;
-  }
-  return { kind: 'url', value: record.value.trim() };
 }
 
 export function readRegistryPrefs(): RegistryPrefs {
@@ -54,8 +35,9 @@ export function writeRegistryChoice(choice: RegistryChoice): void {
     writeText(STORAGE_KEY_MARKET_REGISTRY, JSON.stringify({ kind: 'custom', value: '' }));
     return;
   }
-  if (choice.kind === 'url' && customRegistryAllowed(choice.value)) {
-    writeText(STORAGE_KEY_MARKET_REGISTRY, JSON.stringify({ kind: 'url', value: choice.value.trim() }));
+  const parsed = choice.kind === 'url' ? registryAddressOf(choice.value) : undefined;
+  if (parsed?.ok === true) {
+    writeText(STORAGE_KEY_MARKET_REGISTRY, JSON.stringify({ kind: 'url', value: parsed.address }));
     return;
   }
   writeText(STORAGE_KEY_MARKET_REGISTRY, JSON.stringify(DEFAULT_REGISTRY_CHOICE));
@@ -64,16 +46,4 @@ export function writeRegistryChoice(choice: RegistryChoice): void {
 export function writeRegistryCustom(value: string): void {
   const text = value.trim();
   writeText(STORAGE_KEY_MARKET_REGISTRY_CUSTOM, text === '' ? null : text);
-}
-
-export function reconcileRegistryChoice(
-  choice: RegistryChoice,
-  choices: readonly RegistryOption[],
-): RegistryChoice {
-  if (choice.kind !== 'url') return choice;
-  return choices.some(
-    (option) => option.choice.kind === 'url' && option.choice.value === choice.value,
-  )
-    ? choice
-    : DEFAULT_REGISTRY_CHOICE;
 }

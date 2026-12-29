@@ -23,6 +23,18 @@ const RANK: Readonly<Record<NeedState['status'], number>> = {
   missing: 4,
 };
 
+export function rankOf(status: NeedState['status']): number {
+  return RANK[status];
+}
+
+export function worstOf(states: readonly NeedState[]): NeedState {
+  let worst = states[0];
+  for (const state of states) {
+    if (worst === undefined || rankOf(state.status) > rankOf(worst.status)) worst = state;
+  }
+  return worst as NeedState;
+}
+
 interface UpdatePlan {
   readonly command: string;
   readonly steps: readonly PluginPlanStep[];
@@ -246,7 +258,7 @@ export function aggregate(
   let worst: NeedState['status'] = 'ok';
   for (const state of states) {
     if (!required.has(state.id)) continue;
-    if (RANK[state.status] > RANK[worst]) worst = state.status;
+    if (rankOf(state.status) > rankOf(worst)) worst = state.status;
   }
   const status: UnitCapability['status'] =
     worst === 'ok'

@@ -5,6 +5,7 @@ import type {
   MarketSourcesPayload,
 } from '../../../contract/protocol/market-index.js';
 import { currentMarketSourceOf } from '../../../lib/market-index.js';
+import { sourceCapabilitiesOf } from '../../../lib/market-source-capabilities.js';
 import { parseSourceConfig } from './market-index-parse.js';
 
 export { currentMarketSourceOf, marketSourceOf } from '../../../lib/market-index.js';
@@ -26,7 +27,7 @@ function transportsOf(raw: unknown): Readonly<Record<string, GitTransportKind>> 
 }
 
 export function publishableSourcesOf(payload: MarketSourcesPayload): readonly MarketSourceConfig[] {
-  return payload.sources.filter((source) => source.kind === 'git' && source.policy === 'artifacts-in-repo');
+  return payload.sources.filter((source) => sourceCapabilitiesOf(source).publishable);
 }
 
 export function publishDestinationOf(

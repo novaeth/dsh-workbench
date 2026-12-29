@@ -5,7 +5,7 @@ import { optionalOf } from '../../../lib/optional.js';
 import { asRecord } from '../../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../../contract/unit/unit-declaration.js';
 import { corePeerOfManifest } from '../../runtime/version/core-peer.js';
-import { dshRequirementsOf, dshUnsatisfiedOf } from '../../runtime/version/dsh-compat.js';
+import { dshRequirementRecordOf, dshRequirementsOf, dshUnsatisfiedOf } from '../../runtime/version/dsh-compat.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { isGenerationPointerSpec } from '../release/generation-pointer.js';
 import { packageSourceOf } from './installed-sources.js';
@@ -392,8 +392,7 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
       if (unmet === undefined || unmet.length === 0) return undefined;
       const exempt = one.version === '' ? undefined : compatibilityNow()[`${pkg}@${one.version}`];
       if (exempt !== undefined && dshVersion !== undefined && exempt.includes(dshVersion)) return undefined;
-      const byName: Record<string, string> = {};
-      for (const item of unmet) byName[item.source === 'engines' ? 'engines.dsh' : (item.peer ?? item.pkg)] = item.range;
+      const byName = dshRequirementRecordOf(unmet);
       return { requirements: byName, runtimeVersion: dshVersion ?? '' };
     },
   };

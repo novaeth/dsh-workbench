@@ -1,5 +1,10 @@
 import { join } from 'node:path';
-import { DEFAULT_NPM_REGISTRY, quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import {
+  DEFAULT_NPM_REGISTRY,
+  normalizeRegistry,
+  quoteShellArg,
+  registryAddressOf,
+} from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_REGISTRY_ENV } from '../foundation/opencli-identity.js';
 import { opencliCatalogPathOf } from '../foundation/opencli-command-face.js';
 import {
@@ -25,7 +30,8 @@ export function toolchainManifestOf(): string {
 export function toolchainNpmrcOf(): string {
   const override = process.env[OPENCLI_REGISTRY_ENV]?.trim();
   const asked = override === undefined || override === '' ? DEFAULT_NPM_REGISTRY : override;
-  const registry = asked.endsWith('/') ? asked : `${asked}/`;
+  const parsed = registryAddressOf(asked);
+  const registry = parsed.ok ? parsed.address : normalizeRegistry(DEFAULT_NPM_REGISTRY);
   return `${OPENCLI_NPM_PACKAGE.split('/')[0]}:registry=${registry}\n`;
 }
 

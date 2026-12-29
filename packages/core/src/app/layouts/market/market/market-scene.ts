@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { Translate, UnitManifest } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
+import type { ManifestReadProblem, UnitManifests, UnitManifestsSnapshot } from '@/kernel/client/unit-manifests';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { useCapabilityMap, type CapabilityMapView } from '@/shared/hooks/runtime/use-capability-gate';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -44,21 +45,33 @@ export function useUnitsValue<T>(units: ClientUnitRegistry, read: (source: Clien
   return read(units);
 }
 
+function useManifestSnapshot(manifestReads: UnitManifests): UnitManifestsSnapshot {
+  const subscribe = useCallback((listener: () => void) => manifestReads.subscribe(listener), [manifestReads]);
+  const snapshot = useCallback(() => manifestReads.snapshot(), [manifestReads]);
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
 export interface MarketRead {
   readonly versions: ModuleVersionsView;
   readonly manifests: readonly UnitManifest[];
   readonly installable: ReadonlySet<string> | null | undefined;
-  readonly manifestProblem: ReturnType<ClientUnitRegistry['manifestReadProblem']>;
+  readonly manifestProblem: ManifestReadProblem | null;
   readonly capability: CapabilityMapView;
   readonly refusals: readonly MarketRefusal[];
   readonly installed: readonly InstalledWorkbenchModule[] | undefined;
   readonly names: MarketNameMap;
 }
 
-export function useMarketRead(units: ClientUnitRegistry, t: Translate, titleOf: TitleResolve): MarketRead {
+export function useMarketRead(
+  units: ClientUnitRegistry,
+  manifestReads: UnitManifests,
+  t: Translate,
+  titleOf: TitleResolve,
+): MarketRead {
   const manifests = useUnitsValue(units, (source) => source.manifests());
-  const installable = useUnitsValue(units, (source) => source.installable());
-  const manifestProblem = useUnitsValue(units, (source) => source.manifestReadProblem());
+  const manifestSnapshot = useManifestSnapshot(manifestReads);
+  const installable = manifestSnapshot.installable;
+  const manifestProblem = manifestSnapshot.problem;
   const versions = useModuleVersions();
   const capability = useCapabilityMap(0);
   const refusals = units.refusals();
@@ -78,10 +91,16 @@ export interface MarketEntryScene {
 
 export function useMarketEntryScene(
   units: ClientUnitRegistry,
+  manifestReads: UnitManifests,
   t: Translate,
   titleOf: TitleResolve,
 ): MarketEntryScene {
-  const { versions, manifests, installable, capability, refusals, installed, names } = useMarketRead(units, t, titleOf);
+  const { versions, manifests, installable, capability, refusals, installed, names } = useMarketRead(
+    units,
+    manifestReads,
+    t,
+    titleOf,
+  );
   const pluginRead = marketPluginReadOf(versions.plugins, new Set<string>(), {});
   const self = workbenchRow(versions.workbench, versions.selfUpdate, null);
   const scene = marketSceneOf({

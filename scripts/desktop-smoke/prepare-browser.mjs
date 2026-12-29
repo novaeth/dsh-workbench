@@ -5,6 +5,7 @@ import { Browser, detectBrowserPlatform, install, resolveBuildId } from '@puppet
 import { execa } from 'execa';
 
 import { FIXTURE } from './fixture.mjs';
+import { OPENCLI_PIN } from '../../packages/adapter-runtime/dist/index.js';
 
 const temp = process.env.RUNNER_TEMP ?? tmpdir();
 const label = process.env.DESKTOP_SMOKE_OS ?? '';
@@ -108,10 +109,8 @@ if (process.platform === 'win32') {
   log(`chrome: ${version.stdout.trim()}`);
 }
 
-const constants = readFileSync('packages/adapter-runtime/src/foundation/opencli-identity.ts', 'utf8');
 const requestedPin = process.env.DSH_WB_OPENCLI_PIN?.trim() ?? '';
-const pin = requestedPin || /OPENCLI_PIN\s*=\s*'([^']+)'/u.exec(constants)?.[1];
-if (pin === undefined) throw new Error('OPENCLI_PIN 读不到');
+const pin = requestedPin === '' ? OPENCLI_PIN : requestedPin;
 if (requestedPin === '' && process.env.GITHUB_ENV !== undefined) {
   appendFileSync(process.env.GITHUB_ENV, `DSH_WB_OPENCLI_PIN=${pin}\n`);
 }

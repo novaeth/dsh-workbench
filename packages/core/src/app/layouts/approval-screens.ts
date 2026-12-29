@@ -4,7 +4,7 @@ import type {
   UnitManifest,
   UnitToolRuntime,
 } from '@dsh-workbench/shared';
-import { marketSourceOf, uniqueTrimmedStringsOf } from '@dsh-workbench/shared';
+import { marketSourceOf, sourceCapabilitiesOf, uniqueTrimmedStringsOf } from '@dsh-workbench/shared';
 import type { MarketSourcesPayload, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   ALL_TOOLS,
@@ -239,7 +239,10 @@ export function marketSourceRows(
   if (source !== undefined) {
     rows.push({
       label: t('approval.market.policy'),
-      value: source.policy === 'artifacts-in-repo' ? t('approval.market.writable') : t('approval.market.readOnly'),
+      value:
+        sourceCapabilitiesOf(source).approval === 'writable'
+          ? t('approval.market.writable')
+          : t('approval.market.readOnly'),
     });
   }
   return rows;

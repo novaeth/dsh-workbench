@@ -6,11 +6,11 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LIBRARY_DECISIONS } from './arch/library-decisions.mjs';
 import { libraryDecisionProblems } from './check-library-decisions.mjs';
+import { importsOf } from '../packages/module-tools/src/support/import-facts.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const RELEASE_LIST = join(ROOT, 'packages/shared/src/host/supply/release-packages.generated.ts');
 const BUILTINS = new Set([...builtinModules, ...builtinModules.map((name) => `node:${name}`)]);
-const SCRIPT = /(?:^|[\n;])\s*(?:import|export)\s[^;]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|require\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
 function releaseNames() {
   const text = readFileSync(RELEASE_LIST, 'utf8');
@@ -62,9 +62,9 @@ for (const name of releaseNames()) {
     const rel = relative(dir, file).split(sep).join('/');
     if (testLooking(rel)) problems.push(`${name}: 发布产物里有测试文件 ${rel}`);
     const text = readFileSync(file, 'utf8');
-    for (const match of text.matchAll(SCRIPT)) {
-      const spec = match[1] ?? match[2] ?? match[3];
-      if (spec === undefined || spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('${')) continue;
+    for (const imported of importsOf(text, { fileName: file })) {
+      const spec = imported.specifier;
+      if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('${')) continue;
       if (BUILTINS.has(spec)) continue;
       if (declared.has(topOf(spec))) continue;
       problems.push(`${name}: ${rel} 用到 ${topOf(spec)}，但 package.json 没声明`);

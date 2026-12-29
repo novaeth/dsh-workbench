@@ -1,5 +1,8 @@
 import { longTaskStageById, type LongTaskTreeStatus } from '../../contract/long-task/tree.js';
-import type { PresentationInterventionField } from '../../contract/long-task/presentation.js';
+import {
+  missingRequiredFieldsOf,
+  type PresentationInterventionField,
+} from '../../contract/long-task/presentation.js';
 import type { HumanWaitProbeResult } from '../../contract/long-task/wait.js';
 import type { LongTaskStage, LongTaskStageWait } from '../../contract/long-task/tree.js';
 import type { LongTaskTreeRuns } from './long-task-host.js';
@@ -128,9 +131,7 @@ export function answerLongTaskOf(input: {
   const fields = stage.intervention?.fields ?? [];
   if (fields.length === 0) return { kind: 'no-fields' };
   const filled = stringValuesOf(values);
-  const missing = fields.filter(
-    (field) => field.required === true && (filled[field.key] ?? '').trim() === '',
-  );
+  const missing = missingRequiredFieldsOf(fields, filled);
   if (missing.length > 0) return { kind: 'missing-fields', fields: missing };
   if (runs.answer(got.id, got.stageId, filled) !== true) return { kind: 'not-answered' };
   return { kind: 'answered' };

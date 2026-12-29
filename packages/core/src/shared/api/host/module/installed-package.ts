@@ -2,6 +2,7 @@ import { text as textOf } from '@dsh-workbench/shared/host-internal';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { authorOf } from './package-author';
+import { DISCOVER_DOC_FILES, createDiscoverDocReader } from '../market/discover-doc';
 import type {
   DiscoverDoc,
   DiscoverDocKind,
@@ -16,30 +17,14 @@ export interface InstalledPackageReaderOptions {
 
 export interface InstalledPackageReader {
   info(pkg: string): InstalledPackageInfo | null;
-  doc(pkg: string, version: string, kind: DiscoverDocKind): DiscoverDoc;
+  doc(pkg: string, version: string, kind: DiscoverDocKind): Promise<DiscoverDoc>;
 }
 
-const FILES: Readonly<Record<DiscoverDocKind, string>> = {
-  readme: 'README.md',
-  changelog: 'CHANGELOG.md',
-};
-
-const MAX_BYTES = 200 * 1024;
 const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
 
 interface Found {
   readonly dir: string;
   readonly manifest: Record<string, unknown>;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function clipped(text: string): string {
-  const buffer = Buffer.from(text, 'utf8');
-  if (buffer.byteLength <= MAX_BYTES) return text;
-  return buffer.subarray(0, MAX_BYTES).toString('utf8');
 }
 
 function keywordsOf(manifest: Record<string, unknown>): readonly string[] {
@@ -73,7 +58,7 @@ function safeName(pkg: string): boolean {
 export function createInstalledPackageReader(
   options: InstalledPackageReaderOptions,
 ): InstalledPackageReader {
-  const docCache = new Map<string, DiscoverDoc>();
+  const docs = createDiscoverDocReader();
 
   function dirsOf(pkg: string): readonly string[] {
     const dirs: string[] = [];
@@ -117,43 +102,18 @@ export function createInstalledPackageReader(
     return next;
   }
 
-  function doc(pkg: string, version: string, kind: DiscoverDocKind): DiscoverDoc {
-    const key = `${pkg.trim()}\u0000${version}\u0000${kind}`;
-    const cached = docCache.get(key);
-    if (cached !== undefined) return cached;
-    const found = find(pkg.trim(), version, true);
-    if (found === null) {
-      const missing: DiscoverDoc = { ok: false, kind, version, reason: 'missing' };
-      docCache.set(key, missing);
-      return missing;
-    }
-    try {
-      const text = readFileSync(join(found.dir, FILES[kind]), 'utf8');
-      if (text.trim() === '') {
-        const missing: DiscoverDoc = { ok: false, kind, version, reason: 'missing' };
-        docCache.set(key, missing);
-        return missing;
-      }
-      const next: DiscoverDoc = { ok: true, kind, version, text: clipped(text) };
-      docCache.set(key, next);
-      return next;
-    } catch (error) {
-      const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
-      if (code === 'ENOENT') {
-        const missing: DiscoverDoc = { ok: false, kind, version, reason: 'missing' };
-        docCache.set(key, missing);
-        return missing;
-      }
-      const next: DiscoverDoc = {
-        ok: false,
-        kind,
-        version,
-        reason: 'unavailable',
-        detail: messageOf(error),
-      };
-      docCache.set(key, next);
-      return next;
-    }
+  function doc(pkg: string, version: string, kind: DiscoverDocKind): Promise<DiscoverDoc> {
+    const key = pkg.trim();
+    return docs.read(kind, version, {
+      key: `${key}\u0000${version}`,
+      read: () => {
+        const found = find(key, version, true);
+        if (found === null) return { state: 'missing' as const };
+        const file = join(found.dir, DISCOVER_DOC_FILES[kind]);
+        if (!existsSync(file)) return { state: 'missing' as const };
+        return { state: 'text' as const, text: readFileSync(file, 'utf8') };
+      },
+    });
   }
 
   return { info, doc };

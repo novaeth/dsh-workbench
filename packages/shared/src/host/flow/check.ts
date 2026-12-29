@@ -2,6 +2,7 @@ import { planProblemOf } from '../data/data-plan.js';
 import { flowShapeOf } from './cursor.js';
 import type { FlowStepShape } from './cursor.js';
 import { flowUses } from './scan.js';
+import { FLOW_LIMITS, flowRangeProblemOf, flowStepIdProblem } from './limits.js';
 import type {
   FlowActionRegistry,
   FlowActionStep,
@@ -103,14 +104,11 @@ function checkPredicate(
 
 function checkRetry(retry: FlowRetry | undefined, at: string, add: AddProblem): void {
   if (retry === undefined) return;
-  if (!Number.isInteger(retry.attempts) || retry.attempts < 0 || retry.attempts > 5) {
-    add(`${at}.retry.attempts`, 'retry.attempts 要在 0..5');
-  }
-  if (
-    retry.delayMs !== undefined &&
-    (!Number.isInteger(retry.delayMs) || retry.delayMs < 0 || retry.delayMs > 60_000)
-  ) {
-    add(`${at}.retry.delayMs`, 'retry.delayMs 要在 0..60000');
+  const attempts = flowRangeProblemOf('retry.attempts', retry.attempts, FLOW_LIMITS.retryAttempts);
+  if (attempts !== undefined) add(`${at}.retry.attempts`, attempts);
+  if (retry.delayMs !== undefined) {
+    const delay = flowRangeProblemOf('retry.delayMs', retry.delayMs, FLOW_LIMITS.retryDelayMs);
+    if (delay !== undefined) add(`${at}.retry.delayMs`, delay);
   }
 }
 
@@ -123,9 +121,8 @@ function checkForEach(
   if (forEach === undefined) return;
   checkValue(forEach.over, `${at}.forEach.over`, { seen, item: false, value: false }, add);
   if (forEach.as.trim() === '') add(`${at}.forEach.as`, 'forEach.as 不能为空');
-  if (!Number.isInteger(forEach.max) || forEach.max < 1 || forEach.max > 50) {
-    add(`${at}.forEach.max`, 'forEach.max 要在 1..50');
-  }
+  const max = flowRangeProblemOf('forEach.max', forEach.max, FLOW_LIMITS.forEachMax);
+  if (max !== undefined) add(`${at}.forEach.max`, max);
 }
 
 function checkCommon(
@@ -146,12 +143,11 @@ function checkCommon(
       add(`${at}.poll`, `${'agent' in step ? 'agent' : 'ai'} 步骤不支持 poll`);
       return;
     }
-    if (!Number.isInteger(poll.everyMs) || poll.everyMs < 100 || poll.everyMs > 60_000) {
-      add(`${at}.poll.everyMs`, 'poll.everyMs 要在 100..60000');
-    }
-    if (!Number.isInteger(poll.maxMs) || poll.maxMs < 0 || poll.maxMs > 1_800_000) {
-      add(`${at}.poll.maxMs`, 'poll.maxMs 要在 0..1800000');
-    } else if (poll.maxMs !== 0 && poll.maxMs < poll.everyMs) {
+    const every = flowRangeProblemOf('poll.everyMs', poll.everyMs, FLOW_LIMITS.pollEveryMs);
+    if (every !== undefined) add(`${at}.poll.everyMs`, every);
+    const max = flowRangeProblemOf('poll.maxMs', poll.maxMs, FLOW_LIMITS.pollMaxMs);
+    if (max !== undefined) add(`${at}.poll.maxMs`, max);
+    else if (poll.maxMs !== 0 && poll.maxMs < poll.everyMs) {
       add(`${at}.poll.maxMs`, 'poll.maxMs 不能小于 everyMs');
     }
     if (
@@ -218,17 +214,13 @@ function checkData(step: FlowDataStep, at: string, seen: ReadonlySet<string>, ad
 function checkAi(step: FlowAiStep, at: string, seen: ReadonlySet<string>, add: AddProblem): void {
   const spec = step.ai;
   checkPromptSpec(spec, at, 'ai', step.forEach !== undefined, seen, add);
-  if (
-    spec.temperature !== undefined &&
-    (typeof spec.temperature !== 'number' || spec.temperature < 0 || spec.temperature > 2)
-  ) {
-    add(`${at}.ai.temperature`, 'temperature 要在 0..2');
+  if (spec.temperature !== undefined) {
+    const temperature = flowRangeProblemOf('temperature', spec.temperature, FLOW_LIMITS.aiTemperature, false);
+    if (temperature !== undefined) add(`${at}.ai.temperature`, temperature);
   }
-  if (
-    spec.timeoutMs !== undefined &&
-    (!Number.isInteger(spec.timeoutMs) || spec.timeoutMs < 0 || spec.timeoutMs > 600_000)
-  ) {
-    add(`${at}.ai.timeoutMs`, 'timeoutMs 要在 0..600000');
+  if (spec.timeoutMs !== undefined) {
+    const timeout = flowRangeProblemOf('timeoutMs', spec.timeoutMs, FLOW_LIMITS.aiTimeoutMs);
+    if (timeout !== undefined) add(`${at}.ai.timeoutMs`, timeout);
   }
 }
 
@@ -299,7 +291,8 @@ function checkFlowAt(
   const seen = new Set<string>();
   flow.steps.forEach((step, index) => {
     const at = `${prefix}steps[${index}]`;
-    if (step.id.trim() === '') add(`${at}.id`, '步骤 id 不能为空');
+    const idProblem = flowStepIdProblem(step.id);
+    if (idProblem !== undefined) add(`${at}.id`, idProblem);
     if (seen.has(step.id)) add(`${at}.id`, `步骤 id 重复：${step.id}`);
     const shapes = ['flow', 'data', 'agent', 'ai', 'action'].filter((one) => one in step);
     if (shapes.length > 1) add(`${at}`, `一步只能是一种：现在同时有 ${shapes.join(' / ')}`);

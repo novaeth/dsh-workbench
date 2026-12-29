@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { now, optionalOf, targetBodyOfKind, targetKindOf } from '@dsh-workbench/shared/host-internal';
+import { activityOutcomeOf, now, optionalOf, targetKindOf } from '@dsh-workbench/shared/host-internal';
 import type {
   ActivityEntry,
   ActivityFailureCode,
@@ -155,49 +155,13 @@ function delayOf(entry: ActivityEntry, at: number): number {
 }
 
 function legacyOutcomeOf(entry: ActivityEntry): ActivityOutcome | undefined {
-  const target = entry.target;
-  const terminal =
-    entry.status === 'succeeded' ||
-    entry.status === 'failed' ||
-    entry.status === 'cancelled' ||
-    entry.status === 'overridden';
-  if (!terminal && entry.kind !== 'migrating' && entry.kind !== 'dismissing') return undefined;
-  const state = entry.result === 'removed' ? 'removed' : entry.result === 'installed' ? 'installed' : undefined;
-  if (entry.kind === 'migrating') return { kind: 'migrate' };
-  if (entry.kind === 'dismissing') return { kind: 'dismiss' };
-  if (target === 'workbench:self') {
-    if (entry.status !== 'succeeded') return undefined;
-    return {
-      kind: 'workbench',
-      state: 'ok',
-      ...(entry.version === undefined ? {} : { version: entry.version }),
-    };
-  }
-  if (state === undefined) return undefined;
-  const unit = targetBodyOfKind(target, 'unit');
-  if (unit !== undefined) {
-    return {
-      kind: 'module',
-      unit,
-      ...(entry.version === undefined ? {} : { version: entry.version }),
-      state,
-    };
-  }
-  const pkg = targetBodyOfKind(target, 'plugin');
-  if (pkg !== undefined) {
-    return { kind: 'plugin', pkg, state };
-  }
-  const dependencyId = targetBodyOfKind(target, 'shared');
-  if (dependencyId !== undefined) {
-    return { kind: 'dependency', id: dependencyId, state: 'installed' };
-  }
-  const spec = targetBodyOfKind(target, 'spec');
-  if (spec !== undefined) {
-    const at = spec.lastIndexOf('@');
-    const pkg = at > spec.lastIndexOf('/') ? spec.slice(0, at) : spec;
-    return { kind: 'package', pkg, state };
-  }
-  return undefined;
+  return activityOutcomeOf({
+    target: entry.target,
+    ...(entry.result === undefined ? {} : { result: entry.result }),
+    status: entry.status,
+    kind: entry.kind,
+    ...(entry.version === undefined ? {} : { version: entry.version }),
+  });
 }
 
 function backfillEntry(entry: ActivityEntry): ActivityEntry {

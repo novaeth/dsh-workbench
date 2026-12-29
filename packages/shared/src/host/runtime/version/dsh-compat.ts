@@ -45,6 +45,21 @@ export function dshRequirementsOf(manifest: DshManifestFields): readonly DshRequ
   return found;
 }
 
+export function dshRequirementKeyOf(requirement: DshRequirement): string {
+  if (requirement.source === 'engines') return 'engines.dsh';
+  return requirement.peer ?? requirement.pkg;
+}
+
+export function dshRequirementRecordOf(
+  requirements: readonly DshRequirement[],
+): Readonly<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const requirement of requirements) {
+    out[dshRequirementKeyOf(requirement)] = requirement.range;
+  }
+  return out;
+}
+
 export function dshCompatibilityOf(input: {
   readonly requirements: readonly DshRequirement[];
   readonly dshVersion?: string | undefined;

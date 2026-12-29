@@ -1,7 +1,7 @@
 import { text as str } from '@dsh-workbench/shared/host-internal';
 import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host-internal';
-import { longTaskDeepestStage, pathWithinFolder, sessionIdOf, stopLongTaskOf } from '@dsh-workbench/shared/host-internal';
+import { longTaskCurrentStage, longTaskDeepestStage, pathWithinFolder, sessionIdOf, stopLongTaskOf } from '@dsh-workbench/shared/host-internal';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { passParse } from './tool-params';
@@ -104,11 +104,7 @@ function originOf(session: string, caller: string | null): string {
 function listedOf(unit: string, snapshot: LongTaskSnapshot): ListedRun {
   const waiting = longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'waiting');
   const failed = longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'failed');
-  const current =
-    longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'running') ??
-    waiting ??
-    longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'stopped') ??
-    failed;
+  const current = longTaskCurrentStage(snapshot);
   return {
     unit,
     id: snapshot.id,

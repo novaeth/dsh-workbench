@@ -1,13 +1,12 @@
 import type { SiteEnvelope, UnitSite } from '../unit.js';
 import { isRecord, listOf, outsideKeys, pathSegmentsProblem, text } from '../guards.js';
+import { authLossProblemsOf as authLossProblemsStructuredOf, normalizeAuthLossOf } from '../readers/auth-loss.js';
+import { timeoutProblemOf } from '../data-limits.js';
 
 const SITE_KEYS = ['origin', 'loginUrl', 'session', 'timeoutMs', 'authLoss', 'envelope', 'pagination'] as const;
-const AUTH_LOSS_KEYS = ['path', 'equals', 'in', 'messagePath'] as const;
 const ENVELOPE_KEYS = ['dataPath', 'codePath', 'messagePath'] as const;
 const PAGINATION_KEYS = ['pageParam', 'sizeParam', 'totalPath'] as const;
 const SITE_KEY_SHAPE = /^[a-z][a-z0-9-]*$/;
-const SITE_TIMEOUT_MIN_MS = 1_000;
-const SITE_TIMEOUT_MAX_MS = 120_000;
 
 export function originProblemsOf(subject: string, value: readonly string[]): string[] {
   const problems: string[] = [];
@@ -52,33 +51,20 @@ function unknownKeyProblemsOf(
   return unknown.length === 0 ? [] : [`${at} 里有不认的键 ${listOf(unknown)} —— 只有 ${listOf(allowed)}`];
 }
 
-function primitiveValue(value: unknown): boolean {
-  return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+function emptyKeyProblemsOf(
+  at: string,
+  value: Readonly<Record<string, unknown>>,
+  keys: readonly string[],
+): string[] {
+  const problems: string[] = [];
+  for (const key of keys) {
+    if (value[key] !== undefined && text(value[key]) === '') problems.push(`${at}.${key} 不能为空`);
+  }
+  return problems;
 }
 
 function authLossProblemsOf(at: string, value: unknown): string[] {
-  if (!isRecord(value)) return [`${at} 要是对象`];
-  const problems = unknownKeyProblemsOf(at, value, AUTH_LOSS_KEYS);
-  if (text(value.path) === '') problems.push(`${at}.path 不能为空`);
-  const pathProblem = pathSegmentsProblem(value.path, `${at}.path`);
-  if (pathProblem !== undefined) problems.push(pathProblem);
-  const hasEquals = value.equals !== undefined;
-  if (hasEquals && !primitiveValue(value.equals)) {
-    problems.push(`${at}.equals 只支持字符串 / 数字 / 布尔 / null`);
-  }
-  if (value.in !== undefined && !Array.isArray(value.in)) problems.push(`${at}.in 要是数组`);
-  if (Array.isArray(value.in) && value.in.some((one) => !primitiveValue(one))) {
-    problems.push(`${at}.in 的元素只支持字符串 / 数字 / 布尔 / null`);
-  }
-  const hasIn = Array.isArray(value.in) && value.in.length > 0;
-  if (!hasEquals && !hasIn) problems.push(`${at} 的 equals 或 in 至少给一个`);
-  if (hasEquals && hasIn) problems.push(`${at} 的 equals 与 in 只给一个`);
-  if (value.messagePath !== undefined && text(value.messagePath) === '') {
-    problems.push(`${at}.messagePath 不能为空`);
-  }
-  const messageProblem = pathSegmentsProblem(value.messagePath, `${at}.messagePath`);
-  if (messageProblem !== undefined) problems.push(messageProblem);
-  return problems;
+  return authLossProblemsStructuredOf(at, value).map((one) => one.problem);
 }
 
 function envelopeProblemsOf(at: string, value: unknown): string[] {
@@ -94,10 +80,7 @@ function envelopeProblemsOf(at: string, value: unknown): string[] {
 
 function paginationProblemsOf(at: string, value: unknown): string[] {
   if (!isRecord(value)) return [`${at} 要是对象`];
-  const problems = unknownKeyProblemsOf(at, value, PAGINATION_KEYS);
-  for (const key of PAGINATION_KEYS) {
-    if (value[key] !== undefined && text(value[key]) === '') problems.push(`${at}.${key} 不能为空`);
-  }
+  const problems = [...unknownKeyProblemsOf(at, value, PAGINATION_KEYS), ...emptyKeyProblemsOf(at, value, PAGINATION_KEYS)];
   const pathProblem = pathSegmentsProblem(value.totalPath, `${at}.totalPath`);
   if (pathProblem !== undefined) problems.push(pathProblem);
   return problems;
@@ -112,15 +95,8 @@ function siteProblemsOf(at: string, value: unknown): string[] {
   problems.push(...absoluteUrlProblemsOf(`${at}.loginUrl`, value.loginUrl));
   if (value.session !== undefined && text(value.session) === '') problems.push(`${at}.session 不能为空`);
   if (value.timeoutMs !== undefined) {
-    const timeout = value.timeoutMs;
-    if (
-      typeof timeout !== 'number' ||
-      !Number.isInteger(timeout) ||
-      timeout < SITE_TIMEOUT_MIN_MS ||
-      timeout > SITE_TIMEOUT_MAX_MS
-    ) {
-      problems.push(`${at}.timeoutMs 要在 ${String(SITE_TIMEOUT_MIN_MS)}..${String(SITE_TIMEOUT_MAX_MS)} 之间`);
-    }
+    const problem = timeoutProblemOf(value.timeoutMs, '之间');
+    if (problem !== undefined) problems.push(`${at}.${problem}`);
   }
   if (value.authLoss !== undefined) problems.push(...authLossProblemsOf(`${at}.authLoss`, value.authLoss));
   if (value.envelope !== undefined) problems.push(...envelopeProblemsOf(`${at}.envelope`, value.envelope));
@@ -168,16 +144,7 @@ export function siteOf(site: UnitSite): UnitSite {
     ...(site.loginUrl === undefined ? {} : { loginUrl: site.loginUrl.trim() }),
     ...(site.session === undefined ? {} : { session: site.session.trim() }),
     ...(site.timeoutMs === undefined ? {} : { timeoutMs: site.timeoutMs }),
-    ...(authLoss === undefined
-      ? {}
-      : {
-          authLoss: {
-            path: authLoss.path.trim(),
-            ...(authLoss.equals === undefined ? {} : { equals: authLoss.equals }),
-            ...(authLoss.in === undefined || !Array.isArray(authLoss.in) ? {} : { in: [...authLoss.in] }),
-            ...(authLoss.messagePath === undefined ? {} : { messagePath: authLoss.messagePath.trim() }),
-          },
-        }),
+    ...(authLoss === undefined ? {} : { authLoss: normalizeAuthLossOf(authLoss) }),
     ...(site.envelope === undefined ? {} : { envelope: envelopeOf(site.envelope) }),
     ...(site.pagination === undefined ? {} : { pagination: paginationOf(site.pagination) }),
   };

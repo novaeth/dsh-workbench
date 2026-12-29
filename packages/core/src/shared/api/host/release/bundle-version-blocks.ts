@@ -2,6 +2,7 @@ import type { EnvSupplyPort, Seam } from '@dsh-workbench/shared/host-internal';
 import {
   declarationApiVersionOf,
   dshCompatibilityOf,
+  dshRequirementRecordOf,
   dshRequirementsOf,
   SUPPORTED_API_VERSIONS,
 } from '@dsh-workbench/shared/host-internal';
@@ -47,10 +48,7 @@ export async function judgedBlockOf(
     dshVersion: input.dshVersion,
   });
   if (verdict.verdict === 'incompatible') {
-    const requirements: Record<string, string> = {};
-    for (const item of verdict.requirements) {
-      requirements[item.source === 'engines' ? 'engines.dsh' : item.pkg] = item.range;
-    }
+    const requirements = dshRequirementRecordOf(verdict.requirements);
     return { kind: 'incompatible', requirements, runtimeVersion: input.dshVersion };
   }
   return verdict.verdict === 'unknown' ? { kind: 'unverified' } : undefined;

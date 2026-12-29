@@ -1,6 +1,7 @@
 import type { LongTaskChildStage, LongTaskStageContext } from '../../contract/long-task/tree.js';
 import type { PresentationIntervention } from '../../contract/long-task/presentation.js';
 import type { FlowHost } from './kit.js';
+import { flowStepIdProblem } from './limits.js';
 import type { FlowActionRegistry, FlowDefinition, FlowResult, FlowStepEvent } from './types.js';
 
 
@@ -104,7 +105,8 @@ function seed(
   nodes: Map<string, LongTaskChildStage>,
 ): void {
   for (const step of flow.steps) {
-    if (step.id.includes('.')) throw new Error('流程步骤 id 不能含 .：' + step.id);
+    const idProblem = flowStepIdProblem(step.id);
+    if (idProblem !== undefined) throw new Error(idProblem);
     const path = prefix === '' ? step.id : prefix + '.' + step.id;
     const child = owner.child(step.id, step.title ?? step.id);
     nodes.set(path, child);

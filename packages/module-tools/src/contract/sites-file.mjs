@@ -1,6 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { keyLiteral, tsLiteral } from './datasource-file.mjs';
+import { generatedFileOf } from './generated-file.mjs';
 
 export const SITES_FILE = 'src/sites.ts';
 
@@ -18,19 +17,17 @@ export function renderSites(sites) {
   return lines.join('\n');
 }
 
+export const sitesFile = generatedFileOf({
+  path: SITES_FILE,
+  header: 'export const SITES = {',
+  headerText: 'export const SITES',
+  applies: (sites) => sitesEntriesOf(sites).length > 0,
+  render: (sites) => renderSites(sites),
+  unused: () => `${SITES_FILE} 存在，但清单 dsh.workbench.host.sites 中没有站点 —— 请补回清单，或删除该生成物`,
+  missing: () => `${SITES_FILE} 不存在 —— 清单中有站点表，就应有生成物，请运行 \`dsh-wb-module sync\``,
+  stale: () => `${SITES_FILE} 与清单的站点表对不上（生成物过期，或有人手动修改过）—— 请运行 \`dsh-wb-module sync\` 刷新`,
+});
+
 export function sitesProblemOf(dir, sites) {
-  const at = join(dir, SITES_FILE);
-  const entries = sitesEntriesOf(sites);
-  if (entries.length === 0) {
-    if (!existsSync(at)) return undefined;
-    return `${SITES_FILE} 存在，但清单 dsh.workbench.host.sites 中没有站点 —— 请补回清单，或删除该生成物`;
-  }
-  if (!existsSync(at)) {
-    return `${SITES_FILE} 不存在 —— 清单中有站点表，就应有生成物，请运行 \`dsh-wb-module sync\``;
-  }
-  const strip = (source) => source.replace(/\s+/g, '').replace(/"/g, "'");
-  if (strip(readFileSync(at, 'utf8')) !== strip(renderSites(sites))) {
-    return `${SITES_FILE} 与清单的站点表对不上（生成物过期，或有人手动修改过）—— 请运行 \`dsh-wb-module sync\` 刷新`;
-  }
-  return undefined;
+  return sitesFile.problemOf(dir, sites);
 }

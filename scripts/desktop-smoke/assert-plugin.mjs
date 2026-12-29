@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execa } from 'execa';
-import semver from 'semver';
 import {
   OPENCLI_MANIFEST_FILE,
+  OPENCLI_SUPPORTED_RANGE,
+  opencliUsableVerdictOf,
+  opencliVersionOf,
   userAdapterSiteDir,
 } from '../../packages/adapter-runtime/dist/index.js';
 import { parseCommandRows } from '../../packages/adapter-supply/dist/index.js';
@@ -47,13 +49,13 @@ async function listRows(args, parse, label) {
 
 const versionRun = await raw(['--version']);
 const versionText = outputOf(versionRun).trim();
-const version = /\bv?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/u.exec(versionText)?.[1] ?? '';
-if (versionRun.exitCode !== 0 || semver.valid(version) === null) {
+const version = opencliVersionOf(versionText) ?? '';
+if (versionRun.exitCode !== 0 || version === '') {
   fail('opencli --version failed: ' + JSON.stringify({ exitCode: versionRun.exitCode, text: versionText }));
 }
 
-if (semver.lt(version, '2.2.0')) {
-  fail('opencli ' + version + ' is below the supported range >=2.2.0 <3.0.0');
+if (opencliUsableVerdictOf({ version, pin: version, range: OPENCLI_SUPPORTED_RANGE }) === 'out-of-range') {
+  fail('opencli ' + version + ' is outside the supported range ' + OPENCLI_SUPPORTED_RANGE);
 }
 console.log('opencli ' + version + ' · user adapter model');
 

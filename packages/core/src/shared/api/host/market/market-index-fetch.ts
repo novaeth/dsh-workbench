@@ -6,7 +6,7 @@ import type {
   MarketIndex,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   assembleMarketIndex,
   gitUrlOk,
@@ -21,6 +21,7 @@ import { runGitProcess } from '../git/git-process.js';
 import {
   classifyGitFailure,
   clearStaleMarketLock,
+  marketIndexDirIn,
   marketSourcePathsOf,
 } from './market-source-cache';
 
@@ -218,7 +219,7 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
     if (bad !== undefined) return { ok: false, problem: bad };
     const paths = marketSourcePathsOf(options.root, source);
     const repo = paths.repo;
-    const path = ((source.path ?? MARKET_INDEX_DIR).replace(/^\/+/, '') || MARKET_INDEX_DIR).replace(/\/+$/, '');
+    const path = marketIndexDirIn(source);
     const ref = (source.ref ?? '').trim();
     let revision = 'FETCH_HEAD';
     mkdirSync(paths.directory, { recursive: true });

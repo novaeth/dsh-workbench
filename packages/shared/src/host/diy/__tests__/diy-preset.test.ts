@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { DshAgentPresetDocument } from '../../../api/dsh.js';
 import { DIY_PRESET_ID } from '../../../contract/protocol/diy.js';
 import {
+  DIY_PRESET_DESCRIPTION,
   DiyPresetSourceError,
+  diyPresetDescriptionOf,
+  diyPresetFallbackDescriptionOf,
   diyPresetFrom,
   diyPresetSourcesOf,
   presetSourceNameOf,
@@ -264,5 +267,15 @@ describe('presetSourceNameOf（说明里怎么称呼来源模式）', () => {
     expect(presetSourceNameOf('mine', '我的模式')).toBe('我的模式');
     expect(presetSourceNameOf('cordis')).toBe('创造模式');
     expect(presetSourceNameOf('unknown-mode')).toBe('unknown-mode');
+  });
+
+  it('说明后缀与回退描述由 preset module 拼，core 不再切字符串', () => {
+    expect(diyPresetDescriptionOf('标准模式')).toBe(`${DIY_PRESET_DESCRIPTION}（基于「标准模式」）`);
+    expect(diyPresetFallbackDescriptionOf(diyPresetDescriptionOf('标准模式'), 'standard', '原来源不可用')).toBe(
+      `${DIY_PRESET_DESCRIPTION}（基于标准模式；原来源不可用）`,
+    );
+    expect(diyPresetFallbackDescriptionOf('自定义说明', 'standard', '原来源不可用')).toBe(
+      '自定义说明（原来源不可用）',
+    );
   });
 });

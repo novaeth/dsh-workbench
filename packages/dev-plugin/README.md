@@ -3,6 +3,7 @@
 dev 期 dsh 夹具插件。不发布。
 
 夹具里的市场动作元数据（verb / kind / landing / journal target）只查 shared 的 provision 规格表，不另写一份（ADR-0256）。
+夹具的市场活动终态与结果共用 shared 的 `isTerminalActivityStatus` / `activityOutcomeOf`（ADR-0270）：module / plugin 结果归一为 installed / removed（update 不产出 updated），workbench 目标只在 succeeded 时为 ok，spec 目标按包名拆出 `@scope/pkg@1.2.3`，migrating / dismissing 跟随真实宿主。
 
 ## 它做什么
 

@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { BundleSupplyState } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { addModuleBuildsOf, addModuleFlowViewOf } from '../add/add-module-flow';
 
-function outcomeOf(application: 'applied' | 'failed', supplyState: BundleSupplyState): {
-  change: { readonly application: 'applied' | 'failed'; readonly pendingBuilds?: readonly string[] | undefined };
+function outcomeOf(
+  application: 'applied' | 'failed' | 'overridden',
+  supplyState: BundleSupplyState,
+): {
+  change: {
+    readonly application: 'applied' | 'failed' | 'overridden';
+    readonly pendingBuilds?: readonly string[] | undefined;
+  };
   supply: { readonly state: BundleSupplyState; readonly pendingBuilds?: readonly string[] | undefined };
   readonly module: { readonly pkg: string };
 } {
@@ -50,7 +56,14 @@ describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () =>
 
     const done = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('applied', 'installed') });
     expect(done.failed).toBe(false);
+    expect(done.overridden).toBe(false);
     expect(done.actions).toEqual(['close']);
+
+    const overridden = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('overridden', 'installed') });
+    expect(overridden.result).toBe(true);
+    expect(overridden.failed).toBe(false);
+    expect(overridden.overridden).toBe(true);
+    expect(overridden.actions).toEqual(['close']);
   });
 
   it('★ 任务弹层口径与向导一致：task failed 按失败算，settled 按结果算，installing 无结果动作', () => {

@@ -381,8 +381,14 @@ export function parseSourceConfig(raw: unknown): SourceConfigParse {
   };
 }
 
+export function marketIndexDirOf(sourcePath: string | undefined): string {
+  const asked = (sourcePath ?? '').trim();
+  const trimmed = asked.replace(/^\/+|\/+$/g, '');
+  return trimmed === '' ? MARKET_INDEX_DIR : trimmed;
+}
+
 function indexPathBase(dir: string): string {
-  return indexPathOf(dir).replace(/^\/+|\/+$/g, '') || MARKET_INDEX_DIR;
+  return marketIndexDirOf(indexPathOf(dir));
 }
 
 export function marketEntryPath(dir: string, name: string): string {

@@ -17,11 +17,13 @@ export const DEFAULT_MAX_BYTES = 2_000_000;
 export const MAX_MAX_BYTES = 8_000_000;
 export const MAX_CALLS = 8;
 export const MAX_STEPS = 32;
-export const DEFAULT_TIMEOUT_MS = 25_000;
 export const DEFAULT_LOOP = 20;
 export const MAX_LOOP = 50;
-export const MIN_TIMEOUT_MS = 1_000;
-export const MAX_TIMEOUT_MS = 120_000;
+export {
+  DATA_DEFAULT_TIMEOUT_MS as DEFAULT_TIMEOUT_MS,
+  DATA_TIMEOUT_MAX_MS as MAX_TIMEOUT_MS,
+  DATA_TIMEOUT_MIN_MS as MIN_TIMEOUT_MS,
+} from '../../contract/data-limits.js';
 
 export interface PageProblem {
   readonly path: string;

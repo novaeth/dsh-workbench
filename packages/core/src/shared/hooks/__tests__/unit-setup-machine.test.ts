@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SetupSnapshot, SetupStep, SetupWriteResult } from '@dsh-workbench/shared';
-import { createUnitSetupMachine, type UnitSetupMachine } from '../unit/unit-setup-machine';
+import { createUnitSetupMachine } from '../unit/unit-setup-machine';
 import type { UseUnitSetupOptions } from '../unit/use-unit-setup';
 
 async function flush(): Promise<void> {
@@ -20,22 +20,6 @@ function options(extra: Partial<UseUnitSetupOptions> = {}): UseUnitSetupOptions 
     steps: [step('identity'), step('envs')],
     read: async () => snapshot(false),
     ...extra,
-  };
-}
-
-function viewOf(machine: UnitSetupMachine, steps: readonly SetupStep[]) {
-  const state = machine.snapshot();
-  const current = steps.find((candidate) => candidate.id === state.stepId);
-  const index = steps.findIndex((candidate) => candidate.id === state.stepId);
-  return {
-    phase: state.phase,
-    steps,
-    step: current,
-    values: state.values,
-    busy: state.busy,
-    error: state.error,
-    canLeave: current?.canLeave?.(state.values) ?? true,
-    canBack: index > 0,
   };
 }
 
@@ -275,11 +259,52 @@ describe('单元设置状态机', () => {
     expect(setup.snapshot().busy).toBe(false);
   });
 
+  it('view 从状态机当前状态派生出相位、步骤、canLeave 与 canBack', async () => {
+    const steps = [step('identity', { canLeave: () => false }), step('envs')];
+    const setup = createUnitSetupMachine(
+      options({ steps, read: async () => snapshot(false), initialStep: () => 'envs' }),
+    );
+    await setup.start();
+    await flush();
+
+    expect(setup.view()).toMatchObject({ phase: 'needs-setup', step: steps[1], canLeave: true, canBack: true });
+    setup.back();
+    expect(setup.view()).toMatchObject({ step: steps[0], canLeave: false, canBack: false });
+    setup.next();
+    expect(setup.view().step?.id).toBe('identity');
+  });
+
+  it('next 用当前状态里的 busy / canLeave / values，连点只提交一次', async () => {
+    const submit = vi.fn(async () => ({ ok: true }) as const);
+    const steps = [step('identity', { submit }), step('envs')];
+    const setup = createUnitSetupMachine(options({ steps, read: undefined, initialValues: { name: '旧' } }));
+    setup.setValues({ name: '新' });
+    setup.next();
+    setup.next();
+    await flush();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveBeenNthCalledWith(1, { name: '新' });
+  });
+
+  it('saveAll 用当前状态里的 busy / values，连点只写一次', async () => {
+    const write = vi.fn(async () => ({ ok: true }) as const);
+    const steps = [step('identity')];
+    const setup = createUnitSetupMachine(
+      options({ steps, read: undefined, initialValues: { name: '旧' }, write }),
+    );
+    setup.setValues({ name: '新' });
+    setup.saveAll();
+    setup.saveAll();
+    await flush();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenNthCalledWith(1, { name: '新' });
+  });
+
   it('next 用渲染快照里的 busy / canLeave / values，同一份快照连点会重复提交', async () => {
     const submit = vi.fn(async () => ({ ok: true }) as const);
     const steps = [step('identity', { submit }), step('envs')];
     const setup = createUnitSetupMachine(options({ steps, read: undefined, initialValues: { name: '旧' } }));
-    const view = viewOf(setup, steps);
+    const view = setup.view();
     setup.setValues({ name: '新' });
     setup.next(view);
     setup.next(view);
@@ -295,7 +320,7 @@ describe('单元设置状态机', () => {
     const setup = createUnitSetupMachine(
       options({ steps, read: undefined, initialValues: { name: '旧' }, write }),
     );
-    const view = viewOf(setup, steps);
+    const view = setup.view();
     setup.setValues({ name: '新' });
     setup.saveAll(view);
     setup.saveAll(view);

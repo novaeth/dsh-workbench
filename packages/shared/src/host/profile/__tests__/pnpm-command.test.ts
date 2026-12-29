@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { bundledPnpmOf, profilePnpmCommand } from '../pnpm-command.js';
+import { bundledPnpmOf, profilePnpmCommand, profilePnpmLineOf } from '../pnpm-command.js';
 
 const roots: string[] = [];
 
@@ -21,6 +21,20 @@ afterEach(() => {
 });
 
 describe('模块安装用哪个 pnpm：跟 profile 当初装它的是同一个版本', () => {
+  it('★ 命令行拼装只经 builder：前缀与 --store-dir 的 quote 规则一处', () => {
+    const dir = profileWith('storeDir: /store/v11\n');
+    const env = { DSH_WB_PNPM: '/host/pnpm' };
+    expect(profilePnpmLineOf(dir, { verb: 'add', packages: ['@acme/x'], saveExact: true, registry: 'https://r.test/', env })).toBe(
+      `'/host/pnpm' add --dir '${dir}' '@acme/x' --save-exact --store-dir '/store' --registry 'https://r.test/'`,
+    );
+    expect(profilePnpmLineOf(dir, { verb: 'install', mode: '--frozen-lockfile', env })).toBe(
+      `'/host/pnpm' install --frozen-lockfile --dir '${dir}' --store-dir '/store'`,
+    );
+    expect(profilePnpmLineOf(dir, { verb: 'remove', packages: ['@acme/x'], env })).toBe(
+      `'/host/pnpm' remove --dir '${dir}' --store-dir '/store' '@acme/x'`,
+    );
+  });
+
   it('★ .modules.yaml 里记着 pnpm@11.21.0，corepack 缓存里有这个版本 → 直接用缓存里的 pnpm.cjs（不联网）', () => {
     const dir = profileWith('packageManager: pnpm@11.21.0\nstoreDir: /Users/x/Library/pnpm/store/v11\n');
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-corepack-'));

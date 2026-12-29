@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { probeOpencliVersion, type OpencliVersionRun } from '../version-probe.js';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 function probe(stdout: string) {
   return probeOpencliVersion({
@@ -45,5 +49,15 @@ describe('opencli 版本探针：跟着 pin 走', () => {
 
     expect(verdict.ok).toBe(true);
     expect(verdict.behind).toBeUndefined();
+  });
+
+  it('★ 越界 pin 不支持：版本等于 pin 也不通过', async () => {
+    vi.stubEnv('DSH_WB_OPENCLI_PIN', '3.0.0');
+
+    const verdict = await probe('opencli 3.0.0\n');
+
+    expect(verdict.ok).toBe(false);
+    expect(verdict.missing).toBe(true);
+    expect(verdict.installedVersion).toBe('3.0.0');
   });
 });

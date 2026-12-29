@@ -7,6 +7,7 @@ import { seamProductEnv } from '../seam/env.js';
 import type { ExecIntent } from '../seam/exec.js';
 import type { Seam } from '../seam/run.js';
 import { planStepText } from '../shell/shell-render.js';
+import { progressCategoryOf } from '../../lib/progress-category.js';
 
 export interface PlanStepProgress {
   readonly planId: string;
@@ -143,12 +144,7 @@ function actionOf(step: PluginPlanStep): ProgressAction | undefined {
 }
 
 function categoryOf(step: PluginPlanStep, stage: ProgressStage, action: ProgressAction | undefined): ProgressCategory {
-  if (step.category !== undefined) return step.category;
-  if (action === 'install-deps' || action === 'sync-deps') return 'install';
-  if (action === 'install-plugin' || action === 'remove-plugin') return 'finish';
-  if (stage === 'link' || action === 'link' || action === 'copy') return 'wire';
-  if (stage === 'landing' || stage === 'settle' || stage === 'remove') return 'finish';
-  return 'prepare';
+  return progressCategoryOf({ category: step.category, stage, action }, 'prepare');
 }
 
 function stageOf(step: PluginPlanStep): ProgressStage {

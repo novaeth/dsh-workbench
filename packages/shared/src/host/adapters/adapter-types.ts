@@ -96,16 +96,7 @@ export function scopeOf(pkg: string): string | null {
   return pkg.startsWith('@') && slash > 1 ? pkg.slice(0, slash) : null;
 }
 
-export function normalizeRegistry(url: string): string {
-  const trimmed = url.trim();
-  return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
-}
-
-export function sameRegistry(a: string | null | undefined, b: string | null | undefined): boolean {
-  if (a === null || a === undefined || b === null || b === undefined) return false;
-  if (a.trim() === '' || b.trim() === '') return false;
-  return normalizeRegistry(a) === normalizeRegistry(b);
-}
+export { normalizeRegistry, sameRegistry } from '../../lib/registry-address.js';
 
 export function registryFailure(change: { application?: string; packageResult?: { kind?: string; output?: string }; errorDetail?: string }): boolean {
   if (change.application !== 'failed') return false;

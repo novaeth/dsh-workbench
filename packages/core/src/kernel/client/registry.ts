@@ -1,6 +1,7 @@
 import type { CardView, UnitManifest } from '@dsh-workbench/shared';
 import { cardViewProblemsOf } from '@dsh-workbench/shared';
 import type { BoardModule, UnitClientFace } from '@dsh-workbench/shared';
+import type { UnitManifests } from './unit-manifests';
 import { createBoardRegistry, type BoardRegistry } from './board-registry';
 
 export interface ClientUnitRefusal {
@@ -11,24 +12,11 @@ export interface ClientUnitRefusal {
 
 export type ClientRefusalKind = 'no-manifest' | 'withdrawn' | 'old-shape';
 
-export interface ManifestReadProblem {
-  readonly kind: 'timeout' | 'error';
-  readonly message: string;
-}
-
 export interface ClientUnitRegistry {
   register(face: UnitClientFace): () => void;
   all(): readonly UnitClientFace[];
   manifests(): readonly UnitManifest[];
-  declared(): readonly UnitManifest[];
-  installable(): ReadonlySet<string> | null;
   refusals(): readonly ClientUnitRefusal[];
-  setManifests(manifests: readonly UnitManifest[], installable?: readonly string[]): void;
-  setManifestReadFailure(reason: string | null): void;
-  manifestReadFailure(): string | null;
-  setManifestReadProblem(problem: ManifestReadProblem | null): void;
-  manifestReadProblem(): ManifestReadProblem | null;
-  manifestsSettled(): boolean;
   readonly board: BoardRegistry;
   subscribe(listener: () => void): () => void;
   version(): number;
@@ -70,24 +58,19 @@ interface Registration {
   mounted: { readonly manifest: UnitManifest; readonly unmount: () => void } | null;
 }
 
-export function createClientUnitRegistry(
-  options: {
-    readonly onUnknownUnit?: (unit: string) => void;
-    readonly viewOf?: BoardViewOf;
-  } = {},
-): ClientUnitRegistry {
+export function createClientUnitRegistry(options: {
+  readonly manifests: UnitManifests;
+  readonly onUnknownUnit?: (unit: string) => void;
+  readonly viewOf?: BoardViewOf;
+}): ClientUnitRegistry {
   const registrations: Registration[] = [];
   const refusals: ClientUnitRefusal[] = [];
   const listeners = new Set<() => void>();
   const board = createBoardRegistry();
   let known = new Map<string, UnitManifest>();
-  let installableIds: ReadonlySet<string> | null = null;
   let revision = 0;
   let manifestsCache: readonly UnitManifest[] | undefined;
   let titleSignature = '';
-  let manifestReadFailure: string | null = null;
-  let manifestReadProblem: ManifestReadProblem | null = null;
-  let manifestsSettled = false;
 
   function titlesOf(manifests: readonly UnitManifest[]): string {
     return manifests
@@ -121,21 +104,6 @@ export function createClientUnitRegistry(
     }
   }
 
-  function publishManifestReadProblem(problem: ManifestReadProblem | null): void {
-    const settledNow = manifestsSettled;
-    manifestsSettled = true;
-    const sameProblem =
-      manifestReadProblem === null
-        ? problem === null
-        : problem !== null &&
-          manifestReadProblem.kind === problem.kind &&
-          manifestReadProblem.message === problem.message;
-    if (sameProblem && settledNow) return;
-    manifestReadProblem = problem;
-    manifestReadFailure = problem === null ? null : problem.message;
-    notify();
-  }
-
   function attach(entry: Registration): boolean {
     const manifest = known.get(entry.unit);
     if (manifest === undefined) return false;
@@ -152,6 +120,39 @@ export function createClientUnitRegistry(
     entry.mounted?.unmount();
     entry.mounted = null;
   }
+
+  function applyManifests(manifests: readonly UnitManifest[]): void {
+    known = new Map(manifests.map((manifest) => [manifest.id, manifest]));
+    let changed = false;
+    for (const entry of registrations) {
+      const next = known.get(entry.unit);
+      if (entry.mounted === null) {
+        if (next !== undefined) {
+          attach(entry);
+          changed = true;
+        }
+        continue;
+      }
+      if (next === undefined) {
+        detach(entry);
+        warnRefusal(entry.unit, 'withdrawn', [`宿主不再担保 unit「${entry.unit}」的清单（模块被卸了？）—— 这张卡片先摘下来`]);
+        changed = true;
+      }
+    }
+    const titles = titlesOf(manifests);
+    if (titles !== titleSignature) {
+      titleSignature = titles;
+      changed = true;
+    }
+    if (!changed) return;
+    manifestsCache = undefined;
+    notify();
+  }
+
+  options.manifests.subscribe(() => {
+    applyManifests(options.manifests.snapshot().manifests);
+  });
+  applyManifests(options.manifests.snapshot().manifests);
 
   return {
     register(face) {
@@ -201,53 +202,6 @@ export function createClientUnitRegistry(
     },
 
     refusals: () => refusals,
-
-    declared: () => [...known.values()],
-
-    installable: () => installableIds,
-
-    setManifestReadFailure(reason) {
-      publishManifestReadProblem(reason === null ? null : { kind: 'error', message: reason });
-    },
-    manifestReadFailure: () => manifestReadFailure,
-    setManifestReadProblem(problem) {
-      publishManifestReadProblem(problem);
-    },
-    manifestReadProblem: () => manifestReadProblem,
-    manifestsSettled: () => manifestsSettled,
-    setManifests(manifests, installable) {
-      const settledBefore = manifestsSettled;
-      manifestsSettled = true;
-      known = new Map(manifests.map((manifest) => [manifest.id, manifest]));
-      installableIds = installable === undefined ? null : new Set(installable);
-      let changed = false;
-      for (const entry of registrations) {
-        const next = known.get(entry.unit);
-        if (entry.mounted === null) {
-          if (next !== undefined) {
-            attach(entry);
-            changed = true;
-          }
-          continue;
-        }
-        if (next === undefined) {
-          detach(entry);
-          warnRefusal(entry.unit, 'withdrawn', [`宿主不再担保 unit「${entry.unit}」的清单（模块被卸了？）—— 这张卡片先摘下来`]);
-          changed = true;
-        }
-      }
-      const titles = titlesOf(manifests);
-      if (titles !== titleSignature) {
-        titleSignature = titles;
-        changed = true;
-      }
-      if (!changed) {
-        if (!settledBefore) notify();
-        return;
-      }
-      manifestsCache = undefined;
-      notify();
-    },
 
     board,
 

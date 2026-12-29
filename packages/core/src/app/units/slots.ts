@@ -30,7 +30,7 @@ import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
 import { setWriteSessionSource } from '@/shared/hooks/runtime/write-session';
 import { attemptEntry, guardedEffect, reportEntryFailure } from '@/shared/hooks/runtime/entry-report';
 import { assembleClientUnits } from '@/app/units';
-import { createUnitManifestLoader } from '@/app/units/manifests';
+import { createUnitManifestsReader } from '@/app/units/manifests';
 import { unitTitlesOf } from '@/app/units/unit-titles';
 import { createSidebarEditionBoot } from '@/app/layouts/sidebar/sidebar-edition-boot';
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
@@ -92,9 +92,10 @@ export function assembleClientSlots(ctx: DshClientContext): void {
   attemptEntry('locale', () => {
     setRuntimeTextResolver((text) => ctx.locale.resolveText?.({ zh: text.zh, en: text.en }) ?? text.zh);
   });
-  const loadUnitManifests = createUnitManifestLoader();
+  const manifestReads = createUnitManifestsReader();
   const units = createClientUnitRegistry({
-    onUnknownUnit: () => loadUnitManifests(units),
+    manifests: manifestReads,
+    onUnknownUnit: () => manifestReads.refresh(),
     viewOf: (view, manifest) => (props) =>
       createElement(SchemaCard, { ...props, unit: manifest.id, view }),
   });
@@ -105,7 +106,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
     } satisfies UnitClientApi);
     assembleClientUnits(units);
   });
-  attemptEntry('units-manifests', () => loadUnitManifests(units));
+  attemptEntry('units-manifests', () => manifestReads.refresh());
   const sessionNow = (): string | undefined => {
     const sessions = ctx.get('sessions');
     const snapshot = sessions?.list.getSnapshot();
@@ -189,8 +190,9 @@ export function assembleClientSlots(ctx: DshClientContext): void {
   const panelColumn = createPanelColumnRuntime({
     ctx,
     units,
+    manifestReads,
     buildModule,
-    reloadManifests: () => loadUnitManifests(units),
+    reloadManifests: () => manifestReads.refresh(),
     openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
     openWorkspace: longTaskWorkspaceOpener(ctx, workspaceSnapshots),
     seat: { name: rightbarSeat.slot, priority: rightbarSeat.priority ?? 0 },
@@ -328,7 +330,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
         {
           label: () => t('panels.tab.market'),
         },
-        makeMarketEntryIcon(units, t, titleOf),
+        makeMarketEntryIcon(units, manifestReads, t, titleOf),
       ),
     );
     const panelSeat = seatOf('main', { key: MARKET_PANEL_ID });
@@ -337,7 +339,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
         ctx,
         panelSeat,
         {
-          inject: () => ({ units, titleOf, buildModule }),
+          inject: () => ({ units, manifestReads, titleOf, buildModule }),
         },
         MarketPanel,
       ),
@@ -427,7 +429,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
     t: ctx.locale.bind(LOCALE_NS),
     units: units.all(),
     renderShell: shellApprovalRenderer(
-      units.declared,
+      () => manifestReads.snapshot().manifests,
       () => currentWorkspacePathOf(ctx, workspaceSnapshots),
       () => currentSessionIdOf(ctx, workspaceSnapshots),
     ),

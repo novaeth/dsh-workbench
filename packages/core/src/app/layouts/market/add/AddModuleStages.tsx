@@ -276,12 +276,12 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleRe
   return (
     <div className={styles.body}>
       <ScreenHero
-        tone={kind === 'failed' ? 'error' : kind === 'cancelled' ? 'idle' : 'done'}
+        tone={kind === 'failed' ? 'error' : kind === 'cancelled' || kind === 'overridden' ? 'idle' : 'done'}
         role={kind === 'failed' ? 'alert' : 'status'}
         icon={
           kind === 'failed' ? (
             <IconWarningOutlineRegular size={28} />
-          ) : kind === 'cancelled' ? (
+          ) : kind === 'cancelled' || kind === 'overridden' ? (
             <StateDot state="idle" size={28} />
           ) : (
             <IconCheckCircleFillRegular size={28} />
@@ -315,6 +315,8 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleRe
           <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>
           {why === undefined ? null : <p className={styles.resultMeta}>{why}</p>}
         </Fragment>
+      ) : kind === 'overridden' ? (
+        <p className={styles.resultWarn}>{t('panels.market.failure.code.overridden')}</p>
       ) : kind === 'quiet' || kind === 'cancelled' || outcome.supply.state === 'failed' ? null : (
         <p className={styles.result}>{t('panels.market.add.tookEffect')}</p>
       )}

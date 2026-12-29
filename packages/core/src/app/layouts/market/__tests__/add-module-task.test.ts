@@ -264,6 +264,12 @@ describe('添加模块：安装任务进市场动作运行时', () => {
         outcome: { ...OUTCOME, change: { ...OUTCOME.change, application: 'cancelled' } },
       } as never),
     ).toBe('cancelled');
+    expect(
+      addTaskStatusOf({
+        phase: 'settled',
+        outcome: { ...OUTCOME, change: { ...OUTCOME.change, application: 'overridden' } },
+      } as never),
+    ).toBe('overridden');
   });
 
   it('★ 人正看着任务时落定就不弹迟到提示', () => {

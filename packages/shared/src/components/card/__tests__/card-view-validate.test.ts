@@ -133,6 +133,29 @@ describe('cardViewProblemsOf', () => {
     }
   });
 
+  it('settingsGearKey / sections.order / settings.openWhen 也按类型校验', () => {
+    expect(
+      cardViewProblemsOf({
+        ...view,
+        settingsGearKey: 'inventory.gear',
+        sections: { ...view.sections, order: ['rows', 'metrics'] },
+        settings: { ...view.settings, openWhen: () => true },
+      }),
+    ).toEqual([]);
+    expect(cardViewProblemsOf({ ...view, settingsGearKey: '' })).toContain(
+      'settingsGearKey 必须是非空字符串',
+    );
+    expect(cardViewProblemsOf({ ...view, sections: { ...view.sections, order: 'rows' } } as unknown)).toContain(
+      'sections.order 必须是数组',
+    );
+    expect(
+      cardViewProblemsOf({ ...view, sections: { ...view.sections, order: ['rows', 'bad'] } } as unknown),
+    ).toContain('sections.order 只认 metrics / rows / activity');
+    expect(
+      cardViewProblemsOf({ ...view, settings: { ...view.settings, openWhen: true } } as unknown),
+    ).toContain('settings.openWhen 必须是函数');
+  });
+
   it('动作认 open-url / retry / chat，open-url 必须有 href，chat 必须有 chip', () => {
     const badKind = { ...view, actions: [{ kind: 'run', labelKey: 'x' }] } as unknown;
     expect(cardViewProblemsOf(badKind)).toContain(

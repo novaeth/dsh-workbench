@@ -23,11 +23,7 @@ export function checkTotalOf(
   plugins: readonly InstalledPlugin[] | null | undefined,
   workbench: WorkbenchVersion | null | undefined,
 ): number {
-  return (
-    (modules ?? []).filter((one) => one.local !== true).length +
-    (plugins ?? []).filter((one) => one.local !== true).length +
-    (workbenchCountedOf(workbench) ? 1 : 0)
-  );
+  return checkProgressOf({ modules, plugins, workbench }).total;
 }
 
 export function checkDoneOf(
@@ -35,10 +31,40 @@ export function checkDoneOf(
   workbench: WorkbenchVersion | null | undefined,
   modulesChecking: boolean,
 ): number {
-  return workbenchCountedOf(workbench) && !modulesChecking ? done + 1 : done;
+  return (
+    done +
+    (workbenchCountedOf(workbench) && !modulesChecking ? 1 : 0)
+  );
 }
 
-export function checkProgressOf(reads: readonly ReadEntry[], serverNow: number): CheckProgress {
+export interface CheckCountsInput {
+  readonly modules: readonly ModuleVersion[] | null | undefined;
+  readonly plugins: readonly InstalledPlugin[] | null | undefined;
+  readonly workbench: WorkbenchVersion | null | undefined;
+  readonly parts?: CheckProgress | undefined;
+  readonly modulesChecking?: boolean | undefined;
+}
+
+export interface CheckCounts {
+  readonly done: number;
+  readonly total: number;
+  readonly workbenchCounted: boolean;
+  readonly parts: CheckProgress;
+}
+
+export function checkProgressOf(input: CheckCountsInput): CheckCounts {
+  const workbenchCounted = workbenchCountedOf(input.workbench);
+  const parts = input.parts ?? {};
+  const total =
+    (input.modules ?? []).filter((one) => one.local !== true).length +
+    (input.plugins ?? []).filter((one) => one.local !== true).length +
+    (workbenchCounted ? 1 : 0);
+  const done =
+    (parts.all?.done ?? 0) + (workbenchCounted && input.modulesChecking !== true ? 1 : 0);
+  return { done, total, workbenchCounted, parts };
+}
+
+export function checkPartsOf(reads: readonly ReadEntry[], serverNow: number): CheckProgress {
   const parts = new Map<'modules' | 'plugins', { report: ProgressReport; startedAt: number }>();
   for (const read of reads) {
     if (read.purpose !== 'check' || read.progress === undefined) continue;

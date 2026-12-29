@@ -127,6 +127,12 @@ _Avoid_: 脚本、数据源配置、adapter、用户 adapter（那是插件那�
 `plan` 是 `DataReader` 的必备成员；支持 `signal`、`authLoss`、每跳 `elapsedMs`、`repeat` / `while` 分页与 `html` 选择器。
 _Avoid_: 多步配方（那是一条请求多格）、脚本、workflow
 
+**流程边界（flow limits）**：流程定义里 retry / forEach / poll / ai 的数值合法边界与截断结果，以及步骤 id 的语法（不含 `.`）。
+_Avoid_: 流程常量、flow 限制
+
+**数据读取超时边界（data timeout limits）**：读取计划的 timeoutMs 合法区间（1000–120000，默认 25000）与错误文案。
+_Avoid_: 超时常量、timeout 校验
+
 **公共通道（channel）**：随壳出货的一个 opencli 插件（`workbench fetch` / `workbench send`），
 浏览器只当 cookie jar，请求在宿主进程里发；以用户 adapter 站点 `workbench` 落在
 `~/.opencli/clis/workbench`。它只服务 `cookie` / `cookieValue` 两种凭据来源，
@@ -231,6 +237,24 @@ _Avoid_: 模块来源、市场源、包来源
 **有效安装源（effective registry）**：一次安装 / 替换 / 更新 / 预检 / 版本检查用哪个 npm registry 的唯一优先级：显式值 → profile 记下的该包来源 → 已装模块的 registry → 管理器默认；显式永远第一、管理器默认永远最后。它只决定问哪个源，不负责记录来源、写 profile / .npmrc 或执行安装。
 _Avoid_: 默认源、当前市场源、模块来源、fallback 源
 
+**规范化安装源地址**：npm registry 地址的规范读法：只认 http / https、不带凭据，host 小写、默认端口去掉、路径补尾斜杠；同一个地址的不同写法按这一读法视为等价。
+_Avoid_: 源字符串、安装源归一
+
+**市场写入结果类别（market write result）**：一次市场写入归为已生效 / 已写入 / 被覆盖未生效 / 失败 / 取消 / 非模块之一；overridden 表示被更高层声明覆盖、本次未生效，不算失败也不算生效。
+_Avoid_: 安装结果、应用状态
+
+**安装结论（install verdict）**：宿主市场安装的用户结论短语与失败详情；cancelled 说「安装已取消，未生效」。
+_Avoid_: 安装失败文案、verdict 文案
+
+**索引源能力位（source capabilities）**：给定索引源种类与 policy，给出可写、可发布、展示用可写态、审批行类别与允许的 policy 动作（开启 / 关闭可发布）；http 只读，git + artifacts-in-repo 可发布。
+_Avoid_: 源权限、来源能力
+
+**市场检查进度**：检查进度只统计应计入的条目：本地条目排除，工作台与被拒 / 坏工作台按同一条件判定，done / total 与分段进度共用这份计数。
+_Avoid_: 进度数字、检查计数
+
+**市场活动终态与结果（activity outcome）**：市场活动的终态集合，以及由目标、结果与动作 / 状态得到的活动结论；真实宿主与 dev 夹具共用。
+_Avoid_: 活动结果、终态集合
+
 ## 运行时
 
 **适配器覆写（adapter override）**：第三方适配器集合只提供一部分成员，其余成员来自默认集合；
@@ -265,3 +289,18 @@ _Avoid_: 数据根（会跟共用的 `~/.dsh` 混）、沙箱、sandbox
 模块起命令走 `deps.seam` 的 `unit` / `workspace` 两档，不直接拿 dsh 的 shell 服务；
 `runShell` 是执行缝内部实现；`shellOf` / `withSandboxPolicy` 这类旧入口已删除。工作台自己调 `run` 时走 dsh 的 `ctx.shell` + `ctx.sandboxPolicy`；`spawn` / `open` 走工作台自己的 process host。宿主侧不 require dsh 包，dsh 类型只经 shared 的别名层。
 _Avoid_: 接缝（那是两侧各自的入口）、bash 工具（agent 的入口，最终也走它）、沙箱（那是缝后面的判定）
+
+**浏览器身份**：五个浏览器（chrome / edge / brave / chromium / vivaldi）在三个 OS 上的安装位置、进程名、可执行文件名、前台应用名与启动命令；前台名单在 win32 / linux 含 Brave / Vivaldi / Chromium，macOS 不含 Vivaldi。
+_Avoid_: 浏览器列表、浏览器常量
+
+**安装尝试事实（install attempt）**：安装输出文本归为 transient / store-mismatch / auth / permission / disk / unknown 之一；失败事实按具名策略给出重试 / 清库 / 自愈 / 不重试。
+_Avoid_: 安装失败码、重试策略
+
+**单元健康（unit health）**：单元的失败事实、按 unit 取最新的被拒记录与声明事实的只读集合。
+_Avoid_: 单元状态、失败列表
+
+**启动体检（preflight）**：工作台启动时确认环境、适配器与扩展就绪的过程；失败降级、forcePlan（hard / only）、重试与唤醒 / 打开扩展请求和回执都归这一过程，启动页只展示结果。
+_Avoid_: 启动页轮询、boot 状态
+
+**dsh 需求键（dsh requirement）**：`DshRequirement` 的对外键：engines 用 `engines.dsh`，dsh peer 用 peer 名，否则用包名。
+_Avoid_: 兼容需求、requirement key

@@ -45,3 +45,21 @@ export function interventionHasBody(intervention: {
   if ((intervention.actions ?? []).length > 0) return true;
   return (intervention.fields ?? []).length > 0;
 }
+
+export function missingRequiredFieldsOf(
+  fields: readonly PresentationInterventionField[],
+  values: Readonly<Record<string, string>>,
+): readonly PresentationInterventionField[] {
+  return fields.filter((field) => field.required === true && (values[field.key] ?? '').trim() === '');
+}
+
+export function answerValuesOf(
+  fields: readonly PresentationInterventionField[],
+  values: Readonly<Record<string, string>>,
+  mode: 'touched' | 'complete',
+): Record<string, string> {
+  if (mode === 'touched') return { ...values };
+  const out: Record<string, string> = {};
+  for (const field of fields) out[field.key] = values[field.key] ?? '';
+  return out;
+}

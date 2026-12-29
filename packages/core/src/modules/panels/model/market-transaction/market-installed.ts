@@ -22,6 +22,7 @@ import { MARKET_INSTALLED_ROUTE, type GitProbeStatus } from '@dsh-workbench/shar
 import { randomUUID } from 'node:crypto';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
 import type { ProfileModule, RouteTable } from '@dsh-workbench/shared/host-internal';
+import { workbenchEntryOf } from './workbench-entry';
 
 export interface InstalledIndexInput {
   readonly sources: readonly MarketSourceConfig[];
@@ -95,7 +96,7 @@ export async function installedFromIndexes(
           sourceId: source.id,
           sourceLabel: source.label,
           source: newest.source,
-          ...(entry.metadata?.workbench === true ? { route: 'module' as const } : {}),
+          ...(workbenchEntryOf(entry) ? { route: 'module' as const } : {}),
         },
         wanted: input.dependencyOf(entry.name),
         preferred,

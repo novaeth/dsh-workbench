@@ -11,7 +11,6 @@ import {
   renderSurfaceText,
   runSurfaceQuery,
   scopeOf,
-  toolchainBinOf,
   TWO_FACE_ALL,
   wantsKit,
   wantsPrimitives,
@@ -28,6 +27,7 @@ import {
 import { publicTypeOf, renderTypeText } from '@/shared/api/host/diy-recon/diy-types';
 import { renderTokensText } from '@/shared/api/host/diy-recon/diy-tokens';
 import { asRecord, asText, moduleDirsOf, OUTPUT, plainJson, workspaceOf } from './diy-context';
+import { toolchainIn } from './diy-toolchain';
 import { DIY_SURFACE_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
@@ -194,21 +194,18 @@ export const surfaceToolDescriptors: readonly PanelsToolDescriptor<SurfaceToolRu
           text: TWO_FACE_ALL,
         });
       }
-      const local =
-        [root, ...moduleDirsOf(root)]
-          .map((dir) => ({ dir, bin: toolchainBinOf(dir) }))
-          .find((one) => one.bin !== null) ?? null;
-      const bin = local?.bin ?? null;
-      if (bin === null) {
+      const local = toolchainIn(root, moduleDirsOf(root));
+      if (local === null) {
         throw new Error(
           `当前工作区及其模块中都没有 dsh-wb-module（${join(root, 'node_modules')} 下不存在）。` +
             '在该目录执行一次 pnpm install 即可；workbench_diy_status 会说明停在哪一步',
         );
       }
+      const bin = local.bin;
       const seam = seamOf(ctx);
       if (seam === undefined) throw new Error('本机没有 shell 服务，无法读取组件清单');
 
-      const workdir = local?.dir ?? root;
+      const workdir = local.dir;
       const [primitives, kit] = await Promise.all([
         wantsPrimitives(scope) ? runSurfaceQuery(seam, bin, 'primitives', workdir) : Promise.resolve(undefined),
         wantsKit(scope) ? runSurfaceQuery(seam, bin, 'kit', workdir) : Promise.resolve(undefined),

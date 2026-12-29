@@ -259,6 +259,12 @@ GitHub Actions runs four workflows:
   temporary profile, and runs the Playwright scene smoke plus the audit flows. It is a separate suite
   from desktop smoke and is not part of the release gate yet; see `tests/e2e/README.md`.
 
+### opencli 常量与兼容脚本
+
+- `scripts/ci/opencli-constants.json` 是入库生成物：由 `node scripts/ci/opencli-constants.mjs` 从 adapter-runtime 的 `OPENCLI_PIN` / `OPENCLI_SUPPORTED_RANGE` 与 vendor 扩展的 `compatRange` 生成；owner 常量或扩展区间变化时重新生成并提交。
+- `compat-watch.mjs` 只读这份 JSON，并用 `scripts/ci/opencli-compat.mjs` 做无依赖比较；`assert-plugin.mjs` 与 `prepare-browser.mjs` 在桌面冒烟流程里直接消费 adapter-runtime 的公开导出。
+- 兼容性脚本必须能在没有 `node_modules` 的 checkout 上跑，所以 `compat-watch` 工作流不安装依赖。
+
 ### Cross-platform call sites
 
 A cross-platform call site is code that reads the host OS directly (`process.platform`, `hostOs`,

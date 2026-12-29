@@ -256,33 +256,6 @@ describe('createUnitRegistry · 已装模块的 core peer', () => {
   });
 });
 
-describe('createUnitRegistry · 起得来没（装配失败的现场）', () => {
-  it('失败与恢复都记在注册表上，按 unit 取（不靠日志）', () => {
-    const registry = registryOf();
-
-    expect(registry.failureOf('inventory')).toBeUndefined();
-
-    registry.fail('inventory', 'routes 少了 overview');
-    expect(registry.failureOf('inventory')).toBe('routes 少了 overview');
-
-    registry.recovered('inventory');
-    expect(registry.failureOf('inventory')).toBeUndefined();
-  });
-
-  it('失败记的是最新那一条（同一个 unit 重挂失败两次不留两条）', () => {
-    const registry = registryOf();
-    registry.fail('inventory', '第一次：路由形状不对');
-    registry.fail('inventory', '第二次：闸门多提供者');
-
-    expect(registry.failureOf('inventory')).toBe('第二次：闸门多提供者');
-  });
-
-  it('恢复是幂等的：没失败过也能叫（卸载与同步都会叫）', () => {
-    const registry = registryOf();
-    expect(() => registry.recovered('never')).not.toThrow();
-  });
-});
-
 describe('npm 装出来的命令：清单里连那份 lib 一起摊出来', () => {
   it('★ 只写了 bin（npm 来源）→ manifests 里多一条同名 lib', () => {
     const registry = createUnitRegistry({

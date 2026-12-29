@@ -413,6 +413,12 @@ node scripts/selfcheck/index.mjs --shards
 `.tpl` 残留、模板里没有 npm 打包会排除的点文件；`design` 的空格、README / DEVELOPING 同步、`accept`；`publish` 的清单；`release` 的验收门禁、
 dry-run、实际发布后的元数据与发布失败回滚。
 
+## 规则与生成物的单一实现
+
+- `src/support/import-facts.mjs` 是源码 import 事实的抽取入口：static / export-from / type-only / dynamic / require / import-equals 与本地说明符解析共用一份，仓库门禁与 module-tools 判据都消费它。
+- `src/support/module-rules.mjs` 拥有模块 model / components 的禁止依赖清单、协议本地重声明与测试目录规则；`src/arch.mjs` 与仓库门禁共用这份规则，清单字段校验使用 shared 的 `declarationProblemsOf`。
+- `src/support/module-specifier.mjs` 拥有 `@/` 说明符的分类与解析路径；`src/contract/generated-file.mjs` 拥有生成物的声明、渲染、路径、手写保护与新鲜度判定。
+
 ## 相关文档
 
 | 想了解 | 读 |

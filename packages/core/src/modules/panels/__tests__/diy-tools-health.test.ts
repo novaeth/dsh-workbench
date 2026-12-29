@@ -3,6 +3,7 @@ import { createDiyRig } from './diy-harness';
 import { healthOf } from '../model/diy/diy-report';
 import { createUnitRegistry } from '@/kernel/host/unit-registry';
 import { applyPlanFailures } from '@/kernel/host/unit-lifecycle';
+import { createUnitHealth } from '@/kernel/host/unit-health';
 import { DIY_STATUS_TOOL } from '../unit';
 
 const rig = createDiyRig();
@@ -81,18 +82,22 @@ describe('★ 计划里被摘掉的套件，必须一路走到 status（少一�
         unit === 'demo' ? { pkg: '@t/module-demo', declaration } : undefined,
     });
     registry.register({ unit: 'demo', mount: () => ({ routes: {}, registerTools: () => [] }) });
+    const failures: { current: string | undefined } = { current: undefined };
+    const health = createUnitHealth({ failureOf: () => failures.current, units: registry });
 
-    expect(healthOf({ registry, unit: 'demo', installed: true })).toEqual({ state: 'ok' });
+    expect(healthOf({ health, unit: 'demo', installed: true })).toEqual({ state: 'ok' });
 
     const reason =
       '路由名要住在自己那一格的命名空间里（demo 或 demo/…）：ghost/roster 不属于 demo —— ' +
       '装 / 升 / 卸时点名不到它，那个模块的数据会停在旧值';
     applyPlanFailures([{ id: 'demo', reason }], {
-      note: (unit, text) => registry.fail(unit, text),
+      note: (_unit, text) => {
+        failures.current = text;
+      },
       warn: () => {},
     });
 
-    expect(healthOf({ registry, unit: 'demo', installed: true })).toEqual({ state: 'failed', reason });
+    expect(healthOf({ health, unit: 'demo', installed: true })).toEqual({ state: 'failed', reason });
   });
 
   it('每一份失败的记录都要同时进 registry 与日志（漏一个都会让人以为它好好的）', () => {

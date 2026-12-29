@@ -1,4 +1,5 @@
 import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal';
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
@@ -40,7 +41,7 @@ export const marketSourcesToolDescriptors: readonly PanelsToolDescriptor<MarketS
       const head =
         current === undefined ? '当前没有选中模块来源' : `当前：${current.label}（${current.url}）`;
       const lines = rows.map((one) => {
-        const state = one.policy === 'artifacts-in-repo' ? '可发布' : '仅读取模块列表';
+        const state = sourceCapabilitiesOf(one).approval === 'writable' ? '可发布' : '仅读取模块列表';
         return `${one.selected ? '●' : '○'} ${one.id} · ${one.label} · ${one.kind} · ${state} · ${one.url}`;
       });
       return {

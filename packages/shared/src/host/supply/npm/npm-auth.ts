@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { npmrcEntries } from './npmrc.js';
+import { registryAddressOf } from '../../../lib/registry-address.js';
 
 interface ScopedAuth {
   readonly prefix: string;
@@ -80,14 +81,10 @@ function userConfigText(): string {
 }
 
 export function authHeaderOf(url: string): string | undefined {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return undefined;
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
-  const target = `//${parsed.host.toLowerCase()}${parsed.pathname}`;
+  const address = registryAddressOf(url);
+  if (!address.ok) return undefined;
+  const parsed = new URL(address.address);
+  const target = `//${parsed.host}${parsed.pathname}`;
   const matches = scopedAuthOf(userConfigText())
     .filter((scope) => target === scope.prefix || target.startsWith(scope.prefix))
     .sort((left, right) => right.prefix.length - left.prefix.length);

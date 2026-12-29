@@ -8,16 +8,9 @@ import { isNewerVersion } from '@dsh-workbench/shared/host-internal';
 import { checkVersionRange } from '../self-update/version/version-range.js';
 import { probeContextOf, type ProbeContext } from './probe-context.js';
 import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
+import { worstOf } from './probe-verdict.js';
 
 const PROBE_CONCURRENCY = 4;
-
-const RANK: Readonly<Record<NeedState['status'], number>> = {
-  unchecked: 0,
-  ok: 1,
-  outdated: 2,
-  unsatisfied: 3,
-  missing: 4,
-};
 
 export function libStateKeyOf(need: { readonly name: string; readonly version?: string | undefined }): string {
   return `${need.name}@${need.version ?? ''}`;
@@ -62,14 +55,6 @@ function installOf(
       ...(spec === undefined ? {} : { version: spec }),
     }),
   };
-}
-
-function worstOf(states: readonly NeedState[]): NeedState {
-  let worst = states[0];
-  for (const state of states) {
-    if (worst === undefined || RANK[state.status] > RANK[worst.status]) worst = state;
-  }
-  return worst as NeedState;
 }
 
 export async function probeLibs(options: {

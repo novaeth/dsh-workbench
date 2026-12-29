@@ -51,7 +51,7 @@ const FAILURE_RETRY_MS = 2000;
 
 function sameNeeds(left: CapabilityPayload['needs'], right: CapabilityPayload['needs']): boolean {
   if (left.length !== right.length) return false;
-  const keyOf = (need: CapabilityPayload['needs'][number]): string => `${need.kind}:${need.name}`;
+  const keyOf = (need: CapabilityPayload['needs'][number]): string => need.id;
   const leftKeys = left.map(keyOf).sort();
   const rightKeys = right.map(keyOf).sort();
   return leftKeys.every((value, index) => value === rightKeys[index]);

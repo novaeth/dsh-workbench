@@ -1,9 +1,10 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import type { DiagReadResult, DiagRecord, DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { diagMatches, diagSummary, now, optionalOf, originsOf, UNITS_SERVICE, workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import { diagMatches, diagSummary, now, optionalOf, originsOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
-import { refusalRowsOf, type UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
+import type { UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
+import { UNIT_HEALTH_SERVICE, type UnitHealth } from '@/kernel/host/unit-health';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag/diag-preflight';
 import { OUTPUT } from '../diy/diy-context';
 import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
@@ -172,11 +173,11 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
         preflightError = messageOf(error);
         ctx.logger?.warn?.(`[dsh-workbench] 读启动检查快照失败：${preflightError}`);
       }
-      const units = ctx.get(UNITS_SERVICE) as { refusals(): readonly UnitRefusalRow[] } | undefined;
+      const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
       let refusals: UnitRefusalRow[] = [];
       let refusalsError: string | undefined;
       try {
-        refusals = units === undefined ? [] : refusalRowsOf(units);
+        refusals = health === undefined ? [] : [...health.refusals()];
       } catch (error) {
         refusalsError = messageOf(error);
         ctx.logger?.warn?.(`[dsh-workbench] 读模块拒收失败：${refusalsError}`);

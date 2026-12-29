@@ -55,9 +55,6 @@ export interface UnitRegistry {
   manifests(): readonly UnitManifest[];
   refreshNeeds(): void;
   subscribe(listener: () => void): () => void;
-  fail(unit: string, reason: string): void;
-  recovered(unit: string): void;
-  failureOf(unit: string): string | undefined;
   addedAt(unit: string): number | undefined;
   noteApply(unit: string, record: UnitApplyRecord): void;
   applyOf(unit: string): UnitApplyRecord | undefined;
@@ -93,7 +90,6 @@ export function createUnitRegistry(options: {
   const refusals: UnitRefusal[] = [];
   const hosts: HostUnit[] = [];
   const byUnit = new Map<string, HostUnit>();
-  const failures = new Map<string, string>();
   const added = new Map<string, number>();
   const applies = new Map<string, UnitApplyRecord>();
   const listeners = new Set<() => void>();
@@ -211,16 +207,6 @@ export function createUnitRegistry(options: {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-
-    fail(unit, reason) {
-      failures.set(unit, reason);
-    },
-
-    recovered(unit) {
-      failures.delete(unit);
-    },
-
-    failureOf: (unit) => failures.get(unit),
 
     addedAt: (unit) => added.get(unit),
     noteApply: (unit, record) => {

@@ -2,6 +2,14 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  importsOf as importFactsOf,
+  resolveImportSpecifier,
+} from '../../packages/module-tools/src/support/import-facts.mjs';
+import { protocolDeclarationsOf } from '../../packages/module-tools/src/support/module-rules.mjs';
+
+export { protocolDeclarationsOf };
+
 import coreArch from '../../packages/core/arch.config.mjs';
 import sharedArch from '../../packages/shared/arch.config.mjs';
 
@@ -47,37 +55,16 @@ export function walkCode(base, { tests = false } = {}) {
   return out;
 }
 
-const IMPORT =
-  /(?:^|[;\s])(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
-
-export function importsOf(text) {
-  const out = [];
-  for (const match of text.matchAll(IMPORT)) {
-    const spec = match[1] ?? match[2];
-    if (spec === undefined) continue;
-    out.push({
-      spec,
-      line: text.slice(0, match.index).split('\n').length,
-      typeOnly: /\b(?:import|export)\s+type\b/.test(match[0]),
-    });
-  }
-  return out;
-}
-
-function existsWithExt(stem) {
-  for (const candidate of [`${stem}.ts`, `${stem}.tsx`, join(stem, 'index.ts'), join(stem, 'index.tsx')]) {
-    if (existsSync(candidate)) return candidate;
-  }
-  return undefined;
+export function importsOf(text, fileName) {
+  return importFactsOf(text, fileName === undefined ? {} : { fileName }).map((one) => ({
+    spec: one.specifier,
+    line: one.line,
+    typeOnly: one.typeOnly,
+  }));
 }
 
 export function resolveSpecifier(spec, fromFile, srcRoot) {
-  const clean = spec.split('?')[0] ?? spec;
-  let base;
-  if (clean.startsWith('@/')) base = join(srcRoot, clean.slice(2));
-  else if (clean.startsWith('.')) base = resolve(dirname(fromFile), clean);
-  else return undefined;
-  return existsWithExt(base.replace(/\.js$/, ''));
+  return resolveImportSpecifier(spec, fromFile, { srcRoot });
 }
 
 function layerTableOf(config) {
@@ -200,14 +187,6 @@ export function hostExportSpecsOf(text) {
   return importsOf(text).filter((imported) => imported.spec.startsWith('./host/'));
 }
 
-export function contractImportLinesOf(text) {
-  return text
-    .split('\n')
-    .map((line, index) => ({ line: index + 1, text: line }))
-    .filter((one) => one.text.includes('@dsh-workbench/core/contract'))
-    .filter((one) => !/import\s+type\b/.test(one.text));
-}
-
 export function missingModelTests(files, base = ROOT) {
   const out = [];
   for (const file of files) {
@@ -239,19 +218,6 @@ export function reachableFrom(entry, srcRoot, options = {}) {
     }
   }
   return seen;
-}
-
-export function lineOf(text, index) {
-  return text.slice(0, index).split('\n').length;
-}
-
-export function protocolDeclarationsOf(text) {
-  const pattern =
-    /\b(?:interface|type)\s+(UnitModuleFace|UnitMountResult|UnitClientFace|UnitClientApi|UnitModuleRegistry|UnitClientRegistry|UnitRegistry|HostContext|ClientContext|BoardProps)\b/g;
-  return [...text.matchAll(pattern)].map((match) => ({
-    name: match[1],
-    line: lineOf(text, match.index),
-  }));
 }
 
 export function moduleSources() {

@@ -1,11 +1,7 @@
 import { createRule } from '@arch-guard/core';
+import { misplacedTests } from '../../../packages/module-tools/src/support/module-rules.mjs';
 
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?(?:\.tpl)?$/;
-const TESTS_HOME = /(?:^|\/)__tests__\//;
-
-export function misplacedTests(files) {
-  return files.filter((rel) => TEST_FILE.test(rel) && !TESTS_HOME.test(rel));
-}
+export { misplacedTests };
 
 export const testsLiveInFolders = createRule({
   id: 'S73',

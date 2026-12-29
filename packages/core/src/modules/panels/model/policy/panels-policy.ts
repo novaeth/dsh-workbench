@@ -3,34 +3,18 @@ import { needIdOf, needsOf, supplyNeedsOf } from '@dsh-workbench/shared/host-int
 import type { PluginLedgerEntry, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
-import type { ScopeBoards } from '../config';
-import { resolveScope } from '../config';
 import { foreignDomainText } from '../diy-record/diy-record';
 import { findDependency } from '../market-transaction/market-dependency';
 import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from '../tools/closed-tool';
 import type { PackEntry } from '../tools/toolbox';
 import type { PublishPreviewLookup } from '../tools/tool-descriptor';
 
+export { hiddenUnitToolsOf, usableUnitsOf as visibleUnitsOf } from './panel-visibility';
+
 export interface ToolDenySets {
   readonly packs: readonly string[];
   readonly hiddenUnitOf: ReadonlyMap<string, string>;
   readonly screen: ReadonlySet<string>;
-}
-
-function visibleOf(manifest: UnitManifest, boards: ScopeBoards, owned: ReadonlySet<string>): boolean {
-  return owned.has(manifest.id) || resolveScope({ id: manifest.id, boards });
-}
-
-export function visibleUnitsOf(input: {
-  readonly manifests: readonly UnitManifest[];
-  readonly boards: ScopeBoards;
-  readonly owned: ReadonlySet<string>;
-}): ReadonlySet<string> {
-  return new Set(
-    input.manifests
-      .filter((manifest) => visibleOf(manifest, input.boards, input.owned))
-      .map((manifest) => manifest.id),
-  );
 }
 
 export function affectedUnitsOf(
@@ -60,19 +44,6 @@ export function moduleManifestsOf(input: {
   }
   const ids = new Set(input.installable);
   return input.manifests.filter((manifest) => ids.has(manifest.id));
-}
-
-export function hiddenUnitToolsOf(input: {
-  readonly manifests: readonly UnitManifest[];
-  readonly boards: ScopeBoards;
-  readonly owned: ReadonlySet<string>;
-}): ReadonlyMap<string, string> {
-  const hiddenUnitOf = new Map<string, string>();
-  for (const manifest of input.manifests) {
-    if (visibleOf(manifest, input.boards, input.owned)) continue;
-    for (const tool of manifest.tools) hiddenUnitOf.set(tool.name, manifest.id);
-  }
-  return hiddenUnitOf;
 }
 
 export function denyReasonOf(input: {

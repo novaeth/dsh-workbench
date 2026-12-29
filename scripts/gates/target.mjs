@@ -11,6 +11,12 @@ import { singleSourceRules } from '../../packages/core/arch/rules/single-source.
 import { serviceRules } from '../../packages/shared/arch/rules/services.mjs';
 import { singleSourceRules as toolchainRules } from '../../packages/module-tools/arch/rules/single-source.mjs';
 import { MODULE_RULES } from '../../packages/module-tools/src/arch.mjs';
+import {
+  componentImportFindingsOf,
+  modelImportFindingsOf,
+  protocolDeclarationsOf,
+} from '../../packages/module-tools/src/support/module-rules.mjs';
+import { moduleDeclarationProblemsOf } from '../../packages/module-tools/src/support/module-manifest.mjs';
 import { GATE_STEPS } from '../gate/steps.mjs';
 import { ADAPTER_ALLOWED_IMPORTS, adapterPackageDirs } from '../arch/adapter-packages.mjs';
 import { adapterImportFindingsOf } from '../arch/adapter-imports.mjs';
@@ -23,7 +29,6 @@ import {
   SHARED_SRC,
   SKILL_DIR,
   WORKBENCH_SRC,
-  contractImportLinesOf,
   hasRolesBlock,
   hostExportSpecsOf,
   importsOf,
@@ -32,7 +37,6 @@ import {
   layerOfWorkbench,
   missingModelTests,
   moduleSources,
-  protocolDeclarationsOf,
   reachableFrom,
   read,
   relOf,
@@ -446,10 +450,15 @@ const GATES = [
     }),
   gate('MOD-C3', '模块契约 import 必须 type-only', () =>
       verdictOf(moduleFindingsOf((file, rel, findings) => {
-        for (const line of contractImportLinesOf(read(file))) {
-          findings.push(finding(rel, line.line, '运行期 import 了 contract', '改成 import type'));
+        for (const imported of importsOf(read(file))) {
+          if (imported.spec !== '@dsh-workbench/core/contract' || imported.typeOnly) continue;
+          findings.push(finding(rel, imported.line, '运行期 import 了 contract', '改成 import type'));
         }
-      }), '契约 import 都是类型'), () => contractImportLinesOf("import { X } from '@dsh-workbench/core/contract';\n").length === 1),
+      }), '契约 import 都是类型'), () => {
+      const runtime = importsOf("import { X } from '@dsh-workbench/core/contract';\n");
+      const typed = importsOf("import { type X } from '@dsh-workbench/core/contract';\n");
+      return runtime.length === 1 && runtime[0].typeOnly === false && typed.length === 1 && typed[0].typeOnly === true;
+    }),
   gate('MOD-M1', '模块 model 有配对测试', () => {
       const findings = missingModelTests(moduleSources()).map((rel) =>
         finding(rel, 1, 'model 没有配对测试', '加 src/model/__tests__/model.test.ts；不要用空断言凑覆盖率'),
@@ -470,35 +479,15 @@ const GATES = [
       ), '测试文件都在 __tests__ 里'), () =>
       misplacedTests(['src/a/b.test.ts', 'src/a/__tests__/b.test.ts']).length === 1),
   gate('MOD-L1', '模块 model / messages 不碰宿主与 UI', () => {
-      const banned = [/^react(?:\/|$)/, /^react-dom(?:\/|$)/, /^@deepseek-ai\//, /^@dsh-workbench\/core(?:\/client)?$/, /^@dsh-workbench\/shared\/host$/, /^node:/, /opencli/i, /components\//, /(?:\.\/)?host$/, /(?:\.\/)?client$/];
-      const findings = [];
-      for (const file of moduleSources()) {
-        const rel = relative(ROOT, file).split('\\').join('/');
-        if (!/\/src\/(?:model\/|messages\.ts)/.test(rel)) continue;
-        for (const imported of importsOf(read(file))) {
-          if (!banned.some((pattern) => pattern.test(imported.spec))) continue;
-          findings.push(finding(rel, imported.line, `model import 了 ${imported.spec}`, '纯逻辑只依赖 model / 类型'));
-        }
-      }
+      const findings = moduleImportFindingsOf(modelImportFindingsOf, (imported) =>
+        `model import 了 ${imported.spec}`, '纯逻辑只依赖 model / 类型');
       return verdictOf(findings, 'model 是纯的');
-    }, () => {
-      return tempImportTest('packages/m/src/model/a.ts', "import { x } from 'react';\n", /^react(?:\/|$)/);
-    }),
+    }, () => moduleImportSelfTestOf('packages/m/src/model/a.ts', modelImportFindingsOf, "import { x } from 'react';\n", 'src/model/a.ts')),
   gate('MOD-L2', '模块 components 不碰宿主与 node', () => {
-      const banned = [/^@dsh-workbench\/shared\/host$/, /^@dsh-workbench\/core$/, /^node:/, /opencli/i, /^(?:\.\/)?host$/, /^(?:\.\/)?client$/];
-      const findings = [];
-      for (const file of moduleSources()) {
-        const rel = relative(ROOT, file).split('\\').join('/');
-        if (!/\/src\/components\//.test(rel)) continue;
-        for (const imported of importsOf(read(file))) {
-          if (!banned.some((pattern) => pattern.test(imported.spec))) continue;
-          findings.push(finding(rel, imported.line, `component import 了 ${imported.spec}`, '组件只拿数据与回调'));
-        }
-      }
+      const findings = moduleImportFindingsOf(componentImportFindingsOf, (imported) =>
+        `component import 了 ${imported.spec}`, '组件只拿数据与回调');
       return verdictOf(findings, 'components 只面向浏览器');
-    }, () => {
-      return tempImportTest('packages/m/src/components/a.tsx', "import { readFileSync } from 'node:fs';\n", /^node:/);
-    }),
+    }, () => moduleImportSelfTestOf('packages/m/src/components/a.tsx', componentImportFindingsOf, "import { readFileSync } from 'node:fs';\n", 'src/components/a.tsx')),
   gate('MOD-C4', '模块不依赖外壳源码', () =>
       verdictOf(moduleFindingsOf((file, rel, findings) => {
         for (const imported of importsOf(read(file))) {
@@ -510,7 +499,24 @@ const GATES = [
       const findings = modulePackages().flatMap(({ dir, pkg }) => moduleManifestFindings(pkg, dir));
       return verdictOf(findings, '模块清单 / 面文件齐全');
     }, () => {
-      return moduleManifestFindings({ dsh: { workbench: { unit: 'x' }, workbenchFaces: {} } }, ROOT).length === 3;
+      const missing = moduleManifestFindings({ dsh: { workbench: { unit: 'x' }, workbenchFaces: {} } }, ROOT);
+      const invalid = moduleManifestFindings(
+        {
+          dsh: {
+            workbench: {
+              apiVersion: 3,
+              unit: 'x',
+              title: { zh: '名字', en: '' },
+              card: null,
+              tools: [],
+              host: { inject: [] },
+            },
+            workbenchFaces: { host: 'a', client: 'b' },
+          },
+        },
+        ROOT,
+      );
+      return missing.length === 3 && invalid.some((one) => one.text.includes('title.en'));
     }),
   gate('MOD-L3', '模块面不跨运行时', () => {
       const findings = [];
@@ -528,9 +534,7 @@ const GATES = [
         }
       }
       return verdictOf(findings, '两侧面各住各的');
-    }, () => {
-      return tempImportTest('packages/m/src/host.ts', "import { createElement } from 'react';\n", /^react(?:\/|$)/);
-    }),
+    }, () => tempImportTest('packages/m/src/host.ts', "import { createElement } from 'react';\n", /^react(?:\/|$)/)),
   gate('SK-2', 'skill 链接存在', () => {
       const findings = missingLinksOf(walkMarkdown(SKILL_DIR), SKILL_DIR);
       return verdictOf(findings, '链接都通');
@@ -843,36 +847,40 @@ function modulePackages() {
   return out;
 }
 
+function moduleRuleRelOf(rel) {
+  const index = rel.indexOf('/src/');
+  return index === -1 ? rel : rel.slice(index + 1);
+}
+
+function moduleImportFindingsOf(findingsOf, messageOf, hintOf) {
+  const findings = [];
+  for (const file of moduleSources()) {
+    const rel = relative(ROOT, file).split('\\').join('/');
+    for (const imported of findingsOf(moduleRuleRelOf(rel), importsOf(read(file)))) {
+      findings.push(finding(rel, imported.line, messageOf(imported), hintOf));
+    }
+  }
+  return findings;
+}
+
 function moduleManifestFindings(pkg, dir) {
   const findings = [];
+  const manifestRel = relative(ROOT, join(dir, 'package.json')).split('\\').join('/');
   const workbench = pkg.dsh?.workbench;
-  if (typeof workbench?.unit !== 'string' || workbench.unit === '') {
-    findings.push(finding(`${relative(ROOT, join(dir, 'package.json')).split('\\').join('/')}`, 1, 'dsh.workbench.unit 缺失', '补单元 id'));
+  if (workbench !== undefined && (typeof workbench.unit !== 'string' || workbench.unit === '')) {
+    findings.push(finding(manifestRel, 1, 'dsh.workbench.unit 缺失', '补单元 id'));
+  }
+  if (workbench !== undefined) {
+    for (const problem of moduleDeclarationProblemsOf(pkg.name ?? manifestRel, workbench)) {
+      findings.push(finding(manifestRel, 1, problem, '按 dsh.workbench 协议修正清单字段'));
+    }
   }
   const faces = pkg.dsh?.workbenchFaces ?? {};
   for (const side of ['host', 'client']) {
-    const rel = faces[side];
-    if (typeof rel !== 'string' || !existsSync(join(dir, rel))) {
-      findings.push(finding(`${relative(ROOT, join(dir, 'package.json')).split('\\').join('/')}`, 1, `workbenchFaces.${side} 不存在`, `补 ${side} 面文件`));
+    const faceRel = faces[side];
+    if (typeof faceRel !== 'string' || !existsSync(join(dir, faceRel))) {
+      findings.push(finding(manifestRel, 1, `workbenchFaces.${side} 不存在`, `补 ${side} 面文件`));
     }
-  }
-  const title = workbench?.title;
-  if (
-    typeof title !== 'object' ||
-    title === null ||
-    typeof title.zh !== 'string' ||
-    title.zh.trim() === '' ||
-    typeof title.en !== 'string' ||
-    title.en.trim() === ''
-  ) {
-    findings.push(
-      finding(
-        `${relative(ROOT, join(dir, 'package.json')).split('\\').join('/')}`,
-        1,
-        'dsh.workbench.title 缺失（zh / en 各一份）',
-        '补名字：`"title": { "zh": "…", "en": "…" }`',
-      ),
-    );
   }
   return findings;
 }
@@ -958,6 +966,11 @@ function tempImportTest(rel, source, pattern) {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+function moduleImportSelfTestOf(rel, findingsOf, source, expected) {
+  const moduleRel = moduleRuleRelOf(rel);
+  return moduleRel === expected && findingsOf(moduleRel, importsOf(source)).length === 1;
 }
 
 const DOC_SKIP = new Set([

@@ -1,3 +1,6 @@
+import { isRecord } from '../../../contract/guards.js';
+import type { CardView } from './board-module.js';
+
 /**
  * 跑一遍 schema 卡的运行时形状检查：空数组 = 可用；否则是给人看的原因。
  * 模块产物是 JS，类型挡不住漏字段或拼错的 section，外壳在挂卡之前用这条挡一次。
@@ -5,49 +8,8 @@
 export function cardViewProblemsOf(value: unknown): readonly string[] {
   const reasons: string[] = [];
   if (!isRecord(value)) return ['CardView 必须是对象'];
-
-  if (value.version !== 1) reasons.push('CardView.version 必须是 1');
-  if (!isText(value.titleKey)) reasons.push('titleKey 必须是非空字符串');
-  if (value.idleKey !== undefined && typeof value.idleKey !== 'string') {
-    reasons.push('idleKey 必须是字符串');
-  }
-  if (value.meta !== undefined && typeof value.meta !== 'function') {
-    reasons.push('meta 必须是函数');
-  }
-  checkPlatform(value.platform, reasons);
-  if (value.platformOf !== undefined && typeof value.platformOf !== 'function') {
-    reasons.push('platformOf 必须是函数');
-  }
-  if (value.refreshMs !== undefined && !(typeof value.refreshMs === 'number' && value.refreshMs > 0)) {
-    reasons.push('refreshMs 必须是正数');
-  }
-  const loadingRows = value.loadingRows;
-  if (
-    loadingRows !== undefined &&
-    !(
-      typeof loadingRows === 'number' &&
-      Number.isInteger(loadingRows) &&
-      loadingRows >= 1 &&
-      loadingRows <= 12
-    )
-  ) {
-    reasons.push('loadingRows 必须是 1 到 12 的整数');
-  }
-  checkRead(value.read, reasons);
-  checkSections(value.sections, reasons);
-  checkSettings(value.settings, reasons);
-  checkActions(value.actions, reasons);
-  if (value.custom !== undefined && typeof value.custom !== 'function') {
-    reasons.push('custom 必须是函数');
-  }
-  if (value.customBody !== undefined && typeof value.customBody !== 'function') {
-    reasons.push('customBody 必须是函数');
-  }
+  for (const check of Object.values(CARD_VIEW_CHECKS)) check(value, reasons);
   return reasons;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isText(value: unknown): value is string {
@@ -94,10 +56,20 @@ function checkSections(value: unknown, reasons: string[]): void {
   }
   const known = new Set(['metrics', 'rows', 'activity']);
   for (const [key, section] of Object.entries(value)) {
+    if (key === 'order') continue;
     if (!known.has(key)) {
       reasons.push(`不认识的 section：${key}`);
     } else if (typeof section !== 'function') {
       reasons.push(`sections.${key} 必须是函数`);
+    }
+  }
+  if (value.order !== undefined) {
+    if (!Array.isArray(value.order)) {
+      reasons.push('sections.order 必须是数组');
+    } else if (
+      value.order.some((name) => typeof name !== 'string' || !known.has(name))
+    ) {
+      reasons.push('sections.order 只认 metrics / rows / activity');
     }
   }
 }
@@ -113,6 +85,9 @@ function checkSettings(value: unknown, reasons: string[]): void {
     reasons.push('settings.labelKey 必须是字符串');
   }
   if (!isText(value.titleKey)) reasons.push('settings.titleKey 必须是非空字符串');
+  if (value.openWhen !== undefined && typeof value.openWhen !== 'function') {
+    reasons.push('settings.openWhen 必须是函数');
+  }
   checkFields(value.fields, reasons);
   if (typeof value.values !== 'function') reasons.push('settings.values 必须是函数');
   checkSave(value.save, reasons);
@@ -266,3 +241,70 @@ function checkActions(value: unknown, reasons: string[]): void {
     }
   });
 }
+
+type CardViewFieldCheck = (value: Record<string, unknown>, reasons: string[]) => void;
+
+function optionalFunctionCheck(
+  key: 'meta' | 'platformOf' | 'customBody' | 'custom',
+  message: string,
+): CardViewFieldCheck {
+  return (value, reasons) => {
+    if (value[key] !== undefined && typeof value[key] !== 'function') reasons.push(message);
+  };
+}
+
+function delegateCheck<K extends keyof CardView>(
+  key: K,
+  check: (value: unknown, reasons: string[]) => void,
+): CardViewFieldCheck {
+  return (value, reasons) => check(value[key], reasons);
+}
+
+const CARD_VIEW_CHECKS: Readonly<Record<keyof CardView, CardViewFieldCheck>> = {
+  version: (value, reasons) => {
+    if (value.version !== 1) reasons.push('CardView.version 必须是 1');
+  },
+  titleKey: (value, reasons) => {
+    if (!isText(value.titleKey)) reasons.push('titleKey 必须是非空字符串');
+  },
+  idleKey: (value, reasons) => {
+    if (value.idleKey !== undefined && typeof value.idleKey !== 'string') {
+      reasons.push('idleKey 必须是字符串');
+    }
+  },
+  meta: optionalFunctionCheck('meta', 'meta 必须是函数'),
+  platform: (value, reasons) => {
+    checkPlatform(value.platform, reasons);
+  },
+  platformOf: optionalFunctionCheck('platformOf', 'platformOf 必须是函数'),
+  refreshMs: (value, reasons) => {
+    if (value.refreshMs !== undefined && !(typeof value.refreshMs === 'number' && value.refreshMs > 0)) {
+      reasons.push('refreshMs 必须是正数');
+    }
+  },
+  loadingRows: (value, reasons) => {
+    const loadingRows = value.loadingRows;
+    if (
+      loadingRows !== undefined &&
+      !(
+        typeof loadingRows === 'number' &&
+        Number.isInteger(loadingRows) &&
+        loadingRows >= 1 &&
+        loadingRows <= 12
+      )
+    ) {
+      reasons.push('loadingRows 必须是 1 到 12 的整数');
+    }
+  },
+  customBody: optionalFunctionCheck('customBody', 'customBody 必须是函数'),
+  settingsGearKey: (value, reasons) => {
+    if (value.settingsGearKey !== undefined && !isText(value.settingsGearKey)) {
+      reasons.push('settingsGearKey 必须是非空字符串');
+    }
+  },
+  read: delegateCheck('read', checkRead),
+  sections: delegateCheck('sections', checkSections),
+  settings: delegateCheck('settings', checkSettings),
+  actions: delegateCheck('actions', checkActions),
+  custom: optionalFunctionCheck('custom', 'custom 必须是函数'),
+};

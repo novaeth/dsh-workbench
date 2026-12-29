@@ -1,5 +1,5 @@
 import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host-internal';
-import { depOnlyOutdated, hostSurface, isFailedApplication, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
+import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
 import {
   type BundleChange,
   type ModuleUpdateBlock,
@@ -13,6 +13,7 @@ import type { MarketWriter } from '../market-write/intent';
 import type { SharedDependency } from '../market-transaction/market-dependency';
 import { pluginKeptText, type PluginUninstallOutcome } from '../publish/plugin-actions';
 import { installedBlockedText } from '../market-transaction/market-blocked-text';
+import { failedOf, failureTextOf, verdictPhraseOf } from '../market-transaction/install-verdict';
 import type { MarketSourceGateway } from './market-source-tools';
 import { argsOf, askOf, pair, presentTextOf, shortHeadline, textOf, workbenchModule } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
@@ -137,24 +138,6 @@ export function render(entries: readonly ListedModule[], shared: readonly Shared
   return `${modules}\n\n共用依赖（只能更新）：\n${deps}`;
 }
 
-const REMOVE_BLOCKED = new Set(['not-removable', 'management-required', 'stop-profile', 'bundle-in-use']);
-
-function failureText(change: BundleChange): string {
-  const code = change.errorCode ?? change.application;
-  if (code === 'already-installed') {
-    return '它已在这份工作台配置中，本次未能卸载（当前版本的 dsh 不能就地覆盖安装，需要先卸载再安装）';
-  }
-  const surface = hostSurface();
-  if (REMOVE_BLOCKED.has(code)) {
-    return `旧版无法卸载（dsh 不能就地覆盖正在使用的模块），从外部替换也失败。下一步：让用户在终端执行 dsh plugin --profile <名字> add <包>@<版本>，完成后${surface.restartHint}`;
-  }
-  if (code === 'bundle-list-failed') {
-    return `模块已安装，但 dsh 没有加载它。下一步：让用户按安装详情处理，完成后${surface.restartHint}`;
-  }
-  const detail = (change.errorDetail ?? '').trim();
-  return code === 'operation-error' && detail !== '' ? detail : code;
-}
-
 export function describeInstall(
   spec: string,
   module: InstalledModule,
@@ -162,14 +145,7 @@ export function describeInstall(
   change: BundleChange,
   plugin: string,
 ): string {
-  const verdict =
-    change.application === 'applied'
-      ? '安装完成，已生效'
-      : change.application === 'restart-required'
-        ? `安装完成，要${hostSurface().restartHint} 才生效`
-        : change.application === 'overridden'
-          ? '被更高层的声明覆盖，本次未生效'
-          : `安装失败：${failureText(change)}`;
+  const verdict = verdictPhraseOf(change);
   const who = module.kind === 'module' ? `${module.unit}（${module.pkg}）` : module.pkg;
   const tail =
     supply.state === 'installed'
@@ -190,8 +166,8 @@ export function describePluginUninstall(pkg: string, outcome: PluginUninstallOut
 }
 
 export function describeWorkbenchUpdate(change: BundleChange): string {
-  if (isFailedApplication(change.application)) {
-    return `更新失败：${failureText(change)}`;
+  if (failedOf(change)) {
+    return `更新失败：${failureTextOf(change)}`;
   }
   if (change.application === 'overridden') return '被更高层的声明覆盖，本次未生效';
   return change.application === 'restart-required'

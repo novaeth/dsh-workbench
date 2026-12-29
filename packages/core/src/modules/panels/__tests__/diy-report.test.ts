@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { PanelUnitReport } from '@dsh-workbench/shared/host-internal';
 
 import { ageText, healthOf, readText, renderList, renderPanel, renderStatus, statusOf } from '../model/diy/diy-report';
+import { createUnitHealth } from '@/kernel/host/unit-health';
 
 const temps: string[] = [];
 
@@ -24,52 +25,69 @@ function builtDir(): string {
   return dir;
 }
 
-function registry(options: {
+function health(options: {
   mounted?: readonly string[];
   refused?: readonly { unit: string; reasons: readonly string[] }[];
   failures?: Readonly<Record<string, string>>;
 }) {
-  return {
-    all: () => (options.mounted ?? []).map((unit) => ({ unit })),
-    refusals: () => options.refused ?? [],
-    failureOf: (unit: string) => options.failures?.[unit],
-  };
+  return createUnitHealth({
+    failureOf: (unit) => options.failures?.[unit],
+    units: {
+      all: () => (options.mounted ?? []).map((unit) => ({ unit })),
+      refusals: () => options.refused ?? [],
+    },
+  });
 }
 
 describe('healthOf（起得来没：装配失败的现场）', () => {
   it('挂上了 = ok', () => {
-    expect(healthOf({ registry: registry({ mounted: ['demo'] }), unit: 'demo', installed: true })).toEqual({
+    expect(healthOf({ health: health({ mounted: ['demo'] }), unit: 'demo', installed: true })).toEqual({
       state: 'ok',
     });
   });
 
   it('装配期抛过 = failed + 原因（优先于"挂上了没有"）', () => {
     expect(
-      healthOf({ registry: registry({ mounted: ['demo'], failures: { demo: 'routes 少了 overview' } }), unit: 'demo', installed: true }),
+      healthOf({ health: health({ mounted: ['demo'], failures: { demo: 'routes 少了 overview' } }), unit: 'demo', installed: true }),
     ).toEqual({ state: 'failed', reason: 'routes 少了 overview' });
   });
 
   it('声明被拒 = failed + 拒因（不是"还没重启"）', () => {
     expect(
-      healthOf({ registry: registry({ refused: [{ unit: 'demo', reasons: ['apiVersion 是 99', 'unit 撞了'] }] }), unit: 'demo', installed: true }),
+      healthOf({ health: health({ refused: [{ unit: 'demo', reasons: ['apiVersion 是 99', 'unit 撞了'] }] }), unit: 'demo', installed: true }),
     ).toEqual({ state: 'failed', reason: 'apiVersion 是 99；unit 撞了' });
   });
 
+  it('★ 同一个 unit 被拒多次：报最新那一条（与其它读面一致）', () => {
+    expect(
+      healthOf({
+        health: health({
+          refused: [
+            { unit: 'demo', reasons: ['旧理由'] },
+            { unit: 'demo', reasons: ['新理由'] },
+          ],
+        }),
+        unit: 'demo',
+        installed: true,
+      }),
+    ).toEqual({ state: 'failed', reason: '新理由' });
+  });
+
   it('装了但没挂上、也没有拒因 = absent（说清"还没读到声明"）', () => {
-    const health = healthOf({ registry: registry({}), unit: 'demo', installed: true });
-    expect(health.state).toBe('absent');
-    expect(health.reason).toContain('重启');
+    const outcome = healthOf({ health: health({}), unit: 'demo', installed: true });
+    expect(outcome.state).toBe('absent');
+    expect(outcome.reason).toContain('重启');
   });
 
   it('没装 = absent"还没装"（不假装它在跑）', () => {
-    expect(healthOf({ registry: registry({}), unit: 'demo', installed: false })).toEqual({
+    expect(healthOf({ health: health({}), unit: 'demo', installed: false })).toEqual({
       state: 'absent',
       reason: '尚未安装',
     });
   });
 
   it('这台机器没给注册表：不报 ok，也不炸', () => {
-    expect(healthOf({ registry: undefined, unit: 'demo', installed: true }).state).toBe('absent');
+    expect(healthOf({ health: undefined, unit: 'demo', installed: true }).state).toBe('absent');
   });
 });
 

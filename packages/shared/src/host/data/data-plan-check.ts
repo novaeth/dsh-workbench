@@ -1,12 +1,11 @@
 import type { RequestPlan } from '../../contract/readers/data.js';
+import { timeoutProblemOf } from '../../contract/data-limits.js';
 import { authLossProblemsOf } from '../git/auth-loss.js';
 import {
   DEFAULT_LOOP,
   DEFAULT_MAX_BYTES,
   DEFAULT_TIMEOUT_MS,
   MAX_STEPS,
-  MAX_TIMEOUT_MS,
-  MIN_TIMEOUT_MS,
   requestProblemsOf,
   type PageProblem,
 } from './page-probe-runtime.js';
@@ -19,14 +18,6 @@ export const PLAN_DEFAULT_MAX_BYTES = DEFAULT_MAX_BYTES;
 export interface PlanProblem {
   readonly path: string;
   readonly problem: string;
-}
-
-function timeoutProblemOf(value: number | undefined): string | undefined {
-  if (value === undefined) return undefined;
-  if (!Number.isInteger(value) || value < MIN_TIMEOUT_MS || value > MAX_TIMEOUT_MS) {
-    return `timeoutMs 要在 ${String(MIN_TIMEOUT_MS)}..${String(MAX_TIMEOUT_MS)}`;
-  }
-  return undefined;
 }
 
 export function planProblemOf(plan: RequestPlan): readonly PlanProblem[] {

@@ -5,11 +5,19 @@ import type {
   IndexSourceSpec,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourceKey, quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import {
+  marketIndexDirOf,
+  marketSourceKey,
+  quoteShellArg,
+} from '@dsh-workbench/shared/host-internal';
 import { withoutAskpassNoise } from '../git/git-exec.js';
 
 export const MARKET_SANDBOX_DETAIL = '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录';
 export const MARKET_CACHE_FILE_NAMES = ['repo.git', 'index.json', 'meta.json'] as const;
+
+export function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 export interface MarketSourcePaths {
   readonly base: string;
@@ -28,6 +36,10 @@ export function marketIndexBaseOf(root: string): string {
 
 export function marketSourcesFileOf(root: string): string {
   return join(marketIndexBaseOf(root), 'sources.json');
+}
+
+export function marketIndexDirIn(source: { readonly path?: string | undefined }): string {
+  return marketIndexDirOf(source.path);
 }
 
 export function marketSourcePathsOf(root: string, source: IndexSourceSpec): MarketSourcePaths {

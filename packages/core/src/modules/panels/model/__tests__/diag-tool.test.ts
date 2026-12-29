@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
-import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal';
+import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { diagHistoryOf, DIAG_HISTORY_LIMIT } from '../tools/diag-tool';
 import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
 import type { DiagHost, DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host-internal';
@@ -242,7 +242,7 @@ describe('诊断工具：带上启动检查快照', () => {
     };
     const ctx = {
       get: (name: string) =>
-        name === 'tools' ? tools : name === UNITS_SERVICE ? units : undefined,
+        name === 'tools' ? tools : name === UNIT_HEALTH_SERVICE ? units : undefined,
     } as unknown as DshHostContext;
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
     diagToolsOf(ctx);
@@ -268,7 +268,7 @@ describe('诊断工具：按关联号与最近窗口取', () => {
       },
     } as unknown as DshToolRegistry;
     const ctx = {
-      get: (name: string) => (name === 'tools' ? tools : name === UNITS_SERVICE ? units : undefined),
+      get: (name: string) => (name === 'tools' ? tools : name === UNIT_HEALTH_SERVICE ? units : undefined),
     } as unknown as DshHostContext;
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
     diagToolsOf(ctx);

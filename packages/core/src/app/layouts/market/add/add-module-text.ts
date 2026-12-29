@@ -1,6 +1,7 @@
 import type { Translate } from '@dsh-workbench/shared';
-import { gitAddressOf, marketSpecPackage, marketSpecPath } from '@dsh-workbench/shared';
+import { gitAddressOf, marketSpecPackage, marketSpecPath, registryAddressOf } from '@dsh-workbench/shared';
 import { hostActionKey, hostRequirementParams } from '../../host-requirement';
+import { marketWriteResultOf, type MarketWriteKind } from '../market-write-result';
 import type {
   BundleChange,
   BundleInspectProblem,
@@ -115,35 +116,40 @@ export type AddModuleResultKind =
   | 'plugin'
   | 'failed'
   | 'cancelled'
+  | 'overridden'
   | 'restart'
   | 'took-effect'
   | 'quiet';
 
+const RESULT_KIND_OF: Readonly<Record<MarketWriteKind, AddModuleResultKind>> = {
+  effective: 'took-effect',
+  written: 'restart',
+  overridden: 'overridden',
+  failed: 'failed',
+  cancelled: 'cancelled',
+  'not-a-module': 'quiet',
+};
+
 export function resultKindOf(input: {
-  readonly change: Pick<BundleChange, 'application'>;
+  readonly change: Pick<BundleChange, 'application'> & { readonly stage?: BundleChange['stage'] | undefined };
   readonly supplyState: string;
   readonly plugin: boolean;
 }): AddModuleResultKind {
   if (input.plugin) return 'plugin';
-  if (input.change.application === 'failed') return 'failed';
-  if (input.change.application === 'restart-required') return 'restart';
-  if (input.change.application === 'cancelled') return 'cancelled';
-  if (input.supplyState === 'not-a-module') return 'quiet';
-  return 'took-effect';
+  const kind = marketWriteResultOf(
+    input.change,
+    input.supplyState === 'not-a-module' ? 'not-a-module' : undefined,
+  ).kind;
+  return RESULT_KIND_OF[kind];
 }
 
-export type RegistryKind = 'default' | 'url' | 'custom';
-
-export interface RegistryChoice {
-  readonly kind: RegistryKind;
-  readonly value: string;
-}
-
-export interface RegistryOption {
-  readonly choice: RegistryChoice;
-  readonly host?: string;
-  readonly nameKey?: string;
-}
+export type { RegistryChoice, RegistryKind, RegistryOption } from '../registry/registry-choice';
+export {
+  customRegistryAllowed,
+  registryChoiceFrom,
+  registryOfChoice as registryOf,
+} from '../registry/registry-choice';
+import type { RegistryOption } from '../registry/registry-choice';
 
 export interface GuideItem {
   readonly titleKey: string;
@@ -188,20 +194,11 @@ export function registryNameKey(host: string): string | undefined {
   return KNOWN_HOSTS[host];
 }
 
-function normalizeRegistry(url: string): string {
-  const parsed = new URL(url);
-  if (!parsed.pathname.endsWith('/')) parsed.pathname += '/';
-  return parsed.href;
-}
-
 function registryKey(url: string | null, resolved: string | null): string {
   const target = url ?? resolved;
   if (target === null) return '';
-  try {
-    return normalizeRegistry(target);
-  } catch {
-    return target;
-  }
+  const parsed = registryAddressOf(target);
+  return parsed.ok ? parsed.address : target;
 }
 
 export function registryOptions(registries: BundleRegistries | null): readonly RegistryOption[] {
@@ -236,20 +233,6 @@ export function registryOptions(registries: BundleRegistries | null): readonly R
   }
   offered.push({ choice: { kind: 'custom', value: '' } });
   return offered;
-}
-
-export function customRegistryAllowed(value: string): boolean {
-  return /^https?:\/\//.test(value.trim());
-}
-
-export function registryChoiceFrom(registry: string | undefined): RegistryChoice | undefined {
-  const value = registry?.trim() ?? '';
-  return value === '' ? undefined : { kind: 'custom', value };
-}
-
-export function registryOf(choice: RegistryChoice, custom: string): string | undefined {
-  if (choice.kind === 'custom') return customRegistryAllowed(custom) ? custom.trim() : undefined;
-  return choice.value === '' ? undefined : choice.value;
 }
 
 export function registryName(option: RegistryOption, t: Translate): string {
@@ -394,6 +377,7 @@ export function restartWhy(change: BundleChange, t: Translate): string | undefin
 }
 
 export function verdictKey(change: BundleChange): string {
+  if (change.application === 'overridden') return 'panels.market.failure.code.overridden';
   if (change.stage === 'remove') {
     return change.application === 'restart-required'
       ? 'panels.market.add.removedRestart'

@@ -1,0 +1,47 @@
+import type { UnitRefusal } from './unit-registry';
+
+export const UNIT_HEALTH_SERVICE = 'workbenchUnitHealth';
+
+export interface UnitHealth {
+  failureOf(unit: string): string | undefined;
+  refusalOf(unit: string): UnitRefusal | undefined;
+  refusals(): readonly UnitRefusal[];
+  declaredOf(unit: string): boolean;
+}
+
+export interface UnitHealthDeps {
+  readonly failureOf: (unit: string) => string | undefined;
+  readonly units: {
+    all(): readonly { readonly unit: string }[];
+    refusals(): readonly UnitRefusal[];
+  };
+}
+
+export function refusalRowsFrom(rows: readonly UnitRefusal[]): UnitRefusal[] {
+  const latest = new Map<string, UnitRefusal>();
+  for (const one of rows) {
+    if (one.unit === '') continue;
+    latest.set(one.unit, {
+      unit: one.unit,
+      ...(one.pkg === undefined ? {} : { pkg: one.pkg }),
+      reasons: one.reasons,
+    });
+  }
+  return [...latest.values()];
+}
+
+export function createUnitHealth(deps: UnitHealthDeps): UnitHealth {
+  return {
+    failureOf: (unit) => deps.failureOf(unit),
+    refusalOf: (unit) => {
+      if (unit === '') return undefined;
+      const rows = deps.units.refusals();
+      for (let at = rows.length - 1; at >= 0; at -= 1) {
+        if (rows[at]?.unit === unit) return rows[at];
+      }
+      return undefined;
+    },
+    refusals: () => refusalRowsFrom(deps.units.refusals()),
+    declaredOf: (unit) => deps.units.all().some((host) => host.unit === unit),
+  };
+}

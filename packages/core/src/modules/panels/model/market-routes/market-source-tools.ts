@@ -3,7 +3,7 @@ import type {
   MarketSourceConfig,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourceOf } from '@dsh-workbench/shared/host-internal';
+import { marketSourceOf, sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal';
 import type { MarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import { MARKET_DISABLE_TOOL, MARKET_ENABLE_TOOL } from '../../unit';
 import { MODULE_MARKET_OUTPUT } from '../tools/tool-output';
@@ -90,8 +90,8 @@ function marketSourceDescriptor(spec: MarketSourceToolSpec): PanelsToolDescripto
       const source = deps.marketSource?.(id);
       if (deps.marketSource !== undefined && source === undefined) return missingSourceVerdict(id);
       if (spec.name === MARKET_ENABLE_TOOL) {
-        if (source !== undefined && source.policy === 'artifacts-in-repo') return { kind: 'allow' };
-        if (source !== undefined && source.kind === 'http') {
+        if (source !== undefined && sourceCapabilitiesOf(source).approval === 'writable') return { kind: 'allow' };
+        if (source !== undefined && sourceCapabilitiesOf(source).writable === false) {
           return { kind: 'deny', reason: 'HTTP 模块来源只能读取，不能作为发布目的地；换成可发布的模块来源（git 或产出随仓库发布）再重试。' };
         }
         const where =
@@ -125,7 +125,7 @@ function marketSourceDescriptor(spec: MarketSourceToolSpec): PanelsToolDescripto
           headlineOf('模块来源只读', 'Make source read-only'),
         );
       }
-      if (source.kind !== 'git' || source.policy !== 'artifacts-in-repo') return { kind: 'allow' };
+      if (!sourceCapabilitiesOf(source).publishable) return { kind: 'allow' };
       return askOf(
         `${MARKET_DISABLE_TOOL} ${source.url} stops using a market index source as a publish destination on this machine`,
         pair(`把工作台的模块来源「${source.label}」改回只读，允许吗？`, `Make the workbench index source "${source.label}" read-only again. Allow?`),
@@ -138,7 +138,7 @@ function marketSourceDescriptor(spec: MarketSourceToolSpec): PanelsToolDescripto
     },
     async execute(raw: unknown, _exec: DshToolRunContext, runtime: MarketSourceToolRuntime) {
       const { gateway, source } = marketSourceFromTool(runtime.sources, raw, spec.missing);
-      if (source.kind !== 'git') {
+      if (sourceCapabilitiesOf(source).writable === false) {
         throw new Error(`模块来源 ${source.id} 是 http 地址，只能读取${spec.kindSuffix}`);
       }
       if (source.policy === spec.settledPolicy) {

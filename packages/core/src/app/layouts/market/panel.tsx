@@ -1,6 +1,7 @@
 import { createElement as h, useCallback, useEffect, useMemo, useState } from 'react';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
+import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import type { Translate } from '@dsh-workbench/shared';
 
 import { Spinner } from '@dsh-workbench/shared';
@@ -33,9 +34,14 @@ import styles from './MarketPage.module.css';
 
 export const MARKET_PANEL_ID = 'workbench-market';
 
-export function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: TitleResolve) {
+export function makeMarketEntryIcon(
+  units: ClientUnitRegistry,
+  manifestReads: UnitManifests,
+  t: Translate,
+  titleOf: TitleResolve,
+) {
   return function MarketEntry({ size = 16 }: { size?: number }) {
-    const { versions, display, snapshotPhase } = useMarketEntryScene(units, t, titleOf);
+    const { versions, display, snapshotPhase } = useMarketEntryScene(units, manifestReads, t, titleOf);
     const hint = display.badge;
     const edition = useRuntimeSidebarEdition();
 
@@ -148,16 +154,18 @@ function useMarketPanelDerived(input: {
 export function MarketPanel({
   t,
   units,
+  manifestReads,
   titleOf,
   buildModule,
 }: {
   t: Translate;
   units: ClientUnitRegistry;
+  manifestReads: UnitManifests;
   titleOf: TitleResolve;
   buildModule: (prompt?: string) => void;
 }) {
   const { toasts, notify, done } = useMarketToasts();
-  const { versions, manifests, installable, manifestProblem, capability: capabilityView, refusals } = useMarketRead(units, t, titleOf);
+  const { versions, manifests, installable, manifestProblem, capability: capabilityView, refusals } = useMarketRead(units, manifestReads, t, titleOf);
   const { capabilities, checkedAt, checking, failed: capabilityFailed, forceProbe, reload: reloadCapability } = capabilityView;
   const {
     modules,

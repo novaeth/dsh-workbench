@@ -8,6 +8,7 @@ import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/mar
 import type { GateState } from './diy-gate';
 
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
+import type { UnitHealth } from '@/kernel/host/unit-health';
 import { moduleBuildFacts } from '@/shared/api/host/diy/diy-facts';
 import { publishCoordinateOf } from '../publish/publish-request';
 import { publishGapsOf } from '@/shared/api/host/publish/publish-readiness';
@@ -20,7 +21,7 @@ import {
   type Toolchain,
   type WorkspaceShape,
 } from '@/shared/api/host/diy/diy-modules';
-import { runningVersionOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import { runningVersionOf, sourceCapabilitiesOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 
 export const SYNC_STALE_MINUTES = 15;
 
@@ -91,24 +92,17 @@ export interface SuiteHealth {
   readonly reason?: string;
 }
 
-export interface RegistryLike {
-  all(): readonly { readonly unit: string }[];
-  addedAt?(unit: string): number | undefined;
-  refusals(): readonly { readonly unit: string; readonly reasons: readonly string[] }[];
-  failureOf(unit: string): string | undefined;
-}
-
 export function healthOf(options: {
-  readonly registry: RegistryLike | undefined;
+  readonly health: UnitHealth | undefined;
   readonly unit: string;
   readonly installed: boolean;
 }): SuiteHealth {
-  const { registry, unit, installed } = options;
-  const refused = registry?.refusals().find((one) => one.unit === unit);
+  const { health, unit, installed } = options;
+  const refused = health?.refusalOf(unit);
   if (refused !== undefined) return { state: 'failed', reason: refused.reasons.join('；') };
-  const failed = registry?.failureOf(unit);
+  const failed = health?.failureOf(unit);
   if (failed !== undefined) return { state: 'failed', reason: failed };
-  if (registry?.all().some((one) => one.unit === unit) === true) return { state: 'ok' };
+  if (health?.declaredOf(unit) === true) return { state: 'ok' };
   return {
     state: 'absent',
     reason: installed ? '工作台尚未读取它的声明；新安装的模块需要重启一次工作台' : '尚未安装',
@@ -341,7 +335,10 @@ function destinationOf(preview: PublishPreview): string {
   if (market !== undefined) {
     return `发布出口：市场索引 ${market.url}${market.ref === undefined ? '' : `（${market.ref}）`}`;
   }
-  const known = preview.sources?.filter((one) => one.policy === 'artifacts-in-repo') ?? [];
+  const known =
+    preview.sources?.filter(
+      (one) => sourceCapabilitiesOf({ kind: 'git', policy: one.policy }).publishable,
+    ) ?? [];
   const knownText = known.map((one) => one.id).join('、');
   const problem = preview.sourceProblem;
   if (problem !== undefined) {
@@ -376,7 +373,10 @@ function coordinateOf(preview: PublishPreview): string {
 
 function sourcesOf(preview: PublishPreview): string | undefined {
   const rows = preview.sources ?? [];
-  if (rows.filter((one) => one.policy === 'artifacts-in-repo').length < 2 && preview.sourceProblem === undefined) {
+  const publishable = rows.filter(
+    (one) => sourceCapabilitiesOf({ kind: 'git', policy: one.policy }).publishable,
+  );
+  if (publishable.length < 2 && preview.sourceProblem === undefined) {
     return undefined;
   }
   const active = preview.market?.sourceId;
@@ -386,7 +386,8 @@ function sourcesOf(preview: PublishPreview): string | undefined {
       (one) => {
         const mark = active === undefined ? (one.selected ? '●' : '○') : one.id === active ? '●' : '○';
         const note = one.selected && one.id !== active ? '（设置默认）' : '';
-        return `  ${mark} ${one.id} · ${one.label} · ${one.url}${note}${one.policy === 'artifacts-in-repo' ? '' : '（仅读取）'}`;
+        const writable = sourceCapabilitiesOf({ kind: 'git', policy: one.policy }).publishable;
+        return `  ${mark} ${one.id} · ${one.label} · ${one.url}${note}${writable ? '' : '（仅读取）'}`;
       },
     ),
   ].join('\n');

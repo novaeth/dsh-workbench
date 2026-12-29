@@ -106,6 +106,14 @@ describe('发现域', () => {
     expect(payload.entries[0]?.labels).toEqual([]);
   });
 
+  it('★ 只靠 metadata.category 认身份（labels 为空）也算工作台模块', async () => {
+    const categoryOnly = { ...entry('@a/c', '0.1.0'), metadata: { category: 'workbench' } };
+    const discover = setup({ index: indexOf([categoryOnly, entry('@a/y', '0.1.0', ['other'])]) });
+    const payload = await discover.snapshot();
+
+    expect(payload.entries.map((one) => one.name)).toEqual(['@a/c']);
+  });
+
   it('已装旧版是 update-available，同版是 installed', async () => {
     const discover = setup({
       index: indexOf([

@@ -24,6 +24,7 @@ const ADD_STATUS_KEYS = {
   settled: 'panels.market.add.taskSettled',
   failed: 'panels.market.add.taskFailed',
   cancelled: 'panels.market.add.taskCancelled',
+  overridden: 'panels.market.failure.code.overridden',
 } as const;
 
 export interface MarketHeaderProps {

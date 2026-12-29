@@ -6,6 +6,8 @@ import type { DshHostContext } from '../../../api/dsh.js';
 import {
   dshCompatibilityOf,
   dshInstallAnchorOf,
+  dshRequirementKeyOf,
+  dshRequirementRecordOf,
   dshRequirementsOf,
   dshUnsatisfiedOf,
   dshVersionFrom,
@@ -174,5 +176,24 @@ describe('dsh 版本只读宿主给的安装锚点', () => {
     expect(dshInstallAnchorOf(from('   '))).toBeNull();
     expect(dshInstallAnchorOf(from(undefined))).toBeNull();
     expect(dshInstallAnchorOf({ get: () => undefined } as unknown as DshHostContext)).toBeNull();
+  });
+});
+
+describe('dsh 要求的展示键', () => {
+  it('engines 固定 engines.dsh；peer 用 peer 包名；其它退回 pkg', () => {
+    expect(dshRequirementKeyOf({ pkg: '@x/a', range: '>=1', source: 'engines' })).toBe('engines.dsh');
+    expect(
+      dshRequirementKeyOf({ pkg: '@x/a', range: '>=1', source: 'peer', peer: '@deepseek-ai/dsh-client-ui-primitives' }),
+    ).toBe('@deepseek-ai/dsh-client-ui-primitives');
+    expect(dshRequirementKeyOf({ pkg: '@x/a', range: '>=1', source: 'peer' })).toBe('@x/a');
+  });
+
+  it('list → record 同一个键规则', () => {
+    expect(
+      dshRequirementRecordOf([
+        { pkg: '@x/a', range: '>=1', source: 'engines' },
+        { pkg: '@x/a', range: '>=2', source: 'peer', peer: '@deepseek-ai/dsh' },
+      ]),
+    ).toEqual({ 'engines.dsh': '>=1', '@deepseek-ai/dsh': '>=2' });
   });
 });

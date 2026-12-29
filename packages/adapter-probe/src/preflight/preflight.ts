@@ -8,7 +8,8 @@ import { cliRepairOf } from './cli-repair.js';
 import { notePreflightFailed, notePreflightHold } from './preflight-note.js';
 import { persistPreflightSnapshot } from './preflight-snapshot.js';
 import type { DiyPresetVerdict } from './diy-preset-health.js';
-import { pendingStep, settleDiyStep, settleHostStep } from './preflight-steps.js';
+import { settleDiyStep, settleHostStep } from './preflight-steps.js';
+import { patchPreflightStep, preflightSkipOf, preflightStepsOf, type PreflightStepPresence } from './preflight-step-registry.js';
 import { opencliInstallCommand } from '../install/install.js';
 import type { LocalNpmProvision } from '../toolchain/toolchain.js';
 import type { ToolchainReport } from '../toolchain/toolchain-probe.js';
@@ -23,8 +24,6 @@ const WARM_ENV: Readonly<Record<string, string>> = { ...OPENCLI_WINDOW_ENV, ...O
 
 export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host' | 'retry';
 
-export type PreflightStepId = 'toolchain' | 'runtime' | 'host' | 'cli' | 'bridge' | 'diy' | 'warm';
-
 export type PreflightStepStatus = 'pending' | 'running' | 'ok' | 'warn' | 'failed';
 
 import type {
@@ -32,10 +31,11 @@ import type {
   PreflightPaths,
   PreflightSnapshot,
   PreflightStep,
+  PreflightStepId,
 } from '@dsh-workbench/shared/host-internal';
 export { BRIDGE_ISSUE_ORDER, readBridgeReport } from '../runtime/bridge-report.js';
 export type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
-export type { PreflightDiyGap, PreflightHostGap, PreflightHostStanding, PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host-internal';
+export type { PreflightDiyGap, PreflightHostGap, PreflightHostStanding, PreflightSnapshot, PreflightStep, PreflightStepId } from '@dsh-workbench/shared/host-internal';
 
 export interface Preflight {
   run(options?: { hard?: boolean; only?: PreflightStepId }): Promise<PreflightSnapshot>;
@@ -86,15 +86,17 @@ export function createPreflight(options: {
   const withBridge = capabilities.browserBridge;
   const installCommand = options.installCommand ?? opencliInstallCommandDefault();
   const warmReads = (): readonly (readonly string[])[] => options.warmReads?.() ?? [];
-  const steps = (): PreflightStep[] => [
-    ...(options.probeToolchain === undefined ? [] : [pendingStep('toolchain')]),
-    ...(options.runtimeCheck === undefined ? [] : [pendingStep('runtime', options.runtimeLabel)]),
-    ...(options.probeHost === undefined ? [] : [pendingStep('host')]),
-    ...(withConsole ? [pendingStep('cli')] : []),
-    ...(withBridge ? [pendingStep('bridge')] : []),
-    ...(options.probeDiy === undefined ? [] : [pendingStep('diy')]),
-    ...(warmReads().length === 0 ? [] : [pendingStep('warm')]),
-  ];
+  const stepPresence = (): PreflightStepPresence => ({
+    toolchain: options.probeToolchain !== undefined,
+    runtime: options.runtimeCheck !== undefined,
+    ...(options.runtimeLabel === undefined ? {} : { runtimeLabel: options.runtimeLabel }),
+    host: options.probeHost !== undefined,
+    cli: withConsole,
+    bridge: withBridge,
+    diy: options.probeDiy !== undefined,
+    warm: warmReads().length > 0,
+  });
+  const steps = (): PreflightStep[] => preflightStepsOf(stepPresence());
   let logLines: string[] = [];
   const stepLogs = new Map<PreflightStepId, string[]>();
 
@@ -110,9 +112,7 @@ export function createPreflight(options: {
     if (logLines.length > 200) logLines = logLines.slice(-200);
     stepLogs.set(stepId, stepLines);
     set({
-      steps: current.steps.map((item) =>
-        item.id === stepId ? { ...item, log: [...stepLines] } : item,
-      ),
+      steps: patchPreflightStep(current.steps, stepId, { log: [...stepLines] }),
     });
   }
   let current: PreflightSnapshot = {
@@ -138,7 +138,7 @@ export function createPreflight(options: {
   }
 
   const patchStep = (id: PreflightStepId, patch: Partial<PreflightStep>): PreflightSnapshot =>
-    set({ steps: current.steps.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
+    set({ steps: patchPreflightStep(current.steps, id, patch) });
 
   const hostFailure = (detail: string): PreflightSnapshot =>
     set({ phase: 'failed', error: detail, failure: 'host', guidance: 'host' });
@@ -284,9 +284,7 @@ export function createPreflight(options: {
       extensionDir: options.extensionDir,
       ...(logger === undefined ? {} : { log: (message: string) => logger.warn?.(message) }),
     })();
-    const order: readonly PreflightStepId[] = ['toolchain', 'runtime', 'host', 'cli', 'bridge', 'diy', 'warm'];
-    const skip = (id: PreflightStepId): boolean =>
-      from !== undefined && order.indexOf(id) >= 0 && order.indexOf(id) < order.indexOf(from);
+    const skip = preflightSkipOf(from);
     const previous = new Map(current.steps.map((item) => [item.id, item]));
     shellStalled = false;
     logLines = [];

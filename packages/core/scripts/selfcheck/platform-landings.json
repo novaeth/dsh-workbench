@@ -73,8 +73,8 @@
         ]
       }
     },
-    "host.integration.browsers": {
-      "path": "packages/shared/src/host/platform/integration/browsers.ts",
+    "host.integration.browser-catalog": {
+      "path": "packages/shared/src/host/platform/integration/browser-catalog.ts",
       "platforms": [
         "darwin",
         "linux",
@@ -82,50 +82,21 @@
       ],
       "tests": {
         "darwin": [
-          "packages/shared/src/host/platform/integration/__tests__/browsers.test.ts"
-        ],
-        "linux": [
-          "packages/shared/src/host/platform/integration/__tests__/browsers.test.ts"
-        ],
-        "win32": [
-          "packages/shared/src/host/platform/integration/__tests__/browsers.test.ts"
-        ]
-      }
-    },
-    "host.integration.browser-process": {
-      "path": "packages/shared/src/host/platform/integration/browser-process.ts",
-      "platforms": [
-        "darwin",
-        "linux",
-        "win32"
-      ],
-      "tests": {
-        "darwin": [
-          "packages/shared/src/host/platform/integration/__tests__/browser-process.test.ts"
-        ],
-        "linux": [
-          "packages/shared/src/host/platform/integration/__tests__/browser-process.test.ts"
-        ],
-        "win32": [
-          "packages/shared/src/host/platform/integration/__tests__/browser-process.test.ts"
-        ]
-      }
-    },
-    "host.integration.browser-launch": {
-      "path": "packages/shared/src/host/platform/integration/browser-launch.ts",
-      "platforms": [
-        "darwin",
-        "linux",
-        "win32"
-      ],
-      "tests": {
-        "darwin": [
+          "packages/shared/src/host/platform/integration/__tests__/browser-catalog.test.ts",
+          "packages/shared/src/host/platform/integration/__tests__/browsers.test.ts",
+          "packages/shared/src/host/platform/integration/__tests__/browser-process.test.ts",
           "packages/shared/src/host/platform/integration/__tests__/browser-launch.test.ts"
         ],
         "linux": [
+          "packages/shared/src/host/platform/integration/__tests__/browser-catalog.test.ts",
+          "packages/shared/src/host/platform/integration/__tests__/browsers.test.ts",
+          "packages/shared/src/host/platform/integration/__tests__/browser-process.test.ts",
           "packages/shared/src/host/platform/integration/__tests__/browser-launch.test.ts"
         ],
         "win32": [
+          "packages/shared/src/host/platform/integration/__tests__/browser-catalog.test.ts",
+          "packages/shared/src/host/platform/integration/__tests__/browsers.test.ts",
+          "packages/shared/src/host/platform/integration/__tests__/browser-process.test.ts",
           "packages/shared/src/host/platform/integration/__tests__/browser-launch.test.ts"
         ]
       }

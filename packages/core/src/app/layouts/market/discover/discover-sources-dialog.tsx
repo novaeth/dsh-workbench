@@ -1,5 +1,5 @@
 import { Fragment, createElement as h, useState } from 'react';
-import type { Translate } from '@dsh-workbench/shared';
+import { sourceCapabilitiesOf, type Translate } from '@dsh-workbench/shared';
 import {
   Button,
   IconPlusOutlineRegular,
@@ -96,8 +96,8 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
                   slow={d.slow}
                   problem={!d.loading && d.problem?.id === source.id ? d.problem.detail : null}
                   pending={pending}
-                  enable={source.kind === 'git' && source.policy !== 'artifacts-in-repo'}
-                  disable={source.kind === 'git' && source.policy === 'artifacts-in-repo'}
+                  enable={sourceCapabilitiesOf(source).policyActions.includes('enable')}
+                  disable={sourceCapabilitiesOf(source).policyActions.includes('disable')}
                   working={source.id === d.pendingSourceId}
                   onSelect={() => d.selectSource(source.id)}
                   onRemove={() => setRemoving(source.id)}

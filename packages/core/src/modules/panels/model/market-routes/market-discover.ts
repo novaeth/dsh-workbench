@@ -15,7 +15,6 @@ import type {
   MarketIndexVersion,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { MARKET_WORKBENCH_LABEL } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { DEFAULT_NPM_REGISTRY, PLUGIN_ID } from '@dsh-workbench/shared/host-internal';
 import {
   checkVersionRange,
@@ -28,6 +27,7 @@ import {
   noWrite,
   prereleaseChannelOf,
   runningVersionOf,
+  sourceCapabilitiesOf,
   visibleLatestVersionOf,
   type Seam,
 } from '@dsh-workbench/shared/host-internal';
@@ -41,6 +41,7 @@ import {
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
+import { workbenchEntryOf } from '../market-transaction/workbench-entry';
 
 export interface MarketDiscover {
   snapshot(filter?: DiscoverFilter & { readonly force?: boolean }): Promise<DiscoverPayload>;
@@ -80,13 +81,6 @@ const CORE_PEER = PLUGIN_ID;
 
 function normalizedRepo(value: string): string {
   return value.trim().replace(/^git\+/, '').replace(/\.git$/, '').toLowerCase();
-}
-
-function isWorkbenchEntry(entry: MarketIndexEntry): boolean {
-  if (entry.metadata?.workbench === true) return true;
-  const labels = marketEntryLabels(entry);
-  if (labels.includes(MARKET_WORKBENCH_LABEL)) return true;
-  return entry.metadata?.category === MARKET_WORKBENCH_LABEL && labels.length === 0;
 }
 
 function stateOf(installed: ProfileModule | undefined, version: string, latest: string): DiscoverInstallState {
@@ -223,7 +217,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     fetchedAt?: number,
     commit?: string,
   ): Promise<DiscoverPayload> {
-    const eligible = index.plugins.filter(isWorkbenchEntry);
+    const eligible = index.plugins.filter(workbenchEntryOf);
     const filtered = filterMarketIndex({ ...index, plugins: eligible }, filter);
     const byPkg = new Map(options.modules().map((item) => [item.pkg, item] as const));
     const channels = options.readPrereleaseChannels();
@@ -262,7 +256,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     const { sources } = payload;
     const rows: DiscoverSourceRow[] = sources.map((source) => ({
       ...source,
-      writable: source.kind === 'http' ? false : null,
+      writable: sourceCapabilitiesOf(source).writable,
     }));
     const source = marketSourceOf(payload);
     if (source === undefined) {

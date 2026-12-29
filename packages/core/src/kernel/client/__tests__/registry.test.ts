@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CardView, UnitClientFace, UnitManifest } from '@dsh-workbench/shared';
+import type { UnitManifests, UnitManifestsSnapshot } from '../unit-manifests';
 import { createClientUnitRegistry, toBoardModule } from '../registry';
 
 function face(unit: string): UnitClientFace {
@@ -19,41 +20,64 @@ function warnLines(spy: { mock: { calls: readonly (readonly unknown[])[] } }): s
   return spy.mock.calls.map((call) => String(call[0])).join('\n');
 }
 
-describe('manifestsSettled（清单读没读成）', () => {
-  it('★ 没读之前不算落定；读成（哪怕是空）或读失败都算落定', () => {
-    const fresh = createClientUnitRegistry();
-    expect(fresh.manifestsSettled()).toBe(false);
+function storeOf(initial: readonly UnitManifest[] = [], installable?: readonly string[]) {
+  let snapshot: UnitManifestsSnapshot = {
+    manifests: initial,
+    installable: installable === undefined ? null : new Set(installable),
+    settled: true,
+    problem: null,
+  };
+  const listeners = new Set<() => void>();
+  return {
+    snapshot: () => snapshot,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    refresh: () => {},
+    set(manifests: readonly UnitManifest[], nextInstallable?: readonly string[]) {
+      snapshot = {
+        manifests,
+        installable: nextInstallable === undefined ? null : new Set(nextInstallable),
+        settled: true,
+        problem: null,
+      };
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
 
-    fresh.setManifests([]);
-    expect(fresh.manifestsSettled()).toBe(true);
-
-    const failed = createClientUnitRegistry();
-    failed.setManifestReadFailure('读不了');
-    expect(failed.manifestsSettled()).toBe(true);
+function registryWith(options: { manifests?: UnitManifests; onUnknownUnit?: (unit: string) => void } = {}) {
+  const store = (options.manifests ?? storeOf()) as ReturnType<typeof storeOf>;
+  const registry = createClientUnitRegistry({
+    manifests: store,
+    ...(options.onUnknownUnit === undefined ? {} : { onUnknownUnit: options.onUnknownUnit }),
   });
-
-});
+  return { registry, store };
+}
 
 describe('createClientUnitRegistry', () => {
   it('注册与注销都通知订阅者，版本号跟着走', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('inventory')]);
+    const { registry, store } = registryWith();
+    store.set([manifest('inventory')]);
     const seen: number[] = [];
     registry.subscribe(() => seen.push(registry.version()));
 
     const off = registry.register(face('inventory'));
     off();
 
-    expect(seen).toEqual([2, 3]);
+    expect(seen).toEqual([1, 2]);
     expect(registry.all()).toEqual([]);
     expect(registry.manifests()).toEqual([]);
   });
 
   it('★ 一个订阅者报错不连累别的订阅者，也不让这次注册失败', () => {
-    const registry = createClientUnitRegistry();
+    const { registry, store } = registryWith();
     const seen: string[] = [];
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    registry.setManifests([manifest('inventory')]);
+    store.set([manifest('inventory')]);
 
     registry.subscribe(() => {
       throw new Error('坏掉的订阅者');
@@ -75,8 +99,8 @@ describe('createClientUnitRegistry', () => {
   });
 
   it('★ 模块标识撞名当场抛（id 会写入持久化配置，不能重复）', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('inventory')]);
+    const { registry, store } = registryWith();
+    store.set([manifest('inventory')]);
     registry.register(face('inventory'));
 
     expect(() => registry.register(face('inventory'))).toThrow(/模块标识重复：inventory/);
@@ -84,8 +108,8 @@ describe('createClientUnitRegistry', () => {
   });
 
   it('注销之后同一个 id 可以再注册（装卸各走一遍）', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('inventory')]);
+    const { registry, store } = registryWith();
+    store.set([manifest('inventory')]);
     const off = registry.register(face('inventory'));
     off();
 
@@ -93,20 +117,20 @@ describe('createClientUnitRegistry', () => {
   });
 
   it('重复注销是安全的（第二次什么都不做，也不多通知一次）', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('inventory')]);
+    const { registry, store } = registryWith();
+    store.set([manifest('inventory')]);
     const seen: number[] = [];
     const off = registry.register(face('inventory'));
     registry.subscribe(() => seen.push(registry.version()));
     off();
     off();
 
-    expect(seen).toEqual([3]);
+    expect(seen).toEqual([2]);
   });
 
   it('manifests 跟着注册表走，注销后不留缓存', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('issues')]);
+    const { registry, store } = registryWith();
+    store.set([manifest('issues')]);
     const off = registry.register(face('issues'));
 
     expect(registry.manifests().map((item) => item.id)).toEqual(['issues']);
@@ -114,22 +138,9 @@ describe('createClientUnitRegistry', () => {
     expect(registry.manifests()).toEqual([]);
   });
 
-  it('★ declared 是宿主担保的全部清单：没有浏览器半侧的合成单元（opencli 插件）也在里面', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('issues'), manifest('plugin:opencli-plugin-inventory')]);
-    registry.register(face('issues'));
-
-    expect(registry.manifests().map((item) => item.id)).toEqual(['issues']);
-    expect(registry.declared().map((item) => item.id)).toEqual(['issues', 'plugin:opencli-plugin-inventory']);
-
-    registry.setManifests([]);
-
-    expect(registry.declared()).toEqual([]);
-  });
-
   it('★ 没有卡片的模块（清单 card: null）：面给了卡也不上板 —— 清单是唯一真相', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([{ ...manifest('delivery'), card: null }, manifest('inventory')]);
+    const { registry, store } = registryWith();
+    store.set([{ ...manifest('delivery'), card: null }, manifest('inventory')]);
     const off = registry.register(face('delivery'));
     registry.register(face('inventory'));
 
@@ -143,7 +154,7 @@ describe('createClientUnitRegistry', () => {
 
   it('★ 清单按 unit 从宿主那一份解析：注册早于清单到达，清单到了当场挂上', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const registry = createClientUnitRegistry();
+    const { registry, store } = registryWith();
 
     const off = registry.register(face('issues'));
 
@@ -151,7 +162,7 @@ describe('createClientUnitRegistry', () => {
     expect(registry.refusals().map((item) => item.unit)).toEqual(['issues']);
     expect(registry.refusals()[0]?.kind).toBe('no-manifest');
 
-    registry.setManifests([manifest('issues', 7)]);
+    store.set([manifest('issues', 7)]);
 
     expect(registry.manifests().map((item) => item.id)).toEqual(['issues']);
     expect(registry.refusals()).toEqual([]);
@@ -161,32 +172,10 @@ describe('createClientUnitRegistry', () => {
     warn.mockRestore();
   });
 
-  it('★ 宿主没说哪些来自已装包（旧宿主）→ null，不许兜成"花名册里全部都是"', () => {
-    const registry = createClientUnitRegistry();
-
-    expect(registry.installable()).toBeNull();
-
-    registry.setManifests([manifest('panels'), manifest('issues')]);
-
-    expect(registry.installable()).toBeNull();
-  });
-
-  it('★ 宿主说了 → 逐字就是那一份；说过之后再喂清单也还是那一份', () => {
-    const registry = createClientUnitRegistry();
-
-    registry.setManifests([manifest('panels'), manifest('issues')], ['issues']);
-
-    expect([...(registry.installable() ?? [])]).toEqual(['issues']);
-
-    registry.setManifests([manifest('panels'), manifest('issues'), manifest('inventory')], ['issues', 'inventory']);
-
-    expect([...(registry.installable() ?? [])]).toEqual(['issues', 'inventory']);
-  });
-
   it('★ 宿主没担保的 unit 不静默：点名说清、不进名单、记下拒因、问一次宿主', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const asked: string[] = [];
-    const registry = createClientUnitRegistry({ onUnknownUnit: (unit) => asked.push(unit) });
+    const { registry } = registryWith({ onUnknownUnit: (unit) => asked.push(unit) });
 
     registry.register(face('ghost'));
 
@@ -202,7 +191,7 @@ describe('createClientUnitRegistry', () => {
 
   it('★ 老形状（面自带 manifest、没有 unit）当场点名，不抛也不进名单', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const registry = createClientUnitRegistry();
+    const { registry } = registryWith();
 
     registry.register({ manifest: manifest('inventory'), card: () => null } as unknown as UnitClientFace);
 
@@ -214,11 +203,11 @@ describe('createClientUnitRegistry', () => {
 
   it('★ 宿主收回清单（模块被卸）→ 卡片摘下来，也不静默', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('issues')]);
+    const { registry, store } = registryWith();
+    store.set([manifest('issues')]);
     registry.register(face('issues'));
 
-    registry.setManifests([]);
+    store.set([]);
 
     expect(registry.manifests()).toEqual([]);
     expect(registry.board.all()).toEqual([]);
@@ -228,8 +217,8 @@ describe('createClientUnitRegistry', () => {
   });
 
   it('★ 看板的 id / 标题 / 顺序来自宿主担保的那一份清单', () => {
-    const registry = createClientUnitRegistry();
-    registry.setManifests([manifest('inventory', 3)]);
+    const { registry, store } = registryWith();
+    store.set([manifest('inventory', 3)]);
     registry.register({ unit: 'inventory', card: () => null, steps: { panel: { titleKey: 'x', View: () => null } } });
 
     expect(registry.board.byId('inventory')).toMatchObject({

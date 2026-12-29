@@ -8,6 +8,7 @@ const PACKAGES = ['shared', 'adapter-runtime', 'adapter-supply', 'adapter-probe'
 const ENVELOPE_OWNERS = new Set([
   'packages/adapter-runtime/src/cli/opencli-wire.ts',
   'packages/adapter-runtime/src/data/index.ts',
+  'packages/adapter-runtime/src/data/channel.ts',
 ]);
 
 const ERROR_TEXT_OWNERS = new Set([

@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { now, recordOf, targetBodyOfKind, WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
+import {
+  now,
+  progressCategoryOf,
+  recordOf,
+  targetBodyOfKind,
+  WorkbenchDataError,
+} from '@dsh-workbench/shared/host-internal';
 import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
@@ -36,6 +42,7 @@ function progressPayload(
     done: progress.done,
     total: progress.total,
     stage: progress.stage,
+    category: progressCategoryOf(progress, 'prepare'),
     ...maybeOf('action', progress.action),
     ...maybeOf('planId', progress.planId),
     source: progress.source ?? source,

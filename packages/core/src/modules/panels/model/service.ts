@@ -8,7 +8,6 @@ import {
   pluginPanelId,
   resolvePanels,
   resolvePluginPanels,
-  resolveScope,
   withHidden,
   withMoved,
   withReleased,
@@ -24,6 +23,7 @@ import {
   type ScopeBoards,
 } from './config';
 import { PANELS_MODULE_ID } from '../unit';
+import { usableOf } from './policy/panel-visibility';
 
 export { PANELS_MODULE_ID };
 
@@ -205,9 +205,12 @@ export function createPanelsService(options: {
       return boardsOf(workspace);
     },
     isEnabled(id, workspace) {
-      if (!manifests().some((item) => item.id === id)) return false;
-      if (owned?.().includes(id) === true) return true;
-      return resolveScope({ id, boards: boardsOf(workspace) });
+      return usableOf({
+        id,
+        manifests: manifests(),
+        boards: boardsOf(workspace),
+        owned: ownedSet(),
+      });
     },
     subscribe(listener) {
       listeners.add(listener);

@@ -25,9 +25,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
-import type { RequestRecipe } from '@dsh-workbench/shared/host-internal';
+import type { CallOverrides, RequestRecipe } from '@dsh-workbench/shared/host-internal';
 import { createDataReader } from '../index.js';
-import { channelCallOf, channelUrlOf, wireBodyOf } from '../channel.js';
+import { createChannelReader } from '../channel.js';
 
 function channelSiteDir(): string {
   const home = process.env.DSH_HOME ?? '';
@@ -69,45 +69,73 @@ function readerOf(
 }
 
 describe('channel · 哪些配方走通道', () => {
-  it('cookie（默认）走 fetch', () => {
-    const call = channelCallOf(COOKIE, {}, 'opencli');
-    expect(call?.argv.slice(0, 5)).toEqual(['opencli', 'workbench', 'fetch', '--api', '1']);
-    expect(call?.argv).toContain('--jar');
-    expect(call?.argv).not.toContain('--cookie');
-    expect(call?.argv).not.toContain('--method');
-  });
-
-  it('cookieValue 带上 --cookie 与 --place', () => {
-    const call = channelCallOf(CSRF, {}, 'opencli');
-    expect(call?.argv).toContain('--cookie');
-    expect(call?.argv).toContain('XSRF-TOKEN');
-    expect(call?.argv).toContain('--place');
-    expect(call?.argv).toContain('header:X-XSRF-TOKEN');
-    expect(call?.argv).toContain('send');
-    expect(call?.argv).toContain('--method');
-    expect(call?.argv).toContain('POST');
-  });
-
-  it('endpoint / meta / global / storage / none 一律不走通道', () => {
-    expect(channelCallOf(BEARER, {}, 'opencli')).toBeUndefined();
-    expect(
-      channelCallOf({ ...COOKIE, auth: { source: { kind: 'meta', name: 'csrf' }, place: { in: 'header', name: 'x' } } }, {}, 'opencli'),
-    ).toBeUndefined();
-    expect(
-      channelCallOf({ ...COOKIE, auth: { source: { kind: 'global', path: 'st.t' }, place: { in: 'header', name: 'x' } } }, {}, 'opencli'),
-    ).toBeUndefined();
-    expect(channelCallOf({ ...COOKIE, auth: { kind: 'none' } }, {}, 'opencli')).toBeUndefined();
-  });
-
-  it('URL 与 body 的编码在宿主侧算好，argv 里没有凭据值', () => {
-    expect(channelUrlOf(COOKIE, { query: { limit: '5' } })).toBe('https://x.example.com/api/balance?limit=5');
-    expect(wireBodyOf(CSRF, {})).toEqual({ contentType: 'form', body: 'title=t' });
-    expect(wireBodyOf({ ...COOKIE, request: { method: 'POST', path: '/a', body: { a: 1 } } }, {})).toEqual({
-      contentType: 'json',
-      body: '{"a":1}',
+  function moduleReaderOf(
+    recipe: RequestRecipe,
+    overrides: CallOverrides = {},
+    options: { enabled?: boolean } = {},
+  ) {
+    const fake = createFakeShell([
+      { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { data: 1 } } }) },
+    ]);
+    const reader = createChannelReader({
+      installed: () => true,
+      ...(options.enabled === undefined ? {} : { enabled: options.enabled }),
     });
-    const call = channelCallOf(CSRF, {}, 'opencli');
-    expect(call?.argv.join(' ')).not.toContain('XSRF-TOKEN=');
+    const result = reader.read({
+      seam: seamFor(fake.shell),
+      command: 'opencli',
+      recipe,
+      overrides,
+    });
+    return { result, fake };
+  }
+
+  it('cookie（默认）走 fetch', async () => {
+    const { result, fake } = moduleReaderOf(COOKIE);
+    const got = await result;
+    expect(got).toEqual({ ok: true, data: 1 });
+    const command = fake.commands()[0] ?? '';
+    expect(command).toContain("'workbench' 'fetch' '--api' '1'");
+    expect(command).toContain("'--jar' 'cookie'");
+    expect(command).not.toContain("'--cookie'");
+    expect(command).not.toContain("'--method'");
+  });
+
+  it('cookieValue 带上 --cookie 与 --place', async () => {
+    const { result, fake } = moduleReaderOf(CSRF);
+    await result;
+    const command = fake.commands()[0] ?? '';
+    expect(command).toContain("'--cookie' 'XSRF-TOKEN'");
+    expect(command).toContain("'--place' 'header:X-XSRF-TOKEN'");
+    expect(command).toContain("'send'");
+    expect(command).toContain("'--method' 'POST'");
+  });
+
+  it('endpoint / meta / global / storage / none 一律不走通道', async () => {
+    const ineligible: RequestRecipe[] = [
+      BEARER,
+      { ...COOKIE, auth: { source: { kind: 'meta', name: 'csrf' }, place: { in: 'header', name: 'x' } } },
+      { ...COOKIE, auth: { source: { kind: 'global', path: 'st.t' }, place: { in: 'header', name: 'x' } } },
+      { ...COOKIE, auth: { kind: 'none' } },
+    ];
+    for (const recipe of ineligible) {
+      const { result, fake } = moduleReaderOf(recipe);
+      expect(await result).toBeUndefined();
+      expect(fake.commands()).toHaveLength(0);
+    }
+  });
+
+  it('URL 与 body 的编码在宿主侧算好，argv 里没有凭据值', async () => {
+    const cookie = moduleReaderOf(COOKIE, { query: { limit: '5' } });
+    await cookie.result;
+    expect(cookie.fake.commands()[0]).toContain("'https://x.example.com/api/balance?limit=5'");
+    const csrf = moduleReaderOf(CSRF);
+    await csrf.result;
+    expect(csrf.fake.commands()[0]).toContain("'title=t'");
+    const json = moduleReaderOf({ ...COOKIE, request: { method: 'POST', path: '/a', body: { a: 1 } } });
+    await json.result;
+    expect(json.fake.commands()[0]).toContain("'{\"a\":1}'");
+    expect(csrf.fake.commands()[0]).not.toContain('XSRF-TOKEN=');
   });
 });
 
@@ -175,6 +203,35 @@ describe('channel · 端口怎么用', () => {
     await reader.request(COOKIE);
 
     expect(fake.commands().filter((one) => one.includes("'fetch'"))).toHaveLength(1);
+  });
+
+  it('通道读命令抛错 → 静默回落页面脚本，之后不再试通道', async () => {
+    const fake = createFakeShell([
+      { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { viaEval: true } } }) },
+      { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { second: true } } }) },
+    ]);
+    const base = seamFor(fake.shell);
+    let channelRuns = 0;
+    const seam = {
+      ...base,
+      run: (request: Parameters<typeof base.run>[0]) => {
+        if (request.command?.includes("'workbench' 'fetch'") === true) {
+          channelRuns += 1;
+          return Promise.reject(new Error('通道读炸了'));
+        }
+        return base.run(request);
+      },
+    };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const reader = createDataReader({ seam, channel: true, channelInstalled: () => true });
+      expect(await reader.request(COOKIE)).toEqual({ ok: true, data: { viaEval: true } });
+      expect(warn).not.toHaveBeenCalled();
+      expect(await reader.request(COOKIE)).toEqual({ ok: true, data: { second: true } });
+      expect(channelRuns).toBe(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('信封回了就不再回落：auth / http 按页面码映射', async () => {
