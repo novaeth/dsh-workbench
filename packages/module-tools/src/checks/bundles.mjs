@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inlinedShellRules } from '../build/css-shell.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
+import { resultOf } from '../support/result.mjs';
 
 const CLIENT_FORBIDDEN = [
   ['node 内置', /\bnode:[a-z]/],
@@ -86,19 +87,8 @@ export async function run(options = {}) {
     }
   }
 
-  if (problems.length > 0) {
-    return { status: 'fail', notes: [], problems };
-  }
-  if (modulePackages.length === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有产物需要检查'],
-      problems: [],
-    };
-  }
-  return {
-    status: 'pass',
-    notes: [`${checked} 份产物 · 浏览器侧无 node 内置模块 · 宿主侧无 DOM/react · 浏览器侧没有内联的工作台 CSS`],
-    problems: [],
-  };
+  return resultOf(problems, modulePackages.length === 0, {
+    skip: '没有模块包（没有声明 dsh.workbench 的包）—— 没有产物需要检查',
+    pass: `${checked} 份产物 · 浏览器侧无 node 内置模块 · 宿主侧无 DOM/react · 浏览器侧没有内联的工作台 CSS`,
+  });
 }

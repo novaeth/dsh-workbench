@@ -4,7 +4,7 @@ import {
   readSelfUpdateMarkerFile,
   workbenchSelfUpdateMarker,
   writeSelfUpdateMarker,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 export function settlePendingSelfUpdate(running: string | undefined): boolean {
   if (running === undefined || running === '') return false;

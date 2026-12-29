@@ -18,7 +18,7 @@ function payloadOf(value: unknown): FlowPayload {
     : {};
 }
 
-/** 起一条流程的入参：注册表、流程、输入、工作区、动作与 flow host。 */
+
 export interface StartFlowOptions {
   readonly runs: LongTaskTreeRegistry;
   readonly flow: FlowDefinition;
@@ -29,11 +29,7 @@ export interface StartFlowOptions {
   readonly session?: string | undefined;
 }
 
-/**
- * 起一条流程长任务，返回当时的快照。
- * @param options 注册表、流程、输入、工作区、动作与 flow host。
- * @returns 新一趟的快照。
- */
+
 export function startFlow(options: StartFlowOptions): LongTaskSnapshot {
   return options.runs.start({
     workspace: options.workspace,
@@ -43,13 +39,7 @@ export function startFlow(options: StartFlowOptions): LongTaskSnapshot {
   });
 }
 
-/**
- * 把一条流程包成阶段执行体：flow 的步骤挂成这个阶段的子节点。
- * @param flow 要跑的流程。
- * @param actions 流程动作表。
- * @param flowHost 流程 host。
- * @returns 阶段执行体；失败会抛出，由阶段收尾。
- */
+
 export function flowStageRun(
   flow: FlowDefinition,
   actions: FlowActionRegistry,

@@ -5,15 +5,15 @@ import type {
   PluginPlanStep,
   ProfileReload,
   Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   hostCommandStep, marketSpecPackage, PlanCancelledError, PlanStepError, planStepText,
   profileBundlesOf,
   rosterOf,
   recordPendingBuilds, refusalReason, splitNpmSpec, storeMismatchIn, WorkbenchDataError,
-} from '@dsh-workbench/shared/host';
-import { localDirOf, type ModulePort, type SupplyPort } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { localDirOf, type ModulePort, type SupplyPort } from '@dsh-workbench/shared/host-internal';
 import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';

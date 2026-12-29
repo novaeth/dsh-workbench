@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import { packNoteOf } from '../model/flow/step-tool';
 
 describe('packNoteOf', () => {

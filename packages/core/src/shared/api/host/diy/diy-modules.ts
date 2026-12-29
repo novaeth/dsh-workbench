@@ -1,7 +1,7 @@
-import { text as asText } from '@dsh-workbench/shared/host';
+import { text as asText } from '@dsh-workbench/shared/host-internal';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { manifestAt, packageRosterOf, workspaceDeclarationIn } from '@dsh-workbench/shared/host';
+import { manifestAt, packageRosterOf, workspaceDeclarationIn } from '@dsh-workbench/shared/host-internal';
 
 export interface DiyModule {
   readonly unit: string;

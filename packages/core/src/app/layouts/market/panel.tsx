@@ -3,7 +3,7 @@ import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate } from '@dsh-workbench/shared';
 
-import { LOCALE_NS, Spinner } from '@dsh-workbench/shared';
+import { Spinner } from '@dsh-workbench/shared';
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { useMarketCheckState } from '../rightbar/market-check/market-check';
@@ -33,7 +33,7 @@ import styles from './MarketPage.module.css';
 
 export const MARKET_PANEL_ID = 'workbench-market';
 
-function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: TitleResolve) {
+export function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: TitleResolve) {
   return function MarketEntry({ size = 16 }: { size?: number }) {
     const { versions, display, snapshotPhase } = useMarketEntryScene(units, t, titleOf);
     const hint = display.badge;
@@ -145,7 +145,7 @@ function useMarketPanelDerived(input: {
   return { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench };
 }
 
-function MarketPanel({
+export function MarketPanel({
   t,
   units,
   titleOf,
@@ -289,33 +289,7 @@ function MarketPanel({
   );
 }
 
-export function registerMarketPanel(ctx: DshClientContext, units: ClientUnitRegistry, buildModule: (prompt?: string) => void): void {
-  const t = ctx.locale.bind(LOCALE_NS);
-  const titleOf: TitleResolve = (title) =>
+export function marketTitleResolver(ctx: DshClientContext): TitleResolve {
+  return (title) =>
     title === undefined ? '' : (ctx.locale.resolveText?.({ zh: title.zh, en: title.en }) ?? title.zh);
-
-  ctx.slots.inject('sidebar.panellist', () =>
-    ctx.slots.register(
-      {
-        name: 'sidebar.panellist',
-        id: MARKET_PANEL_ID,
-        order: 30,
-        locale: LOCALE_NS,
-        label: () => t('panels.tab.market'),
-      },
-      makeMarketEntryIcon(units, t, titleOf),
-    ),
-  );
-
-  ctx.slots.inject('main', () =>
-    ctx.slots.register(
-      {
-        name: 'main',
-        key: MARKET_PANEL_ID,
-        locale: LOCALE_NS,
-        inject: () => ({ units, titleOf, buildModule }),
-      },
-      MarketPanel,
-    ),
-  );
 }

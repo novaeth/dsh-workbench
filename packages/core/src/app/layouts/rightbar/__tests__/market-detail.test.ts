@@ -309,5 +309,7 @@ describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · �
 
     expect(page).not.toContain('{ ...row, registry');
     expect(page).toContain('registryOverride={savedRegistry}');
+    expect(page).toContain("actionSpecOf(action).confirm.kind === 'page'");
+    expect(page).not.toContain("action === '");
   });
 });

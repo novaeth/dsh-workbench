@@ -1,6 +1,6 @@
 import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import { longTaskRowsCollapsed } from '@dsh-workbench/shared/contract/long-task/tree';
-import type { LongTaskTreeRuns } from '@dsh-workbench/shared/host';
+import type { LongTaskTreeRuns } from '@dsh-workbench/shared/host-internal';
 import type { ShellLongTaskRow } from '@dsh-workbench/shared/contract/protocol/long-tasks';
 
 export function shellLongTaskRows(

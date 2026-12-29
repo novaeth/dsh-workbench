@@ -4,7 +4,7 @@ import {
   builtinCommandsOf,
   readJsonObject,
   runtimeLayoutOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_CATALOG_ENV, OPENCLI_NPM_PACKAGE } from './opencli-identity.js';
 
 export const OPENCLI_MANIFEST_FILE = 'opencli-plugin.json';

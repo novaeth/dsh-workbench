@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { InstalledModule } from '@dsh-workbench/shared/host';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { noteInstalled } from '../market-transaction/market-adopt';
 import type { BundleInstallOutcome } from '../market-transaction/market-types';

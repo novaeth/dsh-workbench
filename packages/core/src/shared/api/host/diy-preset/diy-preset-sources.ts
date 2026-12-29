@@ -4,8 +4,8 @@ import type {
   DshHostContext,
   DiyPresetDeclaration,
   RouteTable,
-} from '@dsh-workbench/shared/host';
-import { diyPresetSourcesOf, presetPluginsOf } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { diyPresetSourcesOf, presetPluginsOf } from '@dsh-workbench/shared/host-internal';
 import type { WorkbenchDiyPresetsSnapshot } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { WORKBENCH_DIY_PRESETS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 

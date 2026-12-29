@@ -1,10 +1,10 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, sessionIdOf } from '@dsh-workbench/shared/host';
-import type { DebugState, DebugStore } from '@dsh-workbench/shared/host';
-import { boardFactOf, boardSituation, type BoardFactState, type BoardProbe, type BoardSituation } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal';
+import { DIY_DEBUG_SERVICE, sessionIdOf } from '@dsh-workbench/shared/host-internal';
+import type { DebugState, DebugStore } from '@dsh-workbench/shared/host-internal';
+import { boardFactOf, boardSituation, type BoardFactState, type BoardProbe, type BoardSituation } from '@dsh-workbench/shared/host-internal';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
-import { hostSurface } from '@dsh-workbench/shared/host';
+import { hostSurface } from '@dsh-workbench/shared/host-internal';
 import { asRecord, asText, unitsOf, workspaceOf } from '../diy/diy-context';
 import { readyPageOf, wireOf, type Wire, type WorkbenchPage } from './diy-browser';
 

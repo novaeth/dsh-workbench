@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host';
-import { createSeam } from '@dsh-workbench/shared/host';
+import type { DshShell } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 
 function seamFor(shell: DshShell) {
@@ -25,7 +25,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
-import type { RequestRecipe } from '@dsh-workbench/shared/host';
+import type { RequestRecipe } from '@dsh-workbench/shared/host-internal';
 import { createDataReader } from '../index.js';
 import { channelCallOf, channelUrlOf, wireBodyOf } from '../channel.js';
 

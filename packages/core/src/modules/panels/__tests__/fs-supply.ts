@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import type { SupplyPort } from '@dsh-workbench/shared/host';
-import { createReleaseProbe, quoteShellArg, rosterOf } from '@dsh-workbench/shared/host';
+import type { SupplyPort } from '@dsh-workbench/shared/host-internal';
+import { createReleaseProbe, quoteShellArg, rosterOf } from '@dsh-workbench/shared/host-internal';
 
 export function fsSupply(options: {
   readonly root: () => string;

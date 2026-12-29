@@ -1,5 +1,5 @@
-import { param, type RouteTable } from '@dsh-workbench/shared/host';
-import type { ValueHandoff } from '@dsh-workbench/shared/host';
+import { param, type RouteTable } from '@dsh-workbench/shared/host-internal';
+import type { ValueHandoff } from '@dsh-workbench/shared/host-internal';
 import { PANELS_ROUTE, type PanelsPayload } from '@dsh-workbench/shared/contract/protocol/panels';
 import type { PanelEntry } from './config';
 import { panelsHandoffEntry } from './unit/handoff';

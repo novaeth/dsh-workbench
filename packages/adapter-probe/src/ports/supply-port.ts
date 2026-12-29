@@ -1,9 +1,9 @@
-import type { Seam, SupplyPort } from '@dsh-workbench/shared/host';
+import type { Seam, SupplyPort } from '@dsh-workbench/shared/host-internal';
 import {
   PLUGIN_ID,
   createSupplyPort as sharedSupplyPort,
   hostOsOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import {
   OPENCLI_MANIFEST_FILE,
   cliCatalogPath,
@@ -26,7 +26,7 @@ import {
   registryDeclarationOf,
   resolvePluginSource,
 } from '@dsh-workbench/adapter-supply';
-import { latestVersion, missingReleaseParts, probeRelease, versionManifestOf } from '../probe/release-port.js';
+import { createProbeInstanceState, type ProbeInstanceState } from '../probe/probe-instance.js';
 import { opencliInstallCommand } from '../install/install.js';
 import { startSelfUpdate } from '../self-update/self-update.js';
 import { selfUpdateCliFor } from '../self-update/self-update-cli.js';
@@ -35,10 +35,12 @@ import { recoveryCommand } from '../self-update/self-update-plan.js';
 export interface ProbeSupplyOptions {
   readonly seam?: Seam | undefined;
   readonly command?: string | undefined;
+  readonly instance?: ProbeInstanceState | undefined;
 }
 
 export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
   const seam = options.seam;
+  const instance = options.instance ?? createProbeInstanceState();
   return sharedSupplyPort({
     isolatedRoot,
     isolatedHome,
@@ -72,10 +74,10 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
     pluginInstallPlan,
     packageRouteOf,
     resolvePluginSource,
-    latestVersion,
-    missingReleaseParts,
-    probeRelease,
-    versionManifestOf,
+    latestVersion: instance.release.latestVersion,
+    missingReleaseParts: instance.release.missingReleaseParts,
+    probeRelease: instance.release.probeRelease,
+    versionManifestOf: instance.release.versionManifestOf,
     libInstallCommand,
     libUninstallCommand,
     recoveryCommand: (input: { readonly profile: string; readonly version: string }) =>

@@ -16,6 +16,13 @@ function moduleWithMessages(messages) {
   return dir;
 }
 
+function moduleWithClient(source) {
+  const dir = mkdtempSync(join(tmpdir(), 'wb-module-messages-'));
+  roots.push(dir);
+  writeFileSync(join(dir, 'client.js'), source);
+  return dir;
+}
+
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
@@ -49,5 +56,53 @@ describe('messagesProblemsOf', () => {
     });
 
     expect(messagesProblemsOf(dir, 'demo')).toEqual(['messages：两语言不同构：zh 2 键 / en 1 键']);
+  });
+
+  it('产物没有调用 __ModuleLoader__.load() 时报无法加载', () => {
+    const dir = moduleWithClient('const x = 1;');
+
+    expect(messagesProblemsOf(dir, 'demo')).toEqual([
+      '客户端产物 client.js 无法加载（client.js 没有调用 __ModuleLoader__.load()）—— 模块文案无法检查',
+    ]);
+  });
+
+  it('产物 require 了没有桩的外部依赖时报出依赖名', () => {
+    const dir = moduleWithClient(
+      "window.__ModuleLoader__.load({ id: '@demo/module-demo', factory: (require) => { require('moment'); return {}; } });",
+    );
+
+    expect(messagesProblemsOf(dir, 'demo')).toEqual([
+      '客户端产物 client.js 无法加载（产物 require 了没有桩的外部依赖：moment）—— 模块文案无法检查',
+    ]);
+  });
+
+  it('产物没有导出 apply 时按现行文案报出', () => {
+    const dir = moduleWithClient(
+      "window.__ModuleLoader__.load({ id: '@demo/module-demo', factory: () => ({}) });",
+    );
+
+    expect(messagesProblemsOf(dir, 'demo')).toEqual([
+      '客户端产物 client.js 无法加载（client.js 没有导出 apply（工作台无法挂载该模块））—— 模块文案无法检查',
+    ]);
+  });
+
+  it('apply 抛出异常时带出原错误信息', () => {
+    const dir = moduleWithClient(
+      "window.__ModuleLoader__.load({ id: '@demo/module-demo', factory: () => ({ apply() { throw new Error('boom'); } }) });",
+    );
+
+    expect(messagesProblemsOf(dir, 'demo')).toEqual([
+      '客户端产物 client.js 无法加载（boom）—— 模块文案无法检查',
+    ]);
+  });
+
+  it('apply 没有登记单元时按现行文案报出', () => {
+    const dir = moduleWithClient(
+      "window.__ModuleLoader__.load({ id: '@demo/module-demo', factory: () => ({ apply(ctx) {} }) });",
+    );
+
+    expect(messagesProblemsOf(dir, 'demo')).toEqual([
+      '客户端产物 client.js 无法加载（client.js 的 apply 没有登记单元）—— 模块文案无法检查',
+    ]);
   });
 });

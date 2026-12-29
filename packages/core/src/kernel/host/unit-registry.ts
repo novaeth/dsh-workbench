@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import { corePeerVerdictOf, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host';
-import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host';
+import { corePeerVerdictOf, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host-internal';
+import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host-internal';
 
 export interface UnitRefusal {
   readonly unit: string;

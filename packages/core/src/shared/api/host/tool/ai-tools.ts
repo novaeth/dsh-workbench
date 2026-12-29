@@ -1,4 +1,4 @@
-import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host';
+import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal';
 
 interface ToolRunContextLike {
   readonly signal?: AbortSignal | undefined;

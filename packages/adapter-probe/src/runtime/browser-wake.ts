@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { BROWSER_SPECS, bridgeFixOf, browserExecutableOf, browserInstallCandidates, browserLaunchOf, browserProcessOf, browserWakeSupportedOf, hostOsOf, noWrite, now, quoteShellArgFor, type Seam, writeJsonFile } from '@dsh-workbench/shared/host';
+import { BROWSER_SPECS, bridgeFixOf, browserExecutableOf, browserInstallCandidates, browserLaunchOf, browserProcessOf, browserWakeSupportedOf, hostOsOf, noWrite, now, quoteShellArgFor, type Seam, writeJsonFile } from '@dsh-workbench/shared/host-internal';
 import type { DesktopBrowserId, WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { currentHostOs } from './platform.js';
 

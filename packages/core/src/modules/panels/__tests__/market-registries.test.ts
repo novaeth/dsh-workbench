@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager } from '@dsh-workbench/shared/host';
-import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host';
+import type { BundleManager } from '@dsh-workbench/shared/host-internal';
+import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host-internal';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
 

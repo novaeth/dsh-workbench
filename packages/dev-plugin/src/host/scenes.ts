@@ -1,6 +1,6 @@
 import type { ShellLongTaskRow, UnitManifest } from '@dsh-workbench/shared';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   emptyWorld,
@@ -79,6 +79,17 @@ interface GeneratedFile {
   readonly scenes: readonly GeneratedScene[];
 }
 
+function pluginRowsOf(
+  plugins: GeneratedScene['panels']['plugins'],
+): GeneratedScene['panels']['plugins'] {
+  return plugins.map((row) => ({
+    pkg: row.pkg,
+    ...(row.title === undefined ? {} : { title: row.title }),
+    shown: row.shown,
+    source: row.source,
+  }));
+}
+
 const data = {
   scenes: [
     ...marketReadFailureScenes,
@@ -133,10 +144,12 @@ const generated: readonly Scene[] = data.scenes.map((item) => ({
         id: 'demo',
         path: '/workspace/dsh-workbench',
         units: item.panels.units.map((row) => ({ unit: row.id, shown: row.shown, source: row.source, ...(row.order === undefined ? {} : { order: row.order }), ...(row.hasCard === undefined ? {} : { hasCard: row.hasCard }) })),
-        plugins: item.panels.plugins.map((row) => ({ pkg: row.pkg, ...(row.title === undefined ? {} : { title: row.title }), shown: row.shown, source: row.source })),
-        defaults: item.panels.defaults,
-        changed: item.panels.changed,
-        own: item.panels.own,
+        plugins: pluginRowsOf(item.panels.plugins),
+        ...{
+          defaults: item.panels.defaults,
+          changed: item.panels.changed,
+          own: item.panels.own,
+        },
         ...(item.panels.withdrawnUnits === undefined
           ? {}
           : { withdrawnUnits: item.panels.withdrawnUnits }),

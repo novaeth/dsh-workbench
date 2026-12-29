@@ -1,4 +1,4 @@
-import type { BinNeed, UnitManifest } from '@dsh-workbench/shared/host';
+import type { BinNeed, UnitManifest } from '@dsh-workbench/shared/host-internal';
 import type { SupplyInstallOptions } from './market-types';
 import type { SharedDependency, DependencyTarget } from './market-dependency';
 import { updateDependencyRow, type DependencyUpdateDeps } from './market-dependency-update';

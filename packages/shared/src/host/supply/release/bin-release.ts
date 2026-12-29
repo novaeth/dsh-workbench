@@ -5,19 +5,13 @@ import type { HostOs } from '../../../contract/protocol/platform.js';
 import { archiveKindOf, readArchiveEntry } from '../npm/archive.js';
 import { now } from '../../runtime/time.js';
 
-/**
- * 发布资产按 `平台-架构` 一项一项写：发布者怎么命名就怎么写，不靠模板猜。
- */
+
 export type ReleaseInstall = Extract<BinInstall, { kind: 'release' }>;
 
-/**
- * 认得的资产键：`darwin-arm64` / `linux-x64` / `win32-x64` 这一类。
- */
+
 export type ReleaseAssetKey = string;
 
-/**
- * 一个平台要下载的那一份：URL、归档里的命令路径、可选的校验和。
- */
+
 export interface ReleaseTarget {
   readonly name: string;
   readonly repo: string;
@@ -30,18 +24,12 @@ export interface ReleaseTarget {
   readonly checksumUrl?: string | undefined;
 }
 
-/**
- * 解一个平台的结果：要么给得出要下载什么，要么说清为什么给不出。
- */
+
 export type ReleaseTargetResult =
   | { readonly ok: true; readonly target: ReleaseTarget }
   | { readonly ok: false; readonly reason: string };
 
-/**
- * 把架构名归一成资产键里用的那个写法。
- * @param arch `process.arch` 或同类字符串。
- * @returns `x64` / `arm64` / `ia32` 这些；认不出就原样小写。
- */
+
 export function releaseArchOf(arch: string): string {
   const lower = arch.trim().toLowerCase();
   if (lower === 'x64' || lower === 'amd64' || lower === 'x86_64') return 'x64';
@@ -49,12 +37,7 @@ export function releaseArchOf(arch: string): string {
   return lower;
 }
 
-/**
- * 这个平台对应的资产键。
- * @param os 宿主平台。
- * @param arch 架构。
- * @returns 例如 `darwin-arm64`；平台认不出就是 `undefined`。
- */
+
 export function releaseAssetKeyOf(os: HostOs, arch: string): ReleaseAssetKey | undefined {
   if (os === 'other') return undefined;
   return `${os}-${releaseArchOf(arch)}`;
@@ -74,20 +57,12 @@ function releaseBaseOf(repo: string, tag: string, base?: string | undefined): st
   return `https://github.com/${repo}/releases/download/${tag}`;
 }
 
-/**
- * 查「这个仓最新一版是什么」的地址。
- * @param repo `owner/name`。
- * @returns GitHub 的 latest 接口地址。
- */
+
 export function releaseLatestUrlOf(repo: string): string {
   return `https://api.github.com/repos/${repo.trim()}/releases/latest`;
 }
 
-/**
- * 从 GitHub 的 latest 响应里取版本号（去掉前导 `v`）。
- * @param raw 解析后的 JSON。
- * @returns 版本号；形状不对就是 `undefined`。
- */
+
 export function releaseVersionOfJson(raw: unknown): string | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const tag = (raw as Record<string, unknown>)['tag_name'];
@@ -96,13 +71,7 @@ export function releaseVersionOfJson(raw: unknown): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
-/**
- * 算出这个平台要下载什么。
- * @param need 一条声明了 release 安装的 bin need。
- * @param install 声明里的 release 安装来源。
- * @param options 平台与架构。
- * @returns 目标，或说清缺什么。
- */
+
 export function releaseTargetOf(
   need: BinNeed,
   install: ReleaseInstall,
@@ -139,9 +108,7 @@ export function releaseTargetOf(
   };
 }
 
-/**
- * 装二进制时要用的那几个外部动作：下载、落盘、建目录、看文件在不在。
- */
+
 export interface ReleaseInstallIo {
   readonly download: (url: string) => Promise<Uint8Array>;
   readonly write: (path: string, bytes: Uint8Array) => Promise<void>;
@@ -150,36 +117,22 @@ export interface ReleaseInstallIo {
   readonly record: (path: string, record: ReleaseRecord) => Promise<void>;
 }
 
-/**
- * 装失败的原因分类：每一种在界面上该说的话不一样。
- */
+
 export type ReleaseInstallProblem = 'network' | 'asset' | 'checksum' | 'entry' | 'write';
 
-/**
- * 装一个发布产物的结果。
- */
+
 export type ReleaseInstallResult =
   | { readonly ok: true; readonly path: string }
   | { readonly ok: false; readonly problem: ReleaseInstallProblem; readonly reason: string };
 
-/**
- * 命令落盘时的文件名：Windows 上补 `.exe`。
- * @param name 命令名。
- * @param os 宿主平台。
- * @returns 文件名。
- */
+
 export function releaseFileNameOf(name: string, os: HostOs): string {
   const base = name.trim();
   if (os !== 'win32' || base.toLowerCase().endsWith('.exe')) return base;
   return `${base}.exe`;
 }
 
-/**
- * 从 `sha256sum` 那种校验和文件里挑出这一份资产的那一行。
- * @param text 校验和文件的全文。
- * @param asset 资产名。
- * @returns 期望的十六进制摘要；没有就是 `undefined`。
- */
+
 export function checksumOfAsset(text: string, asset: string): string | undefined {
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -192,18 +145,12 @@ export function checksumOfAsset(text: string, asset: string): string | undefined
   return undefined;
 }
 
-/**
- * 摘要一段字节。
- * @param bytes 内容。
- * @returns 小写十六进制 sha256。
- */
+
 export function sha256Of(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/**
- * 装过的那份命令记在盘上的样子：哪个仓、哪个版本、哪份资产、什么时候装的。
- */
+
 export interface ReleaseRecord {
   readonly name: string;
   readonly repo: string;
@@ -212,21 +159,12 @@ export interface ReleaseRecord {
   readonly at: number;
 }
 
-/**
- * 记一份「这个命令是我们装的」的账，写在命令旁边的隐藏文件里。
- * @param dir 命令所在目录。
- * @param name 命令名。
- * @returns 账本文件的路径。
- */
+
 export function releaseRecordPathOf(dir: string, name: string): string {
   return join(dir, `.${name}.json`);
 }
 
-/**
- * 把盘上读到的东西认成一份账；形状不对就当没有，不拿半个记录糊弄。
- * @param raw 读出来的 JSON。
- * @returns 认得出就是这条记录。
- */
+
 export function releaseRecordOf(raw: unknown): ReleaseRecord | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const record = raw as Record<string, unknown>;
@@ -245,11 +183,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * 下载、校验、解包、落盘，把一个发布产物装成工作台自己的命令。
- * @param options 目标、落点目录、外部动作与平台。
- * @returns 装好后的路径，或说清卡在哪一步。
- */
+
 export async function installReleaseBin(options: {
   readonly target: ReleaseTarget;
   readonly dir: string;

@@ -1,24 +1,17 @@
 import {
   BROWSER_READ_SESSIONS,
   BROWSER_SESSION_IDLE_MS,
-  callsProblemOf,
+  allSame,
   noWrite,
   pageErrorOf,
-  planProblemOf,
   planResultsOf,
   readPageAnswer,
-  recipeProblemOf,
-  scriptOf,
-  scriptOfMany,
-  scriptOfPlan,
-  allSame,
   scriptArgProblemOf,
   type Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type {
   CallOverrides,
   DataCallOptions,
-  DataError,
   DataFailure,
   DataReader,
   DataRequest,
@@ -31,7 +24,7 @@ import type {
   RequestRecipe,
   SubmitPlanOptions,
   PageAnswer,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { opencliResultOf } from '../cli/opencli-wire.js';
 import { browserRead, type BrowserReadResult } from '../browser/index.js';
 import { attachOf } from './attachment.js';
@@ -39,6 +32,7 @@ import { readHttp } from './http.js';
 import { createCommandRead } from './command-read.js';
 import { createSessionLease } from './session-lease.js';
 import { submitPlanOf, type SubmitRun } from './submit-plan.js';
+import { prepareDataOf } from './data-prepare.js';
 import { readSessionOf, sessionOf, writeSessionOf, type DataReaderOptions } from './types.js';
 import {
   allFailure,
@@ -253,16 +247,9 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     mode: 'request' | 'submit',
     callOptions: DataCallOptions,
   ): Promise<DataResult<unknown>> {
-    const problem = recipeProblemOf(recipe, overrides);
-    if (problem !== undefined) return failure('invalid-request', problem);
-    if (recipe.origin === undefined || recipe.origin === '') {
-      return failure('invalid-request', '这条配方只写了 site，没经过宿主解析');
-    }
-    if (mode === 'request' && recipe.request.method !== 'GET') {
-      return failure('invalid-request', 'request 只读 GET；写走 submit');
-    }
-    if (options.seam === undefined) return failure('invalid-request', '没有执行缝，读不了浏览器');
-    const seam = options.seam;
+    const prepared = prepareDataOf({ mode, recipe, overrides, seam: options.seam });
+    if (!prepared.ok) return prepared.result;
+    const seam = prepared.seam;
     const call =
       options.channel === false || recipe.authLoss !== undefined
         ? undefined
@@ -272,14 +259,10 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
       if (viaChannel !== undefined) return viaChannel;
       channelState.value = 'unavailable';
     }
-    let script: string;
-    try {
-      script = scriptOf(recipe, overrides);
-    } catch (error) {
-      return failure('invalid-request', error instanceof Error ? error.message : String(error));
-    }
+    const scripted = prepared.scriptOf();
+    if (!scripted.ok) return scripted;
     const got = await guardedBrowser({
-      ...recipeBrowserInput(recipe, script, seam, callOptions),
+      ...recipeBrowserInput(recipe, scripted.data, seam, callOptions),
       ...(mode === 'submit' ? { purpose: 'write' as const } : {}),
     });
     const unwrapped = unwrapBrowser(got, recipe.loginUrl);
@@ -298,23 +281,10 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     callOptions: DataCallOptions,
   ): Promise<RecipeResults> {
     const names = calls !== null && typeof calls === 'object' ? Object.keys(calls) : [];
-    const problem = callsProblemOf(recipe, calls);
-    if (problem !== undefined) return allFailure(names, 'invalid-request', problem);
-    if (recipe.origin === undefined || recipe.origin === '') {
-      return allFailure(names, 'invalid-request', '这条配方只写了 site，没经过宿主解析');
-    }
-    if (recipe.request.method !== 'GET') {
-      return allFailure(names, 'invalid-request', 'requestMany 只读 GET；写走 submit');
-    }
-    if (options.seam === undefined) return allFailure(names, 'invalid-request', '没有执行缝，读不了浏览器');
-    const seam = options.seam;
-    let script: string;
-    try {
-      script = scriptOfMany(recipe, calls);
-    } catch (error) {
-      return allFailure(names, 'invalid-request', error instanceof Error ? error.message : String(error));
-    }
-    const got = await guardedBrowser(recipeBrowserInput(recipe, script, seam, callOptions));
+    const prepared = prepareDataOf({ mode: 'requestMany', recipe, calls, seam: options.seam });
+    if (!prepared.ok) return prepared.result;
+    const seam = prepared.seam;
+    const got = await guardedBrowser(recipeBrowserInput(recipe, prepared.script, seam, callOptions));
     if (got.kind === 'failed') return allFailure(names, got.result.error.code, got.result.error.message, got.result.error);
     const result = got.value;
     if (!result.ok) {
@@ -351,6 +321,15 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     return out;
   }
 
+  const recipeMethodOf =
+    (mode: 'request' | 'submit') =>
+    async <T = unknown>(
+      recipe: RequestRecipe,
+      overrides?: CallOverrides,
+      callOptions: DataCallOptions = {},
+    ): Promise<DataResult<T>> =>
+      (await readRecipe(recipe, overrides, mode, callOptions)) as DataResult<T>;
+
   return {
     async read<T = unknown>(request: DataRequest, callOptions: DataCallOptions = {}): Promise<DataResult<T>> {
       if (request.kind === 'http') return (await readHttp(request, callOptions, fetchOf)) as DataResult<T>;
@@ -358,13 +337,7 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
       if (request.kind === 'command') return (await readCommand(request, callOptions)) as DataResult<T>;
       return failure('invalid-request', '不认识的读类型') as DataResult<T>;
     },
-    async request<T = unknown>(
-      recipe: RequestRecipe,
-      overrides?: CallOverrides,
-      callOptions: DataCallOptions = {},
-    ): Promise<DataResult<T>> {
-      return (await readRecipe(recipe, overrides, 'request', callOptions)) as DataResult<T>;
-    },
+    request: recipeMethodOf('request'),
     async requestMany<T = unknown>(
       recipe: RequestRecipe,
       calls: RecipeCalls,
@@ -373,31 +346,14 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
       return (await readMany(recipe, calls, callOptions)) as RecipeResults<T>;
     },
     async plan(plan: RequestPlan, callOptions: DataCallOptions = {}): Promise<PlanResults> {
-      if (options.seam === undefined) {
-        return allSame(plan, { code: 'invalid-request', message: '没有执行缝，读不了浏览器' });
-      }
-      const problem = planProblemOf(plan)[0];
-      if (problem !== undefined) {
-        return allSame(plan, { code: 'invalid-request', message: `${problem.path}: ${problem.problem}` });
-      }
-      if (plan.origin === undefined || plan.origin === '') {
-        return allSame(plan, { code: 'invalid-request', message: '这份计划只写了 site，没经过宿主解析' });
-      }
+      const prepared = prepareDataOf({ mode: 'plan', plan, seam: options.seam });
+      if (!prepared.ok) return prepared.result;
+      const seam = prepared.seam;
       const session = sessionOf(plan.session);
       const names = plan.steps.map((one) => one.name);
-      let script: string;
-      try {
-        script = scriptOfPlan(plan);
-      } catch (error) {
-        const wrong: DataError = {
-          code: 'invalid-request',
-          message: error instanceof Error ? error.message : String(error),
-        };
-        return allSame(plan, wrong);
-      }
       const got = await guardedBrowser({
-        seam: options.seam as Seam,
-        script,
+        seam,
+        script: prepared.script,
         url: plan.origin,
         ...(plan.loginUrl === undefined ? {} : { loginUrl: plan.loginUrl }),
         session,
@@ -420,13 +376,18 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
       return final;
     },
     async submitPlan(plan: RequestPlan, submitOptions: SubmitPlanOptions): Promise<PlanResults> {
-      if (options.seam === undefined) {
-        return allSame(plan, { code: 'invalid-request', message: '没有执行缝，写不了' });
-      }
+      const prepared = prepareDataOf({
+        mode: 'submitPlan',
+        plan,
+        idempotencyKey: submitOptions.idempotencyKey,
+        seam: options.seam,
+      });
+      if (!prepared.ok) return prepared.result;
+      const seam = prepared.seam;
       const session = writeSessionOf(plan.session, plan.origin);
       const run: SubmitRun = async (script) => {
         const got = await guardedBrowser({
-          seam: options.seam as Seam,
+          seam,
           script,
           url: plan.origin,
           ...(plan.loginUrl === undefined ? {} : { loginUrl: plan.loginUrl }),
@@ -441,15 +402,11 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
         if (!got.value.ok) return browserFailure(got.value, plan.loginUrl);
         return { ok: true, value: got.value.value };
       };
-      return lease.hold(session, () => submitPlanOf(plan, submitOptions, run, options.saveBytes));
+      return lease.hold(session, () =>
+        submitPlanOf(plan, submitOptions, run, prepared.scriptOf, options.saveBytes),
+      );
     },
-    async submit<T = unknown>(
-      recipe: RequestRecipe,
-      overrides?: CallOverrides,
-      callOptions: DataCallOptions = {},
-    ): Promise<DataResult<T>> {
-      return (await readRecipe(recipe, overrides, 'submit', callOptions)) as DataResult<T>;
-    },
+    submit: recipeMethodOf('submit'),
     dispose() {
       void lease.dispose();
     },

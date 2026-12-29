@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder } from '@dsh-workbench/shared/host';
+import { createDiagRecorder } from '@dsh-workbench/shared/host-internal';
 import { diagClientAction, DIAG_CLIENT_RESOURCE } from '../diag/diag-client-act';
 
 function recorderOf(): ReturnType<typeof createDiagRecorder> {

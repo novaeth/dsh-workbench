@@ -1,4 +1,4 @@
-import type { DshContentBlock, DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshContentBlock, DshHostContext } from '@dsh-workbench/shared/host-internal';
 import {
   boundedPreview,
   exceedsBudget,

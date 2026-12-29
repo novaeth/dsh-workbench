@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { parseMarketSources, readJsonObject, workbenchRoot } from '@dsh-workbench/shared/host';
+import { parseMarketSources, readJsonObject, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import { marketSourcesFileOf } from './market-source-cache';
 
 export interface MarketSourcesConfigSnapshot {

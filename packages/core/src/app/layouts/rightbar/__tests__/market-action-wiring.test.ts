@@ -6,7 +6,7 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 
 describe('市场动作状态跟着客户端走：结算不在页面里', () => {
   it('★ 客户端入口创建运行时，随客户端生命周期清理', () => {
-    const client = readFileSync(new URL('../../client.tsx', HERE), 'utf8');
+    const client = readFileSync(new URL('../../units/slots.ts', HERE), 'utf8');
 
     expect(client).toContain('startMarketActionRuntime');
     expect(client).toContain('startMarketActionRuntime(ctx.locale.bind(LOCALE_NS))');

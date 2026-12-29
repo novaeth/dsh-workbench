@@ -8,7 +8,7 @@ import {
   type SupplyPort,
   visibleLatestVersionOf,
   visibleVersionsOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { WorkbenchMigrationFollowUp } from '../migrate/migration-follow-up.js';
 import { dependencyReader } from '../workbench/profile-dependencies.js';

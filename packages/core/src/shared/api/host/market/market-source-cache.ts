@@ -5,7 +5,7 @@ import type {
   IndexSourceSpec,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourceKey, quoteShellArg } from '@dsh-workbench/shared/host';
+import { marketSourceKey, quoteShellArg } from '@dsh-workbench/shared/host-internal';
 import { withoutAskpassNoise } from '../git/git-exec.js';
 
 export const MARKET_SANDBOX_DETAIL = '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录';

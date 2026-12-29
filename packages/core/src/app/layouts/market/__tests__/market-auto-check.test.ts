@@ -212,7 +212,7 @@ describe('看不见的时候不查', () => {
 });
 
 describe('接到客户端入口上', () => {
-  const client = readFileSync(new URL('../../../client.tsx', import.meta.url), 'utf8');
+  const client = readFileSync(new URL('../../../units/slots.ts', import.meta.url), 'utf8');
   const source = readFileSync(new URL('../market/market-auto-check.ts', import.meta.url), 'utf8');
 
   it('★ 插件挂载时就把静默检查排上 —— 删掉这行后台就一次也不查了', () => {

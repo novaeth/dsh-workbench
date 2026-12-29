@@ -11,7 +11,7 @@ import {
   readDeclaration,
   readmeShotLines,
   resolveRecipeOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import {
   DESIGN_FILE,
   readDesignRecord,

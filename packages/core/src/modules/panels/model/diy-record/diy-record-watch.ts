@@ -3,7 +3,7 @@ import {
   BROWSER_RECORD_SESSION,
   type DshHostContext,
   type RecordStore,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';

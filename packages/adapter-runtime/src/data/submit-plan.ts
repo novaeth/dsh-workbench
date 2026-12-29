@@ -5,24 +5,16 @@ import type {
   PlanStepResult,
   RequestPlan,
   SubmitPlanOptions,
-} from '@dsh-workbench/shared/host';
-import { allSame, planProblemOf, planResultsOf, scriptOfPlan } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { planResultsOf } from '@dsh-workbench/shared/host-internal';
 import { attachOf } from './attachment.js';
+import type { PlanScriptOf } from './data-prepare.js';
 import { failure } from './result.js';
 import type { SaveBytes } from './types.js';
 
 const MAX_PRIOR_BYTES = 128_000;
 
 export type SubmitRun = (script: string) => Promise<{ readonly ok: true; readonly value: unknown } | DataFailure>;
-
-function invalid(plan: RequestPlan, message: string): PlanResults {
-  return allSame(plan, { code: 'invalid-request', message });
-}
-
-function hasOwnIdempotencyKey(step: PlanStep): boolean {
-  const headers = step.request.headers ?? {};
-  return Object.keys(headers).some((one) => one.toLowerCase() === 'idempotency-key');
-}
 
 function idempotent(step: PlanStep, key: string): PlanStep {
   const headers = step.request.headers ?? {};
@@ -83,24 +75,9 @@ export async function submitPlanOf(
   plan: RequestPlan,
   options: SubmitPlanOptions,
   run: SubmitRun,
+  scriptOf: PlanScriptOf,
   saveBytes?: SaveBytes | undefined,
 ): Promise<PlanResults> {
-  if (options.idempotencyKey.trim() === '') return invalid(plan, 'submitPlan 要一个非空的幂等键');
-  const problem = planProblemOf(plan)[0];
-  if (problem !== undefined) return invalid(plan, `${problem.path}: ${problem.problem}`);
-  if (plan.origin === undefined || plan.origin === '') {
-    return invalid(plan, '这份计划只写了 site，没经过宿主解析');
-  }
-  for (const step of plan.steps) {
-    if (step.request.method === 'GET') return invalid(plan, `第 ${step.name} 步是 GET：写计划只收写请求`);
-    if (hasOwnIdempotencyKey(step)) {
-      return invalid(plan, `第 ${step.name} 步自己带了 Idempotency-Key：交给 submitPlan 的 idempotencyKey 统一加`);
-    }
-    if (step.repeat !== undefined || step.while !== undefined) {
-      return invalid(plan, `第 ${step.name} 步带分页：写计划不支持分页`);
-    }
-  }
-
   const out: Record<string, PlanStepResult<unknown>> = Object.create(null) as Record<string, PlanStepResult<unknown>>;
   const done: Record<string, unknown> = {};
   for (const [index, step] of plan.steps.entries()) {
@@ -138,14 +115,12 @@ export async function submitPlanOf(
       steps: plan.steps.slice(0, index + 1).map((one) => idempotent(one, options.idempotencyKey)),
     };
     const prior = Object.fromEntries(Object.entries(done).map(([name, value]) => [name, { value }]));
-    let script: string;
-    try {
-      script = scriptOfPlan(partial, prior);
-    } catch (error) {
-      out[step.name] = failure('invalid-request', error instanceof Error ? error.message : String(error));
+    const built = scriptOf(partial, prior);
+    if (!built.ok) {
+      out[step.name] = built;
       break;
     }
-    const ran = await run(script);
+    const ran = await run(built.data);
     if (!ran.ok) {
       out[step.name] = ran;
       break;

@@ -1,5 +1,5 @@
-import type { DataCallOptions, DataErrorCode, DataRequest, DataResult, Seam } from '@dsh-workbench/shared/host';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host';
+import type { DataCallOptions, DataErrorCode, DataRequest, DataResult, Seam } from '@dsh-workbench/shared/host-internal';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
 import { createOpencli } from '../cli/index.js';
 import { DEFAULT_TIMEOUT_MS } from './http.js';
 import { failure } from './result.js';

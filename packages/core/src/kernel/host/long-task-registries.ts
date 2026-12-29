@@ -1,7 +1,7 @@
 import {
   createLongTaskRegistryPort,
   type LongTaskRegistryPort,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 export interface LongTaskRegistries extends LongTaskRegistryPort {
   dispose(): void;

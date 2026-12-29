@@ -64,76 +64,72 @@ function emptyProblemOf(label: string): SiteProblem {
   };
 }
 
-/**
- * 把一条只写 `site`（或同时写 `origin`）的配方解析成带 `origin` 的直白形状。
- * 显式字段优先于站点默认值；`origin` 显式写时只覆盖站点的 origin。
- */
+type SiteBaseInput = Pick<RequestRecipe, 'origin' | 'site'>;
+
+function resolveSiteTargetOf(
+  input: SiteBaseInput,
+  label: string,
+  sites: UnitSites | undefined,
+): SiteResolution<{ readonly origin: string; readonly site: UnitSite | undefined }> {
+  const originText = typeof input.origin === 'string' ? input.origin.trim() : '';
+  const siteText = typeof input.site === 'string' ? input.site.trim() : '';
+  const siteName = siteText === '' ? undefined : siteText;
+  if (originText === '' && siteName === undefined) return { ok: false, problem: emptyProblemOf(label) };
+  const picked = siteOf(siteName, sites);
+  if (!picked.ok) return picked;
+  const site = picked.value;
+  if (originText === '' && site === undefined) return { ok: false, problem: emptyProblemOf(label) };
+  return { ok: true, value: { origin: originText === '' ? (site as UnitSite).origin : originText, site } };
+}
+
+type SiteDefaulted = Pick<RequestRecipe, 'loginUrl' | 'session' | 'timeoutMs' | 'authLoss'> & {
+  readonly origin?: string;
+};
+
+function withSiteDefaultsOf<T extends SiteDefaulted>(
+  base: T,
+  origin: string,
+  site: UnitSite | undefined,
+): T & { readonly origin: string } {
+  return {
+    ...base,
+    origin,
+    ...(base.loginUrl === undefined && site?.loginUrl !== undefined ? { loginUrl: site.loginUrl } : {}),
+    ...(base.session === undefined && site?.session !== undefined ? { session: site.session } : {}),
+    ...(base.timeoutMs === undefined && site?.timeoutMs !== undefined ? { timeoutMs: site.timeoutMs } : {}),
+    ...(base.authLoss === undefined && site?.authLoss !== undefined ? { authLoss: site.authLoss } : {}),
+  } as T & { readonly origin: string };
+}
+
+
+function resolveWithSitesOf<T extends SiteBaseInput & SiteDefaulted>(
+  input: T,
+  label: string,
+  sites: UnitSites | undefined,
+): SiteResolution<T & { readonly origin: string }> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    return { ok: false, problem: emptyProblemOf(label) };
+  }
+  const target = resolveSiteTargetOf(input, label, sites);
+  if (!target.ok) return target;
+  return { ok: true, value: withSiteDefaultsOf(input, target.value.origin, target.value.site) };
+}
+
 export function resolveRecipeOf(
   recipe: RequestRecipe,
   sites: UnitSites | undefined,
 ): SiteResolution<ResolvedRequestRecipe> {
-  if (typeof recipe !== 'object' || recipe === null || Array.isArray(recipe)) {
-    return { ok: false, problem: emptyProblemOf('配方') };
-  }
-  const originText = typeof recipe.origin === 'string' ? recipe.origin.trim() : '';
-  const siteText = typeof recipe.site === 'string' ? recipe.site.trim() : '';
-  const siteName = siteText === '' ? undefined : siteText;
-  if (originText === '' && siteName === undefined) return { ok: false, problem: emptyProblemOf('配方') };
-  const picked = siteOf(siteName, sites);
-  if (!picked.ok) return picked;
-  const site = picked.value;
-  if (originText === '' && site === undefined) return { ok: false, problem: emptyProblemOf('配方') };
-  const origin = originText === '' ? (site as UnitSite).origin : originText;
-  return {
-    ok: true,
-    value: {
-      ...recipe,
-      origin,
-      ...(recipe.loginUrl === undefined && site?.loginUrl !== undefined ? { loginUrl: site.loginUrl } : {}),
-      ...(recipe.session === undefined && site?.session !== undefined ? { session: site.session } : {}),
-      ...(recipe.timeoutMs === undefined && site?.timeoutMs !== undefined ? { timeoutMs: site.timeoutMs } : {}),
-      ...(recipe.authLoss === undefined && site?.authLoss !== undefined ? { authLoss: site.authLoss } : {}),
-    },
-  };
+  return resolveWithSitesOf(recipe, '配方', sites);
 }
 
-/**
- * 把一份只写 `site`（或同时写 `origin`）的读取计划解析成带 `origin` 的直白形状。
- * 显式字段优先于站点默认值。
- */
 export function resolvePlanOf(
   plan: RequestPlan,
   sites: UnitSites | undefined,
 ): SiteResolution<ResolvedRequestPlan> {
-  if (typeof plan !== 'object' || plan === null || Array.isArray(plan)) {
-    return { ok: false, problem: emptyProblemOf('计划') };
-  }
-  const originText = typeof plan.origin === 'string' ? plan.origin.trim() : '';
-  const siteText = typeof plan.site === 'string' ? plan.site.trim() : '';
-  const siteName = siteText === '' ? undefined : siteText;
-  if (originText === '' && siteName === undefined) return { ok: false, problem: emptyProblemOf('计划') };
-  const picked = siteOf(siteName, sites);
-  if (!picked.ok) return picked;
-  const site = picked.value;
-  if (originText === '' && site === undefined) return { ok: false, problem: emptyProblemOf('计划') };
-  const origin = originText === '' ? (site as UnitSite).origin : originText;
-  return {
-    ok: true,
-    value: {
-      ...plan,
-      origin,
-      ...(plan.loginUrl === undefined && site?.loginUrl !== undefined ? { loginUrl: site.loginUrl } : {}),
-      ...(plan.session === undefined && site?.session !== undefined ? { session: site.session } : {}),
-      ...(plan.timeoutMs === undefined && site?.timeoutMs !== undefined ? { timeoutMs: site.timeoutMs } : {}),
-      ...(plan.authLoss === undefined && site?.authLoss !== undefined ? { authLoss: site.authLoss } : {}),
-    },
-  };
+  return resolveWithSitesOf(plan, '计划', sites);
 }
 
-/**
- * 把相对信封 `dataPath` 的路径展开成绝对路径；`envelope: false` 表示从根取、不展开。
- * 多段 `dataPath`（如 `data.list`）不猜语义，要求调用方写全。
- */
+
 export function envelopePathOf(path: string | undefined, envelope: SiteEnvelope | false | undefined): EnvelopePath {
   if (path !== undefined && typeof path !== 'string') {
     return { ok: false, problem: 'response.path 要是字符串' };
@@ -192,10 +188,7 @@ function expandedStepOf(step: RequestPlan['steps'][number], envelope: SiteEnvelo
   return next;
 }
 
-/**
- * 手写计划的信封展开：吃一份计划与站点，返回 `response.path` / `while.path` 已展开的计划。
- * 运行时不认识信封；要用这份 helper 在代码里显式展开。
- */
+
 export function expandPlanPathsOf(
   plan: RequestPlan,
   site: UnitSite,

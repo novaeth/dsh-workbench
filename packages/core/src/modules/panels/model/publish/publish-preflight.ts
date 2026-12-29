@@ -1,10 +1,8 @@
 import { join } from 'node:path';
-import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
-import { noWrite, quoteShellArg, seamOf } from '@dsh-workbench/shared/host';
-import { moduleFactOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
+import type { DshHostContext, Seam } from '@dsh-workbench/shared/host-internal';
+import { noWrite, quoteShellArg, seamOf } from '@dsh-workbench/shared/host-internal';
+import { moduleFactOf } from '@/shared/api/host/publish/publish-readiness';
 import { toolchainArgvOf, toolchainBinOf } from '@/shared/api/host/diy-recon/diy-surface';
-import { jsonOf } from '../diy-browser/diy-browser';
-import { asRecord, asText } from '../diy/diy-context';
 import { GATE_COMMANDS, type GatePassStore } from '../diy/diy-gate';
 import { gatePassKeyOf, gatePassProblemOf, commandsDigestOf } from '@/shared/api/host/diy/diy-gate-pass';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
@@ -16,6 +14,7 @@ import {
   type PublishPreviewOf,
 } from './publish-request';
 import { DIY_PUBLISH_TOOL } from '../../unit';
+import { releaseCliResultOf, releaseCliTailOf, type ReleaseCliNeeds } from './release-cli-result';
 
 export const PREFLIGHT_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -49,11 +48,6 @@ export interface PublishPreflightAsk {
 
 export type PublishPreflight = (ask: PublishPreflightAsk) => Promise<string | undefined>;
 
-interface NeedsUser {
-  readonly step: string;
-  readonly text: string;
-  readonly command: string;
-}
 
 function reasonOf(why: string, unit: string, extra: readonly string[] = []): string {
   return [
@@ -63,7 +57,7 @@ function reasonOf(why: string, unit: string, extra: readonly string[] = []): str
   ].join('\n');
 }
 
-function needsExtraOf(needs: NeedsUser): readonly string[] {
+function needsExtraOf(needs: ReleaseCliNeeds): readonly string[] {
   if (needs.step === 'changelog') return ['这次调用带上 changelogNote（一行一条）。'];
   if (needs.step === 'license') return ['这次调用带上 license（例如 MIT）。'];
   if (needs.command === '' || needs.text.includes(needs.command)) return [];
@@ -89,14 +83,6 @@ async function preflightSupported(
   return found;
 }
 
-function needsUserOf(result: { readonly exitCode: number | null; readonly stdout: string }): NeedsUser | undefined {
-  if (result.exitCode !== 3) return undefined;
-  const needs = asRecord(asRecord(jsonOf(result.stdout))['needsUser']);
-  const text = asText(needs['text']);
-  return text === ''
-    ? undefined
-    : { step: asText(needs['step']), text, command: asText(needs['command']) };
-}
 
 async function preflight(
   ctx: DshHostContext,
@@ -156,12 +142,14 @@ async function preflight(
     timeoutMs: PREFLIGHT_TIMEOUT_MS,
     env: { GIT_OPTIONAL_LOCKS: '0' },
   });
-  if (result.exitCode === 0) return undefined;
-  const needs = needsUserOf(result);
-  if (needs !== undefined) return reasonOf(needs.text, ask.unit, needsExtraOf(needs));
-  const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
+  const parsed = releaseCliResultOf(result);
+  if (parsed.kind === 'done') return undefined;
+  if (parsed.kind === 'needs-user' && parsed.needs.text !== '') {
+    return reasonOf(parsed.needs.text, ask.unit, needsExtraOf(parsed.needs));
+  }
+  const tail = releaseCliTailOf(parsed, 3);
   return reasonOf(
-    `命令退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
+    `命令退出码 ${String(parsed.exitCode)}${tail === '' ? '' : `：${tail}`}`,
     ask.unit,
   );
 }

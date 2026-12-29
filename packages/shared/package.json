@@ -13,6 +13,10 @@
       "types": "./dist/host.d.ts",
       "default": "./dist/host.js"
     },
+    "./host-internal": {
+      "types": "./dist/host-internal.d.ts",
+      "default": "./dist/host-internal.js"
+    },
     "./testing": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
@@ -37,7 +41,7 @@
     "barrels": "node scripts/barrels.mjs",
     "prepack": "node scripts/gen-release-packages.mjs && tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
     "prepare": "node scripts/gen-release-packages.mjs && tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
-    "selfcheck": "node scripts/check-state.mjs && node scripts/gen-release-packages.mjs --check",
+    "selfcheck": "node scripts/check-state.mjs && node scripts/gen-release-packages.mjs --check && node scripts/barrels.mjs --check",
     "arch:report": "arch-guard --report-only",
     "arch": "arch-guard"
   },

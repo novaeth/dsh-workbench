@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import dayjs from 'dayjs';
-import { now, workbenchRoot, writeTextFileExclusive } from '@dsh-workbench/shared/host';
+import { now, workbenchRoot, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal';
 
 const STAGING_ROOT = 'dsh-wb-release';
 

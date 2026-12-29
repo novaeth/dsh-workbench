@@ -1,16 +1,15 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import {
-  UNITS_SERVICE,
   buildSupplyIndex,
   readDeclaration,
   recipeProblemOf,
   resolveRecipeOf,
   workbenchRoot,
-} from '@dsh-workbench/shared/host';
-import { probeUnitMount } from '@dsh-workbench/shared/testing';
+} from '@dsh-workbench/shared/host-internal';
+import { probeHostApply, probeUnitMount } from '@dsh-workbench/shared/testing';
 import {
   DECLARED_TOOLS_FILE,
   declaredToolsProblemOf,
@@ -65,54 +64,30 @@ function text(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function errorText(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 async function unitFaceOf(dir, name, problems) {
   const entry = join(dir, 'dist/host.js');
-  if (!existsSync(entry)) return { error: { kind: 'missing' } };
-  let mod;
-  try {
-    mod = await import(pathToFileURL(entry).href);
-  } catch (error) {
+  const probe = await probeHostApply(entry);
+  if (probe.problems.length === 0) return { face: probe.face };
+  const problem = probe.problems[0];
+  if (problem.kind === 'missing') return { error: { kind: 'missing' } };
+  if (problem.kind === 'import') {
     problems.push(
-      `${name}: dist/host.js 无法 import —— ${errorText(error)}。产物可能落后于源码或依赖没装：重建后再跑判据`,
+      `${name}: dist/host.js 无法 import —— ${problem.message}。产物可能落后于源码或依赖没装：重建后再跑判据`,
     );
     return { error: { kind: 'import' } };
   }
-  if (typeof mod.apply !== 'function') {
+  if (problem.kind === 'export') {
     problems.push(`${name}: dist/host.js 没有导出 apply(ctx) —— 宿主面注册不出来，声明的能力无法对账`);
     return { error: { kind: 'apply' } };
   }
-  const faces = [];
-  try {
-    mod.apply({
-      get: (key) =>
-        key === UNITS_SERVICE
-          ? {
-              register(face) {
-                faces.push(face);
-                return () => {};
-              },
-            }
-          : undefined,
-      effect: (fn) => {
-        fn();
-      },
-      logger: { warn: () => {}, info: () => {} },
-    });
-  } catch (error) {
+  if (problem.kind === 'apply') {
     problems.push(
-      `${name}: dist/host.js 的 apply(ctx) 抛出异常 —— ${errorText(error)}。宿主面注册不出来，声明的能力无法对账`,
+      `${name}: dist/host.js 的 apply(ctx) 抛出异常 —— ${problem.message}。宿主面注册不出来，声明的能力无法对账`,
     );
     return { error: { kind: 'apply' } };
   }
-  if (faces.length === 0) {
-    problems.push(`${name}: apply(ctx) 没有注册宿主面 —— 声明的能力无法对账`);
-    return { error: { kind: 'apply' } };
-  }
-  return { face: faces[0] };
+  problems.push(`${name}: apply(ctx) 没有注册宿主面 —— 声明的能力无法对账`);
+  return { error: { kind: 'apply' } };
 }
 
 function isolatedRootOf() {

@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { LibNeed } from '@dsh-workbench/shared/host';
+import type { LibNeed } from '@dsh-workbench/shared/host-internal';
 import { createLibReader } from '../index.js';
 
 const NEED: LibNeed = {

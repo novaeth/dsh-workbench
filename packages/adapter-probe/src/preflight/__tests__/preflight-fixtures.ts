@@ -1,6 +1,6 @@
 import { createPreflight } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {

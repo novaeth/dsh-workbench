@@ -1,11 +1,11 @@
-import { bootFileIn, upFileIn, workbenchRoot, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host';
-import type { SelfUpdateMarker, SelfUpdatePaths, SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
+import { bootFileIn, upFileIn, workbenchRoot, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal';
+import type { SelfUpdateMarker, SelfUpdatePaths, SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host-internal';
 import { join } from 'node:path';
 import { type SelfUpdateCli, cliCommand, isPathDsh } from './self-update-cli.js';
 
 const PATH_DSH: SelfUpdateCli = { file: 'dsh', args: [], env: {} };
 
-export { CORE_ARTIFACTS, SELF_UPDATE_PACKAGES } from '@dsh-workbench/shared/host';
+export { CORE_ARTIFACTS, SELF_UPDATE_PACKAGES } from '@dsh-workbench/shared/host-internal';
 
 export type { SelfUpdateMarker, SelfUpdatePaths, SelfUpdateRequest, SelfUpdateStart };
 

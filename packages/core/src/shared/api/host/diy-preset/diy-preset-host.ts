@@ -1,4 +1,4 @@
-import type { DshHostContext, RouteTable } from '@dsh-workbench/shared/host';
+import type { DshHostContext, RouteTable } from '@dsh-workbench/shared/host-internal';
 import { registerDiyPreset } from './diy-preset';
 import { mountDiyPresetSources } from './diy-preset-sources';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';

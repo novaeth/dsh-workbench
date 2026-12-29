@@ -4,7 +4,7 @@ import { pageFailureOf } from './page-code.js';
 
 const DEFAULT_SUCCESS_KEYS: readonly string[] = ['data', 'text', 'value'];
 
-/** 一个页面结果信封读出来的结论。 */
+
 export type PageAnswer =
   | { readonly ok: true; readonly data: unknown }
   | {
@@ -18,12 +18,7 @@ function nonEmptyOf(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
-/**
- * 读一个页面结果信封：成功取 data / text / value，失败取码、消息与 hint。
- * @param value 页面脚本或通道回来的原始结果。
- * @param options 成功字段、缺省页面码与是否读出 hint。
- * @returns 成功值或失败结论。
- */
+
 export function readPageAnswer(
   value: unknown,
   options: {
@@ -53,12 +48,7 @@ export function readPageAnswer(
   };
 }
 
-/**
- * 把页面失败结论组装成 DataError：码归类走 pageFailureOf，缺消息用调用点的默认句子。
- * @param answer 读出来的页面结论。
- * @param options 登录地址、默认消息与默认页面码。
- * @returns 带归类、消息与可选 hint 的 DataError。
- */
+
 export function pageErrorOf(
   answer: PageAnswer,
   options: {

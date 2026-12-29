@@ -1,5 +1,5 @@
-import type { Parsed } from '@dsh-workbench/shared/host';
-import { ok, refuse } from '@dsh-workbench/shared/host';
+import type { Parsed } from '@dsh-workbench/shared/host-internal';
+import { ok, refuse } from '@dsh-workbench/shared/host-internal';
 
 export interface TextParam {
   readonly type: 'string';

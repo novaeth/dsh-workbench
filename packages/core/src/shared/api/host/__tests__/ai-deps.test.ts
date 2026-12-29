@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { createAiPort } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { createAiPort } from '@dsh-workbench/shared/host-internal';
 import { mountUnits } from '@/kernel/host/mount-units';
 import { createDshAi } from '@/shared/api/host/tool/ai-adapter';
 import { hostOf, manifest } from './unit-face-helpers';

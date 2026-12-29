@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { createFactLog, toolUnits, wroteNow } from '@dsh-workbench/shared/host';
-import { unitTitleKey } from '@dsh-workbench/shared/host';
+import { createFactLog, toolUnits, wroteNow } from '@dsh-workbench/shared/host-internal';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal';
 
 function manifest(id: string, tools: Array<{ name: string; writes: boolean }>): UnitManifest {
   return { id, titleKey: unitTitleKey(id), card: null, tools, host: { inject: [] } };

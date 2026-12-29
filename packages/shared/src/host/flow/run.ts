@@ -82,10 +82,7 @@ function stopped(steps: Readonly<Record<string, unknown>>, target: string): Flow
   return { status: 'stopped', target, steps };
 }
 
-/**
- * 建一个内存里的动作注册表；每个流程运行时各有一份，没有模块级状态。
- * @returns 注册表。
- */
+
 export function createFlowActionRegistry(): FlowActionRegistry {
   const entries = new Map<string, RegisteredFlowAction>();
   return {
@@ -310,12 +307,7 @@ async function runOne(options: RunOneOptions): Promise<unknown> {
   }
 }
 
-/**
- * 顺序跑一条流程：条件跳过、重试、轮询、逐项展开、子流程、取消；失败停在具体步骤。
- * 不碰平台、不落盘；动作怎么实现由注册表决定。
- * @param options 流程、输入、动作表、取消信号、身份与进度回调。
- * @returns 成功 / 失败 / 停止；失败带 `failedStep`。
- */
+
 export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
   const { flow, input, actions, signal, runId, workspace, onStep } = options;
   const sleep = options.sleep ?? defaultSleep;

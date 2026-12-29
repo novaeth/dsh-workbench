@@ -1,10 +1,4 @@
-/**
- * 跨平台库的「能力 → 首选实现」表：外壳 arch 的 S68 与 DIY 模块的 `source` 判据共用这一份，
- * 避免两边各写一张表后漂开。
- *
- * 能力名是「做什么」，`preferred` 是「用什么」；两者不是同一个层级（类似 datetime → dayjs）。
- * 手写轮子的指纹只认最常见的直连写法；`importsPreferred()` 负责判断这个文件是否已经在用首选库。
- */
+
 export interface LibCapability {
   readonly capability: string;
   readonly preferred: string;
@@ -12,7 +6,7 @@ export interface LibCapability {
   readonly why: string;
 }
 
-/** 手写轮子的硬指纹；按能力名稳定排序，方便两边报告与测试对照。 */
+
 export const LIB_CAPABILITIES: readonly LibCapability[] = [
   {
     capability: 'process-spawn',
@@ -40,12 +34,7 @@ export const LIB_CAPABILITIES: readonly LibCapability[] = [
   },
 ];
 
-/**
- * 这个文件是否已经 import 了某个首选库（静态或动态 import 都算）。
- * @param source 文件全文。
- * @param preferred 首选库包名。
- * @returns 有 import 就 `true`。
- */
+
 export function importsPreferred(source: string, preferred: string): boolean {
   const escaped = preferred.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"]${escaped}['"]`).test(source);

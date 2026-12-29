@@ -5,7 +5,7 @@ import type {
   PreflightHostStanding,
   PreflightStep,
   PreflightStepId,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { DIY_UPGRADE_COMMAND, type DiyPresetVerdict } from './diy-preset-health.js';
 
 export interface StepSink {

@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
-import type { BinNeed } from '@dsh-workbench/shared/host';
-import { releaseLatestOf, resetReleaseBinCache } from '../probe-release-bins';
+import type { BinNeed } from '@dsh-workbench/shared/host-internal';
+import { createReleaseBinCache, type ReleaseBinCache } from '../probe-release-bins';
 
 function ghNeed(repo = 'cli/cli'): BinNeed {
   return binNeedOf('gh', {
@@ -32,15 +32,17 @@ function fetcher(handler: (url: string, headers: Record<string, string>) => Resp
 const ok = (version: string): Response =>
   new Response(JSON.stringify({ tag_name: `v${version}` }), { status: 200 });
 
-afterEach(() => {
-  resetReleaseBinCache();
+let cache: ReleaseBinCache;
+
+beforeEach(() => {
+  cache = createReleaseBinCache();
 });
 
 describe('releaseLatestOf：问远端最新版本', () => {
   it('★ 同一个仓只问一次，版本号去掉前导 v', async () => {
     const fetchImpl = fetcher(() => ok('2.107.0'));
 
-    const found = await releaseLatestOf({ needs: [ghNeed(), ghNeed()], fetchImpl });
+    const found = await cache.releaseLatestOf({ needs: [ghNeed(), ghNeed()], fetchImpl });
 
     expect(found.get('cli/cli')).toBe('2.107.0');
     expect(fetchImpl.calls).toHaveLength(1);
@@ -49,28 +51,28 @@ describe('releaseLatestOf：问远端最新版本', () => {
 
   it('★ 有 token 就带上 Bearer；没有就不带', async () => {
     const withToken = fetcher(() => ok('2.107.0'));
-    await releaseLatestOf({ needs: [ghNeed()], fetchImpl: withToken, env: { GH_TOKEN: 't0ken' } });
+    await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: withToken, env: { GH_TOKEN: 't0ken' } });
     expect(withToken.calls[0]?.headers.authorization).toBe('Bearer t0ken');
 
-    resetReleaseBinCache();
+    cache = createReleaseBinCache();
     const noToken = fetcher(() => ok('2.107.0'));
-    await releaseLatestOf({ needs: [ghNeed()], fetchImpl: noToken, env: {} });
+    await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: noToken, env: {} });
     expect(noToken.calls[0]?.headers.authorization).toBeUndefined();
   });
 
   it('★ 限流 / 没网 / 形状不对 → 查不到就查不到，不抛也不编一个版本', async () => {
     const rateLimited = fetcher(() => new Response('{}', { status: 403 }));
-    expect((await releaseLatestOf({ needs: [ghNeed()], fetchImpl: rateLimited })).size).toBe(0);
+    expect((await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: rateLimited })).size).toBe(0);
 
-    resetReleaseBinCache();
+    cache = createReleaseBinCache();
     const broken = fetcher(() => new Response('{"nope":1}', { status: 200 }));
-    expect((await releaseLatestOf({ needs: [ghNeed()], fetchImpl: broken })).size).toBe(0);
+    expect((await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: broken })).size).toBe(0);
 
-    resetReleaseBinCache();
+    cache = createReleaseBinCache();
     const offline = (async () => {
       throw new Error('ECONNREFUSED');
     }) as unknown as typeof fetch;
-    expect((await releaseLatestOf({ needs: [ghNeed()], fetchImpl: offline })).size).toBe(0);
+    expect((await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: offline })).size).toBe(0);
   });
 
   it('★ 缓存：TTL 内不再问；force 就问；失败只缓存一小会儿', async () => {
@@ -81,23 +83,23 @@ describe('releaseLatestOf：问远端最新版本', () => {
     });
     const clock = { at: 1_000 };
 
-    await releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, ttlMs: 1_000, now: () => clock.at });
+    await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, ttlMs: 1_000, now: () => clock.at });
     clock.at = 1_500;
-    await releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, ttlMs: 1_000, now: () => clock.at });
+    await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, ttlMs: 1_000, now: () => clock.at });
     expect(hits).toBe(1);
 
     clock.at = 3_000;
-    await releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, ttlMs: 1_000, now: () => clock.at });
+    await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, ttlMs: 1_000, now: () => clock.at });
     expect(hits).toBe(2);
 
-    await releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, force: true, ttlMs: 1_000, now: () => clock.at });
+    await cache.releaseLatestOf({ needs: [ghNeed()], fetchImpl: counting, force: true, ttlMs: 1_000, now: () => clock.at });
     expect(hits).toBe(3);
   });
 
   it('不是 release 来源的 bin 一条都不问', async () => {
     const fetchImpl = fetcher(() => ok('9.9.9'));
 
-    const found = await releaseLatestOf({ needs: [binNeedOf('opencli')], fetchImpl });
+    const found = await cache.releaseLatestOf({ needs: [binNeedOf('opencli')], fetchImpl });
 
     expect(found.size).toBe(0);
     expect(fetchImpl.calls).toHaveLength(0);

@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import {
   commandsDigestOf,
   gatePassKeyOf,

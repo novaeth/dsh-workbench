@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { human } from '../release/release-report.mjs';
+import { human, installOf } from '../release/release-report.mjs';
 
 function linesOf(summary) {
   const lines = [];
@@ -195,5 +195,22 @@ describe('发布报告输出', () => {
       '  安装：dsh plugin --profile workbench add @demo/probe@0.1.0',
       '  已从发布出口核对包内容',
     ]);
+  });
+});
+
+describe('发布报告里的安装串', () => {
+  it('git 目标：scp 规范成 https，tag 进 spec，packagePath 为 . 时省略 path', () => {
+    const info = {
+      kind: 'git',
+      url: 'git@host:org/repo.git',
+      tagOf: (version) => `probe-${version}`,
+      packagePath: 'packages/probe',
+    };
+    expect(installOf(info, '@demo/probe', '0.1.0')).toBe(
+      'dsh plugin --profile workbench add git+https://host/org/repo.git#probe-0.1.0&path:/packages/probe',
+    );
+    expect(installOf({ ...info, packagePath: '.' }, '@demo/probe', '0.1.0')).toBe(
+      'dsh plugin --profile workbench add git+https://host/org/repo.git#probe-0.1.0',
+    );
   });
 });

@@ -1,18 +1,16 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import {
   CHANGELOG_FILE,
   CHANGELOG_KINDS,
   manifestAt,
   productWrite,
-  publishVersionOf,
   quoteShellArg,
   workspaceWrite,
   type ShellResult,
   type WriteIntent,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { toolchainRun, unitToolchainOf } from './diy-toolchain';
-import { jsonOf } from '../diy-browser/diy-browser';
 import {
   acquireReleaseLock,
   adoptTarballFile,
@@ -30,6 +28,13 @@ import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { publishVerdictFor } from '../publish/publish-approval';
+import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-readiness';
+import {
+  releaseCliResultOf,
+  releaseCliTailOf,
+  type ReleaseCliNeeds,
+  type ReleaseCliResume,
+} from '../publish/release-cli-result';
 
 export const PUBLISH_TIMEOUT_MS = 30 * 60 * 1000;
 
@@ -66,26 +71,26 @@ function adoptTarball(payload: Record<string, unknown>, unit: string): Record<st
   };
 }
 
-function needsUserPayload(payload: Record<string, unknown>): Record<string, unknown> {
-  const needs = asRecord(payload['needsUser']);
-  const stepText = asText(needs['text']);
-  const command = asText(needs['command']);
+function needsUserPayload(payload: Record<string, unknown>, needs: ReleaseCliNeeds): Record<string, unknown> {
   return plainJson({
     ...payload,
     text: [
-      `还差一步：${stepText}`,
-      ...(command === '' ? [] : [`命令：${command}`]),
+      `还差一步：${needs.text}`,
+      ...(needs.command === '' ? [] : [`命令：${needs.command}`]),
       '做完带 target / version 再调一次（会重新审批、自动检查重新运行）。',
     ].join('\n'),
   });
 }
 
-function resumablePayload(payload: Record<string, unknown>, unit: string): Record<string, unknown> {
-  const resumeInfo = asRecord(payload['resume']);
+function resumablePayload(
+  payload: Record<string, unknown>,
+  unit: string,
+  resume: ReleaseCliResume,
+): Record<string, unknown> {
   return plainJson({
     ...payload,
     text: [
-      `发布中断在第 ${asText(resumeInfo['phase'])} 步：${asText(payload['text'])}`,
+      `发布中断在第 ${resume.phase} 步：${asText(payload['text'])}`,
       `再调一次 workbench_diy_publish（unit=${unit}，resume=true，并带上同样的 target / version；发市场还要 source）：` +
         '接续状态、不接续批准，会重新审批、自动检查重新运行。',
     ].join('\n'),
@@ -99,14 +104,21 @@ type PublishOutcome =
   | { readonly kind: 'failed'; readonly error: Error };
 
 function outcomeOf(result: ShellResult, unit: string): PublishOutcome {
-  const payload = jsonOf(result.stdout);
-  if (result.exitCode === 3 && payload !== undefined) return { kind: 'needs-user', payload: needsUserPayload(payload) };
-  if (result.exitCode === 4 && payload !== undefined) return { kind: 'resumable', payload: resumablePayload(payload, unit) };
-  if (result.exitCode !== 0 || payload === undefined) {
-    const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-6).join(' | ');
-    return { kind: 'failed', error: new Error(`发布未完成（exit ${String(result.exitCode)}）${tail === '' ? '' : `：${tail}`}`) };
+  const parsed = releaseCliResultOf(result);
+  if (parsed.kind === 'needs-user') {
+    return { kind: 'needs-user', payload: needsUserPayload(parsed.payload, parsed.needs) };
   }
-  return { kind: 'done', payload };
+  if (parsed.kind === 'resumable') {
+    return { kind: 'resumable', payload: resumablePayload(parsed.payload, unit, parsed.resume) };
+  }
+  if (parsed.kind !== 'done' || parsed.payload === undefined) {
+    const tail = releaseCliTailOf(parsed, 6);
+    return {
+      kind: 'failed',
+      error: new Error(`发布未完成（exit ${String(parsed.exitCode)}）${tail === '' ? '' : `：${tail}`}`),
+    };
+  }
+  return { kind: 'done', payload: parsed.payload };
 }
 
 function publishProblemOf(payload: Record<string, unknown>): string | undefined {
@@ -126,18 +138,13 @@ function versionProblemOf(
   latestPublished: string | undefined,
 ): string | undefined {
   if (asked === '') return undefined;
-  const decision = publishVersionOf({
-    local: localVersion,
+  const versionFacts = publishVersionFactsOf({
+    localVersion: localVersion,
     ...(latestPublished === undefined ? {} : { latestPublished }),
     asked,
   });
-  const keyword = decision.source === 'bump';
-  const expected =
-    decision.kind === 'resolved'
-      ? decision.version
-      : decision.kind === 'invalid' && decision.source === 'bump'
-        ? undefined
-        : asked;
+  const keyword = versionFacts.decision?.source === 'bump';
+  const expected = versionFacts.expected;
   if (expected === undefined) return undefined;
   const got = asText(payload['version']);
   if (got === expected) return undefined;

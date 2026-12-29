@@ -1,4 +1,4 @@
-import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
 import { LONG_TASKS_STOP_TOOL } from '../../unit';

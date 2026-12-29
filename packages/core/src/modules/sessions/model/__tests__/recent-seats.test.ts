@@ -129,3 +129,20 @@ describe('最近分组的抢位状态机', () => {
     expect(sameSeatOrder(next.order, ['b'])).toBe(false);
   });
 });
+
+describe('sessions barrel 只保留浏览器侧的比较规则', () => {
+  it('★ 只导出比较函数，宿主抢位状态机与观察不从这里出去', async () => {
+    const sessions = await import('../../index');
+    expect(typeof sessions.sameSeatOrder).toBe('function');
+    expect(typeof sessions.sameSeatRows).toBe('function');
+    for (const name of [
+      'EMPTY_RECENT_SEATS',
+      'syncRecentSeats',
+      'createRecentSeatStore',
+      'recentSeatInput',
+      'unreadSessions',
+    ]) {
+      expect(name in sessions, name).toBe(false);
+    }
+  });
+});

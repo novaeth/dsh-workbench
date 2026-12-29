@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, ProfileModule, Seam } from '@dsh-workbench/shared/host';
-import { WORKBENCH_ADAPTERS, isNewerVersion } from '@dsh-workbench/shared/host';
+import type { DshHostContext, ProfileModule, Seam } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS, isNewerVersion } from '@dsh-workbench/shared/host-internal';
 import { MarketJournal } from '../market/market-journal';
 import { moduleVersionsHandler as moduleVersionsHandlerOf } from '../release/bundle-routes';
 

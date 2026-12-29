@@ -11,7 +11,7 @@ import {
   marketSourceKey,
   tailLines,
   writeTextFile,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { GitRunner } from '../git/git-process';
 import { runGitProcess } from '../git/git-process';
 import {

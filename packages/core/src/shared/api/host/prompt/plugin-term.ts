@@ -1,6 +1,6 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { AdapterSet } from '@dsh-workbench/shared/host';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
 
 const NEUTRAL_PLUGIN = '插件';
 

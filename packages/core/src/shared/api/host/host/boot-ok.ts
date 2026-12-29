@@ -1,5 +1,5 @@
-import type { PostResource } from '@dsh-workbench/shared/host';
-import { nowIso, workbenchUpFile, writeBootRecord } from '@dsh-workbench/shared/host';
+import type { PostResource } from '@dsh-workbench/shared/host-internal';
+import { nowIso, workbenchUpFile, writeBootRecord } from '@dsh-workbench/shared/host-internal';
 import { BOOT_OK_RESOURCE } from '@dsh-workbench/shared/contract/protocol/boot-ok';
 
 export interface BootOkDeps {

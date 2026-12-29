@@ -8,18 +8,19 @@
 `components/`，契约类型都在 `contract/`。**dsh 有的原语走 kit，工作台自己的视觉用这里的组件**，
 两者拼出面板，不要从 DOM + CSS 重写一遍。
 
-## 四个导出面
+## 五个导出面
 
 | 入口 | 谁用 | 有什么 |
 |---|---|---|
 | `@dsh-workbench/shared` | 浏览器侧 | 契约类型、纯函数、哑组件（样式随组件）、i18n、读通道 `apiGet` / `factOfRoute` |
-| `@dsh-workbench/shared/host` | 宿主侧（Node） | 数据根、git、http、面板状态、单元声明、请求配方 composer 等，**有 `node:*`** |
-| `@dsh-workbench/shared/testing` | 测试 | 宿主侧假件、从 `package.json` 读模块声明、完整 `UnitMountDeps` 的挂载探针 |
+| `@dsh-workbench/shared/host` | 模块 / 适配器作者（宿主侧，Node） | 显式公开名单（`scripts/host-public.mjs`）：数据根、git、http、面板状态、单元声明、请求配方 composer 等，**有 `node:*`** |
+| `@dsh-workbench/shared/host-internal` | 仓内实现包（core / adapters / 工具链 / 测试） | 宿主侧实现全量导出；不面向外部 |
+| `@dsh-workbench/shared/testing` | 测试 | 宿主侧假件、假端口基础（`fakeAdapterSet` 只收差异）、从 `package.json` 读模块声明、完整 `UnitMountDeps` 的挂载探针、模块两面假宿主探针 |
 | `@dsh-workbench/shared/contract/*` | 插件 / 适配器（仅类型） | 契约子路径；`exports` 里的 `./contract/*`，只给类型用 |
 
 两条硬边界：
 
-- **根入口是浏览器安全的**：不许出现 `node:*`。宿主侧取运行值只走 `/host`。
+ - **根入口是浏览器安全的**：不许出现 `node:*`。模块 / 适配器作者从 `/host` 取宿主运行值，仓内实现包从 `/host-internal` 取。
 - **模块源码对根入口只许 `import type`**：取运行值会在浏览器里打进第二份实例，也会让
   `dist/host.js` 在 Node 里 import 不进来。这条由 module-tools 的 `source` 判据盯着。
 
@@ -46,11 +47,11 @@ CSS 处理。
 | `src/components/` | 哑组件：`Card` / `CardHead` / `Rows` / `Form` / `FormRow(s)` / `FormActions` / `Link` / `Stack` / 各态块 |
 | `src/config/` | 常量与存储键 |
 | `src/i18n/` | zh / en 字典、合并与设置 |
-| `src/lib/` | 纯函数：文本、忙碌态、表单问题、看板事实 |
+| `src/lib/` | 纯函数：文本、忙碌态、表单问题、看板事实、git 地址与 git 安装 spec（`git-install-spec.ts`） |
 | `src/host/` | 宿主侧内核与领域，按域分目录：`adapters/`（端口与 AdapterSet）、`supply/`（供给 / 安装 / registry / release；内部 `npm/registry-view.ts`）、`profile/`（profile 与配置同步）、`data/`（数据面、recipe 与页面结果信封 `page-answer.ts`）、`unit/`（单元面、工具与面板状态；长任务等待动作在 `long-task-actions.ts`）、`runtime/`（文件写、租约、http、路径、版本：可见性与发布版本决策在 `runtime/version/version-facts.ts` / `publish-version.ts`）、`workshop/`（工坊路径、世代与播种）、`schema/`（JSON Schema 子集，内部模块）、`shell/`、`patch/`、`git/`、`diy/`（含持有拒绝 `hold-refusal.ts`），外加 `ai/`、`flow/`（含游标 `cursor.ts`）、`seam/` |
-| `src/testing/` | 测试假件、声明读取与完整宿主面装配的 `mount-probe` |
+| `src/testing/` | 测试假件、假端口基础（`fake-ports`）、声明读取、完整宿主面装配的 `mount-probe`、模块两面假宿主探针 `module-face-probe` |
 
-`src/index.ts` 与 `src/host.ts` 是**生成的 barrel**：新增文件后运行 `pnpm run barrels`，别手抄。
+`src/index.ts`、`src/host.ts` 与 `src/host-internal.ts` 是**生成的 barrel**：`host.ts` 按 `scripts/host-public.mjs` 的显式名单生成，`host-internal.ts` 是全量内部入口；新增文件后运行 `pnpm run barrels`，别手抄。
 它会拦重名导出（`export *` 会静默丢掉其中一个）。
 
 同义的文本 / 记录守卫（`text` / `asRecord` / `isRecord` 等）只在 `src/contract/guards.ts` 定义，逐字同义的本地实现不许再抄；语义不同的本地变体（返回默认对象、把数组当记录等）保留原名与实现（ADR-0198）。
@@ -75,6 +76,7 @@ import { kit } from '@dsh-workbench/core/client';
   否则浏览器会打进第二份实例、宿主侧会让 `dist/host.js` 在 Node 里 import 不进来。
 - 模块里只取类型时写成单独一行 `import type { … }`，不要和运行值混在一条语句里；
   `source` 判据按语句判「是不是只取类型」。
+ - `@dsh-workbench/shared/testing` 的宿主测试替身只声明差异：`fakeAdapterSet(overrides?)` 按端口成员部分覆盖（例如 `{ runtime: { capabilities: … } }`），未声明的成员沿用共享假端口基础（`fake-ports.ts`）的默认行为；模块挂载探针与模块两面探针共用同一份假宿主上下文与假 DataReader。
 
 组件是**哑的**：props 进、界面出，不取数、不读宿主、不自己决定什么时候刷新。取数在外壳的
 hooks 或模块自己的 `model/` 里，所以同一张卡片在真数据和夹具下长得一样。
@@ -87,7 +89,7 @@ pnpm --filter @dsh-workbench/shared run test
 pnpm --filter @dsh-workbench/shared run selfcheck  # check-state：无模块级可变状态
 ```
 
-两个 barrel 用 `pnpm run barrels` 重生成；`pnpm run arch` 运行这个包自己的分层配置。
+三个 barrel 用 `pnpm run barrels` 重生成；`pnpm run arch` 运行这个包自己的分层配置。
 代码零注释，只有公开成员的导出 JSDoc 例外（它会进 `.d.ts`，是给消费方看的）。
 
 ## 官方 dsh 包只在编译期

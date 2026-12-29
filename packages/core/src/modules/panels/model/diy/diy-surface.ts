@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { adaptersOf, dshHome, hostSurface, readTokens, seamOf } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { adaptersOf, dshHome, hostSurface, readTokens, seamOf } from '@dsh-workbench/shared/host-internal';
 import {
   filesOf,
   findFileOf,

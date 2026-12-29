@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { RuntimePort } from '@dsh-workbench/shared/host';
-import { packageRootOf, seamOf, workshopSeedPlanOf } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { RuntimePort } from '@dsh-workbench/shared/host-internal';
+import { packageRootOf, seamOf, workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal';
 import {
   backgroundLine,
   browserExtensionOf,
@@ -12,8 +12,11 @@ import {
   type BrowserExtensionOptions,
 } from '@dsh-workbench/adapter-runtime';
 
-import { platformName } from '@dsh-workbench/adapter-probe';
-import { lastBridgeFacts } from '@dsh-workbench/adapter-probe';
+import {
+  createProbeInstanceState,
+  platformName,
+  type ProbeInstanceState,
+} from '@dsh-workbench/adapter-probe';
 import {
   ensureLibsOpencliPeer,
   ensureVendorOpencliPeer,
@@ -55,11 +58,18 @@ const OPENCLI_RUNNER_TIMEOUT_MS = 30 * 60_000;
 
 export interface RuntimePortOptions {
   readonly extension?: BrowserExtensionOptions | undefined;
+  readonly probe?: ProbeInstanceState | undefined;
 }
 
-export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort {
+export interface RuntimePortWithProbe extends RuntimePort {
+  readonly probeInstance: ProbeInstanceState;
+}
+
+export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePortWithProbe {
   const frontApp = createFrontApp();
+  const probeInstance = options.probe ?? createProbeInstanceState();
   return {
+    probeInstance,
     packageRoot: packageRootOf,
 
     platformName() {
@@ -171,7 +181,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
     health(ctx) {
       const runtime = opencliRuntimeOf(ctx);
       const versions = runtime.report;
-      const bridge = lastBridgeFacts();
+      const bridge = probeInstance.lastBridgeFacts();
       const ready = runtime.handshake.ok;
       const note = ready ? undefined : runtime.handshake.note;
       return {

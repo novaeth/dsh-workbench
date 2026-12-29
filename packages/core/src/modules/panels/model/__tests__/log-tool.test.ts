@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import { registerLogTools } from '../tools/log-tool';
+import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
 import { LOGS_TOOL } from '../../unit';
 
 const RUN = 'run-20261213T023433691Z-1-1.log';
@@ -63,7 +63,7 @@ function toolWith(): DshToolDefinition {
     },
     logger: { warn: () => {} },
   } as unknown as DshHostContext;
-  registerLogTools(ctx);
+  registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diagnoseLog']);
   return registered[0] as DshToolDefinition;
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { extensionNeedOf } from '@dsh-workbench/shared/testing';
-import type { ToolScopeContext } from '@dsh-workbench/shared/host';
+import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import type { PackEntry } from '../tools/toolbox';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';

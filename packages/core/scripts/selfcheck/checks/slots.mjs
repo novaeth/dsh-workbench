@@ -169,10 +169,12 @@ export const checks = [
     }),
   check('★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）', (_ctx, report) => {
       const clientEntry = read(pkg('src/app/client.tsx'));
+      const shell = read(pkg('src/app/units/slots.ts'));
       const seats = read(pkg('src/app/layouts/sidebar/sidebar-inject.ts'));
       const sessionRow = read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx'));
-      const rides = clientEntry.includes('sessionMenuSeat(ctx)') &&
-        clientEntry.includes('...sessionMenu') &&
+      const rides = shell.includes('sessionMenuSeat(ctx)') &&
+        shell.includes('...sessionMenu') &&
+        clientEntry.includes("'contextMenus'") &&
         seats.includes("ctx.get('contextMenus')") &&
         seats.includes('hooks: {');
       const opens = sessionRow.includes("renderFactorySlot('contextMenu.button', {") &&

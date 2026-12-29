@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshShell, LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
+import type { DshShell, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { WORKBENCH_ADAPTERS, createWorkspaceStore } from '@dsh-workbench/shared/host';
+import { WORKBENCH_ADAPTERS, createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import { testAdaptersWith } from './test-adapters';
-import type { RuntimeCommandSurface } from '@dsh-workbench/shared/host';
+import type { RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal';
 import {
   DIY_DEBUG_SERVICE,
   DIY_RECORD_SERVICE,
@@ -20,7 +20,7 @@ import {
   type DebugStore,
   type PanelStateStore,
   type RecordStore,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import {
   registerPanelsToolFamilies,
   type PanelsToolSurfaceDeps,

@@ -1,4 +1,4 @@
-import type { DiagRecorder } from '@dsh-workbench/shared/host';
+import type { DiagRecorder } from '@dsh-workbench/shared/host-internal';
 
 export function noteSelfUpdateFailed(diag: DiagRecorder | undefined, version: string, detail: string): void {
   diag?.once(`self-update:${version}`, {

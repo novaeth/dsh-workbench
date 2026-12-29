@@ -5,8 +5,8 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { readUserRegistries, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host';
-import type { ProfileModule } from '@dsh-workbench/shared/host';
+import { readUserRegistries, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal';
+import type { ProfileModule } from '@dsh-workbench/shared/host-internal';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
 import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';

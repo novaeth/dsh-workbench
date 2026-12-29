@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { en, zh, type Translate } from '@dsh-workbench/shared';
-import type { PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host';
+import type { PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host-internal';
 import { hostLabel } from '@/app/layouts/host-requirement';
 import { gateViewOf, type GateViewEnv } from '../gate-view';
 

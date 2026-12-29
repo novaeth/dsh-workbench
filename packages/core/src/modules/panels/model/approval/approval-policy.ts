@@ -1,5 +1,5 @@
-import { marketSourceOf } from '@dsh-workbench/shared/host';
-import type { ApprovalPolicy } from '@dsh-workbench/shared/host';
+import { marketSourceOf } from '@dsh-workbench/shared/host-internal';
+import type { ApprovalPolicy } from '@dsh-workbench/shared/host-internal';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import type { MarketSourceLookup, PanelsToolApprovalDeps } from './approval';
 import { compilePanelsApprovalPolicy } from '../tools/tool-descriptor';

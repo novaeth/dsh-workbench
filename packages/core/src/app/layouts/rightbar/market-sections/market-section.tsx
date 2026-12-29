@@ -14,8 +14,8 @@ import {
 } from '../market-rows/market-rows';
 import { MarketLineStatus } from './market-line-status';
 import {
-  CONFIRM_ACTIONS,
   actionLabelKey,
+  actionSpecOf,
   depsOnlyInstall,
   isHighlightAction,
   progressKeyOf,
@@ -119,13 +119,11 @@ export function MarketRowControls({
   const running = pending !== null && pending.id === row.id ? pending : null;
   const locked = pending !== null || progress !== undefined;
   const allActions = marketActions(row);
-  const listActions = allActions.filter(
-    (action) => !(CONFIRM_ACTIONS as readonly MarketRowAction[]).includes(action),
-  );
+  const listActions = allActions.filter((action) => actionSpecOf(action).confirm.kind !== 'page');
   const actions = compact ? listActions.slice(0, 1) : allActions;
   const switchLocked = marketSwitchLocked(row);
   const depsLocked = row.state === 'missing' && row.version?.installed !== undefined;
-  const [confirm, setConfirm] = useState<'migration' | 'dismiss' | null>(null);
+  const [confirming, setConfirming] = useState<MarketRowAction | null>(null);
   const defaultBackground = row.defaultKind === 'background';
   const stepText = progressRowStepText(t, progress);
   const selfProgress = row.selfUpdateProgress;
@@ -134,6 +132,8 @@ export function MarketRowControls({
   const selfSlow = selfProgress?.slow === true ? t('panels.market.stillWorking') : null;
   const shownStep = selfStep ?? stepText;
   const slowText = selfSlow ?? (progress?.slow === true ? t('panels.market.stillWorking') : null);
+  const confirmingSpec = confirming === null ? null : actionSpecOf(confirming);
+  const confirmingRisk = confirmingSpec?.confirm.kind === 'risk' ? confirmingSpec.confirm : null;
   return (
     <>
       {progress !== undefined ? (
@@ -143,7 +143,7 @@ export function MarketRowControls({
           {shownStep === null ? null : <span className={styles.marketStep}>{shownStep}</span>}
           {slowText === null ? null : <span className={styles.marketReason}>{slowText}</span>}
         </span>
-      ) : running !== null && !(awaitingRestart && running.action === 'update-workbench') ? (
+      ) : running !== null && !(awaitingRestart && actionSpecOf(running.action).swapUntil) ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {t(progressKeyOf(row, running.action))}
@@ -166,10 +166,11 @@ export function MarketRowControls({
       ) : (
         <span className={styles.marketActions}>
           {actions.map((action) => {
-            if (action === 'ask-agent') {
+            const spec = actionSpecOf(action);
+            if (spec.shape.control === 'copy-agent') {
               return <CopyAgentButton key={action} t={t} prompt={copyAgentPromptOf(t, row)} />;
             }
-            const danger = CONFIRM_ACTIONS.some((one) => one === action);
+            const danger = spec.shape.danger;
             const update = isHighlightAction(action) || depsOnlyInstall(row, action);
             return (
               <Button
@@ -184,8 +185,7 @@ export function MarketRowControls({
                 }
                 disabled={locked}
                 onClick={() => {
-                  if (action === 'migrate-workbench') setConfirm('migration');
-                  else if (action === 'dismiss-followup') setConfirm('dismiss');
+                  if (spec.confirm.kind === 'risk') setConfirming(action);
                   else onRequest(action);
                 }}
               >
@@ -212,18 +212,17 @@ export function MarketRowControls({
         disabled={boardBusy === true || locked || switchLocked}
         onDefault={onDefault}
       />
-      {confirm === null ? null : (
+      {confirming === null || confirmingRisk === null ? null : (
         <MarketRiskConfirm
           t={t}
-          title={t(confirm === 'migration' ? 'panels.market.migrateConfirmTitle' : 'panels.market.dismissFollowUpTitle')}
-          description={t(confirm === 'migration' ? 'panels.market.migrateConfirmDetail' : 'panels.market.dismissFollowUpDetail')}
-          acknowledge={t(confirm === 'migration' ? 'panels.market.migrateConfirmAck' : 'panels.market.dismissFollowUpAck')}
-          confirm={t(confirm === 'migration' ? 'panels.market.migrateConfirmYes' : 'panels.market.dismissFollowUpYes')}
-          onCancel={() => setConfirm(null)}
+          title={t(confirmingRisk.titleKey)}
+          description={t(confirmingRisk.detailKey)}
+          acknowledge={t(confirmingRisk.acknowledgeKey)}
+          confirm={t(confirmingRisk.yesKey)}
+          onCancel={() => setConfirming(null)}
           onConfirm={() => {
-            const action = confirm === 'migration' ? 'migrate-workbench' : 'dismiss-followup';
-            setConfirm(null);
-            onRequest(action);
+            setConfirming(null);
+            onRequest(confirming);
           }}
         />
       )}
@@ -371,7 +370,6 @@ export function MarketSection({
   terminalOf,
   failureOf,
   act,
-  confirmActions,
   onConfirming,
   onDefault,
   onOpenDetail,
@@ -396,7 +394,6 @@ export function MarketSection({
   readonly onOpenDetail?: ((id: string) => void) | undefined;
   readonly check?: MarketRowCheckControl | undefined;
   readonly boardBusy?: boolean | undefined;
-  readonly confirmActions: readonly MarketRowAction[];
   readonly onConfirming: (id: string | null) => void;
   readonly headAction?: ReactNode;
   readonly titleNote?: ReactNode;
@@ -406,7 +403,7 @@ export function MarketSection({
 }) {
   if (rows.length === 0 && keepHead !== true) return null;
   const request = (id: string, action: MarketRowAction): void => {
-    if (confirmActions.includes(action)) onConfirming(id);
+    if (actionSpecOf(action).confirm.kind === 'page') onConfirming(id);
     else void act(id, action);
   };
   return (

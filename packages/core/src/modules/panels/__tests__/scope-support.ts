@@ -6,12 +6,12 @@ import type { UnitManifest, UnitTool } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import { createNoopDataReader,
 } from '@dsh-workbench/shared/testing';
-import { createHostKit, createWorkspaceStore, hostSurface, type WorkspaceStore } from '@dsh-workbench/shared/host';
+import { createHostKit, createWorkspaceStore, hostSurface, type WorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import type { PanelEntry } from '../model/config';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService, type PanelsService } from '../model/service';
-import { registerPanelTools } from '../model/tools/tools';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { DIY_DEBUG_TOOLS, DIY_RECORD_TOOLS, DIY_TOOLS } from '../unit';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
 import { testAdaptersWith } from './test-adapters';
 import { panelsHost } from '../index';
 
@@ -136,7 +136,7 @@ export function toolHarness(manifests: readonly UnitManifest[] = UNITS, owned: r
     store: createWorkspaceStore({ root }),
     owned: () => owned,
   });
-  registerPanelTools(ctx as never, panels);
+  registerPanelsToolFamilies(ctx as never, { panels } as unknown as PanelsToolSurfaceDeps, ['panel']);
   return {
     panels,
     run: (name: string, args: Record<string, unknown>, exec: unknown = EXEC) =>

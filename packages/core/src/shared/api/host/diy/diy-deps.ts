@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { UNIT_MOUNT_DEP_NAMES } from '@dsh-workbench/shared/host';
+import { UNIT_MOUNT_DEP_NAMES } from '@dsh-workbench/shared/host-internal';
 import { depthOf } from './diy-lines';
 import { publicTypeOf, typeNameIn } from '../diy-recon/diy-types';
 import { skillDirOf } from '../diy-recon/diy-surface';

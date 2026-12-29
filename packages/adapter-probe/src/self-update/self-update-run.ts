@@ -17,7 +17,7 @@ import {
   writeUpdateJournal,
   type ProcessHost,
   type UpdateJournalRecord,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { SelfUpdateFailure } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   SelfUpdateExpectBootStep,
@@ -52,7 +52,7 @@ export interface SelfUpdateRunDeps {
   readonly flip?: ((links: readonly VersionLink[]) => void) | undefined;
   readonly entryProbe?: VersionEntryProbe | undefined;
   readonly inUseWaitMs?: number | undefined;
-  readonly diag?: import('@dsh-workbench/shared/host').DiagRecorder | undefined;
+  readonly diag?: import('@dsh-workbench/shared/host-internal').DiagRecorder | undefined;
   readonly inUsePollMs?: number | undefined;
   readonly log?: ((message: string) => void) | undefined;
 }

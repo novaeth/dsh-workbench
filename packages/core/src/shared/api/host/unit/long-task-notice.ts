@@ -1,5 +1,5 @@
-import { longTaskDeepestStage, longTaskStageById } from '@dsh-workbench/shared/host';
-import type { LongTaskTreeChange } from '@dsh-workbench/shared/host';
+import { longTaskDeepestStage, longTaskStageById } from '@dsh-workbench/shared/host-internal';
+import type { LongTaskTreeChange } from '@dsh-workbench/shared/host-internal';
 import {
   deliverDebugNotice,
   noticeMessage,

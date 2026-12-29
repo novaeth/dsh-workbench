@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
 import { createToolbox } from '@/modules/panels/model/tools/toolbox';
 import {
   PANELS_TOOL_FAMILY_IDS,

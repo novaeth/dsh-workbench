@@ -1,28 +1,23 @@
-import type { DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
+import type { DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host-internal';
 import {
   adaptersOf,
-  builtinCommandsOf,
-  builtinMissingOf,
   probeRegistryPackage,
-  readDeclaration,
   param,
-  type BundleManager,
-  type ModulePort,
   type RouteHandler,
   type SupplyPort,
   seamOf,
   type Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {
   BUNDLE_REGISTRY_DEFAULT,
   type BundleInspectionPayload,
   type BundleRegistriesPayload,
   type BundleRegistry,
-  type BundleInspection,
   type WorkbenchSelfUpdate,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketJournal } from '../market/market-journal.js';
+import { bundlePreflightOf } from './bundle-preflight.js';
 import { moduleVersionFactsOf } from './module-version-facts.js';
 
 export { resetHoldLog } from './bundle-version-blocks.js';
@@ -83,89 +78,6 @@ export function moduleVersionsHandler(
   };
 }
 
-function refusedInspection(problems: readonly string[]): BundleInspection | undefined {
-  if (problems.length === 0) return undefined;
-  return { status: 'refused', problem: 'not-a-workbench-module', reason: problems.join('；') };
-}
-
-async function rawDeclarationOf(
-  supply: Pick<ModulePort, 'pathDeclarationOf' | 'registryDeclarationOf'>,
-  spec: string,
-  inspection: BundleInspection,
-  ctx: DshHostContext,
-  manager: BundleManager,
-): Promise<{ readonly subject: string; readonly raw: unknown } | undefined> {
-  if (inspection.status !== 'accepted' || inspection.name === undefined) return undefined;
-  if (inspection.kind === 'path') {
-    return { subject: inspection.name, raw: supply.pathDeclarationOf(spec) };
-  }
-  if (inspection.kind !== 'registry') return undefined;
-  const seam = seamOf(ctx);
-  if (seam === undefined) return undefined;
-  const registry =
-    typeof inspection.registry === 'string'
-      ? inspection.registry
-      : ((await manager.registries())?.resolved ?? undefined);
-  if (registry === undefined) return undefined;
-  const pinned =
-    typeof inspection.version === 'string' && inspection.version !== ''
-      ? `${inspection.name}@${inspection.version}`
-      : inspection.name;
-  return {
-    subject: inspection.name,
-    raw: await supply.registryDeclarationOf({ seam, name: pinned, registry }),
-  };
-}
-
-async function packageOverride(
-  supply: SupplyPort,
-  spec: string,
-  inspection: BundleInspection,
-  ctx: DshHostContext,
-  manager: BundleManager,
-  asked: BundleRegistry | undefined,
-): Promise<BundleInspection | undefined> {
-  const seam = seamOf(ctx);
-  const fromInspection =
-    inspection.status === 'accepted' && typeof inspection.registry === 'string' ? inspection.registry : undefined;
-  const registry =
-    fromInspection ??
-    (typeof asked === 'string' ? asked : ((await manager.registries())?.resolved ?? undefined));
-  const route = await supply.modules.packageRouteOf({
-    spec,
-    ...(seam === undefined ? {} : { seam }),
-    ...(registry === undefined ? {} : { registry }),
-  });
-  if (route !== undefined && route.kind === 'dsh-module') {
-    if (inspection.status === 'accepted') return undefined;
-    const ref = supply.env.splitNpmSpec(spec);
-    const pkg = route.pkg ?? ref?.name ?? spec.trim();
-    const local = spec.startsWith('/') || /^[A-Za-z]:[\\/]/.test(spec);
-    return {
-      status: 'accepted',
-      kind: local ? 'path' : 'registry',
-      name: pkg,
-      ...(ref?.version === undefined ? {} : { version: ref.version }),
-      bundle: false,
-      registry: registry ?? null,
-    };
-  }
-  if (route !== undefined && route.kind === 'runtime-plugin') {
-    if (inspection.status !== 'refused') return undefined;
-    const ref = supply.env.splitNpmSpec(spec);
-    return {
-      status: 'plugin',
-      pkg: route.pkg ?? ref?.name ?? spec.trim(),
-      registry: registry ?? null,
-      ...(route.pluginName === undefined ? {} : { pluginName: route.pluginName }),
-      ...(ref?.version === undefined ? {} : { version: ref.version }),
-    };
-  }
-  return route?.kind === 'neither' && inspection.status === 'accepted'
-    ? { status: 'refused', problem: 'not-a-module-or-plugin', reason: supply.modules.refusalReason() }
-    : undefined;
-}
-
 export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
   return async (search) => {
     const spec = param(search, 'spec');
@@ -189,30 +101,38 @@ export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
         error: { code: 'workbench/bad-inspection', message: '插件管理器回的预检结果看不懂。' },
       };
     }
-    const override = await packageOverride(supply, spec, inspection, ctx, manager, asked);
-    const declared = override === undefined ? await rawDeclarationOf(supply.modules, spec, inspection, ctx, manager) : undefined;
-    const refused =
-      override ??
-      (declared === undefined
-        ? undefined
-        : refusedInspection(supply.modules.declarationRefusalOf(declared.subject, declared.raw)));
-    let finalInspection = refused ?? inspection;
-    if (finalInspection.status === 'accepted' && declared !== undefined) {
-      const manifest = readDeclaration(declared.subject, declared.raw).manifest;
-      const origins = manifest?.host.origins;
-      if (origins !== undefined) finalInspection = { ...finalInspection, origins };
-      const catalogPath = supply.modules.cliCatalogPath?.();
-      if (manifest !== undefined && catalogPath !== undefined) {
-        const missing = builtinMissingOf(manifest.needs, builtinCommandsOf(catalogPath));
-        if (missing.length > 0) {
-          finalInspection = {
-            status: 'refused',
-            problem: 'module-builtin-missing',
-            reason: `这个模块有一个依赖不可用：缺少 ${missing.join('、')}。需要模块作者修复，或等待模块更新。`,
-          };
+    const pkg = supply.env.splitNpmSpec(spec)?.name ?? '';
+    const profileDir = supply.modules.profileDirOf(ctx);
+    const installedRegistry = (() => {
+      if (pkg === '') return undefined;
+      const module = supply.modules.installedRoster(profileDir).packageOf(pkg).module;
+      return module.kind === 'module' ? module.registry : undefined;
+    })();
+    const seam = seamOf(ctx);
+    const finalInspection = await bundlePreflightOf({
+      spec,
+      ...(asked === undefined ? {} : { asked }),
+      inspected: inspection,
+      ...(seam === undefined ? {} : { seam }),
+      profileDir,
+      ...(installedRegistry === undefined ? {} : { installedRegistry }),
+      managerDefault: async () => {
+        try {
+          return (await manager.registries())?.resolved ?? undefined;
+        } catch {
+          return undefined;
         }
-      }
-    }
+      },
+      splitNpmSpec: supply.env.splitNpmSpec,
+      routeOf: supply.modules.packageRouteOf,
+      ...{
+        refusalReason: supply.modules.refusalReason,
+        declarationRefusalOf: supply.modules.declarationRefusalOf,
+        pathDeclarationOf: supply.modules.pathDeclarationOf,
+        registryDeclarationOf: supply.modules.registryDeclarationOf,
+        ...(supply.modules.cliCatalogPath === undefined ? {} : { cliCatalogPath: supply.modules.cliCatalogPath }),
+      },
+    });
     const payload: BundleInspectionPayload = { inspection: finalInspection };
     return { ok: true, ...payload };
   };

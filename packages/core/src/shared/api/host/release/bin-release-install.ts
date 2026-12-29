@@ -9,8 +9,8 @@ import {
   workbenchRoot,
   writeBytesFileAsync,
   writeJsonFileAsync,
-} from '@dsh-workbench/shared/host';
-import type { BinNeed } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import type { BinNeed } from '@dsh-workbench/shared/host-internal';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 
 export interface ReleaseBinInstallerOptions {

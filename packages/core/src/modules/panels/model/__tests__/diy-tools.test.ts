@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { diyToolDescriptors, diyToolRuntimeOf } from '../diy/diy-tools';
 

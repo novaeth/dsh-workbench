@@ -1,11 +1,9 @@
-import type { BrowserCaptureRow, RuntimeCommandSurface, WorkbenchAdapters } from '@dsh-workbench/shared/host';
-import { quoteShellArg } from '@dsh-workbench/shared/host';
+import type { BrowserCaptureRow, RuntimeCommandSurface, WorkbenchAdapters } from '@dsh-workbench/shared/host-internal';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal';
 import { createFakeDataReader, fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { fsSupply } from './fs-supply';
 import { fakeBrowserBridgeFor } from './fake-browser-bridge';
 import { commandResultOf } from './command-result';
-
-const base = fakeAdapterSet();
 
 function objectOfRow(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -116,16 +114,14 @@ export function testAdaptersWith(paths: {
     ...(paths.cliDirs === undefined ? {} : { cliDirs: paths.cliDirs }),
   });
   const bridge = paths.bridge ?? true;
-  return {
-    ...base,
+  return fakeAdapterSet({
     data: createFakeDataReader(),
     supply: supply.env,
     modules: supply.modules,
     runtime: {
-      ...base.runtime,
       capabilities: () => ({ console: true, pluginMarket: true, browserBridge: bridge }),
       ...(bridge ? { browserBridge: (ctx) => fakeBrowserBridgeFor(ctx) } : {}),
       ...(surface === null ? { commandSurface: () => undefined } : { commandSurface: () => surface }),
     },
-  };
+  });
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CapabilityPayload } from '@dsh-workbench/shared';
-import { capabilityHandler } from '@dsh-workbench/shared/host';
+import { capabilityHandler } from '@dsh-workbench/shared/host-internal';
 
 const payload = (unit: string): CapabilityPayload => ({
   unit,

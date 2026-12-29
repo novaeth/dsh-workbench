@@ -6,7 +6,7 @@ import type {
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
-import { npmRegistryOf, planLineOf, pluginManifestOf, quoteShellArg } from '@dsh-workbench/shared/host';
+import { npmRegistryOf, planLineOf, pluginManifestOf, quoteShellArg } from '@dsh-workbench/shared/host-internal';
 import {
   OPENCLI_MANIFEST_FILE,
   gitPluginDir,
@@ -21,6 +21,10 @@ export type {
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
+
+export interface PluginSourceResolveOptions extends PluginSourceOptions {
+  readonly platform?: NodeJS.Platform | undefined;
+}
 function envValue(
   env: Readonly<Record<string, string | undefined>>,
   name: string,
@@ -33,6 +37,7 @@ function adapterRemovePlan(
   plugin: string,
   options: PluginSourceOptions,
   source: SupplySource | undefined,
+  platform: NodeJS.Platform,
 ): ResolvedPluginSource {
   const site = plugin.trim();
   if (site === '') return { ok: false, problem: 'malformed' };
@@ -57,7 +62,7 @@ function adapterRemovePlan(
       removeAt(gitPluginDir(site));
     }
   }
-  return { ok: true, steps, line: planLineOf(steps) };
+  return { ok: true, steps, line: planLineOf(steps, platform) };
 }
 
 function pluginPackageOf(source: SupplySource, plugin: string): string {
@@ -93,19 +98,24 @@ function localSiteNameOf(localPath: string, plugin: string): string {
   return name !== '' ? name : basename(localPath);
 }
 
-function localAdapterPlan(localPath: string, options: PluginSourceOptions): ResolvedPluginSource {
+function localAdapterPlan(
+  localPath: string,
+  options: PluginSourceOptions,
+  platform: NodeJS.Platform,
+): ResolvedPluginSource {
   const site = localSiteNameOf(localPath, options.plugin ?? '');
   if (site === '') return { ok: false, problem: 'malformed' };
   const steps: PluginPlanStep[] = [
     { kind: 'link', target: localPath, path: userAdapterSiteDir(site), category: 'finish' },
   ];
-  return { ok: true, steps, line: planLineOf(steps) };
+  return { ok: true, steps, line: planLineOf(steps, platform) };
 }
 
 function gitAdapterPlan(
   url: string,
   ref: string | undefined,
   options: PluginSourceOptions,
+  platform: NodeJS.Platform,
 ): ResolvedPluginSource {
   const site = gitSiteNameOf(url, options.plugin ?? '');
   if (site === '') return { ok: false, problem: 'malformed' };
@@ -149,13 +159,14 @@ function gitAdapterPlan(
     }
   }
   steps.push({ kind: 'link', target: dir, path: userAdapterSiteDir(site), category: 'finish' });
-  return { ok: true, steps, line: planLineOf(steps) };
+  return { ok: true, steps, line: planLineOf(steps, platform) };
 }
 
 function npmSource(
   source: SupplySource & { kind: 'npm' },
   env: Readonly<Record<string, string | undefined>>,
   options: PluginSourceOptions,
+  platform: NodeJS.Platform,
 ): ResolvedPluginSource {
   const registry = npmRegistryOf(source, env);
   if (!registry.ok) return { ok: false, problem: 'env-missing', env: registry.env };
@@ -165,7 +176,7 @@ function npmSource(
   if (name === '') return { ok: false, problem: 'malformed' };
 
   const prefix = vendorPrefix();
-  const pnpm = process.env.DSH_WB_PNPM?.trim() || 'pnpm';
+  const pnpm = env.DSH_WB_PNPM?.trim() || 'pnpm';
   const dirInPrefix = join(prefix, 'node_modules', name);
   const peer = vendorPeerLink();
 
@@ -192,15 +203,16 @@ function npmSource(
   if (site === '') return { ok: false, problem: 'malformed' };
   steps.push({ kind: 'link', target: dirInPrefix, path: userAdapterSiteDir(site), category: 'finish' });
 
-  return { ok: true, steps, line: planLineOf(steps) };
+  return { ok: true, steps, line: planLineOf(steps, platform) };
 }
 
 export function resolvePluginSource(
   source: SupplySource | undefined,
   env: Readonly<Record<string, string | undefined>>,
-  options: PluginSourceOptions = {},
+  options: PluginSourceResolveOptions = {},
 ): ResolvedPluginSource {
-  if (options.mode === 'remove') return adapterRemovePlan(options.plugin ?? '', options, source);
+  const platform = options.platform ?? process.platform;
+  if (options.mode === 'remove') return adapterRemovePlan(options.plugin ?? '', options, source, platform);
   if (source === undefined) {
     return { ok: false, problem: 'not-declared' };
   }
@@ -208,14 +220,14 @@ export function resolvePluginSource(
   if (source.kind === 'git') {
     const url = source.url.trim();
     if (url === '') return { ok: false, problem: 'malformed' };
-    return gitAdapterPlan(url, source.ref, options);
+    return gitAdapterPlan(url, source.ref, options, platform);
   }
-  if (source.kind === 'npm') return npmSource(source, env, options);
+  if (source.kind === 'npm') return npmSource(source, env, options, platform);
 
   const value = source.env === undefined ? { ok: false as const } : envValue(env, source.env);
   const localPath = value.ok ? value.value : (source.path?.trim() ?? '');
   if (localPath !== '') {
-    return localAdapterPlan(localPath, options);
+    return localAdapterPlan(localPath, options, platform);
   }
   return { ok: false, problem: 'env-missing', env: source.env ?? '' };
 }

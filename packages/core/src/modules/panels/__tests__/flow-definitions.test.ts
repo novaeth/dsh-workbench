@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createFlowHost } from '@dsh-workbench/shared/host';
-import type { FlowStepEvent } from '@dsh-workbench/shared/host';
+import { createFlowHost } from '@dsh-workbench/shared/host-internal';
+import type { FlowStepEvent } from '@dsh-workbench/shared/host-internal';
 import { DIY_BOARD_FLOW, DIY_BOARD_STEPS, DIY_TWEAK_FLOW } from '../model/flow/definitions';
 
 function openBoard(destination = 'board') {

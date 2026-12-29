@@ -111,6 +111,7 @@ export * from './lib/dsh-client.js';
 export * from './lib/fault-prompt.js';
 export * from './lib/form-problem.js';
 export * from './lib/git-address.js';
+export * from './lib/git-install-spec.js';
 export * from './lib/market-index.js';
 export * from './lib/market-shared-target.js';
 export * from './lib/market-status.js';

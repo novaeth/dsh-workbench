@@ -1,4 +1,4 @@
-import { productWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host';
+import { productWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host-internal';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { homedir } from 'node:os';

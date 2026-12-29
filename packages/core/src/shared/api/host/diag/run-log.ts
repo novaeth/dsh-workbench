@@ -1,5 +1,5 @@
 import { basename, join } from 'node:path';
-import { appendTextFile, now, removePath, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
+import { appendTextFile, now, removePath, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host-internal';
 import { listLogFiles, readLogTail, type LogFileEntry, type LogRead, type LogReadOptions } from './log-files';
 
 export const RUN_LOG_CAP_BYTES = 512 * 1024;

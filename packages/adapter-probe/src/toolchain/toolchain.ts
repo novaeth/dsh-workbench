@@ -2,8 +2,8 @@ import lockfile from 'proper-lockfile';
 
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { quoteShellArg, quoteShellArgFor, removePath, writeTextFile } from '@dsh-workbench/shared/host';
-import { storeMismatchIn } from '@dsh-workbench/shared/host';
+import { quoteShellArg, quoteShellArgFor, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal';
+import { storeMismatchIn } from '@dsh-workbench/shared/host-internal';
 import { hostSurface } from '../runtime/platform.js';
 import { desktopNodeExecutable, desktopPnpmPath } from '../runtime/desktop-runtime.js';
 import type { PnpmProcess } from '../runtime/desktop-runtime.js';

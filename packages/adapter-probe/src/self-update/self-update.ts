@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import {
   acquireUpdateLease,
   markerBusyOf,
-  markerTransitionOf,
   now as clockNow,
   readSelfUpdateMarkerFile,
   writeJsonFile,
@@ -13,22 +12,22 @@ import {
   type SelfUpdatePaths,
   type SelfUpdateRequest,
   type SelfUpdateStart,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { hostSurface } from '../runtime/platform.js';
 import { pidAlive } from './self-update-alive.js';
 import { runDetached, type SeedCommand } from '../toolchain/runtime-seed.js';
-import { selfUpdateCliFor, type SelfUpdateProcess } from './self-update-cli.js';
+import type { SelfUpdateProcess } from './self-update-cli.js';
 import {
-  recoveryCommand,
   selfUpdatePaths,
   selfUpdateRequestProblem,
   type SelfUpdateMarker,
 } from './self-update-plan.js';
 import { selfUpdateStepsOf, type SelfUpdateSteps } from './self-update-steps.js';
+import { selfUpdateStartOf } from './self-update-start.js';
 
 export { SELF_UPDATE_RUNNING_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
-export { runningVersionOf } from '@dsh-workbench/shared/host';
+export { runningVersionOf } from '@dsh-workbench/shared/host-internal';
 
 export interface SelfUpdatePlan {
   readonly paths: SelfUpdatePaths;
@@ -59,12 +58,13 @@ export function planSelfUpdate(
   options: SelfUpdatePlanOptions = {},
 ): SelfUpdatePlan {
   const paths = selfUpdatePaths();
-  const steps = selfUpdateStepsOf(request, paths, { ...options, at: now.toISOString() });
+  const at = now.toISOString();
+  const steps = selfUpdateStepsOf(request, paths, { ...options, at });
   return {
     paths,
     steps,
     planFile: paths.planFile,
-    marker: markerTransitionOf({ kind: 'start', request, at: now.toISOString(), migration: steps.migration }),
+    marker: steps.marker,
     command: {
       file: process.execPath,
       args: [selfUpdateRunnerEntry(), paths.planFile],
@@ -88,12 +88,11 @@ export function startSelfUpdate(
   options: SelfUpdatePlanOptions = {},
 ): SelfUpdateStart {
   const paths = selfUpdatePaths();
-  const forward = recoveryCommand({
-    profile: request.profile,
-    pkg: request.pkg,
-    version: request.to === '' ? 'latest' : request.to,
-    cli: selfUpdateCliFor(request.profile, options.proc, options.exists),
+  const start = selfUpdateStartOf(request, paths, {
+    ...(options.proc === undefined ? {} : { proc: options.proc }),
+    ...(options.exists === undefined ? {} : { exists: options.exists }),
   });
+  const forward = start.rescue;
   const problem = selfUpdateRequestProblem(request);
   if (problem !== undefined) {
     onError(problem);

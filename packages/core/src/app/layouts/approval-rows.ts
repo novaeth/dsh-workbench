@@ -1,5 +1,5 @@
 import type { Need, Translate, UnitManifest, UnitToolRuntime } from '@dsh-workbench/shared';
-import { APPROVAL_NOTE_ARG } from '@dsh-workbench/shared';
+import { APPROVAL_NOTE_ARG, singleLineTextOf } from '@dsh-workbench/shared';
 import {
   DIY_DEBUG_START_TOOL,
   MODULES_INSTALL_BUNDLE_TOOL,
@@ -21,8 +21,7 @@ export interface ApprovalRow {
 }
 
 export function textOf(args: Readonly<Record<string, unknown>>, key: string): string {
-  const value = args[key];
-  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+  return singleLineTextOf(args[key]);
 }
 
 function argLine(value: unknown): string {
@@ -81,7 +80,7 @@ export function pluginApprovalRows(
   ];
   const note = args[APPROVAL_NOTE_ARG];
   if (typeof note === 'string' && note.trim() !== '') {
-    rows.push({ label: t('approval.plugin.note'), value: note.replace(/\s+/g, ' ').trim() });
+    rows.push({ label: t('approval.plugin.note'), value: singleLineTextOf(note) });
   }
   for (const name of origin.args) {
     if (!(name in args)) continue;

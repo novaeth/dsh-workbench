@@ -1,8 +1,8 @@
-import type { BootRecord } from '@dsh-workbench/shared/host';
+import type { BootRecord } from '@dsh-workbench/shared/host-internal';
 
 export type SelfUpdateBootRecord = BootRecord;
 
-export { readBootRecord, writeBootRecord } from '@dsh-workbench/shared/host';
+export { readBootRecord, writeBootRecord } from '@dsh-workbench/shared/host-internal';
 
 export type BootVerdict = 'confirmed' | 'waiting' | 'no-boot';
 

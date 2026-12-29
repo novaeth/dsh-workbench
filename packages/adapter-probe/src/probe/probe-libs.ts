@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { LibNeed, NeedState, Seam, SupplyIndex } from '@dsh-workbench/shared/host';
+import type { LibNeed, NeedState, Seam, SupplyIndex } from '@dsh-workbench/shared/host-internal';
 import { libInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { needIdOf, npmSourceOf, mapWithLimit, npmRegistryOf } from '@dsh-workbench/shared/host';
+import { needIdOf, npmSourceOf, mapWithLimit, npmRegistryOf } from '@dsh-workbench/shared/host-internal';
 import { libDir } from '@dsh-workbench/adapter-runtime';
-import { isNewerVersion } from '@dsh-workbench/shared/host';
-import { latestVersion, resetReleaseCache } from './release-port.js';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal';
 import { checkVersionRange } from '../self-update/version/version-range.js';
+import { probeContextOf, type ProbeContext } from './probe-context.js';
+import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
 
 const PROBE_CONCURRENCY = 4;
 
@@ -45,10 +46,22 @@ function stateOf(need: LibNeed, status: NeedState['status'], detail: string, ext
   };
 }
 
-function installOf(need: LibNeed, source: ReturnType<typeof npmSourceOf>, version?: string): { command?: string } {
+function installOf(
+  need: LibNeed,
+  source: ReturnType<typeof npmSourceOf>,
+  env: ProbeContext['env'],
+  version?: string,
+): { command?: string } {
   if (source === undefined) return {};
   const spec = version ?? need.version;
-  return { command: libInstallCommand({ need, source, ...(spec === undefined ? {} : { version: spec }) }) };
+  return {
+    command: libInstallCommand({
+      need,
+      source,
+      env: { ...env },
+      ...(spec === undefined ? {} : { version: spec }),
+    }),
+  };
 }
 
 function worstOf(states: readonly NeedState[]): NeedState {
@@ -64,8 +77,12 @@ export async function probeLibs(options: {
   readonly seam: Seam;
   readonly force: boolean;
   readonly index?: SupplyIndex | undefined;
+  readonly context?: ProbeContext | undefined;
+  readonly instance?: ProbeInstanceState | undefined;
 }): Promise<ReadonlyMap<string, NeedState>> {
   const { needs, seam, force, index } = options;
+  const context = options.context ?? probeContextOf();
+  const instance = options.instance ?? createProbeInstanceState();
   const groups = new Map<string, LibNeed[]>();
   for (const need of needs) {
     const list = groups.get(need.name);
@@ -78,13 +95,20 @@ export async function probeLibs(options: {
     const source = npmSourceOf(index?.sourcesOf('lib', sample.name) ?? sample.sources);
     const installed = installedLibVersion(sample.name);
     if (installed === undefined) {
-      return group.map((need) => stateOf(need, 'missing', `共用依赖 ${need.name} 没装`, installOf(need, source)));
+      return group.map((need) =>
+        stateOf(need, 'missing', `共用依赖 ${need.name} 没装`, installOf(need, source, context.env)),
+      );
     }
-    const registry = source === undefined ? undefined : npmRegistryOf(source, process.env);
+    const registry = source === undefined ? undefined : npmRegistryOf(source, context.env);
     const latest =
       registry === undefined || !registry.ok
         ? undefined
-        : await latestVersion({ seam, name: sample.name, registry: registry.value, force });
+        : await instance.release.latestVersion({
+            seam,
+            name: sample.name,
+            registry: registry.value,
+            force,
+          });
     const behind = latest !== undefined && isNewerVersion(latest, installed);
     return group.map((need): NeedState => {
       if (checkVersionRange(need.version, installed) !== 'satisfied') {
@@ -92,14 +116,18 @@ export async function probeLibs(options: {
           need,
           'unsatisfied',
           `装的是 ${installed}，声明要 ${need.version ?? '任意版本'}`,
-          { installed, ...installOf(need, source) },
+          { installed, ...installOf(need, source, context.env) },
         );
       }
       return stateOf(
         need,
         behind ? 'outdated' : 'ok',
         behind ? `装的 ${installed}，源上最新 ${latest ?? ''}` : `${installed} 版本对`,
-        { installed, ...(latest === undefined ? {} : { latest }), ...installOf(need, source, latest) },
+        {
+          installed,
+          ...(latest === undefined ? {} : { latest }),
+          ...installOf(need, source, context.env, latest),
+        },
       );
     });
   });
@@ -114,8 +142,4 @@ export async function probeLibs(options: {
     if (perNeed.length > 0) states.set(group[0]?.name ?? '', worstOf(perNeed));
   });
   return states;
-}
-
-export function resetLibCache(): void {
-  resetReleaseCache();
 }

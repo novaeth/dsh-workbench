@@ -5,8 +5,8 @@ import type {
   DshWorkspaceRecord,
   DshWorkspaceRegistry,
   ToolRunContext,
-} from '@dsh-workbench/shared/host';
-import { folderContainingPath, sessionIdOf, sessionWorkspace, workspaceDirectoryRootOf, workspaceFoldersOf } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { folderContainingPath, sessionIdOf, sessionWorkspace, workspaceDirectoryRootOf, workspaceFoldersOf } from '@dsh-workbench/shared/host-internal';
 import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 
 export interface SessionWorkspace {

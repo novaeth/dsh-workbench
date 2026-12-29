@@ -1,6 +1,6 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { RecordState, RecordStore } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, recordRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import type { RecordState, RecordStore } from '@dsh-workbench/shared/host-internal';
+import { BROWSER_RECORD_SESSION, recordRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
 
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { armRecordPage } from './diy-record';

@@ -14,7 +14,7 @@ import {
   writeJsonFile,
   type LinkFn,
   type UpdateJournalRecord,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import {
   carryPreviousVersion,
   flipProfileLinks,

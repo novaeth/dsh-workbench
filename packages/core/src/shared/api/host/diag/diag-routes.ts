@@ -1,10 +1,10 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import { basename, join } from 'node:path';
-import type { DiagFileSink, DiagHost, DiagRecorder, DiagReadResult, DshHostContext, RouteHandler } from '@dsh-workbench/shared/host';
-import { createDiagFileSink, createDiagRecorder, hostSurface, now, originsOf } from '@dsh-workbench/shared/host';
-import { DIAG_AREAS, DIAG_CLASSES, diagMatches, param } from '@dsh-workbench/shared/host';
-import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host';
+import type { DiagFileSink, DiagHost, DiagRecorder, DiagReadResult, DshHostContext, RouteHandler } from '@dsh-workbench/shared/host-internal';
+import { createDiagFileSink, createDiagRecorder, hostSurface, now, originsOf } from '@dsh-workbench/shared/host-internal';
+import { DIAG_AREAS, DIAG_CLASSES, diagMatches, param } from '@dsh-workbench/shared/host-internal';
+import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host-internal';
 import { setHeldNoticesDiag } from '../diy/held-notices';
 dayjs.extend(utc);
 

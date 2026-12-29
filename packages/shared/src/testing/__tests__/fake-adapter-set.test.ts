@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adapterContractGaps, adapterContractProblems } from '../../host/adapters/adapter-contract.js';
+import { ADAPTER_SET_API_VERSION } from '../../host/adapters/adapters.js';
 import { BROWSER_TOOL_KINDS } from '../../host/adapters/browser-bridge.js';
 import { fakeAdapterSet } from '../fake-adapter-set.js';
 
@@ -18,20 +19,42 @@ describe('假集合：证明协议是闭合的', () => {
     });
   });
 
-  it('覆盖项能替换任意成员（测试就地造场景）', () => {
-    const set = fakeAdapterSet({ runtime: { ...fakeAdapterSet().runtime, capabilities: () => ({
-      console: true,
-      pluginMarket: false,
-      browserBridge: false,
-    }) } });
+  it('只覆盖一个端口成员，其余默认值保持原样', () => {
+    const set = fakeAdapterSet({
+      runtime: {
+        capabilities: () => ({ console: true, pluginMarket: false, browserBridge: false }),
+      },
+    });
+
     expect(set.runtime.capabilities(ctx).console).toBe(true);
+    expect(set.runtime.commandSurface?.(ctx)?.name).toBe('fake');
+    expect(set.runtime.profile?.(ctx)?.label).toBe('fake');
+    expect(set.apiVersion).toBe(ADAPTER_SET_API_VERSION);
+    expect(set.id).toBe('fake-adapter-set');
+  });
+
+  it('只覆盖 supply 的一个成员，其余供应端口成员照旧', async () => {
+    const set = fakeAdapterSet({ supply: { latestVersion: async () => '1.2.3' } });
+
+    expect(await set.supply.latestVersion({ seam: {} as never, name: 'x', registry: 'https://registry.invalid/' })).toBe('1.2.3');
+    expect(set.modules.isolatedRoot()).toBe(fakeAdapterSet().modules.isolatedRoot());
+    expect(set.supply.resolvePluginSource(undefined, {}, { mode: 'update', plugin: 'demo' })).toMatchObject({ ok: true });
+  });
+
+  it('默认假行为：DataReader 回标记、profile / probe 的回执与空端口一致', async () => {
+    const set = fakeAdapterSet();
+
+    expect(await set.data.read({ kind: 'http', url: 'https://example.com/x' })).toEqual({
+      ok: true,
+      data: { adapterSet: 'fake' },
+    });
+    expect(set.profile.dirOf(ctx)).toBeNull();
+    expect(await set.probe.probeUnits({ seam: {} as never, runtimeCommands: {}, units: [] })).toEqual([]);
   });
 
   it('浏览器桥能力开着但端口没给，契约要点出来', () => {
-    const base = fakeAdapterSet();
     const set = fakeAdapterSet({
       runtime: {
-        ...base.runtime,
         capabilities: () => ({ console: false, pluginMarket: false, browserBridge: true }),
       },
     });
@@ -42,10 +65,8 @@ describe('假集合：证明协议是闭合的', () => {
   });
 
   it('浏览器桥端口给了，但工具面缺一种或参数说明为空，契约要点出来', () => {
-    const base = fakeAdapterSet();
     const set = fakeAdapterSet({
       runtime: {
-        ...base.runtime,
         capabilities: () => ({ console: false, pluginMarket: false, browserBridge: true }),
         browserBridge: () => ({
           tools: () =>
@@ -83,10 +104,8 @@ describe('假集合：证明协议是闭合的', () => {
   });
 
   it('契约检查自己抛错时收成一条 problem，不让装载过程炸掉', () => {
-    const base = fakeAdapterSet();
     const set = fakeAdapterSet({
       runtime: {
-        ...base.runtime,
         capabilities: () => {
           throw new Error('boom');
         },
@@ -97,12 +116,10 @@ describe('假集合：证明协议是闭合的', () => {
   });
 
   it('品牌标给了空串，契约要点出来', () => {
-    const base = fakeAdapterSet();
-    const profile = base.runtime.profile?.(ctx);
+    const profile = fakeAdapterSet().runtime.profile?.(ctx);
     if (profile === undefined) throw new Error('假集合没给 profile');
     const set = fakeAdapterSet({
       runtime: {
-        ...base.runtime,
         profile: () => ({ ...profile, brandIcon: '' }),
       },
     });

@@ -23,6 +23,7 @@ export interface PanelColumnRuntimeOptions {
   readonly openMarket: () => void;
   readonly openWorkspace: LongTaskNavigation['openWorkspace'];
   readonly persistence?: RightbarPersistence;
+  readonly seat?: { readonly name: string; readonly priority: number } | undefined;
 }
 
 export interface PanelColumnRuntime {
@@ -37,6 +38,7 @@ export interface PanelColumnRuntime {
 
 export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): PanelColumnRuntime {
   const { ctx, units } = options;
+  const seat = options.seat ?? { name: 'rightbar', priority: -1 };
   const store = createRightbarStore(options.persistence);
   const rightbar: RightbarObservable = {
     getSnapshot: () => store.getSnapshot(),
@@ -89,19 +91,19 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
   const armWorkbenchColumn = (): void => {
     if (armed || disposed) return;
     armed = true;
-    disposeColumn = ctx.slots.inject('rightbar', () =>
+    disposeColumn = ctx.slots.inject(seat.name as never, () =>
       ctx.slots.register(
         {
-          name: 'rightbar',
-          priority: -1,
+          name: seat.name,
+          priority: seat.priority,
           locale: LOCALE_NS,
           inject: () => ({
             ...actions,
             hooks: { rightbar, panelActive: createPanelActiveSource(ctx.layout.panelInfo) },
             units,
           }),
-        },
-        boundaryOf('rightbar', Rightbar),
+        } as never,
+        boundaryOf(seat.name, Rightbar) as never,
       ),
     );
   };

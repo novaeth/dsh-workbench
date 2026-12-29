@@ -4,6 +4,12 @@ import type {
   MarketSourceConfig,
   MarketSourcesPayload,
 } from '../contract/protocol/market-index.js';
+import { gitInstallSourceOf, gitInstallSpecOf } from './git-install-spec.js';
+
+export {
+  gitInstallPackageOf as marketSpecPackage,
+  gitInstallPathOf as marketSpecPath,
+} from './git-install-spec.js';
 
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 
@@ -48,24 +54,7 @@ export function marketInstallTarget(
     const registry = (source.registry ?? '').trim();
     return { spec: `${name}@${version}`, ...(registry === '' ? {} : { registry }) };
   }
-  const base = `git+${(source.url ?? '').trim().replace(/^git\+/, '')}#${source.commit}`;
+  const url = gitInstallSourceOf(source.url ?? '');
   const path = (source.path ?? '').trim().replace(/^\/+/, '');
-  return { spec: path === '' ? base : `${base}&path:/${path}` };
-}
-
-export function marketSpecPath(spec: string): string | undefined {
-  const at = spec.indexOf('&path:');
-  if (at === -1) return undefined;
-  const path = spec.slice(at + '&path:'.length).trim().replace(/^\/+/u, '').replace(/\/+$/u, '');
-  return path === '' ? undefined : path;
-}
-
-export function marketSpecPackage(spec: string): string | undefined {
-  const path = marketSpecPath(spec);
-  if (path === undefined) return undefined;
-  const parts = path.split('/').filter((part) => part !== '');
-  const last = parts[parts.length - 1];
-  if (last === undefined) return undefined;
-  const parent = parts[parts.length - 2];
-  return parent !== undefined && parent.startsWith('@') ? `${parent}/${last}` : last;
+  return { spec: gitInstallSpecOf(url, source.commit, path === '' ? undefined : path) };
 }

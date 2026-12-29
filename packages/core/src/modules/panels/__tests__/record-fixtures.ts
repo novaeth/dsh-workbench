@@ -1,8 +1,8 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { RecordExpect } from '@dsh-workbench/shared/host';
-import { createRecordStore } from '@dsh-workbench/shared/host';
+import type { RecordExpect } from '@dsh-workbench/shared/host-internal';
+import { createRecordStore } from '@dsh-workbench/shared/host-internal';
 import type { RecordCall } from '../model/diy-record/diy-record-text';
 import { RECORD_ARM_SCRIPTS } from '../model/diy-record/diy-record-scripts';
 

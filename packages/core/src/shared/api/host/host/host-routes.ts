@@ -1,8 +1,8 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { basename } from 'node:path';
-import type { FactLog, ProfilePort, RouteTable } from '@dsh-workbench/shared/host';
-import { changesHandler, dshPluginsHandler, healthHandler, seamOf } from '@dsh-workbench/shared/host';
-import type { RuntimeStatus } from '@dsh-workbench/shared/host';
+import type { FactLog, ProfilePort, RouteTable } from '@dsh-workbench/shared/host-internal';
+import { changesHandler, dshPluginsHandler, healthHandler, seamOf } from '@dsh-workbench/shared/host-internal';
+import type { RuntimeStatus } from '@dsh-workbench/shared/host-internal';
 import { DSH_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/dsh-plugins';
 import { prereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {

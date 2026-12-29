@@ -2,8 +2,8 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host';
-import { createSeam } from '@dsh-workbench/shared/host';
+import type { DshShell } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 
 function seamFor(shell: DshShell) {

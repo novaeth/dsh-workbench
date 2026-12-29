@@ -1,4 +1,4 @@
-import type { RecordExpect, RecordMove, RecordRefusal, RecordState } from '@dsh-workbench/shared/host';
+import type { RecordExpect, RecordMove, RecordRefusal, RecordState } from '@dsh-workbench/shared/host-internal';
 import { stepGuidanceOf } from '../flow/step-guidance';
 
 import {

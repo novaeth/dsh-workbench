@@ -1,6 +1,6 @@
-import type { ApprovalCall, DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { debugRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host';
-import type { DebugMove, DebugRefusal, DebugState, DebugStore } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { debugRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
+import type { DebugMove, DebugRefusal, DebugState, DebugStore } from '@dsh-workbench/shared/host-internal';
 import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
 import { pageAt } from './diy-page';
 import {

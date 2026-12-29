@@ -1,4 +1,4 @@
-import type { DshAssemblyContext, DshHostContext, ToolScopeContext } from '@dsh-workbench/shared/host';
+import type { DshAssemblyContext, DshHostContext, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
 import { toolScopeContextOf } from '../tool/tool-scope';
 
 interface SectionRegistry {

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { PanelStateStore } from '@dsh-workbench/shared/host';
-import { PANEL_STATE_SERVICE, UNITS_SERVICE, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host';
-import type { LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import type { PanelStateStore } from '@dsh-workbench/shared/host-internal';
+import { PANEL_STATE_SERVICE, UNITS_SERVICE, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
+import type { LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host-internal';
 import { gateStateOf } from './diy-gate';
 import type { DiyState } from '../runtime-state';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';

@@ -1,4 +1,4 @@
-import type { ToolScopeContext } from '@dsh-workbench/shared/host';
+import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal';
 
 export interface ScopedToolRegistry {
   restrict(filter: { readonly allow?: readonly string[]; readonly deny?: readonly string[] }): () => void;

@@ -1,6 +1,6 @@
 import { readPluginSites } from '@dsh-workbench/adapter-supply';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
-import type { InstalledPluginSite, Seam } from '@dsh-workbench/shared/host';
+import type { InstalledPluginSite, Seam } from '@dsh-workbench/shared/host-internal';
 
 export interface RuntimeProbe {
   readonly list?: readonly unknown[] | undefined;

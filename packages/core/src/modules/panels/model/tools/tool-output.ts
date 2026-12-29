@@ -1,4 +1,4 @@
-import type { DshToolOutputDefinition } from '@dsh-workbench/shared/host';
+import type { DshToolOutputDefinition } from '@dsh-workbench/shared/host-internal';
 
 type Rendered = ReturnType<DshToolOutputDefinition['render']>;
 

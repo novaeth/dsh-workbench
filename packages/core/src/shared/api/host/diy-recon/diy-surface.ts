@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DSH_UI_SPECIFIER, RELEASE_CONTRACT, editDistance, noWrite, quoteShellArg, runtimeNodePath, type Seam } from '@dsh-workbench/shared/host';
+import { DSH_UI_SPECIFIER, RELEASE_CONTRACT, editDistance, noWrite, quoteShellArg, runtimeNodePath, type Seam } from '@dsh-workbench/shared/host-internal';
 import { declaredTypeIn, publicTypeOf } from './diy-types';
 
 export const SURFACE_TIMEOUT_MS = 30000;

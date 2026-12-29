@@ -1,5 +1,5 @@
 import { dirname, join } from 'node:path';
-import { readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host';
+import { readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal';
 
 export interface InstallRecord {
   readonly schema: 1;

@@ -1,5 +1,5 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { MARKET_JOURNAL_SERVICE, workbenchRoot } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { MARKET_JOURNAL_SERVICE, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
 import { createMarketJournalStore } from '@/shared/api/host/market/market-journal-store';

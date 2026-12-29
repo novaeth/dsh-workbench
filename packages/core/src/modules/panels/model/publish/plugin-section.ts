@@ -7,7 +7,7 @@ import {
   type EnvSupplyPort,
   type RouteTable,
   type Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';

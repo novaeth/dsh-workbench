@@ -15,7 +15,7 @@ const SEARCH_CSS = read('search/SessionSearch.module.css');
 const SECTION = read('workspace/WorkspaceSection.tsx');
 const RESULT = read('search/SessionSearchResult.tsx');
 const RESULT_CSS = read('search/SessionSearchResult.module.css');
-const CLIENT = read('../../client.tsx');
+const SLOTS = read('../../units/slots.ts');
 
 describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的会话', () => {
   it('★ 搜索框：常驻输入框、展开动画、Esc 收起、叉号常显且点它清空；提示带官方键位', () => {
@@ -55,12 +55,12 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
   });
 
   it('★ 客户端适配层把请求原样转给官方 searchStream（只做 SessionId 收窄）', () => {
-    expect(CLIENT).toContain('return sessions.searchStream(');
-    expect(CLIENT).toContain('request.query');
-    expect(CLIENT).toContain('request.archived');
-    expect(CLIENT).toContain('request.expanded');
-    expect(CLIENT).toContain('request.continuation');
-    expect(CLIENT).toContain('seen: request.seen as readonly SessionId[]');
+    expect(SLOTS).toContain('return sessions.searchStream(');
+    expect(SLOTS).toContain('request.query');
+    expect(SLOTS).toContain('request.archived');
+    expect(SLOTS).toContain('request.expanded');
+    expect(SLOTS).toContain('request.continuation');
+    expect(SLOTS).toContain('seen: request.seen as readonly SessionId[]');
   });
 
   it('★ 搜索候选只取当前工作区，结果按工作区过滤后的命中合并', () => {

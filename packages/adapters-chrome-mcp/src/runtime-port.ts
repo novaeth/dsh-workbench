@@ -20,12 +20,13 @@ export function mcpCapabilities(): RuntimeCapabilities {
 }
 
 export function mcpProfile(): RuntimeProfile {
+  const extension = { zh: 'Chrome MCP 扩展', en: 'Chrome MCP extension' };
   return {
     label: 'Chrome MCP',
     terms: {
-      plugin: { zh: 'Chrome MCP 扩展', en: 'Chrome MCP extension' },
+      plugin: extension,
       pluginOf: { zh: 'Chrome MCP 的扩展', en: 'a Chrome MCP extension' },
-      pluginThing: { zh: 'Chrome MCP 扩展', en: 'a Chrome MCP extension' },
+      pluginThing: extension,
       pluginArea: { zh: 'Chrome MCP 的扩展区', en: 'the Chrome MCP extension area' },
     },
     installHint: {

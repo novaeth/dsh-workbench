@@ -1,4 +1,4 @@
-import type { PlanStep, PlanStepResult } from '@dsh-workbench/shared/host';
+import type { PlanStep, PlanStepResult } from '@dsh-workbench/shared/host-internal';
 import { failure } from './result.js';
 import type { SaveBytes } from './types.js';
 

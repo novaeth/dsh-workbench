@@ -7,9 +7,9 @@ import { createRequire } from 'node:module';
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, sep } from 'node:path';
-import type { DshHostContext, WorkshopPaths } from '@dsh-workbench/shared/host';
-import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, pnpmOnPath, quoteShellArg, quoteShellArgFor, workbenchRoot, workshopSeedPlanOf, writeTextFile } from '@dsh-workbench/shared/host';
-import type { Seam } from '@dsh-workbench/shared/host';
+import type { DshHostContext, WorkshopPaths } from '@dsh-workbench/shared/host-internal';
+import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, pnpmOnPath, quoteShellArg, quoteShellArgFor, workbenchRoot, workshopSeedPlanOf, writeTextFile } from '@dsh-workbench/shared/host-internal';
+import type { Seam } from '@dsh-workbench/shared/host-internal';
 import {
   desktopNodeExecutable,
   desktopPnpmPath,

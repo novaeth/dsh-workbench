@@ -18,8 +18,28 @@ export interface MarketActionCopy {
   readonly toastKey?: string;
 }
 
+export type MarketActionConfirm =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'page' }
+  | {
+      readonly kind: 'risk';
+      readonly titleKey: string;
+      readonly detailKey: string;
+      readonly acknowledgeKey: string;
+      readonly yesKey: string;
+    };
+
+export type MarketActionControl = 'button' | 'copy-agent';
+
+export interface MarketActionShape {
+  readonly control: MarketActionControl;
+  readonly danger: boolean;
+  readonly highlight: boolean;
+}
+
 export interface MarketActionSpec {
-  readonly confirm: boolean;
+  readonly confirm: MarketActionConfirm;
+  readonly shape: MarketActionShape;
   readonly removalPlaceholder: boolean;
   readonly readBack: MarketActionReadBack;
   readonly assumedApplied: boolean;
@@ -27,7 +47,6 @@ export interface MarketActionSpec {
   readonly swapUntil: boolean;
   readonly targetKind: MarketActionTargetKind;
   readonly updateVerdict: boolean;
-  readonly highlight: boolean;
   readonly copy: MarketActionCopy;
   readonly depsInstall?: MarketActionCopy;
   readonly reinstall?: MarketActionCopy;
@@ -51,14 +70,16 @@ function copy(
 }
 
 interface SpecOptions {
-  readonly confirm?: boolean;
+  readonly confirm?: MarketActionConfirm;
+  readonly control?: MarketActionControl;
+  readonly danger?: boolean;
+  readonly highlight?: boolean;
   readonly removalPlaceholder?: boolean;
   readonly readBack?: MarketActionReadBack;
   readonly assumedApplied?: boolean;
   readonly steady?: boolean;
   readonly swapUntil?: boolean;
   readonly updateVerdict?: boolean;
-  readonly highlight?: boolean;
   readonly depsInstall?: MarketActionCopy;
   readonly reinstall?: MarketActionCopy;
   readonly activity?: readonly MarketActionActivityRule[];
@@ -70,7 +91,12 @@ function specOf(
   options: SpecOptions = {},
 ): MarketActionSpec {
   return {
-    confirm: options.confirm ?? false,
+    confirm: options.confirm ?? { kind: 'none' },
+    shape: {
+      control: options.control ?? 'button',
+      danger: options.danger ?? false,
+      highlight: options.highlight ?? false,
+    },
     removalPlaceholder: options.removalPlaceholder ?? false,
     readBack: options.readBack ?? 'none',
     assumedApplied: options.assumedApplied ?? false,
@@ -78,12 +104,25 @@ function specOf(
     swapUntil: options.swapUntil ?? false,
     targetKind,
     updateVerdict: options.updateVerdict ?? false,
-    highlight: options.highlight ?? false,
     copy: actionCopy,
     ...(options.depsInstall === undefined ? {} : { depsInstall: options.depsInstall }),
     ...(options.reinstall === undefined ? {} : { reinstall: options.reinstall }),
     activity: options.activity ?? [],
   };
+}
+
+function riskConfirmSpecOf(
+  targetKind: MarketActionTargetKind,
+  actionKey: MarketActionVerb,
+  labelKey: string,
+  progressKey: string,
+  confirm: Extract<MarketActionConfirm, { kind: 'risk' }>,
+  activity: MarketActionActivityRule,
+): MarketActionSpec {
+  return specOf(targetKind, copy(actionKey, labelKey, progressKey), {
+    confirm,
+    activity: [activity],
+  });
 }
 
 const INSTALL_COPY = copy(
@@ -164,14 +203,16 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     },
   ),
   uninstall: specOf('unit', REMOVE_COPY, {
-    confirm: true,
+    confirm: { kind: 'page' },
+    danger: true,
     removalPlaceholder: true,
     readBack: 'always',
     assumedApplied: true,
     activity: [{ kind: 'removing', target: notPluginTarget }],
   }),
   'remove-bundle': specOf('name', REMOVE_COPY, {
-    confirm: true,
+    confirm: { kind: 'page' },
+    danger: true,
     removalPlaceholder: true,
     readBack: 'always',
     assumedApplied: true,
@@ -185,7 +226,8 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     activity: [{ kind: 'updating', target: pluginTarget }],
   }),
   'uninstall-plugin': specOf('name', REMOVE_COPY, {
-    confirm: true,
+    confirm: { kind: 'page' },
+    danger: true,
     readBack: 'always',
     assumedApplied: true,
     activity: [{ kind: 'removing', target: pluginTarget }],
@@ -204,19 +246,38 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
       activity: [{ kind: 'updating', target: workbenchTarget }],
     },
   ),
-  'migrate-workbench': specOf(
+  'migrate-workbench': riskConfirmSpecOf(
     'name',
-    copy('migrate-workbench', 'panels.market.migrateAction', 'panels.market.migrating'),
-    { activity: [{ kind: 'migrating' }] },
+    'migrate-workbench',
+    'panels.market.migrateAction',
+    'panels.market.migrating',
+    {
+      kind: 'risk',
+      titleKey: 'panels.market.migrateConfirmTitle',
+      detailKey: 'panels.market.migrateConfirmDetail',
+      acknowledgeKey: 'panels.market.migrateConfirmAck',
+      yesKey: 'panels.market.migrateConfirmYes',
+    },
+    { kind: 'migrating' },
   ),
-  'dismiss-followup': specOf(
+  'dismiss-followup': riskConfirmSpecOf(
     'followup',
-    copy('dismiss-followup', 'panels.market.dismissFollowUp', 'panels.market.dismissing'),
-    { activity: [{ kind: 'dismissing' }] },
+    'dismiss-followup',
+    'panels.market.dismissFollowUp',
+    'panels.market.dismissing',
+    {
+      kind: 'risk',
+      titleKey: 'panels.market.dismissFollowUpTitle',
+      detailKey: 'panels.market.dismissFollowUpDetail',
+      acknowledgeKey: 'panels.market.dismissFollowUpAck',
+      yesKey: 'panels.market.dismissFollowUpYes',
+    },
+    { kind: 'dismissing' },
   ),
   'ask-agent': specOf(
     'unit',
     copy('update-deps', 'askAgent.copy', 'panels.market.working'),
+    { control: 'copy-agent' },
   ),
 };
 
@@ -258,7 +319,7 @@ export function toastKeyOf(row: MarketRow | undefined, action: MarketRowAction):
 }
 
 export function isHighlightAction(action: MarketRowAction): boolean {
-  return MARKET_ACTION_SPECS[action].highlight;
+  return MARKET_ACTION_SPECS[action].shape.highlight;
 }
 
 export function toastKeyOfKind(kind: ActivityKind, target: string): string | undefined {
@@ -273,14 +334,6 @@ export function toastKeyOfKind(kind: ActivityKind, target: string): string | und
   if (kind === 'removing') return 'panels.market.toastUninstalled';
   return undefined;
 }
-
-export function confirmActionsOf(): readonly MarketRowAction[] {
-  return (Object.keys(MARKET_ACTION_SPECS) as MarketRowAction[]).filter(
-    (action) => MARKET_ACTION_SPECS[action].confirm,
-  );
-}
-
-export const CONFIRM_ACTIONS = confirmActionsOf();
 
 export function awaitsReadBackOf(
   action: MarketRowAction,

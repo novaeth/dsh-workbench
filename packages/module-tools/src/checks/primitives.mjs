@@ -11,9 +11,9 @@ import {
   surfaceOf,
 } from '../contract/primitives-surface.mjs';
 import { BROWSER_SEED_SPECIFIERS, SEED_SPECIFIERS } from '../build/seed.mjs';
+import { sourceFactsOf } from '../support/source-facts.mjs';
 import { shellClientPathOf, shellKitOf } from './shell-artifact.mjs';
 
-const IMPORT = /from\s*'([^']+)'|import\s*\(?\s*'([^']+)'/g;
 const SEED = new Set(SEED_SPECIFIERS);
 const SHELL = '@dsh-workbench/core';
 
@@ -236,10 +236,9 @@ export async function run(options = {}) {
 
     for (const file of moduleSourceFilesOf(pkg.dir)) {
       const text = readFileSync(file, 'utf8');
-      for (const match of text.matchAll(IMPORT)) {
-        const specifier = match[1] ?? match[2];
-        if (specifier === undefined || !SEED.has(specifier)) continue;
-        if (!used.has(specifier)) used.set(specifier, relative(pkg.dir, file));
+      for (const one of sourceFactsOf(text, file).imports) {
+        if (one.typeOnly || !SEED.has(one.specifier)) continue;
+        if (!used.has(one.specifier)) used.set(one.specifier, relative(pkg.dir, file));
       }
     }
     if (used.size === 0) continue;

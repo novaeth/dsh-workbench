@@ -6,8 +6,8 @@ import type {
   SupplySource,
   UnitCapability,
   UnitManifest,
-} from '@dsh-workbench/shared/host';
-import { buildSupplyIndex, needIdOf, needsOf } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { buildSupplyIndex, needIdOf, needsOf } from '@dsh-workbench/shared/host-internal';
 
 export const DEPENDENCY_KINDS = ['extension', 'lib'] as const;
 

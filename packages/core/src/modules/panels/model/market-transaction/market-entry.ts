@@ -1,6 +1,6 @@
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import type { ProfileModule, UnitCapability, UnitMountDeps } from '@dsh-workbench/shared/host';
-import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host';
+import type { ProfileModule, UnitCapability, UnitMountDeps } from '@dsh-workbench/shared/host-internal';
+import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal';
 import type { MarketEntry } from './market-types';
 
 export type CapabilityProbe = (

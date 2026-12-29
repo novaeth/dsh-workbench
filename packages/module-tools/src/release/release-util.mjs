@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execaSync } from 'execa';
 import semver from 'semver';
-import { dshHomeOf as dshHomeFrom, workbenchRootOf as workbenchRootFrom } from '@dsh-workbench/shared/host';
+import { dshHomeOf as dshHomeFrom, workbenchRootOf as workbenchRootFrom } from '@dsh-workbench/shared/host-internal';
 
 import { tailOfText as tailOf } from '../support/pack-files.mjs';
 

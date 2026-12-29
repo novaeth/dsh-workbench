@@ -48,7 +48,7 @@ const ADAPTER_BANS = [
 const KERNEL_CLIENT_BANS = [
   ...KERNEL_BANS,
   {
-    group: ['@/kernel/host/*', '../host/*', '../../host/*', '@dsh-workbench/shared/host', 'node:*'],
+    group: ['@/kernel/host/*', '../host/*', '../../host/*', '@dsh-workbench/shared/host', '@dsh-workbench/shared/host-internal', 'node:*'],
     message: '内核 client 侧不许 import host 侧或 Node 能力；共享形状抬到 kernel/contract 或 shared 契约。',
   },
 ];

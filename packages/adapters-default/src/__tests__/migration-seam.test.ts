@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { WORKBENCH_SEAM, createSeam } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_SEAM, createSeam } from '@dsh-workbench/shared/host-internal';
 import { createFakeProcesses, createFakeShell, extensionNeedOf } from '@dsh-workbench/shared/testing';
 import { createAdapterSet } from '../index.js';
 

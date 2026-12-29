@@ -10,8 +10,8 @@ import {
   releaseUpdateLease,
   rewriteUpdateLease,
   writeSelfUpdateMarker,
-} from '@dsh-workbench/shared/host';
-import type { DiagHost } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import type { DiagHost } from '@dsh-workbench/shared/host-internal';
 import { runSelfUpdateSteps, selfUpdateJournalPath } from './self-update-run.js';
 import { reinstallProfileWhenIdle } from './self-update-reinstall.js';
 import { selfUpdateBootFile, selfUpdatePaths, selfUpdateUpFile } from './self-update-plan.js';

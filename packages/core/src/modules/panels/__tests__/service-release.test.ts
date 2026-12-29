@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { createWorkspaceStore, type WorkspaceStore } from '@dsh-workbench/shared/host';
+import { createWorkspaceStore, type WorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import { PANELS_FILE, PANELS_MODULE_ID, RELEASED_FILE, createPanelsService } from '../model/service';
 
 const A = '/w/a';

@@ -1,4 +1,4 @@
-import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal';
 import { formSnapOf, writeFormFields, writeFormHtml, type FormSnap } from '@/shared/api/host/diy/diy-form-file';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import type { BrowserCall, Wire } from '../diy-browser/diy-browser';

@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
 import { resumeQueuedSelfUpdate } from '../release/self-update-resume';
 
 const ctx = { get: () => undefined } as unknown as DshHostContext;

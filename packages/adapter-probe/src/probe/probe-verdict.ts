@@ -8,12 +8,12 @@ import type {
   PluginRelease,
   SupplySource,
   UnitCapability,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { binScopeOf, checkVersionRange, needIdOf } from '@dsh-workbench/shared/host';
+import { binScopeOf, checkVersionRange, needIdOf } from '@dsh-workbench/shared/host-internal';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
-import { isNewerVersion } from '@dsh-workbench/shared/host';
-import { currentHostOs } from '../runtime/platform.js';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal';
+import { nodePlatformOf, probeContextOf, type ProbeContext } from './probe-context.js';
 
 const RANK: Readonly<Record<NeedState['status'], number>> = {
   ok: 0,
@@ -33,14 +33,21 @@ function sourceUpdatePlan(
   command: string,
   latest: string | undefined,
   sources: readonly SupplySource[],
+  context: ProbeContext,
 ): UpdatePlan | undefined {
   for (const source of sources) {
-    const resolved = resolvePluginSource(source, process.env, {
+    const sourceOptions = {
       command,
       plugin: need.name,
       ...(latest === undefined ? {} : { version: latest }),
-      mode: 'update',
-    });
+      mode: 'update' as const,
+      platform: nodePlatformOf(context.platform),
+    };
+    const resolved = resolvePluginSource(
+      source,
+      context.env,
+      sourceOptions,
+    );
     if (resolved.ok) return { command: resolved.line, steps: resolved.steps };
   }
   return undefined;
@@ -51,21 +58,32 @@ export function upgradeLine(
   command: string,
   latest: string,
   sources: readonly SupplySource[],
+  context: ProbeContext = probeContextOf(),
 ): string | undefined {
-  return sourceUpdatePlan(need, command, latest, sources)?.command;
+  return sourceUpdatePlan(need, command, latest, sources, context)?.command;
 }
 
 function firstResolvable(
   need: ExtensionNeed,
   command: string,
   sources: readonly SupplySource[],
+  context: ProbeContext,
 ): {
   readonly provision: NeedState['provision'];
   readonly plan?: { readonly command: string; readonly steps: NeedState['steps'] };
 } {
   let problem: NeedState['provision'] = 'not-declared';
   for (const source of sources) {
-    const resolved = resolvePluginSource(source, process.env, { command, plugin: need.name });
+    const sourceOptions = {
+      command,
+      plugin: need.name,
+      platform: nodePlatformOf(context.platform),
+    };
+    const resolved = resolvePluginSource(
+      source,
+      context.env,
+      sourceOptions,
+    );
     if (resolved.ok) {
       return { provision: 'ready', plan: { command: resolved.line, steps: resolved.steps } };
     }
@@ -82,8 +100,10 @@ export function extensionStateOf(options: {
   readonly command: string;
   readonly release?: PluginRelease | undefined;
   readonly sources: readonly SupplySource[];
+  readonly context?: ProbeContext | undefined;
 }): NeedState {
   const base = { id: needIdOf(options.need), kind: 'extension' as const, name: options.need.name };
+  const context = options.context ?? probeContextOf();
   if (options.failure !== undefined) {
     return { ...base, status: 'unchecked', detail: options.failure };
   }
@@ -96,7 +116,7 @@ export function extensionStateOf(options: {
         provision: 'ready',
       };
     }
-    const resolved = firstResolvable(options.need, options.command, options.sources);
+    const resolved = firstResolvable(options.need, options.command, options.sources, context);
     return {
       ...base,
       status: 'missing',
@@ -125,6 +145,7 @@ export function extensionStateOf(options: {
     options.command,
     release?.latest,
     options.sources,
+    context,
   );
   return {
     ...base,
@@ -153,6 +174,7 @@ export function binStateOf(
   installedVersion?: string,
   sourceLatest?: string,
   probeFailure?: string,
+  context: ProbeContext = probeContextOf(),
 ): NeedState {
   const scope = binScopeOf(need);
   const declared = need.install?.kind === 'release' ? need.install.version.trim() : '';
@@ -188,7 +210,7 @@ export function binStateOf(
     ...(present && behind ? { latest: wanted } : {}),
   };
   if (present || probeFailure !== undefined) return base;
-  const command = binInstallCommand(need, currentHostOs());
+  const command = binInstallCommand(need, context.platform, { ...context.env });
   if (command === undefined) return base;
   return { ...base, command, provision: 'ready' };
 }

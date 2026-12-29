@@ -1,5 +1,5 @@
-import type { DshHostContext, FactLog, ToolUnit, UnitCall } from '@dsh-workbench/shared/host';
-import { PLUGIN_ID, wroteNow } from '@dsh-workbench/shared/host';
+import type { DshHostContext, FactLog, ToolUnit, UnitCall } from '@dsh-workbench/shared/host-internal';
+import { PLUGIN_ID, wroteNow } from '@dsh-workbench/shared/host-internal';
 import { TOOL_NAMES_SERVICE, createToolNameLedger, type ToolNameLedger } from '@/kernel/host/tool-output-budget';
 import { boundToolOutput } from '@/shared/api/host/tool/tool-output-policy';
 import { asArgs } from '@/shared/api/host/host/host-args';

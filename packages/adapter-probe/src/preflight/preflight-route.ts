@@ -1,12 +1,12 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
-import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
-import type { RouteTable } from '@dsh-workbench/shared/host';
-import { PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, runtimePinOf, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
+import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal';
+import { PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, runtimePinOf, type Seam, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, opencliBuiltAt, opencliPackageDir, toolchainDir, toolchainInstallStateOf, upgradeLegacyOpencliPlugins } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
-import { profileDirOf } from '@dsh-workbench/shared/host';
+import { profileDirOf } from '@dsh-workbench/shared/host-internal';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
 import { createDiyPresetProbe, DIY_UPGRADE_COMMAND } from './diy-preset-health.js';
 import { installIsolatedRuntime } from '../install/isolated-install.js';
@@ -18,6 +18,7 @@ import { createPreflight } from './preflight.js';
 import { probeDesktopToolchain } from '../toolchain/toolchain-probe.js';
 import { createDesktopBrowser, type DesktopBrowser } from '../runtime/browser-wake.js';
 import { holdToolchainLock } from '../toolchain/toolchain-lock.js';
+import { createProbeInstanceState, type ProbeInstanceState } from '../probe/probe-instance.js';
 
 function desktopBrowserOf(input: {
   ctx: DshHostContext;
@@ -75,9 +76,11 @@ export function registerPreflight(input: {
   extension?: (() => BrowserExtension | undefined) | undefined;
   extensionDir?: string | undefined;
   diag?: DiagRecorder | undefined;
+  instance?: ProbeInstanceState | undefined;
 }): void {
   const command =
     input.runtimeCommands['opencli'] ?? Object.values(input.runtimeCommands)[0] ?? 'opencli';
+  const probe = input.instance ?? createProbeInstanceState();
   const configuredInstall = process.env.DSH_WORKBENCH_OPENCLI_INSTALL;
   const installCommand =
     configuredInstall === undefined || configuredInstall === ''
@@ -176,6 +179,7 @@ export function registerPreflight(input: {
     probeToolchain: () => probeDesktopToolchain(input.seam),
     ...(desktopBrowser === undefined ? {} : { desktopBrowser }),
     diag: input.diag,
+    probe,
   });
   input.routes.preflight = preflightHandler(preflight);
   if (desktopBrowser !== undefined) {

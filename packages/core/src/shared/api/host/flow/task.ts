@@ -1,1 +1,1 @@
-export { createFlowTask, startFlow } from '@dsh-workbench/shared/host';
+export { createFlowTask, startFlow } from '@dsh-workbench/shared/host-internal';

@@ -15,7 +15,7 @@ import {
   shellKindOf,
   updateLeaseActive,
   writeReinstallRecord,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
 const PROFILE = process.env.WORKBENCH_PROFILE?.trim() || 'workbench';

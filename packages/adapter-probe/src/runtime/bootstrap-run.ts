@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { isolatedRoot } from '@dsh-workbench/adapter-runtime';
-import { bootstrapEnvOf, failureSummaryOf, invocationOf, pathKeyOf, tailLines } from '@dsh-workbench/shared/host';
-import type { Seam, ShellKind } from '@dsh-workbench/shared/host';
+import { bootstrapEnvOf, failureSummaryOf, invocationOf, pathKeyOf, tailLines } from '@dsh-workbench/shared/host-internal';
+import type { Seam, ShellKind } from '@dsh-workbench/shared/host-internal';
 import { desktopRuntimeEnvPath } from './desktop-runtime.js';
 import { currentShellKind } from './platform.js';
 

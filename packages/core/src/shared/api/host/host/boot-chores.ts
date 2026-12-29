@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
-import type { AdapterSet, DshHostContext } from '@dsh-workbench/shared/host';
-import type { ModulePort } from '@dsh-workbench/shared/host';
+import type { AdapterSet, DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal';
 import {
   ensureReleaseAge,
   generationDirOf,
@@ -16,7 +16,7 @@ import {
   workbenchSelfUpdateMarker,
   workbenchUpFile,
   writeBootRecord,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { resumeQueuedSelfUpdate } from '../release/self-update-resume';
 import { settlePendingSelfUpdate } from '../release/self-update-settle';
 import { warn } from './host-args';

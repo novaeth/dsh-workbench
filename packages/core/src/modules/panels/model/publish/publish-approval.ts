@@ -1,13 +1,9 @@
-import {
-  publishVersionOf,
-  type ApprovalCall,
-  type ApprovalDetail,
-  type ApprovalVerdict,
-} from '@dsh-workbench/shared/host';
+import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
 import { publishCoordinateOf, publishRequestOf } from './publish-request';
 import { copiesOf } from '../approval/approval-questions';
+import { publishGapsOf, publishVersionFactsOf, type PublishGap } from '@/shared/api/host/publish/publish-readiness';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import type { PublishPreflightLookup, PublishPreviewAsk, PublishPreviewLookup } from '../tools/tool-descriptor';
@@ -20,14 +16,13 @@ export type {
   PublishPreviewLookup,
 } from '../tools/tool-descriptor';
 
-function acceptanceGapOf(preview: PublishPreview): string | undefined {
-  const acceptance = preview.acceptance;
-  if (acceptance === undefined) return '还没有 design.json（先建卡验收）';
-  if (acceptance.total === 0) return '验收清单为空（design.json）';
-  if (acceptance.checked < acceptance.total) {
-    return `验收还差 ${acceptance.total - acceptance.checked} 条（design accept）`;
-  }
-  return undefined;
+function gapTextOf(gap: PublishGap): string {
+  if (gap.kind === 'gate') return '自动检查（workbench_diy_gate）要跑过且未过期';
+  if (gap.kind === 'category') return '分类未设置（category）';
+  if (gap.kind === 'changelog') return `更新日志缺 ${gap.version}（changelogNote）`;
+  if (gap.state === 'missing') return '还没有 design.json（先建卡验收）';
+  if (gap.state === 'empty') return '验收清单为空（design.json）';
+  return `验收还差 ${gap.total - gap.checked} 条（design accept）`;
 }
 
 function preflightGapsOf(
@@ -37,17 +32,19 @@ function preflightGapsOf(
   skip: 'changelog' | 'category' | 'none',
 ): readonly string[] {
   if (preview === null) return [];
-  const gaps: string[] = [];
-  if (gatesOn) gaps.push('自动检查（workbench_diy_gate）要跑过且未过期');
-  if (skip !== 'category' && target === 'market' && (preview.category ?? '') === '') {
-    gaps.push('分类未设置（category）');
-  }
-  if (skip !== 'changelog' && preview.changelog?.missing === true) {
-    gaps.push(`更新日志缺 ${preview.changelog.version}（changelogNote）`);
-  }
-  const acceptance = acceptanceGapOf(preview);
-  if (acceptance !== undefined) gaps.push(acceptance);
-  return gaps;
+  return publishGapsOf({
+    target,
+    gatesOn,
+    category: preview.category,
+    changelog: preview.changelog,
+    acceptance: preview.acceptance,
+  })
+    .filter(
+      (gap) =>
+        !(skip === 'changelog' && gap.kind === 'changelog') &&
+        !(skip === 'category' && gap.kind === 'category'),
+    )
+    .map(gapTextOf);
 }
 
 function argsOf(call: ApprovalCall): Record<string, unknown> {
@@ -118,14 +115,14 @@ export function publishVerdict(
   const nextVersion = found?.nextVersion ?? found?.market?.nextVersion ?? '';
   const latestPublished = found?.latestPublished ?? found?.market?.latestPublished ?? '';
   const isBumpKeyword = askedVersion === 'patch' || askedVersion === 'minor' || askedVersion === 'major';
+  const versionFacts = publishVersionFactsOf({
+    localVersion: localVersion,
+    ...(latestPublished === '' ? {} : { latestPublished }),
+    ...(nextVersion === '' ? {} : { nextVersion }),
+    asked: askedVersion,
+  });
   const decision =
-    !refresh && askedVersion !== '' && (found !== null || !isBumpKeyword)
-      ? publishVersionOf({
-          local: localVersion,
-          ...(latestPublished === '' ? {} : { latestPublished }),
-          asked: askedVersion,
-        })
-      : undefined;
+    !refresh && askedVersion !== '' && (found !== null || !isBumpKeyword) ? versionFacts.decision : undefined;
   if (decision !== undefined && decision.kind !== 'resolved') {
     if (decision.kind === 'invalid' && decision.source === 'bump') {
       return {

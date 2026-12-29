@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createFlowHost } from '@dsh-workbench/shared/host';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host';
+import { createFlowHost } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal';
 import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES } from '../model/flow/definitions';
-import { registerDiyPlanTool } from '../model/flow/plan';
+import { confirmVerdictFor, planStep } from '../model/flow/plan';
 import { createDiyFlowRuns } from '../model/flow/runs';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { panelsParseTable } from '../model/tools/parse-table';
 import { DIY_PLAN_TOOL } from '../unit';
 
@@ -30,7 +31,9 @@ async function atPlan(runs: ReturnType<typeof rig>['runs']): Promise<void> {
   runs.provide('s-1', { sites: [] });
 }
 
-function rig() {
+function rig(
+  wrap: (runs: ReturnType<typeof createDiyFlowRuns>) => ReturnType<typeof createDiyFlowRuns> = (runs) => runs,
+) {
   const registered: DshToolDefinition[] = [];
   const ctx = {
     get: (name: string) =>
@@ -49,7 +52,7 @@ function rig() {
     flow: DIY_BOARD_FLOW,
     onEnd: () => {},
   });
-  registerDiyPlanTool(ctx, runs);
+  registerPanelsToolFamilies(ctx, { diyRuns: wrap(runs) } as unknown as PanelsToolSurfaceDeps, ['plan']);
   const exec = { agent: { session: { id: 's-1' } } } as unknown as DshToolRunContext;
   return { tool: registered[0], runs, exec };
 }
@@ -250,6 +253,90 @@ describe('计划工具', () => {
     await expect(
       tool.execute({ destination: 'board', summary: 'x' }, {} as unknown as DshToolRunContext),
     ).rejects.toThrow(/没有 id/);
+  });
+});
+
+describe('审批 / 工具 execute / planStep 走同一方案调用', () => {
+  const PLAN = {
+    destination: 'board',
+    summary: '盯库存低于 10 的',
+    see: ['一眼'],
+    do: ['一点'],
+    agent: ['一件'],
+    data: ['一处'],
+    shots: [CARD],
+  };
+
+  function prepared() {
+    const runs = createDiyFlowRuns({ host: createFlowHost(), flow: DIY_BOARD_FLOW, onEnd: () => {} });
+    runs.start('s-1', { destination: 'board', summary: '旧复述' });
+    runs.provide('s-1', { sites: [] });
+    return runs;
+  }
+
+  it('★★ 复述变了：审批、execute 与 planStep 报同一句', async () => {
+    const approvalRuns = prepared();
+    const verdict = confirmVerdictFor(
+      { name: DIY_PLAN_TOOL, arguments: PLAN, session: 's-1' },
+      (session) => approvalRuns.stepOf(session),
+      (session) => approvalRuns.inputOf(session),
+    );
+    const reason = verdict?.kind === 'deny' ? verdict.reason : '';
+    expect(reason).toContain('restart: true');
+
+    const step = await planStep(prepared(), 's-1', PLAN as never);
+    expect(step.ok).toBe(false);
+    expect(step.text).toBe(reason);
+
+    const { tool, exec, runs } = rig();
+    runs.start('s-1', { destination: 'board', summary: '旧复述' });
+    runs.provide('s-1', { sites: [] });
+    const thrown = await tool.execute(PLAN, exec).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(thrown instanceof Error ? thrown.message : '').toBe(reason);
+  });
+
+  it('★★ 复述一致：审批问一句、execute 与 planStep 都推进到创建模块', async () => {
+    const plan = { ...PLAN, summary: '旧复述' };
+    const approvalRuns = prepared();
+    const verdict = confirmVerdictFor(
+      { name: DIY_PLAN_TOOL, arguments: plan, session: 's-1' },
+      (session) => approvalRuns.stepOf(session),
+      (session) => approvalRuns.inputOf(session),
+    );
+    expect(verdict?.kind).toBe('ask');
+
+    const step = await planStep(prepared(), 's-1', plan as never);
+    expect(step.ok).toBe(true);
+    expect(step.step).toBe('build');
+
+    const { tool, exec, runs } = rig();
+    runs.start('s-1', { destination: 'board', summary: '旧复述' });
+    runs.provide('s-1', { sites: [] });
+    const out = (await tool.execute(plan, exec)) as { step: string };
+    expect(out.step).toBe('build');
+  });
+
+  it('★ execute 只判一次：读流程状态不重复走判定', async () => {
+    const counts = { stepOf: 0, inputOf: 0 };
+    const wrap = (runs: ReturnType<typeof createDiyFlowRuns>): ReturnType<typeof createDiyFlowRuns> => ({
+      ...runs,
+      stepOf: (session: string) => {
+        counts.stepOf += 1;
+        return runs.stepOf(session);
+      },
+      inputOf: (session: string) => {
+        counts.inputOf += 1;
+        return runs.inputOf(session);
+      },
+    });
+    const { tool, exec } = rig(wrap);
+
+    await tool.execute({ destination: 'board', summary: '盯库存' }, exec);
+
+    expect(counts).toEqual({ stepOf: 2, inputOf: 1 });
   });
 });
 

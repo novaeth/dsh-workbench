@@ -1,5 +1,5 @@
-import type { Need, NeedState, PluginPlanStep, UnitManifest } from '@dsh-workbench/shared/host';
-import type { BinNeed } from '@dsh-workbench/shared/host';
+import type { Need, NeedState, PluginPlanStep, UnitManifest } from '@dsh-workbench/shared/host-internal';
+import type { BinNeed } from '@dsh-workbench/shared/host-internal';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
 import { runInstallStep } from './market-pending-builds';
 

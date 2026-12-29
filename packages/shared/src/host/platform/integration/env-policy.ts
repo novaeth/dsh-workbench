@@ -6,11 +6,7 @@ import type { ShellKind } from '../ops/shell-text.js';
 
 export type EnvLayer = Readonly<Record<string, string | undefined>>;
 
-/**
- * 把父进程环境里的字符串值拷成一层 env（丢掉 undefined）。
- * @param parent 父环境（通常是 `process.env`）。
- * @returns 可继续叠加的 env 层。
- */
+
 export function inheritedEnvOf(parent: NodeJS.ProcessEnv | EnvLayer): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(parent)) {
@@ -19,12 +15,7 @@ export function inheritedEnvOf(parent: NodeJS.ProcessEnv | EnvLayer): Record<str
   return out;
 }
 
-/**
- * 组装用户登录环境的 Git 凭据变量，让子进程能看到真实凭据助手。
- * @param parent 父环境（通常是 `process.env`）。
- * @param home 真实用户主目录。
- * @returns 带 HOME / GIT_CONFIG_GLOBAL / GIT_TERMINAL_PROMPT 的 env。
- */
+
 export function gitCredentialEnvOf(
   parent: NodeJS.ProcessEnv | EnvLayer = process.env,
   home: string = homedir(),
@@ -39,12 +30,7 @@ export function gitCredentialEnvOf(
   return env;
 }
 
-/**
- * 在一层 env 上叠另一层；`undefined` 表示删掉这个键。
- * @param base 底层 env。
- * @param layer 上层 env；值为 undefined 的键被删除。
- * @returns 叠加后的新对象。
- */
+
 export function overlayEnvOf(
   base: EnvLayer,
   layer: EnvLayer | undefined,
@@ -57,11 +43,7 @@ export function overlayEnvOf(
   return merged;
 }
 
-/**
- * 把 env 层收成只含字符串的 env（用于执行缝 `env` 参数）。
- * @param layer env 层。
- * @returns 只含字符串键值的对象。
- */
+
 export function envTextOf(layer: EnvLayer): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(layer)) {
@@ -70,13 +52,7 @@ export function envTextOf(layer: EnvLayer): Record<string, string> {
   return out;
 }
 
-/**
- * 在 PATH 前面插一组目录（去重、空项丢掉）。
- * @param parentPath 原来的 PATH。
- * @param bins 要前插的目录，按顺序。
- * @param separator 平台分隔符，默认 `path.delimiter`。
- * @returns 新的 PATH。
- */
+
 export function pathWithBinsOf(
   parentPath: string | undefined,
   bins: readonly string[],
@@ -86,11 +62,7 @@ export function pathWithBinsOf(
   return [...bins, ...parts].join(separator);
 }
 
-/**
- * env 里 PATH 的实际键名：Windows 上常见 `Path`，固定 `PATH` 会造出第二个键并把原值丢掉。
- * @param env 环境变量表。
- * @returns 已存在的键名（大小写不敏感），没有则返回 `PATH`。
- */
+
 export function pathKeyOf(env: Readonly<Record<string, string | undefined>>): string {
   for (const key of Object.keys(env)) {
     if (key.toLowerCase() === 'path') return key;
@@ -113,12 +85,7 @@ function homeEnvOf(home: string): Record<string, string> {
   };
 }
 
-/**
- * 产品域隔离 home 的那层 env：`HOME`（POSIX 看它）+ `USERPROFILE`（Windows 的 node `os.homedir()` 看它），
- * Windows 盘符路径再补 `HOMEDRIVE`/`HOMEPATH`。宿主与 launcher 都从这里取，别各写一套。
- * @param home 隔离 home 的绝对路径。
- * @returns 只含 home 相关的 env 层。
- */
+
 export function productHomeEnv(home: string): Record<string, string> {
   return { ...homeEnvOf(home), HOME: home };
 }
@@ -143,11 +110,7 @@ function pnpmDirsOf(root: string): Record<string, string> {
   return env;
 }
 
-/**
- * 产品域（运行时根）的受控 env：隔离 HOME、npm/pnpm 缓存都钉在运行时根，真 npmrc/gitconfig 只读指过去。
- * @param input 运行时根、可选的 HOME 与真实用户目录。
- * @returns 产品域 env。
- */
+
 export function productEnvOf(input: ProductEnvInput): Record<string, string> {
   const runtimeRoot = input.runtimeRoot;
   const realHome = input.realHome ?? homedir();
@@ -175,11 +138,7 @@ export interface UnitEnvInput extends ProductEnvInput {
   readonly unitRoot: string;
 }
 
-/**
- * 模块单元的受控 env：在产品域基础上把 HOME 与 npm/pnpm 目录全钉到单元数据目录。
- * @param input 运行时根、单元数据目录、可选的 TRUE 用户目录。
- * @returns 单元 env。
- */
+
 export function unitEnvOf(input: UnitEnvInput): Record<string, string> {
   const unitRoot = input.unitRoot;
   return {
@@ -199,11 +158,7 @@ export interface BootstrapEnvInput {
   readonly path?: string | undefined;
 }
 
-/**
- * 自举/装工具链的受控 env：继承父环境，HOME 与 npm 缓存钉到运行时根，PATH 可换成桌面自带 bin。
- * @param input 运行时根、真实用户目录、shell 种类、父环境与可选的 PATH。
- * @returns 自举 env。
- */
+
 export function bootstrapEnvOf(input: BootstrapEnvInput): Record<string, string> {
   const env = inheritedEnvOf(input.parent ?? process.env);
   if (input.path !== undefined) env[pathKeyOf(env)] = input.path;
@@ -221,11 +176,7 @@ export function bootstrapEnvOf(input: BootstrapEnvInput): Record<string, string>
   return env;
 }
 
-/**
- * git 的非交互 env：关掉终端提示/askpass；Windows 上不给 askpass 指 POSIX 路径（那台机器上没有）。
- * @param platform 宿主平台。
- * @returns git 非交互 env。
- */
+
 export function promptlessGitEnvOf(platform: NodeJS.Platform = process.platform): Record<string, string> {
   const shared = {
     GIT_TERMINAL_PROMPT: '0',
@@ -237,12 +188,7 @@ export function promptlessGitEnvOf(platform: NodeJS.Platform = process.platform)
   return { ...shared, GIT_ASKPASS: '/usr/bin/false', SSH_ASKPASS: '/usr/bin/false' };
 }
 
-/**
- * 在父环境上叠加 `promptlessGitEnvOf`，得到可传给执行缝的 git env。
- * @param parent 父环境。
- * @param platform 宿主平台。
- * @returns 只含字符串的 env。
- */
+
 export function promptlessProcessEnvOf(
   parent: NodeJS.ProcessEnv,
   platform: NodeJS.Platform = process.platform,

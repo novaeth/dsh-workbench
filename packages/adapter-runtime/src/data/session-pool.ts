@@ -1,4 +1,4 @@
-import { now } from '@dsh-workbench/shared/host';
+import { now } from '@dsh-workbench/shared/host-internal';
 
 interface Entry {
   readonly seq: number;

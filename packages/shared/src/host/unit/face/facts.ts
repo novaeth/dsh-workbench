@@ -70,11 +70,7 @@ export function wroteNow(result: unknown): boolean | undefined {
   return typeof wrote === 'boolean' ? wrote : undefined;
 }
 
-/**
- * 由单元 id 拼出它那一族事实的范围名。
- * @param unit 单元 id，不带后缀。
- * @returns <unit>* —— 永远是范围名，不是某一条事实。
- */
+
 export function unitFactScope(unit: string): string {
   return `${unit}${FACT_SCOPE_SUFFIX}`;
 }

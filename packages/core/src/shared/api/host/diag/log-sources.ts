@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { dshHome, optionalOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import { dshHome, optionalOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import {
   listLogFiles,
   readLogHead,

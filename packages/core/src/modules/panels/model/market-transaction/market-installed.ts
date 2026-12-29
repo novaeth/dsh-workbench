@@ -8,7 +8,7 @@ import {
   mapWithLimit,
   param,
   visibleLatestVersionOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type {
   DiscoverProblem,
   GitTransportKind,
@@ -21,7 +21,7 @@ import type {
 import { MARKET_INSTALLED_ROUTE, type GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { randomUUID } from 'node:crypto';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
-import type { ProfileModule, RouteTable } from '@dsh-workbench/shared/host';
+import type { ProfileModule, RouteTable } from '@dsh-workbench/shared/host-internal';
 
 export interface InstalledIndexInput {
   readonly sources: readonly MarketSourceConfig[];

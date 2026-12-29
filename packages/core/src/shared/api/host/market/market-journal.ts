@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { now, optionalOf, targetBodyOfKind, targetKindOf } from '@dsh-workbench/shared/host';
+import { now, optionalOf, targetBodyOfKind, targetKindOf } from '@dsh-workbench/shared/host-internal';
 import type {
   ActivityEntry,
   ActivityFailureCode,

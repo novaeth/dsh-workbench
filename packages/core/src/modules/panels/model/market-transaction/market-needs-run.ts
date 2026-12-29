@@ -1,5 +1,5 @@
 import type { Need } from '@dsh-workbench/shared';
-import type { BinNeed, PluginPlanStep, ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host';
+import type { BinNeed, PluginPlanStep, ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host-internal';
 import type { InstallRunOptions, InstallRunner } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
 import { installMissingNeed } from './market-needs-install';

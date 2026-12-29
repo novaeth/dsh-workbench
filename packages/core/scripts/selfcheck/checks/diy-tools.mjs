@@ -128,7 +128,8 @@ export const checks = [
       const { tools, index, toolbox, surface } = sourcesOf();
       const visibility =
         subpackWired(toolbox) &&
-        surface.includes('PANELS_TOOL_FAMILIES.toolbox') &&
+        surface.includes("family: 'toolbox'") &&
+        surface.includes('descriptors: toolboxToolDescriptors') &&
         index.includes('toolbox.deniedTools(') &&
         index.includes('registerPanelsToolSurface(');
       const door = tools.includes('workspaceOf(ctx, exec)') && tools.includes('throw new Error');
@@ -349,8 +350,8 @@ export const checks = [
                 ? '收工没收干净：停捕获与收标签都要走 releaseRecord'
                 : !index.includes('DIY_RECORD_SERVICE') ||
                     !index.includes('diyRecordRoutes(record)') ||
-                    !surface.includes('record: recordToolDescriptors') ||
-                    !surface.includes('PANELS_TOOL_FAMILIES.record')
+                    !surface.includes("family: 'record'") ||
+                    !surface.includes('descriptors: recordToolDescriptors')
                   ? '这一族没在宿主接线里接上（服务 / 路由 / 工具三处）'
                   : '';
       report(

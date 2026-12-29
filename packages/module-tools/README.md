@@ -121,8 +121,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 `approval` 给审批口径（headline / question / fallback / preflight），`run` 只拿解析后的值。
 用户允许之后会再 `parse` 一次，失败给出可照做的错误。
 
-判据读的源码事实由 TypeScript AST 给出（`support/source-facts.mjs`）：工具名只认 StringLiteral，
-imports 与站点引用不认注释、正则或字符串里的伪文本；`prefs` 以 `mount()` 返回对象里有没有这个字段为准。
+判据读的源码事实全部来自 `support/source-facts.mjs` 的 AST 解析：imports（静态 / 副作用 / 再导出 / 动态 / `typeOnly`，带行号）、标识符、属性字符串与调用字符串都在那里给出，`reachableFrom` 也只消费它；`source` / `primitives` / `alias` / `seam` 判据不再自己写 import 提取正则。`import type` 只在 shared / dsh 的运行时依赖判定里不计；指向 `@/app`、别的模块或平台路径的 `import type` 仍是边界违规（类型也依赖那份源码）。注释与字符串里的伪 import 不计；构建产物（`dist` / `client.js`）的文本扫描仍留在原判据（ADR-0234）。`prefs` 以 `mount()` 返回对象里有没有这个字段为准。
 
 `contracts` 判据查三件事：写工具必须由 `writeTool` 构建（工具定义上有宿主标记）、清空必填字段时
 `parse` 的拒绝与审批策略的拒绝是同一句、`approval.plan` 在客户端认领。判据不执行工具、不写盘。

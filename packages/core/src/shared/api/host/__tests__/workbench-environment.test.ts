@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host';
-import { hostSurface } from '@dsh-workbench/shared/host';
+import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { hostSurface } from '@dsh-workbench/shared/host-internal';
 import {
   ENVIRONMENT_ORDER,
   ENVIRONMENT_SECTION,

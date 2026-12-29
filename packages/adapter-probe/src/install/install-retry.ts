@@ -1,4 +1,4 @@
-import { storeMismatchIn } from '@dsh-workbench/shared/host';
+import { storeMismatchIn } from '@dsh-workbench/shared/host-internal';
 import { transientFetchIn } from '../runtime/transient-fetch.js';
 
 const TRANSIENT_ATTEMPTS = 3;

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { execaSync } from 'execa';
-import { dshHomeOf } from '@dsh-workbench/shared/host';
+import { dshHomeOf } from '@dsh-workbench/shared/host-internal';
 
 import { MarketIndexError, initializeMarketRepo } from './market-index.mjs';
 import { OptionError, parseOptions } from '../support/options.mjs';

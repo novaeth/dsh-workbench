@@ -1,4 +1,4 @@
-import type { DshHostContext, RouteTable } from '@dsh-workbench/shared/host';
+import type { DshHostContext, RouteTable } from '@dsh-workbench/shared/host-internal';
 import type {
   WorkbenchModelChoice,
   WorkbenchModelGroup,

@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import which from 'which';
-import { appendTextFile, createNodeProcessHost, ensureDir, messageOf, seedWorkshop, splitShellLine, workshopPathsOf } from '@dsh-workbench/shared/host';
+import { appendTextFile, createNodeProcessHost, ensureDir, messageOf, seedWorkshop, splitShellLine, workshopPathsOf } from '@dsh-workbench/shared/host-internal';
 
 const RUNNER_PATH = fileURLToPath(import.meta.url);
 const OWN_PACKAGE_ROOT = dirname(dirname(RUNNER_PATH));

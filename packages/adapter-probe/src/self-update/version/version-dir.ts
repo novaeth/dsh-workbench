@@ -14,7 +14,7 @@ import {
   withReleaseAge,
   writeGenerationPointer,
   writeTextFile,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { installWithRetry, type InstallAttempt, type InstallRetryResult } from '../../install/install-retry.js';
 import { CORE_ARTIFACTS } from '../self-update-plan.js';
 import { isRealDir } from './version-migrate.js';

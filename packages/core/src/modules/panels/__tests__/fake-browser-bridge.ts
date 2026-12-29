@@ -5,8 +5,8 @@ import type {
   BrowserToolKind,
   DshHostContext,
   Seam,
-} from '@dsh-workbench/shared/host';
-import { quoteShellArg } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal';
 import { commandResultOf } from './command-result';
 
 const VERBS: Readonly<Record<BrowserToolKind, readonly string[]>> = {

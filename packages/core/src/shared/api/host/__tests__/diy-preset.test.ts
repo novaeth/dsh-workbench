@@ -6,7 +6,7 @@ import type {
   DshAgentPresetRegistry,
   DshAgentPresetUnregister,
   DshHostContext,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { registerDiyPreset } from '../diy-preset/diy-preset';
 
 const STANDARD_PLUGINS = [

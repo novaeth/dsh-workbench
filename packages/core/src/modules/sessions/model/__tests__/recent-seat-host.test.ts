@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext, RouteTable } from '@dsh-workbench/shared/host';
+import type { DshHostContext, RouteTable } from '@dsh-workbench/shared/host-internal';
 import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
-import { mountRecentSeats, recentSeatsHandler } from '../recent-seat-host';
-import { createRecentSeatStore } from '../recent-seat-store';
+import { mountRecentSeats } from '../recent-seat-host';
 
 interface FakeWorkspace {
   readonly id: string;
@@ -166,6 +165,10 @@ function makeWorld(options: WorldOptions = {}) {
     setPending: (next: readonly { readonly event: string; readonly agentId: string }[]) => {
       pending = [...next];
     },
+    renameWorkspace: (id: string, title: string): void => {
+      const one = workspaces.find((workspace) => workspace.id === id);
+      if (one !== undefined) one.title = title;
+    },
     order: (): readonly string[] => snapshot().order,
   };
 }
@@ -195,9 +198,16 @@ afterEach(() => {
 });
 
 describe('宿主内存的最近分组抢位', () => {
-  it('★ 只读快照接口直接给出状态仓库的 epoch 与顺序', () => {
-    const handler = recentSeatsHandler(createRecentSeatStore({ epoch: 'e9' }));
-    expect(handler()).toEqual({ ok: true, epoch: 'e9', order: [], rows: {} });
+  it('★ 挂载即注册只读快照：空顺序、空 rows、固定 epoch', async () => {
+    world = makeWorld({ omit: ['workspaceRegistry', 'sessionController', 'typertGateway', 'sessionStatus'] });
+    world.mount();
+    await settle();
+    const snapshot = world.snapshot();
+    expect(snapshot).toMatchObject({ ok: true, order: [], rows: {} });
+    expect(snapshot.epoch.length).toBeGreaterThan(0);
+    world.emit('agent/resumed', {});
+    await settle();
+    expect(world.snapshot().epoch).toBe(snapshot.epoch);
   });
 
   it('★ 启动时按宿主会话基线的 updatedAt 铺底；只有顺序变化才记事实', async () => {
@@ -229,6 +239,82 @@ describe('宿主内存的最近分组抢位', () => {
       loose: { workspaceId: null, workspace: '' },
       a: { workspaceId: 'w1', workspace: 'w1' },
     });
+  });
+
+  it('★ 准入与行归属：跨工作区去重，跳过归档 / 子代理 / 未 engaged 空白；engaged 空白算候选', async () => {
+    world = makeWorld({
+      baseline: [
+        session('a', 10),
+        session('b', 5, { blank: true }),
+        session('child', 7, { origin: 'subagent' }),
+        session('loose', 4),
+        session('engaged-blank', 1, { blank: true }),
+      ],
+      workspaces: [workspace('w1', ['archived', 'child', 'b', 'a', 'ghost']), workspace('w2', ['a'])],
+      archived: ['archived'],
+      pending: [{ event: 'approval/request', agentId: 'ghost' }],
+    });
+    world.mount();
+    world.emit('api-session/status', 'engaged-blank', true);
+    await settle();
+    expect(world.order()).toEqual(['engaged-blank', 'a', 'loose']);
+    expect(world.snapshot().rows).toEqual({
+      'engaged-blank': { workspaceId: null, workspace: '' },
+      a: { workspaceId: 'w1', workspace: 'w1' },
+      loose: { workspaceId: null, workspace: '' },
+    });
+    world.emit('api-session/status', 'engaged-blank', false);
+    await settle();
+    expect(world.order()).toEqual(['engaged-blank', 'a', 'loose']);
+  });
+
+  it('★ 活动位：待处理 > 未读 > 运行中；子代理运行算父会话运行', async () => {
+    world = makeWorld({
+      baseline: [
+        session('idle', 4),
+        session('pending', 3),
+        session('unread', 2),
+        session('parent', 1),
+        session('child', 6, { origin: 'subagent', parentSessionId: 'parent', running: true }),
+      ],
+      workspaces: [workspace('w1', ['idle', 'pending', 'unread', 'parent', 'child'])],
+      pending: [{ event: 'approval/request', agentId: 'pending' }],
+    });
+    world.pushRead({
+      type: 'baseline',
+      items: [{ sessionId: 'unread', completedTurn: 1, readTurn: 0, manualUnread: false, failed: false }],
+    });
+    world.mount();
+    await settle();
+    expect(world.order()).toEqual(['pending', 'unread', 'parent', 'idle']);
+  });
+
+  it('★ 运行中取事件覆盖值：基线说在跑但状态事件说停了就不算活动', async () => {
+    world = makeWorld({
+      baseline: [session('a', 1, { running: true }), session('b', 4)],
+      workspaces: [workspace('w1', ['a', 'b'])],
+    });
+    world.mount();
+    world.emit('api-session/status', 'a', false);
+    await settle();
+    expect(world.order()).toEqual(['b', 'a']);
+  });
+
+  it('★ 只改行归属元数据也发布新快照：顺序不变但事实记一笔', async () => {
+    world = makeWorld({
+      baseline: [session('a', 2), session('b', 1)],
+      workspaces: [workspace('w1', ['a', 'b'])],
+    });
+    world.mount();
+    await settle();
+    expect(world.snapshot().rows.a).toEqual({ workspaceId: 'w1', workspace: 'w1' });
+    expect(world.bumps).toHaveLength(1);
+    world.renameWorkspace('w1', '新名字');
+    world.emit('domain/changed', { domain: 'workspace', table: '', key: '', operation: 'put', value: {} });
+    await settle();
+    expect(world.order()).toEqual(['a', 'b']);
+    expect(world.snapshot().rows.a).toEqual({ workspaceId: 'w1', workspace: '新名字' });
+    expect(world.bumps).toHaveLength(2);
   });
 
   it('★ 工作区标题为空时，宿主快照行标签回退到目录', async () => {

@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DSW_PREFIX, dshHome, nearestTokens, readTokens, workbenchRoot } from '@dsh-workbench/shared/host';
+import { DSW_PREFIX, dshHome, nearestTokens, readTokens, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import { shellRulesIn } from '../build/css-shell.mjs';
 import { sourceFilesOf } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';

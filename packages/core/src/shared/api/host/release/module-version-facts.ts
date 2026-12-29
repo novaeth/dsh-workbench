@@ -1,5 +1,5 @@
 import { basename, dirname } from 'node:path';
-import type { DiagRecorder, DshHostContext, Seam, SupplyPort, UnitTitle } from '@dsh-workbench/shared/host';
+import type { DiagRecorder, DshHostContext, Seam, SupplyPort, UnitTitle } from '@dsh-workbench/shared/host-internal';
 import {
   adaptersOf,
   corePeerBlockOf,
@@ -13,7 +13,7 @@ import {
   UNITS_SERVICE,
   visibleLatestVersionOf,
   visibleVersionsOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { UnitRefusal } from '@/kernel/host/unit-registry';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import type {
@@ -23,6 +23,7 @@ import type {
   WorkbenchVersion,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketJournal } from '../market/market-journal.js';
+import { effectiveRegistryOf } from '../market/effective-registry.js';
 import { checkReadProgressOf, probeableModuleOf } from '../module/module-version-progress.js';
 import { workbenchVersion } from './bundle-workbench-version.js';
 import { migrationFollowUp } from '../migrate/migration-follow-up.js';
@@ -117,7 +118,14 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
           found.map(async (module) => {
             const local = module.local === true;
             const fromRegistry = module.fromRegistry !== false;
-            const registry = fromRegistry ? (module.registry ?? fallback) : undefined;
+            const registry = fromRegistry
+              ? await effectiveRegistryOf({
+                  pkg: module.pkg,
+                  profileDir: dir,
+                  installed: module,
+                  managerDefault: async () => fallback,
+                })
+              : undefined;
             const spec = dependencyOf(module.pkg);
             const probeable = check && probeableModuleOf(module, seam, fallback);
             const probed =

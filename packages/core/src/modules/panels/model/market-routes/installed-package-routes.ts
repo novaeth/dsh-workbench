@@ -1,6 +1,6 @@
 import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INSTALLED_INFO_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { param, type RouteTable } from '@dsh-workbench/shared/host';
+import { param, type RouteTable } from '@dsh-workbench/shared/host-internal';
 
 export function installedPackageRoutes(
   read: (pkg: string) => InstalledPackageInfo | null,

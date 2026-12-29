@@ -1,4 +1,4 @@
-import { tailLines } from '@dsh-workbench/shared/host';
+import { tailLines } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_EXIT_SERVICE_UNAVAIL } from '../cli/index.js';
 import { isPermissionPageCode } from './page-value.js';
 

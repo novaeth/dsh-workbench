@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { rosterOf } from '@dsh-workbench/shared/host';
+import { rosterOf } from '@dsh-workbench/shared/host-internal';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 
 export type BuildApplyOutcome =

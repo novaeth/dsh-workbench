@@ -1,13 +1,11 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
-import type { DiagReadResult, DiagRecord, DshHostContext } from '@dsh-workbench/shared/host';
-import { diagMatches, diagSummary, now, optionalOf, originsOf, UNITS_SERVICE, workbenchRoot } from '@dsh-workbench/shared/host';
+import type { DiagReadResult, DiagRecord, DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { diagMatches, diagSummary, now, optionalOf, originsOf, UNITS_SERVICE, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
 import { refusalRowsOf, type UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag/diag-preflight';
 import { OUTPUT } from '../diy/diy-context';
-import { panelsToolDefinitionOf, toolRegistryOf } from './tool-registry-guard';
-import { registerLogTools } from './log-tool';
 import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
 import { DIAG_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
@@ -238,15 +236,3 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
     },
   },
 ];
-
-export function registerDiagTools(ctx: DshHostContext): Array<() => void> {
-  const tools = toolRegistryOf(ctx, '跳过诊断工具注册');
-  if (tools === undefined) return [];
-  return diagToolDescriptors.map((descriptor) =>
-    tools.register(panelsToolDefinitionOf(descriptor, { ctx })),
-  );
-}
-
-export function registerDiagnoseTools(ctx: DshHostContext): Array<() => void> {
-  return [...registerDiagTools(ctx), ...registerLogTools(ctx)];
-}

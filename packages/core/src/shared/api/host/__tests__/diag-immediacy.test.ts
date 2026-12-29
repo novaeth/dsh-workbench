@@ -2,9 +2,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext, DshRequest, DshToolDefinition, DshToolRegistry, DshWebRoute } from '@dsh-workbench/shared/host';
-import { API_PREFIX, registerApi, workbenchRoot } from '@dsh-workbench/shared/host';
-import { registerDiagTools } from '@/modules/panels/model/tools/diag-tool';
+import type { DshHostContext, DshRequest, DshToolDefinition, DshToolRegistry, DshWebRoute } from '@dsh-workbench/shared/host-internal';
+import { API_PREFIX, registerApi, workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import {
+  registerPanelsToolFamilies,
+  type PanelsToolSurfaceDeps,
+} from '@/modules/panels/model/tools/tool-surface';
 import { diagClientAction } from '../diag/diag-client-act';
 import { diagHostOf, diagRecordsHandler, diagRoutesOf, resetDiagRoutes } from '../diag/diag-routes';
 
@@ -66,7 +69,7 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
       res,
     );
     const body = JSON.parse(state.body) as { diag: { corrId: string } };
-    registerDiagTools(ctx);
+    registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
     const tool = tools.find((one) => one.name === 'workbench_diag');
     const result = (await tool?.execute({ corrId: body.diag.corrId }, {} as never)) as Record<string, unknown>;
     vi.stubEnv('DSH_WORKBENCH_HOME', '');
@@ -92,7 +95,7 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
       step: 'suite',
       reason: '渲染炸了\n第二行',
     });
-    registerDiagTools(ctx);
+    registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
     const tool = tools.find((one) => one.name === 'workbench_diag');
     const result = (await tool?.execute({ corrId: 'beef1234' }, {} as never)) as Record<string, unknown>;
     vi.stubEnv('DSH_WORKBENCH_HOME', '');

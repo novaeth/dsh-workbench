@@ -9,7 +9,7 @@ import {
   runProcessSync,
   type DshCompatibility,
   type DshRequirement,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 export type VersionEntryProbe = (input: {
   readonly file: string;

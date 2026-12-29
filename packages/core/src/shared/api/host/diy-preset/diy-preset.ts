@@ -6,8 +6,8 @@ import type {
   DshAgentPresetRegistry,
   DshAgentPresetUnregister,
   DshHostContext,
-} from '@dsh-workbench/shared/host';
-import { diyPresetFrom, now, presetPluginsOf, presetSourceNameOf } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { diyPresetFrom, now, presetPluginsOf, presetSourceNameOf } from '@dsh-workbench/shared/host-internal';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
 const RETRY_MS = 250;

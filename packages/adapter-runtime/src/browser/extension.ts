@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BrowserExtension } from '@dsh-workbench/shared/host';
-import { copyDirInto, ensureDir, readJsonObject, removePath } from '@dsh-workbench/shared/host';
+import type { BrowserExtension } from '@dsh-workbench/shared/host-internal';
+import { copyDirInto, ensureDir, readJsonObject, removePath } from '@dsh-workbench/shared/host-internal';
 import { withDirLockSync } from '../foundation/lock.js';
 import { isolatedRoot } from '../foundation/paths.js';
 

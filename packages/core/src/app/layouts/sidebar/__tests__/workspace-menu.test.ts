@@ -9,7 +9,7 @@ const ROW_ACTION = read('workspace/WorkspaceRowAction.tsx');
 const ROW_LABEL = read('workspace/WorkspaceRowLabel.tsx');
 const SIDEBAR = read('Sidebar.tsx');
 const INJECT = read('sidebar-inject.ts');
-const CLIENT = read('../../client.tsx');
+const SLOTS = read('../../units/slots.ts');
 const MENU = read('workspace-menu/workspace-menu.ts');
 
 describe('工作区行的三点菜单：悬停换图标、点开走官方 contextMenus', () => {
@@ -45,9 +45,9 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
   });
 
   it('★ 工作区菜单 target 和 active 通过官方 contextMenus 服务走，自绘菜单已删', () => {
-    expect(CLIENT).toContain('shortcutSeat(ctx)');
-    expect(CLIENT).toContain('...workspaceMenu,');
-    expect(CLIENT).toContain('hooks: { ...sessionMenu.hooks, ...workspaceMenu.hooks, ...shortcuts.hooks }');
+    expect(SLOTS).toContain('shortcutSeat(ctx)');
+    expect(SLOTS).toContain('...workspaceMenu,');
+    expect(SLOTS).toContain('hooks: { ...sessionMenu.hooks, ...workspaceMenu.hooks, ...shortcuts.hooks }');
     expect(INJECT).toContain('hooks: { workspaceMenu: menu.state }');
     expect(INJECT).toContain('sessionMenuOpener: menus()?.opener ?? NO_MENU_OPENER');
     expect(INJECT).not.toContain('openSessionMenu');
@@ -138,8 +138,8 @@ describe('新会话收敛到官方 startSession', () => {
   it('★ 侧栏的新会话按钮直接调 startSession(当前工作区)；没有当前工作区就交给官方回落', () => {
     expect(SIDEBAR).toContain('props.startSession(current?.workspaceId)');
     expect(SIDEBAR).not.toContain('openNewSession');
-    expect(CLIENT).toContain('if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);');
-    expect(CLIENT).toContain('ctx.uiWorkspace.startSession(undefined)');
+    expect(SLOTS).toContain('if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);');
+    expect(SLOTS).toContain('ctx.uiWorkspace.startSession(undefined)');
   });
 });
 

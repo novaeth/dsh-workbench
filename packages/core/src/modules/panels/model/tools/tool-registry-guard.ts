@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf } from '@/kernel/host/tool-output-budget';
 import type { PanelsToolDescriptor } from './tool-descriptor';
 
@@ -74,6 +74,16 @@ export function panelsToolDefinitionOf<Runtime>(
     async execute(raw: unknown, exec) {
       return descriptor.execute(raw, exec, deps);
     },
+  };
+}
+
+export function readOnlyPanelsToolOf<Runtime>(
+  descriptor: Omit<PanelsToolDescriptor<Runtime>, 'writes' | 'parameters'>,
+): PanelsToolDescriptor<Runtime> {
+  return {
+    ...descriptor,
+    writes: false,
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
   };
 }
 

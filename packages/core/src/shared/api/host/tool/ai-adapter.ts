@@ -9,8 +9,8 @@ import type {
   DshHostContext,
   FlowAgentPort,
   ImageLike,
-} from '@dsh-workbench/shared/host';
-import { aiError, createAiPort, type AgentOptions, type AiPort } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { aiError, createAiPort, type AgentOptions, type AiPort } from '@dsh-workbench/shared/host-internal';
 import { contentBlocksOf, type AttachmentStore } from './ai-blocks';
 import { registerBridgeTool } from './ai-tools';
 import { defaultModelOf, moduleModelOf } from '../module/module-model';

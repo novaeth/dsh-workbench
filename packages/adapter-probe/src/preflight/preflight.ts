@@ -1,6 +1,6 @@
 
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
-import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, WARM_TIMEOUT_MS, hostOsOf, now, productWrite, quoteShellArgFor, tailLines, type BrowserExtension, type Seam } from '@dsh-workbench/shared/host';
+import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, WARM_TIMEOUT_MS, hostOsOf, now, productWrite, quoteShellArgFor, tailLines, type BrowserExtension, type Seam } from '@dsh-workbench/shared/host-internal';
 import { canWarm, createBridgeProbe, extensionDriftOf, type BridgeVerdict } from './preflight-bridge.js';
 import { opencliCommandLine, OPENCLI_SITE_SESSION_ENV, OPENCLI_WINDOW_ENV } from '@dsh-workbench/adapter-runtime';
 import { extensionResolverOf } from './preflight-extension.js';
@@ -15,6 +15,7 @@ import type { ToolchainReport } from '../toolchain/toolchain-probe.js';
 import type { DesktopBrowser } from '../runtime/browser-wake.js';
 import { bridgeFixCommand } from '../runtime/browser-wake.js';
 import { probeOpencliVersion, type OpencliVersionRun, type OpencliVersionVerdict } from '../self-update/version/version-probe.js';
+import { createProbeInstanceState, type ProbeInstanceState } from '../probe/probe-instance.js';
 
 export { classifyFailure, type PreflightFailure } from './preflight-failure.js';
 
@@ -31,10 +32,10 @@ import type {
   PreflightPaths,
   PreflightSnapshot,
   PreflightStep,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 export { BRIDGE_ISSUE_ORDER, readBridgeReport } from '../runtime/bridge-report.js';
 export type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
-export type { PreflightDiyGap, PreflightHostGap, PreflightHostStanding, PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host';
+export type { PreflightDiyGap, PreflightHostGap, PreflightHostStanding, PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host-internal';
 
 export interface Preflight {
   run(options?: { hard?: boolean; only?: PreflightStepId }): Promise<PreflightSnapshot>;
@@ -70,11 +71,13 @@ export function createPreflight(options: {
   runtimeCheck?: (() => Promise<{ ok: boolean; detail: string }>) | undefined;
   runtimeLabel?: string | undefined;
   platform?: NodeJS.Platform | undefined;
-  diag?: import('@dsh-workbench/shared/host').DiagRecorder | undefined;
+  diag?: import('@dsh-workbench/shared/host-internal').DiagRecorder | undefined;
   snapshotRoot?: string | undefined;
   paths?: PreflightPaths | undefined;
+  probe?: ProbeInstanceState | undefined;
 }): Preflight {
   const { seam, command = 'opencli', logger } = options;
+  const probe = options.probe ?? createProbeInstanceState();
   const platform = options.platform;
   const targetOs = hostOsOf(platform);
   const commandToken = quoteShellArgFor(command, targetOs);
@@ -213,6 +216,7 @@ export function createPreflight(options: {
     restart: () => exec('bridge', `${commandToken} daemon restart`, PREFLIGHT_DOCTOR_TIMEOUT_MS, 'never'),
     log: (line) => appendLog('bridge', line),
     fixCommand: (issues) => bridgeFixCommand(command, issues, platform),
+    instance: probe,
   });
 
   async function installOpencli(): Promise<{ ok: boolean; detail: string }> {

@@ -1,5 +1,5 @@
-import type { RouteTable } from '@dsh-workbench/shared/host';
-import { flag, param } from '@dsh-workbench/shared/host';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal';
+import { flag, param } from '@dsh-workbench/shared/host-internal';
 import {
   MARKET_DISCOVER_ROUTE,
   MARKET_DOC_ROUTE,

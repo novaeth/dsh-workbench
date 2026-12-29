@@ -1,7 +1,10 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { call, fakeBundles, harness } from './market-tools-harness';
 import { updateWorkbenchOnce as updateWorkbenchOnceOf } from '../model/market-transaction/market-workbench-update';
-import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
+import { setUserRegistry, type SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { MODULES_UPDATE_WORKBENCH_TOOL } from '../unit';
@@ -418,6 +421,37 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
       target: '@dsh-workbench/core@0.1.19',
       changed: false,
     });
+  });
+
+  it('★ 更新工作台也走有效来源：profile 记下的该包来源盖过 manager 兜底', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-workbench-reg-'));
+    const seen: SelfUpdateRequest[] = [];
+    try {
+      setUserRegistry(dir, '@dsh-workbench/core', 'https://recorded.example/');
+      await updateWorkbenchOnce({
+        supply: fakeSupplyPort(),
+        asked: '',
+        workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+        installed: (pkg) => ({ kind: 'unknown', pkg }),
+        seam: fakeSeamOf(
+          createFakeShell((call) => {
+            if (call.command.includes('dependencies optionalDependencies')) return { stdout: '' };
+            if (call.command.includes('dist.tarball')) {
+              return { stdout: 'https://r.example/pkg.tgz\n' };
+            }
+            return call.command.includes('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' };
+          }).shell,
+        ),
+        profileRegistry: async () => 'https://fallback.example/',
+        profileDir: dir,
+        dshHome: () => '/tmp/dsh-home',
+        profileName: () => 'workbench',
+        selfUpdate: recorder(seen),
+      });
+      expect(seen[0]).toMatchObject({ registry: 'https://recorded.example/' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('★ 补发完整后重试 → force 重新探测，恢复并带上安装集', async () => {

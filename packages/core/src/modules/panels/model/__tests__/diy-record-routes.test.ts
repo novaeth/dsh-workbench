@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createRecordStore } from '@dsh-workbench/shared/host';
+import { createRecordStore } from '@dsh-workbench/shared/host-internal';
 import { captureFixture } from '../../__tests__/record-fixtures';
-import { diyRecordRoutes } from '../diy-record/diy-record-routes';
+import { diyRecordRoutes } from '../diy/diy-live-routes';
 
 describe('录制交接那条只读路由：让用户那一屏自己知道该画什么', () => {
   const read = (routes: ReturnType<typeof diyRecordRoutes>): { ok: boolean; state: unknown } =>

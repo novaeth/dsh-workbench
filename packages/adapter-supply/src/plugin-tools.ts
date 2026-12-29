@@ -1,6 +1,6 @@
-import type { ApprovalDetail, ApprovalPolicy, ApprovalVerdict } from '@dsh-workbench/shared/host';
+import type { ApprovalDetail, ApprovalPolicy, ApprovalVerdict } from '@dsh-workbench/shared/host-internal';
 import type { OpencliSession } from '@dsh-workbench/adapter-runtime';
-import { withApprovalNote } from '@dsh-workbench/shared/host';
+import { withApprovalNote } from '@dsh-workbench/shared/host-internal';
 import type { PluginCommand, PluginCommandArg } from './plugin-sites.js';
 
 const SCHEMA_TYPE: Readonly<Record<string, string>> = {

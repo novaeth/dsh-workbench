@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GIT_TIMEOUT_MS } from '@dsh-workbench/shared/host';
+import { GIT_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal';
 import {
   OPENCLI_CATALOG_ENV,
   OPENCLI_MAX_CONCURRENT,

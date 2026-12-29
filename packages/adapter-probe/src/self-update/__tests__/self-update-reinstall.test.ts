@@ -7,7 +7,7 @@ import {
   readReinstallRecord,
   reinstallRecordFile,
   writeReinstallRecord,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { createFakeProcesses } from '@dsh-workbench/shared/testing';
 import { reinstallProfileWhenIdle } from '../self-update-reinstall.js';
 import type { SelfUpdateSteps } from '../self-update-steps.js';

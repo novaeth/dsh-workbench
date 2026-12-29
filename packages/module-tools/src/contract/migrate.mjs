@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host';
+import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal';
 import { DEFAULT_FACES } from './faces.mjs';
 
 const API_VERSION = WORKBENCH_API_VERSION;

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { workbenchRoot } from '@dsh-workbench/shared/host';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal';
 
 export function artifactsDirOf(root: string): string {
   const name = basename(root).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'workspace';

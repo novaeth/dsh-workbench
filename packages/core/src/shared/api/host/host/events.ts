@@ -1,6 +1,6 @@
-import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host';
-import { EVENTS_PATH } from '@dsh-workbench/shared/host';
-import type { FactChange, FactLog } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
+import { EVENTS_PATH } from '@dsh-workbench/shared/host-internal';
+import type { FactChange, FactLog } from '@dsh-workbench/shared/host-internal';
 
 const HEARTBEAT_MS = 25_000;
 

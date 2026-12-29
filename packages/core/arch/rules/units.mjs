@@ -63,11 +63,11 @@ const suitesAreIsolated = ruleOf('structure', 'L2', 'S62', '套件之间不许�
 const manifestDepAllowed = (spec) =>
   spec === '@/shared/api/unit' || spec === '@dsh-workbench/shared' || spec.startsWith('@dsh-workbench/shared/contract/');
 
-const manifestIsPure = ruleOf('structure', 'L2', 'S63', '套件清单只依赖纯类型契约', '`unit.ts` 是两端都能读的纯数据，只能 import `@/shared/api/unit` 或 `@dsh-workbench/shared` 及其 `contract/*` 子路径（`/host` 会把宿主实现拖进清单）。', (ctx) =>
+const manifestIsPure = ruleOf('structure', 'L2', 'S63', '套件清单只依赖纯类型契约', '`unit.ts` 是两端都能读的纯数据，只能 import `@/shared/api/unit` 或 `@dsh-workbench/shared` 及其 `contract/*` 子路径（`/host` / `/host-internal` 会把宿主实现拖进清单）。', (ctx) =>
   importHitsOf(ctx, 'S63', (record) => MANIFEST.exec(record.rel) !== null, (_record, fact) =>
     manifestDepAllowed(fact.spec)
       ? undefined
-      : [`清单 import 了 ${fact.spec}`, '清单只许依赖 @/shared/api/unit 与 @dsh-workbench/shared（含 contract/* 纯契约），不许碰 @dsh-workbench/shared/host —— 那会把宿主实现拖进清单'],
+      : [`清单 import 了 ${fact.spec}`, '清单只许依赖 @/shared/api/unit 与 @dsh-workbench/shared（含 contract/* 纯契约），不许碰 @dsh-workbench/shared/host 或 host-internal —— 那会把宿主实现拖进清单'],
   ),
 );
 

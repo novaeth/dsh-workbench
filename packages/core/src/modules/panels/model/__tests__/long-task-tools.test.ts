@@ -7,10 +7,11 @@ import type {
   LongTaskTreeChange,
   LongTaskTreeRuns,
   UnitMountResult,
-} from '@dsh-workbench/shared/host';
-import { stopRouteOf } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { stopRouteOf } from '@dsh-workbench/shared/host-internal';
 import { panelsFactsOf } from '../unit/handoff';
-import { registerLongTaskTools, type LongTaskRunsLookup } from '../tools/long-task-tools';
+import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { stageOf } from '../../../../shared/api/host/__tests__/long-task-fixtures';
 import { withRunsRoute } from '../../../../kernel/host/unit-runs';
@@ -111,7 +112,11 @@ function harness(
       key === 'tools' ? registry : key === 'workspaceRegistry' ? workspaceRegistry : undefined,
     logger: { info: () => {}, warn: () => {} },
   } as unknown as DshHostContext;
-  registerLongTaskTools(ctx, runs);
+  registerPanelsToolFamilies(
+    ctx,
+    { ...(runs === undefined ? {} : { longTaskRuns: runs }) } as unknown as PanelsToolSurfaceDeps,
+    ['longTask'],
+  );
   return seen;
 }
 
@@ -377,7 +382,9 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
   it('★ 没有 tools 服务：一把都不注册（不炸）', () => {
     const ctx = { get: () => undefined, logger: { info: () => {}, warn: () => {} } } as unknown as DshHostContext;
 
-    expect(registerLongTaskTools(ctx, undefined)).toEqual([]);
+    expect(
+      registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['longTask']),
+    ).toEqual([]);
   });
 });
 

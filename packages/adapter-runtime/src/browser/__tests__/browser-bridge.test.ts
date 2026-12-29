@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BROWSER_TOOL_KINDS, WORKBENCH_SEAM, createSeam, productWrite } from '@dsh-workbench/shared/host';
+import { BROWSER_TOOL_KINDS, WORKBENCH_SEAM, createSeam, productWrite } from '@dsh-workbench/shared/host-internal';
 import type {
   BrowserBridgeOp,
   BrowserBridgeRequest,
   BrowserToolKind,
   DshHostContext,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { opencliBrowserBridge } from '../browser-bridge.js';
 
 const CARD = '#wb-card-demo .wb-card';

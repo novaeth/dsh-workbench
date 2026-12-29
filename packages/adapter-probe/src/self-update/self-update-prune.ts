@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-import { generationPointerTarget, removePath } from '@dsh-workbench/shared/host';
+import { generationPointerTarget, removePath } from '@dsh-workbench/shared/host-internal';
 
 export interface PruneVersionsInput {
   readonly versionsDir: string;

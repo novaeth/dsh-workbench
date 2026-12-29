@@ -1,4 +1,4 @@
-import type { DshHostContext, ToolScopeContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { registerPromptText } from '@/shared/api/host/prompt/prompt-section';
 import { flowPacksOf, stepGuidanceOf } from './step-guidance';

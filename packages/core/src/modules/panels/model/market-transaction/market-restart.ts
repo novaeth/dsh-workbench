@@ -1,5 +1,5 @@
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { hostSurface } from '@dsh-workbench/shared/host';
+import { hostSurface } from '@dsh-workbench/shared/host-internal';
 
 export function restartLogLine(change: BundleChange | null | undefined): string | undefined {
   if (change === null || change === undefined || change.application !== 'restart-required') {

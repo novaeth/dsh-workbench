@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROBE_TTL_MS, type Seam } from '@dsh-workbench/shared/host';
+import { PROBE_TTL_MS, type Seam } from '@dsh-workbench/shared/host-internal';
 import { createProbePort, type WorkbenchProbePort } from '../../index.js';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });

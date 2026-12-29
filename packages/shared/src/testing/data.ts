@@ -1,8 +1,11 @@
 import { allSame } from '../host/data/plan-results.js';
 import type {
   CallOverrides,
+  DataError,
+  DataFailure,
   DataReader,
   DataRequest,
+  DataResult,
   PlanResults,
   RecipeCalls,
   RecipeResults,
@@ -19,9 +22,9 @@ export interface RecipeCall {
   readonly calls?: RecipeCalls | undefined;
 }
 
-const NO_DATA = {
-  ok: false as const,
-  error: { code: 'invalid-request' as const, message: '测试没有注入 DataReader' },
+const NO_DATA: DataFailure = {
+  ok: false,
+  error: { code: 'invalid-request', message: '测试没有注入 DataReader' },
 };
 
 function filled(names: readonly string[], value: unknown): RecipeResults {
@@ -61,18 +64,61 @@ export async function confirmEachStep(
   return out as PlanResults;
 }
 
-export function createNoopDataReader(): DataReader {
+export function createFailingDataReader(
+  error: DataError,
+  options: { readonly confirmFirstStep?: boolean } = {},
+): DataReader {
+  const failure: DataFailure = { ok: false, error };
   return {
-    read: async () => NO_DATA,
-    request: async () => NO_DATA,
-    requestMany: async <T = unknown>(_recipe: RequestRecipe, calls: RecipeCalls): Promise<RecipeResults<T>> =>
-      filled(Object.keys(calls), NO_DATA) as RecipeResults<T>,
-    submit: async () => NO_DATA,
-    plan: async (request: RequestPlan): Promise<PlanResults> => allSame(request, NO_DATA.error),
-    submitPlan: async (request: RequestPlan, submitOptions: SubmitPlanOptions): Promise<PlanResults> => {
-      const first = request.steps[0];
-      if (first !== undefined) await submitOptions.confirm(first, 0);
-      return allSame(request, NO_DATA.error);
+    async read<T = unknown>(): Promise<DataResult<T>> {
+      return failure;
+    },
+    async request<T = unknown>(): Promise<DataResult<T>> {
+      return failure;
+    },
+    async requestMany<T = unknown>(_recipe: RequestRecipe, calls: RecipeCalls): Promise<RecipeResults<T>> {
+      return filled(Object.keys(calls), failure) as RecipeResults<T>;
+    },
+    async submit<T = unknown>(): Promise<DataResult<T>> {
+      return failure;
+    },
+    async plan(request: RequestPlan): Promise<PlanResults> {
+      return allSame(request, error);
+    },
+    async submitPlan(request: RequestPlan, submitOptions: SubmitPlanOptions): Promise<PlanResults> {
+      if (options.confirmFirstStep === true) {
+        const first = request.steps[0];
+        if (first !== undefined) await submitOptions.confirm(first, 0);
+      }
+      return allSame(request, error);
+    },
+  };
+}
+
+export function createNoopDataReader(): DataReader {
+  return createFailingDataReader(NO_DATA.error, { confirmFirstStep: true });
+}
+
+export function createMarkerDataReader(marker: unknown): DataReader {
+  const success = <T>(): DataResult<T> => ({ ok: true, data: marker as unknown as T });
+  return {
+    async read<T = unknown>(_request: DataRequest): Promise<DataResult<T>> {
+      return success<T>();
+    },
+    async request<T = unknown>(_recipe: RequestRecipe): Promise<DataResult<T>> {
+      return success<T>();
+    },
+    async requestMany<T = unknown>(_recipe: RequestRecipe, _calls: RecipeCalls): Promise<RecipeResults<T>> {
+      return {};
+    },
+    async submit<T = unknown>(_recipe: RequestRecipe): Promise<DataResult<T>> {
+      return success<T>();
+    },
+    async plan(): Promise<PlanResults> {
+      return {};
+    },
+    submitPlan(request: RequestPlan, submitOptions: SubmitPlanOptions): Promise<PlanResults> {
+      return confirmEachStep(request, submitOptions.confirm, () => marker);
     },
   };
 }

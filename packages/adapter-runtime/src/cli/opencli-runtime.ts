@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { DEFAULT_NPM_REGISTRY, quoteShellArg } from '@dsh-workbench/shared/host';
+import { DEFAULT_NPM_REGISTRY, quoteShellArg } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_REGISTRY_ENV } from '../foundation/opencli-identity.js';
 import { opencliCatalogPathOf } from '../foundation/opencli-command-face.js';
 import {

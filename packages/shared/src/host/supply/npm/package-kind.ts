@@ -14,12 +14,7 @@ export interface PackageVerdict {
   readonly pluginName?: string;
 }
 
-/**
- * 按包自己声明的 `dsh` 判它走哪条装载路径：有 `dsh.bundle` 就是组合包；只有 `dsh.workbench.unit`
- * 才是工作台模块（行装载）；两者都没有、或 `dsh.workbench` 里连 unit 都没写，都不算。
- * @param raw - 包 `package.json` 的 `dsh` 段（本地读到的或源上读到的同一份形状）。
- * @returns `dsh-bundle` / `workbench-module`；不像 dsh 扩展包时 `undefined`。
- */
+
 export function dshRouteKindOf(raw: unknown): 'dsh-bundle' | 'workbench-module' | undefined {
   const record = asRecord(raw);
   if (record === undefined) return undefined;

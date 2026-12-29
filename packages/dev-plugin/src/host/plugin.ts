@@ -1,4 +1,4 @@
-import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
 import { createFixtureHost, CONTROL_ENDPOINT, EVENTS_PATH, SCENES_ENDPOINT, TAKEOVER_ENDPOINT } from './host';
 import { MARKET_DISCOVER_TAKEOVER, pathOf } from './takeover';
 

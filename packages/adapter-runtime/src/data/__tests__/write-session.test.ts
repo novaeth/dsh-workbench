@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeam, type DshShell } from '@dsh-workbench/shared/host';
+import { createSeam, type DshShell } from '@dsh-workbench/shared/host-internal';
 import { createDataReader } from '../index.js';
 
 type Dialect = 'flag' | 'positional';

@@ -7,7 +7,7 @@ import type {
   RouteTable,
   UnitCall,
   UnitMountResult,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import {
   declaredNotesOf,
   failureReasonOf,

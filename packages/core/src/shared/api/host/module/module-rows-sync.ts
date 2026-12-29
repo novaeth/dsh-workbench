@@ -7,7 +7,7 @@ import {
   writePatchFile,
   type ModuleRow,
   type ProfileModule,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 export interface SyncModuleRowsInput {
   readonly profileDir: string | null;

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync, watch } from 'node:fs';
 import { join } from 'node:path';
-import { PLUGIN_ID, buildPushOf, buildPushDirOf, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
-import type { BuildPush, DshHostContext } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, buildPushOf, buildPushDirOf, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host-internal';
+import type { BuildPush, DshHostContext } from '@dsh-workbench/shared/host-internal';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { createBuildApplier, installedBuildTargets, type BuildApplyOutcome } from './unit-builds';
 

@@ -1,4 +1,4 @@
-import type { DiagRecorder, ProvisionHandler, ProvisionRequest } from '@dsh-workbench/shared/host';
+import type { DiagRecorder, ProvisionHandler, ProvisionRequest } from '@dsh-workbench/shared/host-internal';
 
 function changeOf(result: unknown): Record<string, unknown> | undefined {
   if (typeof result !== 'object' || result === null) return undefined;

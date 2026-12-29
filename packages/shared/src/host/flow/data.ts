@@ -76,7 +76,7 @@ function announceAuth(url: string, error: unknown, context: FlowActionContext): 
   });
 }
 
-/** 把一份内联 `RequestPlan` 做成 flow 的合成动作；外层再用 `withLoginRetry` 包住 auth。 */
+
 export function dataActionOf(
   step: FlowDataStep,
   data: FlowDataPort | undefined,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { capabilityOf, extensionNeedOf, libNeedOf, manifestOf, needStateOf } from '@dsh-workbench/shared/testing';
 import { effectiveNeedsOf } from '@dsh-workbench/shared';
-import { planStepText, type NeedState, type UnitManifest } from '@dsh-workbench/shared/host';
+import { planStepText, type NeedState, type UnitManifest } from '@dsh-workbench/shared/host-internal';
 import {
   dependencyCommandPlan,
   dependencyId,

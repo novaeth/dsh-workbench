@@ -16,8 +16,8 @@ export function runtimeRootOf(id: string): string {
   return join(workbenchRoot(), id);
 }
 
-export function runtimeLayoutOf(id: string): RuntimeLayout {
-  const root = runtimeRootOf(id);
+export function runtimeLayoutAtOf(runtimeRoot: string): RuntimeLayout {
+  const root = runtimeRoot;
   const vendorPrefix = join(root, 'plugins-npm');
   const libsPrefix = join(root, 'libs');
   return {
@@ -30,6 +30,10 @@ export function runtimeLayoutOf(id: string): RuntimeLayout {
     npmCacheDir: join(root, 'npm-cache'),
     pnpmStoreDir: join(root, 'pnpm-store'),
   };
+}
+
+export function runtimeLayoutOf(id: string): RuntimeLayout {
+  return runtimeLayoutAtOf(runtimeRootOf(id));
 }
 
 export function runtimePinOf(

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSeam, runPlan } from '@dsh-workbench/shared/host';
+import { createSeam, runPlan } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { extensionNeedOf } from '@dsh-workbench/shared/testing';
 import { createAdapterSet } from '../index.js';

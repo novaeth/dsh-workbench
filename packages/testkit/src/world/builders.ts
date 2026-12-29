@@ -3,7 +3,7 @@ import type {
   UnreadableModule,
   WorkbenchSelfUpdate,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
 import type {
   CapabilityRow,
   Faults,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DshToolRunContext } from '@dsh-workbench/shared/host';
-import { jsonText, sessionWorkspace, TEXT_OUTPUT, textOutput, textRender } from '@dsh-workbench/shared/host';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { jsonText, sessionWorkspace, TEXT_OUTPUT, textOutput, textRender } from '@dsh-workbench/shared/host-internal';
 
 const at = (cwd: string | undefined): DshToolRunContext =>
   (cwd === undefined ? {} : { agent: { session: { header: { cwd } } } }) as DshToolRunContext;

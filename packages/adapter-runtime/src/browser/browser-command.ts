@@ -1,10 +1,7 @@
-import { evalScriptArgOf, noWrite, tailLines, type Seam } from '@dsh-workbench/shared/host';
+import { noWrite, tailLines, type Seam } from '@dsh-workbench/shared/host-internal';
 import {
-  backgroundLine,
   opencliRuntimeOf,
   sessionDialectOf,
-  OPENCLI_CONNECT_ENV,
-  OPENCLI_WINDOW_ENV,
   type SessionDialect,
 } from '../cli/index.js';
 import { opencliResultOf } from '../cli/opencli-wire.js';
@@ -16,6 +13,11 @@ import {
   type BrowserCommandOutcome,
   type ShellOutcome,
 } from './browser-command-attempt.js';
+import {
+  browserSessionLineOf,
+  type BrowserCommandLine,
+  type BrowserSessionCommand,
+} from './browser-command-line.js';
 import { urlOf } from './page-value.js';
 
 export type {
@@ -100,17 +102,23 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
   const { seam, command, session, platform, signal } = options;
   const dialect = options.dialect ?? sessionDialectOf(opencliRuntimeOf().report.cli);
 
-  async function run(argv: readonly string[], timeoutMs: number): Promise<ShellOutcome> {
+  function lineOf(one: BrowserSessionCommand): BrowserCommandLine {
+    return browserSessionLineOf(one, {
+      command,
+      session,
+      dialect,
+      ...(platform === undefined ? {} : { platform }),
+    });
+  }
+
+  async function run(built: BrowserCommandLine, timeoutMs: number): Promise<ShellOutcome> {
     if (signal?.aborted === true) return { kind: 'aborted', stdout: '', stderr: '' };
     const result = await seam.run({
-      command: backgroundLine(command, argv, {
-        ...(platform === undefined ? {} : { platform }),
-        dialect,
-      }),
+      command: built.line,
       intent: noWrite(),
       retry: 'safe',
       timeoutMs,
-      env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
+      env: built.env,
       ...(signal === undefined ? {} : { signal }),
     });
     if (result.aborted) return { kind: 'aborted', stdout: result.stdout, stderr: result.stderr };
@@ -148,11 +156,7 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
 
   async function evalOnce(script: string, timeoutMs: number): Promise<BrowserCommandOutcome> {
     return commandAttemptOf({
-      run: () =>
-        run(
-          ['browser', session, 'eval', evalScriptArgOf(script, platform), '--window', 'background'],
-          timeoutMs,
-        ),
+      run: () => run(lineOf({ kind: 'eval', script }), timeoutMs),
       parse: opencliResultOf,
       texts: READ_ATTEMPT_TEXTS,
     });
@@ -162,19 +166,7 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
     return commandAttemptOf({
       run: () =>
         run(
-          [
-            'browser',
-            session,
-            'find',
-            '--css',
-            css,
-            '--limit',
-            String(query.limit),
-            '--text-max',
-            String(query.textMax),
-            '--window',
-            'background',
-          ],
+          lineOf({ kind: 'find', css, limit: query.limit, textMax: query.textMax }),
           query.timeoutMs,
         ),
       parse: opencliResultOf,
@@ -184,7 +176,7 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
 
   async function openPage(url: string, openOptions: BrowserOpenOptions): Promise<BrowserCommandFailure | undefined> {
     const outcome = await commandAttemptOf({
-      run: () => run(['browser', session, 'open', url, '--window', 'background'], openOptions.timeoutMs),
+      run: () => run(lineOf({ kind: 'open', url }), openOptions.timeoutMs),
       texts: { ...OPEN_ATTEMPT_TEXTS, helpUrl: url },
     });
     return outcome.ok ? undefined : outcome;
@@ -192,7 +184,7 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
 
   async function currentUrl(): Promise<string> {
     try {
-      const attempt = await run(['browser', session, 'get', 'url', '--window', 'background'], URL_TIMEOUT_MS);
+      const attempt = await run(lineOf({ kind: 'url' }), URL_TIMEOUT_MS);
       if (attempt.kind !== 'ok') return '';
       return urlOf(attempt.stdout);
     } catch {

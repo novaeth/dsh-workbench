@@ -1,10 +1,10 @@
 import type { HostContext, HostSurface } from '@dsh-workbench/shared';
-import type { AiPort, FlowAgentPort } from '@dsh-workbench/shared/host';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import type { ParseTable } from '@dsh-workbench/shared/host';
-import { APPROVAL_NOTE_ARG, WRITE_TOOL_MARK, parseDenyOf } from '@dsh-workbench/shared/host';
-import type { UnitManifest } from '@dsh-workbench/shared/host';
+import type { AiPort, FlowAgentPort } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import type { ParseTable } from '@dsh-workbench/shared/host-internal';
+import { APPROVAL_NOTE_ARG, WRITE_TOOL_MARK, parseDenyOf } from '@dsh-workbench/shared/host-internal';
+import type { UnitManifest } from '@dsh-workbench/shared/host-internal';
 import {
   adaptersOf,
   createHostKit,
@@ -14,7 +14,7 @@ import {
   hostSurface,
   scopedDataReader,
   workbenchRoot,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { homedir } from 'node:os';
 import type {
   LongTaskTreeChange,
@@ -25,13 +25,13 @@ import type {
   UnitMountResult,
   UnitSeam,
   DraftStore,
-} from '@dsh-workbench/shared/host';
-import type { DataReader } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import type { DataReader } from '@dsh-workbench/shared/host-internal';
 import type { HostUnit } from './unit-registry';
 import { unitReadiness, type UnitReadiness } from './unit-readiness';
 import { withRunsRoute } from './unit-runs';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf, type ToolNameLedger } from './tool-output-budget';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
 
 function declaresNote(definition: DshToolDefinition): boolean {
   const parameters = definition.parameters;

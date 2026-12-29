@@ -1,14 +1,5 @@
-import { text as asText } from '@dsh-workbench/shared/host';
-import type {
-  ApprovalCall,
-  ApprovalVerdict,
-  DshHostContext,
-  DshToolRunContext,
-  FlowNodeStep,
-  Parsed,
-  ReadmeDraft,
-  ReadmeShot,
-} from '@dsh-workbench/shared/host';
+import { text as asText } from '@dsh-workbench/shared/host-internal';
+import type { ApprovalCall, ApprovalVerdict, DshHostContext, DshToolRunContext, FlowNodeStep, Parsed, ReadmeDraft, ReadmeShot } from '@dsh-workbench/shared/host-internal';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import {
   ok,
@@ -16,10 +7,9 @@ import {
   readmeShotKindProblem,
   refuse,
   sessionIdOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { DIY_PLAN_TOOL, DIY_STEP_TOOL } from '../../unit';
 import { plainJson } from '../diy/diy-context';
-import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
 import { recordOf } from '../tools/tool-params';
 import { argsOf, askOf, pair } from '../approval/approval';
 import type { PanelsToolDescriptor, PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
@@ -56,7 +46,7 @@ export interface PlanStepRef {
   readonly title?: string | undefined;
 }
 
-export interface PlanCallContext {
+interface PlanCallContext {
   readonly record: Readonly<Record<string, unknown>>;
   readonly flowStep: PlanStepRef | null;
   readonly flowInput: Readonly<Record<string, unknown>> | null;
@@ -68,6 +58,23 @@ export type PlanCall =
   | { readonly kind: 'start' }
   | { readonly kind: 'submit' }
   | { readonly kind: 'deny'; readonly reason: string };
+
+export interface PlanCallFlow {
+  readonly stepOf: PlanFlowStepOf;
+  readonly inputOf: (session: string) => Readonly<Record<string, unknown>> | null;
+}
+
+export interface PlanCallRequest {
+  readonly session: string;
+  readonly record: Readonly<Record<string, unknown>>;
+  readonly flow: PlanCallFlow;
+}
+
+export interface PlanCallOutcome {
+  readonly call: PlanCall;
+  readonly draft: PlanDraft | undefined;
+  readonly apply: (runs: DiyFlowRuns) => Promise<PlanResult>;
+}
 
 export interface PlanInput extends ReadmeDraft {
   readonly destination: Destination;
@@ -320,24 +327,39 @@ export function confirmVerdictFor(
 ): ApprovalVerdict | undefined {
   if (call.name !== DIY_PLAN_TOOL) return undefined;
   const raw = argsOf(call);
-  const summaryValue = raw['summary'];
-  const summary = typeof summaryValue === 'string' ? summaryValue.trim() : '';
-  const destination = (typeof raw['destination'] === 'string' ? raw['destination'].trim() : '') as Destination;
-  const step = call.session === undefined || flowStepOf === undefined ? null : flowStepOf(call.session);
-  const input = call.session === undefined || flowInputOf === undefined ? null : flowInputOf(call.session);
   const decided = planCallOf({
+    session: call.session ?? '',
     record: raw,
-    flowStep: step,
-    flowInput: input,
-    restart: raw['restart'] === true,
-    destination,
+    flow: {
+      stepOf: (session) => (call.session === undefined || flowStepOf === undefined ? null : flowStepOf(session)),
+      inputOf: (session) =>
+        call.session === undefined || flowInputOf === undefined ? null : flowInputOf(session),
+    },
   });
-  if (decided.kind === 'deny') return { kind: 'deny', reason: decided.reason };
-  if (decided.kind === 'start') return { kind: 'allow' };
-  return planAskVerdict(summary);
+  if (decided.call.kind === 'deny') return { kind: 'deny', reason: decided.call.reason };
+  if (decided.call.kind === 'start') return { kind: 'allow' };
+  return planAskVerdict(asText(raw['summary']));
 }
 
-export function planCallOf(context: PlanCallContext): PlanCall {
+export function planCallOf(request: PlanCallRequest): PlanCallOutcome {
+  const { session, record, flow } = request;
+  const flowStep = flow.stepOf(session);
+  const flowInput = flowStep === null ? null : flow.inputOf(session);
+  const raw = { ...record };
+  const destination = asText(raw['destination']) as Destination;
+  const summary = asText(raw['summary']);
+  const restart = raw['restart'] === true;
+  const call = decidePlanCall({ record: raw, flowStep, flowInput, restart, destination });
+  const draft = call.kind === 'submit' ? planDraftOf(raw, destination) : undefined;
+  return {
+    call,
+    draft,
+    apply: (runs) =>
+      applyPlanCall(runs, session, { call, draft, flowStep, restart, destination, summary }),
+  };
+}
+
+function decidePlanCall(context: PlanCallContext): PlanCall {
   const { record, flowStep, flowInput, restart, destination } = context;
   const raw = { ...record };
   const summary = asText(raw['summary']);
@@ -368,57 +390,68 @@ export async function planStep(
   session: string,
   input: PlanInput,
 ): Promise<PlanResult> {
-  const running = runs.stepOf(session);
-  const at = running?.id ?? null;
-  const restart = input.restart === true;
-  const call = planCallOf({
-    record: { ...input },
-    flowStep: running,
-    flowInput: running === null ? null : runs.inputOf(session),
-    restart,
-    destination: input.destination,
-  });
-  if (call.kind === 'deny') return refused(input, call.reason);
-  let restarted = false;
+  return planCallOf({ session, record: { ...input }, flow: runs }).apply(runs);
+}
 
-  if (running !== null) {
-    if (restart) {
+async function applyPlanCall(
+  runs: DiyFlowRuns,
+  session: string,
+  context: {
+    readonly call: PlanCall;
+    readonly draft: PlanDraft | undefined;
+    readonly flowStep: PlanStepRef | null;
+    readonly restart: boolean;
+    readonly destination: Destination;
+    readonly summary: string;
+  },
+): Promise<PlanResult> {
+  if (context.call.kind === 'deny') return refusedOf(context.destination, context.call.reason);
+  let restarted = false;
+  if (context.flowStep !== null) {
+    if (context.restart) {
       runs.stop(session);
       restarted = true;
-    } else if (at === 'plan') {
-      return advancePlan(runs, session, input);
+    } else if (context.flowStep.id === 'plan') {
+      return advancePlan(runs, session, context.draft, context.destination);
     }
   }
-
-  runs.start(session, { destination: input.destination, summary: input.summary });
+  runs.start(session, { destination: context.destination, summary: context.summary });
   const first = runs.stepOf(session);
   const result =
-    first?.id === 'plan' && hasPlanContent({ ...input })
-      ? await advancePlan(runs, session, input)
-      : advanced(first, input.destination);
+    first?.id === 'plan' && context.call.kind === 'submit'
+      ? await advancePlan(runs, session, context.draft, context.destination)
+      : advanced(first, context.destination);
   if (!result.ok) runs.stop(session);
-  return restarted ? { ...result, restarted: true, text: `这次会从头来，进度已重置。${result.text}` } : result;
+  return restarted
+    ? { ...result, restarted: true, text: `这次会从头来，进度已重置。${result.text}` }
+    : result;
 }
 
-async function advancePlan(runs: DiyFlowRuns, session: string, input: PlanInput): Promise<PlanResult> {
-  const planned = await runs.advance(session, planValue(input));
-  if (!planned.ok) return refused(input, planned.problem ?? '方案未提交');
-  return advanced(planned.step, input.destination);
+async function advancePlan(
+  runs: DiyFlowRuns,
+  session: string,
+  draft: PlanDraft | undefined,
+  destination: Destination,
+): Promise<PlanResult> {
+  if (draft === undefined) return refusedOf(destination, '方案未提交');
+  const planned = await runs.advance(session, planValueOf(draft));
+  if (!planned.ok) return refusedOf(destination, planned.problem ?? '方案未提交');
+  return advanced(planned.step, destination);
 }
 
-function planValue(input: PlanInput): Record<string, unknown> {
+function planValueOf(draft: PlanDraft): Record<string, unknown> {
   const value: Record<string, unknown> = { baseline: true };
-  if (input.shots !== undefined) value['shots'] = input.shots;
-  if (input.see !== undefined) value['see'] = input.see;
-  if (input.do !== undefined) value['do'] = input.do;
-  if (input.agent !== undefined) value['agent'] = input.agent;
-  if (input.data !== undefined) value['data'] = input.data;
-  if (input.approval !== undefined) value['approval'] = input.approval;
+  if (draft.shots.length > 0) value['shots'] = draft.shots;
+  value['see'] = draft.sections.see;
+  value['do'] = draft.sections.do;
+  value['agent'] = draft.sections.agent;
+  value['data'] = draft.sections.data;
+  if (draft.approval !== undefined) value['approval'] = draft.approval;
   return value;
 }
 
-function refused(input: PlanInput, problem: string): PlanResult {
-  const { total } = positionOf(null, input.destination);
+function refusedOf(destination: Destination, problem: string): PlanResult {
+  const { total } = positionOf(null, destination);
   return { ok: false, step: null, index: 0, total, remaining: 0, done: false, text: problem };
 }
 
@@ -489,31 +522,9 @@ export const planToolDescriptors: readonly PanelsToolDescriptor<PlanToolRuntime>
       const session = sessionIdOf(exec);
       if (session === null) throw new Error('当前会话没有 id，无法推进流程');
       const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-      const destination = asText(record['destination']) as Destination;
-      const summary = asText(record['summary']);
-      const restart = record['restart'] === true;
-      const current = runs.stepOf(session);
-      const call = planCallOf({
-        record,
-        flowStep: current,
-        flowInput: current === null ? null : runs.inputOf(session),
-        restart,
-        destination,
-      });
-      if (call.kind === 'deny') throw new Error(call.reason);
-      const draft = call.kind === 'submit' ? planDraftOf(record, destination) : undefined;
-
-      const result = await planStep(runs, session, {
-        destination,
-        summary,
-        restart,
-        ...(draft === undefined || draft.shots.length === 0 ? {} : { shots: draft.shots }),
-        ...(draft?.approval === undefined ? {} : { approval: draft.approval }),
-        ...(draft === undefined
-          ? {}
-          : { see: draft.sections.see, do: draft.sections.do, agent: draft.sections.agent, data: draft.sections.data }),
-      });
-
+      const outcome = planCallOf({ session, record, flow: runs });
+      if (outcome.call.kind === 'deny') throw new Error(outcome.call.reason);
+      const result = await outcome.apply(runs);
       if (!result.ok) throw new Error(result.text);
       const packNote = packNoteOf(ctx, exec, result.step);
       const currentSummary = asText(runs.inputOf(session)['summary']);
@@ -527,9 +538,3 @@ export const planToolDescriptors: readonly PanelsToolDescriptor<PlanToolRuntime>
     },
   },
 ];
-
-export function registerDiyPlanTool(ctx: DshHostContext, runs: DiyFlowRuns): Array<() => void> {
-  const tools = toolRegistryOf(ctx, '跳过 DIY 计划工具注册');
-  if (tools === undefined) return [];
-  return [tools.register(panelsToolDefinitionOf(planToolDescriptors[0] as PanelsToolDescriptor<PlanToolRuntime>, { ctx, runs }))];
-}

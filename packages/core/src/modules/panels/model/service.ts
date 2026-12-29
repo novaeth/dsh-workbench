@@ -1,4 +1,4 @@
-import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host';
+import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import {
   DEFAULT_BOARD_TARGET,

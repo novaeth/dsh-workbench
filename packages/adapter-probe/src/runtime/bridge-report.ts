@@ -1,4 +1,4 @@
-import { tailLines } from '@dsh-workbench/shared/host';
+import { tailLines } from '@dsh-workbench/shared/host-internal';
 import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
 
 export type PreflightBridgeIssue =

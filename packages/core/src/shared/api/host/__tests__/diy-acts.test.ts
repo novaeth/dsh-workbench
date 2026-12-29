@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshRequest, DshResponse, DshWebRoute } from '@dsh-workbench/shared/host';
-import { createDebugStore, createRecordStore } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshRequest, DshResponse, DshWebRoute } from '@dsh-workbench/shared/host-internal';
+import { createDebugStore, createRecordStore } from '@dsh-workbench/shared/host-internal';
 import { takeHeldNotices } from '../diy/diy-debug-act';
 import { registerDiyActs } from '../diy/diy-acts';
 

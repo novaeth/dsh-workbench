@@ -2,19 +2,20 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ApprovalPlanData, Translate, UnitClientFace, UnitManifest } from '@dsh-workbench/shared';
 import { ApprovalDetail, ApprovalPlan, CardBoundary, zh } from '@dsh-workbench/shared';
+import { shellApprovalDetail, shellApprovalRenderer } from '../approval-detail';
 import {
-  marketSourceRows,
   moduleSupplyRows,
   planApprovalRows,
   pluginApprovalRows,
+  recordApprovalRows,
+} from '../approval-rows';
+import {
+  marketSourceRows,
   pluginToolIndexOf,
   publishRows,
-  recordApprovalRows,
-  shellApprovalDetail,
-  shellApprovalRenderer,
   shellClaimsApprovalDetail,
   versionLineOf,
-} from '../approval-detail';
+} from '../approval-screens';
 import { planSections } from '../approval-plan';
 import {
   ALL_TOOLS,
@@ -502,7 +503,7 @@ describe('插件命令的审批详情座：从清单与参数把"跑哪条命令
 
 describe('座位的查找顺序：模块自己的 renderer → 外壳那张表 → 参数里的 command → 空', () => {
   const DETAIL = code(read('../../../../shared/src/components/card/approval/ApprovalDetail.tsx'));
-  const CLIENT = code(read('../client.tsx'));
+  const SLOTS = code(read('../units/slots.ts'));
   const PANELS_INDEX = code(read('../../modules/panels/index.ts'));
 
   it('★ 模块优先、外壳其次、command 最后（顺序反了就把模块自己的话盖掉）', () => {
@@ -516,8 +517,9 @@ describe('座位的查找顺序：模块自己的 renderer → 外壳那张表 �
   });
 
   it('★ 注册处把外壳那张表交出去（不交这一族永远是空的）', () => {
-    expect(CLIENT).toContain('renderShell: shellApprovalRenderer(units.declared');
-    expect(CLIENT).toContain("'conversation.approval.detail'");
+    expect(SLOTS).toContain('renderShell: shellApprovalRenderer(');
+    expect(SLOTS).toContain('units.declared');
+    expect(SLOTS).toContain("'conversation.approval.detail'");
   });
 
   it('★ 外壳自己的套件不写宿主明细：事实只走详情座，标题里不许再有第二段', () => {

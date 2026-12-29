@@ -56,7 +56,7 @@ export interface UpdateLeaseHandle {
 
 export const UPDATE_LEASE_LAUNCH_MS = 120_000;
 
-/** 有 pid 的更新租约最长认账时间：超过它基本可以断定 pid 被复活进程复用了。 */
+
 export const UPDATE_LEASE_MAX_MS = 6 * 60 * 60 * 1000;
 
 const UPDATE_LEASE_CLOCK_SKEW_MS = 60_000;

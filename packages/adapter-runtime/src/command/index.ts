@@ -6,7 +6,7 @@ import type {
   CommandRequest,
   CommandResult,
 } from '@dsh-workbench/shared';
-import { noWrite, quoteShellArg, writeTextFile, type Seam, type SeamSource } from '@dsh-workbench/shared/host';
+import { noWrite, quoteShellArg, writeTextFile, type Seam, type SeamSource } from '@dsh-workbench/shared/host-internal';
 
 export interface CommandReaderOptions {
   readonly seam: Seam;

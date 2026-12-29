@@ -6,8 +6,8 @@ import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
-import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host';
-import type { NeedState, UnitCapability } from '@dsh-workbench/shared/host';
+import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal';
+import type { NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 
 const GIT: SupplySource = { kind: 'git', url: 'git@x:demo.git' };

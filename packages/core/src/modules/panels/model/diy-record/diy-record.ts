@@ -1,7 +1,7 @@
 import { join } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { RecordState } from '@dsh-workbench/shared/host';
-import { adaptersOf, BROWSER_RECORD_SESSION, isBrowserAppName } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { RecordState } from '@dsh-workbench/shared/host-internal';
+import { adaptersOf, BROWSER_RECORD_SESSION, isBrowserAppName } from '@dsh-workbench/shared/host-internal';
 import {
   LIVE_TAIL_LINES,
   keepCaptureFile,

@@ -1,5 +1,5 @@
-import type { AdapterSet, BrowserBridgeCapabilities, DshHostContext } from '@dsh-workbench/shared/host';
-import { WORKBENCH_ADAPTERS, browserBridgeCapabilitiesOf, browserBridgeOfAdapter } from '@dsh-workbench/shared/host';
+import type { AdapterSet, BrowserBridgeCapabilities, DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS, browserBridgeCapabilitiesOf, browserBridgeOfAdapter } from '@dsh-workbench/shared/host-internal';
 
 function bridgeCapabilitiesOf(ctx: DshHostContext): BrowserBridgeCapabilities | undefined {
   const adapters = ctx.get(WORKBENCH_ADAPTERS, false) as AdapterSet | undefined;

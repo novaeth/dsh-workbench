@@ -151,12 +151,7 @@ function appendExcludes(text: string, wants: readonly ExcludeWant[]): string {
   return applyEdits(text, edits);
 }
 
-/**
- * 把版本补进 `minimumReleaseAgeExclude` 名单：缺哪个包补哪个包，已有的条目不动，别的键原样保留。
- * @param version 要放行的版本号。
- * @param packages 要放行的包名。
- * @param workspace 现有的 pnpm-workspace.yaml 文本。
- */
+
 export function withReleaseAge(version: string, packages: readonly string[], workspace: string): string {
   return appendExcludes(
     workspace,
@@ -173,11 +168,7 @@ function scopePatternsOf(packages: readonly string[]): readonly string[] {
   return [...new Set(patterns)];
 }
 
-/**
- * 把整个 scope 补进 `minimumReleaseAgeExclude`：同一个 scope 里以后发多少版都不用再跟着改。
- * @param patterns 包名或 scope 通配（`@scope/*`）。
- * @param workspace 现有的 pnpm-workspace.yaml 文本。
- */
+
 export function withReleaseAgeScopes(patterns: readonly string[], workspace: string): string {
   const wanted = [...new Set(patterns)];
   return appendExcludes(
@@ -186,11 +177,7 @@ export function withReleaseAgeScopes(patterns: readonly string[], workspace: str
   );
 }
 
-/**
- * 让 profile 自己的 pnpm-workspace.yaml 放行工作台这一族包（按 scope 通配）；文件不存在就不碰，读不了/写不了也不抛。
- * @param input profile 目录，以及要放行的包（默认整份发布清单）。
- * @returns 真的写了文件才为 `true`。
- */
+
 export function ensureReleaseAge(input: ReleaseAgeInput): boolean {
   const packages = input.packages ?? RELEASE_PACKAGES;
   const file = releaseAgeFileOf(input.dir);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRecordStore, parseRecordIntent, type RecordPact } from '@dsh-workbench/shared/host';
+import { createRecordStore, parseRecordIntent, type RecordPact } from '@dsh-workbench/shared/host-internal';
 import { recordActResource, recordNoticeText } from '../diy-recon/diy-record-act';
 import { takeHeldNotices, type NoticeAgent, type NoticeMessage } from '../diy/diy-debug-act';
 

@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import {
   BROWSER_READ_SESSION,
   BROWSER_RECORD_SESSION,
@@ -7,7 +7,7 @@ import {
   productWrite,
   type BrowserToolKind,
   type WriteIntent,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { dirname } from 'node:path';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';

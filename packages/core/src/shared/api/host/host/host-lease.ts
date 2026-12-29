@@ -6,7 +6,7 @@ import {
   updateLeaseActive,
   workbenchRoot,
   type DshHostContext,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 const REINSTALL_WAIT_MS = 10 * 60_000 + 30_000;
 

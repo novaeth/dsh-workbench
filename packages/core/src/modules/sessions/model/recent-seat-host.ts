@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { RecentSeatRow, RecentSeatsSnapshot } from '@dsh-workbench/shared';
 import type {
   DshHostContext,
   DshSessionController,
@@ -7,19 +8,144 @@ import type {
   DshTypertGateway,
   DshWorkspaceRegistry,
   RouteTable,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
-import type { RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
-import { createRecentSeatStore, type RecentSeatStore } from './recent-seat-store';
+import { sessionGroupEntriesOf, type SessionGroupWorkspace } from './session-groups';
 import {
-  recentSeatInput,
-  unreadSessions,
-  type RecentSeatReading,
-  type RecentSeatSummary,
-  type RecentSeatWorkspace,
-} from './recent-seat-observation';
+  EMPTY_RECENT_SEATS,
+  sameSeatOrder,
+  sameSeatRows,
+  syncRecentSeats,
+  type RecentActivity,
+  type RecentSeatCandidate,
+  type RecentSeatState,
+  type RecentSeatsInput,
+} from './recent-seats';
 
-export interface RecentSeatsMountOptions {
+type RecentSeatWorkspace = SessionGroupWorkspace;
+
+interface RecentSeatSummary {
+  readonly id: string;
+  readonly updatedAt: number;
+  readonly blank: boolean;
+  readonly origin?: string | undefined;
+  readonly parentSessionId?: string | undefined;
+  readonly running: boolean;
+}
+
+interface RecentSeatReading {
+  readonly completedTurn: number;
+  readonly readTurn: number;
+  readonly manualUnread: boolean;
+}
+
+interface RecentSeatObservation {
+  readonly workspaces: readonly RecentSeatWorkspace[];
+  readonly archivedIds: ReadonlySet<string>;
+  readonly summaries: ReadonlyMap<string, RecentSeatSummary>;
+  readonly running: ReadonlyMap<string, boolean>;
+  readonly activity: ReadonlyMap<string, number>;
+  readonly engaged: ReadonlySet<string>;
+  readonly unread: ReadonlySet<string>;
+  readonly pending: ReadonlySet<string>;
+}
+
+function unreadSessions(readings: ReadonlyMap<string, RecentSeatReading>): ReadonlySet<string> {
+  const unread = new Set<string>();
+  for (const [id, record] of readings) {
+    if (record.manualUnread || record.completedTurn > record.readTurn) unread.add(id);
+  }
+  return unread;
+}
+
+function recentSeatInput(observation: RecentSeatObservation): RecentSeatsInput {
+  const candidates = sessionGroupEntriesOf({
+    workspaces: observation.workspaces,
+    archivedIds: observation.archivedIds,
+    admitted: (id) => {
+      const summary = observation.summaries.get(id);
+      return summary !== undefined && summary.origin !== 'subagent' && !(summary.blank && !observation.engaged.has(id));
+    },
+    unassignedIds: [...observation.summaries.keys()],
+  });
+  const runningOf = (id: string): boolean =>
+    observation.running.get(id) ?? observation.summaries.get(id)?.running ?? false;
+  const childrenRunning = new Set<string>();
+  for (const summary of observation.summaries.values()) {
+    if (summary.parentSessionId !== undefined && runningOf(summary.id)) childrenRunning.add(summary.parentSessionId);
+  }
+  const seatCandidates: RecentSeatCandidate[] = [];
+  const rows: Record<string, RecentSeatRow> = {};
+  const active: Record<string, RecentActivity> = {};
+  for (const entry of candidates) {
+    rows[entry.id] = entry.ungrouped === true
+      ? { workspaceId: null, workspace: '' }
+      : { workspaceId: entry.workspaceId, workspace: entry.workspace };
+    const summary = observation.summaries.get(entry.id);
+    if (summary === undefined) continue;
+    seatCandidates.push({
+      id: entry.id,
+      updatedAt: Math.max(summary.updatedAt, observation.activity.get(entry.id) ?? 0),
+    });
+    const flags: RecentActivity = {
+      pending: observation.pending.has(entry.id),
+      unread: observation.unread.has(entry.id),
+      running: runningOf(entry.id) || childrenRunning.has(entry.id),
+    };
+    if (flags.pending || flags.unread || flags.running) active[entry.id] = flags;
+  }
+  return { candidates: seatCandidates, active, rows };
+}
+
+interface RecentSeatStoreResult {
+  readonly snapshot: RecentSeatsSnapshot;
+  readonly orderChanged: boolean;
+  readonly snapshotChanged: boolean;
+}
+
+interface RecentSeatStore {
+  snapshot(): RecentSeatsSnapshot;
+  report(input: RecentSeatsInput): RecentSeatStoreResult;
+}
+
+function rowsOf(
+  order: readonly string[],
+  rows: Readonly<Record<string, RecentSeatRow>> | undefined,
+): Readonly<Record<string, RecentSeatRow>> {
+  const out: Record<string, RecentSeatRow> = {};
+  for (const id of order) {
+    const row = rows?.[id];
+    if (row !== undefined) out[id] = row;
+  }
+  return out;
+}
+
+function createRecentSeatStore(options: {
+  readonly epoch: string;
+  readonly initial?: RecentSeatState | undefined;
+}): RecentSeatStore {
+  const epoch = options.epoch;
+  let state = options.initial ?? EMPTY_RECENT_SEATS;
+  let snapshot: RecentSeatsSnapshot = { epoch, order: state.order, rows: {} };
+  return {
+    snapshot: () => snapshot,
+    report(input) {
+      const next = syncRecentSeats(state, input);
+      const orderChanged = !sameSeatOrder(state.order, next.order);
+      const rows = rowsOf(next.order, input.rows);
+      const rowsChanged = !sameSeatRows(snapshot.rows, rows);
+      if (next === state && !rowsChanged) return { snapshot, orderChanged: false, snapshotChanged: false };
+      state = next;
+      if (orderChanged || rowsChanged) {
+        snapshot = { epoch, order: next.order, rows };
+        return { snapshot, orderChanged, snapshotChanged: true };
+      }
+      return { snapshot, orderChanged: false, snapshotChanged: false };
+    },
+  };
+}
+
+interface RecentSeatsMountOptions {
   readonly ctx: DshHostContext;
   readonly routes: RouteTable;
   readonly bump: (facts: readonly string[]) => void;
@@ -66,7 +192,7 @@ function readingOf(record: {
   };
 }
 
-export function recentSeatsHandler(store: RecentSeatStore): () => RecentSeatsSnapshot & { readonly ok: true } {
+function recentSeatsHandler(store: RecentSeatStore): () => RecentSeatsSnapshot & { readonly ok: true } {
   return () => ({ ok: true, ...store.snapshot() });
 }
 
@@ -100,7 +226,7 @@ function injectService<T>(
   });
 }
 
-export function mountRecentSeats(options: RecentSeatsMountOptions): RecentSeatStore {
+export function mountRecentSeats(options: RecentSeatsMountOptions): void {
   const { ctx, routes, bump } = options;
   const store = createRecentSeatStore({ epoch: randomUUID() });
   routes[RECENT_SEATS_ROUTE] = recentSeatsHandler(store);
@@ -304,5 +430,4 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): RecentSeatSt
   ctx.inject(['typertGateway'], () => {
     refreshPending();
   });
-  return store;
 }

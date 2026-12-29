@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readBootRecord } from '@dsh-workbench/shared/host';
+import { readBootRecord } from '@dsh-workbench/shared/host-internal';
 import { bootOkAction } from '../host/boot-ok';
 
 const dir = mkdtempSync(join(tmpdir(), 'dsh-wb-boot-ok-'));

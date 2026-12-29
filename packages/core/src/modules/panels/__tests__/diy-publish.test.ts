@@ -1,14 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { marketSourceKey } from '@dsh-workbench/shared/host';
+import { marketSourceKey } from '@dsh-workbench/shared/host-internal';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { PUBLISH_TIMEOUT_MS } from '../model/diy/diy-publish';
 import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
 import { createGatePassStore } from '../model/diy/diy-gate';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
-import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
+import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
+import { inferredAuthorOf } from '@/shared/api/host/publish/publish-readiness';
 import {
   acquireReleaseLock,
   cleanupStaging,

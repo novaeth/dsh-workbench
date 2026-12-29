@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Need } from '@dsh-workbench/shared';
-import type { InstalledModule } from '@dsh-workbench/shared/host';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
 import { createSupplyAfter } from '../model/market-transaction/market-supply-after';
 import type { MarketEntry } from '../model/market-transaction/market-types';
 

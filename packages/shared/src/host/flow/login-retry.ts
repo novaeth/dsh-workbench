@@ -1,9 +1,7 @@
 import type { FlowAction, FlowActionContext } from './types.js';
 import { now } from '../runtime/time.js';
 
-/**
- * 认证失败后的重试口径：多久重试一次、最多等多久、怎么认认证错误、去哪登录。
- */
+
 export interface LoginRetryOptions {
   readonly everyMs?: number | undefined;
   readonly maxMs?: number | undefined;
@@ -64,13 +62,7 @@ function waitForAbort(signal: AbortSignal): Promise<never> {
   });
 }
 
-/**
- * 把一条流程动作包成「认证失败就等登录」：失败 → `context.login(url)` → 等一拍重试；
- * 超过 `maxMs` 不再重试，但动作继续等（run 停在 needs-login，不是 failed），直到用户停止。
- * @param action 原来的动作；它的返回值 / 非认证错误原样透出。
- * @param options 重试间隔、上限、认证判定与登录地址；默认 5s / 30min / 常见 auth 码与消息 / `loginUrl`、`helpUrl`。
- * @returns 一条同样签名的动作。
- */
+
 export function withLoginRetry(
   action: FlowAction,
   options: LoginRetryOptions = {},

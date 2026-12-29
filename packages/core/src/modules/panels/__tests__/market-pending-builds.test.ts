@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { pendingBuildsOf, recordPendingBuilds, WorkbenchDataError } from '@dsh-workbench/shared/host';
+import { pendingBuildsOf, recordPendingBuilds, WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
 import type { InstallFailure } from '@dsh-workbench/shared';
 import {
   approveBuildsOrProblem,

@@ -25,7 +25,7 @@ const homeRootOnlyInShared = structureLineRule({
   hint: '家目录回退（homedir / `.dsh`）只在 @dsh-workbench/shared 的 data-root；工作台里用 dshHome() 或 workbenchRoot()，不要自己拼路径。',
   skip: (record) => TEST.test(record.rel) || REAL_HOME_OK.has(record.rel),
   hit: (text) => {
-    if (/\bhomedir\b/.test(text)) return ['自己解析系统主目录（homedir）', '改用 @dsh-workbench/shared/host 的 dshHome() / workbenchRoot()'];
+    if (/\bhomedir\b/.test(text)) return ['自己解析系统主目录（homedir）', '改用 @dsh-workbench/shared/host-internal 的 dshHome() / workbenchRoot()'];
     if (/['"`]\.dsh['"`]/.test(text)) return ['自己拼 `.dsh` 路径', '根目录统一由 shared 的 data-root 解析'];
     return undefined;
   },
@@ -41,7 +41,7 @@ const dshSurfaceFromShared = structureLineRule({
       return ['宿主侧 import 了 dsh 的包', '宿主半侧不 require dsh：类型走 shared 的别名层，运行值用 shared 导出'];
     }
     if (!isImport(text) && DSH_SPECIFIER_LITERAL.test(text)) {
-      return ['把 dsh 原语包名写成了字面量', '用 DSH_UI_SPECIFIER（@dsh-workbench/shared/host）'];
+      return ['把 dsh 原语包名写成了字面量', '用 DSH_UI_SPECIFIER（@dsh-workbench/shared/host-internal）'];
     }
     if (SEMVER_LITERAL.test(text)) {
       return ['代码里写死了版本号字面量', 'dsh 版本取 VERIFIED_DSH，协议版本取 WORKBENCH_API_VERSION，别留字面量'];
@@ -64,11 +64,11 @@ const toolNamesOnlyInManifest = structureLineRule({
 const pluginIdFromShared = structureLineRule({
   id: 'S79',
   title: '工作台插件包名用 PLUGIN_ID',
-  hint: '包名只由 @dsh-workbench/shared/host 的 PLUGIN_ID 提供；别在判断、键名或文案里写 `@dsh-workbench/core` 字面量。',
+  hint: '包名只由 @dsh-workbench/shared/host-internal 的 PLUGIN_ID 提供；别在判断、键名或文案里写 `@dsh-workbench/core` 字面量。',
   skip: (record) => TEST.test(record.rel),
   hit: (text) =>
     PLUGIN_LITERAL.test(text)
-      ? ['写死了工作台插件包名字面量', 'import { PLUGIN_ID } from @dsh-workbench/shared/host']
+      ? ['写死了工作台插件包名字面量', 'import { PLUGIN_ID } from @dsh-workbench/shared/host-internal']
       : undefined,
 });
 

@@ -1,4 +1,4 @@
-import { text as textOf } from '@dsh-workbench/shared/host';
+import { text as textOf } from '@dsh-workbench/shared/host-internal';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { authorOf } from './package-author';

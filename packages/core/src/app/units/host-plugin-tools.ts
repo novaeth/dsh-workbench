@@ -4,8 +4,8 @@ import type {
   PluginRowsSource,
   PluginUnitsPort,
   RouteTable,
-} from '@dsh-workbench/shared/host';
-import { PANELS_SERVICE, PLUGIN_ID, declaredPluginCommandsOf } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { PANELS_SERVICE, PLUGIN_ID, declaredPluginCommandsOf } from '@dsh-workbench/shared/host-internal';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { warn } from '@/shared/api/host/host/host-args';
 

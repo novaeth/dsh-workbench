@@ -32,7 +32,7 @@ export default {
   presets: [
     library({
       src: 'src',
-      entry: ['index.ts', 'host.ts', 'testing.ts'],
+      entry: ['index.ts', 'host.ts', 'host-internal.ts', 'testing.ts'],
       modules: {
         client: 2,
         contract: 1,
@@ -110,6 +110,13 @@ export default {
         reason:
           '数据面按一份能力一个文件：页面探针、配方与结果信封共用同一组 /host 导出，平铺是公开面；' +
           '新增 page-answer 后仍是同一类文件，拆子目录会把导入路径与页内共享规则一并拆散。',
+      },
+      {
+        rule: 'S27',
+        glob: 'src/lib/*.ts',
+        reason:
+          'lib 是外壳与模块共用的纯函数层，按一件事一个文件平铺；' +
+          'git-install-spec 与 git-address 同属 git 规格，拆目录会把公开导入路径拆散。',
       },
     ],
   },

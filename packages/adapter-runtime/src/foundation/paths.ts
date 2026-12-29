@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { runtimeLayoutOf } from '@dsh-workbench/shared/host';
+import { runtimeLayoutAtOf, runtimeLayoutOf } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_NPM_PACKAGE } from './opencli-identity.js';
 import { opencliRuntimePathsOf } from './opencli-command-face.js';
 
@@ -57,6 +57,10 @@ export function libsPrefix(): string {
 
 export function libsBinDir(): string {
   return layout().libsBinDir;
+}
+
+export function libsBinDirOf(workbenchRoot: string): string {
+  return runtimeLayoutAtOf(join(workbenchRoot, OPENCLI_RUNTIME_ID)).libsBinDir;
 }
 
 export function toolchainOpencliDir(): string {

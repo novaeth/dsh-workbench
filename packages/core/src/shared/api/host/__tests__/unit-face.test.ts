@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDraftStore } from '@dsh-workbench/shared/host';
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
+import { createDraftStore } from '@dsh-workbench/shared/host-internal';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
 import { mountUnits } from '@/kernel/host/mount-units';
-import type { UnitMountDeps } from '@dsh-workbench/shared/host';
+import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal';
 import { ctxWith, face, hostOf, manifest } from './unit-face-helpers';
 
 const rootOf = async (): Promise<null> => null;

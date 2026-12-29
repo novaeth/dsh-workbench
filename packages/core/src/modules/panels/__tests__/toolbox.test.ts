@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createNoopDataReader } from '@dsh-workbench/shared/testing';
 import type { HostContext, UnitManifest } from '@dsh-workbench/shared';
-import type { DshToolDefinition } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal';
 import {
   MCP_TOOLS_SERVICE,
   PANELS_SERVICE,
@@ -12,8 +12,8 @@ import {
   TOOLBOX_SERVICE,
   UNITS_SERVICE,
   type McpServerPacks,
-} from '@dsh-workbench/shared/host';
-import { createHostKit, createWorkspaceStore, hostSurface, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import { createHostKit, createWorkspaceStore, hostSurface, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
 import { panelsHost } from '../index';
 import { createToolbox } from '../model/tools/toolbox';
 import { flowPacksOf } from '../model/flow/step-guidance';

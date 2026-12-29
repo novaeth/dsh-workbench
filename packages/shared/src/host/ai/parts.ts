@@ -71,11 +71,7 @@ export async function imagePartOf(one: ImageLike): Promise<AiPart & { readonly k
   };
 }
 
-/**
- * 把一次请求拼成适配器认的内容：文字一截，后面每张图一截。
- * @param request 模块给的入参。
- * @returns 内容数组；空提示词也算一截文字。
- */
+
 export async function partsOf(request: AiRequest): Promise<AiPart[]> {
   const parts: AiPart[] = [{ kind: 'text', text: request.prompt }];
   for (const one of request.images ?? []) parts.push(await imagePartOf(one));

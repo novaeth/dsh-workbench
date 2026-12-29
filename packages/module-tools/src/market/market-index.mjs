@@ -32,7 +32,7 @@ import {
   readPublishedMarket,
   sortMarketVersions,
   workbenchRootOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 import { localPackOf, modulePackProblems, normalizePackPath, safePackPath } from '../support/pack-files.mjs';
 import { parseOptions } from '../support/options.mjs';

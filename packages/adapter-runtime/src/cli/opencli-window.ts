@@ -1,4 +1,4 @@
-import { quoteShellArgFor } from '@dsh-workbench/shared/host';
+import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal';
 import { sessionArgv, tabArgv, type SessionDialect } from './opencli-session.js';
 
 export const OPENCLI_WINDOW_ENV: Readonly<Record<string, string>> = { OPENCLI_WINDOW: 'background' };

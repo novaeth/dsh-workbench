@@ -1,5 +1,5 @@
 import type { BranchRead, GitReader, HeadRead, OriginRead } from '@dsh-workbench/shared';
-import { noWrite, quoteShellArg, tailLines, type Seam } from '@dsh-workbench/shared/host';
+import { noWrite, quoteShellArg, tailLines, type Seam } from '@dsh-workbench/shared/host-internal';
 
 export interface GitReaderOptions {
   readonly seam: Seam;

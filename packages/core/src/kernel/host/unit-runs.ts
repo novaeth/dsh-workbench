@@ -9,14 +9,14 @@ import {
   seenRouteOf,
   stopLongTaskOf,
   stopRouteOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type {
   LongTaskAnswerOutcome,
   LongTaskRecheckOutcome,
   LongTaskSeenOutcome,
   LongTaskTreeRuns,
   UnitMountResult,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 interface RunsAction {
   readonly resource: string;

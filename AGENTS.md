@@ -15,7 +15,7 @@ profile**（插件页一条龙，见 ADR-0037）。
 | 路径 | 是什么 |
 |---|---|
 | **`packages/core/`** | **工作台**（发布为 `@dsh-workbench/core`）。`src/**`、`scripts/**`、`bin/**`、`arch.config.mjs` 都指这个包里；下面的命令也在这个包目录里跑 |
-| `packages/shared/` | 共享包（`@dsh-workbench/shared`，三个入口：`@dsh-workbench/shared`（浏览器侧）/ `@dsh-workbench/shared/host`（宿主侧）/ `@dsh-workbench/shared/testing`（测试）；另有 `@dsh-workbench/shared/contract/*` 类型子路径）：契约类型 · 纯 lib · i18n · 哑组件 · 平台解析 · host 工厂。收录判据三条（无模块级可变状态 / 不依赖工作台运行时 / 不产生全局副作用），自带 `check-state` 判据 |
+| `packages/shared/` | 共享包（`@dsh-workbench/shared`，入口：`@dsh-workbench/shared`（浏览器侧）/ `@dsh-workbench/shared/host`（宿主侧公开面）/ `@dsh-workbench/shared/testing`（测试）/ `@dsh-workbench/shared/host-internal`（仓内实现包内部入口）；另有 `@dsh-workbench/shared/contract/*` 类型子路径）：契约类型 · 纯 lib · i18n · 哑组件 · 平台解析 · host 工厂。收录判据三条（无模块级可变状态 / 不依赖工作台运行时 / 不产生全局副作用），自带 `check-state` 判据 |
 | `packages/module-tools/` | 模块工具包（`@dsh-workbench/module-tools`）：`build` · `check`（十七条判据，`--only <name>` 单跑）· `lint` · `init`，以及 `arch` / `lint` 两个规则入口 |
 | `packages/module-hello/` | 最小可安装模块样本（`@dsh-workbench/module-hello`），同时是模块包模板 |
 | `packages/project-overview/` | 模块作者视角跑通的整条链路样本：`init` 建出、`design` / `readme` 填满、卡片与工具在面板上验证过、发布到测试市场；私有，不发布 |
@@ -95,7 +95,7 @@ pnpm run check                        # 门禁：整仓那一套（= `pnpm -w ru
    `Button variant="ghost" size="sm"`。
 3. **两个运行时不许互引。** 宿主侧在 `packages/core/src/shared/api/host/**`、`packages/core/src/modules/*/model/**` 与
    `packages/core/src/kernel/host/**`；浏览器侧不许进这三个前缀。
-   `@dsh-workbench/shared` 的宿主侧只许从 `@dsh-workbench/shared/host` 取运行值。
+   `@dsh-workbench/shared` 的宿主侧公开面只许从 `@dsh-workbench/shared/host` 取运行值；仓内实现包从 `@dsh-workbench/shared/host-internal` 取。
 4. **令牌用 `--dsw-*`。** 颜色、圆角、字号、间距引用 dsh 主题令牌，不写字面值。
    要正圆或胶囊时必须显式写 `corner-shape: round`。
 5. **全仓代码零注释；只有公开入口的成员允许贴 JSDoc。** 所有 `.ts` / `.tsx` / `.js` /

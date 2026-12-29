@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prompts from 'prompts';
-import { launcherInvocationOf, shellKindOf } from '@dsh-workbench/shared/host';
+import { launcherInvocationOf, shellKindOf } from '@dsh-workbench/shared/host-internal';
 
 const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');

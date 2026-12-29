@@ -1,5 +1,5 @@
-import type { RouteTable, RuntimeCheck } from '@dsh-workbench/shared/host';
-import { createRuntimePreflight, preflightHandler } from '@dsh-workbench/shared/host';
+import type { RouteTable, RuntimeCheck } from '@dsh-workbench/shared/host-internal';
+import { createRuntimePreflight, preflightHandler } from '@dsh-workbench/shared/host-internal';
 
 export interface PreflightFallbackInput {
   readonly check?: (() => Promise<RuntimeCheck>) | undefined;

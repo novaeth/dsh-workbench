@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { clampLines, clampTail } from '@/shared/api/host/diag/log-files';
 import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
 import {
@@ -10,7 +10,6 @@ import {
 } from '@/shared/api/host/diag/log-sources';
 import type { LogFileInfo, LogSource } from '@/shared/api/host/diag/log-sources';
 import { OUTPUT } from '../diy/diy-context';
-import { panelsToolDefinitionOf, registerTools } from './tool-registry-guard';
 import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
 import { LOGS_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
@@ -192,11 +191,3 @@ export const logToolDescriptors: readonly PanelsToolDescriptor<DiagnoseLogToolRu
     },
   },
 ];
-
-export function registerLogTools(ctx: DshHostContext): Array<() => void> {
-  return registerTools(
-    ctx,
-    '跳过日志工具注册',
-    logToolDescriptors.map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx })),
-  );
-}

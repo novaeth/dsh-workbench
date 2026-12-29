@@ -45,7 +45,6 @@ function section(
       pending,
       failureOf: () => null,
       act,
-      confirmActions: [],
       onConfirming: () => undefined,
       onRecheck: () => undefined,
       rechecking: false,

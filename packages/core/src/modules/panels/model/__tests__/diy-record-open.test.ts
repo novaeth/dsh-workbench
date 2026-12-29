@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host';
+import type { DshShell } from '@dsh-workbench/shared/host-internal';
 import { openRecordPage, samePageOf } from '../diy-record/diy-record-open';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';

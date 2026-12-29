@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
-import { createSeam } from '@dsh-workbench/shared/host';
+import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell, extensionNeedOf, fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 
@@ -68,10 +68,8 @@ describe('市场 · 多模块共享一份扩展', () => {
     const manifests = [unit('issues'), unit('builds')];
     const fake = createFakeShell(() => ({}));
     const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-market-adapter-seam' });
-    const set = fakeAdapterSet();
-    const supply: SupplyPort = {
-      env: {
-        ...set.supply,
+    const set = fakeAdapterSet({
+      supply: {
         resolvePluginSource: (_source, _env, options) => {
           if (options?.mode !== 'remove') return { ok: false, problem: 'not-declared' };
           return {
@@ -84,8 +82,8 @@ describe('市场 · 多模块共享一份扩展', () => {
           };
         },
       },
-      modules: set.modules,
-    };
+    });
+    const supply: SupplyPort = { env: set.supply, modules: set.modules };
     const released = new Set<string>();
     const probe = async (unitId: string): Promise<UnitCapability> => ({
       unit: unitId,

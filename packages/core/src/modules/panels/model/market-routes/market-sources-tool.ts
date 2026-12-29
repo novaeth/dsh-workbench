@@ -1,13 +1,9 @@
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_TOOL } from '../../unit';
-import { textOutput } from '../tools/tool-output';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
-
-const MARKET_SOURCES_OUTPUT = textOutput({
-  sources: { type: 'array', items: { type: 'object', additionalProperties: true } },
-});
+import { MARKET_SOURCES_OUTPUT } from './market-tool-support';
 
 export interface MarketSourcesToolRuntime {
   readonly readSources?: (() => MarketSourcesPayload) | undefined;

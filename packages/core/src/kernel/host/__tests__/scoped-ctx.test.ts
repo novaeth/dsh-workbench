@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { UnitModuleFace } from '@dsh-workbench/shared/host';
-import { unitTitleKey } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { UnitModuleFace } from '@dsh-workbench/shared/host-internal';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal';
 import { mountUnits } from '../mount-units';
 import type { HostUnit } from '../unit-registry';
 

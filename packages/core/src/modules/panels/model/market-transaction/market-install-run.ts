@@ -10,12 +10,12 @@ import {
   removePath,
   runPlan,
   storeMismatchIn,
-} from '@dsh-workbench/shared/host';
-import type { ModulePort, PluginPlanStep, Seam } from '@dsh-workbench/shared/host';
-import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
+import type { ModulePort, PluginPlanStep, Seam } from '@dsh-workbench/shared/host-internal';
+import { gitCredentialEnvOf } from '@dsh-workbench/shared/host-internal';
 import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';
 import { installError } from './market-install-error';
-import { installAuthGap } from '@dsh-workbench/shared/host';
+import { installAuthGap } from '@dsh-workbench/shared/host-internal';
 import type { BundleInstallOptions } from './market-types';
 import type { ActionProgress, InstallRunOptions, InstallRunner } from './market-run-types';
 

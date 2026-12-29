@@ -40,12 +40,18 @@ function at(
   } = {},
 ) {
   return planCallOf({
-    record: { destination, summary: SUMMARY, ...record },
-    flowStep: options.step ?? null,
-    flowInput: options.input ?? null,
-    restart: options.restart === true,
-    destination,
-  });
+    session: 's-1',
+    record: {
+      destination,
+      summary: SUMMARY,
+      ...(options.restart === true ? { restart: true } : {}),
+      ...record,
+    },
+    flow: {
+      stepOf: () => options.step ?? null,
+      inputOf: () => options.input ?? null,
+    },
+  }).call;
 }
 
 describe('方案内容以字段已定义算在场', () => {

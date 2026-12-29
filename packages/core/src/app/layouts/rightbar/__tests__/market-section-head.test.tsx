@@ -25,7 +25,6 @@ function head(): string {
       pending: null,
       failureOf: () => null,
       act,
-      confirmActions: [],
       onConfirming: () => undefined,
       onRecheck: () => undefined,
       rechecking: false,

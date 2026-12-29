@@ -29,14 +29,7 @@ export function profileBundlesOf(profileDir: string): readonly string[] {
   return stringsOf(recordOf(recordOf(manifest?.dsh).profile).bundles);
 }
 
-/**
- * 核对 `dsh.profile.bundles` 里有没有这一项；缺了按 `seed-profile.sh ensure-selected` 的老规矩补回去
- * （追加到末尾，且**依赖必须先在清单里** —— 没装的包塞进 bundles 只会让 profile 组不起来）。
- * 读不了清单、或依赖不在时一个字节都不写，把原因交给调用点说人话。
- * @param profileDir - profile 目录（清单在它下面的 `package.json`）。
- * @param bundle - 要确保选中的组合包名，默认工作台自己。
- * @returns 核对结果：改没改、现在有哪些、以及拒绝的原因。
- */
+
 export function ensureProfileBundle(profileDir: string, bundle: string = WORKBENCH_BUNDLE): ProfileBundleCheck {
   const path = join(profileDir, 'package.json');
   const manifest = rosterOf(profileDir).manifest;

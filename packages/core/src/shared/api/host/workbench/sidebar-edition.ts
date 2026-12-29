@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DshHostContext, PostResource, RouteHandler } from '@dsh-workbench/shared/host';
+import type { DshHostContext, PostResource, RouteHandler } from '@dsh-workbench/shared/host-internal';
 import type { SidebarEdition, SidebarEditionApplied } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { SIDEBAR_EDITION_RESOURCE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
-import { PLUGIN_ID, readJsonObject, readPatchDocument, SHELL_PACKAGE, withBlockDisabled, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, readJsonObject, readPatchDocument, SHELL_PACKAGE, withBlockDisabled, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host-internal';
 
 export interface SidebarEditionDeps {
   readonly profileDir: string | null;

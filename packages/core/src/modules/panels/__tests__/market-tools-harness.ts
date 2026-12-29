@@ -3,20 +3,21 @@ import os from 'node:os';
 import path from 'node:path';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host';
-import type { AdapterSet, UnitCapability } from '@dsh-workbench/shared/host';
-import type { BundleManager } from '@dsh-workbench/shared/host';
-import type { InstalledModule, ProfileModule, ProfilePackage } from '@dsh-workbench/shared/host';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import type { AdapterSet, UnitCapability } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule, ProfileModule, ProfilePackage } from '@dsh-workbench/shared/host-internal';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
-import type { SupplyPort } from '@dsh-workbench/shared/host';
-import { createReleaseProbe, isNewerVersion } from '@dsh-workbench/shared/host';
+import type { SupplyPort } from '@dsh-workbench/shared/host-internal';
+import { createReleaseProbe, isNewerVersion } from '@dsh-workbench/shared/host-internal';
 import { createMarketService } from '../model/market-routes/market';
 
-import { quoteShellArg } from '@dsh-workbench/shared/host';
-import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
-import { registerMarketTools, type MarketSourceGateway } from '../model/market-routes/market-tools';
+import type { MarketSourceGateway } from '../model/market-routes/market-tools';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 
 const WORKBENCH_DEPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   '@dsh-workbench/core': {
@@ -268,7 +269,15 @@ export function harness(options: {
     registered,
     fake,
     warnings,
-    disposers: registerMarketTools(ctx as never, market, () => options.prereleaseChannels ?? [], options.marketSources),
+    disposers: registerPanelsToolFamilies(
+      ctx as never,
+      {
+        market,
+        readPrereleaseChannels: () => options.prereleaseChannels ?? [],
+        ...(options.marketSources === undefined ? {} : { marketSourceGateway: options.marketSources }),
+      } as unknown as PanelsToolSurfaceDeps,
+      ['market'],
+    ),
     selfUpdates,
   };
 }

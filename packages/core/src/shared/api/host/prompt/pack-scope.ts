@@ -1,11 +1,11 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import {
   MCP_TOOLS_SERVICE,
   TOOLBOX_SERVICE,
   type McpToolsPort,
   type ToolboxPort,
   type ToolScopeContext,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { createMcpPacks, type McpPacks } from './mcp-packs';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildMarker, encodeRef, markerBody } from '@dsh-workbench/shared';
-import { decodeRef, parseMarkers } from '@dsh-workbench/shared/host';
+import { decodeRef, parseMarkers } from '@dsh-workbench/shared/host-internal';
 
 const issue = { kind: 'issue', parts: ['example-team', 'DEMO-PROJ', '#1346'] } as const;
 

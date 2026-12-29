@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { writeResultForClient } from '@dsh-workbench/shared/host';
+import { writeResultForClient } from '@dsh-workbench/shared/host-internal';
 
 describe('writeResultForClient', () => {
   it('★ 领域拒绝（`{ok:false, text}`，没有 `error`）→ 包成客户端认的形状，理由不丢', () => {

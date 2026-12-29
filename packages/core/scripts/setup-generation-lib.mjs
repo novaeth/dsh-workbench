@@ -9,7 +9,7 @@ import {
   reconcileWorkbenchLinks,
   removePath,
   workbenchRoot,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { versionProjectFiles, versionSelfCheck, writeVersionProject } from '@dsh-workbench/adapters-default';
 
 const CORE = '@dsh-workbench/core';

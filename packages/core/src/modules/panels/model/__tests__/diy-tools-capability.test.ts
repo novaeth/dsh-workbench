@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
 import { browserBridgeOn, browserRecordOn } from '../browser-capability';
 
 function ctxWith(set: unknown): never {

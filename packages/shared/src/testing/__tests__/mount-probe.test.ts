@@ -103,6 +103,21 @@ describe('挂载探针：完整 UnitMountDeps', () => {
     }
   });
 
+  it('默认 DataReader 走共享假端口基础：未注入时六法都给同一份失败', async () => {
+    const { probe, deps } = capture();
+    const expected = {
+      ok: false,
+      error: {
+        code: 'invalid-request',
+        message: 'gate: 没有注入 DataReader（模块只能通过 deps.data 读取数据）',
+      },
+    };
+    expect(await deps().data.read({ kind: 'http', url: 'https://example.com/x' })).toEqual(expected);
+    expect(await deps().data.request({ origin: 'https://example.com', request: { method: 'GET', path: '/x' } })).toEqual(expected);
+    expect(await deps().data.submit({ origin: 'https://example.com', request: { method: 'POST', path: '/x' } })).toEqual(expected);
+    probe.dispose();
+  });
+
   it('清单没声明 host.writes 时 seam 为 undefined；声明时给出执行缝门面', () => {
     const plain = capture();
     expect(plain.deps().seam).toBeUndefined();

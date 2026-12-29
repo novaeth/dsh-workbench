@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { needIdOf, needsOf, supplyNeedsOf } from '@dsh-workbench/shared/host';
-import type { PluginLedgerEntry, ToolScopeContext } from '@dsh-workbench/shared/host';
+import { needIdOf, needsOf, supplyNeedsOf } from '@dsh-workbench/shared/host-internal';
+import type { PluginLedgerEntry, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import type { ScopeBoards } from '../config';

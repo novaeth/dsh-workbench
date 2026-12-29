@@ -2,13 +2,13 @@ import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host';
+import type { DshShell } from '@dsh-workbench/shared/host-internal';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import { createMarketDiscover, installTargetOf } from '../model/market-routes/market-discover';
-import type { Seam } from '@dsh-workbench/shared/host';
+import type { Seam } from '@dsh-workbench/shared/host-internal';
 import { fakeSeamOf } from './seam-fake';
 
 const SOURCE: MarketSourceConfig = {

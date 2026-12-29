@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host';
-import { PLUGIN_LEDGER_FILE } from '@dsh-workbench/shared/host';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { PLUGIN_LEDGER_FILE } from '@dsh-workbench/shared/host-internal';
 import { createPluginLedger } from '../model/publish/plugin-ledger';
 
 const HOME_A = '/tmp/wb-ledger-a/workbench/opencli/home';

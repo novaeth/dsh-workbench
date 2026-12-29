@@ -3,7 +3,7 @@ import type { PresentationIntervention } from '../../contract/long-task/presenta
 import type { FlowHost } from './kit.js';
 import type { FlowActionRegistry, FlowDefinition, FlowResult, FlowStepEvent } from './types.js';
 
-/** 桥的入参：动作表、流程 host、流程输入、取消信号与会话覆盖。 */
+
 export interface FlowIntoOptions {
   readonly actions: FlowActionRegistry;
   readonly host: FlowHost;
@@ -12,14 +12,7 @@ export interface FlowIntoOptions {
   readonly sessionId?: string | undefined;
 }
 
-/**
- * 把一条流程挂到当前阶段：先按定义铺成 pending 子阶段，再让流程事件推进它们。
- * 一个阶段直接挂一条流程；要挂两条，先用 ctx.child 建一个子组，再对子组调桥。
- * @param parent 当前阶段，或它下面的子组。
- * @param flow 要跑的流程。
- * @param options 动作表、流程 host 与输入。
- * @returns 流程结果；失败会抛出，由父阶段收尾。
- */
+
 export async function flowInto(
   parent: LongTaskStageContext | LongTaskChildStage,
   flow: FlowDefinition,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planStepText, type UnitCapability } from '@dsh-workbench/shared/host';
+import { planStepText, type UnitCapability } from '@dsh-workbench/shared/host-internal';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { dependencyStillBehind } from '../model/market-transaction/market-verify';
 import { updateDependencyRow } from '../model/market-transaction/market-dependency-update';

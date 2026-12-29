@@ -60,9 +60,24 @@ function declarationOnly(file, start, end) {
         (line) =>
           /^(export|import)\b/.test(line) ||
           /^[\w$]+(?:\s*,\s*[\w$]+)*,?$/.test(line) ||
+          /^(?:type\s+)?[\w$]+(?:\s+as\s+[\w$]+)?,?$/.test(line) ||
           /^const\s+[\w$]+\s*=\s*\[/.test(line) ||
-          /^\]\s*;?\s*$/.test(line) ||
-          /^}\s*from\s+['"]/.test(line),
+          /^\]\)?\s*;?\s*$/.test(line) ||
+          /^}\s*from\s+['"]/.test(line) ||
+          /^['"`].*['"`][;,]?$/.test(line) ||
+          /^\|\s*['"`].*['"`][;,]?$/.test(line) ||
+          /^(?:readonly\s+)?[\w$]+\??:\s*.+;?$/.test(line) ||
+          /^}\s*;?$/.test(line) ||
+          /^},?$/.test(line) ||
+          /^\],?$/.test(line) ||
+          /^;?$/.test(line) ||
+          /^type\s+[\w$]+.*;?$/.test(line) ||
+          /^\]\s*as\s+const\b.*$/.test(line) ||
+          /^}\s*as\s+const\b.*$/.test(line) ||
+          /^(?:['"`][^'"`]*['"`]\s*,\s*)+['"`][^'"`]*['"`],?$/.test(line) ||
+          /^[A-Za-z_$][\w$-]*\s*:\s*.*[[{]$/.test(line) ||
+          /^\{$/.test(line) ||
+          /^[A-Za-z_$][\w$-]*\s*:\s*(?:'[^']*'|"[^"]*"|`[^`]*`|\[.*\]|\{.*\}|[\w$]+),?$/.test(line),
       );
   } catch {
     verdict = false;

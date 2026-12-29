@@ -1,32 +1,7 @@
 import { basename } from 'node:path';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import {
-  dshVersionIn,
-  optionalOf,
-  hasModuleRow,
-  marketSpecPackage,
-  needsOf as needsOfManifest,
-  readDeclaration,
-  runningVersionOf,
-  splitNpmSpec,
-  userRegistryOf,
-} from '@dsh-workbench/shared/host';
-import type {
-  BinNeed,
-  BundleManager,
-  InstalledModule,
-  LibNeed,
-  ProfileModule,
-  ProfilePackage,
-  ProfileReload,
-  RegistryNotebook,
-  Seam,
-  SelfUpdateRequest,
-  SelfUpdateStart,
-  SupplyPort,
-  UnitCapability,
-  UnitMountDeps,
-} from '@dsh-workbench/shared/host';
+import { dshVersionIn, optionalOf, hasModuleRow, marketSpecPackage, needsOf as needsOfManifest, readDeclaration, runningVersionOf, splitNpmSpec, userRegistryOf } from '@dsh-workbench/shared/host-internal';
+import type { BinNeed, BundleManager, InstalledModule, LibNeed, ProfileModule, ProfilePackage, ProfileReload, RegistryNotebook, Seam, SelfUpdateRequest, SelfUpdateStart, SupplyPort, UnitCapability, UnitMountDeps } from '@dsh-workbench/shared/host-internal';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallControl, createInstallRunner } from '../market-transaction/market-install-run';
 import { updateDependency } from '../market-transaction/market-bin-update';
@@ -39,6 +14,7 @@ import { removeDshBundle, removeWorkbenchModule } from '../market-transaction/ma
 import type { SyncRowsSnapshot } from './market-route';
 import { createMarketEntries, declaredNeedsOf, looseEntryOf } from '../market-transaction/market-entry';
 import { updateWorkbenchOnce } from '../market-transaction/market-workbench-update';
+import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
 import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from '../market-transaction/market-follow-up';
 import { createEnvDropper } from '../market-transaction/market-env';
 import type { RegistryFixDeps } from '../market-transaction/market-registry';
@@ -328,7 +304,21 @@ export function createMarketService(options: {
   async function installByRoute(spec: string, options?: BundleInstallOptions): Promise<BundleInstallOutcome> {
     logger?.info?.(`[dsh-workbench] 安装组合包：${spec}`);
     const manager = requireBundles();
-    const registry = options?.registry ?? (await manager.registries().catch(() => null))?.resolved ?? undefined;
+    const pkg = marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? '';
+    const module = pkg === '' ? undefined : (modules?.() ?? []).find((one) => one.pkg === pkg);
+    const registry = await effectiveRegistryOf({
+      explicit: options?.registry,
+      pkg,
+      profileDir,
+      installed: module,
+      managerDefault: async () => {
+        try {
+          return (await manager.registries())?.resolved ?? undefined;
+        } catch {
+          return undefined;
+        }
+      },
+    });
     const watched = installControl.attach(options?.requestId, options);
     try {
       const outcome = await installRouted({
@@ -394,12 +384,19 @@ export function createMarketService(options: {
       const manager = requireBundles();
       const pkg = marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? '';
       const module = pkg === '' ? undefined : installed?.(pkg);
-      const registry =
-        options?.registry ??
-        (pkg === '' || profileDir === undefined || profileDir === null ? undefined : userRegistryOf(profileDir, pkg)) ??
-        (module?.kind === 'module' ? module.registry : undefined) ??
-        (await manager.registries().catch(() => null))?.resolved ??
-        undefined;
+      const registry = await effectiveRegistryOf({
+        explicit: options?.registry,
+        pkg,
+        profileDir,
+        installed: module?.kind === 'module' ? module : undefined,
+        managerDefault: async () => {
+          try {
+            return (await manager.registries())?.resolved ?? undefined;
+          } catch {
+            return undefined;
+          }
+        },
+      });
       const outcome = await replaceRouted(routeDeps(manager), spec, {
         ...(options === undefined ? {} : options),
         ...(registry === undefined ? {} : { registry }),
@@ -486,6 +483,7 @@ export function createMarketService(options: {
       return updateWorkbenchOnce({
         supply,
         asked: pkg,
+        profileDir,
         ...optionalOf('workbench', workbench),
         ...optionalOf('seam', seam),
         ...optionalOf('installed', installed),

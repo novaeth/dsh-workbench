@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { nowIso, writeJsonFile } from '@dsh-workbench/shared/host';
+import { nowIso, writeJsonFile } from '@dsh-workbench/shared/host-internal';
 
 
 const DISMISS_FILE = 'follow-ups.json';

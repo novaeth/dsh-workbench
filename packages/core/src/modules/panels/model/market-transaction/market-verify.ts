@@ -1,6 +1,6 @@
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { InstalledModule } from '@dsh-workbench/shared/host';
-import type { UnitCapability } from '@dsh-workbench/shared/host';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal';
 import type { DependencyTarget } from './market-dependency';
 
 const SHIPPED: ReadonlySet<string> = new Set(['applied', 'restart-required', 'overridden']);

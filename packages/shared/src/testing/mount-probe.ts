@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { UnitManifest } from '../contract/unit.js';
-import type { HostContext, ToolDefinition } from '../contract/unit/module-context.js';
-import type { DataFailure, DataReader, DataResult, PlanResults, RecipeCalls, RecipeResults, RequestPlan, RequestRecipe, SubmitPlanOptions } from '../contract/readers/data.js';
+import type { ToolDefinition } from '../contract/unit/module-context.js';
+import type { DataError } from '../contract/readers/data.js';
 import type { GitReader } from '../contract/readers/git.js';
 import type { LibReader } from '../contract/readers/lib.js';
 import type { LongTaskSnapshot, LongTaskTreeDefinition, LongTaskTreeRegistry } from '../contract/long-task/tree.js';
@@ -17,7 +17,9 @@ import { hostSurface } from '../host/platform/integration/host-surface.js';
 import type { ModuleStore, WorkspaceStore } from '../host/runtime/fs/workspace-store.js';
 import { createSeam } from '../host/seam/run.js';
 import { createUnitSeam, type UnitSeam } from '../host/seam/unit-seam.js';
+import { createFailingDataReader } from './data.js';
 import { createFakeShell } from './host-fakes.js';
+import { createFakeHostContext } from './module-face-probe.js';
 
 export interface UnitMountProbe {
   readonly result: UnitMountResult | undefined;
@@ -46,36 +48,6 @@ interface ProbeSeam {
 
 function recordMountError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-function missingData(): DataFailure {
-  return {
-    ok: false,
-    error: { code: 'invalid-request', message: 'gate: 没有注入 DataReader（模块只能通过 deps.data 读取数据）' },
-  };
-}
-
-function probeDataReader(): DataReader {
-  const planFailures = (plan: RequestPlan): PlanResults => {
-    const out: Record<string, DataFailure> = {};
-    const steps = Array.isArray(plan?.steps) ? plan.steps : [];
-    for (const step of steps) {
-      if (typeof step?.name === 'string') out[step.name] = missingData();
-    }
-    return out;
-  };
-  return {
-    read: async <T = unknown>(): Promise<DataResult<T>> => missingData(),
-    request: async <T = unknown>(): Promise<DataResult<T>> => missingData(),
-    requestMany: async <T = unknown>(_recipe: RequestRecipe, calls: RecipeCalls): Promise<RecipeResults<T>> => {
-      const out: Record<string, DataFailure> = {};
-      for (const name of Object.keys(calls)) out[name] = missingData();
-      return out;
-    },
-    submit: async <T = unknown>(): Promise<DataResult<T>> => missingData(),
-    plan: async (plan: RequestPlan) => planFailures(plan),
-    submitPlan: async (plan: RequestPlan, _options: SubmitPlanOptions) => planFailures(plan),
-  };
 }
 
 function probeStore(): WorkspaceStore {
@@ -219,21 +191,6 @@ function createToolRegistry(entries: ToolEntry[], journal: Array<() => void>) {
   };
 }
 
-function probeContext(
-  services: Readonly<Record<string, unknown>>,
-  effects: Array<() => void>,
-): HostContext {
-  return {
-    get: ((name: string) => services[name]) as HostContext['get'],
-    effect: (effect) => {
-      const cleanup = effect();
-      if (typeof cleanup === 'function') effects.push(cleanup);
-      return undefined;
-    },
-    logger: { warn: () => {}, info: () => {} },
-  };
-}
-
 function assertDepKeys(deps: object): void {
   const expected = new Set<string>(UNIT_MOUNT_DEP_NAMES);
   const actual = new Set(Object.keys(deps));
@@ -266,14 +223,16 @@ export function probeUnitMount(face: UnitModuleFace, manifest: UnitManifest): Un
   const longTasks = probeLongTasks(definitions);
   const probeSeam = createProbeSeam(manifest);
   const toolRegistry = createToolRegistry(toolEntries, toolJournal);
-  const ctx = probeContext(
-    {
+  const ctx = createFakeHostContext({
+    services: {
       tools: toolRegistry,
       shell: probeShell(),
       workspaceRegistry: probeWorkspaceRegistry(),
     },
-    effects,
-  );
+    onEffect: (cleanup) => {
+      effects.push(cleanup);
+    },
+  });
   const released = new Set<() => void>();
   let finished = false;
   let rootRemoved = false;
@@ -300,7 +259,11 @@ export function probeUnitMount(face: UnitModuleFace, manifest: UnitManifest): Un
       rmSync(probeSeam.root, { recursive: true, force: true });
     }
   };
-  const data = scopedDataReader(probeDataReader(), manifest.host.origins, manifest.host.sites);
+  const missingData: DataError = {
+    code: 'invalid-request',
+    message: 'gate: 没有注入 DataReader（模块只能通过 deps.data 读取数据）',
+  };
+  const data = scopedDataReader(createFailingDataReader(missingData), manifest.host.origins, manifest.host.sites);
   const kit = createHostKit({
     libInstallCommand: () => '',
     surface: hostSurface(),

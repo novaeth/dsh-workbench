@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CORE_ARTIFACTS, SELF_UPDATE_PACKAGES, generationPointerSpec, generationPointerTarget } from '@dsh-workbench/shared/host';
+import { CORE_ARTIFACTS, SELF_UPDATE_PACKAGES, generationPointerSpec, generationPointerTarget } from '@dsh-workbench/shared/host-internal';
 import { adoptGeneration, installGeneration } from '../../../../../scripts/setup-generation-lib.mjs';
 
 const V1 = '1.5.0';

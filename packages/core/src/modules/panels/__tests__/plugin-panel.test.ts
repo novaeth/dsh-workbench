@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { createHostKit, createWorkspaceStore, hostSurface, type WorkspaceStore } from '@dsh-workbench/shared/host';
-import { runtimeLayoutOf } from '@dsh-workbench/shared/host';
+import { createHostKit, createWorkspaceStore, hostSurface, type WorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { runtimeLayoutOf } from '@dsh-workbench/shared/host-internal';
 import { createNoopDataReader,
 } from '@dsh-workbench/shared/testing';
 import { pluginPanelId, resolvePluginPanels } from '../model/config';

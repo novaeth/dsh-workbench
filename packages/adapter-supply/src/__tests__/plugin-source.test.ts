@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PluginPlanStep } from '@dsh-workbench/shared';
-import { planLineOf, planStepText } from '@dsh-workbench/shared/host';
+import { planLineOf, planStepText } from '@dsh-workbench/shared/host-internal';
 import { resolvePluginSource } from '../plugin-source.js';
 
 const DSH_HOME = '/tmp/dshhome';
@@ -228,6 +228,30 @@ describe('resolvePluginSource：npm（装进工作台自己的隔离运行时，
     expect(
       resolvePluginSource({ kind: 'npm', package: '  ', registryEnv: ENV }, { [ENV]: REGISTRY }, {}),
     ).toEqual({ ok: false, problem: 'malformed' });
+  });
+
+  it('★ 显式 env 里的 pnpm 压过进程环境', () => {
+    vi.stubEnv('DSH_HOME', DSH_HOME);
+    vi.stubEnv('DSH_WB_PNPM', '/wrong/pnpm');
+    const resolved = resolvePluginSource(
+      { kind: 'npm', package: 'opencli-plugin-demo', registryEnv: ENV },
+      { [ENV]: REGISTRY, DSH_WB_PNPM: '/right/pnpm' },
+      { plugin: 'demo' },
+    );
+    if (!resolved.ok) throw new Error('应该解析得出');
+    expect(runLineOf(resolved.steps.find((step) => step.kind === 'run'))).toContain('/right/pnpm add');
+  });
+
+  it('★ 显式 platform 决定安装计划那一行怎么写', () => {
+    vi.stubEnv('DSH_HOME', DSH_HOME);
+    const resolved = resolvePluginSource(
+      { kind: 'npm', package: 'opencli-plugin-demo', registryEnv: ENV },
+      { [ENV]: REGISTRY },
+      { plugin: 'demo', platform: 'win32' },
+    );
+    if (!resolved.ok) throw new Error('应该解析得出');
+    expect(resolved.line).toContain('New-Item -ItemType Junction');
+    expect(resolved.line).not.toContain('ln -s');
   });
 });
 

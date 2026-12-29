@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { ApprovalInput } from '@dsh-workbench/shared';
 import type { MarketSourcesPayload, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readMarketSources, readPublishPreview } from '@/shared/hooks/data/market-queries';
-import { textOf } from './approval-rows';
+import {
+  publishPreviewInputOf,
+  publishPreviewKeyOf,
+} from '@/shared/hooks/data/publish-preview-fields';
 
 export interface ApprovalScreenLoaded {
   readonly preview?: PublishPreview | null | undefined;
@@ -54,16 +57,6 @@ export function useApprovalScreenLoad(load: ApprovalLoad | undefined): ApprovalS
   return state.key === key ? state.loaded : {};
 }
 
-const PREVIEW_ARGS = [
-  'unit',
-  'version',
-  'author',
-  'changelogNote',
-  'changelogType',
-  'target',
-  'source',
-] as const;
-
 function readsOf(reads?: Partial<ApprovalReads>): ApprovalReads {
   return {
     readPublishPreview: reads?.readPublishPreview ?? readPublishPreview,
@@ -72,11 +65,7 @@ function readsOf(reads?: Partial<ApprovalReads>): ApprovalReads {
 }
 
 function previewKeyOf(input: ApprovalInput, deps: ApprovalLoadDeps): string {
-  return [
-    ...PREVIEW_ARGS.map((key) => String(input.args[key] ?? '')),
-    deps.workspace ?? '',
-    deps.session ?? '',
-  ].join('\u0000');
+  return publishPreviewKeyOf(input.args, deps);
 }
 
 async function attemptLoad(run: () => Promise<ApprovalScreenLoaded>): Promise<ApprovalScreenLoaded> {
@@ -113,20 +102,10 @@ export const publishApprovalLoad: ApprovalLoadFactory = (input, deps, reads) => 
   const key = previewKeyOf(input, deps);
   const args = input.args;
   const run = (): Promise<ApprovalScreenLoaded> => {
-    const unit = textOf(args, 'unit');
-    if (unit === '') return Promise.resolve({ preview: null });
+    const ask = publishPreviewInputOf(args, deps);
+    if ((ask.unit ?? '') === '') return Promise.resolve({ preview: null });
     return reader
-      .readPublishPreview(
-        unit,
-        textOf(args, 'version'),
-        textOf(args, 'author'),
-        typeof args['changelogNote'] === 'string' ? args['changelogNote'] : '',
-        textOf(args, 'changelogType'),
-        deps.workspace,
-        textOf(args, 'target'),
-        textOf(args, 'source'),
-        deps.session,
-      )
+      .readPublishPreview(ask)
       .then((response) => ({ preview: response.ok ? response.preview : null }));
   };
   return liveLoad(key, run, { preview: null });

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host';
+import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
 import {
   capabilityPayloadOf,
   emptyWorld,
@@ -9,7 +9,7 @@ import {
   type Faults,
   type World,
 } from '@dsh-workbench/testkit';
-import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
+import { createFactLog, type FactLog } from '@dsh-workbench/shared/host-internal';
 import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { applyFault, reply, sendJson } from './reply';

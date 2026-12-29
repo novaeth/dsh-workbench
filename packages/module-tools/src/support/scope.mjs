@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { scopedPackagesOf, scopedRosterOf } from '@dsh-workbench/shared/host';
+import { scopedPackagesOf, scopedRosterOf } from '@dsh-workbench/shared/host-internal';
 
 import { discoverModulePackages, discoverPackageRoster } from './discover.mjs';
 

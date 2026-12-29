@@ -9,14 +9,14 @@ import {
   recipeWireOf,
   runPlan,
   type Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import {
   channelInstalledVersion,
   channelPluginPlan,
   channelSiteInstalled,
   channelVersionOf,
 } from './channel-plugin.js';
-import type { CallOverrides, RecipeAuth, RequestRecipe } from '@dsh-workbench/shared/host';
+import type { CallOverrides, RecipeAuth, RequestRecipe } from '@dsh-workbench/shared/host-internal';
 
 export const CHANNEL_DIR = fileURLToPath(new URL('../../channel/', import.meta.url));
 

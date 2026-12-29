@@ -1,6 +1,6 @@
-import type { PostResource, RecordIntent, RecordState, RecordStore } from '@dsh-workbench/shared/host';
-import { parseRecordIntent } from '@dsh-workbench/shared/host';
-import { now as clockNow } from '@dsh-workbench/shared/host';
+import type { PostResource, RecordIntent, RecordState, RecordStore } from '@dsh-workbench/shared/host-internal';
+import { parseRecordIntent } from '@dsh-workbench/shared/host-internal';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup, type NoticeMessage } from '../diy/diy-debug-act';
 import type { HeldNotices } from '../diy/held-notices';
 

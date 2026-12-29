@@ -1,5 +1,5 @@
-import type { DataError, DataErrorCode, DataFailure, DataResult } from '@dsh-workbench/shared/host';
-import { dataCodeOfPage, pageFailureOf, pageStatusOf } from '@dsh-workbench/shared/host';
+import type { DataError, DataErrorCode, DataFailure, DataResult } from '@dsh-workbench/shared/host-internal';
+import { dataCodeOfPage, pageFailureOf, pageStatusOf } from '@dsh-workbench/shared/host-internal';
 import type { BrowserReadResult } from '../browser/index.js';
 
 export function failure(code: DataErrorCode, message: string, extra: Partial<DataError> = {}): DataFailure {

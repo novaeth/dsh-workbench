@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BundleManager, InstalledModule, InstalledRoster } from '@dsh-workbench/shared/host';
+import type { BundleManager, InstalledModule, InstalledRoster } from '@dsh-workbench/shared/host-internal';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
-import { registerMarketTools } from '../model/market-routes/market-tools';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { moduleSupplyApproval } from '../model/market-routes/market-tool-support';
 import { panelsUnit } from '../unit';
 import {
@@ -103,7 +103,6 @@ describe('workbench_modules_*：一个动词一把工具', () => {
   });
 
   it('★ 列表 latest 读用户的预发布通道设置', async () => {
-    const base = fakeAdapterSet();
     const roster = {
       profileDir: '/tmp/wb-profile',
       manifest: undefined,
@@ -132,12 +131,11 @@ describe('workbench_modules_*：一个动词一把工具', () => {
     } as unknown as BundleManager;
     const adapters = fakeAdapterSet({
       modules: {
-        ...base.modules,
         profileDirOf: () => '/tmp/wb-profile',
         installedRoster: () => roster,
         readBundleManager: () => manager,
       },
-      supply: { ...base.supply, latestVersion: async () => '1.8.0' },
+      supply: { latestVersion: async () => '1.8.0' },
     });
     const manifests = [unit('issues', 'demo', [{ kind: 'git', url: 'git@x' }])];
 
@@ -153,10 +151,8 @@ describe('workbench_modules_*：一个动词一把工具', () => {
   });
 
   it('★ 版本读取失败：市场清单照旧，失败原因写进结果文本并带 versionsProblem', async () => {
-    const base = fakeAdapterSet();
     const adapters = fakeAdapterSet({
       modules: {
-        ...base.modules,
         readBundleManager: () => {
           throw new Error('版本读取炸了');
         },
@@ -326,7 +322,16 @@ describe('workbench_modules_*：一个动词一把工具', () => {
     const ctx = { get: () => undefined, logger: { info: () => {}, warn: () => {} } };
     const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [unit('issues', 'demo')] });
 
-    expect(registerMarketTools(ctx as never, market, () => [])).toEqual([]);
+    expect(
+      registerPanelsToolFamilies(
+        ctx as never,
+        {
+          market,
+          readPrereleaseChannels: () => [],
+        } as unknown as PanelsToolSurfaceDeps,
+        ['market'],
+      ),
+    ).toEqual([]);
   });
 
   it('没有 shell → 列表照常，动作抛（能看不能装）', async () => {

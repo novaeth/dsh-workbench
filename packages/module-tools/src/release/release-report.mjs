@@ -1,32 +1,26 @@
-import { marketArtifactPath } from '@dsh-workbench/shared/host';
+import {
+  gitInstallSpecOf,
+  gitInstallUrlOf,
+  marketArtifactPath,
+  marketInstallOf,
+} from '@dsh-workbench/shared/host-internal';
 
-function httpsUrlOf(url) {
-  const text = String(url).trim();
-  if (!text.startsWith('git@')) return text;
-  const rest = text.slice(4);
-  const at = rest.indexOf(':');
-  if (at === -1) return text;
-  return `https://${rest.slice(0, at)}/${rest.slice(at + 1)}`;
-}
+export { marketInstallOf } from '@dsh-workbench/shared/host-internal';
 
 function shortSha(value) {
   return typeof value === 'string' && value.length >= 7 ? value.slice(0, 7) : String(value ?? '');
 }
 
-export function gitInstallSpecOf(info, version) {
-  const base = `git+${httpsUrlOf(info.url)}#${info.tagOf(version)}`;
-  return info.packagePath === '.' ? base : `${base}&path:/${info.packagePath}`;
-}
-
-export function marketInstallOf(url, commit, path) {
-  const base = `git+${httpsUrlOf(url)}#${commit}`;
-  const suffix = String(path ?? '').replace(/^\/+/, '');
-  return suffix === '' || suffix === '.' ? base : `${base}&path:/${suffix}`;
-}
-
 export function installOf(info, name, version) {
   if (info.kind === 'tarball') return `dsh plugin --profile workbench add ${info.fileOf(version)}`;
-  if (info.kind === 'git') return `dsh plugin --profile workbench add ${gitInstallSpecOf(info, version)}`;
+  if (info.kind === 'git') {
+    const spec = gitInstallSpecOf(
+      gitInstallUrlOf(info.url),
+      info.tagOf(version),
+      info.packagePath === '.' ? undefined : info.packagePath,
+    );
+    return `dsh plugin --profile workbench add ${spec}`;
+  }
   return `dsh plugin --profile workbench add ${name}@${version}`;
 }
 

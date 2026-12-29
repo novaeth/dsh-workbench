@@ -82,13 +82,23 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     expect(publishApprovalLoad(input(args), { ...deps, session: 's2' }).key).not.toBe(base);
   });
 
-  it('把七个参数、工作区、目标、来源按固定顺序交给预览读取', async () => {
+  it('把七个参数、工作区、目标、来源装进一份输入对象交给预览读取', async () => {
     const { calls, readPublishPreview } = capturePublish();
     const load = publishApprovalLoad(input(args), deps, { readPublishPreview });
     const received: ApprovalScreenLoaded[] = [];
     load.start((loaded) => received.push(loaded));
     expect(calls).toEqual([
-      ['probe', '1.2.3', 'Ada', '这次修了几处', 'patch', '/w/repo', 'market', 'team', 's1'],
+      [{
+        unit: 'probe',
+        version: '1.2.3',
+        author: 'Ada',
+        changelog: '这次修了几处',
+        changelogType: 'patch',
+        workspace: '/w/repo',
+        session: 's1',
+        target: 'market',
+        source: 'team',
+      }],
     ]);
     await flushed();
     expect(received).toEqual([{ preview: PREVIEW }]);
@@ -98,7 +108,15 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     const { calls, readPublishPreview } = capturePublish();
     const load = publishApprovalLoad(input({ unit: 'probe', changelogNote: 7 }), {}, { readPublishPreview });
     load.start(() => {});
-    expect(calls).toEqual([['probe', '', '', '', '', undefined, '', '', undefined]]);
+    expect(calls).toEqual([[{
+      unit: 'probe',
+      version: '',
+      author: '',
+      changelog: '',
+      changelogType: '',
+      target: '',
+      source: '',
+    }]]);
     await flushed();
   });
 

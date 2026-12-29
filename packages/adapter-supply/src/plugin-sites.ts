@@ -4,7 +4,7 @@ import {
   text,
   texts,
   type Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_TIMEOUT_MS } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { opencliInstalledSitesOf, opencliResultOf } from '@dsh-workbench/adapter-runtime';

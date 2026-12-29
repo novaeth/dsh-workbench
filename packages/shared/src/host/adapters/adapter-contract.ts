@@ -1,26 +1,19 @@
 import type { DshHostContext } from '../../api/dsh.js';
-import type { RuntimeCapabilities } from '../../contract/capabilities.js';
 import type { AdapterSet } from './adapters.js';
 import { validateAdapterSet } from './adapter-set.js';
 import { BROWSER_TOOL_KINDS } from './browser-bridge.js';
 import { browserBridgeCapabilitiesOf, browserBridgeOfAdapter } from './adapter-capabilities.js';
-
-const CAPABILITY_KEYS = ['console', 'pluginMarket', 'browserBridge'] as const satisfies readonly (keyof RuntimeCapabilities)[];
-
-type MissingCapability = Exclude<keyof RuntimeCapabilities, (typeof CAPABILITY_KEYS)[number]>;
-
-const CAPABILITIES_COVERED: MissingCapability extends never ? true : false = true;
-void CAPABILITIES_COVERED;
-const DATA_METHODS = ['read', 'request', 'requestMany', 'submit', 'plan'] as const;
+import {
+  ADAPTER_CAPABILITY_KEYS,
+  ADAPTER_METHODS,
+  MODULE_TEXT_METHODS,
+  PROFILE_TERM_KEYS,
+  RUNTIME_STATUS_SOURCES,
+} from './adapter-shape.js';
 
 function isNonEmptyString(value: unknown): boolean {
   return typeof value === 'string' && value.trim() !== '';
 }
-
-const CLI_DIR_METHODS = [
-  ['cliCatalogPath', 'cliCatalogPath'],
-  ['vendorPluginsDir', 'vendorPluginsDir'],
-] as const;
 
 export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): readonly string[] {
   const gaps: string[] = [];
@@ -35,7 +28,7 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   }
 
   const capabilities = set.runtime.capabilities(ctx);
-  for (const key of CAPABILITY_KEYS) {
+  for (const key of ADAPTER_CAPABILITY_KEYS) {
     if (typeof capabilities[key] !== 'boolean') gaps.push(`capabilities.${key} 不是布尔值`);
   }
   const bridge = browserBridgeOfAdapter(set, ctx);
@@ -61,7 +54,7 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   if (typeof set.runtime.profile === 'function') {
     const profile = set.runtime.profile(ctx);
     if (!isNonEmptyString(profile?.label)) gaps.push('runtime.profile().label 不是非空字符串');
-    for (const key of ['plugin', 'pluginOf', 'pluginThing', 'pluginArea'] as const) {
+    for (const key of PROFILE_TERM_KEYS) {
       const text = profile?.terms?.[key];
       if (!isNonEmptyString(text?.zh) || !isNonEmptyString(text?.en)) {
         gaps.push(`runtime.profile().terms.${key} 要给 zh / en 两份非空文案`);
@@ -97,24 +90,26 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   const commands = set.runtime.commands(ctx);
   for (const [name, status] of Object.entries(health)) {
     if (!isNonEmptyString(status?.command)) gaps.push(`health['${name}'].command 不是非空字符串`);
-    if (!['env', 'isolated', 'path'].includes(status?.source)) gaps.push(`health['${name}'].source 不是已知来源`);
+    if (!RUNTIME_STATUS_SOURCES.includes(status?.source)) gaps.push(`health['${name}'].source 不是已知来源`);
   }
   for (const name of Object.keys(commands)) {
     if (health[name] === undefined) gaps.push(`commands 里的 ${name} 在 health 里没有对应条目`);
     else if (!isNonEmptyString(commands[name])) gaps.push(`commands['${name}'] 不是非空字符串`);
   }
 
-  for (const method of DATA_METHODS) {
+  for (const method of ADAPTER_METHODS.data) {
     if (typeof set.data[method] !== 'function') gaps.push(`data.${method} 不是函数`);
   }
 
   if (!isNonEmptyString(set.modules.isolatedRoot())) gaps.push('modules.isolatedRoot() 不是非空字符串');
-  if (set.modules.runtimeInstallCommand !== undefined && !isNonEmptyString(set.modules.runtimeInstallCommand())) {
-    gaps.push('modules.runtimeInstallCommand() 给了但不是非空字符串');
-  }
-  for (const [name, method] of CLI_DIR_METHODS) {
+  for (const method of MODULE_TEXT_METHODS) {
     const given = set.modules[method];
-    if (given !== undefined && !isNonEmptyString(given())) gaps.push(`modules.${method}() 给了但不是非空字符串（${name}）`);
+    if (given === undefined || isNonEmptyString(given())) continue;
+    gaps.push(
+      method === 'runtimeInstallCommand'
+        ? `modules.${method}() 给了但不是非空字符串`
+        : `modules.${method}() 给了但不是非空字符串（${method}）`,
+    );
   }
   if (typeof set.probe.probeUnits !== 'function') gaps.push('probe.probeUnits 不是函数');
   if (typeof set.probe.registerPreflight !== 'function') gaps.push('probe.registerPreflight 不是函数');

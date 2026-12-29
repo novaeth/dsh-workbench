@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createValueHandoff, handoffId, type HandoffEntry } from '@dsh-workbench/shared/host';
+import { createValueHandoff, handoffId, type HandoffEntry } from '@dsh-workbench/shared/host-internal';
 
 const ENTRY: HandoffEntry = { fact: 'analysis/summary', key: 'path:/w/web' };
 

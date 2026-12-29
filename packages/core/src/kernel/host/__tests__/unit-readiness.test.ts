@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { unitTitleKey } from '@dsh-workbench/shared/host';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal';
 import { unitReadiness } from '../unit-readiness';
 
 function unit(inject: string[], optional?: string[]): UnitManifest {

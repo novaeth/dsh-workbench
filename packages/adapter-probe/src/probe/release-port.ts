@@ -1,7 +1,6 @@
 import type { PluginRelease } from '@dsh-workbench/shared';
-import type { ReleasePartsCheck, Seam, TarballHead } from '@dsh-workbench/shared/host';
-import { createReleaseProbe, isNewerVersion, parseLedgerVersion } from '@dsh-workbench/shared/host';
-import { vendorPrefix } from '@dsh-workbench/adapter-runtime';
+import type { ReleasePartsCheck, Seam, TarballHead } from '@dsh-workbench/shared/host-internal';
+import { createReleaseProbe, isNewerVersion, parseLedgerVersion } from '@dsh-workbench/shared/host-internal';
 
 export { isNewerVersion, parseLedgerVersion };
 
@@ -52,11 +51,3 @@ export function createReleasePort(options: {
     },
   };
 }
-
-const port = createReleasePort({ prefix: vendorPrefix() });
-
-export const latestVersion = port.latestVersion;
-export const missingReleaseParts = port.missingReleaseParts;
-export const probeRelease = port.probeRelease;
-export const versionManifestOf = port.versionManifestOf;
-export const resetReleaseCache = port.reset;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AdapterSet } from '@dsh-workbench/shared/host';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { pluginTermOf } from '../prompt/plugin-term';
 
@@ -14,7 +14,6 @@ describe('给 agent 的那句话里，插件叫什么', () => {
   it('适配器说了就用它的词', () => {
     const set = fakeAdapterSet({
       runtime: {
-        ...fakeAdapterSet().runtime,
         profile: () => ({
           label: 'fake',
           terms: {

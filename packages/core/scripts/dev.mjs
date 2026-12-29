@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execa } from 'execa';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { launcherInvocationOf, launcherPathOf, shellKindOf } from '@dsh-workbench/shared/host';
+import { launcherInvocationOf, launcherPathOf, shellKindOf } from '@dsh-workbench/shared/host-internal';
 
 const PKG = '@dsh-workbench/core';
 const DEV_PLUGIN = '@dsh-workbench/dev-plugin';

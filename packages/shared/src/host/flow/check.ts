@@ -377,14 +377,7 @@ function checkFlowAt(
   });
 }
 
-/**
- * 校验一条流程：id / 步骤、动作存在、引用只指前面、重试与轮询在边界内、agent 节点形状、子流程也照查。
- * 只做静态检查，不碰平台、不跑动作。
- * @param flow 流程定义。
- * @param actions 动作表（只问 `has`）。
- * @param options 额外口径；`agents: false` 表示这一份运行时没有 agent 通道。
- * @returns 逐条问题；`ok` 为真表示没有。
- */
+
 export function checkFlow(
   flow: FlowDefinition,
   actions: Pick<FlowActionRegistry, 'has'>,

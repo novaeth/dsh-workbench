@@ -2,6 +2,7 @@
 
 工作台的宿主侧适配器只有一份契约：`AdapterSet`。契约住
 `@dsh-workbench/shared/host`，默认实现在 `@dsh-workbench/adapters-default`。
+第三方只从 `@dsh-workbench/shared/host` 取宿主 API；它的公开名由 `packages/shared/scripts/host-public.mjs` 显式列出。`@dsh-workbench/shared/host-internal` 是仓内实现包的内部入口，不属于第三方契约（ADR-0236）。
 工作台只在组合根 `dynamic import` 默认集合兜底；默认包是 core 的硬依赖（`dependencies`），
 第三方 set 从 profile 解析。
 
@@ -57,7 +58,9 @@ interface AdapterSet {
    shared（ADR-0216）。
   它是**中立**的：端口不点名任何具体运行时，运行时叫什么由模块清单的 `runtime` / `runs` 声明。
   `profile` 可带 `brandIcon`（SVG data URL）：市场行的插件图标由适配器交品牌标，工作台只做通用渲染，
-  没给时回落到 dsh 自带插件标；适配器契约要求给出来的值非空。
+ 没给时回落到 dsh 自带插件标；适配器契约要求给出来的值非空。
+- 桥事实、release 版本缓存与 release bin 缓存按适配器集合实例持有；`createRuntimePort()` 暴露 `probeInstance`，`createProbePort` / `createSupplyPort` / `createPreflight` / `registerPreflight` 接受同一实例（ADR-0237）。`resolvePluginSource` 的选项可带 `platform`，并从调用方传入的 `env` 取 `DSH_WB_PNPM` 与 registry；判定路径不读进程环境（ADR-0238）。
+ - 桥事实、release 版本缓存与 release bin 缓存按适配器集合实例持有；默认集合的 runtime port（`RuntimePortWithProbe`）暴露 `probeInstance`，装配时把同一实例交给 `createProbePort` / `createSupplyPort` / `registerPreflight`（`instance`）与 `createPreflight`（`probe`）（ADR-0237）。`resolvePluginSource` 的选项可带 `platform`，并从调用方传入的 `env` 取 `DSH_WB_PNPM` 与 registry；判定路径不读进程环境（ADR-0238）。
 - `browserBridge`（顶层可选成员）：交出浏览器桥端口（`tools()` + `run(request)` + 可选
   `capabilities(): { tools, record }`）。工作台只发语义操作（绑定、eval、开关页、标签读写、网络观察与
   14 个浏览器工具），命令动词、旗标、窗口 / tab 语义、卡片作用域注入、截图路径与结果解码都归适配器。
@@ -184,6 +187,8 @@ pnpm add @acme/adapters-set@1.0.0
 装载期只挡结构性问题（身份、方法、版本）；语义问题（能力布尔、`RuntimeProfile` 文案、health / commands
 对齐、浏览器桥工具面、品牌标）由 `adapterContractProblems` 在默认集合补齐并 `seed` 之后检查。
 它不拒绝加载，只把结果逐条写进启动日志与 `/health` 的 `adapterSet.problems`。检查本身抛错也收成一条 problem。
+
+端口的结构事实（成员名、方法表、必填成员、身份字段、能力键、协议文案键、状态来源、模块文本方法）只在 `shared/src/host/adapters/adapter-shape.ts` 一份，装载校验与 `adapterContractGaps` 都从它派生，并用编译期约束与端口类型对账；给可选模块文本方法（`pluginPackagePrefix` / `pluginManifestFile` 等）返回空串也会被点出（ADR-0245）。
 
 ## 测试自己的集合
 

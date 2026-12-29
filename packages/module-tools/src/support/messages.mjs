@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { messagesProblemsOf as validateMessages } from '@dsh-workbench/shared/host';
+import { messagesProblemsOf as validateMessages } from '@dsh-workbench/shared/host-internal';
 import { loadRegisteredClientFace } from './client-face.mjs';
 import { join } from 'node:path';
 

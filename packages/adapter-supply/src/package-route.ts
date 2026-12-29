@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { ResolvedPluginSource, SupplySource } from '@dsh-workbench/shared';
-import type { PackageRoute, Seam } from '@dsh-workbench/shared/host';
-import { createPackageRouter, localDirOf, splitNpmSpec } from '@dsh-workbench/shared/host';
+import type { PackageRoute, Seam } from '@dsh-workbench/shared/host-internal';
+import { createPackageRouter, localDirOf, splitNpmSpec } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_MANIFEST_FILE } from '@dsh-workbench/adapter-runtime';
 import { registryDshOf } from './registry-declaration.js';
 import { resolvePluginSource } from './plugin-source.js';

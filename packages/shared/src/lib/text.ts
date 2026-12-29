@@ -42,6 +42,10 @@ const MARKDOWN_IMAGE = /!\[[^\]]*\]\([^)]*\)/g;
 const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
 const MARKDOWN_MARKS = /[*`_>#]/g;
 
+export function singleLineTextOf(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+}
+
 /**
  * 取一段数组里的非空字符串：去首尾空白、去掉空串，按首次出现顺序去重。
  * @param value - 任意值；非数组按空数组处理，非字符串元素跳过。

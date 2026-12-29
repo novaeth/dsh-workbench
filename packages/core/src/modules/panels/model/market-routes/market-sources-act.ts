@@ -3,8 +3,8 @@ import type {
   MarketSourcesAction,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_RESOURCE, MARKET_SOURCES_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { RouteTable } from '@dsh-workbench/shared/host';
-import { asRecord, marketBranchOk, parseSourceConfig } from '@dsh-workbench/shared/host';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal';
+import { asRecord, marketBranchOk, parseSourceConfig } from '@dsh-workbench/shared/host-internal';
 import type { MarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 

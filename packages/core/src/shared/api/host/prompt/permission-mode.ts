@@ -1,4 +1,4 @@
-import type { DshApprovalService, DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshApprovalService, DshHostContext } from '@dsh-workbench/shared/host-internal';
 
 type ApprovalSession = Parameters<DshApprovalService['overrideOf']>[0];
 

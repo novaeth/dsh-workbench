@@ -1,15 +1,9 @@
 import { gunzipSync, inflateRawSync } from 'node:zlib';
 
-/**
- * 认得的归档格式：发布产物里最常见的那两种。
- */
+
 export type ArchiveKind = 'zip' | 'tar.gz';
 
-/**
- * 按文件名猜归档格式。
- * @param name 资产名（含扩展名）。
- * @returns 认得的格式；猜不出就是 `undefined`。
- */
+
 export function archiveKindOf(name: string): ArchiveKind | undefined {
   const lower = name.trim().toLowerCase();
   if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) return 'tar.gz';
@@ -21,13 +15,7 @@ function normalizeEntryPath(path: string): string {
   return path.replace(/\\/g, '/').replace(/^\.\//, '');
 }
 
-/**
- * 从归档的路径表里挑出「声明的那个文件」：先找完全相等的；没有再剥掉唯一的那层顶层目录
- * （绝大多数发布产物打出来是 `gh_2.106.0_macOS_arm64/bin/gh`，而声明只写 `bin/gh`）。
- * @param paths 归档里的全部路径。
- * @param wanted 声明的路径，例如 `bin/gh`。
- * @returns 归档里对应的那条路径；对不上就是 `undefined`。
- */
+
 export function pickArchiveEntry(paths: readonly string[], wanted: string): string | undefined {
   const pairs = paths.map((path) => [normalizeEntryPath(path), path] as const);
   const right = normalizeEntryPath(wanted).replace(/^\/+/, '');
@@ -172,11 +160,7 @@ function readZipEntry(bytes: Uint8Array, wanted: string): Uint8Array | undefined
   throw new Error(`这个 zip 用了不认的压缩方式（${hit.method}）`);
 }
 
-/**
- * 从一个归档里取出声明的那个文件。
- * @param options 归档字节、要找的路径与归档格式。
- * @returns 文件内容；归档里没有就是 `undefined`。
- */
+
 export async function readArchiveEntry(options: {
   readonly bytes: Uint8Array;
   readonly entry: string;

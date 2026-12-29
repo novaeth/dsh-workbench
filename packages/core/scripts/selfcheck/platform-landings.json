@@ -228,7 +228,19 @@
       }
     },
     "adapters.probe.bin-probe": {
-      "path": "packages/adapter-probe/src/probe/probe-units.ts",
+      "path": "packages/adapter-probe/src/probe/probe-context.ts",
+      "platforms": [
+        "linux"
+      ],
+      "tests": {
+        "linux": [
+          "packages/adapter-probe/src/probe/__tests__/probe-units.test.ts",
+          "packages/adapter-probe/src/probe/__tests__/probe-units-release.test.ts"
+        ]
+      }
+    },
+    "adapters.supply.plugin-source": {
+      "path": "packages/adapter-supply/src/plugin-source.ts",
       "platforms": [
         "darwin",
         "linux",
@@ -236,16 +248,13 @@
       ],
       "tests": {
         "darwin": [
-          "packages/core/src/shared/api/host/__tests__/bin-release-install.test.ts",
-          "packages/core/src/shared/api/host/__tests__/bin-release-install-e2e.test.ts"
+          "packages/adapter-supply/src/__tests__/plugin-source.test.ts"
         ],
         "linux": [
-          "packages/core/src/shared/api/host/__tests__/bin-release-install.test.ts",
-          "packages/core/src/shared/api/host/__tests__/bin-release-install-e2e.test.ts"
+          "packages/adapter-supply/src/__tests__/plugin-source.test.ts"
         ],
         "win32": [
-          "packages/core/src/shared/api/host/__tests__/bin-release-install.test.ts",
-          "packages/core/src/shared/api/host/__tests__/bin-release-install-e2e.test.ts"
+          "packages/adapter-supply/src/__tests__/plugin-source.test.ts"
         ]
       }
     },

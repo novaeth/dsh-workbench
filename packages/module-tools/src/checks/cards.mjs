@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 import { manifestOf } from '../support/discover.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
-import { clientContextOf, fakeDshPackage, fakeKit, fakeReact, loadFace } from '../support/client-face.mjs';
+import { fakeDshPackage, fakeKit, fakeReact, probeClientFace } from '../support/client-face.mjs';
 import { shellClientPathOf, shellKitOf, shellSchemaCardOf } from './shell-artifact.mjs';
 
 export const title = '卡片渲染';
@@ -609,31 +609,23 @@ export async function run(options = {}) {
       return { ...realKit, hooks };
     };
 
-    let face;
-    try {
-      const loaded = loadFace(clientFile, makeKit);
-      face = loaded.exports;
-    } catch (error) {
-      problems.push(`${name}: 产物无法加载 —— ${error.message}`);
+    const probe = probeClientFace(clientFile, { kit: makeKit });
+    const loadProblem = probe.problems.find((problem) => problem.kind === 'load');
+    if (loadProblem !== undefined) {
+      problems.push(`${name}: 产物无法加载 —— ${loadProblem.message}`);
       continue;
     }
-
-    let registered;
-    const ctx = clientContextOf((value) => {
-      registered = value;
-      return () => {};
-    });
-    const apply = face?.apply ?? face?.default?.apply;
-    if (typeof apply !== 'function') {
+    const exportProblem = probe.problems.find((problem) => problem.kind === 'export');
+    if (exportProblem !== undefined) {
       problems.push(`${name}: 产物没有导出 apply（工作台无法挂载该模块）`);
       continue;
     }
-    try {
-      apply(ctx);
-    } catch (error) {
-      problems.push(`${name}: apply 抛出异常 —— ${error.message}`);
+    const applyProblem = probe.problems.find((problem) => problem.kind === 'apply');
+    if (applyProblem !== undefined) {
+      problems.push(`${name}: apply 抛出异常 —— ${applyProblem.message}`);
       continue;
     }
+    const registered = probe.registered;
 
     const card = registered?.card;
     const view = registered?.view;

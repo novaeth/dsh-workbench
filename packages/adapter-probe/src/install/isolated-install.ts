@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, toolchainManifestOf, toolchainNpmrcOf } from '@dsh-workbench/adapter-runtime';
-import { now, removePath, runtimePinOf, writeTextFile } from '@dsh-workbench/shared/host';
+import { now, removePath, runtimePinOf, writeTextFile } from '@dsh-workbench/shared/host-internal';
 import { installWithRetry, type InstallAttempt, type InstallRetryResult } from './install-retry.js';
 import { recordInstall } from './install-record.js';
 

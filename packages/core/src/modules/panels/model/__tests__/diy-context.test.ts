@@ -9,7 +9,7 @@ import {
   verdictOf,
   workspaceOf,
 } from '../diy/diy-context';
-import type { DshHostContext, DshToolRunContext, DshWorkspaceRecord } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { PanelsService } from '../service';
 

@@ -1,8 +1,9 @@
-import { PLUGIN_ID, type Seam } from '@dsh-workbench/shared/host';
-import type { BundleManager, EnvSupplyPort, InstalledModule, ProfilePackage, SupplyPort } from '@dsh-workbench/shared/host';
-import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, type Seam } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager, EnvSupplyPort, InstalledModule, ProfilePackage, SupplyPort } from '@dsh-workbench/shared/host-internal';
+import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host-internal';
 import type { BundleInstallOutcome } from './market-types';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
+import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
 
 export const UNPROBED_VERSION_PROBLEM =
   '这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。';
@@ -44,6 +45,7 @@ export interface WorkbenchUpdateDeps {
   readonly seam?: Seam | undefined;
   readonly installed?: ((pkg: string) => InstalledModule) | undefined;
   readonly dshHome?: (() => string) | undefined;
+  readonly profileDir?: string | null | undefined;
   readonly profileRegistry?: (() => Promise<string | undefined>) | undefined;
   readonly profileName?: (() => string | null) | undefined;
   readonly selfUpdate?:
@@ -72,7 +74,12 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
     throw new Error('这份工作台是从源码目录安装的（开发副本），不从源上更新。');
   }
   const seam = deps.seam;
-  const registry = read.registry ?? (await deps.profileRegistry?.());
+  const registry = await effectiveRegistryOf({
+    pkg: read.pkg,
+    profileDir: deps.profileDir,
+    installed: read,
+    managerDefault: deps.profileRegistry ?? (async () => undefined),
+  });
   const askedLatest =
     seam === undefined || registry === undefined
       ? undefined

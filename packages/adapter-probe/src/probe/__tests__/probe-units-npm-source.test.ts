@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { createProbePort } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
-import type { SupplySource } from '@dsh-workbench/shared/host';
+import { createSeam, hostOsOf } from '@dsh-workbench/shared/host-internal';
+import type { SupplySource } from '@dsh-workbench/shared/host-internal';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'wb-probe-npm-source-'));
 
@@ -25,7 +25,6 @@ const pluginsOf = (plugins: Array<{ name: string; commands: string[] }>) => ({
 
 async function probeNpmSource(sources: readonly SupplySource[]) {
   const ENV = 'DSH_WB_TEST_NPM_REGISTRY_UNSET';
-  vi.stubEnv(ENV, '');
   vi.stubEnv('DSH_WORKBENCH_HOME', ROOT);
   const fake = createFakeShell([pluginsOf([{ name: 'other', commands: [] }])]);
 
@@ -39,6 +38,10 @@ async function probeNpmSource(sources: readonly SupplySource[]) {
       },
     ],
     force: true,
+    context: {
+      env: { [ENV]: '', DSH_WORKBENCH_HOME: ROOT },
+      platform: hostOsOf(),
+    },
   });
   return result?.needs.find((need) => need.kind === 'extension' && need.name === 'demo');
 }

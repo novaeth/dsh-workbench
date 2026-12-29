@@ -1,6 +1,6 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { AdapterSet, Seam } from '@dsh-workbench/shared/host';
-import { ADAPTER_SET_API_VERSION, declaredPluginCommands, profileDirOf, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { AdapterSet, Seam } from '@dsh-workbench/shared/host-internal';
+import { ADAPTER_SET_API_VERSION, declaredPluginCommands, profileDirOf, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
 import {
   createCommandReader,
   createDataReader,
@@ -14,7 +14,7 @@ import {
   type QueueWaitEvent,
   type SaveBytesInput,
 } from '@dsh-workbench/adapter-runtime';
-import { createHostActions } from '@dsh-workbench/shared/host';
+import { createHostActions } from '@dsh-workbench/shared/host-internal';
 import { createProbePort, createSupplyPort, readSelfUpdateView } from '@dsh-workbench/adapter-probe';
 import { createPluginSurface } from './plugin-surface.js';
 import { createRuntimePort } from './runtime-port.js';
@@ -36,7 +36,11 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
   const logger = options.logger ?? ctx.logger;
   const runtime = createRuntimePort();
   const opencli = opencliCommandOf(ctx);
-  const supply = createSupplyPort({ ...(seam === undefined ? {} : { seam }), command: opencli.command });
+  const supply = createSupplyPort({
+    ...(seam === undefined ? {} : { seam }),
+    command: opencli.command,
+    instance: runtime.probeInstance,
+  });
   const attachments = ctx.get('attachments') as unknown as HostAttachmentStore | undefined;
   const saveBytes =
     attachments === undefined
@@ -88,7 +92,7 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
       dirOf: profileDirOf,
       selfUpdateView: (profile: string) => readSelfUpdateView(profile),
     },
-    probe: createProbePort(),
+    probe: createProbePort({ instance: runtime.probeInstance }),
     runtime,
     plugins: createPluginSurface({
       seam,

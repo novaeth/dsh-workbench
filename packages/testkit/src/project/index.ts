@@ -20,7 +20,7 @@ import type {
   BundleRegistriesPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { UnitManifestsPayload } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
 import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import type {
   CapabilityRow,

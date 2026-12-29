@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 
 const SITE_NAME = /^[a-z][a-z0-9-]*$/;
@@ -30,6 +32,12 @@ function colonAfterName(node, sourceFile) {
 
 function stringValue(node) {
   return node !== undefined && ts.isStringLiteral(node) ? node.text : undefined;
+}
+
+function callStringValue(node) {
+  if (node === undefined) return undefined;
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  return undefined;
 }
 
 function literalTypeString(node) {
@@ -105,8 +113,12 @@ function startsWithStringQuote(node, sourceFile, source) {
 export function sourceFactsOf(source, fileName = 'source.tsx') {
   const text = String(source ?? '');
   const sourceFile = ts.createSourceFile(String(fileName), text, ts.ScriptTarget.Latest, true, scriptKindOf(fileName));
+  const lineOf = (node) => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
   const stringLiterals = [];
   const imports = [];
+  const identifiers = [];
+  const propertyStrings = [];
+  const callStrings = [];
   const propertySites = [];
   const elementSites = [];
   const destructuredSites = [];
@@ -115,16 +127,24 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
   let recipeLike = false;
   let hasLiteralOrigin = false;
   const visit = (node) => {
+    if (ts.isIdentifier(node)) identifiers.push({ name: node.text, line: lineOf(node) });
     if (ts.isStringLiteral(node)) stringLiterals.push(node.text);
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       if (node.importClause === undefined) {
-        imports.push({ specifier: node.moduleSpecifier.text, form: 'side-effect', typeOnly: false, names: [] });
+        imports.push({
+          specifier: node.moduleSpecifier.text,
+          form: 'side-effect',
+          typeOnly: false,
+          names: [],
+          line: lineOf(node),
+        });
       } else {
         imports.push({
           specifier: node.moduleSpecifier.text,
           form: 'import',
           typeOnly: importClauseTypeOnly(node.importClause),
           names: importClauseNames(node.importClause),
+          line: lineOf(node),
         });
       }
     }
@@ -138,13 +158,20 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
         form: 'export',
         typeOnly: exportTypeOnly(node),
         names: exportNames(node),
+        line: lineOf(node),
       });
     }
     if (ts.isCallExpression(node)) {
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
         const argument = node.arguments[0];
         if (argument !== undefined && ts.isStringLiteral(argument)) {
-          imports.push({ specifier: argument.text, form: 'dynamic', typeOnly: false, names: [] });
+          imports.push({
+            specifier: argument.text,
+            form: 'dynamic',
+            typeOnly: false,
+            names: [],
+            line: lineOf(node),
+          });
         }
       }
       if (
@@ -158,6 +185,24 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
         isSitesRooted(node.arguments[0])
       ) {
         siteDynamic = true;
+      }
+      const callee = node.expression;
+      let calleeName;
+      let receiver;
+      if (ts.isIdentifier(callee)) {
+        calleeName = callee.text;
+      } else if (ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.name)) {
+        calleeName = callee.name.text;
+        if (ts.isIdentifier(callee.expression)) receiver = callee.expression.text;
+      }
+      const firstValue = callStringValue(node.arguments[0]);
+      if (calleeName !== undefined && firstValue !== undefined) {
+        callStrings.push({
+          name: calleeName,
+          ...(receiver === undefined ? {} : { receiver }),
+          value: firstValue,
+          line: lineOf(node),
+        });
       }
     }
     if (ts.isPropertyAccessExpression(node)) {
@@ -216,6 +261,10 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
         const value = propertyStringValue(node);
         if (value !== undefined && SITE_NAME.test(value)) siteLiterals.push(value);
       }
+      if (nameText !== undefined && colonAfterName(node, sourceFile)) {
+        const value = propertyStringValue(node);
+        if (value !== undefined) propertyStrings.push({ name: nameText, value, line: lineOf(node) });
+      }
       if (
         ts.isIdentifier(name) &&
         name.text === 'origin' &&
@@ -231,6 +280,9 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
   return {
     stringLiterals,
     imports,
+    identifiers,
+    propertyStrings,
+    callStrings,
     sites: {
       names: [...propertySites, ...elementSites, ...destructuredSites],
       dynamic: siteDynamic,
@@ -242,4 +294,49 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
 
 export function mountedFactsOf(mounted) {
   return { prefs: mounted?.prefs !== undefined };
+}
+
+function resolveLocal(pkgDir, unit, fromFile, specifier) {
+  let base;
+  if (specifier.startsWith('@/')) {
+    const own = `@/modules/${unit}/`;
+    base = specifier.startsWith(own)
+      ? join(pkgDir, 'src', specifier.slice(own.length))
+      : join(pkgDir, 'src', specifier.slice(2));
+  } else if (specifier.startsWith('.')) {
+    base = resolve(dirname(fromFile), specifier);
+  } else {
+    return undefined;
+  }
+  const stems = [base, base.replace(/\.js$/, '')];
+  for (const stem of stems) {
+    for (const candidate of [
+      `${stem}.ts`,
+      `${stem}.tsx`,
+      join(stem, 'index.ts'),
+      join(stem, 'index.tsx'),
+    ]) {
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
+export function reachableFrom(pkgDir, unit, entry) {
+  const seen = new Set();
+  const start = join(pkgDir, entry);
+  if (!existsSync(start)) return seen;
+  const queue = [start];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const text = readFileSync(file, 'utf8');
+    for (const one of sourceFactsOf(text, file).imports) {
+      if (one.typeOnly) continue;
+      const next = resolveLocal(pkgDir, unit, file, one.specifier);
+      if (next !== undefined && !seen.has(next)) queue.push(next);
+    }
+  }
+  return seen;
 }

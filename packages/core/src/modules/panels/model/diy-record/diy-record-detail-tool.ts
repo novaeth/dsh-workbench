@@ -1,6 +1,6 @@
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, recordRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host';
-import type { RecordStore } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { BROWSER_RECORD_SESSION, recordRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
+import type { RecordStore } from '@dsh-workbench/shared/host-internal';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { asRecord, asText, OUTPUT, plainJson, workspaceOf } from '../diy/diy-context';
 import { actBrowser } from '../diy-browser/diy-browser-act';

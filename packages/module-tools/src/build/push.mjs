@@ -5,7 +5,7 @@ import {
   buildPushRecordOf,
   buildPushDirOf,
   writeBuildPush,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { workbenchRootOf } from '../release/release-util.mjs';
 
 export const OUTBOX_DIR = BUILD_PUSH_DIR;

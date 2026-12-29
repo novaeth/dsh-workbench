@@ -19,6 +19,7 @@ import {
   type MarketSourcesPayload,
   type PublishPreview,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { publishPreviewQueryOf, type PublishPreviewInput } from './publish-preview-fields';
 
 export function readMarketDiscover(options: { readonly force?: boolean } = {}): Promise<ApiResponse<DiscoverPayload>> {
   return apiGet<DiscoverPayload>(MARKET_DISCOVER_ROUTE, options.force === true ? { force: '1' } : {});
@@ -54,27 +55,9 @@ export function readMarketDoc(
 }
 
 export function readPublishPreview(
-  unit: string,
-  version?: string,
-  author?: string,
-  changelog?: string,
-  changelogType?: string,
-  workspace?: string,
-  target?: string,
-  source?: string,
-  session?: string,
+  input: PublishPreviewInput,
 ): Promise<ApiResponse<{ readonly preview: PublishPreview | null }>> {
-  return apiGet<{ readonly preview: PublishPreview | null }>(MARKET_PUBLISH_PREVIEW_ROUTE, {
-    unit,
-    ...(version === undefined || version === '' ? {} : { version }),
-    ...(author === undefined || author === '' ? {} : { author }),
-    ...(changelog === undefined || changelog.trim() === '' ? {} : { changelog }),
-    ...(changelogType === undefined || changelogType === '' ? {} : { changelogType }),
-    ...(workspace === undefined || workspace === '' ? {} : { workspace }),
-    ...(session === undefined || session === '' ? {} : { session }),
-    ...(target === undefined || target === '' ? {} : { target }),
-    ...(source === undefined || source === '' ? {} : { source }),
-  });
+  return apiGet<{ readonly preview: PublishPreview | null }>(MARKET_PUBLISH_PREVIEW_ROUTE, publishPreviewQueryOf(input));
 }
 
 export function fetchMarketSnapshot(signal: AbortSignal): Promise<ApiResponse<MarketSnapshot>> {

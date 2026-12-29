@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { RELEASE_CONTRACT, quoteShellArg } from '@dsh-workbench/shared/host';
+import { RELEASE_CONTRACT, quoteShellArg } from '@dsh-workbench/shared/host-internal';
 import { describe, expect, it } from 'vitest';
 import { filesOf, findFileOf, installedVersionOf, queryCommandOf, renderNameText, runSurfaceQuery, toolchainArgvOf, toolchainBinAmong, toolchainBinOf } from '../diy-recon/diy-surface';
 import { fakeSeamOf } from './seam-fake';

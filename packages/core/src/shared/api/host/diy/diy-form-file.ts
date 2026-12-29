@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { writeTextFile } from '@dsh-workbench/shared/host';
+import { writeTextFile } from '@dsh-workbench/shared/host-internal';
 
 export interface FormField {
   readonly name: string;

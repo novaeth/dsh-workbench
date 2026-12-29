@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import type { DshHostContext, DshToolRunContext, Seam, ShellResult, WriteIntent } from '@dsh-workbench/shared/host';
-import { seamOf } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext, Seam, ShellResult, WriteIntent } from '@dsh-workbench/shared/host-internal';
+import { seamOf } from '@dsh-workbench/shared/host-internal';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { toolchainBinOf } from '@/shared/api/host/diy-recon/diy-surface';
 import { workspaceOf } from './diy-context';

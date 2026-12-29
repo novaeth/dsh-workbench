@@ -7,7 +7,7 @@ import type {
   Translate,
   WorkspaceSnapshot,
 } from '@dsh-workbench/shared';
-import type { DebugIntent, DebugState } from '@dsh-workbench/shared/host';
+import type { DebugIntent, DebugState } from '@dsh-workbench/shared/host-internal';
 import { boardSituation, cx } from '@dsh-workbench/shared';
 import {
   IconPauseOutlineRegular,

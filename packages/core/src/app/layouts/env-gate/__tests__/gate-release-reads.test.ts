@@ -39,7 +39,7 @@ describe('启动页关闭前不发数据读', () => {
   });
 
   it('★ 门自己建不起来时也放行', () => {
-    const client = sourceOf('../../../client.tsx');
+    const client = sourceOf('../../../units/slots.ts');
     expect(client).toContain('openDataReadGate();');
   });
 

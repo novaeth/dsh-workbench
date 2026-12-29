@@ -7,7 +7,7 @@ import {
   runsRouteOf,
   seenRouteOf,
   stopRouteOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type {
   HumanWaitPort,
   HumanWaitResult,
@@ -19,7 +19,7 @@ import type {
   LongTaskTreeRegistry,
   LongTaskTreeRuns,
   UnitMountResult,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { withRunsRoute } from '../unit-runs';
 import { facadeOf, snapshotOf, stageOf } from '../../../shared/api/host/__tests__/long-task-fixtures';
 

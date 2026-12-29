@@ -1,4 +1,4 @@
-import { text } from '@dsh-workbench/shared/host';
+import { text } from '@dsh-workbench/shared/host-internal';
 export interface ReconArg {
   readonly name: string;
   readonly type: string;

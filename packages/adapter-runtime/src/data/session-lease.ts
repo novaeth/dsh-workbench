@@ -4,7 +4,7 @@ import {
   productWrite,
   type DataFailure,
   type Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { backgroundLine, type SessionDialect } from '../cli/index.js';
 import { createSessionPool } from './session-pool.js';
 import { createSessionQueue, type QueueWaitEvent } from './queue.js';

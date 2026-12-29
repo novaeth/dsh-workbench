@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshIndexRow } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshIndexRow } from '@dsh-workbench/shared/host-internal';
 import { registerBootThemeGuard } from '../host/boot-theme-guard';
 
 type Listener = (table: DshIndexRow[]) => void;

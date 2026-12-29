@@ -61,6 +61,12 @@ describe('行内只留一颗主按钮', () => {
     const source = read('market-sections/market-section.tsx');
     expect(source).toContain('const actions = compact ? listActions.slice(0, 1) : allActions;');
     expect(source).toMatch(/onRequest=\{\(action\) => onAct\(action\)\}[\s\S]{0,120}compact/);
+    expect(source).not.toContain("action === '");
+    expect(source).not.toContain('CONFIRM_ACTIONS');
+    expect(source).toContain('actionSpecOf(action).confirm.kind');
+    expect(source).toContain('spec.shape.control');
+    expect(source).toContain('spec.shape.danger');
+    expect(source).toContain('confirmingRisk.titleKey');
   });
 
   it('★ 列表只给非卸载动作里的第一颗（更新在前，卸载只在详情）', () => {

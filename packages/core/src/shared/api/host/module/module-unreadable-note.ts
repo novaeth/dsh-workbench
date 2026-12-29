@@ -1,5 +1,5 @@
-import type { DiagRecorder } from '@dsh-workbench/shared/host';
-import type { UnreadableModule } from '@dsh-workbench/shared/host';
+import type { DiagRecorder } from '@dsh-workbench/shared/host-internal';
+import type { UnreadableModule } from '@dsh-workbench/shared/host-internal';
 
 export function noteUnreadableModules(diag: DiagRecorder | undefined, unreadable: readonly UnreadableModule[]): void {
   for (const item of unreadable) {

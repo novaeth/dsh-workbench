@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { probeLibs, resetLibCache } from '../../index.js';
+import { probeLibs } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
@@ -21,7 +21,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  resetLibCache();
   fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -107,6 +106,24 @@ describe('probeLibs：交叉依赖（env.libs）', () => {
 
     expect(state).toMatchObject({ status: 'ok', installed: '1.1.23' });
     expect(state?.latest).toBeUndefined();
+  });
+
+  it('显式 env 里的 registry 压过清单缺省，不看进程环境', async () => {
+    installLib('opencli-workflow', '1.1.23');
+    const state = (
+      await probeLibs({
+        needs: [NEED],
+        seam: seamFor(fakeShell('1.1.23').shell),
+        force: true,
+        context: {
+          env: { DSH_WORKBENCH_TEST_REGISTRY: 'https://explicit.example/team/' },
+          platform: 'linux',
+        },
+      })
+    ).get('opencli-workflow');
+
+    expect(state?.command).toContain('https://explicit.example/team/');
+    expect(state?.command).not.toContain('registry.invalid');
   });
 
   it('★ 同一个包在多个单元里声明 → **只探一次**（一份共享安装）', async () => {

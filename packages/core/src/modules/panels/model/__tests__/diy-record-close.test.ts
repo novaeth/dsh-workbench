@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BROWSER_RECORD_SESSION, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
-import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';

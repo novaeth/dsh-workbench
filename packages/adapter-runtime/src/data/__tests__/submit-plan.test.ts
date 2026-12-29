@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import type { RequestPlan, SubmitPlanOptions } from '@dsh-workbench/shared/host';
+import type { RequestPlan, SubmitPlanOptions } from '@dsh-workbench/shared/host-internal';
 import { createDataReader } from '../index.js';
 
 const origin = 'https://oa.example.com';

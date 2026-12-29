@@ -3,7 +3,7 @@ import {
   packageRosterOf,
   packageWorkspaceRootOf,
   workspaceDeclarationIn,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 export function manifestOf(dir) {
   return manifestAt(dir);

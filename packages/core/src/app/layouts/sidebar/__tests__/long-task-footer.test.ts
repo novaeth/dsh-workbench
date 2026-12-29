@@ -8,9 +8,9 @@ const read = (name: string): string =>
 
 const ACTION = read('footer/LongTaskFooterAction.tsx');
 const SHELL = read('Sidebar.tsx');
-const REGISTER = read('footer/footer-actions.tsx');
+const REGISTER = read('../../units/slots.ts');
+const SEAT_TABLE = read('../../units/seat-table.ts');
 const WORKSPACE = read('workspace-state/long-task-workspace.ts');
-const CLIENT = read('../../client.tsx');
 const APP_CSS = read('../../../shared/styles/sidebar-app.css');
 const CSS = read('footer/LongTaskFooterAction.module.css');
 const STORE = read('../../../shared/hooks/data/long-task-action-store.ts');
@@ -51,12 +51,12 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
   it('★★ 跟调试那条一样挂进 sidebar.footer.action：会话列表档位只切会话，不带走工作台状态行', () => {
     expect(LONG_TASK_FOOTER_ID).toBe('workbench-long-task');
     expect(LONG_TASK_FOOTER_ORDER).toBeLessThan(DEBUG_FOOTER_ORDER);
-    expect(REGISTER).toContain("ctx.slots.inject('sidebar.footer.action'");
-    expect(REGISTER).toContain('id: LONG_TASK_FOOTER_ID');
-    expect(REGISTER).toContain('order: LONG_TASK_FOOTER_ORDER');
-    expect(REGISTER).toContain('locale: LOCALE_NS');
-    expect(CLIENT).toContain("attemptEntry('footer-actions', () =>");
-    expect(CLIENT).toContain('registerFooterActions(ctx, clientSurface().capabilities.debugFooter),');
+    expect(REGISTER).toContain('injectSlot(ctx, longTaskSeat.slot');
+    expect(SEAT_TABLE).toContain('id: LONG_TASK_FOOTER_ID');
+    expect(SEAT_TABLE).toContain('order: LONG_TASK_FOOTER_ORDER');
+    expect(SEAT_TABLE).toContain('locale: LOCALE_NS');
+    expect(REGISTER).toContain("attemptEntry('footer-actions', () => {");
+    expect(REGISTER).toContain('clientSurface().capabilities.debugFooter');
     expect(SHELL).not.toContain('LongTaskFooterAction');
     expect(APP_CSS).toContain('[class$=_footerActions]');
   });

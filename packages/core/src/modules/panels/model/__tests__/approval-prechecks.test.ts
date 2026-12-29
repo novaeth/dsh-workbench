@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ApprovalCall, DebugState } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, DebugState } from '@dsh-workbench/shared/host-internal';
 import type { PanelApprovalProbes } from '../tools/tool-descriptor';
 import { panelsApprovalFor } from '../approval/approval-policy';
 import { panelsParseTable } from '../tools/parse-table';

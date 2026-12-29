@@ -1,4 +1,4 @@
-import { now as clockNow } from '@dsh-workbench/shared/host';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal';
 
 export interface TimedMemo<T> {
   get(key: string, now?: number): T | undefined;

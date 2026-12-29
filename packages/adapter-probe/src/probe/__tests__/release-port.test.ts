@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { PLUGIN_ID, RELEASE_PACKAGES } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, RELEASE_PACKAGES } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell, type ShellCall, type ShellReply } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { createReleasePort, isNewerVersion, parseLedgerVersion } from '../release-port.js';
 
 const release = createReleasePort({

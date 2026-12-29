@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import type { BrowserBridgePort, BrowserBridgeResult, BrowserCaptureRow } from '@dsh-workbench/shared/host';
-import { appendTextFile, asRecord, productWrite, writeTextFile } from '@dsh-workbench/shared/host';
+import type { BrowserBridgePort, BrowserBridgeResult, BrowserCaptureRow } from '@dsh-workbench/shared/host-internal';
+import { appendTextFile, asRecord, productWrite, writeTextFile } from '@dsh-workbench/shared/host-internal';
 
 export const LIVE_POLL_MS = 3000;
 export const LIVE_ARM_MS = 2000;

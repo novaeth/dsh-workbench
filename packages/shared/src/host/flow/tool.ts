@@ -25,7 +25,7 @@ export interface FlowToolRouting {
   readonly sessionOf?: ((exec: ToolRunContext | undefined) => string | null) | undefined;
 }
 
-/** 流程工具的入参：名字、说明、流程、动作、注册表与可选的会话取法。 */
+
 export interface FlowToolOptions extends FlowToolRouting {
   readonly name: string;
   readonly description: string;
@@ -35,7 +35,7 @@ export interface FlowToolOptions extends FlowToolRouting {
   readonly flowHost: FlowHost;
 }
 
-/** 把一条流程包成 agent 工具：不带 runId 起一条，带 runId 只看那条。 */
+
 export function flowTool(options: FlowToolOptions): ToolDefinition {
   const workspaceOf = options.workspaceOf ?? sessionWorkspace;
   const sessionOf = options.sessionOf ?? sessionIdOf;

@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host';
-import { createSeam } from '@dsh-workbench/shared/host';
-import { declarationRefusalOf, pathDeclarationOf } from '@dsh-workbench/shared/host';
+import type { DshShell } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { declarationRefusalOf, pathDeclarationOf } from '@dsh-workbench/shared/host-internal';
 import { registryDeclarationOf } from '../index.js';
 
 function seamFor(shell: DshShell) {

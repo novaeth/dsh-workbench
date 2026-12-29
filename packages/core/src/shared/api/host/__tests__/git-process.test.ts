@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSeam, type Seam } from '@dsh-workbench/shared/host';
+import { createSeam, type Seam } from '@dsh-workbench/shared/host-internal';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import type { FakeProcessReply } from '@dsh-workbench/shared/testing';
 import { createGitRunner, runGitProcess } from '../git/git-process';

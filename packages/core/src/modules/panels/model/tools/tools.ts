@@ -1,7 +1,6 @@
-import { panelsToolDefinitionsOf, registerTools } from './tool-registry-guard';
-import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed } from '@dsh-workbench/shared/host';
-import type { ValueHandoff } from '@dsh-workbench/shared/host';
-import { ok, refuse } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed } from '@dsh-workbench/shared/host-internal';
+import type { ValueHandoff } from '@dsh-workbench/shared/host-internal';
+import { ok, refuse } from '@dsh-workbench/shared/host-internal';
 import { panelsHandoffEntry } from '../unit/handoff';
 import { textOutput } from './tool-output';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
@@ -376,16 +375,3 @@ export const panelToolDescriptors: readonly PanelsToolDescriptor<PanelToolRuntim
     },
   },
 ];
-
-export function registerPanelTools(
-  ctx: DshHostContext,
-  panels: PanelsService,
-  values?: ValueHandoff,
-): Array<() => void> {
-  const runtime: PanelToolRuntime = {
-    ctx,
-    panels,
-    ...(values === undefined ? {} : { values }),
-  };
-  return registerTools(ctx, '跳过户表面板工具注册', panelsToolDefinitionsOf(panelToolDescriptors, runtime));
-}

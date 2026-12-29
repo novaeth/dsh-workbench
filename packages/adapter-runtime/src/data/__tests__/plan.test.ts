@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createSeam, type DshShell } from '@dsh-workbench/shared/host';
+import { createSeam, type DshShell } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createDataReader } from '../index.js';
-import type { RequestPlan } from '@dsh-workbench/shared/host';
+import type { RequestPlan } from '@dsh-workbench/shared/host-internal';
 
 function seamFor(shell: DshShell) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });

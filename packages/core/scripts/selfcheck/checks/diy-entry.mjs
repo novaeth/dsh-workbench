@@ -90,24 +90,27 @@ export const checks = [
       const injectClose = injectAt < 0 ? -1 : entryLines.findIndex((line, index) => index > injectAt && line.trim() === '];');
       const injectEnd = injectAt < 0 ? -1 : injectClose < 0 ? injectAt : injectClose;
       const outsideInject = (index) => injectAt < 0 || index < injectAt || index > injectEnd;
-      const startsAt = entryLines.findIndex((line) => line.includes('const startSessionIn = '));
-      const startsBody = startsAt < 0 ? '' : entryLines.slice(startsAt, startsAt + 12).join('\n');
+      const shellLines = read(pkg('src/app/units/slots.ts')).split('\n');
+      const shellStartsAt = shellLines.findIndex((line) => line.includes('const startSessionIn = '));
+      const startsBody = shellStartsAt < 0 ? '' : shellLines.slice(shellStartsAt, shellStartsAt + 12).join('\n');
       const presetSites = read(pkg('src/shared/api/diy.ts'))
         .split('\n')
         .filter((line) => line.includes('agentPreset: DIY_PRESET_ID')).length;
       const presetMentions = entryLines.filter((line, index) => outsideInject(index) && line.includes('agentPreset')).length;
+      const shellPresetMentions = shellLines.filter((line) => /agentPreset\s*:/.test(line)).length;
       report(
         '★ 落 DIY 模式只有一份实现（`diyStartOptions` 带 agentPreset），客户端一行都不许自己写 preset',
-        startsAt >= 0 &&
+        shellStartsAt >= 0 &&
           startsBody.includes('diyDraftOptions(') &&
           startsBody.includes('ctx.uiWorkspace.startSession(') &&
           presetSites === 1 &&
-          presetMentions === 0,
-        `落模式实现 ${startsAt >= 0 ? '在' : '找不到'} · agentPreset：实现里 ${presetSites} 处 / client.tsx ${presetMentions} 处`,
+          presetMentions === 0 &&
+          shellPresetMentions === 0,
+        `落模式实现 ${shellStartsAt >= 0 ? '在' : '找不到'} · agentPreset：实现里 ${presetSites} 处 / client.tsx ${presetMentions} 处 / slots.ts ${shellPresetMentions} 处`,
       );
     }),
   check('★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）', (_ctx, report) => {
-      const entryLines = read(pkg('src/app/client.tsx')).split('\n');
+      const entryLines = read(pkg('src/app/units/slots.ts')).split('\n');
       const implAt = entryLines.findIndex((line) => line.includes('const buildModule = '));
       const implBody = implAt < 0 ? '' : entryLines.slice(implAt, implAt + 12).join('\n');
       const sidebarStartsIn = /startSession:\s*startSessionIn\b/.test(entryLines.join('\n'));
@@ -213,7 +216,7 @@ export const checks = [
   check('★ 换名字只在客户端有一条一次性迁移（只认我们自己起过的名字）', (_ctx, report) => {
       report(
         '★ 换名字只在客户端有一条一次性迁移（只认我们自己起过的名字）',
-        read(pkg('src/app/client.tsx')).includes('WORKSHOP_PAST_TITLES.includes(title)'),
+        read(pkg('src/app/units/slots.ts')).includes('WORKSHOP_PAST_TITLES.includes(title)'),
       );
     }),
   check('★ 声明了验过的 dsh 下限（旧一代没有现场派生的注册口，DIY 整个不显示）', (_ctx, report) => {

@@ -4,7 +4,7 @@ import type {
   MarketIndexSource,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host';
+import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal';
 import { marketSourcePathsOf, missingGitText, sourceFilePath } from './market-source-cache';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';

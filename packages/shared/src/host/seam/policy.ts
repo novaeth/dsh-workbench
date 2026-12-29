@@ -5,14 +5,10 @@ import { SeamError } from './intent.js';
 
 export const SEAM_MODES: readonly SeamMode[] = ['read-only', 'workspace-write', 'danger-full-access'];
 
-/** 机器级开关：置 off / false / 0 关掉 Windows 上模块命令的平台例外。 */
+
 export const WINDOWS_MODULE_SANDBOX_ENV = 'DSH_WORKBENCH_WINDOWS_MODULE_SANDBOX';
 
-/**
- * 平台例外是否开着：默认开，只有显式关掉才回到沙箱。
- * @param env - 要读的环境变量表；缺省读进程环境。
- * @returns 关掉这一档时返回 `false`。
- */
+
 export function windowsModuleSandboxEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
@@ -37,11 +33,7 @@ export interface ModuleCommandModeInput {
   readonly enabled: boolean;
 }
 
-/**
- * 一次调用最终交给 shell 的模式：Windows 上模块命令按完全权限跑，其余原样。
- * @param input - 平台、来源、已解析的有效模式与机器级开关。
- * @returns 最终模式；走了平台例外时带上原因。
- */
+
 export function moduleCommandModeOf(input: ModuleCommandModeInput): SeamModeDecision {
   if (input.platform !== 'win32' || input.source !== 'unit' || input.mode === 'read-only' || !input.enabled) {
     return { mode: input.mode };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROVISION_ACTIONS } from '@dsh-workbench/shared/host';
+import { PROVISION_ACTIONS } from '@dsh-workbench/shared/host-internal';
 import { marketWriteIntentFor, marketWriteIntentOf, type MarketWriteIntentInput } from '../market-write/intent';
 
 interface Case {

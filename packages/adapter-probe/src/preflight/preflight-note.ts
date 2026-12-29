@@ -1,4 +1,4 @@
-import type { DiagRecorder, PreflightSnapshot } from '@dsh-workbench/shared/host';
+import type { DiagRecorder, PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
 
 export function notePreflightFailed(
   diag: DiagRecorder | undefined,

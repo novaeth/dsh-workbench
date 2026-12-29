@@ -1,5 +1,5 @@
-import type { DshToolRunContext } from '@dsh-workbench/shared/host';
-import { sessionIdOf, sessionWorkspace, type ApprovalCall } from '@dsh-workbench/shared/host';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { sessionIdOf, sessionWorkspace, type ApprovalCall } from '@dsh-workbench/shared/host-internal';
 
 export interface ApprovalExec {
   readonly arguments?: unknown;

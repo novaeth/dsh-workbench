@@ -1,5 +1,5 @@
-import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed, RecordExpect, RecordStore } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, ok, recordRefusalOf, refuse, sessionIdOf } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed, RecordExpect, RecordStore } from '@dsh-workbench/shared/host-internal';
+import { BROWSER_RECORD_SESSION, ok, recordRefusalOf, refuse, sessionIdOf } from '@dsh-workbench/shared/host-internal';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';

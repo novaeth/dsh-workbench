@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host';
+import { envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal';
 
 export const DESIGN_FILE = 'design.json';
 

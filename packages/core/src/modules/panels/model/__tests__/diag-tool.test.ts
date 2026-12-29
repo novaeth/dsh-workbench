@@ -2,16 +2,21 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import { UNITS_SERVICE } from '@dsh-workbench/shared/host';
-import { diagHistoryOf, DIAG_HISTORY_LIMIT, registerDiagTools } from '../tools/diag-tool';
-import type { DiagHost, DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal';
+import { diagHistoryOf, DIAG_HISTORY_LIMIT } from '../tools/diag-tool';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
+import type { DiagHost, DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host-internal';
 
 function recordOf(ts: number, code = 'MODULE_UNREADABLE', corrId = `c-${String(ts)}`): DiagRecord {
   return { ts, level: 'warn', code, class: 'user', area: 'market', corrId } as DiagRecord;
 }
 
 const DESKTOP: DiagHost = { profile: 'desktop', deployment: 'desktop', pid: 999 };
+
+function diagToolsOf(ctx: DshHostContext): Array<() => void> {
+  return registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
+}
 
 function withHost(record: DiagRecord, host: DiagHost): DiagRecord {
   return { ...record, host };
@@ -67,7 +72,7 @@ describe('诊断工具：常驻且只读', () => {
     } as unknown as DshToolRegistry;
     const ctx = { get: (name: string) => (name === 'tools' ? tools : undefined) } as unknown as DshHostContext;
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
-    registerDiagTools(ctx);
+    diagToolsOf(ctx);
 
     const current = (await registered[0]?.execute({}, {} as never)) as Record<string, unknown>;
     expect(current['view']).toBe('current');
@@ -100,7 +105,7 @@ describe('诊断工具：常驻且只读', () => {
     } as unknown as DshToolRegistry;
     const ctx = { get: (name: string) => (name === 'tools' ? tools : undefined) } as unknown as DshHostContext;
 
-    registerDiagTools(ctx);
+    diagToolsOf(ctx);
 
     expect(registered).toHaveLength(1);
     const tool = registered[0];
@@ -125,7 +130,7 @@ describe('诊断工具：带上启动检查快照', () => {
     } as unknown as DshToolRegistry;
     const ctx = { get: (name: string) => (name === 'tools' ? tools : undefined) } as unknown as DshHostContext;
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
-    registerDiagTools(ctx);
+    diagToolsOf(ctx);
     return Promise.resolve(registered[0]?.execute({}, {} as never) as Promise<Record<string, unknown>>);
   }
 
@@ -240,7 +245,7 @@ describe('诊断工具：带上启动检查快照', () => {
         name === 'tools' ? tools : name === UNITS_SERVICE ? units : undefined,
     } as unknown as DshHostContext;
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
-    registerDiagTools(ctx);
+    diagToolsOf(ctx);
     const result = await registered[0]?.execute({}, {} as never);
     vi.stubEnv('DSH_WORKBENCH_HOME', '');
     rmSync(root, { recursive: true, force: true });
@@ -266,7 +271,7 @@ describe('诊断工具：按关联号与最近窗口取', () => {
       get: (name: string) => (name === 'tools' ? tools : name === UNITS_SERVICE ? units : undefined),
     } as unknown as DshHostContext;
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
-    registerDiagTools(ctx);
+    diagToolsOf(ctx);
     return registered[0] as DshToolDefinition;
   }
 
@@ -373,7 +378,7 @@ describe('诊断工具：按关联号与最近窗口取', () => {
         name === 'tools' ? tools : name === 'profileContext' ? { dir: '/tmp/workbench' } : undefined,
     } as unknown as DshHostContext;
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
-    registerDiagTools(ctx);
+    diagToolsOf(ctx);
     const result = (await registered[0]?.execute({}, {} as never)) as Record<string, unknown>;
     vi.stubEnv('DSH_WORKBENCH_HOME', '');
     rmSync(root, { recursive: true, force: true });

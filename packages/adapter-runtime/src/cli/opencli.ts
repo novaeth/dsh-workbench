@@ -1,13 +1,13 @@
-import { now } from '@dsh-workbench/shared/host';
+import { now } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_MAX_CONCURRENT, OPENCLI_TIMEOUT_MS } from '../foundation/opencli-identity.js';
-import { parseJsonLoose } from '@dsh-workbench/shared/host';
+import { parseJsonLoose } from '@dsh-workbench/shared/host-internal';
 import { opencliErrorOf, opencliResultOf } from './opencli-wire.js';
-import { productWrite, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host';
-import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host';
+import { productWrite, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host-internal';
+import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_CONNECT_ENV, OPENCLI_EXIT_SERVICE_UNAVAIL, OPENCLI_WINDOW_ENV } from './opencli-window.js';
-import { SeamError, type Seam } from '@dsh-workbench/shared/host';
+import { SeamError, type Seam } from '@dsh-workbench/shared/host-internal';
 import type { Opencli, OpencliResult, OpencliSession } from './opencli-types.js';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
 
 const FORBIDDEN_CODES = new Set(['FORBIDDEN', 'PERMISSION_DENIED']);
 

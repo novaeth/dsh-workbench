@@ -1,14 +1,17 @@
 import { createHash } from 'node:crypto';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
-import { PROBE_TTL_MS, hostOsOf, now as clockNow, type ProbePort, type UnitCapability } from '@dsh-workbench/shared/host';
+import { PROBE_TTL_MS, hostOsOf, now as clockNow, type ProbePort, type UnitCapability } from '@dsh-workbench/shared/host-internal';
 import { createTimedMemo } from './probe-cache.js';
 import { loadCapabilities } from './probe-units.js';
+import type { ProbeContext } from './probe-context.js';
+import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
 
 export type DependencyProbeCallOptions = Parameters<ProbePort['probeUnits']>[0] & {
   readonly platform?: HostOs | undefined;
   readonly managedBinDirs?: readonly string[] | undefined;
   readonly binRoot?: string | undefined;
   readonly fetchLatest?: typeof fetch | undefined;
+  readonly context?: ProbeContext | undefined;
 };
 
 export interface DependencyProbeFactoryOptions {
@@ -18,6 +21,8 @@ export interface DependencyProbeFactoryOptions {
   readonly managedBinDirs?: readonly string[] | undefined;
   readonly binRoot?: string | undefined;
   readonly fetchLatest?: typeof fetch | undefined;
+  readonly context?: ProbeContext | undefined;
+  readonly instance?: ProbeInstanceState | undefined;
 }
 
 export interface DependencyProbe {
@@ -46,6 +51,7 @@ function cacheable(capability: UnitCapability): boolean {
 
 export function createDependencyProbe(options: DependencyProbeFactoryOptions = {}): DependencyProbe {
   const now = options.now ?? clockNow;
+  const instance = options.instance ?? createProbeInstanceState();
   const unitCache = createTimedMemo<UnitCapability>(PROBE_TTL_MS);
   const pendingProbes = new Map<string, Promise<UnitCapability[]>>();
   const latestCacheWrite = new Map<string, number>();
@@ -54,8 +60,13 @@ export function createDependencyProbe(options: DependencyProbeFactoryOptions = {
   return {
     async probeUnits(call) {
       const { seam, runtimeCommands, units, force = false } = call;
-      const platform = call.platform ?? options.platform ?? hostOsOf();
-      const env = options.env ?? process.env;
+      const context: ProbeContext =
+        call.context ??
+        options.context ?? {
+          env: options.env ?? process.env,
+          platform: call.platform ?? options.platform ?? hostOsOf(),
+        };
+      const { env, platform } = context;
       const managedBinDirs = call.managedBinDirs ?? options.managedBinDirs;
       const binRoot = call.binRoot ?? options.binRoot;
       const fetchLatest = call.fetchLatest ?? options.fetchLatest;
@@ -86,6 +97,7 @@ export function createDependencyProbe(options: DependencyProbeFactoryOptions = {
           force,
           platform,
           env,
+          instance,
           managedBinDirs,
           binRoot,
           fetchLatest,

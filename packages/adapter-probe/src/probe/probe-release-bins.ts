@@ -2,7 +2,7 @@ import {
   releaseLatestUrlOf,
   releaseVersionOfJson,
   type BinNeed,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 const DEFAULT_TTL_MS = 30 * 60 * 1000;
 const DEFAULT_FAIL_TTL_MS = 5 * 60 * 1000;
@@ -11,12 +11,6 @@ const DEFAULT_TIMEOUT_MS = 8_000;
 interface CachedLatest {
   readonly version?: string | undefined;
   readonly at: number;
-}
-
-const cache = new Map<string, CachedLatest>();
-
-export function resetReleaseBinCache(): void {
-  cache.clear();
 }
 
 function tokenOf(env: NodeJS.ProcessEnv): string | undefined {
@@ -80,36 +74,43 @@ export interface ReleaseLatestOptions {
   readonly now?: (() => number) | undefined;
 }
 
-export async function releaseLatestOf(
-  options: ReleaseLatestOptions,
-): Promise<ReadonlyMap<string, string>> {
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const env = options.env ?? process.env;
-  const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const now = options.now ?? Date.now;
-  const token = tokenOf(env);
-  const stamp = now();
-  const found = new Map<string, string>();
-  await Promise.all(
-    reposOf(options.needs).map(async (repo) => {
-      const hit = cache.get(repo);
-      if (options.force !== true && hit !== undefined) {
-        const ttl = hit.version === undefined ? Math.min(ttlMs, DEFAULT_FAIL_TTL_MS) : ttlMs;
-        if (stamp - hit.at < ttl) {
-          if (hit.version !== undefined) found.set(repo, hit.version);
-          return;
-        }
-      }
-      const attempt = await fetchLatest({
-        repo,
-        fetchImpl,
-        ...(token === undefined ? {} : { token }),
-        timeoutMs,
-      });
-      cache.set(repo, { ...(attempt.version === undefined ? {} : { version: attempt.version }), at: stamp });
-      if (attempt.version !== undefined) found.set(repo, attempt.version);
-    }),
-  );
-  return found;
+export interface ReleaseBinCache {
+  releaseLatestOf(options: ReleaseLatestOptions): Promise<ReadonlyMap<string, string>>;
+}
+
+export function createReleaseBinCache(): ReleaseBinCache {
+  const cache = new Map<string, CachedLatest>();
+  return {
+    async releaseLatestOf(options) {
+      const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+      const env = options.env ?? process.env;
+      const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
+      const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+      const now = options.now ?? Date.now;
+      const token = tokenOf(env);
+      const stamp = now();
+      const found = new Map<string, string>();
+      await Promise.all(
+        reposOf(options.needs).map(async (repo) => {
+          const hit = cache.get(repo);
+          if (options.force !== true && hit !== undefined) {
+            const ttl = hit.version === undefined ? Math.min(ttlMs, DEFAULT_FAIL_TTL_MS) : ttlMs;
+            if (stamp - hit.at < ttl) {
+              if (hit.version !== undefined) found.set(repo, hit.version);
+              return;
+            }
+          }
+          const attempt = await fetchLatest({
+            repo,
+            fetchImpl,
+            ...(token === undefined ? {} : { token }),
+            timeoutMs,
+          });
+          cache.set(repo, { ...(attempt.version === undefined ? {} : { version: attempt.version }), at: stamp });
+          if (attempt.version !== undefined) found.set(repo, attempt.version);
+        }),
+      );
+      return found;
+    },
+  };
 }

@@ -10,7 +10,6 @@ import { marketOrder, marketSections } from '../market-sections/market-sections'
 import { MarketSection } from '../market-sections/market-section';
 import { MarketUnreadableBadge } from '../market-sections/market-unreadable-badge';
 import { UpdateAllPlugins } from '../shell/UpdateAllPlugins';
-import { CONFIRM_ACTIONS } from '../market-state/market-action-spec';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { targetIdOfRow } from '../market-state/market-target';
 import { failureForId } from '../failure/market-failure-pick';
@@ -120,7 +119,6 @@ export function MarketBody({
     pending,
     failureOf,
     act,
-    confirmActions: CONFIRM_ACTIONS,
     onConfirming,
     onOpenDetail,
     onRecheck,

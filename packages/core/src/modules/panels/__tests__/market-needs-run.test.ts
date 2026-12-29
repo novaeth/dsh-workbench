@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Need, NeedState, PluginPlanStep } from '@dsh-workbench/shared';
-import type { ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host';
+import type { ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host-internal';
 import { createNeedsRun } from '../model/market-transaction/market-needs-run';
 import type { MarketEntry } from '../model/market-transaction/market-types';
 

@@ -2,7 +2,7 @@ import type {
   LongTaskSnapshot,
   LongTaskStage,
   LongTaskTreeRuns,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 export function stageOf(over: Partial<LongTaskStage> & Pick<LongTaskStage, 'id' | 'title'>): LongTaskStage {
   return {

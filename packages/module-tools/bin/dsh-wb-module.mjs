@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Command } from 'commander';
-import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host';
+import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { build } from '../src/build.mjs';
 import { CHECKS, check } from '../src/check.mjs';

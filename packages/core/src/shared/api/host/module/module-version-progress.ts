@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { now } from '@dsh-workbench/shared/host';
-import type { Seam } from '@dsh-workbench/shared/host';
+import { now } from '@dsh-workbench/shared/host-internal';
+import type { Seam } from '@dsh-workbench/shared/host-internal';
 import type { MarketJournal } from '../market/market-journal';
 
 export interface CheckReadProgress {

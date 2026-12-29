@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import type { DebugIntent, DebugMove, DebugState, DebugStore, PostResource } from '@dsh-workbench/shared/host';
-import { now as clockNow } from '@dsh-workbench/shared/host';
-import { parseDebugIntent } from '@dsh-workbench/shared/host';
+import type { DebugIntent, DebugMove, DebugState, DebugStore, PostResource } from '@dsh-workbench/shared/host-internal';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal';
+import { parseDebugIntent } from '@dsh-workbench/shared/host-internal';
 import { hostHeldNotices, type HeldNotices, type NoticeMessage, type NoticeSource } from './held-notices';
 
 export type { NoticeMessage } from './held-notices';

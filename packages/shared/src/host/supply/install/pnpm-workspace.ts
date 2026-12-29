@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { globSync } from 'tinyglobby';
 import { parse } from 'yaml';
 
-/** 一份 pnpm workspace 声明的解析结果：有没有 `packages`、条目是什么、是不是显式空列表。 */
+
 export interface WorkspaceDeclaration {
   readonly declared: boolean;
   readonly patterns: readonly string[];
   readonly empty: boolean;
 }
 
-/** pnpm 配置读不懂时抛它：`unparsable` 是语法坏，`unsupported-shape` 是形状不支持。 */
+
 export class PnpmConfigError extends Error {
   readonly code: 'unparsable' | 'unsupported-shape';
 
@@ -54,7 +54,7 @@ function patternsOfManifest(manifest: Readonly<Record<string, unknown>>): readon
   return Array.isArray(nested) ? patternsOfList(nested) : undefined;
 }
 
-/** 解析 `pnpm-workspace.yaml` 的文本；没有 `packages` 说没声明，有但读不成列表就抛。 */
+
 export function workspaceDeclarationOf(text: string): WorkspaceDeclaration {
   let document: unknown;
   try {
@@ -74,7 +74,7 @@ export function workspaceDeclarationOf(text: string): WorkspaceDeclaration {
   return { declared: true, patterns, empty: patterns.length === 0 };
 }
 
-/** 从目录读 workspace 声明：先看 `pnpm-workspace.yaml`，没有再看 `package.json#workspaces`。 */
+
 export function workspaceDeclarationIn(root: string): WorkspaceDeclaration {
   const file = join(root, 'pnpm-workspace.yaml');
   if (existsSync(file)) return workspaceDeclarationOf(readFileSync(file, 'utf8'));
@@ -144,7 +144,7 @@ function dirsOfPattern(root: string, pattern: string): readonly string[] {
   }
 }
 
-/** 展开 workspace 的包目录：支持 `*` / `**` / `{}` / `!`，按 patterns 顺序返回绝对路径并去重。 */
+
 export function workspaceDirsOf(root: string, patterns: readonly string[]): readonly string[] {
   const positive = patterns.filter((pattern) => !pattern.startsWith('!'));
   const negative = patterns.filter((pattern) => pattern.startsWith('!')).map((pattern) => pattern.slice(1));

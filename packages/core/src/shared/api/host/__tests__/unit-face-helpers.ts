@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { UnitMountDeps, UnitMountResult, ToolScopeContext } from '@dsh-workbench/shared/host';
-import { unitTitleKey } from '@dsh-workbench/shared/host';
+import type { UnitMountDeps, UnitMountResult, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal';
 import type { HostUnit } from '@/kernel/host/unit-registry';
 
 export function manifest(id: string, host: { inject: string[]; optional?: string[]; origins?: string[] }): UnitManifest {

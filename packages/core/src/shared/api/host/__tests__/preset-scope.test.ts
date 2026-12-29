@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { createPresetScope } from '../prompt/preset-scope';
 import type { ScopedToolRegistry, ToolScopeAgent } from '../tool/tool-scope';
 

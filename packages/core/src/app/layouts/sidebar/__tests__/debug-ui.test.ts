@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { DebugState } from '@dsh-workbench/shared/host';
+import type { DebugState } from '@dsh-workbench/shared/host-internal';
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
@@ -15,7 +15,8 @@ const FOOTER = read('footer/DebugFooterAction.tsx');
 const FOOTER_CSS = read('footer/DebugFooterAction.module.css');
 const SHELL = read('footer/FooterAction.tsx');
 const SHELL_CSS = read('footer/FooterAction.module.css');
-const REGISTER = read('footer/footer-actions.tsx');
+const REGISTER = read('../../units/slots.ts');
+const SEAT_TABLE = read('../../units/seat-table.ts');
 const RIGHTBAR = read('../rightbar/shell/Rightbar.tsx');
 const BOARD_PROBE_HOOK = read('../rightbar/board/use-board-probe.ts');
 const BOARD_FACT = read('../rightbar/board/board-fact.ts');
@@ -215,12 +216,12 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     expect(DEBUG_FOOTER_ID).toBe('workbench-debug');
     expect(DEBUG_FOOTER_ID).not.toBe('cordis-panel');
     expect(DEBUG_FOOTER_ORDER).toBeGreaterThan(0);
-    expect(REGISTER).toContain('registerFooterActions');
-    expect(REGISTER).toContain("ctx.slots.inject('sidebar.footer.action'");
-    expect(REGISTER).toContain('id: DEBUG_FOOTER_ID');
-    expect(REGISTER).toContain('order: DEBUG_FOOTER_ORDER');
-    expect(REGISTER).toContain('locale: LOCALE_NS');
-    expect(REGISTER).not.toContain('inject:');
+    expect(SEAT_TABLE).toContain("slot: 'sidebar.footer.action'");
+    expect(REGISTER).toContain('injectSlot(ctx, longTaskSeat.slot');
+    expect(SEAT_TABLE).toContain('id: DEBUG_FOOTER_ID');
+    expect(SEAT_TABLE).toContain('order: DEBUG_FOOTER_ORDER');
+    expect(SEAT_TABLE).toContain('locale: LOCALE_NS');
+    expect(REGISTER).toContain('registerSeat(ctx, debugSeat, {}, DebugFooterAction)');
   });
 });
 

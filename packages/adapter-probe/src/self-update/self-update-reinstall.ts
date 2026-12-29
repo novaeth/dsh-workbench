@@ -8,7 +8,7 @@ import {
   tailLines,
   writeReinstallRecord,
   type ProcessHost,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { profileInstallArgs, runSelfUpdateCommand } from './self-update-run.js';
 import type { SelfUpdateSteps } from './self-update-steps.js';
 

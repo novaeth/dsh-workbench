@@ -1,7 +1,7 @@
 import { asRecord, text as textOf } from '../../../contract/guards.js';
 import { parse } from 'yaml';
 
-/** lockfile 里一条包记录：名字、版本、可选 tarball 与从 tarball 推出来的 registry 根。 */
+
 export interface LockEntry {
   readonly name: string;
   readonly version: string;
@@ -39,7 +39,7 @@ function registryRootOf(name: string, tarball: string): string | undefined {
   }
 }
 
-/** 读 lockfile 的 `packages` 段：兼容 v9 的 `name@version` 与 v6 的 `/name/version`；坏文件给空数组。 */
+
 export function lockEntriesOf(text: string): readonly LockEntry[] {
   let document: unknown;
   try {
@@ -68,7 +68,7 @@ export function lockEntriesOf(text: string): readonly LockEntry[] {
   return [...entries.values()];
 }
 
-/** 按包名建索引：同一个包有多版时优先留带 registry 的那条，给“这个包从哪装”用。 */
+
 export function lockEntryMapOf(text: string): ReadonlyMap<string, LockEntry> {
   const map = new Map<string, LockEntry>();
   for (const entry of lockEntriesOf(text)) {

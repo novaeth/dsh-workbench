@@ -1,6 +1,6 @@
 import type { ActivityKind, LandingKind, MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { provisionActionSpecOf, provisionJournalTargetOf, provisionTargetOf } from '@dsh-workbench/shared/host';
-import type { ProvisionAction, ProvisionActionSpec } from '@dsh-workbench/shared/host';
+import { provisionActionSpecOf, provisionJournalTargetOf, provisionTargetOf } from '@dsh-workbench/shared/host-internal';
+import type { ProvisionAction, ProvisionActionSpec } from '@dsh-workbench/shared/host-internal';
 import type { BundleInstallOptions, MarketService, SupplyInstallOptions } from '../market-transaction/market-types';
 
 interface MarketWriteContext {

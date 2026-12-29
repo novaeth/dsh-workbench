@@ -1,7 +1,7 @@
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
-import { checkVersionRange, cmdNameOf, runtimeLayoutOf, runtimePinOf } from '@dsh-workbench/shared/host';
+import { checkVersionRange, cmdNameOf, runtimeLayoutOf, runtimePinOf } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, OPENCLI_SUPPORTED_RANGE } from '../foundation/opencli-identity.js';
 import { OPENCLI_NPM_PACKAGE, OPENCLI_RUNTIME_ID, isolatedRoot } from '../foundation/paths.js';
 import { channelAdapterSiteDir } from '../data/channel-plugin.js';

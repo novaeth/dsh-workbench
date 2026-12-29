@@ -27,7 +27,7 @@ import {
   RELEASE_CONTRACT,
   changelogDate,
   marketArtifactPath,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { applyChangelog, changelogProblemOf, readChangelogText } from './changelog.mjs';
 import { prepareCleanBuild } from './clean.mjs';
 import { packageManagerOf } from './pm.mjs';

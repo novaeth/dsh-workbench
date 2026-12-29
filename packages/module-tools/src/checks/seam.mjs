@@ -2,22 +2,35 @@ import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 
 import { scopedModulePackages } from '../support/scope.mjs';
-import { reachableFrom } from './source.mjs';
+import { reachableFrom, sourceFactsOf } from '../support/source-facts.mjs';
 
 export const title = '模块执行缝（写入域）';
 
-const SCOPE_USE = /scope\s*:\s*['"](unit|workspace)['"]/g;
+const SERVICE_NAMES = ['shell', 'workbenchShell', 'seam'];
+
+function firstIdentifier(facts, name) {
+  return facts.identifiers.find((one) => one.name === name);
+}
+
+function firstServiceGet(facts) {
+  return facts.callStrings.find(
+    (one) => one.name === 'get' && one.receiver === 'ctx' && SERVICE_NAMES.includes(one.value),
+  );
+}
+
+function firstImportOf(facts, names) {
+  const imported = facts.imports.filter((one) => !one.typeOnly && names.includes(one.specifier));
+  const required = facts.callStrings.filter((one) => one.name === 'require' && names.includes(one.value));
+  return [...imported, ...required].sort((left, right) => left.line - right.line)[0];
+}
 
 const RAW_SEAM = [
-  { pattern: /\brunShell\b/, what: '用了原始 shell 的 runShell（导入或调用）' },
-  { pattern: /\bshellOf\b/, what: '用了原始 shell 的 shellOf（导入或调用）' },
-  {
-    pattern: /ctx\s*\.\s*get\s*\(\s*['"`](shell|workbenchShell|seam)['"`]/,
-    what: '从工作台服务里取了原始执行缝',
-  },
-  { pattern: /['"](?:node:)?child_process['"]/, what: '直接引了 child_process' },
-  { pattern: /['"]execa['"]/, what: '直接引了 execa（模块不得自行启动进程）' },
-  { pattern: /kind\s*:\s*['"]host['"]/, what: '请求了宿主写入域（模块只有 unit / workspace 两档）' },
+  { find: (facts) => firstIdentifier(facts, 'runShell'), what: '用了原始 shell 的 runShell（导入或调用）' },
+  { find: (facts) => firstIdentifier(facts, 'shellOf'), what: '用了原始 shell 的 shellOf（导入或调用）' },
+  { find: (facts) => firstServiceGet(facts), what: '从工作台服务里取了原始执行缝' },
+  { find: (facts) => firstImportOf(facts, ['node:child_process', 'child_process']), what: '直接引了 child_process' },
+  { find: (facts) => firstImportOf(facts, ['execa']), what: '直接引了 execa（模块不得自行启动进程）' },
+  { find: (facts) => facts.propertyStrings.find((one) => one.name === 'kind' && one.value === 'host'), what: '请求了宿主写入域（模块只有 unit / workspace 两档）' },
 ];
 
 const SEAM_FIX =
@@ -27,20 +40,16 @@ const SEAM_FIX =
 
 const WRITE_SCOPES = ['unit', 'workspace'];
 
-function lineOf(text, index) {
-  return text.slice(0, index).split('\n').length;
-}
-
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function rawSeamProblemsOf(name, rel, text) {
+export function rawSeamProblemsOf(name, rel, text, facts = sourceFactsOf(text, rel)) {
   const problems = [];
   for (const entry of RAW_SEAM) {
-    const match = entry.pattern.exec(text);
-    if (match === null) continue;
-    problems.push(`${name}: ${rel}:${lineOf(text, match.index)} ${entry.what} —— ${SEAM_FIX}`);
+    const hit = entry.find(facts);
+    if (hit === undefined) continue;
+    problems.push(`${name}: ${rel}:${hit.line} ${entry.what} —— ${SEAM_FIX}`);
   }
   return problems;
 }
@@ -71,18 +80,18 @@ export function declaredWritesProblemsOf(name, workbench) {
   ];
 }
 
-export function writesUseProblemsOf(name, rel, text, declared) {
-  if (!/\bseam\b/.test(text)) return [];
+export function writesUseProblemsOf(name, rel, text, declared, facts = sourceFactsOf(text, rel)) {
+  if (!facts.identifiers.some((one) => one.name === 'seam')) return [];
   const problems = [];
   const seen = new Set();
-  for (const match of text.matchAll(SCOPE_USE)) {
-    const scope = match[1];
-    if (seen.has(scope) || declared.has(scope)) continue;
-    seen.add(scope);
+  for (const one of facts.propertyStrings) {
+    if (one.name !== 'scope' || !WRITE_SCOPES.includes(one.value)) continue;
+    if (seen.has(one.value) || declared.has(one.value)) continue;
+    seen.add(one.value);
     problems.push(
-      `${name}: ${rel}:${lineOf(text, match.index)} 请求了 ${scope} 档，但清单 ` +
+      `${name}: ${rel}:${one.line} 请求了 ${one.value} 档，但清单 ` +
         `dsh.workbench.host.writes 没声明它 —— 工作台不会把门面交给这个模块（deps.seam 是 undefined）：` +
-        `请在清单中补充 "writes": ["${scope}"]，或不要请求这一档`,
+        `请在清单中补充 "writes": ["${one.value}"]，或不要请求这一档`,
     );
   }
   return problems;
@@ -108,9 +117,10 @@ export async function run(options = {}) {
     for (const file of reachableFrom(pkg.dir, unit, hostFace)) {
       const text = readFileSync(file, 'utf8');
       const rel = relative(pkg.dir, file);
+      const facts = sourceFactsOf(text, file);
       scanned += 1;
-      problems.push(...rawSeamProblemsOf(name, rel, text));
-      problems.push(...writesUseProblemsOf(name, rel, text, declared));
+      problems.push(...rawSeamProblemsOf(name, rel, text, facts));
+      problems.push(...writesUseProblemsOf(name, rel, text, declared, facts));
     }
   }
 

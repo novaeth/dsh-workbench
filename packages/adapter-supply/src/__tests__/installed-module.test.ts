@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import {
   createDeclarationLookup,
   declaredPluginCommands,
@@ -12,7 +12,7 @@ import {
   packageVersionAt,
   profileDirOf,
   rosterOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 const dirs: string[] = [];
 function readOf(dir: string | null, pkg: string) {

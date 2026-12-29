@@ -11,7 +11,7 @@ import {
 } from './generation-pointer.js';
 import type { UpdateJournalRecord } from './update-journal-types.js';
 
-/** 用 Pick 绑定日志结构，字段增删会变成编译错误而不是静默漂移。 */
+
 export type ManifestRecord = Pick<
   UpdateJournalRecord,
   | 'from'
@@ -26,10 +26,7 @@ export type ManifestRecord = Pick<
   | 'carry'
 >;
 
-/**
- * 回滚清单：新日志只回写被接管的几条依赖，避免把等待期间用户/插件新增的依赖整份吞掉。
- * 旧日志没有逐条快照，只能退回整份原文。
- */
+
 export function restoreManifest(record: ManifestRecord): void {
   const deps = record.manifestDeps;
   if (deps === undefined) {
@@ -47,12 +44,7 @@ export function restoreManifest(record: ManifestRecord): void {
 
 export type LinkFn = (target: string, path: string) => void;
 
-/**
- * 新版已经启动过时按日志前滚：把链接与清单都补成新版，而不是留半截现场。
- *
- * 先整体校验（新版本目录里的包都在、类型可接），再逐条换链；中途失败会尽力把
- * 已经换过的链接按快照退回去，避免留下“一半新版、一半旧版”的现场。
- */
+
 export function rollForward(
   record: ManifestRecord,
   link: LinkFn = linkDir,

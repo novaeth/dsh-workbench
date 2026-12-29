@@ -1,4 +1,4 @@
-import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
+import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host-internal';
 import type { LongTaskRunsLookup } from '../model/tools/long-task-tools';
 import { stageOf } from '../../../shared/api/host/__tests__/long-task-fixtures';
 import {

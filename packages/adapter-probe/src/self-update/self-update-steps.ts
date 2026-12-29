@@ -1,15 +1,13 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { activeHostLeases, markerTransitionOf, type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host';
-import { desktopPnpmEntry, selfUpdateCliFor, type SelfUpdateProcess } from './self-update-cli.js';
+import { activeHostLeases, type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
+import { desktopPnpmEntry, type SelfUpdateProcess } from './self-update-cli.js';
 import {
-  recoveryCommand,
-  SELF_UPDATE_PACKAGES,
   selfUpdateBootFile,
   selfUpdateUpFile,
   type SelfUpdateMarker,
 } from './self-update-plan.js';
-import { migrationReportOf } from './version/version-migrate.js';
+import { selfUpdateStartOf } from './self-update-start.js';
 import {
   versionDirOf,
   versionLinksOf,
@@ -126,16 +124,18 @@ export function selfUpdateStepsOf(
   paths: SelfUpdatePaths,
   options: SelfUpdateStepsOptions = {},
 ): SelfUpdateSteps {
-  const profileDir = join(request.dshHome, 'profiles', request.profile);
-  const version = request.to === '' ? request.from : request.to;
   if (request.packages !== undefined && request.packages.length === 0) {
     throw new Error('自更新请求的安装集是空的，无法生成更新计划。');
   }
-  const packages = request.packages ?? SELF_UPDATE_PACKAGES;
+  const start = selfUpdateStartOf(request, paths, {
+    ...(options.proc === undefined ? {} : { proc: options.proc }),
+    ...(options.exists === undefined ? {} : { exists: options.exists }),
+    ...(options.at === undefined ? {} : { at: options.at }),
+  });
+  const { profileDir, version } = start;
+  const { packages } = start;
   const versionDir = versionDirOf(paths.versionsDir, version);
-  const proc = options.proc ?? process;
-  const exists = options.exists ?? existsSync;
-  const migration = migrationReportOf({ profileDir, packages }).needed;
+  const { migration } = start;
   const leased = activeHostLeases(profileDir)
     .map((lease) => lease.version)
     .filter((one): one is string => one !== undefined && one !== '');
@@ -157,15 +157,10 @@ export function selfUpdateStepsOf(
     packages,
     ...(request.dshVersion === undefined || request.dshVersion === '' ? {} : { dshVersion: request.dshVersion }),
     ...(options.requesterPid === undefined ? {} : { requesterPid: options.requesterPid }),
-    rescue: recoveryCommand({
-      profile: request.profile,
-      pkg: request.pkg,
-      version: request.to === '' ? 'latest' : request.to,
-      cli: selfUpdateCliFor(request.profile, proc, exists),
-    }),
-    markerPath: paths.marker,
-    logPath: paths.log,
-    marker: markerTransitionOf({ kind: 'start', request, at: options.at ?? new Date().toISOString() }),
+    rescue: start.rescue,
+    markerPath: start.markerPath,
+    logPath: start.logPath,
+    marker: start.marker,
     steps: [
       {
         kind: 'version',

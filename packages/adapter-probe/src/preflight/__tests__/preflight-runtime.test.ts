@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { createPreflight } from '../preflight.js';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {

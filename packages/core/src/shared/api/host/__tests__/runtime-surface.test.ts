@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AdapterSet } from '@dsh-workbench/shared/host';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { surfaceOf } from '../workbench/runtime-surface';
 
@@ -16,11 +16,7 @@ describe('运行时的命令面：有就给，没有就是没有', () => {
   });
 
   it('适配器没给 ⇒ undefined（不许编一份出来）', () => {
-    const base = fakeAdapterSet();
-    const set: AdapterSet = {
-      ...base,
-      runtime: { ...base.runtime, commandSurface: () => undefined },
-    };
+    const set: AdapterSet = fakeAdapterSet({ runtime: { commandSurface: () => undefined } });
     expect(surfaceOf(ctxWith(set))).toBeUndefined();
     expect(surfaceOf(ctxWith(undefined))).toBeUndefined();
   });

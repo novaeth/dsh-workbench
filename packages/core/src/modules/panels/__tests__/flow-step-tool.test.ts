@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createFlowHost, README_SOURCE_FILE } from '@dsh-workbench/shared/host';
-import type { DshToolRunContext } from '@dsh-workbench/shared/host';
+import { createFlowHost, README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import { DIY_BOARD_FLOW, DIY_TWEAK_FLOW, DIY_WRITE_RECORD_FLOW, type DiyFlow } from '../model/flow/definitions';
 import { nextStepTextOf } from '../model/flow/definitions';
 import { createDiyFlowRuns } from '../model/flow/runs';
-import { registerDiyStepTool } from '../model/flow/step-tool';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 
 const exec = { agent: { session: { id: 's-1' } } } as unknown as DshToolRunContext;
 const BASELINE = {
@@ -36,7 +36,14 @@ function rig(moduleDirectoryOf?: (unit: string) => Promise<string | null>, flow:
   const ctx = {
     get: (key: string) => (key === 'tools' ? { register: (tool: unknown) => { registered.push(tool); return () => {}; } } : undefined),
   } as never;
-  registerDiyStepTool(ctx, runs, moduleDirectoryOf);
+  registerPanelsToolFamilies(
+    ctx,
+    {
+      diyRuns: runs,
+      ...(moduleDirectoryOf === undefined ? {} : { moduleDirectoryOf }),
+    } as unknown as PanelsToolSurfaceDeps,
+    ['step'],
+  );
   return { runs, tool: registered[0] as { execute: (raw: unknown, exec: DshToolRunContext) => Promise<unknown> } };
 }
 

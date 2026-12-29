@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { registerToolboxTools } from '../model/tools/toolbox-tools';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL } from '../unit';
 
 function setup() {
@@ -58,7 +58,7 @@ function setup() {
     closedPackOf: () => undefined,
     deniedTools: () => [],
   };
-  registerToolboxTools(ctx, toolbox as never);
+  registerPanelsToolFamilies(ctx, { toolbox } as unknown as PanelsToolSurfaceDeps, ['toolbox']);
   const exec = {
     agent: { session: { id: 's1', header: { cwd: '/w/proj/sub' } } },
   } as unknown as DshToolRunContext;

@@ -1,256 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-import type {
-  MarketIndex,
-  MarketIndexEntry,
-  MarketPublishDestination,
-  MarketSourceConfig,
-  PublishAcceptance,
-  PublishChangelog,
-  PublishPreview,
-  PublishSource,
-  PublishSourceProblem,
-} from '@dsh-workbench/shared/contract/protocol/market-index';
-import {
-  CHANGELOG_FILE,
-  CHANGELOG_KINDS,
-  changelogDate,
-  changelogHasEntry,
-  changelogSectionOf,
-  claimOf,
-  highestVersionOf,
-  marketArtifactRoot,
-  marketEntryLabels,
-  marketIndexDirOf,
-  marketSourceKey,
-  marketSourceOf,
-  nextPublishVersionOf,
-  planChangelog,
-  publishedEntryOf,
-  publishVersionOf,
-  publishableSourcesOf,
-  readPublishedMarket,
-  uniqueTrimmedStringsOf,
-  workbenchRoot,
-} from '@dsh-workbench/shared/host';
-import type { ChangelogKind } from '@dsh-workbench/shared/host';
-import type { GitRunner } from '../git/git-process';
-import { runGitProcess } from '../git/git-process';
-import { modulesIn, readDesignOfModule } from '../diy/diy-modules';
-import { readMarketSourcesConfig, type MarketSourcesConfigSnapshot } from '../market/market-sources-config';
-import { authorOf } from '../module/package-author';
-
-const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
-
-function sourcesSnapshotOf(): MarketSourcesConfigSnapshot {
-  return readMarketSourcesConfig({ root: workbenchRoot() });
-}
-
-function gitSourceFrom(snapshot: MarketSourcesConfigSnapshot, id: string): MarketSourceConfig | undefined {
-  const source = marketSourceOf(snapshot.payload, id);
-  if (source === undefined) return undefined;
-  return publishableSourcesOf(snapshot.payload).some((one) => one.id === source.id) ? source : undefined;
-}
-
-function selectedGitSource(snapshot: MarketSourcesConfigSnapshot = sourcesSnapshotOf()): MarketSourceConfig | undefined {
-  return gitSourceFrom(snapshot, '');
-}
-
-function sourcesOf(snapshot: MarketSourcesConfigSnapshot): readonly PublishSource[] | undefined {
-  const rows = snapshot.payload.sources
-    .filter((one) => one.kind === 'git')
-    .map((one) => ({
-      id: one.id,
-      label: one.label,
-      url: one.url,
-      policy: one.policy ?? 'catalog-only',
-      selected: one.id === snapshot.payload.selected,
-    }));
-  return rows.length === 0 ? undefined : rows;
-}
-
-function sourceProblemOf(snapshot: MarketSourcesConfigSnapshot, id: string): PublishSourceProblem | undefined {
-  if (id === '') return undefined;
-  const publishable = publishableSourcesOf(snapshot.payload);
-  const found = marketSourceOf(snapshot.payload, id);
-  if (found !== undefined && publishable.some((one) => one.id === found.id)) return undefined;
-  return {
-    id,
-    reason: found === undefined ? 'missing' : 'read-only',
-    known: publishable.map((one) => one.id),
-  };
-}
+import type { MarketIndex, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { claimOf, marketArtifactRoot } from '@dsh-workbench/shared/host-internal';
+import { publishReadinessOf } from '../publish/publish-readiness';
 
 const EMPTY_INDEX: MarketIndex = { format: 1, plugins: [] };
-
-interface PublishedMarket {
-  readonly indexPath: string;
-  readonly index: MarketIndex | undefined;
-  readonly entry: MarketIndexEntry | undefined;
-  readonly latestPublished: string | undefined;
-  readonly nextVersion: string | undefined;
-}
-
-function sourceMarketOf(source: MarketSourceConfig): {
-  readonly indexPath: string;
-  readonly index: MarketIndex | undefined;
-} {
-  const worktree = join(workbenchRoot(), 'market-index', marketSourceKey(source), 'worktree');
-  try {
-    const published = readPublishedMarket({ worktree, sourcePath: source.path });
-    return { indexPath: published.indexPath, index: published.index };
-  } catch {
-    return { indexPath: marketIndexDirOf(source.path), index: undefined };
-  }
-}
-
-function publishedMarketOf(source: MarketSourceConfig, name: string, version: string): PublishedMarket {
-  const { indexPath, index } = sourceMarketOf(source);
-  const entry = publishedEntryOf(index, name);
-  const publishedVersions = entry?.versions.map((one) => one.version);
-  return {
-    indexPath,
-    index,
-    entry,
-    latestPublished: highestVersionOf(publishedVersions ?? []),
-    nextVersion:
-      publishedVersions === undefined
-        ? undefined
-        : nextPublishVersionOf({ local: version, published: publishedVersions }),
-  };
-}
-
-interface MarketPreview {
-  readonly market: MarketPublishDestination;
-  readonly index?: MarketIndex;
-}
-
-function marketOf(
-  dir: string,
-  name: string,
-  source: MarketSourceConfig,
-  published: PublishedMarket,
-): MarketPreview | undefined {
-  const { indexPath, index, latestPublished, nextVersion } = published;
-  return {
-    market: {
-      sourceId: source.id,
-      url: source.url,
-      ...(source.ref === undefined ? {} : { ref: source.ref }),
-      indexPath,
-      artifactPath: marketArtifactRoot(name),
-      files: ARTIFACTS.filter((one) => existsSync(join(dir, one))),
-      ...(nextVersion === undefined ? {} : { nextVersion }),
-      ...(latestPublished === undefined ? {} : { latestPublished }),
-    },
-    ...(index === undefined ? {} : { index }),
-  };
-}
-
-function acceptanceOf(dir: string): PublishAcceptance | undefined {
-  const design = readDesignOfModule(dir);
-  if (typeof design !== 'object' || design === null) return undefined;
-  const record = design as Record<string, unknown>;
-  const rows = Array.isArray(record['acceptance']) ? record['acceptance'] : [];
-  const checked = rows.filter(
-    (one) => typeof one === 'object' && one !== null && (one as Record<string, unknown>)['checked'] === true,
-  ).length;
-  const acceptedAt = typeof record['acceptedAt'] === 'string' ? record['acceptedAt'] : undefined;
-  return { checked, total: rows.length, ...(acceptedAt === undefined ? {} : { acceptedAt }) };
-}
-
-export interface PublishModuleFact {
-  readonly dir: string;
-  readonly name: string;
-  readonly author: string;
-}
-
-export function moduleFactOf(root: string | null | undefined, unit: string): PublishModuleFact | null {
-  if (root === null || root === undefined || unit === '') return null;
-  const found = modulesIn(root).find((one) => one.unit === unit);
-  if (found === undefined) return null;
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(readFileSync(join(found.dir, 'package.json'), 'utf8'));
-  } catch {
-    return null;
-  }
-  if (typeof manifest !== 'object' || manifest === null) return null;
-  const record = manifest as Record<string, unknown>;
-  return {
-    dir: found.dir,
-    name: typeof record['name'] === 'string' ? record['name'].trim() : '',
-    author: authorOf(record),
-  };
-}
-
-function siblingAuthorOf(root: string, unit: string): string | undefined {
-  const authors = new Set<string>();
-  for (const module of modulesIn(root)) {
-    if (module.unit === unit) continue;
-    try {
-      const manifest: unknown = JSON.parse(readFileSync(join(module.dir, 'package.json'), 'utf8'));
-      if (typeof manifest !== 'object' || manifest === null) continue;
-      const author = authorOf(manifest as Record<string, unknown>);
-      if (author !== '') authors.add(author);
-    } catch {
-      continue;
-    }
-  }
-  return authors.size === 1 ? [...authors][0] : undefined;
-}
-
-export async function localGitIdentityOf(
-  dir: string,
-  runGit: GitRunner = runGitProcess,
-): Promise<string | undefined> {
-  const read = async (args: readonly string[]): Promise<string> => {
-    try {
-      const result = await runGit(args, { cwd: dir });
-      return result.exitCode === 0 ? result.stdout.trim() : '';
-    } catch {
-      return '';
-    }
-  };
-  const name = await read(['config', 'user.name']);
-  if (name === '') return undefined;
-  const email = await read(['config', 'user.email']);
-  return email === '' ? name : `${name} <${email}>`;
-}
-
-export async function lastCommitAuthorOf(
-  dir: string,
-  runGit: GitRunner = runGitProcess,
-): Promise<string | undefined> {
-  try {
-    const result = await runGit(['log', '-1', '--format=%an <%ae>'], { cwd: dir });
-    const author = result.exitCode === 0 ? result.stdout.trim() : '';
-    return author === '' ? undefined : author;
-  } catch {
-    return undefined;
-  }
-}
-
-export async function inferredAuthorOf(
-  root: string | null | undefined,
-  unit: string,
-  runGit: GitRunner = runGitProcess,
-): Promise<string | undefined> {
-  const fact = moduleFactOf(root, unit);
-  if (fact === null) return undefined;
-  if (fact.author !== '') return fact.author;
-  const source = selectedGitSource();
-  if (source !== undefined && fact.name !== '') {
-    const published = publishedEntryOf(sourceMarketOf(source).index, fact.name)?.author ?? '';
-    if (published !== '') return published;
-  }
-  const sibling = root === null || root === undefined ? undefined : siblingAuthorOf(root, unit);
-  if (sibling !== undefined) return sibling;
-  const local = await localGitIdentityOf(fact.dir, runGit);
-  if (local !== undefined) return local;
-  return lastCommitAuthorOf(fact.dir, runGit);
-}
 
 export function publishPreviewOf(
   root: string | null | undefined,
@@ -265,150 +17,39 @@ export function publishPreviewOf(
   } = {},
 ): PublishPreview | null {
   if (root === null || root === undefined || unit === '') return null;
-  const found = modulesIn(root).find((one) => one.unit === unit);
-  if (found === undefined) return null;
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(readFileSync(join(found.dir, 'package.json'), 'utf8'));
-  } catch {
-    return null;
-  }
-  if (typeof manifest !== 'object' || manifest === null) return null;
-  const record = manifest as Record<string, unknown>;
-  const name = typeof record['name'] === 'string' ? record['name'] : '';
-  const version = typeof record['version'] === 'string' ? record['version'] : '';
-  if (name === '' || version === '') return null;
-  const publishConfig = record['publishConfig'];
-  const registry =
-    typeof publishConfig === 'object' && publishConfig !== null
-      ? (publishConfig as Record<string, unknown>)['registry']
-      : undefined;
-  const askedTarget = (options.target ?? '').trim();
-  const askedSource = (options.source ?? '').trim();
-  const snapshot = sourcesSnapshotOf();
-  const marketScope = askedTarget === '' || askedTarget === 'market';
-  const marketSource =
-    marketScope ? gitSourceFrom(snapshot, askedSource) : undefined;
-  const versionSource = marketScope ? marketSource : gitSourceFrom(snapshot, '');
-  const publishedMarket =
-    versionSource === undefined ? undefined : publishedMarketOf(versionSource, name, version);
-  const market =
-    marketSource === undefined || publishedMarket === undefined
-      ? undefined
-      : marketOf(found.dir, name, marketSource, publishedMarket);
-  const latestPublished = publishedMarket?.latestPublished;
-  const nextVersion = publishedMarket?.nextVersion;
-  const marketEntry = market === undefined ? undefined : publishedMarket?.entry;
-  const declaredLabels = labelsOfManifest(record);
-  const labels =
-    declaredLabels.length > 0 || marketEntry === undefined ? declaredLabels : marketEntryLabels(marketEntry);
-  const declaredCategory = categoryOfManifest(record);
-  const category =
-    declaredCategory !== '' || marketEntry === undefined
-      ? declaredCategory
-      : (marketEntry.metadata?.category ?? '');
-  const categories =
-    market?.index === undefined
-      ? undefined
-      : [
-          ...new Set(
-            market.index.plugins.flatMap((one) => {
-              const value = one.metadata?.category;
-              return value === undefined || value === '' ? [] : [value];
-            }),
-          ),
-        ].sort((left, right) => left.localeCompare(right, 'zh'));
-  const askedVersion = (options.version ?? '').trim();
-  const versionDecision =
-    askedVersion === '' ? undefined : publishVersionOf({ local: version, latestPublished, asked: askedVersion });
-  const target =
-    askedVersion === ''
-      ? (nextVersion ?? version)
-      : versionDecision?.kind === 'resolved'
-        ? versionDecision.version
-        : versionDecision?.kind === 'invalid' && versionDecision.source === 'bump'
-          ? version
-          : askedVersion;
-  const askedAuthor = (options.author ?? '').trim();
-  const author = askedAuthor === '' ? authorOf(record) : askedAuthor;
+  const readiness = publishReadinessOf({ root, unit, ...options });
+  if (readiness === null) return null;
+  const destination = readiness.market.destination;
   const claim =
-    market === undefined
+    destination === undefined
       ? undefined
-      : claimOf(market.index ?? EMPTY_INDEX, {
-          name,
-          publisher: author,
-          unit,
-          artifactPath: marketArtifactRoot(name),
+      : claimOf(readiness.market.index ?? EMPTY_INDEX, {
+          name: readiness.name,
+          publisher: readiness.author,
+          unit: readiness.unit,
+          artifactPath: marketArtifactRoot(readiness.name),
         });
-  const sources = marketScope ? sourcesOf(snapshot) : undefined;
-  const sourceProblem = marketScope ? sourceProblemOf(snapshot, askedSource) : undefined;
-  const acceptance = acceptanceOf(found.dir);
-  const publishedVersionFacts = {
+  const latestPublished = readiness.version.latestPublished;
+  const nextVersion = readiness.version.nextVersion;
+  return {
+    name: readiness.name,
+    version: readiness.version.localVersion,
     ...(latestPublished === undefined ? {} : { latestPublished }),
     ...(nextVersion === undefined ? {} : { nextVersion }),
-  };
-  return {
-    name,
-    version,
-    ...publishedVersionFacts,
-    ...(author === '' ? {} : { author }),
-    ...(labels.length === 0 ? {} : { labels }),
-    ...(category === '' ? {} : { category }),
-    ...(categories === undefined ? {} : { categories }),
-    ...(typeof registry === 'string' && registry !== '' ? { registry } : {}),
-    ...(market === undefined ? {} : { market: market.market }),
-    ...(askedVersion === '' ? {} : { targetVersion: target }),
-    ...(sources === undefined ? {} : { sources }),
-    ...(marketScope && !snapshot.readable ? { sourcesProblem: 'unreadable' as const } : {}),
-    ...(sourceProblem === undefined ? {} : { sourceProblem }),
-    ...(acceptance === undefined ? {} : { acceptance }),
+    ...(readiness.author === '' ? {} : { author: readiness.author }),
+    ...(readiness.labels.length === 0 ? {} : { labels: readiness.labels }),
+    ...(readiness.category === '' ? {} : { category: readiness.category }),
+    ...(readiness.categories === undefined ? {} : { categories: readiness.categories }),
+    ...(readiness.registry === undefined ? {} : { registry: readiness.registry }),
+    ...(destination === undefined ? {} : { market: destination }),
+    ...(readiness.version.asked === '' ? {} : { targetVersion: readiness.version.target }),
+    ...(readiness.market.sources === undefined ? {} : { sources: readiness.market.sources }),
+    ...(readiness.market.unreadable ? { sourcesProblem: 'unreadable' as const } : {}),
+    ...(readiness.market.sourceProblem === undefined
+      ? {}
+      : { sourceProblem: readiness.market.sourceProblem }),
+    ...(readiness.acceptance === undefined ? {} : { acceptance: readiness.acceptance }),
     ...(claim === undefined ? {} : { claim }),
-    changelog: changelogOf(found.dir, target, (options.changelog ?? '').trim(), kindOf(options.changelogType)),
+    changelog: readiness.changelog,
   };
-}
-
-function marketBlockOf(record: Record<string, unknown>): Record<string, unknown> | undefined {
-  const dsh = record['dsh'];
-  const workbench =
-    dsh !== null && typeof dsh === 'object' ? (dsh as Record<string, unknown>)['workbench'] : undefined;
-  const market =
-    workbench !== null && typeof workbench === 'object'
-      ? (workbench as Record<string, unknown>)['market']
-      : undefined;
-  return market !== null && typeof market === 'object' ? (market as Record<string, unknown>) : undefined;
-}
-
-function categoryOfManifest(record: Record<string, unknown>): string {
-  const category = marketBlockOf(record)?.['category'];
-  return typeof category === 'string' ? category.trim() : '';
-}
-
-function labelsOfManifest(record: Record<string, unknown>): readonly string[] {
-  return uniqueTrimmedStringsOf(marketBlockOf(record)?.['labels']);
-}
-
-function kindOf(given: string | undefined): ChangelogKind {
-  const wanted = (given ?? '').trim();
-  return (CHANGELOG_KINDS as readonly string[]).includes(wanted) ? (wanted as ChangelogKind) : 'changed';
-}
-
-function changelogOf(dir: string, version: string, note: string, kind: ChangelogKind): PublishChangelog {
-  let text: string | undefined;
-  try {
-    text = readFileSync(join(dir, CHANGELOG_FILE), 'utf8');
-  } catch {
-    text = undefined;
-  }
-  if (note !== '') {
-    const plan = planChangelog(text ?? '', { version, kind, note, date: changelogDate() });
-    if (plan !== undefined) {
-      return {
-        version: plan.version,
-        text: plan.section,
-        ...(plan.action === 'written' ? { pending: true } : {}),
-      };
-    }
-  }
-  if (text === undefined || !changelogHasEntry(text, version)) return { version, missing: true };
-  return { version, text: changelogSectionOf(text, version) ?? '' };
 }

@@ -6,7 +6,7 @@ import {
   runsRouteOf,
   stopRouteOf,
   waitForHuman,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type {
   HumanWaitPort,
   HumanWaitResult,
@@ -17,7 +17,7 @@ import type {
   LongTaskTreeDefinition,
   LongTaskTreeRegistry,
   UnitMountResult,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { withRunsRoute } from '../unit-runs';
 
 type Stages = LongTaskTreeDefinition<unknown>['stages'];

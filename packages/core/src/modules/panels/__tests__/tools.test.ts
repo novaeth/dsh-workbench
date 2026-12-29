@@ -3,13 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { createValueHandoff, type ValueHandoff } from '@dsh-workbench/shared/host';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { createValueHandoff, type ValueHandoff } from '@dsh-workbench/shared/host-internal';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import { panelsHandoffEntry } from '../model/unit/handoff';
 import { panelsParseTable } from '../model/tools/parse-table';
 import { WRITE_TOOLS, panelsUnit } from '../unit';
-import { registerPanelTools } from '../model/tools/tools';
+import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService } from '../model/service';
 import {
   PANELS_FOLLOW_TOOL,
@@ -68,7 +68,14 @@ function harness(values?: ValueHandoff, workspaceRegistry?: unknown) {
   };
   const store = createWorkspaceStore({ root: dir });
   const panels = createPanelsService({ manifests: () => UNITS, store });
-  const disposers = registerPanelTools(ctx as never, panels, values);
+  const disposers = registerPanelsToolFamilies(
+    ctx as never,
+    {
+      panels,
+      ...(values === undefined ? {} : { values }),
+    } as unknown as PanelsToolSurfaceDeps,
+    ['panel'],
+  );
   return { registered, disposers, panels, ctx, store };
 }
 
@@ -203,7 +210,9 @@ describe('workbench_panels_*：一个动词一把工具', () => {
     const ctx = { get: () => undefined, logger: { info: () => {}, warn: () => {} } };
     const panels = createPanelsService({ manifests: () => UNITS, store: createWorkspaceStore({ root: dir }) });
 
-    expect(registerPanelTools(ctx as never, panels)).toEqual([]);
+    expect(
+      registerPanelsToolFamilies(ctx as never, { panels } as unknown as PanelsToolSurfaceDeps, ['panel']),
+    ).toEqual([]);
   });
 });
 

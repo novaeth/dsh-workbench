@@ -13,7 +13,7 @@ import {
   writeReinstallRecord,
   writeUpdateJournal,
   type UpdateJournalRecord,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-recover-script-'));
 const SCRIPT = fileURLToPath(new URL('../../../../../scripts/recover-update.mjs', import.meta.url));

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setModuleRowsDisabled, writePatchFile, type DshHostContext } from '@dsh-workbench/shared/host';
+import { setModuleRowsDisabled, writePatchFile, type DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { workbenchWanted, type SidebarEditionDeps } from './sidebar-edition';
 
 function patchPathOf(deps: SidebarEditionDeps): string | null {

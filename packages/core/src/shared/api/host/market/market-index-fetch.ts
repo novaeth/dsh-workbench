@@ -15,7 +15,7 @@ import {
   parseMarketIndexJson,
   writeJsonFileAsync,
   writeTextFileAsync,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 import {

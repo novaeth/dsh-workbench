@@ -1,11 +1,11 @@
 import type { AgentOptions, AiCapability, AiResult, JsonSchema } from './types.js';
 
-/** 一次调用里的一截内容：文字或一张图（图已经翻成字节）。 */
+
 export type AiPart =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'image'; readonly data: Uint8Array; readonly mediaType: string; readonly name?: string };
 
-/** 完成一次调用的请求。 */
+
 export interface AiCompleteRequest {
   readonly parts: readonly AiPart[];
   readonly schema?: JsonSchema | undefined;
@@ -15,14 +15,14 @@ export interface AiCompleteRequest {
   readonly onDelta?: ((chunk: string) => void) | undefined;
 }
 
-/** 完成一次调用的结果。 */
+
 export interface AiCompleteResult {
   readonly text: string;
   readonly usage?: AiResult['usage'];
   readonly model?: AiResult['model'];
 }
 
-/** 起一轮子 agent 的请求；`tools.provide` 的桥接由适配器实现（只有它碰得到工具面）。 */
+
 export interface AiAgentRequest {
   readonly parts: readonly AiPart[];
   readonly agent: AgentOptions;
@@ -31,7 +31,7 @@ export interface AiAgentRequest {
   readonly signal?: AbortSignal | undefined;
 }
 
-/** 一轮子 agent 的结果。 */
+
 export interface AiAgentResult {
   readonly text: string;
   readonly value?: unknown;
@@ -43,7 +43,7 @@ export interface AiAgentResult {
   readonly model?: AiResult['model'];
 }
 
-/** 适配器：模块不实现它，工作台与测试替身实现它。 */
+
 export interface AiAdapter {
   readonly name: string;
   readonly capabilities: readonly AiCapability[];

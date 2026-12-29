@@ -1,9 +1,7 @@
 import { pathSegmentsProblem, text as textOf } from '../../contract/guards.js';
 import type { AuthLoss } from '../../contract/readers/data.js';
 
-/**
- * 一条登录丢失结论：给模块先判断，再决定是否自己解析响应。
- */
+
 export interface AuthLossNotice {
   readonly message: string;
   readonly loginUrl?: string;
@@ -20,12 +18,7 @@ function primitiveValue(value: unknown): boolean {
   return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
-/**
- * 认常见的登录丢失形状：401、`status:false` + 登录/超时文案、跳 `/login`（403 是没权限，不算登录丢失）。
- * `status:false` 单独出现不算，避免把业务错误误判成登录。
- * @param value 已解析的响应体。
- * @returns 命中时给消息与可选的登录地址；不命中 undefined。
- */
+
 export function authLossOf(value: unknown): AuthLossNotice | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
   const record = value as Readonly<Record<string, unknown>>;
@@ -51,12 +44,7 @@ export function authLossOf(value: unknown): AuthLossNotice | undefined {
   return { message, ...(loginUrl === undefined ? {} : { loginUrl }) };
 }
 
-/**
- * 查一条自定义登录丢失形状：配方与读取计划共用同一套规则。
- * @param at 报错时用的字段路径。
- * @param value 待查的形状。
- * @returns 每个问题带字段路径；空数组表示合法。
- */
+
 export function authLossProblemsOf(at: string, value: unknown): readonly AuthLossProblem[] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return [{ path: at, problem: `${at} 要是对象` }];
@@ -91,12 +79,7 @@ export function authLossProblemsOf(at: string, value: unknown): readonly AuthLos
   return problems;
 }
 
-/**
- * 生成页面脚本里的登录丢失判定片段：依赖脚本里已有的 `pick`。
- * 不写 `authLoss` 时也生成一个恒返回 null 的函数，调用点不用分支。
- * @param authLoss 站点或计划上的形状。
- * @returns 可直接拼进脚本的行。
- */
+
 export function authLossScriptLines(authLoss: AuthLoss | undefined): string[] {
   const normalized =
     authLoss === undefined

@@ -1,5 +1,5 @@
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import { createHostKit, hostSurface, toolUnits, type PluginUnitsPort, type ToolScopeContext, type UnitOwnedFace, type WorkspaceStore } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import { createHostKit, hostSurface, toolUnits, type PluginUnitsPort, type ToolScopeContext, type UnitOwnedFace, type WorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import { createFakeShell, createNoopDataReader,
 } from '@dsh-workbench/shared/testing';
 import { mountUnits } from '@/kernel/host/mount-units';

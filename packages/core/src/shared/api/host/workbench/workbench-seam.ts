@@ -1,5 +1,5 @@
 import { homedir } from 'node:os';
-import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host-internal';
 import {
   WORKBENCH_SEAM,
   createSeam,
@@ -7,7 +7,7 @@ import {
   workbenchRoot,
   type Seam,
   type SeamPolicy,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 
 type SandboxSession = NonNullable<Parameters<DshSandboxPolicy['resolve']>[0]>['session'];
 

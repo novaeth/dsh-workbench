@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { assembleMarketIndex, collectMarketEntryFiles } from '@dsh-workbench/shared/host';
+import { assembleMarketIndex, collectMarketEntryFiles } from '@dsh-workbench/shared/host-internal';
 
 import { NeedsUser, ReleaseError, ResumableError, runRelease } from '../../../src/release/release.mjs';
 import { releasePlanOf } from '../../../src/release/release-plan.mjs';

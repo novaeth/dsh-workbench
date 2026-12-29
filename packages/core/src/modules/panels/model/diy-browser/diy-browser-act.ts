@@ -1,4 +1,4 @@
-import type { BrowserWindowMode } from '@dsh-workbench/shared/host';
+import type { BrowserWindowMode } from '@dsh-workbench/shared/host-internal';
 import { runBrowserStep, runForegroundStep, textOf, type BrowserCall, type BrowserStep, type Wire } from './diy-browser';
 
 export const ACT_TIMEOUT_MS = 15000;

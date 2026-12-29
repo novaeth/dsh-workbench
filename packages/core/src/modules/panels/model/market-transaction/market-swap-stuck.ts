@@ -1,5 +1,5 @@
-import type { InstalledModule, ModulePort } from '@dsh-workbench/shared/host';
-import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host';
+import type { InstalledModule, ModulePort } from '@dsh-workbench/shared/host-internal';
+import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host-internal';
 
 export interface ExternalSwapDeps {
   readonly supply: Pick<ModulePort, 'startSelfUpdate'>;

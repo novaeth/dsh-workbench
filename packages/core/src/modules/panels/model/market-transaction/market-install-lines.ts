@@ -1,5 +1,5 @@
-import { allowLocalSubdep, hostCommandStep, localSubdepIn, profilePnpmCommand, quoteShellArg } from '@dsh-workbench/shared/host';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host';
+import { allowLocalSubdep, hostCommandStep, localSubdepIn, profilePnpmCommand, quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal';
 
 export function moduleInstallLine(options: {
   readonly spec: string;

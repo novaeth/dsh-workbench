@@ -1,8 +1,8 @@
-import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host';
-import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host-internal';
+import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { DiscoverPayload, MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { InstalledModule } from '@dsh-workbench/shared/host';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import { moduleVersionFactsOf } from '@/shared/api/host/release/module-version-facts';
 import type { BundleSupply, MarketEntry } from './market';
 import type { MarketWriter } from '../market-write/intent';
@@ -13,6 +13,16 @@ import type { MarketSourceGateway } from './market-source-tools';
 import { argsOf, askOf, pair, presentTextOf, shortHeadline, textOf, workbenchModule } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
+import { textOutput } from '../tools/tool-output';
+
+export const MARKET_CATEGORIES_OUTPUT = textOutput({
+  categories: { type: 'array', items: { type: 'object', additionalProperties: true } },
+  entries: { type: 'number' },
+});
+
+export const MARKET_SOURCES_OUTPUT = textOutput({
+  sources: { type: 'array', items: { type: 'object', additionalProperties: true } },
+});
 
 export interface ListedModule extends MarketEntry {
   readonly installed?: string;

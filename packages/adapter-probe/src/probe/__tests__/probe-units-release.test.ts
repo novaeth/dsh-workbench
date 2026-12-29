@@ -3,9 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProbePort, type WorkbenchProbePort } from '../../index.js';
-import { resetReleaseCache } from '../release-port.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam, type NeedProbeInput, type Seam } from '@dsh-workbench/shared/host';
+import { createSeam, hostOsOf, type NeedProbeInput, type Seam } from '@dsh-workbench/shared/host-internal';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
@@ -22,12 +21,16 @@ async function probeUnitCommands(options: {
   runtimeCommands: Readonly<Record<string, string>>;
   unit: NeedProbeInput;
   force?: boolean;
+  env?: Readonly<Record<string, string | undefined>>;
 }) {
   const found = await probeUnits({
     seam: options.seam,
     runtimeCommands: options.runtimeCommands,
     units: [options.unit],
     force: options.force,
+    ...(options.env === undefined
+      ? {}
+      : { context: { env: options.env, platform: hostOsOf() } }),
   });
   return found[0]!;
 }
@@ -36,7 +39,6 @@ const homes: string[] = [];
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  resetReleaseCache();
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -55,15 +57,18 @@ const shellWith = (installed: string, latest: string) => {
     JSON.stringify({ name: 'demo', version: installed }),
     'utf8',
   );
-  return createFakeShell((call) => {
-    if (call.command.endsWith(' list --catalog -f json')) {
-      return { stdout: JSON.stringify([{ site: 'demo', name: 'issues' }]) };
-    }
-    if (call.command.includes('npm ls')) {
-      return { stdout: JSON.stringify({ dependencies: { [PKG]: { version: installed } } }) };
-    }
-    return { stdout: latest };
-  });
+  return {
+    home,
+    fake: createFakeShell((call) => {
+      if (call.command.endsWith(' list --catalog -f json')) {
+        return { stdout: JSON.stringify([{ site: 'demo', name: 'issues' }]) };
+      }
+      if (call.command.includes('npm ls')) {
+        return { stdout: JSON.stringify({ dependencies: { [PKG]: { version: installed } } }) };
+      }
+      return { stdout: latest };
+    }),
+  };
 };
 
 const unit = {
@@ -85,14 +90,14 @@ const demoState = (result: Awaited<ReturnType<typeof probeUnitCommands>>) =>
 
 describe('版本信号（源上有新版本）', () => {
   it('命令齐、本地旧、源上新 → 结论仍是 ok（能用），版本差记在 installed/latest 上并给升级命令', async () => {
-    vi.stubEnv(ENV, REGISTRY);
     const fake = shellWith('1.0.39', '1.0.40');
 
     const result = await probeUnitCommands({
-      seam: seamFor(fake.shell),
+      seam: seamFor(fake.fake.shell),
       runtimeCommands: { opencli: 'opencli' },
       unit,
       force: true,
+      env: { DSH_HOME: fake.home, [ENV]: REGISTRY },
     });
 
     expect(result.status).toBe('outdated');
@@ -106,14 +111,14 @@ describe('版本信号（源上有新版本）', () => {
   });
 
   it('本地与源一致 → ok，不给升级命令', async () => {
-    vi.stubEnv(ENV, REGISTRY);
     const fake = shellWith('1.0.40', '1.0.40');
 
     const result = await probeUnitCommands({
-      seam: seamFor(fake.shell),
+      seam: seamFor(fake.fake.shell),
       runtimeCommands: { opencli: 'opencli' },
       unit,
       force: true,
+      env: { DSH_HOME: fake.home, [ENV]: REGISTRY },
     });
 
     expect(demoState(result)?.status).toBe('ok');
@@ -121,14 +126,14 @@ describe('版本信号（源上有新版本）', () => {
   });
 
   it('没设源的环境变量 → 只有"我们装的是哪版"，**不谎报"有新版本"**', async () => {
-    vi.stubEnv(ENV, '');
     const fake = shellWith('1.0.39', '1.0.40');
 
     const result = await probeUnitCommands({
-      seam: seamFor(fake.shell),
+      seam: seamFor(fake.fake.shell),
       runtimeCommands: { opencli: 'opencli' },
       unit,
       force: true,
+      env: { DSH_HOME: fake.home, [ENV]: '' },
     });
 
     expect(demoState(result)?.status).toBe('ok');

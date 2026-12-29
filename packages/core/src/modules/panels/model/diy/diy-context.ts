@@ -1,11 +1,11 @@
-import { text as asText } from '@dsh-workbench/shared/host';
+import { text as asText } from '@dsh-workbench/shared/host-internal';
 export { asText };
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { adaptersOf, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { adaptersOf, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host-internal';
 import { modulesIn } from '@/shared/api/host/diy/diy-modules';
 import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { hostSurface } from '@dsh-workbench/shared/host';
+import { hostSurface } from '@dsh-workbench/shared/host-internal';
 import type { PanelsService } from '../service';
 import { textOutput } from '../tools/tool-output';
 

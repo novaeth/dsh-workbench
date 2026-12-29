@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host';
+import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
 import { world } from '@dsh-workbench/testkit';
 import { createFixtureHost } from '../host';
 

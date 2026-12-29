@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from './workbench-settings';
 
 export type PrereleaseChannelsOf = () => readonly string[];

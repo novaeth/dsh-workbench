@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import { OUTPUT, plainJson } from './diy-context';
 import { pageAt } from '../diy-browser/diy-page';
 import { actBrowser, actErrorOf } from '../diy-browser/diy-browser-act';

@@ -1,14 +1,9 @@
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_CATEGORIES_TOOL } from '../../unit';
-import { textOutput } from '../tools/tool-output';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
-
-const MARKET_CATEGORIES_OUTPUT = textOutput({
-  categories: { type: 'array', items: { type: 'object', additionalProperties: true } },
-  entries: { type: 'number' },
-});
+import { MARKET_CATEGORIES_OUTPUT } from './market-tool-support';
 
 export interface MarketCategoriesToolRuntime {
   readonly readCategories?: (() => Promise<DiscoverPayload>) | undefined;

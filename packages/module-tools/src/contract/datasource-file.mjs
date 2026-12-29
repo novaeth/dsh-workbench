@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { callsProblemOf, envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host';
+import { callsProblemOf, envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal';
 import { readsOf, writesOf } from './design-record.mjs';
 
 export { readsOf, writesOf };

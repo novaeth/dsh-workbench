@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam, type NeedProbeInput, type Seam } from '@dsh-workbench/shared/host';
+import { createSeam, type NeedProbeInput, type Seam } from '@dsh-workbench/shared/host-internal';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { extensionNeedOf, envNeedOf, binNeedOf } from '@dsh-workbench/shared/testing';
-import type { Need, NeedState } from '@dsh-workbench/shared/host';
-import { createProbePort, type WorkbenchProbePort } from '../../index.js';
+import type { Need, NeedState } from '@dsh-workbench/shared/host-internal';
+import { createProbePort, type ProbeContext, type WorkbenchProbePort } from '../../index.js';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
@@ -132,6 +132,7 @@ async function probeOne(
     managedBinDirs?: readonly string[];
     binRoot?: string;
     latest?: Readonly<Record<string, string>>;
+    context?: ProbeContext;
   } = {},
 ) {
   seedSitesFrom(responses);
@@ -144,6 +145,7 @@ async function probeOne(
     managedBinDirs: options.managedBinDirs ?? MANAGED,
     ...(options.binRoot === undefined ? {} : { binRoot: options.binRoot }),
     fetchLatest: latestFetch(options.latest ?? {}),
+    ...(options.context === undefined ? {} : { context: options.context }),
   });
   return { fake, capability: found[0]! };
 }
@@ -288,10 +290,10 @@ describe('probeUnits：provision / update 的事实', () => {
   });
 
   it('local 来源 + 环境变量设了 → provision=ready，命令里是那一条路径', async () => {
-    vi.stubEnv('DSH_WORKBENCH_TEST_PLUGIN', '/opt/plugin');
     const { capability } = await probeOne(
       [extensionNeedOf('demo', { sources: [{ kind: 'local', env: 'DSH_WORKBENCH_TEST_PLUGIN' }] })],
       [{ stdout: '[]' }],
+      { context: { env: { DSH_WORKBENCH_TEST_PLUGIN: '/opt/plugin' }, platform: 'linux' } },
     );
 
     const state = stateOf(capability, 'extension', 'demo');
@@ -303,6 +305,7 @@ describe('probeUnits：provision / update 的事实', () => {
     const { capability } = await probeOne(
       [extensionNeedOf('demo', { sources: [{ kind: 'local', env: 'DSH_WORKBENCH_TEST_UNSET' }] })],
       [{ stdout: '[]' }],
+      { context: { env: {}, platform: 'linux' } },
     );
 
     expect(stateOf(capability, 'extension', 'demo')?.provision).toBe('env-missing');
@@ -560,11 +563,10 @@ describe('probeUnits：bin / env 两类', () => {
   });
 
   it('env 设了 → ok；没设 → missing 且 secret 不回显值', async () => {
-    vi.stubEnv('DSH_WORKBENCH_TEST_TOKEN', 'super-secret');
     const { capability } = await probeOne([
       envNeedOf('DSH_WORKBENCH_TEST_TOKEN'),
       envNeedOf('DSH_WORKBENCH_TEST_MISSING', { secret: true }),
-    ]);
+    ], [], { context: { env: { DSH_WORKBENCH_TEST_TOKEN: 'super-secret' }, platform: 'linux' } });
 
     expect(stateOf(capability, 'env', 'DSH_WORKBENCH_TEST_TOKEN')?.status).toBe('ok');
     const missing = stateOf(capability, 'env', 'DSH_WORKBENCH_TEST_MISSING');
@@ -758,20 +760,30 @@ function catalogFileOf(entries: readonly unknown[]): string {
 
 describe('probeUnits：builtin 来源', () => {
   it('站点在 opencli 清单里 → 不看已装插件，need ok', async () => {
-    vi.stubEnv('DSH_WB_OPENCLI_CATALOG', catalogFileOf([{ site: 'zhihu', name: 'hot' }]));
     const { capability } = await probeOne(
       [extensionNeedOf('zhihu', { runtime: 'opencli', commands: ['hot'], sources: [{ kind: 'builtin' }] })],
       [{ stdout: JSON.stringify([]) }],
+      {
+        context: {
+          env: { DSH_WB_OPENCLI_CATALOG: catalogFileOf([{ site: 'zhihu', name: 'hot' }]) },
+          platform: 'linux',
+        },
+      },
     );
     expect(capability.status).toBe('ok');
     expect(stateOf(capability, 'extension', 'zhihu')).toMatchObject({ status: 'ok' });
   });
 
   it('清单里没有这个站点 → missing，不是「缺安装方式」', async () => {
-    vi.stubEnv('DSH_WB_OPENCLI_CATALOG', catalogFileOf([{ site: 'zhihu', name: 'hot' }]));
     const { capability } = await probeOne(
       [extensionNeedOf('weibo', { runtime: 'opencli', commands: ['hot'], sources: [{ kind: 'builtin' }] })],
       [{ stdout: JSON.stringify([]) }],
+      {
+        context: {
+          env: { DSH_WB_OPENCLI_CATALOG: catalogFileOf([{ site: 'zhihu', name: 'hot' }]) },
+          platform: 'linux',
+        },
+      },
     );
     const state = stateOf(capability, 'extension', 'weibo');
     expect(state?.status).toBe('missing');

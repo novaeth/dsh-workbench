@@ -29,6 +29,7 @@ import {
   PANELS_RESET_TOOL,
   PANELS_SHOW_TOOL,
 } from '@/modules/panels/client';
+import { publishPreviewArgOf } from '@/shared/hooks/data/publish-preview-fields';
 import {
   marketApprovalLoad,
   publishApprovalLoad,
@@ -92,10 +93,10 @@ export function publishRows(
   preview: PublishPreview | null | undefined,
   t: Translate,
 ): readonly ApprovalRow[] {
-  const unit = textOf(args, 'unit');
-  const target = textOf(args, 'target');
-  const version = textOf(args, 'version');
-  const author = textOf(args, 'author');
+  const unit = publishPreviewArgOf(args, 'unit');
+  const target = publishPreviewArgOf(args, 'target');
+  const version = publishPreviewArgOf(args, 'version');
+  const author = publishPreviewArgOf(args, 'author');
   const rows: ApprovalRow[] = [
     {
       label: t('approval.publish.module'),
@@ -387,4 +388,20 @@ export function approvalViewOf(
     rows: screen.rows(input, t, deps, loaded),
     ...(warn === undefined ? {} : { warn }),
   };
+}
+
+export interface ApprovalPlanView {
+  readonly rows: readonly ApprovalRow[];
+  readonly warn?: string | undefined;
+}
+
+export function shellApprovalPlan(
+  input: ApprovalInput,
+  t: Translate,
+  pluginTools?: ReadonlyMap<string, UnitToolRuntime> | undefined,
+  manifests?: readonly UnitManifest[] | undefined,
+): ApprovalPlanView | undefined {
+  const view = approvalViewOf(input, t, { pluginTools, manifests });
+  if (view === undefined) return undefined;
+  return { rows: view.rows, ...(view.warn === undefined ? {} : { warn: view.warn }) };
 }

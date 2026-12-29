@@ -3,10 +3,10 @@ import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 
 type Set = ReturnType<typeof fakeAdapterSet>;
 
-let fallback = fakeAdapterSet() as unknown as Set;
+let fallback = fakeAdapterSet();
 
 beforeEach(() => {
-  fallback = fakeAdapterSet() as unknown as Set;
+  fallback = fakeAdapterSet();
   vi.stubGlobal('fetch', async () => ({ ok: true, status: 200 }));
 });
 
@@ -22,8 +22,8 @@ function withFallback(got: Set): Set {
   return merged as unknown as Set;
 }
 
-vi.mock('@dsh-workbench/shared/host', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@dsh-workbench/shared/host')>();
+vi.mock('@dsh-workbench/shared/host-internal', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dsh-workbench/shared/host-internal')>();
   const provided = (ctx?: { get?: (key: string, optional?: boolean) => unknown }): Set => {
     const got = (() => {
       try {

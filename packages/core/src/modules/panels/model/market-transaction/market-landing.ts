@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
-import { isNewerVersion, now, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host';
+import { isNewerVersion, now, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,

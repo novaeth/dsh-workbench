@@ -1,4 +1,4 @@
-import type { Seam } from '@dsh-workbench/shared/host';
+import type { Seam } from '@dsh-workbench/shared/host-internal';
 import { gitNoPromptProcessEnv } from './git-exec.js';
 
 export interface GitRunResult {

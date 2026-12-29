@@ -35,16 +35,7 @@ export interface WorkbenchLinkReconcileResult {
   readonly unsupported: readonly string[];
 }
 
-/**
- * 把 profile 里的工作台那一族链接对齐到某一代版本：清单、pnpm 锁、node_modules 三处一起改。
- *
- * 只接管托管形态的条目（指针 spec，或指向 `versions/` 的 per-version 链接）：仓库 link、`file:`、
- * git、tarball 与 registry 都是别人的写法，ADR-0129 2.2/2.3 要求不自动改。传了 `packages`
- * （authoritative，换版对齐用）时额外接管可更新的 registry spec，并给清单里缺的托管条目补上声明。
- * 写完回读四处，任何一处没对上就按快照退回并把错抛出去 —— 不留「清单已换、锁还没换」的半迁移现场。
- * @param input `profileDir` 是工作台配置目录，`versionDir` 是要对齐到的 `versions/<版本>` 目录。
- * @returns 被改动的包名，以及 node_modules 里改不动的包名。
- */
+
 export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): WorkbenchLinkReconcileResult {
   const versionPackages = managedPackagesOf(input.versionDir);
   const authoritative = input.packages !== undefined;
@@ -132,11 +123,7 @@ export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): Wor
   return { changed: [...changed].sort(), unsupported: [] };
 }
 
-/**
- * 回读「指针、清单、锁、node_modules 链接」四处，返回还不同代的地方。
- * @param input `packages` 不传时按「版本目录里有的、清单里也声明的」算。
- * @returns 问题清单；空数组表示四处同代。
- */
+
 export function generationAlignedProblems(input: {
   readonly profileDir: string;
   readonly versionDir: string;
@@ -426,11 +413,7 @@ function indentOf(line: string): number {
   return /^\s*/u.exec(line)?.[0].length ?? 0;
 }
 
-/**
- * 读一个软链指向哪：不是软链、或读不了时返回 `undefined`。
- * @param link 软链自己的路径。
- * @returns 解析后的绝对目标。
- */
+
 export function resolveLinkTarget(link: string): string | undefined {
   try {
     if (!lstatSync(link).isSymbolicLink()) return undefined;

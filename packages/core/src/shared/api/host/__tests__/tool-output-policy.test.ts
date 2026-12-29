@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { boundToolOutput } from '../tool/tool-output-policy';
 import { installToolResultEffects, provideToolNames } from '../tool/tool-result-effects';
 

@@ -1,4 +1,4 @@
-import { PLUGIN_ID, asRecord, forgetUserRegistry, isRegistryDependencySpec, setUserRegistry, text } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, asRecord, forgetUserRegistry, isRegistryDependencySpec, setUserRegistry, text } from '@dsh-workbench/shared/host-internal';
 import { PACKAGE_REGISTRY_RESOURCE, type PackageRegistryPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 export interface PackageRegistryRequest {

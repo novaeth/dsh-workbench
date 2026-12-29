@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import type { BuildApplyOutcome, PendingModule } from '../unit/unit-builds';
 
 interface HmrLike {

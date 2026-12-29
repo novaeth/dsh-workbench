@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { PanelUnitReport } from '@dsh-workbench/shared/host';
+import type { PanelUnitReport } from '@dsh-workbench/shared/host-internal';
 
 import { ageText, healthOf, readText, renderList, renderPanel, renderStatus, statusOf } from '../model/diy/diy-report';
 

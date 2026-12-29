@@ -92,7 +92,7 @@ export function MarketDetailPage({
         boardBusy={boardBusy}
         onBack={onBack}
         onRequest={(action) =>
-          actionSpecOf(action).confirm ? onConfirming(row.id) : void onAct(row.id, action)
+          actionSpecOf(action).confirm.kind === 'page' ? onConfirming(row.id) : void onAct(row.id, action)
         }
         onDefault={(next) => void onDefault(row.id, next)}
         onApproveBuilds={onApproveBuilds}

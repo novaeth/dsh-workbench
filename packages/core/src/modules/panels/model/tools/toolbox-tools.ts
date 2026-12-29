@@ -1,6 +1,5 @@
-import { panelsToolDefinitionOf, registerTools } from './tool-registry-guard';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { sessionIdOf } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { sessionIdOf } from '@dsh-workbench/shared/host-internal';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
@@ -10,6 +9,7 @@ import { textOutput } from './tool-output';
 import type { PackId, Toolbox } from './toolbox';
 import { PACK_TARGET_LIMIT } from './toolbox';
 import type { PanelsToolDescriptor } from './tool-descriptor';
+import { readOnlyPanelsToolOf } from './tool-registry-guard';
 
 const OUTPUT = textOutput();
 
@@ -138,18 +138,16 @@ const targetParams = {
 };
 
 export const toolboxToolDescriptors: readonly PanelsToolDescriptor<ToolboxToolRuntime>[] = [
-  {
+  readOnlyPanelsToolOf({
     name: TOOLBOX_LIST_TOOL,
-    writes: false,
     description: '列出工作台工具包与当前已开启的包。不确定开哪个包时先调用。',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: OUTPUT,
     async execute(_raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
       const session = sessionIdOf(exec) ?? null;
       const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
       return { text: catalogText(runtime.toolbox, session, presetOf(runtime.ctx, exec), workspace) };
     },
-  },
+  }),
   {
     name: TOOLBOX_OPEN_TOOL,
     writes: false,
@@ -190,11 +188,3 @@ export const toolboxToolDescriptors: readonly PanelsToolDescriptor<ToolboxToolRu
     },
   },
 ];
-
-export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Array<() => void> {
-  return registerTools(
-    ctx,
-    '跳过工具包控制工具注册',
-    toolboxToolDescriptors.map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx, toolbox })),
-  );
-}

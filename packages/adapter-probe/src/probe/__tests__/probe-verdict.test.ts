@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aggregate, binStateOf, extensionStateOf } from '../../index.js';
-import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
+import { binNeedOf, extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 
 
 const DEMO = extensionNeedOf('inventory', { commands: ['envs'] });
@@ -213,6 +213,24 @@ describe('同一个名字被两个模块用不同要求声明 → 各判各的�
     expect(loose.status).toBe('ok');
     expect(strict.status).toBe('outdated');
     expect(strict.detail).toContain('1.2.3');
+  });
+
+  it('★ bin 安装命令按显式 platform 判，不看当前进程平台', () => {
+    const need = binNeedOf('gitops', {
+      install: { kind: 'command', line: 'brew install acme/tap/gitops', platforms: ['win32'] },
+    });
+
+    const windows = binStateOf(need, false, undefined, undefined, undefined, {
+      env: {},
+      platform: 'win32',
+    });
+    const linux = binStateOf(need, false, undefined, undefined, undefined, {
+      env: {},
+      platform: 'linux',
+    });
+
+    expect(windows.command).toBe('brew install acme/tap/gitops');
+    expect(linux.command).toBeUndefined();
   });
 });
 

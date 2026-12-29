@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { RELEASE_TARGETS as TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
-import { highestVersionOf, nextPublishVersionOf, publishVersionOf } from '@dsh-workbench/shared/host';
+import { highestVersionOf, nextPublishVersionOf, publishVersionOf } from '@dsh-workbench/shared/host-internal';
 
 import {
   authorTextOf,

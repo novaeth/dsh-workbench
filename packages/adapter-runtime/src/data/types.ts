@@ -1,4 +1,4 @@
-import { BROWSER_READ_SESSION, BROWSER_WRITE_SESSION, type Seam } from '@dsh-workbench/shared/host';
+import { BROWSER_READ_SESSION, BROWSER_WRITE_SESSION, type Seam } from '@dsh-workbench/shared/host-internal';
 import type { SessionDialect } from '../cli/opencli-session.js';
 import type { QueueWaitEvent } from './session-lease.js';
 

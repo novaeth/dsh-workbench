@@ -1,4 +1,4 @@
-import { libsBinDir, opencliCatalogOf } from '@dsh-workbench/adapter-runtime';
+import { libsBinDirOf, opencliCatalogOf, opencliRuntimePathsOf } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
 import { join } from 'node:path';
@@ -16,9 +16,9 @@ import {
   readJsonObject,
   releaseRecordOf,
   releaseRecordPathOf,
-  workbenchRoot,
+  workbenchRootOf,
   npmRegistryOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type {
   Seam,
   ExtensionNeed,
@@ -29,21 +29,17 @@ import type {
   PluginRelease,
   SupplyIndex,
   UnitCapability,
-} from '@dsh-workbench/shared/host';
-import { probeRelease } from './release-port.js';
+} from '@dsh-workbench/shared/host-internal';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
-import { releaseLatestOf } from './probe-release-bins.js';
 import { runtimeList, type RuntimeProbe } from './runtime-list.js';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
+import { nodePlatformOf, type ProbeContext } from './probe-context.js';
+import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
 
-export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host';
+export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal';
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
 const KNOWN_RUNTIMES: readonly string[] = ['opencli'];
-
-function nodePlatformOf(platform: HostOs): NodeJS.Platform {
-  return platform === 'other' ? process.platform : platform;
-}
 
 interface BinProbe {
   readonly found: boolean;
@@ -107,7 +103,12 @@ function conflictOf(index: SupplyIndex, need: ExtensionNeed | LibNeed): string |
 
 async function releasesOf(
   index: SupplyIndex,
-  options: { seam: Seam; force: boolean; env: Readonly<Record<string, string | undefined>> },
+  options: {
+    seam: Seam;
+    force: boolean;
+    env: Readonly<Record<string, string | undefined>>;
+    instance: ProbeInstanceState;
+  },
 ): Promise<ReadonlyMap<string, PluginRelease>> {
   const entries = [...index.entries.values()].filter(
     (entry) => entry.kind === 'extension' && !entry.conflicted,
@@ -116,7 +117,7 @@ async function releasesOf(
     const source = npmSourceOf(entry.sources);
     if (source === undefined) return undefined;
     const registry = npmRegistryOf(source, options.env);
-    return probeRelease({
+    return options.instance.release.probeRelease({
       seam: options.seam,
       package: entry.package,
       ...(registry.ok ? { registry: registry.value } : {}),
@@ -148,6 +149,7 @@ export interface CapabilityProbeOptions {
   readonly force: boolean;
   readonly platform: HostOs;
   readonly env: Readonly<Record<string, string | undefined>>;
+  readonly instance?: ProbeInstanceState | undefined;
   readonly managedBinDirs?: readonly string[] | undefined;
   readonly binRoot?: string | undefined;
   readonly fetchLatest?: typeof fetch | undefined;
@@ -155,6 +157,8 @@ export interface CapabilityProbeOptions {
 
 export async function loadCapabilities(options: CapabilityProbeOptions): Promise<UnitCapability[]> {
   const { seam, runtimeCommands, units, force, platform, env } = options;
+  const instance = options.instance ?? createProbeInstanceState();
+  const context: ProbeContext = { env, platform };
   const index = buildSupplyIndex(units.map((unit) => ({ id: unit.unit, needs: unit.needs })), {
     env,
     packagePrefix: 'opencli-plugin-',
@@ -175,10 +179,11 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
     unit.needs.filter((need): need is LibNeed => need.kind === 'lib'),
   );
 
-  const root = workbenchRoot();
+  const root = workbenchRootOf(undefined, env);
   const probeEnv: NodeJS.ProcessEnv = { ...env };
   const seedPaths = runtimeSeedPaths(root, nodePlatformOf(platform));
-  for (const dir of [seedPaths.opencliBinDir, libsBinDir(), seedPaths.entryDir]) prependPath(dir, probeEnv);
+  const libsBin = libsBinDirOf(root);
+  for (const dir of [seedPaths.opencliBinDir, libsBin, seedPaths.entryDir]) prependPath(dir, probeEnv);
   const managedDirs = options.managedBinDirs ?? managedBinDirsOf(root, nodePlatformOf(platform));
   const binRoot = options.binRoot ?? join(root, 'bin');
   const recordOf = (name: string): string | undefined => {
@@ -214,18 +219,19 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
       lists.set(runtime, await runtimeList({ seam, command, needsPlugins, platform }));
     }),
   );
-  const libProbes = probeLibs({ needs: libNeeds, seam, force, index });
+  const libProbes = probeLibs({ needs: libNeeds, seam, force, index, context, instance });
   const releaseBinNeeds = units.flatMap((unit) =>
     unit.needs.filter(
       (need): need is BinNeed => need.kind === 'bin' && need.install?.kind === 'release',
     ),
   );
-  const latestProbes = releaseLatestOf({
+  const latestProbes = instance.releaseBins.releaseLatestOf({
     needs: releaseBinNeeds,
     force,
+    env: { ...env },
     ...(options.fetchLatest === undefined ? {} : { fetchImpl: options.fetchLatest }),
   });
-  const releaseProbes = releasesOf(index, { seam, force, env });
+  const releaseProbes = releasesOf(index, { seam, force, env, instance });
   const [, , libStates, releases, latestByRepo] = await Promise.all([
     binProbes,
     runtimeProbes,
@@ -233,7 +239,9 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
     releaseProbes,
     latestProbes,
   ]);
-  const builtin = opencliCatalogOf().commands;
+  const builtin = opencliCatalogOf(
+    opencliRuntimePathsOf({ root: join(root, 'opencli'), env: { ...env } }).catalogPath,
+  ).commands;
 
   const statesOfUnit = (unit: NeedProbeInput): NeedState[] =>
     unit.needs.map((need): NeedState => {
@@ -253,7 +261,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
         const present =
           probe === undefined ? false : binScopeOf(need) === 'machine' ? probe.found : probe.managed;
         const repo = need.install?.kind === 'release' ? need.install.repo.trim() : '';
-        return binStateOf(need, present, recordOf(need.name), latestByRepo.get(repo), probe?.failure);
+        return binStateOf(need, present, recordOf(need.name), latestByRepo.get(repo), probe?.failure, context);
       }
       if (probeClass === 'env' && need.kind === 'env') return envStateOf(need, env[need.name]);
       if (probeClass === 'package' && need.kind === 'lib') {
@@ -296,6 +304,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
       const release = siteVersion === undefined ? baseRelease : { ...(baseRelease ?? {}), installed: siteVersion };
       return extensionStateOf({
         need,
+        context,
         ...(hit === undefined ? {} : { hit }),
         ...(usesBuiltin ? { builtin: true } : {}),
         ...(hit === undefined && !usesBuiltin && probe.failure !== undefined ? { failure: probe.failure } : {}),

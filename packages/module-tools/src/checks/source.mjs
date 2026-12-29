@@ -1,13 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
 import { commentViolationsOf } from '../support/comments.mjs';
-import { sourceFactsOf } from '../support/source-facts.mjs';
+import { reachableFrom, sourceFactsOf } from '../support/source-facts.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { isSeedSpecifier } from '../build/seed.mjs';
-import { LIB_CAPABILITIES, importsPreferred } from '@dsh-workbench/shared/host';
-
-const IMPORT = /from\s*'([^']+)'|import\s*\(?\s*'([^']+)'/g;
+import { LIB_CAPABILITIES } from '@dsh-workbench/shared/host-internal';
+import { resultOf } from '../support/result.mjs';
 
 const SHARED_SPECIFIERS = new Set(['@dsh-workbench/shared', '@dsh-workbench/shared/host']);
 
@@ -48,52 +47,6 @@ function sharedProblem(name, rel, specifier, side, dynamic) {
     `只有宿主侧能引用（这个文件${SIDE_TEXT[side]}）；浏览器产物无法包含它。` +
     `浏览器侧需要的纯函数通过 kit（@dsh-workbench/core/client）获取，或自行实现一个；只取类型就写 \`import type\``
   );
-}
-
-function resolveLocal(pkgDir, unit, fromFile, specifier) {
-  let base;
-  if (specifier.startsWith('@/')) {
-    const own = `@/modules/${unit}/`;
-    base = specifier.startsWith(own)
-      ? join(pkgDir, 'src', specifier.slice(own.length))
-      : join(pkgDir, 'src', specifier.slice(2));
-  } else if (specifier.startsWith('.')) {
-    base = resolve(dirname(fromFile), specifier);
-  } else {
-    return undefined;
-  }
-  const stems = [base, base.replace(/\.js$/, '')];
-  for (const stem of stems) {
-    for (const candidate of [
-      `${stem}.ts`,
-      `${stem}.tsx`,
-      join(stem, 'index.ts'),
-      join(stem, 'index.tsx'),
-    ]) {
-      if (existsSync(candidate)) return candidate;
-    }
-  }
-  return undefined;
-}
-
-export function reachableFrom(pkgDir, unit, entry) {
-  const seen = new Set();
-  const start = join(pkgDir, entry);
-  if (!existsSync(start)) return seen;
-  const queue = [start];
-  while (queue.length > 0) {
-    const file = queue.pop();
-    if (seen.has(file)) continue;
-    seen.add(file);
-    const text = readFileSync(file, 'utf8');
-    for (const match of text.matchAll(IMPORT)) {
-      const specifier = match[1] ?? match[2];
-      if (specifier === undefined) continue;
-      const next = resolveLocal(pkgDir, unit, file, specifier);
-      if (next !== undefined && !seen.has(next)) queue.push(next);
-    }
-  }
-  return seen;
 }
 
 function hasPlatformPackage(manifest) {
@@ -149,12 +102,20 @@ export async function run(options = {}) {
       scanned += 1;
       const rel = relative(pkg.dir, file);
       const text = readFileSync(file, 'utf8');
+      const facts = sourceFactsOf(text, file);
 
-      for (const match of text.matchAll(IMPORT)) {
-        const specifier = match[1] ?? match[2];
-        if (specifier === undefined) continue;
+      for (const one of facts.imports) {
+        if (one.specifier === '@dsh-workbench/shared/host-internal') {
+          problems.push(
+            `${name}: ${rel} 里 import 了 ${one.specifier} —— 那是工作台实现包的内部入口；` +
+              `模块只从 @dsh-workbench/shared/host 取公开契约与运行值`,
+          );
+          continue;
+        }
+        const specifier = one.specifier;
 
         if (specifier.startsWith('@deepseek-ai/')) {
+          if (one.typeOnly) continue;
           if (isSeedSpecifier(specifier) && sideOf(file) === 'client') {
             seedUsers += 1;
             continue;
@@ -206,7 +167,7 @@ export async function run(options = {}) {
         }
       }
 
-      for (const one of sourceFactsOf(text, file).imports) {
+      for (const one of facts.imports) {
         if (!SHARED_SPECIFIERS.has(one.specifier)) continue;
         if (one.form === 'dynamic') {
           const problem = sharedProblem(name, rel, one.specifier, sideOf(file), true);
@@ -219,7 +180,7 @@ export async function run(options = {}) {
       }
 
       for (const entry of LIB_CAPABILITIES) {
-        if (importsPreferred(text, entry.preferred)) continue;
+        if (facts.imports.some((one) => !one.typeOnly && one.specifier === entry.preferred)) continue;
         if (!entry.pattern.test(text)) continue;
         const line = text.split('\n').findIndex((one) => entry.pattern.test(one)) + 1;
         problems.push(
@@ -230,24 +191,12 @@ export async function run(options = {}) {
     }
   }
 
-  if (problems.length > 0) {
-    return { status: 'fail', notes: [], problems };
-  }
-  if (modulePackages.length === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有源码需要检查边界'],
-      problems: [],
-    };
-  }
-  return {
-    status: 'pass',
-    notes: [
+  return resultOf(problems, modulePackages.length === 0, {
+    skip: '没有模块包（没有声明 dsh.workbench 的包）—— 没有源码需要检查边界',
+    pass:
       `${scanned} 个源文件 · 不进入工作台 app/ · 不跨模块 · ` +
-        `平台知识要么在自己包中、要么通过平台包提供（不得两者兼有）· ` +
-        `dsh 的浏览器包只在客户端侧可用（${seedUsers} 处）· ` +
-        `共享包根入口只取类型、/host 只在宿主侧取运行值 · 不手写进程 / 锁 / 原子写`,
-    ],
-    problems: [],
-  };
+      `平台知识要么在自己包中、要么通过平台包提供（不得两者兼有）· ` +
+      `dsh 的浏览器包只在客户端侧可用（${seedUsers} 处）· ` +
+      `共享包根入口只取类型、/host 只在宿主侧取运行值 · 不手写进程 / 锁 / 原子写`,
+  });
 }

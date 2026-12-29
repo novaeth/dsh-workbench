@@ -1,5 +1,5 @@
 import type { RuntimeProfile, Translate } from '@dsh-workbench/shared';
-import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host';
+import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host-internal';
 import styles from './BootGate.module.css';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { apiGet } from '@dsh-workbench/shared';

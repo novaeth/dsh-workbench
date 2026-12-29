@@ -1,11 +1,10 @@
 import type {
   DebugStore,
   DshHostContext,
-  DshToolRegistry,
   LongTaskTreeRegistry,
   RecordStore,
   ValueHandoff,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { PanelsToolDescriptor, PanelsToolRuntimeDeps, AnyPanelsToolDescriptor, LongTaskRunsLookup } from './tool-descriptor';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -14,7 +13,7 @@ import { panelsToolDefinitionsOf, registerDefinitions, withToolRegistry } from '
 import { panelToolDescriptors } from './tools';
 import { marketToolDescriptors } from '../market-routes/market-tools';
 import { planToolDescriptors } from '../flow/plan';
-import { stepToolDescriptors } from '../flow/step-tool';
+import { stepToolDescriptors, type DiyModuleDirectoryOf } from '../flow/step-tool';
 import { diyToolDescriptors, diyResolveOf, diyToolRuntimeOf } from '../diy/diy-tools';
 import { browserBridgeOn, browserRecordOn } from '../browser-capability';
 import { surfaceToolDescriptors, surfaceToolRuntimeOf } from '../diy/diy-surface';
@@ -58,58 +57,6 @@ export type PanelsToolFamilyId =
   | 'diag'
   | 'diagnoseLog';
 
-const FAMILY_DESCRIPTORS: Readonly<Record<PanelsToolFamilyId, readonly unknown[]>> = {
-  panel: panelToolDescriptors,
-  market: marketToolDescriptors,
-  plan: planToolDescriptors,
-  step: stepToolDescriptors,
-  diy: diyToolDescriptors,
-  surface: surfaceToolDescriptors,
-  spec: specToolDescriptors,
-  logs: logToolDescriptors,
-  build: buildToolDescriptors,
-  gate: gateToolDescriptors,
-  publish: publishToolDescriptors,
-  browser: browserToolDescriptors,
-  debug: debugToolDescriptors,
-  record: recordToolDescriptors,
-  longTask: longTaskToolDescriptors,
-  toolbox: toolboxToolDescriptors,
-  diag: diagToolDescriptors,
-  diagnoseLog: diagnoseLogToolDescriptors,
-};
-
-export const PANELS_TOOL_FAMILY_IDS: readonly PanelsToolFamilyId[] = Object.keys(
-  FAMILY_DESCRIPTORS,
-) as PanelsToolFamilyId[];
-
-export const PANELS_TOOL_FAMILIES = FAMILY_DESCRIPTORS as Readonly<
-  Record<PanelsToolFamilyId, readonly AnyPanelsToolDescriptor[]>
->;
-
-function bindDescriptor<Runtime>(
-  descriptor: PanelsToolDescriptor<Runtime>,
-  deps: PanelsToolRuntimeDeps,
-): PanelsToolDescriptor<Runtime> {
-  const runtime = deps as unknown as Runtime;
-  return {
-    ...descriptor,
-    description:
-      typeof descriptor.description === 'function' ? descriptor.description(runtime) : descriptor.description,
-    parameters:
-      typeof descriptor.parameters === 'function' ? descriptor.parameters(runtime) : descriptor.parameters,
-    execute: (raw, exec) => descriptor.execute(raw, exec, runtime),
-  };
-}
-
-export function panelsToolDescriptorsOf(deps?: PanelsToolRuntimeDeps): readonly AnyPanelsToolDescriptor[] {
-  const families = PANELS_TOOL_FAMILY_IDS.map((id) => PANELS_TOOL_FAMILIES[id]);
-  if (deps === undefined) return families.flat();
-  return families.flatMap((family) =>
-    (family as readonly PanelsToolDescriptor<PanelsToolRuntimeDeps>[]).map((descriptor) => bindDescriptor(descriptor, deps)),
-  );
-}
-
 export interface PanelsToolSurfaceDeps {
   readonly toolbox: Toolbox;
   readonly panels: PanelsService;
@@ -128,9 +75,10 @@ export interface PanelsToolSurfaceDeps {
   readonly deployment: 'web' | 'desktop';
   readonly longTaskRuns?: LongTaskRunsLookup | undefined;
   readonly diyRuns: DiyFlowRuns;
+  readonly moduleDirectoryOf?: DiyModuleDirectoryOf | undefined;
 }
 
-export interface PanelsToolSurfaceRuntimeEntry {
+export interface PanelsToolFamilyEntry {
   readonly family: PanelsToolFamilyId;
   readonly descriptors: readonly AnyPanelsToolDescriptor[];
   readonly runtimeOf: (ctx: DshHostContext, deps: PanelsToolSurfaceDeps) => unknown;
@@ -161,58 +109,58 @@ function diyRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): unknown
   });
 }
 
-export const PANELS_TOOL_SURFACE: readonly PanelsToolSurfaceRuntimeEntry[] = [
+function panelRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): unknown {
+  return {
+    ctx,
+    panels: deps.panels,
+    ...(deps.values === undefined ? {} : { values: deps.values }),
+  };
+}
+
+export const PANELS_TOOL_SURFACE: readonly PanelsToolFamilyEntry[] = [
   {
     family: 'toolbox',
-    descriptors: PANELS_TOOL_FAMILIES.toolbox,
+    descriptors: toolboxToolDescriptors,
     runtimeOf: (ctx, deps) => ({ ctx, toolbox: deps.toolbox }),
   },
-  { family: 'diag', descriptors: PANELS_TOOL_FAMILIES.diag, runtimeOf: (ctx) => ({ ctx }) },
-  { family: 'diagnoseLog', descriptors: PANELS_TOOL_FAMILIES.diagnoseLog, runtimeOf: (ctx) => ({ ctx }) },
-  {
-    family: 'panel',
-    descriptors: PANELS_TOOL_FAMILIES.panel,
-    runtimeOf: (ctx, deps) => ({
-      ctx,
-      panels: deps.panels,
-      ...(deps.values === undefined ? {} : { values: deps.values }),
-    }),
-  },
-  { family: 'market', descriptors: PANELS_TOOL_FAMILIES.market, runtimeOf: marketRuntimeOf },
-  { family: 'diy', descriptors: PANELS_TOOL_FAMILIES.diy.slice(0, 2), runtimeOf: diyRuntimeOf },
+  { family: 'diag', descriptors: diagToolDescriptors, runtimeOf: (ctx) => ({ ctx }) },
+  { family: 'diagnoseLog', descriptors: diagnoseLogToolDescriptors, runtimeOf: (ctx) => ({ ctx }) },
+  { family: 'panel', descriptors: panelToolDescriptors, runtimeOf: panelRuntimeOf },
+  { family: 'market', descriptors: marketToolDescriptors, runtimeOf: marketRuntimeOf },
+  { family: 'diy', descriptors: diyToolDescriptors.slice(0, 2), runtimeOf: diyRuntimeOf },
   {
     family: 'surface',
-    descriptors: PANELS_TOOL_FAMILIES.surface,
+    descriptors: surfaceToolDescriptors,
     runtimeOf: (ctx) => surfaceToolRuntimeOf(ctx),
   },
-  { family: 'diy', descriptors: PANELS_TOOL_FAMILIES.diy.slice(2, 3), runtimeOf: diyRuntimeOf },
-  { family: 'spec', descriptors: PANELS_TOOL_FAMILIES.spec, runtimeOf: (ctx) => specToolRuntimeOf(ctx) },
-  { family: 'logs', descriptors: PANELS_TOOL_FAMILIES.logs, runtimeOf: (ctx) => logToolRuntimeOf(ctx) },
+  { family: 'diy', descriptors: diyToolDescriptors.slice(2, 3), runtimeOf: diyRuntimeOf },
+  { family: 'spec', descriptors: specToolDescriptors, runtimeOf: (ctx) => specToolRuntimeOf(ctx) },
+  { family: 'logs', descriptors: logToolDescriptors, runtimeOf: (ctx) => logToolRuntimeOf(ctx) },
   {
     family: 'browser',
-    descriptors: PANELS_TOOL_FAMILIES.browser,
+    descriptors: browserToolDescriptors,
     runtimeOf: (ctx, deps) => browserToolRuntimeOf(ctx, deps.state.record),
     enabledOf: browserBridgeOn,
   },
   {
     family: 'debug',
-    descriptors: PANELS_TOOL_FAMILIES.debug,
+    descriptors: debugToolDescriptors,
     runtimeOf: (ctx, deps) => debugToolRuntimeOf(ctx, deps.debug),
   },
-  { family: 'diy', descriptors: PANELS_TOOL_FAMILIES.diy.slice(3), runtimeOf: diyRuntimeOf },
+  { family: 'diy', descriptors: diyToolDescriptors.slice(3), runtimeOf: diyRuntimeOf },
   {
     family: 'build',
-    descriptors: PANELS_TOOL_FAMILIES.build,
+    descriptors: buildToolDescriptors,
     runtimeOf: (ctx) => buildToolRuntimeOf(ctx, { resolve: diyResolveOf(ctx) }),
   },
   {
     family: 'gate',
-    descriptors: PANELS_TOOL_FAMILIES.gate,
+    descriptors: gateToolDescriptors,
     runtimeOf: (ctx, deps) => gateToolRuntimeOf(ctx, { resolve: diyResolveOf(ctx) }, deps.state.gates),
   },
   {
     family: 'publish',
-    descriptors: PANELS_TOOL_FAMILIES.publish,
+    descriptors: publishToolDescriptors,
     runtimeOf: (ctx, deps) =>
       publishToolRuntimeOf(ctx, {
         gates: deps.state.gates,
@@ -223,17 +171,21 @@ export const PANELS_TOOL_SURFACE: readonly PanelsToolSurfaceRuntimeEntry[] = [
   },
   {
     family: 'plan',
-    descriptors: PANELS_TOOL_FAMILIES.plan,
+    descriptors: planToolDescriptors,
     runtimeOf: (ctx, deps) => ({ ctx, runs: deps.diyRuns }),
   },
   {
     family: 'step',
-    descriptors: PANELS_TOOL_FAMILIES.step,
-    runtimeOf: (ctx, deps) => ({ ctx, runs: deps.diyRuns }),
+    descriptors: stepToolDescriptors,
+    runtimeOf: (ctx, deps) => ({
+      ctx,
+      runs: deps.diyRuns,
+      ...(deps.moduleDirectoryOf === undefined ? {} : { moduleDirectoryOf: deps.moduleDirectoryOf }),
+    }),
   },
   {
     family: 'record',
-    descriptors: PANELS_TOOL_FAMILIES.record,
+    descriptors: recordToolDescriptors,
     enabledOf: browserRecordOn,
     runtimeOf: (ctx, deps) =>
       recordToolRuntimeOf(
@@ -248,7 +200,7 @@ export const PANELS_TOOL_SURFACE: readonly PanelsToolSurfaceRuntimeEntry[] = [
   },
   {
     family: 'longTask',
-    descriptors: PANELS_TOOL_FAMILIES.longTask,
+    descriptors: longTaskToolDescriptors,
     runtimeOf: (ctx, deps) => ({
       ctx,
       ...(deps.longTaskRuns === undefined ? {} : { longTaskRuns: deps.longTaskRuns }),
@@ -256,10 +208,50 @@ export const PANELS_TOOL_SURFACE: readonly PanelsToolSurfaceRuntimeEntry[] = [
   },
 ];
 
+function familiesOf(
+  entries: readonly PanelsToolFamilyEntry[],
+): Readonly<Record<PanelsToolFamilyId, readonly AnyPanelsToolDescriptor[]>> {
+  const families = {} as Record<PanelsToolFamilyId, AnyPanelsToolDescriptor[]>;
+  for (const entry of entries) {
+    const members = families[entry.family] ?? [];
+    members.push(...entry.descriptors);
+    families[entry.family] = members;
+  }
+  return families;
+}
+
+export const PANELS_TOOL_FAMILIES = familiesOf(PANELS_TOOL_SURFACE);
+
+export const PANELS_TOOL_FAMILY_IDS: readonly PanelsToolFamilyId[] = Object.keys(
+  PANELS_TOOL_FAMILIES,
+) as PanelsToolFamilyId[];
+
+function bindDescriptor<Runtime>(
+  descriptor: PanelsToolDescriptor<Runtime>,
+  deps: PanelsToolRuntimeDeps,
+): PanelsToolDescriptor<Runtime> {
+  const runtime = deps as unknown as Runtime;
+  return {
+    ...descriptor,
+    description:
+      typeof descriptor.description === 'function' ? descriptor.description(runtime) : descriptor.description,
+    parameters:
+      typeof descriptor.parameters === 'function' ? descriptor.parameters(runtime) : descriptor.parameters,
+    execute: (raw, exec) => descriptor.execute(raw, exec, runtime),
+  };
+}
+
+export function panelsToolDescriptorsOf(deps?: PanelsToolRuntimeDeps): readonly AnyPanelsToolDescriptor[] {
+  const families = PANELS_TOOL_FAMILY_IDS.map((id) => PANELS_TOOL_FAMILIES[id]);
+  if (deps === undefined) return families.flat();
+  return families.flatMap((family) =>
+    (family as readonly PanelsToolDescriptor<PanelsToolRuntimeDeps>[]).map((descriptor) => bindDescriptor(descriptor, deps)),
+  );
+}
+
 interface PanelsToolSurfaceEntry {
-  readonly descriptors?: readonly AnyPanelsToolDescriptor[] | undefined;
-  readonly runtime?: unknown;
-  readonly register?: ((tools: DshToolRegistry) => readonly (() => void)[]) | undefined;
+  readonly descriptors: readonly AnyPanelsToolDescriptor[];
+  readonly runtime: unknown;
 }
 
 export function compilePanelsToolSurface(
@@ -269,8 +261,7 @@ export function compilePanelsToolSurface(
 ): Array<() => void> {
   return withToolRegistry(ctx, skip, (tools) =>
     entries.flatMap((entry) => {
-      if (entry.register !== undefined) return [...entry.register(tools)];
-      const descriptors = (entry.descriptors ?? []) as readonly PanelsToolDescriptor<unknown>[];
+      const descriptors = entry.descriptors as readonly PanelsToolDescriptor<unknown>[];
       return registerDefinitions(tools, panelsToolDefinitionsOf(descriptors, entry.runtime));
     }),
   );

@@ -1,5 +1,5 @@
 import type { GitProbePayload, GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { now, tailLines } from '@dsh-workbench/shared/host';
+import { now, tailLines } from '@dsh-workbench/shared/host-internal';
 import { withoutAskpassNoise } from './git-exec.js';
 import type { GitRunner } from './git-process.js';
 import { runGitProcess } from './git-process.js';

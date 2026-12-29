@@ -1,12 +1,12 @@
-import { text as str } from '@dsh-workbench/shared/host';
-import { panelsToolDefinitionOf, toolRegistryOf } from './tool-registry-guard';
-import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
-import { longTaskDeepestStage, pathWithinFolder, sessionIdOf, stopLongTaskOf } from '@dsh-workbench/shared/host';
+import { text as str } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host-internal';
+import { longTaskDeepestStage, pathWithinFolder, sessionIdOf, stopLongTaskOf } from '@dsh-workbench/shared/host-internal';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { passParse } from './tool-params';
 import type { LongTaskRunsLookup, PanelsToolDescriptor } from './tool-descriptor';
+import { readOnlyPanelsToolOf } from './tool-registry-guard';
 import { stopVerdictFor } from '../approval/approval';
 
 export type { LongTaskRunsLookup } from './tool-descriptor';
@@ -170,12 +170,10 @@ export interface LongTaskToolRuntime {
 }
 
 export const longTaskToolDescriptors: readonly PanelsToolDescriptor<LongTaskToolRuntime>[] = [
-  {
+  readOnlyPanelsToolOf({
     name: LONG_TASKS_LIST_TOOL,
-    writes: false,
     description:
       '查看当前工作区运行中的长任务（十分钟内结束的也算）；待处理的行写明用户需要做什么，停止用 workbench_long_tasks_stop。',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: LIST_OUTPUT,
     async execute(_raw: unknown, exec: DshToolRunContext, runtime: LongTaskToolRuntime) {
       const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
@@ -183,7 +181,7 @@ export const longTaskToolDescriptors: readonly PanelsToolDescriptor<LongTaskTool
       const runs = listed(runtime.longTaskRuns, workspace);
       return { runs, text: renderList(runs, workspace, sessionIdOf(exec)) };
     },
-  },
+  }),
   {
     name: LONG_TASKS_STOP_TOOL,
     writes: true,
@@ -260,18 +258,3 @@ export const longTaskToolDescriptors: readonly PanelsToolDescriptor<LongTaskTool
     },
   },
 ];
-
-export function registerLongTaskTools(
-  ctx: DshHostContext,
-  longTaskRuns?: LongTaskRunsLookup | undefined,
-): Array<() => void> {
-  const tools = toolRegistryOf(ctx, '跳过工作台长任务工具注册');
-  if (tools === undefined) return [];
-  const runtime: LongTaskToolRuntime = {
-    ctx,
-    ...(longTaskRuns === undefined ? {} : { longTaskRuns }),
-  };
-  return longTaskToolDescriptors.map((descriptor) =>
-    tools.register(panelsToolDefinitionOf(descriptor, runtime)),
-  );
-}

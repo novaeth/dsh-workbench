@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host';
+import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host-internal';
 import {
   PLUGIN_ID,
   corePeerOfManifest,
@@ -9,9 +9,9 @@ import {
   quoteShellArg,
   runningVersionOf,
   storeMismatchIn,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { Need } from '@dsh-workbench/shared';
-import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
+import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { approveBuildsOrProblem } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';

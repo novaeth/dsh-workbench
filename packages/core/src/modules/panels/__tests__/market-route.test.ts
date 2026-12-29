@@ -2,16 +2,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { pendingBuildsOf, rosterOf, recordPendingBuilds, setUserRegistry } from '@dsh-workbench/shared/host';
+import { pendingBuildsOf, rosterOf, recordPendingBuilds, setUserRegistry } from '@dsh-workbench/shared/host-internal';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { fakeSeamOf } from './seam-fake';
-import type { DshShell } from '@dsh-workbench/shared/host';
+import type { DshShell } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager, ProvisionProblem, Seam, SupplyPort } from '@dsh-workbench/shared/host';
-import { diagnoseInstallFailure, planStepText, PlanStepError, refusalReason } from '@dsh-workbench/shared/host';
+import type { BundleManager, ProvisionProblem, Seam, SupplyPort } from '@dsh-workbench/shared/host-internal';
+import { diagnoseInstallFailure, planStepText, PlanStepError, refusalReason } from '@dsh-workbench/shared/host-internal';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { sourceProblemText } from '../model/market-transaction/market-dependency';
 import { installError } from '../model/market-transaction/market-install-error';
@@ -1387,7 +1387,7 @@ describe('模块安装可以被取消', () => {
       options: { requestId: 'r1', signal: control.signal },
       runAll: async () => {
         control.abort();
-        const { PlanCancelledError } = await import('@dsh-workbench/shared/host');
+        const { PlanCancelledError } = await import('@dsh-workbench/shared/host-internal');
         throw new PlanCancelledError({ kind: 'run', line: 'pnpm add' });
       },
       syncRows: () => {
@@ -1421,5 +1421,38 @@ describe('动作进度：report 从动作 options 透传到计划执行', () => 
 
     expect(outcome.change).toMatchObject({ application: 'applied' });
     expect(seen).toEqual(['0/1:execute']);
+  });
+});
+
+describe('接线：安装也走有效来源', () => {
+  it('★ installBundle 没带 registry：profile 记下的该包来源优先于 manager 默认', async () => {
+    const dir = dirOf('profile-install');
+    setUserRegistry(dir, '@t/plugin-a', 'https://mine.example/');
+    const seen: (string | undefined)[] = [];
+    const fake = createFakeShell([{ stdout: '' }]);
+    const market = createMarketService({
+      command: 'opencli',
+      manifests: [],
+      seam: fakeSeamOf(fake.shell),
+      bundles: bundlesOf().manager,
+      profileDir: dir,
+      supply: {
+        env: {
+          pluginInstallPlan: (plan: { registry?: string }) => {
+            seen.push(plan.registry);
+            return { ok: true, steps: [] };
+          },
+        },
+        modules: {
+          isolatedRoot: () => '/tmp/wb-route-runtime',
+          isolatedHome: () => '/tmp/wb-route-home',
+          packageRouteOf: async () => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' }),
+        },
+      } as unknown as SupplyPort,
+    });
+
+    await market.installBundle('@t/plugin-a');
+
+    expect(seen).toEqual(['https://mine.example/']);
   });
 });

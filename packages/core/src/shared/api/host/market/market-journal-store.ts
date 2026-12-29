@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { writeTextFileAsync } from '@dsh-workbench/shared/host';
+import { writeTextFileAsync } from '@dsh-workbench/shared/host-internal';
 import { MarketJournal } from './market-journal';
 
 export interface MarketJournalStore {

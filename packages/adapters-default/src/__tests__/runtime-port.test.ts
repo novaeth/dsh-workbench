@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { managedBinDirsOf, runtimeSeedPaths } from '@dsh-workbench/adapter-probe';
-import { workbenchRoot } from '@dsh-workbench/shared/host';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal';
 import { libsBinDir } from '@dsh-workbench/adapter-runtime';
 import { createRuntimePort, prependRuntimePath, runtimePathDirs } from '../runtime-port.js';
 
@@ -77,5 +77,18 @@ describe('前台应用：端口只做转交', () => {
     expect(await port.frontApp?.(ctx)).toBeUndefined();
     expect(await port.bringToFront?.(ctx, 'com.apple.TextEdit')).toBe(false);
     expect(await port.raiseBrowser?.(ctx)).toBe(false);
+  });
+});
+
+describe('探针状态：每个 runtime port 一份', () => {
+  it('★ 两个端口各自记桥事实，不互相串', () => {
+    const first = createRuntimePort();
+    const second = createRuntimePort();
+
+    first.probeInstance.rememberBridgeFacts({ connected: true, extension: '1.2.3' });
+
+    expect(first.probeInstance.lastBridgeFacts()).toEqual({ connected: true, extension: '1.2.3' });
+    expect(second.probeInstance.lastBridgeFacts()).toBeUndefined();
+    expect(first.probeInstance).not.toBe(second.probeInstance);
   });
 });

@@ -9,8 +9,6 @@ import {
   actionSpecOf,
   assumedAppliedOf,
   awaitsReadBackOf,
-  CONFIRM_ACTIONS,
-  confirmActionsOf,
   depsOnlyInstall,
   isHighlightAction,
   progressKeyOf,
@@ -48,7 +46,9 @@ const BASE: Readonly<
       readonly label: string;
       readonly progress: string;
       readonly toast: string | undefined;
-      readonly confirm: boolean;
+      readonly confirmKind: 'none' | 'page' | 'risk';
+      readonly control: 'button' | 'copy-agent';
+      readonly danger: boolean;
       readonly removalPlaceholder: boolean;
       readonly assumedApplied: boolean;
       readonly steady: boolean;
@@ -64,7 +64,9 @@ const BASE: Readonly<
     label: 'panels.market.install',
     progress: 'panels.market.installing',
     toast: 'panels.market.toastInstalled',
-    confirm: false,
+    confirmKind: 'none',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: false,
     steady: false,
@@ -78,7 +80,9 @@ const BASE: Readonly<
     label: 'panels.market.updateDeps',
     progress: 'panels.market.updatingDeps',
     toast: 'panels.market.toastDepsUpdated',
-    confirm: false,
+    confirmKind: 'none',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: true,
     steady: true,
@@ -92,7 +96,9 @@ const BASE: Readonly<
     label: 'panels.market.update',
     progress: 'panels.market.updating',
     toast: 'panels.market.toastUpdated',
-    confirm: false,
+    confirmKind: 'none',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: true,
     steady: true,
@@ -106,7 +112,9 @@ const BASE: Readonly<
     label: 'panels.market.update',
     progress: 'panels.market.updating',
     toast: 'panels.market.toastUpdated',
-    confirm: false,
+    confirmKind: 'none',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: false,
     steady: true,
@@ -120,7 +128,9 @@ const BASE: Readonly<
     label: 'panels.market.uninstall',
     progress: 'panels.market.uninstalling',
     toast: 'panels.market.toastUninstalled',
-    confirm: true,
+    confirmKind: 'page',
+    control: 'button',
+    danger: true,
     removalPlaceholder: true,
     assumedApplied: true,
     steady: false,
@@ -134,7 +144,9 @@ const BASE: Readonly<
     label: 'panels.market.uninstall',
     progress: 'panels.market.uninstalling',
     toast: 'panels.market.toastUninstalled',
-    confirm: true,
+    confirmKind: 'page',
+    control: 'button',
+    danger: true,
     removalPlaceholder: true,
     assumedApplied: true,
     steady: false,
@@ -148,7 +160,9 @@ const BASE: Readonly<
     label: 'panels.market.updateDeps',
     progress: 'panels.market.updatingDeps',
     toast: 'panels.market.toastDepsUpdated',
-    confirm: false,
+    confirmKind: 'none',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: true,
     steady: false,
@@ -162,7 +176,9 @@ const BASE: Readonly<
     label: 'panels.market.update',
     progress: 'panels.market.updating',
     toast: 'panels.market.toastUpdated',
-    confirm: false,
+    confirmKind: 'none',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: true,
     steady: false,
@@ -176,7 +192,9 @@ const BASE: Readonly<
     label: 'panels.market.uninstall',
     progress: 'panels.market.uninstalling',
     toast: 'panels.market.toastUninstalled',
-    confirm: true,
+    confirmKind: 'page',
+    control: 'button',
+    danger: true,
     removalPlaceholder: false,
     assumedApplied: true,
     steady: false,
@@ -190,7 +208,9 @@ const BASE: Readonly<
     label: 'panels.market.update',
     progress: 'panels.market.updating',
     toast: 'panels.market.toastWorkbenchUpdated',
-    confirm: false,
+    confirmKind: 'none',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: false,
     steady: false,
@@ -204,7 +224,9 @@ const BASE: Readonly<
     label: 'panels.market.migrateAction',
     progress: 'panels.market.migrating',
     toast: undefined,
-    confirm: false,
+    confirmKind: 'risk',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: false,
     steady: false,
@@ -218,7 +240,9 @@ const BASE: Readonly<
     label: 'panels.market.dismissFollowUp',
     progress: 'panels.market.dismissing',
     toast: undefined,
-    confirm: false,
+    confirmKind: 'risk',
+    control: 'button',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: false,
     steady: false,
@@ -232,7 +256,9 @@ const BASE: Readonly<
     label: 'askAgent.copy',
     progress: 'panels.market.working',
     toast: undefined,
-    confirm: false,
+    confirmKind: 'none',
+    control: 'copy-agent',
+    danger: false,
     removalPlaceholder: false,
     assumedApplied: false,
     steady: false,
@@ -275,7 +301,9 @@ describe('市场行动语义表', () => {
       expect(assumedAppliedOf(action), action).toBe(expected.assumedApplied);
       expect(steadyOf(action), action).toBe(expected.steady);
       expect(updateVerdictApplies(action), action).toBe(expected.updateVerdict);
-      expect(actionSpecOf(action).confirm, action).toBe(expected.confirm);
+      expect(actionSpecOf(action).confirm.kind, action).toBe(expected.confirmKind);
+      expect(actionSpecOf(action).shape.control, action).toBe(expected.control);
+      expect(actionSpecOf(action).shape.danger, action).toBe(expected.danger);
       expect(actionSpecOf(action).removalPlaceholder, action).toBe(expected.removalPlaceholder);
       expect(actionSpecOf(action).swapUntil, action).toBe(expected.swapUntil);
       expect(actionSpecOf(action).targetKind, action).toBe(expected.targetKind);
@@ -283,14 +311,38 @@ describe('市场行动语义表', () => {
     }
   });
 
-  it('★ 确认动作只有卸载三种，移除占位不含 uninstall-plugin', () => {
-    expect(confirmActionsOf()).toEqual(['uninstall', 'remove-bundle', 'uninstall-plugin']);
-    expect(CONFIRM_ACTIONS).toEqual(confirmActionsOf());
-    expect(ALL_ACTIONS.filter((action) => actionSpecOf(action).confirm)).toEqual([
+  it('★ 形态矩阵：确认方式、按钮形态与高危 / 高亮标记都从表来', () => {
+    expect(ALL_ACTIONS.filter((action) => actionSpecOf(action).confirm.kind === 'page')).toEqual([
       'uninstall',
       'remove-bundle',
       'uninstall-plugin',
     ]);
+    expect(ALL_ACTIONS.filter((action) => actionSpecOf(action).confirm.kind === 'risk')).toEqual([
+      'migrate-workbench',
+      'dismiss-followup',
+    ]);
+    expect(ALL_ACTIONS.filter((action) => actionSpecOf(action).shape.danger)).toEqual([
+      'uninstall',
+      'remove-bundle',
+      'uninstall-plugin',
+    ]);
+    expect(ALL_ACTIONS.filter((action) => actionSpecOf(action).shape.control === 'copy-agent')).toEqual([
+      'ask-agent',
+    ]);
+    expect(actionSpecOf('migrate-workbench').confirm).toEqual({
+      kind: 'risk',
+      titleKey: 'panels.market.migrateConfirmTitle',
+      detailKey: 'panels.market.migrateConfirmDetail',
+      acknowledgeKey: 'panels.market.migrateConfirmAck',
+      yesKey: 'panels.market.migrateConfirmYes',
+    });
+    expect(actionSpecOf('dismiss-followup').confirm).toEqual({
+      kind: 'risk',
+      titleKey: 'panels.market.dismissFollowUpTitle',
+      detailKey: 'panels.market.dismissFollowUpDetail',
+      acknowledgeKey: 'panels.market.dismissFollowUpAck',
+      yesKey: 'panels.market.dismissFollowUpYes',
+    });
     expect(ALL_ACTIONS.filter((action) => actionSpecOf(action).removalPlaceholder)).toEqual([
       'uninstall',
       'remove-bundle',

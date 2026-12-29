@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
 import { loginUrlOfDomain, pluginLoginHint } from '../index.js';
 
 const DASHBOARDS = 'dashboards.observability.team*-*.example.cn';

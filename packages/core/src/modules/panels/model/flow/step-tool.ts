@@ -2,19 +2,18 @@ import type {
   DshHostContext,
   DshToolRunContext,
   RouteTable,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import {
   README_SECTION_KEYS,
   README_SOURCE_FILE,
   readJsonObject,
   sessionIdOf,
   TOOLBOX_SERVICE,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import { join } from 'node:path';
 import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
-import { panelsToolDefinitionOf, registerTools } from '../tools/tool-registry-guard';
 import { flowPacksOf, stepGuidanceOf } from './step-guidance';
 import { DIY_STEP_TOOL } from '../../unit';
 import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
@@ -302,17 +301,3 @@ export const stepToolDescriptors: readonly PanelsToolDescriptor<StepToolRuntime>
     },
   },
 ];
-
-export function registerDiyStepTool(
-  ctx: DshHostContext,
-  runs: DiyFlowRuns,
-  moduleDirectoryOf?: DiyModuleDirectoryOf,
-): Array<() => void> {
-  return registerTools(ctx, '跳过 DIY 步骤工具注册', [
-    panelsToolDefinitionOf(stepToolDescriptors[0] as PanelsToolDescriptor<StepToolRuntime>, {
-      ctx,
-      runs,
-      ...(moduleDirectoryOf === undefined ? {} : { moduleDirectoryOf }),
-    }),
-  ]);
-}

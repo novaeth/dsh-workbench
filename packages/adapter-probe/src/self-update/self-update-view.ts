@@ -8,7 +8,7 @@ import {
   readSelfUpdateMarkerFile,
   reinstallRecordFile,
   runningVersionOf,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type {
   SelfUpdateReinstall,
   WorkbenchSelfUpdate,

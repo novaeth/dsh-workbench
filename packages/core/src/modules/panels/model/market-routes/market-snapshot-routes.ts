@@ -1,6 +1,6 @@
 import { MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { RouteTable } from '@dsh-workbench/shared/host';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
 
 export function marketSnapshotRoutes(

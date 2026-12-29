@@ -1,4 +1,4 @@
-import { declarationProblemsOf } from '@dsh-workbench/shared/host';
+import { declarationProblemsOf } from '@dsh-workbench/shared/host-internal';
 
 export const title = '模块声明协议';
 

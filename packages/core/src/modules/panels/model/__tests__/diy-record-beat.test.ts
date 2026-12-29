@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
-import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
-import type { Seam } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal';
+import type { Seam } from '@dsh-workbench/shared/host-internal';
 import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { POST, URL, captureFixture, heldStore } from '../../__tests__/record-fixtures';

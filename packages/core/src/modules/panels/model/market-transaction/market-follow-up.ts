@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import { PLUGIN_ID, runtimeNodePath } from '@dsh-workbench/shared/host';
-import type { ProfilePackage, Seam } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, runtimeNodePath } from '@dsh-workbench/shared/host-internal';
+import type { ProfilePackage, Seam } from '@dsh-workbench/shared/host-internal';
 import {
   migrateWorkbench,
   type MigrationRunInput,

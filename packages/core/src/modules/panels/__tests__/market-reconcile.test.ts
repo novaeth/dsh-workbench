@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { UNITS_SERVICE } from '@dsh-workbench/shared/host';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal';
 import { createProfileReconcile } from '../model/market-transaction/market-reconcile';
 
 type RestartCause = 'module-comparison' | 'package-moved' | 'host-module' | 'unmanaged-plugin';

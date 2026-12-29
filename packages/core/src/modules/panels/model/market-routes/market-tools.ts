@@ -1,14 +1,11 @@
-import { panelsToolDefinitionsOf, toolRegistryOf } from '../tools/tool-registry-guard';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketWriteIntentFor, type MarketWriter } from '../market-write/intent';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { marketWriteIntentFor } from '../market-write/intent';
 import { pluginTermOf } from '@/shared/api/host/prompt/plugin-term';
 import { marketCategoriesToolDescriptors } from './market-categories-tool';
 import { marketSourcesToolDescriptors } from './market-sources-tool';
 import {
   marketSourceToolDescriptors,
   textArg,
-  type MarketSourceGateway,
 } from './market-source-tools';
 import { MODULE_MARKET_OUTPUT } from '../tools/tool-output';
 import { passParse, requiredTextParse } from '../tools/tool-params';
@@ -26,7 +23,6 @@ import {
   workbenchPlugin,
 } from '../approval/approval';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {
   MODULES_INSTALL_BUNDLE_TOOL,
   MODULES_INSTALL_TOOL,
@@ -346,22 +342,3 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
   ...(marketCategoriesToolDescriptors as readonly PanelsToolDescriptor<MarketToolRuntime>[]),
   ...(marketSourceToolDescriptors as readonly PanelsToolDescriptor<MarketToolRuntime>[]),
 ];
-
-export function registerMarketTools(
-  ctx: DshHostContext,
-  market: MarketWriter,
-  readPrereleaseChannels: PrereleaseChannelsOf,
-  sources?: MarketSourceGateway,
-  categories?: () => Promise<DiscoverPayload>,
-): Array<() => void> {
-  const tools = toolRegistryOf(ctx, '跳过模块市场工具注册');
-  if (tools === undefined) return [];
-  const runtime: MarketToolRuntime = {
-    ctx,
-    market,
-    ...(sources === undefined ? {} : { sources, readSources: () => sources.read() }),
-    ...(categories === undefined ? {} : { categories, readCategories: categories }),
-    readPrereleaseChannels,
-  };
-  return panelsToolDefinitionsOf(marketToolDescriptors, runtime).map((tool) => tools.register(tool));
-}

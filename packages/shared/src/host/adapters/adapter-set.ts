@@ -10,6 +10,13 @@ import {
   type AdapterSet,
   type CoreAdapterSet,
 } from './adapters.js';
+import {
+  ADAPTER_IDENTITY_TEXT_FIELDS,
+  ADAPTER_MEMBERS,
+  ADAPTER_METHODS,
+  REQUIRED_ADAPTER_MEMBERS,
+  type AdapterMember,
+} from './adapter-shape.js';
 import { profileDirOf } from '../supply/install/installed-module.js';
 import { isPackageName } from '../data/spec.js';
 
@@ -37,72 +44,6 @@ export type AdapterSetLoad =
       readonly detail: string;
       readonly cause?: unknown;
     };
-
-const ADAPTER_METHODS = {
-  data: ['read', 'request', 'requestMany', 'submit', 'plan', 'submitPlan'],
-  libs: ['load'],
-  git: ['origin', 'branch', 'head'],
-  commands: ['run'],
-  browserBridge: ['tools', 'run'],
-  supply: [
-    'resolvePluginSource', 'libInstallCommand', 'libUninstallCommand', 'pluginInstallPlan', 'recoveryCommand',
-    'latestVersion', 'missingReleaseParts', 'probeRelease', 'versionManifestOf', 'splitNpmSpec',
-  ],
-  profile: ['dirOf', 'selfUpdateView'],
-  probe: ['probeUnits', 'registerPreflight'],
-  modules: [
-    'isolatedRoot', 'isolatedHome', 'beforeLibInstall', 'afterLibInstall', 'profileDirOf', 'installedRoster',
-    'readBundleManager', 'createRegistryNotebook', 'registryDeclarationOf', 'pathDeclarationOf',
-    'declarationRefusalOf', 'refusalReason', 'packageRouteOf', 'isNewerVersion', 'startSelfUpdate',
-  ],
-  runtime: ['packageRoot', 'capabilities', 'commands', 'runners', 'health', 'seed'],
-  plugins: ['declarationLookup', 'createUnits'],
-  actions: ['configSyncHandler', 'profileCreateHandler', 'configSyncAction', 'profileCreateAction'],
-} as const;
-
-export const ADAPTER_MEMBERS = [
-  'data', 'libs', 'git', 'commands', 'browserBridge', 'supply', 'profile', 'probe',
-  'modules', 'runtime', 'plugins', 'actions',
-] as const;
-
-export type AdapterMember = (typeof ADAPTER_MEMBERS)[number];
-
-function methodsOf<const M extends keyof typeof ADAPTER_METHODS>(member: M) {
-  return ADAPTER_METHODS[member].map((method) => [member, method] as const);
-}
-
-export const CORE_METHODS = [
-  ...methodsOf('data'),
-  ...methodsOf('supply'),
-  ...methodsOf('profile'),
-  ...methodsOf('probe'),
-] as const;
-
-type ListedMethodFor<M extends AdapterMember> = (typeof ADAPTER_METHODS)[M][number];
-
-type Covered<Keys extends string, M extends AdapterMember> = Exclude<Keys, ListedMethodFor<M>> extends never
-  ? true
-  : false;
-
-type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
-
-type PortOf<M extends AdapterMember> = Exclude<AdapterSet[M], undefined>;
-
-type RequiredOnlyMembers =
-  | 'data' | 'libs' | 'probe' | 'browserBridge' | 'modules' | 'runtime' | 'plugins' | 'actions';
-
-type MethodKeys<M extends AdapterMember> = M extends RequiredOnlyMembers
-  ? RequiredKeys<PortOf<M>>
-  : keyof PortOf<M>;
-
-type AllMembersCovered = {
-  [M in AdapterMember]: Covered<MethodKeys<M>, M>;
-}[AdapterMember];
-
-const ADAPTER_METHODS_COVERED: AllMembersCovered extends true ? true : false = true;
-void ADAPTER_METHODS_COVERED;
-
-const REQUIRED_MEMBERS = ['data', 'supply', 'profile', 'probe', 'modules', 'runtime', 'plugins', 'actions'] as const;
 
 function memberPresent(value: object, member: AdapterMember): boolean {
   const part = (value as Record<string, unknown>)[member];
@@ -205,8 +146,10 @@ export function validateAdapterSet(value: unknown, spec: string): AdapterSetLoad
     );
   }
   const missing: string[] = [];
-  if (typeof record['id'] !== 'string' || record['id'].trim() === '') missing.push('id');
-  if (typeof record['version'] !== 'string' || record['version'].trim() === '') missing.push('version');
+  for (const field of ADAPTER_IDENTITY_TEXT_FIELDS) {
+    const value = record[field];
+    if (typeof value !== 'string' || value.trim() === '') missing.push(field);
+  }
   let provided = 0;
   for (const member of ADAPTER_MEMBERS) {
     const part = record[member];
@@ -303,7 +246,7 @@ export function withDefaultAdapterSet(defaults: AdapterSet, loaded: AdapterSetLo
 
 function isFullAdapterSet(value: AdapterOverride): value is AdapterSet {
   const candidate = value as unknown as Record<string, unknown>;
-  return REQUIRED_MEMBERS.every((member) => typeof candidate[member] === 'object' && candidate[member] !== null);
+  return REQUIRED_ADAPTER_MEMBERS.every((member) => typeof candidate[member] === 'object' && candidate[member] !== null);
 }
 
 export interface AdapterSetResolution {

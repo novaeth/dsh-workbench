@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host-internal';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import {
   desktopPnpmEntry,
@@ -18,6 +18,7 @@ import {
   selfUpdatePaths,
   selfUpdateRequestProblem,
   selfUpdateRunnerEntry,
+  selfUpdateStepsOf,
   startSelfUpdate,
   type SelfUpdateCli,
   type SelfUpdateRequest,
@@ -108,6 +109,24 @@ describe('自更新：现场落在哪里', () => {
     if (step?.kind !== 'version') throw new Error('第一步不是版本目录');
     expect(step.project.npmrc).toContain('@dsh-workbench:registry=https://mine.example/');
   });
+
+  it('★ 计划与步骤共用同一份起始状态：marker 一致，迁移现场两边都带 migration', () => {
+    const dshHome = home();
+    pathsOf(dshHome);
+    const req = request({ dshHome, profile: 'desktop', packages: ['@dsh-workbench/core'] });
+    const profileDir = join(dshHome, 'profiles', 'desktop');
+    const real = join(profileDir, 'node_modules', '@dsh-workbench', 'core');
+    mkdirSync(real, { recursive: true });
+    writeFileSync(join(real, 'package.json'), JSON.stringify({ name: '@dsh-workbench/core', version: '1.2.3-beta.2' }));
+    const at = new Date('2026-11-10T12:00:00.000Z');
+
+    const plan = planSelfUpdate(req, at);
+    const steps = selfUpdateStepsOf(req, selfUpdatePaths(), { at: at.toISOString() });
+
+    expect(plan.marker).toEqual(steps.marker);
+    expect(plan.steps.marker).toEqual(steps.marker);
+    expect(plan.marker).toMatchObject({ state: 'running', migration: true, at: at.toISOString() });
+  });
 });
 
 describe('desktop：保留 profile 只认 Desktop 自带的那份 CLI', () => {
@@ -193,6 +212,28 @@ describe('起更新：先落现场，再交给外面那个进程', () => {
     expect(started.started).toBe(false);
     expect(failure).toContain('已经有一次工作台更新在运行');
     expect(processes.calls).toHaveLength(0);
+  });
+
+  it('★ runner 兜底读的 plan.json 就带起始 marker（迁移现场也带 migration）', () => {
+    const processes = createFakeProcesses([{}]);
+    const seam = createSeam({ shell: createFakeShell([{}]), processes: processes.host, allowHost: true });
+    const req = request({ profile: 'desktop', packages: ['@dsh-workbench/core'] });
+    const real = join(req.dshHome, 'profiles', 'desktop', 'node_modules', '@dsh-workbench', 'core');
+    mkdirSync(real, { recursive: true });
+    writeFileSync(join(real, 'package.json'), JSON.stringify({ name: '@dsh-workbench/core', version: '1.2.3-beta.2' }));
+
+    const started = startSelfUpdate(req, () => undefined, seam);
+
+    expect(started.started).toBe(true);
+    const planFile = join(req.dshHome, 'workbench', 'self-update-plan.json');
+    const written = JSON.parse(readFileSync(planFile, 'utf8')) as {
+      marker: { state: string; migration?: boolean; from: string };
+      rescue: string;
+      version: string;
+    };
+    expect(written.marker).toMatchObject({ state: 'running', migration: true, from: '1.2.3-beta.2' });
+    expect(written.version).toBe('1.2.3-beta.3');
+    expect(written.rescue).toBe(started.forward);
   });
 
   it('★ 起不来就不假装起来了：留一句人话，marker 也不留在 running', () => {

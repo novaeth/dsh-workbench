@@ -13,11 +13,11 @@ export interface GitTransportCandidate {
 
 const SCP = /^(?:([A-Za-z0-9._-]+)@)?([A-Za-z0-9.-]+):(?!\/)(\S+)$/;
 
-function bare(url: string): string {
+export function gitSourceTextOf(url: string): string {
   return url.trim().replace(/^git\+/, '');
 }
 
-function pathOf(pathname: string): string {
+export function gitPathTextOf(pathname: string): string {
   return pathname.replace(/^\/+/, '').replace(/\/+$/, '');
 }
 
@@ -26,7 +26,7 @@ function pathOf(pathname: string): string {
  * scp 那种 `git@host:path` 写法；认不出来给 undefined。
  */
 export function gitAddressOf(url: string): GitAddress | undefined {
-  const text = bare(url);
+  const text = gitSourceTextOf(url);
   if (text === '') return undefined;
   if (text.includes('://')) {
     let parsed: URL;
@@ -38,7 +38,7 @@ export function gitAddressOf(url: string): GitAddress | undefined {
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:' && parsed.protocol !== 'ssh:') {
       return undefined;
     }
-    const path = pathOf(parsed.pathname);
+    const path = gitPathTextOf(parsed.pathname);
     if (path === '') return undefined;
     const port = parsed.port === '' ? undefined : Number(parsed.port);
     const shared = {
@@ -51,7 +51,7 @@ export function gitAddressOf(url: string): GitAddress | undefined {
   }
   const scp = SCP.exec(text);
   if (scp === null) return undefined;
-  const path = pathOf(scp[3] ?? '');
+  const path = gitPathTextOf(scp[3] ?? '');
   if (path === '') return undefined;
   return {
     kind: 'ssh',
@@ -70,6 +70,17 @@ export function gitAddressText(address: GitAddress): string {
   return `https://${address.host}${port}/${address.path}`;
 }
 
+export function gitHttpsUrlOf(url: string): string {
+  const text = String(url).trim();
+  if (!text.startsWith('git@')) return text;
+  const address = gitAddressOf(text);
+  if (address !== undefined) return gitAddressText({ kind: 'https', host: address.host, path: address.path });
+  const rest = text.slice(4);
+  const at = rest.indexOf(':');
+  if (at === -1) return text;
+  return `https://${rest.slice(0, at)}/${rest.slice(at + 1)}`;
+}
+
 /**
  * 同一个仓库的两种读法，发布者用的那种排前面。ssh 那条一律规范成 `ssh://` 形式，
  * 因为 `git@host:path` 拼进安装 spec 时 pnpm 不认；https 那条保留发布者的原样（含 http）。
@@ -77,12 +88,12 @@ export function gitAddressText(address: GitAddress): string {
 export function gitTransportCandidates(url: string): readonly GitTransportCandidate[] {
   const address = gitAddressOf(url);
   if (address === undefined) {
-    const only = bare(url);
+    const only = gitSourceTextOf(url);
     return only === '' ? [] : [{ kind: only.startsWith('ssh') ? 'ssh' : 'https', url: only }];
   }
   const primary: GitTransportCandidate = {
     kind: address.kind,
-    url: address.kind === 'ssh' ? gitAddressText(address) : bare(url),
+    url: address.kind === 'ssh' ? gitAddressText(address) : gitSourceTextOf(url),
   };
   const other: GitTransportCandidate =
     address.kind === 'https'

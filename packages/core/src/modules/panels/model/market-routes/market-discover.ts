@@ -1,4 +1,4 @@
-import type { ProfileModule } from '@dsh-workbench/shared/host';
+import type { ProfileModule } from '@dsh-workbench/shared/host-internal';
 import type {
   DiscoverCompat,
   DiscoverDoc,
@@ -16,7 +16,7 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_WORKBENCH_LABEL } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { DEFAULT_NPM_REGISTRY, PLUGIN_ID } from '@dsh-workbench/shared/host';
+import { DEFAULT_NPM_REGISTRY, PLUGIN_ID } from '@dsh-workbench/shared/host-internal';
 import {
   checkVersionRange,
   compareSemver,
@@ -30,7 +30,7 @@ import {
   runningVersionOf,
   visibleLatestVersionOf,
   type Seam,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { MarketFetchOptions, MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
 import {
@@ -40,6 +40,7 @@ import {
 } from '@/shared/api/host/market/market-source-cache';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
+import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
 
 export interface MarketDiscover {
   snapshot(filter?: DiscoverFilter & { readonly force?: boolean }): Promise<DiscoverPayload>;
@@ -178,9 +179,17 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     source: MarketSourceConfig,
     name: string,
     version: MarketIndexVersion,
+    installed: ProfileModule | undefined,
   ): Promise<string | undefined> {
     if (version.source.type === 'git') return gitPeer(source, version);
-    const registry = version.source.registry ?? (await options.defaultRegistry()) ?? DEFAULT_NPM_REGISTRY;
+    const registry =
+      (await effectiveRegistryOf({
+        explicit: version.source.registry,
+        pkg: name,
+        profileDir: options.profilePath,
+        installed,
+        managerDefault: options.defaultRegistry,
+      })) ?? DEFAULT_NPM_REGISTRY;
     return npmPeer(registry, name, version.version);
   }
 
@@ -191,7 +200,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     latest: string,
   ): Promise<readonly DiscoverVersionRow[]> {
     return mapWithLimit(entry.versions, VERSION_CONCURRENCY, async (version) => {
-      const peer = await peerOf(source, entry.name, version);
+      const peer = await peerOf(source, entry.name, version, installed);
       return {
         version: version.version,
         prerelease: prereleaseChannelOf(version.version) !== undefined,

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { adapterContractGaps } from '@dsh-workbench/shared/host';
+import { adapterContractGaps } from '@dsh-workbench/shared/host-internal';
 import { createAdapterSet } from '../index.js';
 
 const ctx = { get: () => undefined } as never;

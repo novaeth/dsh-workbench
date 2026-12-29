@@ -3,13 +3,14 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 
 dayjs.extend(utc);
-import type { PanelUnitReport } from '@dsh-workbench/shared/host';
+import type { PanelUnitReport } from '@dsh-workbench/shared/host-internal';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { GateState } from './diy-gate';
 
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { moduleBuildFacts } from '@/shared/api/host/diy/diy-facts';
 import { publishCoordinateOf } from '../publish/publish-request';
+import { publishGapsOf } from '@/shared/api/host/publish/publish-readiness';
 import {
   shapeOf,
   syncStateOf,
@@ -19,7 +20,7 @@ import {
   type Toolchain,
   type WorkspaceShape,
 } from '@/shared/api/host/diy/diy-modules';
-import { runningVersionOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import { runningVersionOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
 
 export const SYNC_STALE_MINUTES = 15;
 
@@ -405,16 +406,28 @@ function installedOf(options: PublishStatusOptions): string | undefined {
   return '本机：已安装的那一份不随发布更新 —— 发布只写出口；本机运行的是哪一版，由安装 / 更新决定';
 }
 
+function readinessGapsOf(preview: PublishPreview) {
+  return publishGapsOf({
+    target: preview.market === undefined ? 'team' : 'market',
+    gatesOn: false,
+    category: preview.category ?? '',
+    changelog: preview.changelog,
+    acceptance: preview.acceptance,
+  });
+}
+
 function acceptanceOf(preview: PublishPreview): string | undefined {
   const acceptance = preview.acceptance;
-  if (acceptance === undefined) {
+  const gap = readinessGapsOf(preview).find((one) => one.kind === 'acceptance');
+  if (gap === undefined) {
+    return acceptance === undefined ? undefined : `发布前置：验收已勾选（${acceptance.checked}/${acceptance.total}）`;
+  }
+  if (gap.kind !== 'acceptance') return undefined;
+  if (gap.state === 'missing') {
     return '发布前置：还没有 design.json —— 真卡片逐条验收后 design accept';
   }
-  if (acceptance.total === 0) return '发布前置：验收清单为空 —— 先在 design.json 写验收项';
-  if (acceptance.checked < acceptance.total) {
-    return `发布前置：验收还差 ${acceptance.total - acceptance.checked} 条（${acceptance.checked}/${acceptance.total}）—— 真卡片逐条验过后 design accept`;
-  }
-  return `发布前置：验收已勾选（${acceptance.checked}/${acceptance.total}）`;
+  if (gap.state === 'empty') return '发布前置：验收清单为空 —— 先在 design.json 写验收项';
+  return `发布前置：验收还差 ${gap.total - gap.checked} 条（${gap.checked}/${gap.total}）—— 真卡片逐条验过后 design accept`;
 }
 
 export interface PublishStatusOptions {
@@ -437,12 +450,13 @@ export function publishStatusOf(preview: PublishPreview | null, options: Publish
       ? '分类：尚未设置；发布到市场时提供一个短词（category）'
       : `分类：${preview.category}`
     : undefined;
+  const changelogGap = readinessGapsOf(preview).find((one) => one.kind === 'changelog');
   const changelog =
     preview.changelog === undefined
       ? undefined
-      : preview.changelog.missing
-        ? `发布前置：CHANGELOG 缺少 ${preview.changelog.version} 版本；发布时提供 changelogNote（会先创建文件）`
-        : `发布前置：CHANGELOG 中已有 ${preview.changelog.version}`;
+      : changelogGap === undefined
+        ? `发布前置：CHANGELOG 中已有 ${preview.changelog.version}`
+        : `发布前置：CHANGELOG 缺少 ${preview.changelog.version} 版本；发布时提供 changelogNote（会先创建文件）`;
   return [
     destinationOf(preview),
     coordinateOf(preview),

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readDeclaration } from '@dsh-workbench/shared/host';
+import { readDeclaration } from '@dsh-workbench/shared/host-internal';
 import {
   DECLARED_TOOLS_FILE,
   declaredToolsApplies,

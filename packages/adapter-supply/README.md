@@ -13,7 +13,7 @@
 
 ```ts
 import { packageRouteOf, registryDeclarationOf } from '@dsh-workbench/adapter-supply';
-import { profileDirOf, rosterOf } from '@dsh-workbench/shared/host';
+import { profileDirOf, rosterOf } from '@dsh-workbench/shared/host-internal';
 ```
 
 ## 边界

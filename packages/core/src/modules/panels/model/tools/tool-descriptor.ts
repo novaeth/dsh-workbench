@@ -9,7 +9,7 @@ import type {
   ParseTable,
   Parsed,
   RecordState,
-} from '@dsh-workbench/shared/host';
+} from '@dsh-workbench/shared/host-internal';
 import type { MarketSourceConfig, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 
 export interface PublishPreviewAsk {

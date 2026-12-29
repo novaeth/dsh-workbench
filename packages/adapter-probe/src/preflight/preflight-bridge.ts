@@ -1,7 +1,7 @@
 import { join } from 'node:path';
-import { checkVersionRange, readJsonObject } from '@dsh-workbench/shared/host';
+import { checkVersionRange, readJsonObject } from '@dsh-workbench/shared/host-internal';
 import { readBridgeReport, type PreflightBridgeIssue } from '../runtime/bridge-report.js';
-import { rememberBridgeFacts } from '../runtime/bridge-facts.js';
+import type { ProbeInstanceState } from '../probe/probe-instance.js';
 
 const WARMABLE_BRIDGE_ISSUES: readonly PreflightBridgeIssue[] = ['daemon', 'daemon-stale'];
 
@@ -41,6 +41,7 @@ export interface BridgeProbeDeps {
   readonly restart: () => Promise<BridgeExec>;
   readonly log: (line: string) => void;
   readonly fixCommand: (issues: readonly PreflightBridgeIssue[]) => string | undefined;
+  readonly instance?: ProbeInstanceState | undefined;
 }
 
 export function createBridgeProbe(deps: BridgeProbeDeps): () => Promise<BridgeVerdict> {
@@ -60,7 +61,7 @@ export function createBridgeProbe(deps: BridgeProbeDeps): () => Promise<BridgeVe
     const again = await deps.doctor();
     if (again.kind !== 'ok') return undefined;
     const after = readBridgeReport(again.stdout);
-    rememberBridgeFacts(after.facts);
+    deps.instance?.rememberBridgeFacts(after.facts);
     return after.ok ? after : { ...after, command: deps.fixCommand(after.issues) };
   }
 
@@ -71,7 +72,7 @@ export function createBridgeProbe(deps: BridgeProbeDeps): () => Promise<BridgeVe
     }
     if (result.kind !== 'ok') return { ok: false, detail: result.detail, issues: ['unknown'] };
     const report = readBridgeReport(result.stdout);
-    rememberBridgeFacts(report.facts);
+    deps.instance?.rememberBridgeFacts(report.facts);
     if (report.ok) return report;
     const restarted = await restartStaleDaemon(report);
     if (restarted !== undefined) return restarted;

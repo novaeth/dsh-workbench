@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { registerPromptSection } from '../prompt/prompt-section';
 
 interface Section {
