@@ -14,11 +14,8 @@ import type { AddModuleInstallTarget, AddModuleState } from './use-add-module';
 import { addModuleFlowViewOf, type AddModuleFlowView } from './add-module-flow';
 import { AddModuleResultActions } from './AddModuleResultActions';
 import { AddModuleWarning } from './AddModuleWarning';
-import {
-  clearMarketAddTask,
-  pushMarketToast,
-  type MarketAddTask,
-} from '../../rightbar/market-state/market-action-runtime';
+import { pushMarketToast } from '../../rightbar/market-state/market-action-runtime';
+import { clearMarketAddTask, type MarketAddTask } from '../../rightbar/market-state/market-add-task';
 
 function targetOf(task: MarketAddTask): AddModuleInstallTarget {
   return {

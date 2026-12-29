@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
 import { AddModuleDialog } from '../add/AddModuleDialog';
 import { AddModuleTaskModal } from '../add/AddModuleTaskView';
-import type { MarketAddTask } from '../../rightbar/market-state/market-action-runtime';
+import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
 import { ADD_MODULE_MOCKS, stateOfMock } from './add-module-states';
 import type { AddModuleState } from '../add/use-add-module';
 

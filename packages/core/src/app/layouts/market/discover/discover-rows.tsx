@@ -5,7 +5,7 @@ import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/co
 import { Button, PluginArtworkDefault, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
 import { displayTitleOf, installBlockedOf, latestVersionOf, publishDateText } from './discover-view';
 import { useAddTask } from '../add/use-add-task';
-import type { MarketAddTask } from '../../rightbar/market-state/market-action-runtime';
+import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
 import { progressKeyOf } from '../../rightbar/market-state/market-action-spec';
 import type { Pending } from '../../rightbar/market-rows/market-pending-rows';
 import { useMarketTransient } from '../../rightbar/market-state/market-transient-state';

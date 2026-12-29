@@ -1,42 +1,18 @@
-import type {
-  MarketActionPayload,
-  MarketJournalSnapshot,
-} from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { MarketActionPayload, MarketJournalSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
 import type { Translate } from '@dsh-workbench/shared';
 import { factChannel } from '@/shared/hooks/data/fact-transport';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import { fetchMarketAction, fetchMarketJournal } from '@/shared/hooks/data/market-queries';
-import {
-  lateFailureOf,
-  lateOf,
-  type MarketAddTaskFailure,
-  type MarketAddTaskLate,
-} from '../market-detail/market-add-task-late';
 import type { MarketRowAction } from '../market-rows/market-rows';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
 import type { Pending } from '../market-rows/market-pending-rows';
-import {
-  newAddTask,
-  type MarketAddTask,
-  type MarketAddTaskInput,
-  type MarketAddTaskOutcome,
-  type MarketAddTaskSeed,
-} from '../market-detail/market-add-task-types';
 import { actionToastOf, addTaskTextsOf } from './market-action-text';
 import { adoptableAddOf, adoptableActionsOf } from './market-action-adoption';
 import { rowIdOfEntry } from './market-target';
 import { pushMarketToast } from './market-action-toast';
-import { marketWriteResultOf } from '../../market/market-write-result';
+import { activateMarketAddTask, createMarketAddTask, type MarketAddTaskModule } from './market-add-task';
 
-export type {
-  MarketAddTask,
-  MarketAddTaskInput,
-  MarketAddTaskOutcome,
-  MarketAddTaskPhase,
-  MarketAddTaskSeed,
-  MarketAddTaskTexts,
-} from '../market-detail/market-add-task-types';
 export { actionToastOf, addTaskTextsOf };
 export { adoptableAddOf, adoptableActionsOf };
 export { pushMarketToast };
@@ -56,6 +32,7 @@ export interface MarketActionRuntimeDeps {
   readonly after: (ms: number, run: () => void) => unknown;
   readonly cancel: (id: unknown) => void;
   readonly now: () => number;
+  readonly add?: MarketAddTaskModule | undefined;
 }
 
 export interface MarketActionRuntime {
@@ -64,15 +41,6 @@ export interface MarketActionRuntime {
   reconcile(): Promise<void>;
   notifyFactChanged(): void;
   dispose(): void;
-  beginAdd(input: MarketAddTaskInput): boolean;
-  adoptAdd(input: MarketAddTaskSeed): boolean;
-  settleAdd(requestId: string, outcome: MarketAddTaskOutcome): void;
-  failAdd(requestId: string, failure: MarketAddTaskFailure): void;
-  markAddUnresponsive(requestId: string): void;
-  clearAdd(): void;
-  viewAdd(requestId: string | null): void;
-  addTask(): MarketAddTask | null;
-  subscribeAdd(listener: () => void): () => void;
 }
 
 type Outcome = 'success' | 'failure' | 'unknown';
@@ -119,10 +87,10 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   let factTimer: unknown = null;
   let running = false;
   let disposed = false;
-  let addTask: MarketAddTask | null = null;
-  let addTexts: { readonly done: string; readonly failed: string; readonly viewDone: string } | null = null;
-  let addViewing = false;
-  const addListeners = new Set<() => void>();
+
+  function installingAdd(): string | null {
+    return deps.add?.installingRequestId() ?? null;
+  }
 
   function workItems(): Array<{ readonly group: ActionGroup; readonly record: ActionRecord }> {
     const out: Array<{ readonly group: ActionGroup; readonly record: ActionRecord }> = [];
@@ -145,7 +113,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   }
 
   function hasWork(): boolean {
-    return workItems().length > 0 || (addTask !== null && addTask.phase === 'installing');
+    return workItems().length > 0 || installingAdd() !== null;
   }
 
   function armRetry(): void {
@@ -156,66 +124,6 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
       retryTimer = null;
       void reconcile();
     });
-  }
-
-  function notifyAdd(): void {
-    for (const listener of [...addListeners]) listener();
-  }
-
-  function setAddTask(next: MarketAddTask | null): void {
-    addTask = next;
-    notifyAdd();
-  }
-
-  function holdAddPending(): void {
-    if (addTask === null) return;
-    const pending = marketTransientFacts().pending;
-    if (pending !== null) return;
-    setMarketPending({
-      id: `spec:${addTask.spec}`,
-      action: 'install',
-      since: addTask.since,
-      requestId: addTask.requestId,
-      label: addTask.name ?? addTask.spec,
-    });
-  }
-
-  function dropAddPending(): void {
-    const pending = marketTransientFacts().pending;
-    if (pending === null || addTask === null) return;
-    if (pending.requestId === addTask.requestId) setMarketPending(null);
-  }
-
-  function clearAddInternal(): void {
-    if (addTask === null) return;
-    dropAddPending();
-    addTexts = null;
-    addViewing = false;
-    setAddTask(null);
-  }
-
-  function finishAdd(
-    phase: 'settled' | 'failed',
-    outcome: MarketAddTaskOutcome | null,
-    failure: MarketAddTaskFailure | null,
-    late: MarketAddTaskLate | null,
-  ): void {
-    if (addTask === null) return;
-    addTask = { ...addTask, phase, outcome, failure, late };
-    dropAddPending();
-    notifyAdd();
-    deps.refresh();
-    const texts = addTexts;
-    if (texts === null) return;
-    const write = outcome === null ? null : marketWriteResultOf(outcome.change, outcome.supply.state);
-    const cancelled = write?.kind === 'cancelled';
-    const failed = phase === 'failed' || write?.kind === 'failed';
-    if (addViewing) {
-      if (phase === 'settled' && !cancelled && !failed) deps.toast(texts.viewDone);
-      return;
-    }
-    if (cancelled) return;
-    deps.toast(failed ? texts.failed : texts.done);
   }
 
   function clearPendingOf(group: ActionGroup): void {
@@ -243,7 +151,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   async function reconcile(): Promise<void> {
     if (disposed || running) return;
     const work = workItems();
-    const addRequestId = addTask !== null && addTask.phase === 'installing' ? addTask.requestId : null;
+    const addRequestId = installingAdd();
     if (work.length === 0 && addRequestId === null) {
       clearRetry();
       return;
@@ -281,19 +189,9 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
         if (group.records.some((record) => !group.done.has(record.requestId))) continue;
         finish(group);
       }
-      if (addResult !== null) {
-        if (!addResult.ok) {
-          unreadable = true;
-        } else {
-          const outcome = outcomeOf(addResult.payload);
-          if (outcome.kind === 'unknown') {
-            clearAddInternal();
-            deps.refresh();
-          } else if (outcome.kind === 'settled') {
-            if (outcome.succeeded) finishAdd('settled', null, null, lateOf(addResult.payload));
-            else finishAdd('failed', null, lateFailureOf(addResult.payload), null);
-          }
-        }
+      if (addResult !== null && addRequestId !== null) {
+        const answerUnreadable = deps.add?.acceptAnswer(addRequestId, addResult) ?? false;
+        if (answerUnreadable) unreadable = true;
       }
     } finally {
       running = false;
@@ -346,53 +244,6 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
         clearRetry();
       }
     },
-    beginAdd(input) {
-      if (disposed || (addTask !== null && addTask.phase === 'installing')) return false;
-      addTexts = {
-        done: input.doneText,
-        failed: input.failedText,
-        viewDone: input.viewDoneText ?? input.doneText,
-      };
-      addViewing = false;
-      setAddTask(newAddTask(input, deps.now()));
-      holdAddPending();
-      return true;
-    },
-    adoptAdd(input) {
-      if (disposed || addTask !== null) return false;
-      addTexts = input.texts ?? null;
-      addViewing = false;
-      setAddTask(newAddTask(input, input.since));
-      holdAddPending();
-      return true;
-    },
-    settleAdd(requestId, outcome) {
-      if (addTask === null || addTask.requestId !== requestId || addTask.phase !== 'installing') return;
-      finishAdd('settled', outcome, null, null);
-    },
-    failAdd(requestId, failure) {
-      if (addTask === null || addTask.requestId !== requestId || addTask.phase !== 'installing') return;
-      finishAdd('failed', null, failure, null);
-    },
-    markAddUnresponsive(requestId) {
-      if (disposed || addTask === null || addTask.requestId !== requestId) return;
-      void reconcile();
-    },
-    clearAdd() {
-      clearAddInternal();
-    },
-    viewAdd(requestId) {
-      addViewing = requestId !== null && addTask !== null && addTask.requestId === requestId;
-    },
-    addTask() {
-      return addTask;
-    },
-    subscribeAdd(listener) {
-      addListeners.add(listener);
-      return () => {
-        addListeners.delete(listener);
-      };
-    },
     reconcile,
     notifyFactChanged() {
       if (disposed || factTimer !== null) return;
@@ -405,9 +256,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
     dispose() {
       disposed = true;
       groups.clear();
-      addTexts = null;
-      addViewing = false;
-      setAddTask(null);
+      deps.add?.dispose();
       clearRetry();
       if (factTimer !== null) {
         deps.cancel(factTimer);
@@ -427,55 +276,36 @@ export function releaseMarketActionRecords(requestIds: readonly string[]): void 
   active?.release(requestIds);
 }
 
-export function marketAddTask(): MarketAddTask | null {
-  return active?.addTask() ?? null;
-}
-
-export function subscribeMarketAddTask(listener: () => void): () => void {
-  return active?.subscribeAdd(listener) ?? ((): void => undefined);
-}
-
-export function beginMarketAddTask(input: MarketAddTaskInput): boolean {
-  return active?.beginAdd(input) ?? false;
-}
-
-export function settleMarketAddTask(requestId: string, outcome: MarketAddTaskOutcome): void {
-  active?.settleAdd(requestId, outcome);
-}
-
-export function failMarketAddTask(requestId: string, failure: MarketAddTaskFailure): void {
-  active?.failAdd(requestId, failure);
-}
-
-export function markMarketAddTaskUnresponsive(requestId: string): void {
-  active?.markAddUnresponsive(requestId);
-}
-
-export function clearMarketAddTask(): void {
-  active?.clearAdd();
-}
-
-export function viewMarketAddTask(requestId: string | null): void {
-  active?.viewAdd(requestId);
-}
-
 export function startMarketActionRuntime(t?: Translate): () => void {
-  const runtime = createMarketActionRuntime({
+  const refresh = (): void => {
+    factChannel.refresh(MARKET_FACT);
+    factChannel.refresh(MARKET_JOURNAL_FACT);
+  };
+  let runtime: MarketActionRuntime | null = null;
+  const add = createMarketAddTask({
+    reconcile: () => {
+      void runtime?.reconcile();
+    },
+    toast: pushMarketToast,
+    refresh,
+    now: () => Date.now(),
+  });
+  const created = createMarketActionRuntime({
     query: async (requestId) => {
       const response = await fetchMarketAction(requestId);
       if (!response.ok) throw new Error(response.error.message);
       return response;
     },
     toast: pushMarketToast,
-    refresh: () => {
-      factChannel.refresh(MARKET_FACT);
-      factChannel.refresh(MARKET_JOURNAL_FACT);
-    },
+    refresh,
     after: (ms, run) => globalThis.setTimeout(run, ms),
     cancel: (id) => globalThis.clearTimeout(id as ReturnType<typeof setTimeout>),
     now: () => Date.now(),
+    add,
   });
-  active = runtime;
+  runtime = created;
+  active = created;
+  const releaseAdd = activateMarketAddTask(add);
   const adoption = new AbortController();
   void fetchMarketJournal(adoption.signal)
     .then((response) => {
@@ -485,14 +315,14 @@ export function startMarketActionRuntime(t?: Translate): () => void {
       const addTexts = seed === null || t === undefined ? undefined : addTaskTextsOf(seed, t);
       const adopted =
         seed !== null &&
-        runtime.adoptAdd({ ...seed, ...(addTexts === undefined ? {} : { texts: addTexts }) });
+        add.adopt({ ...seed, ...(addTexts === undefined ? {} : { texts: addTexts }) });
       const actions = adoptableActionsOf(
         snapshot,
         adopted && seed !== null ? new Set([seed.requestId]) : new Set(),
       );
       if (marketTransientFacts().pending === null) {
         for (const action of actions) {
-          runtime.begin(
+          created.begin(
             [{ requestId: action.requestId, target: action.target, action: action.action }],
             t === undefined ? undefined : actionToastOf(action, t),
           );
@@ -509,20 +339,21 @@ export function startMarketActionRuntime(t?: Translate): () => void {
           });
         }
       }
-      if (adopted || actions.length > 0) void runtime.reconcile();
+      if (adopted || actions.length > 0) void created.reconcile();
     })
     .catch(() => {
-      runtime.notifyFactChanged();
+      created.notifyFactChanged();
     });
   const offFacts = [
-    subscribeFactRevision(MARKET_FACT, () => runtime.notifyFactChanged()),
-    subscribeFactRevision(MARKET_JOURNAL_FACT, () => runtime.notifyFactChanged()),
+    subscribeFactRevision(MARKET_FACT, () => created.notifyFactChanged()),
+    subscribeFactRevision(MARKET_JOURNAL_FACT, () => created.notifyFactChanged()),
   ];
-  void runtime.reconcile();
+  void created.reconcile();
   return () => {
     adoption.abort();
     for (const off of offFacts) off();
-    runtime.dispose();
-    if (active === runtime) active = null;
+    created.dispose();
+    releaseAdd();
+    if (active === created) active = null;
   };
 }

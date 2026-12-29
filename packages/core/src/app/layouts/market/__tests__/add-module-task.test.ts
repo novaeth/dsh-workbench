@@ -7,12 +7,15 @@ import type {
 import type { Translate } from '@dsh-workbench/shared';
 import {
   actionToastOf,
-  addTaskTextsOf,
   adoptableAddOf,
   adoptableActionsOf,
   createMarketActionRuntime,
-  type MarketAddTaskOutcome,
 } from '../../rightbar/market-state/market-action-runtime';
+import {
+  addTaskTextsOf,
+  createMarketAddTask,
+  type MarketAddTaskOutcome,
+} from '../../rightbar/market-state/market-add-task';
 import { marketTransientFacts, resetMarketTransient } from '../../rightbar/market-state/market-transient-state';
 import { addTaskStatusOf } from '../add/use-add-task';
 
@@ -33,15 +36,25 @@ const BEGIN = {
 function runtimeOf(query: (requestId: string) => Promise<MarketActionPayload>) {
   const toasts: string[] = [];
   const refresh = vi.fn();
-  const runtime = createMarketActionRuntime({
+  let runtime: ReturnType<typeof createMarketActionRuntime> | null = null;
+  const add = createMarketAddTask({
+    reconcile: () => {
+      void runtime?.reconcile();
+    },
+    toast: (text) => toasts.push(text),
+    refresh,
+    now: () => 1_000,
+  });
+  runtime = createMarketActionRuntime({
     query,
     toast: (text) => toasts.push(text),
     refresh,
     after: () => 0,
     cancel: () => undefined,
     now: () => 1_000,
+    add,
   });
-  return { runtime, toasts, refresh };
+  return { runtime, add, toasts, refresh };
 }
 
 function never(requestId: string): Promise<MarketActionPayload> {
@@ -80,15 +93,15 @@ beforeEach(() => {
 
 describe('添加模块：安装任务进市场动作运行时', () => {
   it('★ 开始安装 → 任务在运行时里，同时写进在途事实（行与页头那把锁）', () => {
-    const { runtime } = runtimeOf(never);
+    const { add } = runtimeOf(never);
     let notified = 0;
-    runtime.subscribeAdd(() => {
+    add.subscribe(() => {
       notified += 1;
     });
 
-    expect(runtime.beginAdd(BEGIN)).toBe(true);
+    expect(add.begin(BEGIN)).toBe(true);
 
-    expect(runtime.addTask()).toMatchObject({
+    expect(add.current()).toMatchObject({
       requestId: BEGIN.requestId,
       spec: BEGIN.spec,
       phase: 'installing',
@@ -102,34 +115,34 @@ describe('添加模块：安装任务进市场动作运行时', () => {
   });
 
   it('★ 一次只有一个：已有任务时再开始不会新开，也不会覆盖已有记录', () => {
-    const { runtime } = runtimeOf(never);
-    runtime.beginAdd(BEGIN);
+    const { add } = runtimeOf(never);
+    add.begin(BEGIN);
 
     expect(
-      runtime.beginAdd({ ...BEGIN, requestId: 'req-add-2', spec: '@acme/other' }),
+      add.begin({ ...BEGIN, requestId: 'req-add-2', spec: '@acme/other' }),
     ).toBe(false);
-    expect(runtime.addTask()?.requestId).toBe(BEGIN.requestId);
+    expect(add.current()?.requestId).toBe(BEGIN.requestId);
   });
 
   it('★ 上一个任务已落定或失败时，新的安装可以直接开始并替换它', () => {
-    const { runtime } = runtimeOf(never);
-    runtime.beginAdd(BEGIN);
-    runtime.settleAdd(BEGIN.requestId, OUTCOME);
+    const { add } = runtimeOf(never);
+    add.begin(BEGIN);
+    add.settle(BEGIN.requestId, OUTCOME);
 
     expect(
-      runtime.beginAdd({ ...BEGIN, requestId: 'req-add-2', spec: '@acme/other' }),
+      add.begin({ ...BEGIN, requestId: 'req-add-2', spec: '@acme/other' }),
     ).toBe(true);
-    expect(runtime.addTask()).toMatchObject({
+    expect(add.current()).toMatchObject({
       requestId: 'req-add-2',
       spec: '@acme/other',
       phase: 'installing',
     });
 
-    runtime.failAdd('req-add-2', { message: '失败' });
+    add.fail('req-add-2', { message: '失败' });
     expect(
-      runtime.beginAdd({ ...BEGIN, requestId: 'req-add-3', spec: '@acme/third' }),
+      add.begin({ ...BEGIN, requestId: 'req-add-3', spec: '@acme/third' }),
     ).toBe(true);
-    expect(runtime.addTask()).toMatchObject({
+    expect(add.current()).toMatchObject({
       requestId: 'req-add-3',
       spec: '@acme/third',
       phase: 'installing',
@@ -137,17 +150,17 @@ describe('添加模块：安装任务进市场动作运行时', () => {
   });
 
   it('★ 刷新后认领在途安装：任务回来，落定补一条完成提示', async () => {
-    const { runtime, toasts, refresh } = runtimeOf(async () => settledPayload());
+    const { runtime, add, toasts, refresh } = runtimeOf(async () => settledPayload());
 
     expect(
-      runtime.adoptAdd({
+      add.adopt({
         requestId: BEGIN.requestId,
         spec: BEGIN.spec,
         since: 900,
         texts: { done: '装好了', failed: '没装上', viewDone: '模块已安装' },
       }),
     ).toBe(true);
-    expect(runtime.addTask()).toMatchObject({
+    expect(add.current()).toMatchObject({
       requestId: BEGIN.requestId,
       spec: BEGIN.spec,
       phase: 'installing',
@@ -158,26 +171,26 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     });
 
     await runtime.reconcile();
-    expect(runtime.addTask()).toMatchObject({ phase: 'settled' });
+    expect(add.current()).toMatchObject({ phase: 'settled' });
     expect(toasts).toEqual(['装好了']);
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('★ 已经有任务时不认领第二条，避免覆盖', () => {
-    const { runtime } = runtimeOf(never);
-    runtime.beginAdd(BEGIN);
+    const { add } = runtimeOf(never);
+    add.begin(BEGIN);
 
-    expect(runtime.adoptAdd({ requestId: 'req-add-2', spec: '@acme/other', since: 800 })).toBe(false);
-    expect(runtime.addTask()?.requestId).toBe(BEGIN.requestId);
+    expect(add.adopt({ requestId: 'req-add-2', spec: '@acme/other', since: 800 })).toBe(false);
+    expect(add.current()?.requestId).toBe(BEGIN.requestId);
   });
 
   it('★ 落定成功 → 释放任务与锁、补一条提示、刷新宿主事实；再对账不会重复提示', async () => {
-    const { runtime, toasts, refresh } = runtimeOf(async () => settledPayload());
-    runtime.beginAdd(BEGIN);
+    const { runtime, add, toasts, refresh } = runtimeOf(async () => settledPayload());
+    add.begin(BEGIN);
 
-    runtime.settleAdd(BEGIN.requestId, OUTCOME);
+    add.settle(BEGIN.requestId, OUTCOME);
 
-    expect(runtime.addTask()).toMatchObject({ phase: 'settled', outcome: OUTCOME });
+    expect(add.current()).toMatchObject({ phase: 'settled', outcome: OUTCOME });
     expect(marketTransientFacts().pending).toBeNull();
     expect(toasts).toEqual([BEGIN.doneText]);
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -187,16 +200,16 @@ describe('添加模块：安装任务进市场动作运行时', () => {
   });
 
   it('★ 落定失败 → 失败详情与待批准构建脚本留在任务里，切走回来还能重试', () => {
-    const { runtime, toasts } = runtimeOf(never);
-    runtime.beginAdd(BEGIN);
+    const { add, toasts } = runtimeOf(never);
+    add.begin(BEGIN);
 
-    runtime.failAdd(BEGIN.requestId, {
+    add.fail(BEGIN.requestId, {
       message: '安装脚本被拦住了',
       detail: 'build-blocked',
       pendingBuilds: ['esbuild', 'sharp'],
     });
 
-    expect(runtime.addTask()).toMatchObject({
+    expect(add.current()).toMatchObject({
       phase: 'failed',
       failure: { message: '安装脚本被拦住了', pendingBuilds: ['esbuild', 'sharp'] },
     });
@@ -205,11 +218,11 @@ describe('添加模块：安装任务进市场动作运行时', () => {
   });
 
   it('★ 取消安装落定 → 结果留在任务里，不弹「模块已安装」', () => {
-    const { runtime, toasts } = runtimeOf(never);
-    runtime.beginAdd(BEGIN);
-    runtime.viewAdd(BEGIN.requestId);
+    const { add, toasts } = runtimeOf(never);
+    add.begin(BEGIN);
+    add.view(BEGIN.requestId);
 
-    runtime.settleAdd(BEGIN.requestId, {
+    add.settle(BEGIN.requestId, {
       ...OUTCOME,
       change: {
         application: 'cancelled',
@@ -219,7 +232,7 @@ describe('添加模块：安装任务进市场动作运行时', () => {
       },
     });
 
-    expect(runtime.addTask()).toMatchObject({
+    expect(add.current()).toMatchObject({
       phase: 'settled',
       outcome: { change: { application: 'cancelled' } },
     });
@@ -237,14 +250,14 @@ describe('添加模块：安装任务进市场动作运行时', () => {
       },
     };
     const viewing = runtimeOf(never);
-    viewing.runtime.beginAdd(BEGIN);
-    viewing.runtime.viewAdd(BEGIN.requestId);
-    viewing.runtime.settleAdd(BEGIN.requestId, failedOutcome);
+    viewing.add.begin(BEGIN);
+    viewing.add.view(BEGIN.requestId);
+    viewing.add.settle(BEGIN.requestId, failedOutcome);
     expect(viewing.toasts).toEqual([]);
 
     const away = runtimeOf(never);
-    away.runtime.beginAdd(BEGIN);
-    away.runtime.settleAdd(BEGIN.requestId, failedOutcome);
+    away.add.begin(BEGIN);
+    away.add.settle(BEGIN.requestId, failedOutcome);
     expect(away.toasts).toEqual([BEGIN.failedText]);
   });
 
@@ -273,49 +286,49 @@ describe('添加模块：安装任务进市场动作运行时', () => {
   });
 
   it('★ 人正看着任务时落定就不弹迟到提示', () => {
-    const { runtime, toasts } = runtimeOf(never);
-    runtime.beginAdd(BEGIN);
-    runtime.viewAdd(BEGIN.requestId);
-    runtime.settleAdd(BEGIN.requestId, OUTCOME);
+    const { add, toasts } = runtimeOf(never);
+    add.begin(BEGIN);
+    add.view(BEGIN.requestId);
+    add.settle(BEGIN.requestId, OUTCOME);
 
     expect(toasts).toEqual([BEGIN.viewDoneText]);
-    runtime.settleAdd(BEGIN.requestId, OUTCOME);
-    runtime.clearAdd();
+    add.settle(BEGIN.requestId, OUTCOME);
+    add.clear();
     expect(toasts).toEqual([BEGIN.viewDoneText]);
   });
 
   it('★ 关掉结果屏 = 结束任务：入口恢复「添加模块」，锁一并释放', () => {
-    const { runtime } = runtimeOf(never);
-    runtime.beginAdd(BEGIN);
-    runtime.settleAdd(BEGIN.requestId, OUTCOME);
+    const { add } = runtimeOf(never);
+    add.begin(BEGIN);
+    add.settle(BEGIN.requestId, OUTCOME);
 
-    runtime.clearAdd();
+    add.clear();
 
-    expect(runtime.addTask()).toBeNull();
+    expect(add.current()).toBeNull();
     expect(marketTransientFacts().pending).toBeNull();
   });
 
   it('★ 宿主已经不记得这条请求（终态被 prune）→ 安静释放任务、重读事实、不弹结论', async () => {
-    const { runtime, toasts, refresh } = runtimeOf(async () => ({ state: 'unknown' }));
-    runtime.beginAdd(BEGIN);
+    const { add, toasts, refresh } = runtimeOf(async () => ({ state: 'unknown' }));
+    add.begin(BEGIN);
 
-    runtime.markAddUnresponsive(BEGIN.requestId);
+    add.markUnresponsive(BEGIN.requestId);
     await flush();
 
-    expect(runtime.addTask()).toBeNull();
+    expect(add.current()).toBeNull();
     expect(marketTransientFacts().pending).toBeNull();
     expect(toasts).toEqual([]);
     expect(refresh).toHaveBeenCalled();
   });
 
   it('★ 离开期间装好了：对账拿到终态 → 结果留在任务里（含版本），补一条提示', async () => {
-    const { runtime, toasts } = runtimeOf(async () => settledPayload());
-    runtime.beginAdd(BEGIN);
+    const { add, toasts } = runtimeOf(async () => settledPayload());
+    add.begin(BEGIN);
 
-    runtime.markAddUnresponsive(BEGIN.requestId);
+    add.markUnresponsive(BEGIN.requestId);
     await flush();
 
-    expect(runtime.addTask()).toMatchObject({
+    expect(add.current()).toMatchObject({
       phase: 'settled',
       late: { version: '1.2.0', application: 'applied' },
     });
@@ -323,15 +336,15 @@ describe('添加模块：安装任务进市场动作运行时', () => {
   });
 
   it('★ 对账失败不落结论：任务保持安装中，不弹成功也不弹失败', async () => {
-    const { runtime, toasts } = runtimeOf(async () => {
+    const { add, toasts } = runtimeOf(async () => {
       throw new Error('host down');
     });
-    runtime.beginAdd(BEGIN);
+    add.begin(BEGIN);
 
-    runtime.markAddUnresponsive(BEGIN.requestId);
+    add.markUnresponsive(BEGIN.requestId);
     await flush();
 
-    expect(runtime.addTask()?.phase).toBe('installing');
+    expect(add.current()?.phase).toBe('installing');
     expect(toasts).toEqual([]);
   });
 });

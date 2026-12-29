@@ -43,15 +43,6 @@ function runtimeOf() {
     reconcile: async () => undefined,
     notifyFactChanged: () => undefined,
     dispose: () => undefined,
-    beginAdd: () => false,
-    adoptAdd: () => false,
-    settleAdd: () => undefined,
-    failAdd: () => undefined,
-    markAddUnresponsive: () => undefined,
-    clearAdd: () => undefined,
-    viewAdd: () => undefined,
-    addTask: () => null,
-    subscribeAdd: () => () => undefined,
   };
   return { runtime, begins };
 }

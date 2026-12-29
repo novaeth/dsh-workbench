@@ -8,7 +8,7 @@ import {
   failMarketAddTask,
   markMarketAddTaskUnresponsive,
   settleMarketAddTask,
-} from '../../rightbar/market-state/market-action-runtime';
+} from '../../rightbar/market-state/market-add-task';
 import {
   readRegistryPrefs,
   writeRegistryChoice,
