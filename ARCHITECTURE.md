@@ -933,6 +933,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - **市场来源缓存（market source cache）** module（`shared/api/host/market/market-source-cache.ts`）拥有缓存目录路径、git show 命令、git 失败分类、陈旧锁清理与切换来源时的缓存处理；索引读取、来源初始化与发现只交来源事实（ADR-0169）。
 - **当前模块来源**在发现页由**发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）统一：显示与来源动作共用 knownSources 优先的唯一来源，乐观选中，写入失败回到切换前来源并重读，仅来源实际变化才清空查询 / 分类 / 标签 / 排序 / 详情（ADR-0188）。
 - **市场检查状态（market check state）** module（`app/layouts/rightbar/market-check/`）拥有 checking / settled / busy / progress 与 journal 读取；界面不设客户端超时计时器，真实超时只来自宿主探针或写通道（ADR-0128 §4）。
+- **模块版本读票本（read tickets）** module（`app/layouts/market/market/module-versions-tickets.ts`）拥有模块版本 / 插件 / 工作台检查的先后裁决：`seq` / `checkSeq` / `newestForceSeq` / `newestDataSeq` / `epoch` / `checkAllSeq` / `workbenchCheckSeq` 七个计数器与两张检查座位、`allChecking` 都由 `createReadTickets()` 持有，`module-versions-store.ts` 只做读取、合并与发布（ADR-0302）。
 - **市场行投影（market row projection）** module（`app/layouts/rightbar/market-rows/market-row-projection.ts`）拥有从来源事实到 `MarketRow` 的字段推导：`marketRows`（模块清单来源）与 `installedRows`（已安装来源）只交各自的事实，投影内的两个来源分支共用决策字段映射；已发布行按来源过滤——模块清单来源在 `capability.released === true` 且存在 `entry` 时返回 `undefined`，已安装来源在 `capability.released === true` 时一律返回 `undefined`；`dependencyIds` 两边统一按 `command !== undefined || release === true` 收集，`requirementsText` 统一用 shared 的短格式 helper（ADR-0145）。
 - 市场行变换（`checkingRow` / `restartRequiredRow` / `removedRow` / `unconfirmedRow`）的种子由 `market-row-finalize.ts` 的私有 WeakMap 拥有并沿变换链传递，不从不完整的行字段反向推导；缺失种子的克隆行 / 外来行明确抛错（ADR-0203）。
 
@@ -1502,3 +1503,4 @@ pnpm run check:gates:target
 | ADR-0297 | `packages/shared/src/host/runtime/version/dsh-compat.ts` | `DshRequirement` 的对外键映射与记录映射 |
 | ADR-0298 | `packages/shared/src/lib/workspace/board-fact.ts`、`packages/shared/src/host/unit/board-fact.ts` | 看板状态的探针判定、situation 与 board fact 投影 |
 | ADR-0299 | `packages/shared/src/host/diy/diy-preset.ts`、`packages/shared/src/lib/preset-name.ts` | DIY 模式说明文本、回退描述与内置模式来源名 |
+| ADR-0302 | `packages/core/src/app/layouts/market/market/module-versions-tickets.ts` | 读票的七个计数器、两张检查座位与 `allChecking`，以及 `superseded` / `land` / `release` 的先后裁决 |
