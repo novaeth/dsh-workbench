@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { InstalledModule, ModulePort } from '@dsh-workbench/shared/host-internal';
 import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host-internal';
 
@@ -55,7 +56,7 @@ export async function swapExternally(
     ).paths.marker;
   } catch (error) {
     deps.logger?.warn?.(
-      `[dsh-workbench] 外部版本切换启动失败（${input.pkg}）：${error instanceof Error ? error.message : String(error)}`,
+      `[dsh-workbench] 外部版本切换启动失败（${input.pkg}）：${messageOf(error)}`,
     );
     return undefined;
   }

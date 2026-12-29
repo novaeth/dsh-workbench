@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
@@ -188,7 +189,7 @@ async function stepOutcome(
   try {
     return await applyStep(plan, step, deps, now, log, flippedAt);
   } catch (error) {
-    return { ok: false, detail: `${step.kind} 这一步抛了：${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, detail: `${step.kind} 这一步抛了：${messageOf(error)}` };
   }
 }
 
@@ -465,10 +466,6 @@ const IN_USE_CODES = new Set(['EPERM', 'EBUSY', 'EACCES', 'ENOTEMPTY']);
 function inUse(error: unknown): boolean {
   const code = (error as { readonly code?: unknown } | null | undefined)?.code;
   return typeof code === 'string' && IN_USE_CODES.has(code);
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 async function waitOutInUse(

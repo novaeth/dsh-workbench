@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { text as asText } from '@dsh-workbench/shared/host-internal';
 export { asText };
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
@@ -79,7 +80,7 @@ export function showOrReason(
     panels.show(unit, workspace);
     return { ok: true };
   } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: messageOf(error) };
   }
 }
 

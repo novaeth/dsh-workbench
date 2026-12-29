@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { now as clockNow } from '@dsh-workbench/shared/host-internal';
 import type { DshToolDefinition, DshToolOutputDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
 import type { UnitManifest } from '@dsh-workbench/shared';
@@ -273,7 +274,7 @@ function faceOf(
             } catch (error) {
               note(
                 `「${unit.plugin}」的 ${definition.name} 这把工具没注册上（${
-                  error instanceof Error ? error.message : String(error)
+                  messageOf(error)
                 }）—— 只废这一把，同插件其余命令照常`,
               );
             }

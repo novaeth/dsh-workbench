@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal';
 import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { SelfUpdateSteps } from './self-update-steps.js';
@@ -14,7 +15,7 @@ export function writeCommittedMarker(
       plan.marker,
     );
   } catch (error) {
-    log(`状态文件没写成（${error instanceof Error ? error.message : String(error)}），换版本身已经生效`);
+    log(`状态文件没写成（${messageOf(error)}），换版本身已经生效`);
   }
 }
 
@@ -31,6 +32,6 @@ export function writeSelfUpdateProgress(
       plan.marker,
     );
   } catch (error) {
-    log(`进度没写成（${error instanceof Error ? error.message : String(error)}）`);
+    log(`进度没写成（${messageOf(error)}）`);
   }
 }

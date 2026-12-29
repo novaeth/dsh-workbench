@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import type { DiagRecorder } from '../../runtime/diag/diag-records.js';
 
 const CORRUPT_DIR = '.corrupt';
@@ -57,7 +58,7 @@ export function createUnitConfig<T>({
       try {
         return normalize(kept);
       } catch (error) {
-        noteBroken(kept, error instanceof Error ? error.message : String(error));
+        noteBroken(kept, messageOf(error));
         return fallback;
       }
     },
@@ -68,7 +69,7 @@ export function createUnitConfig<T>({
           store.write(`${CORRUPT_DIR}/${file}.${new Date().toISOString().replace(/[:.]/g, '-')}`, raw);
         } catch (error) {
           throw new Error(
-            `这份配置读不出来，备份也失败，为了不弄丢它没有覆盖：${file}（${error instanceof Error ? error.message : String(error)}）`,
+            `这份配置读不出来，备份也失败，为了不弄丢它没有覆盖：${file}（${messageOf(error)}）`,
             { cause: error },
           );
         }

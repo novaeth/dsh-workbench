@@ -1,4 +1,4 @@
-import { text } from '../../contract/guards.js';
+import { text, messageOf } from '../../contract/guards.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
@@ -82,7 +82,7 @@ export function readPatchBlocks(
     const blocks = read.document.blocks().map(({ key, id, insert, body, names }) => ({ key, id, insert, body, names }));
     return { ok: true, text, blocks };
   } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: messageOf(error) };
   }
 }
 
@@ -243,7 +243,7 @@ export async function configSyncApply(
   try {
     if (patchChanged) writePatchFile(patchPath, merged.text);
   } catch (error) {
-    return { ok: false, text: `写不进去：${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, text: `写不进去：${messageOf(error)}` };
   }
   if (deps.reconcile === undefined) {
     return { ok: true, written: merged.written, skipped: merged.skipped, verified: false };
@@ -258,15 +258,15 @@ export async function configSyncApply(
       try {
         writePatchFile(patchPath, own.text);
       } catch {
-        return { ok: false, text: `写进去了，但启动检查没通过：${error instanceof Error ? error.message : String(error)}。原来的设置没能恢复，手动检查一下` };
+        return { ok: false, text: `写进去了，但启动检查没通过：${messageOf(error)}。原来的设置没能恢复，手动检查一下` };
       }
     }
     try {
       await deps.reconcile();
     } catch {
-      return { ok: false, text: `写进去了，但启动检查没通过：${error instanceof Error ? error.message : String(error)}。已恢复原来的设置` };
+      return { ok: false, text: `写进去了，但启动检查没通过：${messageOf(error)}。已恢复原来的设置` };
     }
-    return { ok: false, text: `写进去了，但启动检查没通过：${error instanceof Error ? error.message : String(error)}。已恢复原来的设置` };
+    return { ok: false, text: `写进去了，但启动检查没通过：${messageOf(error)}。已恢复原来的设置` };
   }
   return { ok: true, written: merged.written, skipped: merged.skipped, verified: true };
 }

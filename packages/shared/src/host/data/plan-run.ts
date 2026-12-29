@@ -1,3 +1,4 @@
+import { messageOf } from '../../contract/guards.js';
 import { randomUUID } from 'node:crypto';
 import type { PluginPlanStep } from '../../contract/plugin-source.js';
 import type { ProgressAction, ProgressCategory, ProgressStage } from '../../contract/protocol/market-activity.js';
@@ -195,7 +196,7 @@ export async function runPlan(steps: readonly PluginPlanStep[], deps: PlanRunDep
     try {
       applyFileStep(step);
     } catch (error) {
-      throw new PlanStepError(step, null, error instanceof Error ? error.message : String(error));
+      throw new PlanStepError(step, null, messageOf(error));
     }
     reportStep(index + 1, stage, action, category);
   }

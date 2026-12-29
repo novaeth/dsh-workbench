@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import type { DebugStore } from '@dsh-workbench/shared/host-internal';
 import { join } from 'node:path';
@@ -35,7 +36,7 @@ export async function stopObservers(
     ]);
     return { net: stopped || !liveCaptureOf(live, file), logs: typeof step.payload?.['unhooked'] === 'number' };
   } catch (error) {
-    ctx.logger?.warn?.(`结束阶段没能停下观察：${error instanceof Error ? error.message : String(error)}`);
+    ctx.logger?.warn?.(`结束阶段没能停下观察：${messageOf(error)}`);
     return { net: false, logs: false };
   }
 }
@@ -62,7 +63,7 @@ export function withObserverCleanup(
         );
       }
     } catch (error) {
-      logger?.warn?.(`结束阶段收尾观察时抛出异常：${error instanceof Error ? error.message : String(error)}`);
+      logger?.warn?.(`结束阶段收尾观察时抛出异常：${messageOf(error)}`);
     }
   };
 

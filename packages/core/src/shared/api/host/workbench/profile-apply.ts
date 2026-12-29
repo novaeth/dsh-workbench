@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import type { BuildApplyOutcome, PendingModule } from '../unit/unit-builds';
 
@@ -21,7 +22,7 @@ export function createProfileApply(ctx: DshHostContext): ProfileApply {
       const pending = result?.pending;
       return pending === undefined ? { ran: true } : { ran: true, pending };
     } catch (error) {
-      return { ran: false, reason: 'error', detail: error instanceof Error ? error.message : String(error) };
+      return { ran: false, reason: 'error', detail: messageOf(error) };
     }
   };
   return {

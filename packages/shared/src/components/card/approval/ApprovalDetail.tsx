@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import type { Translate } from '../../../lib/dsh-client.js';
 import type { ApprovalInput, ApprovalPlanData, UnitClientFace } from '../frame/board-module.js';
 import { Fragment, h, type ReactNode } from '../../../lib/react.js';
@@ -69,7 +70,7 @@ function parseArgs(raw: string): Readonly<Record<string, unknown>> {
 }
 
 function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return messageOf(error);
 }
 
 function planRowsOf(plan: ApprovalPlanData, t: Translate): readonly ApprovalPlanRow[] {

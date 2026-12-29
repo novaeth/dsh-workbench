@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import { marketSourceOf } from '@dsh-workbench/shared';
 import type { WriteOutcome } from '@dsh-workbench/shared';
 import type {
@@ -230,7 +231,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
       return {
         ok: false,
         message,
-        detail: error instanceof Error ? error.message : String(error),
+        detail: messageOf(error),
         origin: 'transport',
         journaled: false,
       };

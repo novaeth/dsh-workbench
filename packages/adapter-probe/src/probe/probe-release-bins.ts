@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import {
   releaseLatestUrlOf,
   releaseVersionOfJson,
@@ -49,7 +50,7 @@ async function fetchLatest(options: {
       },
     });
   } catch (error) {
-    return { reason: `${options.repo} 的最新版查不到：${error instanceof Error ? error.message : String(error)}` };
+    return { reason: `${options.repo} 的最新版查不到：${messageOf(error)}` };
   }
   if (!response.ok) {
     return { reason: `${options.repo} 的最新版查不到：HTTP ${String(response.status)}` };
@@ -58,7 +59,7 @@ async function fetchLatest(options: {
   try {
     body = await response.json();
   } catch (error) {
-    return { reason: `${options.repo} 的最新版响应读不出来：${error instanceof Error ? error.message : String(error)}` };
+    return { reason: `${options.repo} 的最新版响应读不出来：${messageOf(error)}` };
   }
   const version = releaseVersionOfJson(body);
   return version === undefined ? { reason: `${options.repo} 的最新版响应里没有版本号` } : { version };

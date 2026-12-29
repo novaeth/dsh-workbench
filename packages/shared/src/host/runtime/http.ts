@@ -1,3 +1,4 @@
+import { messageOf } from '../../contract/guards.js';
 import { now, nowIso } from './time.js';
 import type { DshHostContext, DshRequest, DshResponse } from '../../api/dsh.js';
 import { unitFactScope } from '../unit/face/facts.js';
@@ -58,7 +59,7 @@ function toErrorPayload(error: unknown): Record<string, unknown> {
       ...(data.failure === undefined ? {} : { failure: data.failure }), ...(data.pendingBuilds === undefined ? {} : { pendingBuilds: data.pendingBuilds }),
     };
   }
-  return { code: 'internal', message: error instanceof Error ? error.message : String(error) };
+  return { code: 'internal', message: messageOf(error) };
 }
 
 const DIAG_FAILURE_WINDOW_MS = 10 * 60 * 1000;
@@ -225,7 +226,7 @@ export function registerProvision(
         log?.bump(provisionFacts(provision, request));
         const target = request[provisionTargetOf(request.action)] ?? '';
         ctx.logger?.warn?.(
-          `[dsh-workbench] provision ${request.action} ${target} 失败：${error instanceof Error ? error.message : String(error)}`,
+          `[dsh-workbench] provision ${request.action} ${target} 失败：${messageOf(error)}`,
         );
         sendJson(res, 200, {
           ok: false,

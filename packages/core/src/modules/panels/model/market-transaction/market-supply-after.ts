@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -37,7 +38,7 @@ export function createSupplyAfter(deps: SupplyAfterDeps) {
       const failure = supplyFailureOf(error);
       return {
         state: 'failed',
-        reason: error instanceof Error ? error.message : String(error),
+        reason: messageOf(error),
         ...(pending === undefined ? {} : { pendingBuilds: pending }),
         ...(failure === undefined
           ? {}

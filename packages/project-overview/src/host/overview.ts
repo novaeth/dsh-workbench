@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { OverviewFile, OverviewPayload } from '../model/overview';
@@ -50,7 +51,7 @@ export function overviewAnswer(search: URLSearchParams): unknown {
       ok: false,
       error: {
         code: 'overview-unreadable',
-        message: error instanceof Error ? error.message : String(error),
+        message: messageOf(error),
       },
     };
   }

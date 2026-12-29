@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { asRecord } from '../../../contract/guards.js';
+import { asRecord, messageOf } from '../../../contract/guards.js';
 import { join } from 'node:path';
 
 import { globSync } from 'tinyglobby';
@@ -24,7 +24,7 @@ export class PnpmConfigError extends Error {
 }
 
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return messageOf(error);
 }
 
 function patternsOfList(value: readonly unknown[]): readonly string[] {

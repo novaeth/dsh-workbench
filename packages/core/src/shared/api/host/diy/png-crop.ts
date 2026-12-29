@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { readFileSync } from 'node:fs';
 import { writeBytesFile } from '@dsh-workbench/shared/host-internal';
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -203,14 +204,14 @@ export function cropPngFile(input: string, output: string, rect: PngRect): PngCr
   try {
     source = readFileSync(input);
   } catch (error) {
-    return { ok: false, clamped: false, reason: `读不到那张截图：${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, clamped: false, reason: `读不到那张截图：${messageOf(error)}` };
   }
   const cropped = cropPng(source, rect);
   if (!cropped.ok) return { ok: false, clamped: false, reason: cropped.reason };
   try {
     writeBytesFile(output, cropped.bytes);
   } catch (error) {
-    return { ok: false, clamped: false, reason: `裁好的图写不回去：${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, clamped: false, reason: `裁好的图写不回去：${messageOf(error)}` };
   }
   return { ok: true, clamped: cropped.clamped, reason: cropped.reason };
 }

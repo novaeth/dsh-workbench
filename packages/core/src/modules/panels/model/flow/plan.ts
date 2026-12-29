@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { text as asText } from '@dsh-workbench/shared/host-internal';
 import type { ApprovalCall, ApprovalVerdict, DshHostContext, DshToolRunContext, FlowNodeStep, Parsed, ReadmeDraft, ReadmeShot } from '@dsh-workbench/shared/host-internal';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
@@ -253,7 +254,7 @@ export function planProblemOf(record: Record<string, unknown>, destination: Dest
 }
 
 function problemOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return messageOf(error);
 }
 
 export function hasPlanContent(record: Readonly<Record<string, unknown>>): boolean {

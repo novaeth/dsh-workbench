@@ -1,4 +1,4 @@
-import { text } from '../../contract/guards.js';
+import { text, messageOf } from '../../contract/guards.js';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
@@ -114,7 +114,7 @@ export async function profileCreateApply(
     }
   } catch (error) {
     cleanup();
-    return { ok: false, text: `工作台配置已创建，但无法读取清单：${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, text: `工作台配置已创建，但无法读取清单：${messageOf(error)}` };
   }
   const copied = Object.entries(flags)
     .filter(([, on]) => on)

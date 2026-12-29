@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { RuntimeCapabilities, RuntimePort, RuntimeProfile, Seam } from '@dsh-workbench/shared/host';
 import { createMcpClient, type McpServerOptions } from './mcp-client.js';
 import { packageRootOf } from '@dsh-workbench/shared/host';
@@ -84,7 +85,7 @@ export function createRuntimePort(options: McpRuntimePortOptions = {}): RuntimeP
       } catch (error) {
         return {
           ok: false,
-          detail: `MCP server 无法启动：${error instanceof Error ? error.message : String(error)}。安装：${CHROME_MCP_INSTALL}`,
+          detail: `MCP server 无法启动：${messageOf(error)}。安装：${CHROME_MCP_INSTALL}`,
         };
       } finally {
         await client.close();

@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import {
@@ -156,7 +157,7 @@ async function main(): Promise<number> {
     }
     return result.ok ? 0 : 1;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     report(`更新中途崩了：${message}`);
     report(`救法：${plan.rescue}`);
     const committed = readUpdateJournal(selfUpdateJournalPath(plan))?.state === 'committed';

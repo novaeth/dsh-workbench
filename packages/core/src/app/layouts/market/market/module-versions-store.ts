@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type {
   ModuleVersion,
@@ -138,7 +139,7 @@ function released(seat: VersionsCheck, ticket: number, latest: number): Versions
 }
 
 function failureTextOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason);
+  return messageOf(reason);
 }
 
 function settledOf<T>(

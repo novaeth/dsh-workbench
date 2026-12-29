@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ApiError, ApiResponse, Query } from '@dsh-workbench/shared';
 import { apiGet } from '@dsh-workbench/shared';
@@ -169,7 +170,7 @@ export function useApiResource<T>(
       })
       .catch((reason: unknown) => {
         if (cancelled) return;
-        const message = reason instanceof Error ? reason.message : String(reason);
+        const message = messageOf(reason);
         putFailure({ code: 'network', message });
         if (owner !== null) {
           reportPanelRead({ unit: owner, route, phase: 'error', error: { code: 'network', message } });

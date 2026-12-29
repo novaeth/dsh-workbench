@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 const NOT_LOGGED_IN = /未登录|请先登录|not logged in/i;
 
 function propertyOf(error: unknown, key: string): unknown {
@@ -25,7 +26,7 @@ export function loginUrlOfDomain(domain: string | undefined): string | undefined
 }
 
 export function pluginLoginHint(error: unknown, domain: string | undefined): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = messageOf(error);
   if (!isAuthFailure(error, message)) return message;
   const url = helpUrlOfError(error) ?? loginUrlOfDomain(domain);
   if (url !== undefined) return `${message}\n在 opencli 那扇浏览器窗里打开 ${url} 登一次，然后重试。`;

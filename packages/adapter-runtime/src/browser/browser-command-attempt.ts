@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { tailLines } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_EXIT_SERVICE_UNAVAIL } from '../cli/index.js';
 import { isPermissionPageCode } from './page-value.js';
@@ -73,7 +74,7 @@ export function abortedCommandFailure(): BrowserCommandFailure {
 }
 
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return messageOf(error);
 }
 
 function forbiddenOf(stderr: string): boolean {

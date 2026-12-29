@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type {
   DataFailure,
   PlanResults,
@@ -100,7 +101,7 @@ export async function submitPlanOf(
     try {
       confirmed = await confirmWithAbort(options.confirm, step, index, options.signal);
     } catch (error) {
-      out[step.name] = failure('invalid-request', `确认失败：${error instanceof Error ? error.message : String(error)}`);
+      out[step.name] = failure('invalid-request', `确认失败：${messageOf(error)}`);
       break;
     }
     if (!confirmed) {

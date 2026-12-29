@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type {
   CallOverrides,
   DataCallOptions,
@@ -41,7 +42,7 @@ export function createMcpDataReader(options: McpDataReaderOptions): DataReader {
       } catch (error) {
         return {
           ok: false,
-          error: { code: 'browser', message: error instanceof Error ? error.message : String(error) },
+          error: { code: 'browser', message: messageOf(error) },
         };
       }
     }
@@ -85,7 +86,7 @@ export function createMcpDataReader(options: McpDataReaderOptions): DataReader {
         });
       }
       const failed = (error: unknown): PlanResults => {
-        const one = failure(error instanceof Error ? error.message : String(error));
+        const one = failure(messageOf(error));
         return Object.fromEntries(request.steps.map((step) => [step.name, one]));
       };
       let script: string;

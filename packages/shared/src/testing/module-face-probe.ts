@@ -1,3 +1,4 @@
+import { messageOf } from '../contract/guards.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { HostContext } from '../contract/unit/module-context.js';
@@ -168,7 +169,7 @@ export interface ClientFaceProbeOptions {
 }
 
 function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return messageOf(error);
 }
 
 export async function probeHostApply(hostFile: string): Promise<HostFaceProbe> {

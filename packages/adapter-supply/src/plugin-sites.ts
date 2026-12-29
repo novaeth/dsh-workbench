@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import {
   productWrite,
   quoteShellArgFor,
@@ -228,7 +229,7 @@ async function runList(
       (error: unknown) => ({ ok: false as const, error }),
     );
   if (!outcome.ok) {
-    const message = outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
+    const message = messageOf(outcome.error);
     return { failure: `${line} 没有启动：${message}` };
   }
   const { result } = outcome;

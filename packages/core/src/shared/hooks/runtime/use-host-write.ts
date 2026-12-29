@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import { useCallback, useRef, useState } from 'react';
 import { apiPost } from '@dsh-workbench/shared';
 import type { WriteChannel, WriteOutcome } from '@dsh-workbench/shared';
@@ -86,7 +87,7 @@ export function useHostWrite<T>(options: HostWriteOptions): HostWrite<T> {
         if (!outcome.ok && !silent) fail(outcome.message, outcome.detail);
         return outcome;
       } catch (error) {
-        const text = error instanceof Error ? error.message : String(error);
+        const text = messageOf(error);
         const outcome = { ok: false, message: networkText, detail: text, origin: 'transport', journaled: false } as const;
         if (!silent) fail(outcome.message, outcome.detail);
         return outcome;

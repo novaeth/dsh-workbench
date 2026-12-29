@@ -96,6 +96,7 @@ export { libInstallCommand } from './host/supply/install/lib-install.js';
 export { libUninstallCommand } from './host/supply/install/lib-install.js';
 export { loadAdapterSet } from './host/adapters/adapter-set.js';
 export { longTaskIsLive } from './contract/long-task/tree.js';
+export { messageOf } from './contract/guards.js';
 export { ok } from './host/unit/tool/write-tool.js';
 export { overlayAdapterSet } from './host/adapters/adapter-set.js';
 export { packageRootOf } from './host/supply/install/module-root.js';

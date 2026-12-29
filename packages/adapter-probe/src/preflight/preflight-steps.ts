@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type {
   PreflightDiyGap,
   PreflightHostFacts,
@@ -55,7 +56,7 @@ export async function settleDiyStep(
   if (started === undefined) return undefined;
   const verdict = await started.catch((error: unknown) => {
     logger?.warn?.(
-      `[dsh-workbench] 启动检查读 DIY 模式列表失败：${error instanceof Error ? error.message : String(error)}`,
+      `[dsh-workbench] 启动检查读 DIY 模式列表失败：${messageOf(error)}`,
     );
     return undefined;
   });

@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { join, resolve, sep } from 'node:path';
 import {
   INSTALL_TIMEOUT_MS,
@@ -160,7 +161,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
     try {
       await execute(steps, options, log);
     } catch (error) {
-      const output = failureOutputOf(error) ?? (error instanceof Error ? error.message : String(error));
+      const output = failureOutputOf(error) ?? (messageOf(error));
       if (output !== '') log?.append(`\n${output}\n`);
       log?.finish({ ok: false });
       throw error;

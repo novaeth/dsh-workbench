@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { basename, dirname } from 'node:path';
 import {
   acquireUpdateLease,
@@ -119,8 +120,4 @@ function writeRecord(
   } catch (error) {
     log(`待重装记录没写成：${messageOf(error)}`);
   }
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

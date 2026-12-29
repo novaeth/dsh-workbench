@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import {
   commandsDigestOf,
@@ -99,7 +100,7 @@ export function gateStateOf(gates: GatePassStore, scope: GateScope, now: number)
   } catch (error) {
     return {
       state: 'unknown',
-      problem: `无法判定自动检查（${error instanceof Error ? error.message : String(error)}）`,
+      problem: `无法判定自动检查（${messageOf(error)}）`,
     };
   }
 }

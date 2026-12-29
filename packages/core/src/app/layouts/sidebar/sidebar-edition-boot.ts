@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { SIDEBAR_CHILD_SLOTS, SIDEBAR_FACTORY_CHILD_SLOTS } from '@dsh-workbench/shared';
 import type { SidebarEdition, SidebarEditionSnapshot } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
@@ -154,7 +155,7 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
       install: register,
       rollback: () => setRuntimeSidebarEdition('official'),
       onFailure: (error) => {
-        console.error(`[dsh-workbench] 自定义左栏注册失败，已回到官方左栏：${error instanceof Error ? error.message : String(error)}`);
+        console.error(`[dsh-workbench] 自定义左栏注册失败，已回到官方左栏：${messageOf(error)}`);
       },
     });
     if (!installed) return;

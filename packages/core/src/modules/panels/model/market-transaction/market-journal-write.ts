@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { randomUUID } from 'node:crypto';
 import { now, progressCategoryOf, recordOf, targetBodyOfKind, WorkbenchDataError, text } from '@dsh-workbench/shared/host-internal';
 import type { ActionProgressReport, MarketService } from './market-types';
@@ -226,7 +227,7 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
     const output = (error instanceof WorkbenchDataError ? error.detail : undefined) ?? facts?.output;
     journal.failActivity(requestId, {
       code: 'write-failed',
-      detail: error instanceof Error ? error.message : String(error),
+      detail: messageOf(error),
       ...(facts === undefined ? {} : { command: facts.command, exitCode: facts.exitCode }),
       ...(output === undefined ? {} : { output }),
     });

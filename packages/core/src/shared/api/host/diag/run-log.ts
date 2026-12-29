@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { basename, join } from 'node:path';
 import { appendTextFile, now, removePath, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host-internal';
 import { listLogFiles, readLogTail, type LogFileEntry, type LogRead, type LogReadOptions } from './log-files';
@@ -116,7 +117,7 @@ export function createRunLogStore(options: RunLogStoreOptions): RunLogStore {
         } catch (error) {
           finished = true;
           process.emitWarning(
-            `[dsh-workbench] 运行日志写不进去，已停止写这一份：${error instanceof Error ? error.message : String(error)}`,
+            `[dsh-workbench] 运行日志写不进去，已停止写这一份：${messageOf(error)}`,
           );
         }
       };
@@ -130,14 +131,14 @@ export function createRunLogStore(options: RunLogStoreOptions): RunLogStore {
           appendTextFile(path, `\n${tail}\n`);
         } catch (error) {
           process.emitWarning(
-            `[dsh-workbench] 运行日志结束时写不进去：${error instanceof Error ? error.message : String(error)}`,
+            `[dsh-workbench] 运行日志结束时写不进去：${messageOf(error)}`,
           );
         }
       };
       return { name, path, append, finish };
     } catch (error) {
       process.emitWarning(
-        `[dsh-workbench] 运行日志开不了，本次不记：${error instanceof Error ? error.message : String(error)}`,
+        `[dsh-workbench] 运行日志开不了，本次不记：${messageOf(error)}`,
       );
       return noopHandle();
     }

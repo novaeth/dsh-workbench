@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import { createElement } from 'react';
 import type {
   DshClientContext,
@@ -305,7 +306,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
     if (title !== undefined && WORKSHOP_PAST_TITLES.includes(title) && title !== WORKSHOP_TITLE) {
       void ctx.workspaces.rename(workshop.workspaceId as WorkspaceId, WORKSHOP_TITLE).catch((error: unknown) => {
         ctx.logger?.warn?.(
-          `[dsh-workbench] 工坊那一行的旧名字没换成「${WORKSHOP_TITLE}」：${error instanceof Error ? error.message : String(error)}`,
+          `[dsh-workbench] 工坊那一行的旧名字没换成「${WORKSHOP_TITLE}」：${messageOf(error)}`,
         );
       });
     }

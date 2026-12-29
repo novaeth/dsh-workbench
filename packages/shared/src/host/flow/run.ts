@@ -1,3 +1,4 @@
+import { messageOf } from '../../contract/guards.js';
 import type { AiPort } from '../ai/port.js';
 import type { HumanWaitPort } from '../../contract/long-task/wait.js';
 import { HumanWaitUnavailableError } from '../../contract/long-task/wait.js';
@@ -32,7 +33,7 @@ class StepFailure extends Error {
   readonly stepId: string;
 
   constructor(stepId: string, cause: unknown) {
-    super(cause instanceof Error ? cause.message : String(cause));
+    super(messageOf(cause));
     this.name = 'StepFailure';
     this.stepId = stepId;
     this.cause = cause;

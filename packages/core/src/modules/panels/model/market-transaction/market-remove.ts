@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { join } from 'node:path';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbench/shared/host-internal';
@@ -110,7 +111,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
     const failure = error instanceof Error ? (error as { failure?: { output?: unknown } }).failure : undefined;
     const detail = typeof failure?.output === 'string' ? failure.output : '';
     const output = [
-      error instanceof Error ? error.message : String(error),
+      messageOf(error),
       error instanceof PlanStepError ? error.output : '',
       detail,
     ].join('\n');
@@ -128,7 +129,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
         changed: false,
         target: options.pkg,
         errorCode: 'operation-error',
-        errorDetail: failed instanceof Error ? failed.message : String(failed),
+        errorDetail: messageOf(failed),
       };
     }
   }
@@ -136,7 +137,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
   try {
     removed = options.syncRows?.()?.removed ?? [];
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = messageOf(error);
     options.logger?.warn?.(`[dsh-workbench] ${options.pkg} 已从 profile 卸载，但模块行没有删除：${detail}`);
     return {
       application: 'failed',
@@ -151,7 +152,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
     options.reconcile === undefined || removed.length === 0
       ? { applied: true }
       : await options.reconcile(removed).catch((error: unknown) => {
-          const detail = error instanceof Error ? error.message : String(error);
+          const detail = messageOf(error);
           options.logger?.warn?.(`[dsh-workbench] ${options.pkg} 已卸载，但没有热卸载：${detail}`);
           return { applied: false };
         });

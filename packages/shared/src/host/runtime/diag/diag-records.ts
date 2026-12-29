@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import { randomUUID } from 'node:crypto';
 import { now } from '../time.js';
 import {
@@ -155,7 +156,7 @@ export function createDiagRecorder(options: DiagRecorderOptions = {}): DiagRecor
       } catch (error) {
         listeners.delete(listener);
         process.emitWarning(
-          `[dsh-workbench] 诊断记录的订阅者抛错了，已把它移除：${error instanceof Error ? error.message : String(error)}`,
+          `[dsh-workbench] 诊断记录的订阅者抛错了，已把它移除：${messageOf(error)}`,
         );
       }
     }
@@ -204,7 +205,7 @@ export function createDiagRecorder(options: DiagRecorderOptions = {}): DiagRecor
         sink(clean);
         sinkErrors.delete(index);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = messageOf(error);
         const at = clock();
         sinkErrors.set(index, { at, retryAt: at + DIAG_SINK_RETRY_MS, message });
         if (prior?.message === message) return;

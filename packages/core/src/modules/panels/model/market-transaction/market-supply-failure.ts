@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { BundleSupplyFailureCause, BundleSupplyNeed } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { Need, NeedState } from '@dsh-workbench/shared/host-internal';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
@@ -14,7 +15,7 @@ export class SupplyStepError extends WorkbenchDataError {
 
   constructor(cause: unknown, supply: SupplyFailureDetail) {
     const data = cause instanceof WorkbenchDataError ? cause : undefined;
-    const message = cause instanceof Error ? cause.message : String(cause);
+    const message = messageOf(cause);
     super(data?.code ?? 'supply-failed', message, {
       ...(data?.detail === undefined ? {} : { detail: data.detail }),
       ...(data?.failure === undefined ? {} : { failure: data.failure }),

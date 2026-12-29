@@ -1,3 +1,4 @@
+import { messageOf } from '../../contract/guards.js';
 import type { DshHostContext } from '../../api/dsh.js';
 import type { AdapterSet } from './adapters.js';
 import { validateAdapterSet } from './adapter-set.js';
@@ -122,7 +123,7 @@ export function adapterContractProblems(set: AdapterSet, ctx: DshHostContext): r
   try {
     problems.push(...adapterContractGaps(set, ctx));
   } catch (error) {
-    problems.push(`检查适配器契约时抛错：${error instanceof Error ? error.message : String(error)}`);
+    problems.push(`检查适配器契约时抛错：${messageOf(error)}`);
   }
   return problems;
 }

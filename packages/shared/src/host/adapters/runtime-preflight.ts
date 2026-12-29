@@ -1,3 +1,4 @@
+import { messageOf } from '../../contract/guards.js';
 import type { PreflightSnapshot, PreflightStep } from '../supply/install/preflight.js';
 import { now } from '../runtime/time.js';
 
@@ -52,7 +53,7 @@ export function createRuntimePreflight(options: RuntimePreflightOptions = {}): R
             error: result.detail,
           };
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = messageOf(error);
       options.log?.(`运行时检查抛错：${detail}`);
       snapshot = {
         phase: 'failed',

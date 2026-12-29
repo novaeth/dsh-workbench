@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { allowLocalSubdep, hostCommandStep, localSubdepIn, profilePnpmLineOf } from '@dsh-workbench/shared/host-internal';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal';
 
@@ -27,7 +28,7 @@ export async function realignProfile(deps: RealignDeps, pkg: string): Promise<vo
     await deps.runAll([hostCommandStep({ kind: 'run', line: profileInstallLine(dir) })]);
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，已按 lockfile 重装工作台配置`);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = messageOf(error);
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，按 lockfile 重装工作台配置也失败：${detail}`);
   }
 }
@@ -46,7 +47,7 @@ export async function retryLocalSubdep(input: {
     await input.run();
     return { handled: true };
   } catch (error) {
-    input.logger?.warn?.(`[dsh-workbench] 授权本地依赖后仍然失败：${error instanceof Error ? error.message : String(error)}`);
+    input.logger?.warn?.(`[dsh-workbench] 授权本地依赖后仍然失败：${messageOf(error)}`);
     return { handled: true, error };
   }
 }

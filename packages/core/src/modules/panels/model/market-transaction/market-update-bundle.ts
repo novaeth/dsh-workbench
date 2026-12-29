@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { join } from 'node:path';
 import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host-internal';
 import {
@@ -93,7 +94,7 @@ async function restoreRemovedBundle(
   } catch (error) {
     deps.logger?.warn?.(
       `[dsh-workbench] ${pkg} 更新后读不到它了，装回 ${before} 失败：${
-        error instanceof Error ? error.message : String(error)
+        messageOf(error)
       }`,
     );
   }
@@ -286,7 +287,7 @@ export async function updateModuleBundle(
   try {
     await deps.refreshSupply(unit, declared);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     depRefresh = { state: 'failed', reason };
     deps.logger?.warn?.(`[dsh-workbench] 依赖刷新失败：${reason}`);
   }

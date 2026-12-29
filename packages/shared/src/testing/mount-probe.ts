@@ -1,3 +1,4 @@
+import { messageOf } from '../contract/guards.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,7 +48,7 @@ interface ProbeSeam {
 }
 
 function recordMountError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return messageOf(error);
 }
 
 function probeStore(): WorkspaceStore {

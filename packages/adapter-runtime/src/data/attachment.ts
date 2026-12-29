@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { PlanStep, PlanStepResult } from '@dsh-workbench/shared/host-internal';
 import { failure } from './result.js';
 import type { SaveBytes } from './types.js';
@@ -30,7 +31,7 @@ export async function attachOf(
     });
     return { ...one, data: ref };
   } catch (error) {
-    return failure('command', `附件没存下来：${error instanceof Error ? error.message : String(error)}`, {
+    return failure('command', `附件没存下来：${messageOf(error)}`, {
       pageCode: 'attachment-save-failed',
     });
   }

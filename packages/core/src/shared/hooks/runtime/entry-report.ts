@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 export interface EntryIssue {
   readonly label: string;
   readonly message: string;
@@ -10,7 +11,7 @@ interface BootScope {
 }
 
 export function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return messageOf(error);
 }
 
 export function runtimeVersionOf(scope: unknown = globalThis): string | undefined {

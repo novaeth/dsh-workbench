@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DshHostContext, PostResource, RouteHandler } from '@dsh-workbench/shared/host-internal';
@@ -45,7 +46,7 @@ function readText(deps: SidebarEditionDeps): { readonly path: string; readonly t
   try {
     return { path, text: lf(readFileSync(path, 'utf8')) };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    return { error: messageOf(error) };
   }
 }
 
@@ -158,7 +159,7 @@ export async function sidebarEditionApply(deps: SidebarEditionDeps, payload: unk
     try {
       writePatchFile(read.path, next);
     } catch (error) {
-      return { ok: false, text: error instanceof Error ? error.message : String(error) };
+      return { ok: false, text: messageOf(error) };
     }
   }
   const after = readText(deps);
@@ -169,7 +170,7 @@ export async function sidebarEditionApply(deps: SidebarEditionDeps, payload: unk
     try {
       writePreferredEdition(deps.profileDir, edition);
     } catch (error) {
-      return { ok: false, text: error instanceof Error ? error.message : String(error) };
+      return { ok: false, text: messageOf(error) };
     }
   }
   if (next !== read.text && deps.reconcile !== undefined) {
@@ -178,7 +179,7 @@ export async function sidebarEditionApply(deps: SidebarEditionDeps, payload: unk
     } catch (error) {
       return {
         ok: false,
-        text: `配置写了，但重组没成功：${error instanceof Error ? error.message : String(error)}`,
+        text: `配置写了，但重组没成功：${messageOf(error)}`,
       };
     }
   }

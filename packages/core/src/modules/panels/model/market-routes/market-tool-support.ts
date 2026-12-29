@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host-internal';
 import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf, text } from '@dsh-workbench/shared/host-internal';
 import {
@@ -54,7 +55,7 @@ export async function readModuleVersions(
     });
     return { ok: true, modules: facts.modules };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     ctx.logger?.warn?.(`[dsh-workbench] 读模块版本失败：${message}`);
     return { ok: false, message };
   }

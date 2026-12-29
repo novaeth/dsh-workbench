@@ -1,3 +1,4 @@
+import { messageOf } from '../../../contract/guards.js';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,12 +93,12 @@ function parseFile(file: string): { readonly kind: 'absent' } | { readonly kind:
     text = fs.readFileSync(file, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { kind: 'absent' };
-    return { kind: 'broken', reason: error instanceof Error ? error.message : String(error) };
+    return { kind: 'broken', reason: messageOf(error) };
   }
   try {
     return { kind: 'value', value: JSON.parse(text) as unknown };
   } catch (error) {
-    return { kind: 'broken', reason: error instanceof Error ? error.message : String(error) };
+    return { kind: 'broken', reason: messageOf(error) };
   }
 }
 
@@ -137,7 +138,7 @@ function fileStore(
           fs.copyFileSync(file, corruptCopyOf(dir, name));
         } catch (error) {
           throw new Error(
-            `这份配置读不出来，备份也失败，为了不弄丢它没有覆盖：${file}（${error instanceof Error ? error.message : String(error)}）`,
+            `这份配置读不出来，备份也失败，为了不弄丢它没有覆盖：${file}（${messageOf(error)}）`,
             { cause: error },
           );
         }

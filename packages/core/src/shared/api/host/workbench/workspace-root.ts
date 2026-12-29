@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { realpathSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type {
@@ -21,7 +22,7 @@ interface EnvironmentFolders {
 }
 
 function warnOf(ctx: DshHostContext, message: string, error: unknown): void {
-  ctx.logger?.warn?.(`[dsh-workbench] ${message}：${error instanceof Error ? error.message : String(error)}`);
+  ctx.logger?.warn?.(`[dsh-workbench] ${message}：${messageOf(error)}`);
 }
 
 function sessionIdParam(sessionId: string | null | undefined): RegisteredSessionId | undefined {

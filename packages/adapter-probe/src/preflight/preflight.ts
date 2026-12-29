@@ -1,4 +1,5 @@
 
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, WARM_TIMEOUT_MS, hostOsOf, now, productWrite, quoteShellArgFor, tailLines, type BrowserExtension, type Seam } from '@dsh-workbench/shared/host-internal';
 import { canWarm, createBridgeProbe, extensionDriftOf, type BridgeVerdict } from './preflight-bridge.js';
@@ -343,7 +344,7 @@ export function createPreflight(options: {
       patchStep('runtime', { status: 'running' });
       const verdict = await options.runtimeCheck().catch((error: unknown) => ({
         ok: false,
-        detail: error instanceof Error ? error.message : String(error),
+        detail: messageOf(error),
       }));
       if (verdict.detail.trim() !== '') appendLog('runtime', verdict.detail);
       patchStep('runtime', { status: verdict.ok ? 'ok' : 'failed', detail: verdict.detail, action: undefined });
@@ -450,7 +451,7 @@ export function createPreflight(options: {
     const inflight = doRun(runOptions.only).catch((error: unknown) =>
       set({
         phase: 'failed',
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
         failure: 'unknown',
         guidance: 'install',
       }),

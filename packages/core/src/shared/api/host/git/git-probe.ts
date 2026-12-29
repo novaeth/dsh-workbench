@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { GitProbePayload, GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { now, tailLines } from '@dsh-workbench/shared/host-internal';
 import { withoutAskpassNoise } from './git-exec.js';
@@ -25,7 +26,7 @@ export async function probeGitAddress(url: string, options: GitProbeOptions = {}
   try {
     result = await runGit(['ls-remote', url, 'HEAD'], { timeoutMs: options.timeoutMs ?? PROBE_TIMEOUT_MS });
   } catch (error) {
-    return { status: 'unreachable', detail: error instanceof Error ? error.message : String(error) };
+    return { status: 'unreachable', detail: messageOf(error) };
   }
   if (result.exitCode === 0) return { status: 'ok' };
   const detail = tailLines(withoutAskpassNoise(result.stderr || result.stdout), 3);

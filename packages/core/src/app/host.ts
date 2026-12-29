@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { provideWorkbenchSeam } from '@/shared/api/host/workbench/workbench-seam';
 import { holdHostLock } from '@/shared/api/host/host/host-lock';
@@ -319,7 +320,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
       });
     } catch (error) {
-      warn(ctx, `适配器注册预检失败：${error instanceof Error ? error.message : String(error)}`);
+      warn(ctx, `适配器注册预检失败：${messageOf(error)}`);
     }
     routes.capability = capabilityHandler(async (unit, force) => {
       if (unit === undefined) {

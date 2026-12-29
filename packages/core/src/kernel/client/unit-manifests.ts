@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { createStore } from '@/kernel/client/store-kit';
 
@@ -129,7 +130,7 @@ export function createUnitManifests(options: UnitManifestsOptions): UnitManifest
     } catch (error) {
       reportProblem({
         kind: 'error',
-        message: error instanceof Error ? error.message : String(error),
+        message: messageOf(error),
       });
     } finally {
       if (timer !== undefined) timers.clearTimeout(timer);

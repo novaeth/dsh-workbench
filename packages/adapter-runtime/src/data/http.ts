@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { DataCallOptions, DataErrorCode, DataRequest, DataResult } from '@dsh-workbench/shared/host-internal';
 import { failure, parse } from './result.js';
 
@@ -33,7 +34,7 @@ export async function readHttp(
   } catch (error) {
     if (callOptions.signal?.aborted === true) return failure('aborted', '已停止', { pageCode: 'aborted' });
     if (controller.signal.aborted) return failure('timeout', `读超时（${timeoutMs}ms）`);
-    return failure('http', error instanceof Error ? error.message : String(error));
+    return failure('http', messageOf(error));
   } finally {
     clearTimeout(timer);
   }

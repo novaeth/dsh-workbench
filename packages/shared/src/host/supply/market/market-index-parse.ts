@@ -1,4 +1,4 @@
-import { text as asText } from '../../../contract/guards.js';
+import { text as asText, messageOf } from '../../../contract/guards.js';
 import { createHash } from 'node:crypto';
 import type {
   DiscoverFilter,
@@ -277,7 +277,7 @@ export function parseMarketIndexJson(text: string): MarketIndexParse {
   } catch (error) {
     return {
       ok: false,
-      problems: [problem('not-json', `JSON 解析失败：${error instanceof Error ? error.message : String(error)}`)],
+      problems: [problem('not-json', `JSON 解析失败：${messageOf(error)}`)],
     };
   }
 }
@@ -407,7 +407,7 @@ export function parseMarketEntryJson(text: string): MarketEntryParse {
   } catch (error) {
     return {
       ok: false,
-      problems: [problem('not-json', `JSON 解析失败：${error instanceof Error ? error.message : String(error)}`, 'entry')],
+      problems: [problem('not-json', `JSON 解析失败：${messageOf(error)}`, 'entry')],
     };
   }
   const parsed = entryOf(raw, 'entry');

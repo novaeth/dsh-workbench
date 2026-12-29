@@ -95,6 +95,7 @@ export const PUBLIC_HOST_NAMES = [
   'libUninstallCommand',
   'loadAdapterSet',
   'longTaskIsLive',
+  'messageOf',
   'ok',
   'overlayAdapterSet',
   'packageRootOf',

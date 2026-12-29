@@ -1,3 +1,4 @@
+import { messageOf } from '../../contract/guards.js';
 import type { AiAdapter, AiAgentResult, AiPart } from './adapter.js';
 import { partsOf } from './parts.js';
 import { problemsOf } from './schema.js';
@@ -70,7 +71,7 @@ function timedOutOf(error: unknown, signal: AbortSignal | undefined): boolean {
 }
 
 function abortedOf(request: AiRequest, error: unknown, signal: AbortSignal | undefined): never {
-  const detail = { cause: error instanceof Error ? error.message : String(error) };
+  const detail = { cause: messageOf(error) };
   if (request.signal?.aborted === true) throw aiError('aborted', '模型调用被中止', detail);
   const timedOut = timedOutOf(error, signal) || (request.timeoutMs !== undefined && request.timeoutMs > 0);
   throw timedOut
@@ -123,7 +124,7 @@ export function createAiPort(initial: AiAdapter): AiPort {
         const name = error instanceof Error ? error.name : '';
         if (name === 'AbortError' || name === 'TimeoutError') abortedOf(request, error, signal);
         if (error instanceof Error && (error as { code?: string }).code !== undefined) throw error;
-        throw aiError('provider', error instanceof Error ? error.message : String(error));
+        throw aiError('provider', messageOf(error));
       }
     },
     async ask(request) {
@@ -176,7 +177,7 @@ export function createAiPort(initial: AiAdapter): AiPort {
           abortedOf(request, error, signal);
         }
         if (error instanceof Error && (error as { code?: string }).code !== undefined) throw error;
-        throw aiError('provider', error instanceof Error ? error.message : String(error));
+        throw aiError('provider', messageOf(error));
       }
     },
   };

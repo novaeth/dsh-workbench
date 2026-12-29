@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal';
 
 interface ToolRunContextLike {
@@ -67,7 +68,7 @@ export function registerBridgeTool(
         return { ok: true, value: value ?? null };
       } catch (error) {
         if (scoped.signal.aborted) throw aiError('timeout', `子工具 ${toolName} 超时或被中止`);
-        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        return { ok: false, error: messageOf(error) };
       } finally {
         if (timer !== undefined) clearTimeout(timer);
         signal?.removeEventListener('abort', forward);

@@ -1,3 +1,4 @@
+import { messageOf } from '../contract/guards.js';
 import { allSame } from '../host/data/plan-results.js';
 import type {
   CallOverrides,
@@ -56,7 +57,7 @@ export async function confirmEachStep(
     } catch (error) {
       out[step.name] = {
         ok: false,
-        error: { code: 'invalid-request', message: error instanceof Error ? error.message : String(error) },
+        error: { code: 'invalid-request', message: messageOf(error) },
       };
       stopped = true;
     }

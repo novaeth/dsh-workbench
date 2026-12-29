@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared';
 import type { PanelsPayload } from '@dsh-workbench/shared/contract/protocol/panels';
 import { createListeners } from '@/kernel/client/store-kit';
 
@@ -128,7 +129,7 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
       (error: unknown) => {
         if (disposed || mine !== generation) return;
         stale = hasBoard;
-        failure = hasBoard ? null : error instanceof Error ? error.message : String(error);
+        failure = hasBoard ? null : messageOf(error);
         failureCode = null;
         publish();
       },

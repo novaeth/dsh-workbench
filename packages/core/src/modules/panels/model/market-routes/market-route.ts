@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type {
   BundleManager,
   InstallFailure,
@@ -175,7 +176,7 @@ function pendingFrom(deps: BundleInstallDeps, output: string): readonly string[]
     return recordPendingBuilds(deps.profileDir ?? null, output);
   } catch (error) {
     deps.logger?.warn?.(
-      `[dsh-workbench] 构建脚本的待批清单没有记下来：${error instanceof Error ? error.message : String(error)}`,
+      `[dsh-workbench] 构建脚本的待批清单没有记下来：${messageOf(error)}`,
     );
     return [];
   }
@@ -320,7 +321,7 @@ async function wireModule(deps: Omit<BundleInstallDeps, 'spec' | 'options'>, pkg
   try {
     change = await setEnabled(pkg, wanted);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = messageOf(error);
     throw new Error(`${shape}，但未能把它${move}（${detail}）`, { cause: error });
   }
   if (listed() !== wanted) {
@@ -338,7 +339,7 @@ async function reloadRows(
   try {
     return await deps.reconcile(rows);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = messageOf(error);
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 已安装，但没有热加载：${detail}`);
     return { applied: false };
   }
@@ -383,7 +384,7 @@ async function installModuleRow(
       const problem = approveBuildsOrProblem(approved, [profileDir, ...(deps.supply.modules.buildPolicyDirs?.() ?? [])]);
       if (problem !== undefined) return routedFailure(deps, pkg, problem);
     } catch (error) {
-      return routedFailure(deps, pkg, error instanceof Error ? error.message : String(error));
+      return routedFailure(deps, pkg, messageOf(error));
     }
   }
   const report = deps.options?.quiet === true ? undefined : deps.options?.report;
@@ -426,7 +427,7 @@ async function installModuleRow(
     await wireModule(deps, pkg);
   } catch (error) {
     deps.logger?.warn?.(
-      `[dsh-workbench] ${pkg} 已安装到工作台配置，但 dsh.profile.bundles 未同步：${error instanceof Error ? error.message : String(error)}`,
+      `[dsh-workbench] ${pkg} 已安装到工作台配置，但 dsh.profile.bundles 未同步：${messageOf(error)}`,
     );
     return outcomeOf(deps, pkg, {
       application: 'failed',
@@ -434,7 +435,7 @@ async function installModuleRow(
       changed: true,
       target: pkg,
       errorCode: 'bundle-list-failed',
-      errorDetail: `dsh.profile.bundles: ${error instanceof Error ? error.message : String(error)}`,
+      errorDetail: `dsh.profile.bundles: ${messageOf(error)}`,
     });
   }
   let rowIds: readonly string[];
@@ -442,7 +443,7 @@ async function installModuleRow(
     const synced = deps.syncRows?.();
     rowIds = (synced?.rows ?? []).filter((row) => row.name === pkg).map((row) => row.id);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = messageOf(error);
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 已安装到 profile，但模块行没有写入：${detail}`);
     return outcomeOf(deps, pkg, {
       application: 'failed',

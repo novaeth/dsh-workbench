@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { now } from '@dsh-workbench/shared/host-internal';
 import { OPENCLI_MAX_CONCURRENT, OPENCLI_TIMEOUT_MS } from '../foundation/opencli-identity.js';
 import { parseJsonLoose } from '@dsh-workbench/shared/host-internal';
@@ -185,7 +186,7 @@ export function createOpencli(options: {
     try {
       return await task;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = messageOf(error);
       logger?.warn?.(`[dsh-workbench] opencli 调用失败：${message}`);
       throw error;
     } finally {

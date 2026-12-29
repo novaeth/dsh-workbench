@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type {
   CallOverrides,
   DataFailure,
@@ -81,10 +82,6 @@ export interface DataPreparedWritePlan extends DataPrepared {
 export interface DataPrepareRejection<TFailure> {
   readonly ok: false;
   readonly result: TFailure;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function rejected<TFailure>(result: TFailure): DataPrepareRejection<TFailure> {

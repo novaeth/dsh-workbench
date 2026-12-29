@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -108,7 +109,7 @@ export function createBuildApplier(options: BuildApplierOptions): BuildApplier {
     try {
       outcome = await options.apply();
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = messageOf(error);
       options.logger?.warn?.(`构建推送的对账未完成：${detail}；稍后重试`);
       outcome = { ran: false, reason: 'error', detail };
     }

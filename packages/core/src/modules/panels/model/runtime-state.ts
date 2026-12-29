@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createHeldNotices, hostHeldNotices, type HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { createWaitNoticers, type WaitNoticers } from '@/shared/api/host/unit/long-task-notice';
@@ -31,7 +32,7 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
     try {
       run();
     } catch (error) {
-      options.logger?.warn?.(`[dsh-workbench] 卸载时${what}失败：${error instanceof Error ? error.message : String(error)}`);
+      options.logger?.warn?.(`[dsh-workbench] 卸载时${what}失败：${messageOf(error)}`);
     }
   };
   return {

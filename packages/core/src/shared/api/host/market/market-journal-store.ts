@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeTextFileAsync } from '@dsh-workbench/shared/host-internal';
@@ -20,7 +21,7 @@ export function createMarketJournalStore(root: string): MarketJournalStore {
       journal.snapshot.restore(readFileSync(path, 'utf8'));
     } catch (error) {
       console.warn('[dsh-workbench] market journal unreadable', error);
-      journal.snapshot.markUnreadable(error instanceof Error ? error.message : String(error));
+      journal.snapshot.markUnreadable(messageOf(error));
     }
   }
   journal.snapshot.interrupt();
