@@ -14,7 +14,7 @@ export function wireMarketJournal(input: MarketJournalWireInput): MarketJournal 
   input.ctx.provide(MARKET_JOURNAL_SERVICE, journal);
   input.ctx.effect?.(
     () =>
-      journal.snapshot.subscribe((reason) =>
+      journal.store.subscribe((reason) =>
         input.bumpFacts?.(reason === 'progress' ? [MARKET_JOURNAL_FACT] : [MARKET_FACT, MARKET_JOURNAL_FACT]),
       ),
     'panels: 市场 journal 变了就记市场事实',

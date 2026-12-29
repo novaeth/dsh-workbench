@@ -10,9 +10,9 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type {
   LandingConclusion,
-  LandingJournal,
   LandingRead,
   LandingView,
+  MarketJournal,
 } from '@/shared/api/host/market/market-journal';
 import { sharedTargetLandedOf } from './market-shared-landed';
 
@@ -244,7 +244,7 @@ export interface MarketLanding {
 }
 
 export function createMarketLanding(
-  journal: LandingJournal,
+  journal: Pick<MarketJournal, 'query' | 'write' | 'reads' | 'store'>,
   facts: (signal?: AbortSignal) => Promise<MarketSnapshotFacts> | MarketSnapshotFacts,
   verify?: (targets: readonly string[], signal?: AbortSignal) => Promise<VerifyResult>,
 ): MarketLanding {
@@ -303,7 +303,7 @@ export function createMarketLanding(
   let deadline = 0;
   const later = (): void => {
     if (stopped) return;
-    const wait = landingWaitMsOf(journal.activity.landingView(), now(), verify !== undefined);
+    const wait = landingWaitMsOf(journal.query.landingView(), now(), verify !== undefined);
     if (!Number.isFinite(wait)) return;
     const next = now() + Math.max(0, wait);
     if (timer !== null && deadline <= next) return;
@@ -321,60 +321,60 @@ export function createMarketLanding(
 
   const settle = async (): Promise<void> => {
     const openedAt = now();
-    const view = journal.activity.landingView();
-    journal.activity.stallWorking(stalledWorkingOf(view, openedAt));
-    journal.activity.exhaustLanding(exhaustedLandingOf(view, openedAt), openedAt);
-    const attempts = landingAttemptsOf(journal.activity.landingView(), openedAt);
+    const view = journal.query.landingView();
+    journal.write.stallWorking(stalledWorkingOf(view, openedAt));
+    journal.write.exhaustLanding(exhaustedLandingOf(view, openedAt), openedAt);
+    const attempts = landingAttemptsOf(journal.query.landingView(), openedAt);
     if (attempts.length === 0) return;
-    journal.activity.openLandingAttempts(attempts, openedAt);
+    journal.write.openLandingAttempts(attempts, openedAt);
     let current: MarketSnapshotFacts;
     try {
       current = await readFacts();
     } catch (error) {
       console.warn('[dsh-workbench] market landing read failed', error);
-      journal.activity.concludeLandingReads(attempts.map((read) => ({ read, outcome: 'unchecked' as const })));
+      journal.write.concludeLandingReads(attempts.map((read) => ({ read, outcome: 'unchecked' as const })));
       return;
     }
     const failed: LandingRead[] = [];
     const rest: LandingConclusion[] = [];
     const at = now();
     for (const read of attempts) {
-      const entry = journal.activity.activityOf(read.requestId);
+      const entry = journal.query.activityOf(read.requestId);
       if (entry !== undefined && entry.landing === 'workbench') {
         const decision = workbenchDecisionOf(entry, current, at);
         if (decision.kind === 'wait') {
-          journal.activity.concludeLandingReads([{ read, outcome: 'unchecked' }], at);
+          journal.write.concludeLandingReads([{ read, outcome: 'unchecked' }], at);
           continue;
         }
         const finish = (settleOne: () => void): void => {
           settleOne();
-          journal.activity.concludeLandingReads([{ read, outcome: 'not-landed' }], at);
+          journal.write.concludeLandingReads([{ read, outcome: 'not-landed' }], at);
         };
         if (decision.kind === 'missing') {
-          finish(() => journal.activity.failActivity(read.requestId, { code: 'workbench-missing' }));
+          finish(() => journal.write.failActivity(read.requestId, { code: 'workbench-missing' }));
           continue;
         }
         if (decision.kind === 'succeed' && decision.outcome !== undefined) {
           const outcome = decision.outcome;
-          finish(() => journal.activity.setOutcome(read.requestId, { outcome, terminal: true }));
+          finish(() => journal.write.setOutcome(read.requestId, { outcome, terminal: true }));
           continue;
         }
         if (decision.kind === 'fail' && decision.code !== undefined) {
           const code = decision.code;
-          finish(() => journal.activity.failActivity(read.requestId, { code, detail: decision.detail }));
+          finish(() => journal.write.failActivity(read.requestId, { code, detail: decision.detail }));
           continue;
         }
       }
       if (entry !== undefined && marketLandingFailureOf(entry, current) !== undefined) failed.push(read);
       else rest.push({ read, outcome: entry !== undefined && marketLandedOf(entry, current) ? 'landed' : 'not-landed' });
     }
-    if (failed.length > 0) journal.activity.failLandingReads(failed, 'unknown');
-    if (rest.length > 0) journal.activity.concludeLandingReads(rest);
+    if (failed.length > 0) journal.write.failLandingReads(failed, 'unknown');
+    if (rest.length > 0) journal.write.concludeLandingReads(rest);
   };
 
   const verifyConfirming = async (): Promise<void> => {
     if (verify === undefined) return;
-    const pending = journal.activity.landingView().confirming;
+    const pending = journal.query.landingView().confirming;
     if (pending.length === 0) {
       verifyAttempts.clear();
       return;
@@ -406,7 +406,7 @@ export function createMarketLanding(
       const confirmed = await journal.reads.track(
         { purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } },
         () => {
-          const hit = journal.activity.confirmTarget(
+          const hit = journal.write.confirmTarget(
             one.target,
             one.installed,
             installedVersionOf(current, one.target),
@@ -423,13 +423,13 @@ export function createMarketLanding(
       }
       const attempts = (verifyAttempts.get(one.target) ?? 0) + 1;
       verifyAttempts.set(one.target, attempts);
-      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.activity.unconfirm(one.target);
+      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.write.unconfirm(one.target);
     }
     for (const target of pending) {
       if (returned.has(target)) continue;
       const attempts = (verifyAttempts.get(target) ?? 0) + 1;
       verifyAttempts.set(target, attempts);
-      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.activity.unconfirm(target);
+      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.write.unconfirm(target);
     }
   };
 
@@ -445,7 +445,7 @@ export function createMarketLanding(
     }
   };
 
-  const unsubscribe = journal.snapshot.subscribe(() => later());
+  const unsubscribe = journal.store.subscribe(() => later());
 
   return {
     start() {

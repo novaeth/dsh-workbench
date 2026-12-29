@@ -827,7 +827,14 @@ export interface RestartRequiredInput {
   readonly since?: number;
 }
 
-export interface MarketActivityFace {
+export interface MarketQueryFace {
+  snapshot(facts: MarketSnapshotFacts, serverNow?: number): MarketSnapshot;
+  journalSnapshot(serverNow?: number, includeTrace?: boolean): MarketJournalSnapshot;
+  activityOf(requestId: string): ActivityEntry | undefined;
+  landingView(): LandingView;
+}
+
+export interface MarketWriteFace {
   begin(input: JournalStart): void;
   landing(requestId: string, version?: string, beforeVersion?: string, selfUpdateAt?: number, at?: number): void;
   rekey(requestId: string, target: string, landing?: LandingKind): void;
@@ -839,11 +846,9 @@ export interface MarketActivityFace {
   fail(requestId: string, failure?: string, reason?: ReadReason): void;
   cancel(requestId: string): void;
   activityProgress(requestId: string, progress: ProgressReport): void;
-  activityOf(requestId: string): ActivityEntry | undefined;
   restartRequired(input: RestartRequiredInput): void;
   confirmTarget(target: string, installed: boolean, currentVersion?: string): boolean;
   unconfirm(target: string): void;
-  landingView(): LandingView;
   openLandingAttempts(attempts: readonly LandingRead[], at?: number): void;
   concludeLandingReads(concluded: readonly LandingConclusion[], at?: number): void;
   failLandingReads(reads: readonly LandingRead[], reason: ReadReason, at?: number): void;
@@ -858,9 +863,7 @@ export interface MarketReadsFace {
   ): T | Promise<T>;
 }
 
-export interface MarketSnapshotFace {
-  snapshot(facts: MarketSnapshotFacts, serverNow?: number): MarketSnapshot;
-  journalSnapshot(serverNow?: number, includeTrace?: boolean): MarketJournalSnapshot;
+export interface MarketStoreFace {
   serialize(): string;
   restore(text: string): void;
   prune(at?: number): void;
@@ -871,72 +874,15 @@ export interface MarketSnapshotFace {
 }
 
 export interface MarketJournal {
-  readonly activity: MarketActivityFace;
+  readonly query: MarketQueryFace;
+  readonly write: MarketWriteFace;
   readonly reads: MarketReadsFace;
-  readonly snapshot: MarketSnapshotFace;
-}
-
-export interface LandingJournal {
-  readonly activity: Pick<
-    MarketActivityFace,
-    | 'landingView'
-    | 'openLandingAttempts'
-    | 'concludeLandingReads'
-    | 'failLandingReads'
-    | 'exhaustLanding'
-    | 'stallWorking'
-    | 'activityOf'
-    | 'setOutcome'
-    | 'failActivity'
-    | 'confirmTarget'
-    | 'unconfirm'
-  >;
-  readonly reads: Pick<MarketReadsFace, 'track'>;
-  readonly snapshot: Pick<MarketSnapshotFace, 'subscribe'>;
+  readonly store: MarketStoreFace;
 }
 
 export function createMarketJournal(): MarketJournal {
   const core = new JournalCore();
-  return {
-    activity: {
-      begin: (input) => core.begin(input),
-      landing: (requestId, version, beforeVersion, selfUpdateAt, at) =>
-        core.landing(requestId, version, beforeVersion, selfUpdateAt, at),
-      rekey: (requestId, target, landing) => core.rekey(requestId, target, landing),
-      setOutcome: (requestId, settlement) => core.setOutcome(requestId, settlement),
-      landed: (requestId) => core.landed(requestId),
-      failActivity: (requestId, input) => core.failActivity(requestId, input),
-      cancelActivity: (requestId) => core.cancelActivity(requestId),
-      overriddenActivity: (requestId) => core.overriddenActivity(requestId),
-      fail: (requestId, failure, reason) => core.fail(requestId, failure, reason),
-      cancel: (requestId) => core.cancel(requestId),
-      activityProgress: (requestId, progress) => core.activityProgress(requestId, progress),
-      activityOf: (requestId) => core.activityOf(requestId),
-      restartRequired: (input) => core.restartRequired(input),
-      confirmTarget: (target, installed, currentVersion) => core.confirmTarget(target, installed, currentVersion),
-      unconfirm: (target) => core.unconfirm(target),
-      landingView: () => core.landingView(),
-      openLandingAttempts: (attempts, at) => core.openLandingAttempts(attempts, at),
-      concludeLandingReads: (concluded, at) => core.concludeLandingReads(concluded, at),
-      failLandingReads: (reads, reason, at) => core.failLandingReads(reads, reason, at),
-      exhaustLanding: (requestIds, at) => core.exhaustLanding(requestIds, at),
-      stallWorking: (requestIds) => core.stallWorking(requestIds),
-    },
-    reads: {
-      track: (spec, work) => core.track(spec, work),
-    },
-    snapshot: {
-      snapshot: (facts, serverNow) => core.snapshot(facts, serverNow),
-      journalSnapshot: (serverNow, includeTrace) => core.journalSnapshot(serverNow, includeTrace),
-      serialize: () => core.serialize(),
-      restore: (text) => core.restore(text),
-      prune: (at) => core.prune(at),
-      interrupt: () => core.interrupt(),
-      markUnreadable: (reason) => core.markUnreadable(reason),
-      clearUnreadable: () => core.clearUnreadable(),
-      subscribe: (listener) => core.subscribe(listener),
-    },
-  };
+  return { query: core, write: core, reads: core, store: core };
 }
 
 export function emptyMarketFacts(): MarketSnapshotFacts {

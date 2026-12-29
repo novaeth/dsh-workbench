@@ -111,8 +111,8 @@ describe('检查更新的逐插件进度', () => {
     const { supply, gates } = gatedSupply();
     const journal = createMarketJournal();
     const seen: number[] = [];
-    journal.snapshot.subscribe(() => {
-      const progress = journal.snapshot.journalSnapshot(1).reads[0]?.progress;
+    journal.store.subscribe(() => {
+      const progress = journal.query.journalSnapshot(1).reads[0]?.progress;
       if (progress !== undefined) seen.push(progress.done);
     });
     const handler = pluginRoutes({ ledger, seam, supply, journal: journal.reads, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
@@ -120,7 +120,7 @@ describe('检查更新的逐插件进度', () => {
     const answer = handler(new URLSearchParams());
 
     await flush();
-    expect(journal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(journal.query.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       scope: { mode: 'all' },
       status: 'running',
@@ -129,13 +129,13 @@ describe('检查更新的逐插件进度', () => {
 
     gates.get(ONE)?.resolve(undefined);
     await flush();
-    expect(journal.snapshot.journalSnapshot(1).reads[0]?.progress?.done).toBe(1);
+    expect(journal.query.journalSnapshot(1).reads[0]?.progress?.done).toBe(1);
 
     gates.get(TWO)?.resolve(undefined);
     await answer;
 
     expect(seen).toEqual([0, 1, 2, 2]);
-    const read = journal.snapshot.journalSnapshot(1).reads[0];
+    const read = journal.query.journalSnapshot(1).reads[0];
     expect(read).toMatchObject({ status: 'completed', outcome: 'unchecked' });
     expect(read?.progress).toMatchObject({ done: 2, total: 2 });
   });
@@ -153,7 +153,7 @@ describe('检查更新的逐插件进度', () => {
 
     await expect(Promise.resolve(handler(new URLSearchParams()))).rejects.toThrow('probe-boom');
 
-    expect(journal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(journal.query.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'failed',
       reason: 'probe-error',
@@ -169,6 +169,6 @@ describe('检查更新的逐插件进度', () => {
 
     await handler(new URLSearchParams({ check: '0' }));
 
-    expect(journal.snapshot.journalSnapshot(1).reads).toEqual([]);
+    expect(journal.query.journalSnapshot(1).reads).toEqual([]);
   });
 });

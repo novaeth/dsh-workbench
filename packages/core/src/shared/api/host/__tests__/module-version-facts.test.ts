@@ -134,7 +134,7 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
 
     expect(facts.modules).toMatchObject([{ unit: 'mod', pkg: '@a/mod', installed: '0.1.2' }]);
     expect(calls).toEqual([]);
-    expect(journal.snapshot.journalSnapshot(1).reads).toEqual([]);
+    expect(journal.query.journalSnapshot(1).reads).toEqual([]);
     expect(facts.selfUpdate).toBeUndefined();
   });
 
@@ -222,7 +222,7 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
       options: { force: false, check: true, scope: 'all' },
     });
     expect(ok.modules).toHaveLength(1);
-    expect(okJournal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(okJournal.query.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'completed',
       outcome: 'unchecked',
@@ -247,7 +247,7 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
         options: { force: false, check: true, scope: 'all' },
       }),
     ).rejects.toThrow('probe-boom');
-    expect(badJournal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(badJournal.query.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'failed',
       reason: 'probe-error',

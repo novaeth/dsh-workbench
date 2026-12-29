@@ -13,7 +13,7 @@ const facts: MarketSnapshotFacts = {
 
 function started(): MarketJournal {
   const journal = createMarketJournal();
-  journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
+  journal.write.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
   return journal;
 }
 
@@ -21,12 +21,12 @@ describe('journal 进度', () => {
   it('activityProgress 更新条目，且只按进度事实记一次', () => {
     const journal = started();
     const reasons: string[] = [];
-    journal.snapshot.subscribe((reason) => reasons.push(reason));
-    const before = journal.snapshot.snapshot(facts).revision;
+    journal.store.subscribe((reason) => reasons.push(reason));
+    const before = journal.query.snapshot(facts).revision;
 
-    journal.activity.activityProgress('r1', { kind: 'steps', done: 1, total: 6, stage: 'download', at: 10 });
+    journal.write.activityProgress('r1', { kind: 'steps', done: 1, total: 6, stage: 'download', at: 10 });
 
-    const snapshot = journal.snapshot.snapshot(facts, 20);
+    const snapshot = journal.query.snapshot(facts, 20);
     expect(snapshot.revision).toBe(before + 1);
     expect(snapshot.activity[0]?.progress).toEqual({ kind: 'steps', done: 1, total: 6, stage: 'download', at: 10 });
     expect(reasons).toEqual(['progress']);
@@ -34,7 +34,7 @@ describe('journal 进度', () => {
 
   it('★ 进度轨迹保留计划号，回退标 reset，能区分换阶段和重试', () => {
     const journal = started();
-    journal.activity.activityProgress('r1', {
+    journal.write.activityProgress('r1', {
       kind: 'steps',
       done: 6,
       total: 7,
@@ -43,7 +43,7 @@ describe('journal 进度', () => {
       planId: 'plan-a',
       at: 10,
     });
-    journal.activity.activityProgress('r1', {
+    journal.write.activityProgress('r1', {
       kind: 'steps',
       done: 0,
       total: 2,
@@ -53,7 +53,7 @@ describe('journal 进度', () => {
       at: 11,
     });
 
-    const all = journal.snapshot.journalSnapshot(12, true).progressTrace ?? [];
+    const all = journal.query.journalSnapshot(12, true).progressTrace ?? [];
     expect(all[0]).toMatchObject({ type: 'begin', requestId: 'r1', target: 'unit:a' });
     const trace = all.filter((one) => one.type === 'progress');
     expect(trace).toHaveLength(2);
@@ -63,11 +63,11 @@ describe('journal 进度', () => {
 
   it('终态条目不再带进度，快照与持久化都清掉', () => {
     const journal = started();
-    journal.activity.activityProgress('r1', { kind: 'steps', done: 3, total: 6, stage: 'link', at: 10 });
-    journal.activity.setOutcome('r1', { outcome: { kind: 'module', unit: 'a', state: 'installed' }, terminal: true });
+    journal.write.activityProgress('r1', { kind: 'steps', done: 3, total: 6, stage: 'link', at: 10 });
+    journal.write.setOutcome('r1', { outcome: { kind: 'module', unit: 'a', state: 'installed' }, terminal: true });
 
-    expect(journal.snapshot.snapshot(facts, 20).activity[0]?.progress).toBeUndefined();
-    expect(JSON.parse(journal.snapshot.serialize()).activity[0]?.progress).toBeUndefined();
+    expect(journal.query.snapshot(facts, 20).activity[0]?.progress).toBeUndefined();
+    expect(JSON.parse(journal.store.serialize()).activity[0]?.progress).toBeUndefined();
   });
 
   it('读进度只对进行中的读生效，读结束后清掉', async () => {
@@ -86,7 +86,7 @@ describe('journal 进度', () => {
         });
       },
     );
-    expect(journal.snapshot.journalSnapshot(3).reads[0]?.progress).toEqual({
+    expect(journal.query.journalSnapshot(3).reads[0]?.progress).toEqual({
       kind: 'targets',
       done: 1,
       total: 2,
@@ -96,7 +96,7 @@ describe('journal 进度', () => {
 
     release();
     await pending;
-    expect(journal.snapshot.journalSnapshot(5).reads[0]?.progress).toMatchObject({ done: 1, total: 2 });
+    expect(journal.query.journalSnapshot(5).reads[0]?.progress).toMatchObject({ done: 1, total: 2 });
   });
 
   it('journalSnapshot 不带 facts，但带 activity 与 reads', () => {
@@ -105,7 +105,7 @@ describe('journal 进度', () => {
       outcome: 'concluded',
       value: undefined,
     }));
-    const view = journal.snapshot.journalSnapshot(9);
+    const view = journal.query.journalSnapshot(9);
 
     expect('facts' in view).toBe(false);
     expect(view.activity).toHaveLength(1);

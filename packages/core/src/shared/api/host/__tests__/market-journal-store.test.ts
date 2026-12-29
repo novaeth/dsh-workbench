@@ -16,11 +16,11 @@ describe('宿主 journal 持久化', () => {
     const root = mkdtempSync(join(tmpdir(), 'dsh-journal-'));
     dirs.push(root);
     const first = createMarketJournalStore(root);
-    first.journal.activity.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    first.journal.write.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
     await first.flush();
 
     const second = createMarketJournalStore(root);
-    const snapshot = second.journal.snapshot.snapshot(emptyMarketFacts());
+    const snapshot = second.journal.query.snapshot(emptyMarketFacts());
     expect(snapshot.activity[0]).toMatchObject({ requestId: 'r1', status: 'interrupted' });
     expect(snapshot.epoch).not.toBe('e0');
   });

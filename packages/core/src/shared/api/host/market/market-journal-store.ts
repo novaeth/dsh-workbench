@@ -16,24 +16,25 @@ export function marketJournalFileOf(root: string): string {
 export function createMarketJournalStore(root: string): MarketJournalStore {
   const path = marketJournalFileOf(root);
   const journal = createMarketJournal();
+  const store = journal.store;
   if (existsSync(path)) {
     try {
-      journal.snapshot.restore(readFileSync(path, 'utf8'));
+      store.restore(readFileSync(path, 'utf8'));
     } catch (error) {
       console.warn('[dsh-workbench] market journal unreadable', error);
-      journal.snapshot.markUnreadable(messageOf(error));
+      store.markUnreadable(messageOf(error));
     }
   }
-  journal.snapshot.interrupt();
-  journal.snapshot.prune();
+  store.interrupt();
+  store.prune();
   let writing: Promise<void> = Promise.resolve();
-  journal.snapshot.subscribe(() => {
+  store.subscribe(() => {
     writing = writing
       .then(async () => {
         mkdirSync(dirname(path), { recursive: true });
-        await writeTextFileAsync(path, journal.snapshot.serialize());
-        journal.snapshot.clearUnreadable();
-        journal.snapshot.prune();
+        await writeTextFileAsync(path, store.serialize());
+        store.clearUnreadable();
+        store.prune();
       })
       .catch((error) => {
         console.warn('[dsh-workbench] market journal write failed', error);

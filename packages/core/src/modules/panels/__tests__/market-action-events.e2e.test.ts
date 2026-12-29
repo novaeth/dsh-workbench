@@ -16,7 +16,7 @@ describe('市场动作事件端到端', () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       { update: async () => ({ unit: 'argos' }) } as unknown as MarketService,
-      journal.activity,
+      journal.write,
     );
 
     await dispatchMarket(market, {
@@ -26,7 +26,7 @@ describe('市场动作事件端到端', () => {
       verb: 'update-deps',
     });
 
-    const pending = journal.snapshot.snapshot(facts).activity[0];
+    const pending = journal.query.snapshot(facts).activity[0];
     expect(pending).toMatchObject({
       requestId: 'req-1',
       verb: 'update-deps',
@@ -35,14 +35,14 @@ describe('市场动作事件端到端', () => {
     });
 
     const at = Date.now() + 1000;
-    const reads = landingAttemptsOf(journal.activity.landingView(), at);
-    journal.activity.openLandingAttempts(reads, at);
-    journal.activity.concludeLandingReads(
+    const reads = landingAttemptsOf(journal.query.landingView(), at);
+    journal.write.openLandingAttempts(reads, at);
+    journal.write.concludeLandingReads(
       reads.map((read) => ({ read, outcome: 'landed' as const })),
       at,
     );
 
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       status: 'succeeded',
       result: 'installed',
     });
@@ -53,7 +53,7 @@ describe('市场动作事件端到端', () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       { install: async () => ({ unit: 'argos' }) } as unknown as MarketService,
-      journal.activity,
+      journal.write,
     );
 
     await dispatchMarket(market, {
@@ -63,7 +63,7 @@ describe('市场动作事件端到端', () => {
       verb: 'install-deps',
     });
 
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       requestId: 'req-deps',
       target: 'unit:argos',
       kind: 'installing-deps',
@@ -76,7 +76,7 @@ describe('市场动作事件端到端', () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       { install: async () => ({ unit: 'argos' }) } as unknown as MarketService,
-      journal.activity,
+      journal.write,
     );
 
     await dispatchMarket(market, {
@@ -87,7 +87,7 @@ describe('市场动作事件端到端', () => {
       label: 'ArgoCD',
     });
 
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       requestId: 'req-label',
       label: 'ArgoCD',
     });
@@ -100,7 +100,7 @@ describe('市场动作事件端到端', () => {
         updateBundle: async () => ({ kind: 'module' as const }),
         update: async () => ({ unit: 'argos' }),
       } as unknown as MarketService,
-      journal.activity,
+      journal.write,
     );
 
     const result = await dispatchMarket(market, {
@@ -111,7 +111,7 @@ describe('市场动作事件端到端', () => {
     });
 
     expect(result).toMatchObject({ ok: true, action: 'update', module: { unit: 'argos' } });
-    const activity = journal.snapshot.snapshot(facts).activity.filter((entry) => entry.requestId === 'req-b');
+    const activity = journal.query.snapshot(facts).activity.filter((entry) => entry.requestId === 'req-b');
     expect(activity).toHaveLength(1);
     expect(activity[0]).toMatchObject({ target: 'unit:argos', status: 'awaiting-landing' });
   });
@@ -123,7 +123,7 @@ describe('市场动作事件端到端', () => {
       const journal = createMarketJournal();
       const market = withMarketJournal(
         { updateWorkbench: async () => ({ change: { application: 'applied' } }) } as unknown as MarketService,
-        journal.activity,
+        journal.write,
       );
 
       await dispatchMarket(market, {
@@ -133,7 +133,7 @@ describe('市场动作事件端到端', () => {
         verb: 'update-workbench',
       });
 
-      expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+      expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
         requestId: 'req-w',
         target: 'workbench:self',
         selfUpdateAt: startedAt,
@@ -146,7 +146,7 @@ describe('市场动作事件端到端', () => {
       };
       const stop = createMarketLanding(journal, () => ok).start();
       await vi.advanceTimersByTimeAsync(60_000);
-      expect(journal.snapshot.snapshot(ok).activity[0]).toMatchObject({
+      expect(journal.query.snapshot(ok).activity[0]).toMatchObject({
         status: 'succeeded',
         outcome: { kind: 'workbench', state: 'ok' },
       });
@@ -164,7 +164,7 @@ describe('市场动作事件端到端', () => {
           throw new Error('boom');
         },
       } as unknown as MarketService,
-      journal.activity,
+      journal.write,
     );
 
     await expect(
@@ -176,7 +176,7 @@ describe('市场动作事件端到端', () => {
       }),
     ).rejects.toThrow('boom');
 
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       requestId: 'req-2',
       status: 'failed',
       failureCode: 'write-failed',
@@ -196,7 +196,7 @@ describe('市场动作事件端到端', () => {
           });
         },
       } as unknown as MarketService,
-      journal.activity,
+      journal.write,
     );
 
     await expect(
@@ -208,7 +208,7 @@ describe('市场动作事件端到端', () => {
       }),
     ).rejects.toThrow('命令失败');
 
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       requestId: 'req-3',
       status: 'failed',
       failureCommand: "pnpm add --dir /w/libs 'opencli-workflow@1.1.35'",

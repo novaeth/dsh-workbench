@@ -239,7 +239,7 @@ export const panelsHost: UnitOwnedFace = {
 
     const marketRoot = workbenchRoot();
     const marketJournal = wireMarketJournal({ ctx, bumpFacts });
-    const marketWithJournal = withMarketJournal(market, marketJournal.activity);
+    const marketWithJournal = withMarketJournal(market, marketJournal.write);
     const snapshotSource = createMarketSnapshotSource({
       profileDir,
       modules: () => roster().modules(),
@@ -344,8 +344,8 @@ export const panelsHost: UnitOwnedFace = {
         ...diyRecordRoutes(record),
         ...marketDiscoverRoutes(discover),
         ...marketSourcesRoutes(marketSources),
-        ...marketSnapshotRoutes(marketJournal.snapshot, () => snapshotSource.facts()),
-        ...marketActionRoutes(marketJournal.activity),
+        ...marketSnapshotRoutes(marketJournal, () => snapshotSource.facts()),
+        ...marketActionRoutes(marketJournal.query),
         ...marketInstalledRoutes(
           marketInstalledPortsOf({ sources: marketSources, index: marketIndex, snapshot: snapshotSource }),
           marketJournal.reads,

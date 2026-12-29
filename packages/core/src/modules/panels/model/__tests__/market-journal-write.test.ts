@@ -15,7 +15,7 @@ function fakeMarket(overrides: Record<string, unknown>): MarketService {
 
 describe('市场写入口 journal 代理', () => {
   it('★ 表里每个写方法都由 journal 代理接上（加动作忘了绑定就会红）', () => {
-    const market = withMarketJournal(fakeMarket({}), createMarketJournal().activity);
+    const market = withMarketJournal(fakeMarket({}), createMarketJournal().write);
     for (const binding of Object.values(MARKET_WRITE_BINDINGS)) {
       expect(typeof market[binding.method], binding.method).toBe('function');
     }
@@ -23,11 +23,11 @@ describe('市场写入口 journal 代理', () => {
 
   it('journal 直接消费写入口给的 intent：target 与 verb 不再从方法名猜', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'b' }) }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'b' }) }), journal.write);
     await market.install('a', {
       intent: marketWriteIntentOf({ action: 'install', unit: 'b', verb: 'reinstall' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       target: 'unit:b',
       kind: 'installing',
       landing: 'roster',
@@ -39,12 +39,12 @@ describe('市场写入口 journal 代理', () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ dismissFollowUp: async () => undefined }),
-      journal.activity,
+      journal.write,
     );
     await market.dismissFollowUp('follow-1', {
       intent: marketWriteIntentOf({ action: 'dismiss-followup', id: 'follow-1' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       target: 'followup:follow-1',
       verb: 'dismiss-followup',
       kind: 'dismissing',
@@ -53,9 +53,9 @@ describe('市场写入口 journal 代理', () => {
 
   it('安装写成功先记 awaiting-landing，不冒充 installed', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.write);
     await market.install('a', { intent: marketWriteIntentOf({ action: 'install', unit: 'a' }) });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       target: 'unit:a',
       kind: 'installing',
       status: 'awaiting-landing',
@@ -64,21 +64,21 @@ describe('市场写入口 journal 代理', () => {
 
   it('卸载写成功只进 awaiting-landing，等落地读确认', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ uninstall: async () => ({ entry: { unit: 'a' } }) }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ uninstall: async () => ({ entry: { unit: 'a' } }) }), journal.write);
     await market.uninstall('a', { intent: marketWriteIntentOf({ action: 'uninstall', unit: 'a' }) });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({ kind: 'removing', status: 'awaiting-landing' });
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({ kind: 'removing', status: 'awaiting-landing' });
   });
 
   it('按 spec 安装成功后把 spec target 换成真实 unit，落地读才找得到', async () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ installBundle: async () => ({ module: { unit: 'a' }, change: {} }) }),
-      journal.activity,
+      journal.write,
     );
     await market.installBundle('@a/b', {
       intent: marketWriteIntentOf({ action: 'install-bundle', spec: '@a/b' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({ target: 'unit:a', status: 'awaiting-landing' });
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({ target: 'unit:a', status: 'awaiting-landing' });
   });
 
   it('★ 插件包按 spec 装成功后，target 与 landing 一起换成 plugin', async () => {
@@ -91,12 +91,12 @@ describe('市场写入口 journal 代理', () => {
           change: { application: 'applied' },
         }),
       }),
-      journal.activity,
+      journal.write,
     );
     await market.installBundle('@a/p', {
       intent: marketWriteIntentOf({ action: 'install-bundle', spec: '@a/p' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       target: 'plugin:@a/p',
       landing: 'plugin',
       status: 'awaiting-landing',
@@ -112,24 +112,24 @@ describe('市场写入口 journal 代理', () => {
           change: { application: 'applied' },
         }),
       }),
-      journal.activity,
+      journal.write,
     );
     await market.installBundle('plain-pkg', {
       intent: marketWriteIntentOf({ action: 'install-bundle', spec: 'plain-pkg' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({ target: 'spec:plain-pkg', status: 'succeeded' });
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({ target: 'spec:plain-pkg', status: 'succeeded' });
   });
 
   it('★ 插件包卸载没有 unit 时，target 换成 plugin，removal 才判得掉', async () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ removeBundle: async () => ({ change: { application: 'applied' }, keptFor: [] }) }),
-      journal.activity,
+      journal.write,
     );
     await market.removeBundle('@a/p', {
       intent: marketWriteIntentOf({ action: 'remove-bundle', name: '@a/p' }),
     });
-    const snapshot = journal.snapshot.snapshot(facts);
+    const snapshot = journal.query.snapshot(facts);
     expect(snapshot.activity[0]).toMatchObject({
       target: 'plugin:@a/p',
       kind: 'removing',
@@ -148,7 +148,7 @@ describe('市场写入口 journal 代理', () => {
           supply: { state: 'no-needs' },
         }),
       }),
-      journal.activity,
+      journal.write,
     );
     await market.updateWorkbench('', {
       intent: marketWriteIntentOf({
@@ -156,22 +156,22 @@ describe('市场写入口 journal 代理', () => {
         requestId: 'w',
       }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       target: 'workbench:self',
       status: 'awaiting-landing',
       landing: 'workbench',
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]?.selfUpdateAt).toEqual(expect.any(Number));
-    expect(journal.snapshot.snapshot(facts).restartRequired).toEqual([]);
+    expect(journal.query.snapshot(facts).activity[0]?.selfUpdateAt).toEqual(expect.any(Number));
+    expect(journal.query.snapshot(facts).restartRequired).toEqual([]);
   });
 
   it('失败记 failed 并继续抛错', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ update: async () => { throw new Error('boom'); } }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ update: async () => { throw new Error('boom'); } }), journal.write);
     await expect(
       market.update('a', { intent: marketWriteIntentOf({ action: 'update', unit: 'a' }) }),
     ).rejects.toThrow('boom');
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       status: 'failed',
       failure: 'boom',
       failureCode: 'write-failed',
@@ -180,11 +180,11 @@ describe('市场写入口 journal 代理', () => {
 
   it('★★ 更新依赖的 target 是 shared:<need id>，不再重复拼 lib', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ updateDependency: async () => ({ change: { application: 'applied' } }) }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ updateDependency: async () => ({ change: { application: 'applied' } }) }), journal.write);
     await market.updateDependency('lib:opencli-workflow', {
       intent: marketWriteIntentOf({ action: 'update-dependency', id: 'lib:opencli-workflow' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       target: 'shared:lib:opencli-workflow',
       kind: 'updating-deps',
     });
@@ -194,22 +194,22 @@ describe('市场写入口 journal 代理', () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ removeBundle: async () => ({ change: { application: 'applied' }, keptFor: [], unit: 'a' }) }),
-      journal.activity,
+      journal.write,
     );
     await market.removeBundle('@acme/a', {
       intent: marketWriteIntentOf({ action: 'remove-bundle', name: '@acme/a' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({ target: 'unit:a', kind: 'removing' });
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({ target: 'unit:a', kind: 'removing' });
   });
 
   it('★★ 返回式失败记 failed（跨刷新还在），不冒充成功', async () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ update: async () => ({ change: { application: 'failed', errorDetail: 'pnpm 退出码 1' } }) }),
-      journal.activity,
+      journal.write,
     );
     await market.update('a', { intent: marketWriteIntentOf({ action: 'update', unit: 'a' }) });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       status: 'failed',
       failure: 'pnpm 退出码 1',
       failureCode: 'write-failed',
@@ -220,35 +220,35 @@ describe('市场写入口 journal 代理', () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ installBundle: async () => ({ change: { application: 'cancelled' } }) }),
-      journal.activity,
+      journal.write,
     );
     await market.installBundle('@acme/a', {
       intent: marketWriteIntentOf({ action: 'install-bundle', spec: '@acme/a' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]?.status).toBe('cancelled');
+    expect(journal.query.snapshot(facts).activity[0]?.status).toBe('cancelled');
   });
 
   it('★★ spec 安装 rekey 后，待重启也记在 unit 上（行与徽标才看得到）', async () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ installBundle: async () => ({ change: { application: 'restart-required' }, module: { unit: 'a' } }) }),
-      journal.activity,
+      journal.write,
     );
     await market.installBundle('@acme/a@2', {
       intent: marketWriteIntentOf({ action: 'install-bundle', spec: '@acme/a@2' }),
     });
-    const snapshot = journal.snapshot.snapshot(facts);
+    const snapshot = journal.query.snapshot(facts);
     expect(snapshot.activity[0]?.target).toBe('unit:a');
     expect(snapshot.restartRequired[0]).toMatchObject({ target: 'unit:a', kind: 'module' });
   });
 
   it('使用写入口传入的 requestId / target / verb，不再自造 requestId', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.write);
     await market.install('a', {
       intent: marketWriteIntentOf({ action: 'install', unit: 'a', requestId: 'req-1', label: '装 A' }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       requestId: 'req-1',
       target: 'unit:a',
       verb: 'install',
@@ -258,7 +258,7 @@ describe('市场写入口 journal 代理', () => {
 
   it('★★ 装依赖写 installing-deps：行内进度才说「正在安装依赖」', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.write);
     await market.install('a', {
       intent: marketWriteIntentOf({
         action: 'install',
@@ -267,7 +267,7 @@ describe('市场写入口 journal 代理', () => {
         verb: 'install-deps',
       }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       target: 'unit:a',
       kind: 'installing-deps',
       verb: 'install-deps',
@@ -279,7 +279,7 @@ describe('市场写入口 journal 代理', () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ installBundle: async () => ({ module: { unit: 'a' }, change: {} }) }),
-      journal.activity,
+      journal.write,
     );
     await market.installBundle('@a/b', {
       intent: marketWriteIntentOf({
@@ -288,7 +288,7 @@ describe('市场写入口 journal 代理', () => {
         requestId: 'req-spec',
       }),
     });
-    expect(journal.snapshot.snapshot(facts).activity[0]).toMatchObject({
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({
       requestId: 'req-spec',
       target: 'unit:a',
     });
@@ -296,25 +296,25 @@ describe('市场写入口 journal 代理', () => {
 
   it('build 批准只随请求，不写进 journal', async () => {
     const journal = createMarketJournal();
-    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.activity);
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal.write);
     await market.install('a', {
       approvedBuilds: ['esbuild'],
       intent: marketWriteIntentOf({ action: 'install', unit: 'a', requestId: 'req-build' }),
     });
-    expect(journal.snapshot.serialize()).not.toContain('esbuild');
-    expect(journal.snapshot.serialize()).not.toContain('approvedBuilds');
+    expect(journal.store.serialize()).not.toContain('esbuild');
+    expect(journal.store.serialize()).not.toContain('approvedBuilds');
   });
 
   it('restart-required 写记录并落 succeeded', async () => {
     const journal = createMarketJournal();
     const market = withMarketJournal(
       fakeMarket({ updateBundle: async () => ({ change: { application: 'restart-required' } }) }),
-      journal.activity,
+      journal.write,
     );
     await market.updateBundle('a', {
       intent: marketWriteIntentOf({ action: 'update-bundle', unit: 'a' }),
     });
-    const snapshot = journal.snapshot.snapshot(facts);
+    const snapshot = journal.query.snapshot(facts);
     expect(snapshot.activity[0]?.status).toBe('succeeded');
     expect(snapshot.restartRequired[0]).toMatchObject({ target: 'unit:a', kind: 'module' });
   });
@@ -328,12 +328,12 @@ describe('市场动作的真实进度', () => {
       fakeMarket({
         install: async (_unit: string, options?: { readonly report?: ActionProgressReport }) => {
           options?.report?.({ done: 0, total: 4, stage: 'prepare' });
-          live = journal.snapshot.snapshot(facts).activity[0]?.progress;
+          live = journal.query.snapshot(facts).activity[0]?.progress;
           options?.report?.({ done: 2, total: 4, stage: 'execute' });
           return { unit: 'a' };
         },
       }),
-      journal.activity,
+      journal.write,
     );
 
     await market.install('a', {
@@ -341,7 +341,7 @@ describe('市场动作的真实进度', () => {
     });
 
     expect(live).toMatchObject({ kind: 'steps', done: 0, total: 4, stage: 'prepare' });
-    const progress = journal.snapshot.snapshot(facts).activity[0]?.progress;
+    const progress = journal.query.snapshot(facts).activity[0]?.progress;
     expect(progress).toMatchObject({ kind: 'steps', done: 2, total: 4, stage: 'execute' });
     expect(progress?.at).toEqual(expect.any(Number));
   });
@@ -356,16 +356,16 @@ describe('市场动作的真实进度', () => {
       fakeMarket({
         install: async (_unit: string, options?: { readonly report?: ActionProgressReport }) => {
           options?.report?.({ done: 0, total: 2, stage: 'execute', action: 'install-deps' });
-          derived = journal.snapshot.snapshot(facts).activity[0]?.progress;
-          saved = journal.snapshot.serialize();
+          derived = journal.query.snapshot(facts).activity[0]?.progress;
+          saved = journal.store.serialize();
           options?.report?.({ done: 1, total: 2, stage: 'execute', category: 'wire' });
-          explicit = journal.snapshot.snapshot(facts).activity[0]?.progress;
+          explicit = journal.query.snapshot(facts).activity[0]?.progress;
           options?.report?.({ done: 2, total: 2, stage: 'execute' });
-          plain = journal.snapshot.snapshot(facts).activity[0]?.progress;
+          plain = journal.query.snapshot(facts).activity[0]?.progress;
           return { unit: 'a' };
         },
       }),
-      journal.activity,
+      journal.write,
     );
 
     await market.install('a', {
@@ -376,8 +376,8 @@ describe('市场动作的真实进度', () => {
     expect(explicit).toMatchObject({ category: 'wire' });
     expect(plain).toMatchObject({ category: 'prepare' });
     const restored = createMarketJournal();
-    restored.snapshot.restore(saved);
-    expect(restored.snapshot.snapshot(facts).activity[0]?.progress).toMatchObject({ category: 'install' });
+    restored.store.restore(saved);
+    expect(restored.query.snapshot(facts).activity[0]?.progress).toMatchObject({ category: 'install' });
   });
 
   it('★ 当前动作带进 journal，不改写回退', async () => {
@@ -388,11 +388,11 @@ describe('市场动作的真实进度', () => {
         install: async (_unit: string, options?: { readonly report?: ActionProgressReport }) => {
           options?.report?.({ done: 6, total: 7, stage: 'execute', action: 'install-deps' });
           options?.report?.({ done: 0, total: 7, stage: 'execute', action: 'remove-deps' });
-          live = journal.snapshot.snapshot(facts).activity[0]?.progress;
+          live = journal.query.snapshot(facts).activity[0]?.progress;
           return { unit: 'a' };
         },
       }),
-      journal.activity,
+      journal.write,
     );
 
     await market.install('a', {
@@ -418,7 +418,7 @@ describe('市场动作的真实进度', () => {
           return { module: { kind: 'not-module', pkg: 'plain-pkg' }, change: { application: 'applied' } };
         },
       }),
-      journal.activity,
+      journal.write,
     );
 
     await market.installBundle('plain-pkg', {
@@ -429,9 +429,9 @@ describe('市场动作的真实进度', () => {
       }),
     });
 
-    const snapshot = journal.snapshot.snapshot(facts);
+    const snapshot = journal.query.snapshot(facts);
     expect(snapshot.activity[0]?.status).toBe('succeeded');
     expect(snapshot.activity[0]?.progress).toBeUndefined();
-    expect(journal.snapshot.serialize()).not.toContain('"progress"');
+    expect(journal.store.serialize()).not.toContain('"progress"');
   });
 });

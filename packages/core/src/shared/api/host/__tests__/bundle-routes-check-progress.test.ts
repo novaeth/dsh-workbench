@@ -87,8 +87,8 @@ describe('检查更新的逐模块进度', () => {
     const journal = createMarketJournal();
     const gates = new Map<string, Deferred<string | undefined>>();
     const seen: { done: number; total: number }[] = [];
-    journal.snapshot.subscribe(() => {
-      const progress = journal.snapshot.journalSnapshot(1).reads[0]?.progress;
+    journal.store.subscribe(() => {
+      const progress = journal.query.journalSnapshot(1).reads[0]?.progress;
       if (progress !== undefined) seen.push({ done: progress.done, total: progress.total });
     });
     const ctx = fakeContext({
@@ -127,7 +127,7 @@ describe('检查更新的逐模块进度', () => {
       { done: 2, total: 2 },
       { done: 2, total: 2 },
     ]);
-    const read = journal.snapshot.journalSnapshot(1).reads[0];
+    const read = journal.query.journalSnapshot(1).reads[0];
     expect(read).toMatchObject({ purpose: 'check', scope: { mode: 'all' }, status: 'completed', outcome: 'unchecked' });
     expect(read?.progress).toMatchObject({ done: 2, total: 2 });
   });
@@ -136,8 +136,8 @@ describe('检查更新的逐模块进度', () => {
     const journal = createMarketJournal();
     const gates = new Map<string, Deferred<string | undefined>>();
     const seen: { done: number; total: number }[] = [];
-    journal.snapshot.subscribe(() => {
-      const progress = journal.snapshot.journalSnapshot(1).reads[0]?.progress;
+    journal.store.subscribe(() => {
+      const progress = journal.query.journalSnapshot(1).reads[0]?.progress;
       if (progress !== undefined) seen.push({ done: progress.done, total: progress.total });
     });
     const ctx = fakeContext({
@@ -186,7 +186,7 @@ describe('检查更新的逐模块进度', () => {
       moduleVersionsHandler(ctx, seam, undefined, undefined, undefined, undefined, journal.reads)(new URLSearchParams()),
     ).rejects.toThrow('probe-boom');
 
-    expect(journal.snapshot.journalSnapshot(1).reads[0]).toMatchObject({
+    expect(journal.query.journalSnapshot(1).reads[0]).toMatchObject({
       purpose: 'check',
       status: 'failed',
       reason: 'probe-error',
@@ -216,7 +216,7 @@ describe('检查更新的逐模块进度', () => {
 
     expect(answer.modules).toHaveLength(4);
     expect(probed).toBe(0);
-    expect(journal.snapshot.journalSnapshot(1).reads).toEqual([]);
+    expect(journal.query.journalSnapshot(1).reads).toEqual([]);
   });
 
   it('没有 journal 时照旧：探源完成但没有读', async () => {
