@@ -160,6 +160,10 @@ export function linkToolchain(toolchain, modules) {
   }
 }
 
+export function linkIfMissing(target, path) {
+  if (!existsSync(path)) symlinkSync(target, path, 'junction');
+}
+
 export function findToolchain() {
   const candidates = readdirSync(PACKAGES_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))

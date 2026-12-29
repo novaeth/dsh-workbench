@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { CHECKS } from '../../../src/check.mjs';
-import { BIN, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, linkToolchain, read } from '../lib.mjs';
+import { BIN, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, linkIfMissing, linkToolchain, read } from '../lib.mjs';
 
 const SCAFFOLD_TITLE = `init 生成的骨架：${Object.keys(CHECKS).length} 条判据 + build / typecheck / test / selfcheck 全绿；design.json 开箱是「（待填）」（填好才绿）`;
 const LEFTOVER_TITLE = '探针清理干净（packages/ 下没有 .init-* 残留）';
@@ -36,9 +36,6 @@ export const checks = [
           }
           linkToolchain(ctx.toolchain, scaffoldModules);
 
-          const linkIfMissing = (target, path) => {
-            if (!existsSync(path)) symlinkSync(target, path, 'junction');
-          };
           linkIfMissing(join(PACKAGES_DIR, 'shared'), join(scaffoldModules, '@dsh-workbench', 'shared'));
 
           mkdirSync(join(scaffoldModules, '@deepseek-ai'), { recursive: true });

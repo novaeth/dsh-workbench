@@ -29,9 +29,9 @@ export function createHold<T extends HoldSlot>(staleMs: number): Hold<T> {
 
   const accessibleOf = (sessionId: string, now: number): HoldMove<T, HoldMiss> => {
     const current = fresh(now);
+    if (current === null) return { ok: false, code: 'none' };
     const miss = holdAccessRefusalOf(current, sessionId);
     if (miss !== null) return { ok: false, code: miss };
-    if (current === null) return { ok: false, code: 'none' };
     return { ok: true, state: current };
   };
 
@@ -73,15 +73,4 @@ export function beginMove<T, P extends { readonly sessionId: string; readonly no
   seed: (pact: P, now: number) => T,
 ): HoldMove<T, HoldBusy> {
   return hold.begin(pact.sessionId, pact.now, (now) => seed(pact, now));
-}
-
-export function releaseBy<T, R>(
-  hold: Hold<T>,
-  sessionId: string,
-  now: number,
-  refusalOf: (held: T | null) => R | null,
-): HoldMove<T, HoldMiss | R> {
-  const refused = refusalOf(hold.live(now));
-  if (refused !== null) return { ok: false, code: refused };
-  return hold.release(sessionId, now);
 }

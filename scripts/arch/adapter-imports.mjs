@@ -46,11 +46,11 @@ function literalArgumentOf(node) {
   return argument !== undefined && ts.isStringLiteral(argument) ? argument.text : undefined;
 }
 
-export function concreteAdapterSpecOf(spec) {
+function concreteAdapterSpecOf(spec) {
   return CONCRETE_ADAPTER.test(spec);
 }
 
-export function adapterImportsOf(fileName, text) {
+function adapterImportsOf(fileName, text) {
   const sourceFile = ts.createSourceFile(
     String(fileName),
     String(text),

@@ -52,6 +52,9 @@ interface AdapterSet {
   `raiseBrowser` 把浏览器整体抬到系统最前（录制的窗口只在 Chrome 内部置顶，系统级那一步归它）
   —— 录制开窗后立刻调一次，失败就静默跳过。
   实现（前台应用识别、命令与焦点页记忆）归 adapter-runtime 的 front-app module（ADR-0216）。
+   `@dsh-workbench/adapter-probe` 根入口不再导出 `frontAppNow` / `bringBackWindow` / `raiseBrowser` /
+   `rememberFrontApp` / `restoreFocus`、`FocusedChromeTab` 与 `isBrowserApp` 别名；`isBrowserAppName` 仍在
+   shared（ADR-0216）。
   它是**中立**的：端口不点名任何具体运行时，运行时叫什么由模块清单的 `runtime` / `runs` 声明。
   `profile` 可带 `brandIcon`（SVG data URL）：市场行的插件图标由适配器交品牌标，工作台只做通用渲染，
   没给时回落到 dsh 自带插件标；适配器契约要求给出来的值非空。

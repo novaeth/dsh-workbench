@@ -1,6 +1,7 @@
 import { clockOf } from '../runtime/time.js';
 import { debugRefusalOf } from './hold-refusal.js';
-import { beginMove, createHold, releaseBy } from './hold.js';
+import { beginMove, createHold } from './hold.js';
+import { releaseBy } from './hold-release.js';
 /**
  * 调试约定的两个相位：`debugging` 正占着用户的屏，`paused` 已暂停但仍持着约定。
  */

@@ -863,6 +863,11 @@ core 读清单（bundles ∪ dependencies） ──► UnitManifest
 生命周期持有每份挂载的注册 / 释放句柄，统一做冲突拒绝、表写入、写通道重绑与唯一释放路径；冲突拒绝对所有已挂单元生效，
 第二个占用同名路由 / 偏好 / 动作 / 对话引用 kind、启停闸门或机器供给的单元会被拒绝。失败回滚与卸载共用同一份清理，新增一类资源只改这一处。
 
+长任务注册表同样按插件 apply 建一份：`kernel/host/long-task-registries.ts` 在 apply 时经
+`createLongTaskRegistryPort` 建表、交给长任务宿主，并由 `ctx.effect` 在卸载时释放。表不再住在
+`globalThis`，也不随插件热重载存活；`dispose()` 只清表，不停止在跑的任务。重载后新实例从空表开始，
+同一目标可以再起一趟（ADR-0018、ADR-0133、ADR-0218）。
+
 **已经在 profile 里的模块怎么迁过来**：从 `dsh.profile.bundles` 里去掉这个包（插件页取消启用即可），
 再在模块自己的仓库去掉 `dsh.bundle`，重新发布一版。规则按「在不在名单里」判，不看声明：
 
@@ -1176,6 +1181,7 @@ app/client.tsx
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
 - **市场失败与问题卡座位（market-failure-seat）** module（`app/layouts/rightbar/failure/market-failure-seat.ts`）拥有 failure 压过 problem、self / snapshot 卡合成与抑制、场景级 list / plugins / capability 问题卡、重试目标优先级与 `BuildApproval` 的 `action` / `approvedBuilds`；各显示面只渲染座位（ADR-0204）。
 - **长任务停止（long-task-stop）** module（`shared/src/host/unit/long-task-stop.ts`）拥有停止判定与回执结果形状；面板停止钮走的动作路由 payload 带行上的 `workspace`，与 agent 工具共用同一份判定（ADR-0199）。
+- **长任务等待动作（long-task-actions）** module（`shared/src/host/unit/long-task-actions.ts`）拥有回执 / 复查 / 确认 / 已查看的等待判定与结果形状；面板动作路由与 agent 工具只做各自的 envelope / 文案适配（ADR-0217）。
 - 市场行的字段推导由**市场行投影（market row projection）** module 拥有（ADR-0145）；模块清单来源与已安装来源只交事实，最终显示行的合并 / 排序仍归市场显示（market display）module。
 - 市场校验（`market-snapshot-source` 的 `verify`）只报告目标是否装着；可用性仍由市场显示（market display）module 的能力推导给出，校验结果不再携带一个没人读的 `usable`。
 - **市场快照客户端 store（market snapshot client store）** module（`app/layouts/rightbar/hooks/market-snapshot-store.ts`）拥有读取、重试、排队与超时；epoch / revision 守护与首次 `serverNow` 会话起点由 **快照守护（market-snapshot-guard）** module（`app/layouts/rightbar/hooks/market-snapshot-guard.ts`）拥有，store 注入使用；`useMarketSnapshot` 只订阅 store 并在刷新标记变化时请求刷新，不再在 React effect 里实现状态机（ADR-0224）。

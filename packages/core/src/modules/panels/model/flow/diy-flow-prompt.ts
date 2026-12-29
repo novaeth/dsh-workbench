@@ -5,26 +5,14 @@ import { flowPacksOf, stepGuidanceOf } from './step-guidance';
 
 export const DIY_FLOW_SECTION = 'workbench:diy-flow';
 
-function toolOf(step: string): string {
-  return stepGuidanceOf(step)?.tool ?? '';
-}
-
-function followUpOf(step: string): string {
-  return stepGuidanceOf(step)?.followUpTool ?? '';
-}
-
-function packOf(step: string): string {
-  return flowPacksOf(step).join('/');
-}
-
-const PLAN_TOOL = toolOf('plan');
-const STEP_TOOL = toolOf('scan');
-const RECORD_PREPARE_TOOL = toolOf('record');
-const RECORD_READ_TOOL = followUpOf('record');
-const RECORD_STOP_TOOL = toolOf('finish');
-const PROBE_PACK = packOf('probe');
-const BUILD_PACK = packOf('build');
-const PAGE_PACK = packOf('verify');
+const PLAN_TOOL = stepGuidanceOf('plan')?.tool ?? '';
+const STEP_TOOL = stepGuidanceOf('scan')?.tool ?? '';
+const RECORD_PREPARE_TOOL = stepGuidanceOf('record')?.tool ?? '';
+const RECORD_READ_TOOL = stepGuidanceOf('record')?.followUpTool ?? '';
+const RECORD_STOP_TOOL = stepGuidanceOf('finish')?.tool ?? '';
+const PROBE_PACK = flowPacksOf('probe').join('/');
+const BUILD_PACK = flowPacksOf('build').join('/');
+const PAGE_PACK = flowPacksOf('verify').join('/');
 
 export const DIY_FLOW_TEXT =
   'Workbench DIY: write/edit only in build/ledger steps; probe is read-only. ' +
@@ -48,4 +36,3 @@ export function registerDiyFlowPrompt(
 ): () => void {
   return registerPromptText(ctx, isChild, DIY_FLOW_SECTION, DIY_FLOW_ORDER, DIY_FLOW_TEXT, '这个 dsh 没有 systemPrompt 服务：DIY 流程入口不进系统提示词', '注册 DIY 流程提示词段失败', DIY_FLOW_VISIBLE);
 }
-

@@ -1,8 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { BIN, PACKAGES_DIR, fillPendingDesign, linkToolchain, writeCoverageReport } from '../lib.mjs';
+import { BIN, PACKAGES_DIR, fillPendingDesign, linkIfMissing, linkToolchain, writeCoverageReport } from '../lib.mjs';
 
 function runPublish(probe, env) {
   const result = spawnSync(process.execPath, [BIN, 'publish', '--cwd', probe], { encoding: 'utf8', env });
@@ -31,7 +31,7 @@ function prepareModule(ctx) {
     execFileSync(process.execPath, [BIN, 'design', 'accept', '--cwd', probe], { stdio: 'pipe', env });
     linkToolchain(ctx.toolchain, join(probe, 'node_modules'));
     const sharedLink = join(probe, 'node_modules', '@dsh-workbench', 'shared');
-    if (!existsSync(sharedLink)) symlinkSync(join(PACKAGES_DIR, 'shared'), sharedLink, 'junction');
+    linkIfMissing(join(PACKAGES_DIR, 'shared'), sharedLink);
     writeCoverageReport(probe);
   };
 }

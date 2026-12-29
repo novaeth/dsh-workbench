@@ -1,6 +1,7 @@
 import { clockOf } from '../runtime/time.js';
 import { recordRefusalOf } from './hold-refusal.js';
-import { beginMove, createHold, releaseBy } from './hold.js';
+import { beginMove, createHold } from './hold.js';
+import { releaseBy } from './hold-release.js';
 /**
  * 录制交接的三个相位：`armed` 等用户在外站页面上动手，`recording` 正在录，`finished` 录完待取。
  */

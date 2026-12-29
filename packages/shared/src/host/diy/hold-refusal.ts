@@ -48,7 +48,7 @@ export function recordRefusalOf(
 ): RecordRefusalCode | null {
   if (action === 'start') {
     if (state === null || state.phase === 'finished') return null;
-    return state.sessionId === sessionId ? 'already-held' : 'held-by-other';
+    return holdBeginRefusalOf(state, sessionId);
   }
   const access = holdAccessRefusalOf(state, sessionId);
   if (access !== null) return access;
