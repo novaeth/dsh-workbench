@@ -1,10 +1,5 @@
-import { MIN_BUSY_MS, gitAddressOf, holdBusy, marketSpecPath } from '@dsh-workbench/shared';
+import { MIN_BUSY_MS, holdBusy } from '@dsh-workbench/shared';
 import type { InstallFailure } from '@dsh-workbench/shared';
-import type {
-  BundleInspectionAccepted,
-  BundleInspectionPlugin,
-  BundleSpecKind,
-} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { appliedUnitsOf } from '../../rightbar/market-state/market-change';
 import { addModuleBuildsOf } from './add-module-flow';
 import { reconcileRegistryChoice } from './add-module-registry-prefs';
@@ -15,7 +10,6 @@ import {
   registryOptions,
   type RegistryChoice,
 } from '../registry/registry-options';
-import { specNameOf } from './add-module-text';
 import {
   armTimer,
   cancelTimer,
@@ -25,8 +19,10 @@ import {
 } from '@/shared/hooks/store-kit';
 import {
   INSPECT_TIMEOUT_MS,
+  heldWizardPhase,
   inspectionSettleOf,
   installPayloadOf,
+  previewOf,
   removeChangeOf,
   type InspectOutcome,
 } from './add-module-session-support';
@@ -39,8 +35,6 @@ import type {
   AddModuleSnapshot,
   AddModulePhase,
   AddModulePreview,
-  PreviewFacts,
-  PreviewSource,
 } from './add-module-session-types';
 
 export type {
@@ -59,61 +53,6 @@ export type {
   AddModuleTarget,
   AddModuleTexts,
 } from './add-module-session-types';
-
-const COMMIT = /^[0-9a-f]{7,40}$/iu;
-
-function previewSourceOf(spec: string, kind: BundleSpecKind): PreviewSource {
-  if (kind === 'path') return { kind: 'path', dir: spec.trim() };
-  if (kind !== 'git') return { kind: 'tarball' };
-  const address = gitAddressOf(spec);
-  const repo =
-    address === undefined
-      ? spec.trim().replace(/^git\+/u, '').replace(/[?#].*$/u, '')
-      : `${address.host}/${address.path.replace(/\.git$/u, '')}`;
-  const hash = spec.indexOf('#');
-  const ref = hash === -1 ? '' : (spec.slice(hash + 1).split('&')[0] ?? '').trim();
-  const dir = marketSpecPath(spec);
-  const commit = COMMIT.test(ref);
-  return {
-    kind: 'git',
-    repo,
-    ...(ref === '' ? {} : commit ? { ref: ref.slice(0, 7), refKind: 'commit' as const } : { ref, refKind: 'branch' as const }),
-    ...(dir === undefined ? {} : { dir }),
-  };
-}
-
-function previewOf(
-  inspection: BundleInspectionAccepted | BundleInspectionPlugin,
-  spec: string,
-  facts: PreviewFacts = {},
-): AddModulePreview {
-  if (inspection.status === 'plugin') {
-    return {
-      kind: 'plugin',
-      name: inspection.pkg,
-      version: inspection.version ?? facts.version ?? '',
-      description: '',
-      source: { kind: 'registry', registry: inspection.registry ?? '' },
-      ...(inspection.pluginName === undefined ? {} : { pluginName: inspection.pluginName }),
-      origins: [],
-    };
-  }
-  return {
-    kind: 'module',
-    name: inspection.name ?? facts.name ?? specNameOf(spec) ?? '',
-    version: inspection.version ?? facts.version ?? '',
-    description: inspection.description ?? facts.description ?? '',
-    source:
-      inspection.kind === 'registry'
-        ? { kind: 'registry', registry: inspection.registry ?? '' }
-        : previewSourceOf(spec, inspection.kind),
-    origins: inspection.origins ?? [],
-  };
-}
-
-function heldWizardPhase(phase: AddModulePhase, classifying: boolean): AddModulePhase {
-  return classifying && (phase === 'preview' || phase === 'idle') ? 'inspecting' : phase;
-}
 
 export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSession {
   const preset = deps.preset;

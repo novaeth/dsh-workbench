@@ -1,11 +1,20 @@
+import { gitAddressOf, marketSpecPath } from '@dsh-workbench/shared';
 import type {
   BundleChange,
   BundleInspectionAccepted,
   BundleInspectionPlugin,
   BundleInspectProblem,
   BundleInstallPayload,
+  BundleSpecKind,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { AddModuleProblem } from './add-module-session-types';
+import { specNameOf } from './add-module-text';
+import type {
+  AddModulePhase,
+  AddModulePreview,
+  AddModuleProblem,
+  PreviewFacts,
+  PreviewSource,
+} from './add-module-session-types';
 
 export const INSPECT_TIMEOUT_MS = 20_000;
 
@@ -45,4 +54,59 @@ export function removeChangeOf(value: unknown): BundleChange | null {
   if (typeof value !== 'object' || value === null) return null;
   const change = (value as Readonly<Record<string, unknown>>)['change'];
   return typeof change === 'object' && change !== null ? (change as BundleChange) : null;
+}
+
+const COMMIT = /^[0-9a-f]{7,40}$/iu;
+
+export function previewSourceOf(spec: string, kind: BundleSpecKind): PreviewSource {
+  if (kind === 'path') return { kind: 'path', dir: spec.trim() };
+  if (kind !== 'git') return { kind: 'tarball' };
+  const address = gitAddressOf(spec);
+  const repo =
+    address === undefined
+      ? spec.trim().replace(/^git\+/u, '').replace(/[?#].*$/u, '')
+      : `${address.host}/${address.path.replace(/\.git$/u, '')}`;
+  const hash = spec.indexOf('#');
+  const ref = hash === -1 ? '' : (spec.slice(hash + 1).split('&')[0] ?? '').trim();
+  const dir = marketSpecPath(spec);
+  const commit = COMMIT.test(ref);
+  return {
+    kind: 'git',
+    repo,
+    ...(ref === '' ? {} : commit ? { ref: ref.slice(0, 7), refKind: 'commit' as const } : { ref, refKind: 'branch' as const }),
+    ...(dir === undefined ? {} : { dir }),
+  };
+}
+
+export function previewOf(
+  inspection: BundleInspectionAccepted | BundleInspectionPlugin,
+  spec: string,
+  facts: PreviewFacts = {},
+): AddModulePreview {
+  if (inspection.status === 'plugin') {
+    return {
+      kind: 'plugin',
+      name: inspection.pkg,
+      version: inspection.version ?? facts.version ?? '',
+      description: '',
+      source: { kind: 'registry', registry: inspection.registry ?? '' },
+      ...(inspection.pluginName === undefined ? {} : { pluginName: inspection.pluginName }),
+      origins: [],
+    };
+  }
+  return {
+    kind: 'module',
+    name: inspection.name ?? facts.name ?? specNameOf(spec) ?? '',
+    version: inspection.version ?? facts.version ?? '',
+    description: inspection.description ?? facts.description ?? '',
+    source:
+      inspection.kind === 'registry'
+        ? { kind: 'registry', registry: inspection.registry ?? '' }
+        : previewSourceOf(spec, inspection.kind),
+    origins: inspection.origins ?? [],
+  };
+}
+
+export function heldWizardPhase(phase: AddModulePhase, classifying: boolean): AddModulePhase {
+  return classifying && (phase === 'preview' || phase === 'idle') ? 'inspecting' : phase;
 }
