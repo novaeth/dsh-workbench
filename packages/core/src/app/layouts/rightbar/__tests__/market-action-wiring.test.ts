@@ -22,7 +22,7 @@ describe('市场动作状态跟着客户端走：结算不在页面里', () => {
     expect(runtime).toContain('fetchMarketJournal');
     expect(runtime).toContain('adoptableAddOf');
     expect(runtime).toContain('adoptableActionsOf');
-    expect(runtime).toContain('adoptAdd');
+    expect(runtime).toContain('add.adopt');
     expect(read('market-state/market-action-text.ts')).toContain('toastTextOf');
     expect(runtime).toContain('actionToastOf');
     expect(runtime).toContain('addTaskTextsOf');
