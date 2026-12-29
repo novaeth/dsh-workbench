@@ -50,15 +50,16 @@ export function read(path) {
 
 const JUNK = new Set(['node_modules', 'dist', 'coverage', '.git']);
 
-export function walk(dir, { withTests = false } = {}) {
+export function walk(dir, { withTests = false, skip, match } = {}) {
+  const skipped = skip === undefined ? JUNK : new Set([...JUNK, ...skip]);
   const out = [];
   const visit = (here) => {
     for (const entry of readdirSync(here, { withFileTypes: true })) {
-      if (JUNK.has(entry.name)) continue;
+      if (skipped.has(entry.name)) continue;
       if (!withTests && entry.name === '__tests__') continue;
       const full = join(here, entry.name);
       if (entry.isDirectory()) visit(full);
-      else out.push(full);
+      else if (match === undefined || match(entry.name)) out.push(full);
     }
   };
   if (existsSync(dir)) visit(dir);
@@ -220,19 +221,11 @@ export function allowsJsDoc(rel) {
 }
 
 export function walkCode(dir = REPO) {
-  const out = [];
-  const visit = (here) => {
-    for (const entry of readdirSync(here, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (!CODE_SKIP.has(entry.name)) visit(join(here, entry.name));
-        continue;
-      }
-      if (!entry.isFile() || entry.name === 'client.js') continue;
-      if (CODE_EXT.has(entry.name.slice(entry.name.lastIndexOf('.')))) out.push(join(here, entry.name));
-    }
-  };
-  if (existsSync(dir)) visit(dir);
-  return out;
+  return walk(dir, {
+    withTests: true,
+    skip: CODE_SKIP,
+    match: (name) => name !== 'client.js' && CODE_EXT.has(name.slice(name.lastIndexOf('.'))),
+  });
 }
 
 export function fakeRes() {

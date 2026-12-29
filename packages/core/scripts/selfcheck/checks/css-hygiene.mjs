@@ -11,43 +11,14 @@ import {
   REPO,
   SHARED_SRC,
   SRC,
+  walk,
   walkCode,
 } from '../lib.mjs';
 
 const injectedCss = (injectedStyles) => injectedStyles.map((el) => el.textContent ?? '').join('\n');
 
-const allFilesUnder = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    return entry.isDirectory() ? allFilesUnder(full) : [full];
-  });
-
-const tsxFilesUnder = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.name === 'node_modules' || entry.name === '__tests__') return [];
-    const full = join(dir, entry.name);
-    return entry.isDirectory() ? tsxFilesUnder(full) : full.endsWith('.tsx') ? [full] : [];
-  });
-
-const srcTsFiles = (dir, out = []) => {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (entry.name !== '__tests__') srcTsFiles(join(dir, entry.name), out);
-      continue;
-    }
-    if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.tsx?$/.test(entry.name)) continue;
-    out.push(join(dir, entry.name));
-  }
-  return out;
-};
-
-const cssFilesIn = (dir) => {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    return entry.isDirectory() ? cssFilesIn(full) : entry.name.endsWith('.css') ? [full] : [];
-  });
-};
+const isCodeFile = (name) => /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name);
+const cssFilesIn = (dir) => walk(dir, { match: (name) => name.endsWith('.css') });
 const shellSheets = () => [...cssFilesIn(pkg('src/shared/styles')), ...cssFilesIn(join(SHARED_SRC, 'components'))];
 
 const wbHooksIn = (source) => [...new Set(source.match(/\[data-wb-[a-z0-9-]+\]/g) ?? [])];
@@ -82,15 +53,7 @@ const sharedImportsOf = (text) =>
     match[1].split(',').map((name) => name.trim()),
   );
 
-const readAllUnder = (dir, pick, out = []) => {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) readAllUnder(full, pick, out);
-    else if (pick(entry.name)) out.push(full);
-  }
-  return out;
-};
+const readAllUnder = (dir, pick) => walk(dir, { withTests: true, match: pick });
 
 const tokenLedger = () => {
   const packagesDir = join(REPO, 'packages');
@@ -153,9 +116,7 @@ export const checks = [
     title: '★ 外壳全局样式表里每个类都有组件拥有它（新词汇落进组件样式表，§18.44）',
     run(_ctx, report) {
       const roots = [SRC, SHARED_SRC].filter((dir) => existsSync(dir));
-      const files = roots
-        .flatMap(allFilesUnder)
-        .filter((file) => /\.(tsx|ts)$/.test(file) && !file.includes('__tests__'));
+      const files = roots.flatMap((dir) => walk(dir, { match: (name) => /\.(tsx|ts)$/.test(name) }));
       const rendered = new Set();
       const namesOf = new Map();
       for (const sheet of ['board.css', 'sidebar.css', 'sidebar-app.css']) {
@@ -231,13 +192,7 @@ export const checks = [
     run(ctx, report) {
 
       const { injectedStyles } = ctx;
-      const countModuleCss = (dir) =>
-        readdirSync(dir, { withFileTypes: true }).reduce((total, entry) => {
-          const full = `${dir}/${entry.name}`;
-          if (entry.isDirectory()) return total + (entry.name === 'node_modules' ? 0 : countModuleCss(full));
-          return total + (entry.name.endsWith('.module.css') ? 1 : 0);
-        }, 0);
-      const moduleCssCount = existsSync(SRC) ? countModuleCss(SRC) : 0;
+      const moduleCssCount = walk(SRC, { withTests: true, match: (name) => name.endsWith('.module.css') }).length;
       const css = injectedCss(injectedStyles);
       const hashedRule = /\.[a-z0-9_-]+_[a-z0-9]+_\d+\s*[,{]/.test(css);
       report(
@@ -252,7 +207,7 @@ export const checks = [
     run(_ctx, report) {
 
       const missing = [];
-      for (const file of tsxFilesUnder(SRC)) {
+      for (const file of walk(SRC, { match: (name) => name.endsWith('.tsx') })) {
         const text = read(file);
         const imported = /import\s+styles\s+from\s+'([^']+\.module\.css)'/.exec(text);
         if (imported === null) continue;
@@ -277,7 +232,7 @@ export const checks = [
       const allCss = injectedCss(injectedStyles);
       const defined = new Set([...allCss.matchAll(/\.(wb-[a-z0-9-]+)/g)].map((m) => m[1]));
       const missing = [];
-      for (const file of tsxFilesUnder(SRC)) {
+      for (const file of walk(SRC, { match: (name) => name.endsWith('.tsx') })) {
         const text = read(file);
         const usage = /className=(?:"([^"]*)"|\{`([^`]*)`\})/g;
         for (const hit of text.matchAll(usage)) {
@@ -305,30 +260,19 @@ export const checks = [
         'step-start', 'step-end', 'initial', 'inherit', 'unset', 'revert', 'important',
       ]);
       const missing = [];
-      const walk = (dir) => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-          if (entry.name === 'node_modules') continue;
-          const full = join(dir, entry.name);
-          if (entry.isDirectory()) {
-            walk(full);
-            continue;
-          }
-          if (!entry.name.endsWith('.module.css')) continue;
-
-          const text = read(full).replace(/\/\*[\s\S]*?\*\//g, '');
-          const defined = new Set([...text.matchAll(/@keyframes\s+([A-Za-z_][\w-]*)/g)].map((m) => m[1]));
-          for (const decl of text.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) {
-            const used = decl[1]
-              .split(/\s+/)
-              .map((part) => part.trim())
-              .filter((part) => part !== '')
-              .filter((part) => /^[A-Za-z_][\w-]*$/.test(part))
-              .filter((part) => !KEYWORDS.has(part));
-            for (const name of used) if (!defined.has(name)) missing.push(`${basename(full)}:${name}`);
-          }
+      for (const full of walk(SRC, { withTests: true, match: (name) => name.endsWith('.module.css') })) {
+        const text = read(full).replace(/\/\*[\s\S]*?\*\//g, '');
+        const defined = new Set([...text.matchAll(/@keyframes\s+([A-Za-z_][\w-]*)/g)].map((m) => m[1]));
+        for (const decl of text.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) {
+          const used = decl[1]
+            .split(/\s+/)
+            .map((part) => part.trim())
+            .filter((part) => part !== '')
+            .filter((part) => /^[A-Za-z_][\w-]*$/.test(part))
+            .filter((part) => !KEYWORDS.has(part));
+          for (const name of used) if (!defined.has(name)) missing.push(`${basename(full)}:${name}`);
         }
-      };
-      walk(SRC);
+      }
       report(
         '★ 组件样式里的动画名都在同一份 .module.css 里定义（借全局 @keyframes = 静默不转）',
         missing.length === 0,
@@ -549,7 +493,7 @@ export const checks = [
     run(_ctx, report) {
 
       const buttonBack = [];
-      for (const file of srcTsFiles(SRC)) {
+      for (const file of walk(SRC, { match: isCodeFile })) {
         const text = read(file);
         const where = relative(SRC, file);
         for (const cls of HAND_ROLLED_BUTTONS) {
@@ -564,7 +508,7 @@ export const checks = [
       '★ 不再手搓图标（用 dsh 的 Icon*Regular；只剩 IconBrandMark / IconBrandMarkColor / IconModuleMark / IconModules / IconNpm / IconPanelScreen / IconConversation / IconCommand / IconEnv 是我们的）',
     run(_ctx, report) {
       const iconBack = [];
-      for (const file of srcTsFiles(SRC)) {
+      for (const file of walk(SRC, { match: isCodeFile })) {
         const text = read(file);
         const fromShared = sharedImportsOf(text);
         const icons = fromShared.filter((name) => name.startsWith('Icon') && !OWN_ICONS.has(name));
@@ -581,7 +525,7 @@ export const checks = [
     title: '★ 状态点用 dsh 的 StateDot（dsh 的插件页也是这么用的）',
     run(_ctx, report) {
       const dotBack = [];
-      for (const file of srcTsFiles(SRC)) {
+      for (const file of walk(SRC, { match: isCodeFile })) {
         if (sharedImportsOf(read(file)).includes('StateDot')) dotBack.push(relative(SRC, file));
       }
       report('★ 状态点用 dsh 的 StateDot（dsh 的插件页也是这么用的）', dotBack.length === 0, dotBack.join('、'));
@@ -638,7 +582,7 @@ export const checks = [
     run(_ctx, report) {
       const sharedComponents = join(SHARED_SRC, 'components');
       const sharedHits = [];
-      for (const file of srcTsFiles(sharedComponents)) {
+      for (const file of walk(sharedComponents, { match: isCodeFile })) {
         const text = read(file);
         for (const cls of HAND_ROLLED_BUTTONS) {
           if (new RegExp(`\\b${cls}\\b`).test(text)) sharedHits.push(`${relative(sharedComponents, file)} → ${cls}`);

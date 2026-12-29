@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { PKG, REPO, pkg, read } from '../lib.mjs';
+import { PKG, REPO, pkg, read, walk } from '../lib.mjs';
 
 const LOCK = join(REPO, 'scripts', 'opencli-extension.lock.json');
 const ADAPTER = join(REPO, 'packages', 'adapter-runtime');
@@ -17,13 +17,10 @@ function digestOf(file) {
 }
 
 function filesUnder(dir, prefix = '') {
-  const found = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
-    if (entry.isDirectory()) found.push(...filesUnder(join(dir, entry.name), rel));
-    else if (entry.isFile()) found.push(rel);
-  }
-  return found;
+  return walk(dir)
+    .map((file) => relative(dir, file).split('\\').join('/'))
+    .map((rel) => (prefix === '' ? rel : `${prefix}/${rel}`))
+    .sort((a, b) => a.localeCompare(b));
 }
 
 function vendorDirs() {

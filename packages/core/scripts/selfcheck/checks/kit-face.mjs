@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { markdownFilesUnder, REPO, pkg } from '../lib.mjs';
+import { markdownFilesUnder, REPO, pkg, walk } from '../lib.mjs';
 
 const FACES = ['api', 'components', 'hooks', 'lib'];
 
@@ -31,18 +31,8 @@ lib.blockerOf
 ]);
 
 
-function sourceFilesUnder(dir, out = []) {
-  if (!existsSync(dir)) return out;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== 'node_modules' && entry.name !== '__tests__') sourceFilesUnder(full, out);
-      continue;
-    }
-    if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) out.push(full);
-  }
-  return out;
-}
+const sourceFilesUnder = (dir) =>
+  walk(dir, { match: (name) => /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) });
 
 export function codeTextOf(markdown) {
   const parts = [];
