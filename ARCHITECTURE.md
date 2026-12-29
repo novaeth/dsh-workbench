@@ -638,6 +638,7 @@ export function createAdapterSet(ctx): AdapterOverride {
 - **opencli 站点命令面（opencli site command surface）** module（`adapter-supply/src/plugin-sites.ts`）拥有站点清单、按平台转义读取 CLI 命令面、站点↔命令归属与失败回退快照（失败时 `sites` 已带 `declared`）；probe、供给端口与插件工具合成都消费这一份，供给端口不再直接读站点文件。插件工具只合成站点声明且命令面里存在的命令。本地命令面文件读取走 adapter-runtime 的 opencli-command-face（ADR-0207）。
 - **自更新 marker（self-update marker）** module（`shared/src/host/supply/release/self-update-marker.ts`）拥有 `self-update.json` 的规范化、状态转移、字段保留写入、busy / runnerGone / confirmed 谓词与视图 state 归一；启动、runner、进度、journal、settle、resume 与视图都只经它读写，lease 只当互斥锁（ADR-0155）。
  - **自更新起始状态（self-update start）** module（`adapter-probe/src/self-update/self-update-start.ts`）拥有一次自更新的起始事实（起始 marker 事件及 `migration`、救法命令、路径、版本、安装集）；计划、步骤与 runner 读回的计划 marker 共用同一份起始状态（ADR-0229）。
+ - **自更新步骤执行（self-update step runners）** module（`adapter-probe/src/self-update/self-update-step-runners.ts` + `self-update-switch.ts`）按 `step.kind` 查表分派 8 种步骤（version / install / verify / switch / expect-boot / prune / bundles / marker），switch 一支与恢复路径、`waitOutInUse` 独居 `self-update-switch.ts`；`self-update-run.ts` 只留循环、抛错兜底与失败收尾（ADR-0303）。
  - **探针实例状态（probe instance state）** module（`adapter-probe/src/probe/probe-instance.ts`）拥有桥事实 `BridgeFacts`、release 版本缓存与 release bin 缓存；`adapters-default` 的 runtime port 创建一个实例，health / preflight / probe / supply 共用，模块级 `let` 与全局 reset 已删除（ADR-0237）。
 
 ## 5. 单元协议
@@ -1504,3 +1505,4 @@ pnpm run check:gates:target
 | ADR-0298 | `packages/shared/src/lib/workspace/board-fact.ts`、`packages/shared/src/host/unit/board-fact.ts` | 看板状态的探针判定、situation 与 board fact 投影 |
 | ADR-0299 | `packages/shared/src/host/diy/diy-preset.ts`、`packages/shared/src/lib/preset-name.ts` | DIY 模式说明文本、回退描述与内置模式来源名 |
 | ADR-0302 | `packages/core/src/app/layouts/market/market/module-versions-tickets.ts` | 读票的七个计数器、两张检查座位与 `allChecking`，以及 `superseded` / `land` / `release` 的先后裁决 |
+| ADR-0303 | `packages/adapter-probe/src/self-update/self-update-step-runners.ts`、`self-update-switch.ts` | 自更新 8 种步骤按 kind 查表分派，每步一个 runner（`apply(step, ctx) → StepOutcome`）；switch 一支的事务日志与恢复路径归 `self-update-switch.ts` |
