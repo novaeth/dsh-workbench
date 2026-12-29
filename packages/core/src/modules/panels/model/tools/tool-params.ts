@@ -1,5 +1,5 @@
 import type { Parsed } from '@dsh-workbench/shared/host-internal';
-import { ok, recordOf, refuse } from '@dsh-workbench/shared/host-internal';
+import { ok, recordOf, refuse, text } from '@dsh-workbench/shared/host-internal';
 
 export interface TextParam {
   readonly type: 'string';
@@ -27,6 +27,10 @@ export function boxOf(value: unknown): Record<string, unknown> {
 
 export function numberOr(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+export function optionalTextOf(record: Record<string, unknown>, key: string): string | undefined {
+  return text(record[key]) || undefined;
 }
 
 export function argumentTextOf(record: Record<string, unknown>, key: string): string {

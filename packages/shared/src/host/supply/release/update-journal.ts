@@ -100,14 +100,16 @@ function recordOf(raw: unknown): UpdateJournalRecord | undefined {
   const record = raw as Readonly<Record<string, unknown>>;
   const schema = record['schema'];
   if (schema !== 1 && schema !== 2) return undefined;
-  const state = (text(record['state']) || undefined);
-  const from = (text(record['from']) || undefined);
-  const to = (text(record['to']) || undefined);
-  const profileDir = (text(record['profileDir']) || undefined);
-  const versionsDir = (text(record['versionsDir']) || undefined);
-  const versionDir = (text(record['versionDir']) || undefined);
-  const manifestPath = (text(record['manifestPath']) || undefined);
-  const at = (text(record['at']) || undefined);
+  const [state, from, to, profileDir, versionsDir, versionDir, manifestPath, at] = [
+    'state',
+    'from',
+    'to',
+    'profileDir',
+    'versionsDir',
+    'versionDir',
+    'manifestPath',
+    'at',
+  ].map((key) => text(record[key]) || undefined);
   const cursor = countOf(record['cursor']);
   const carried = countOf(record['carried']);
   if (state === undefined || !(UPDATE_JOURNAL_STATES as readonly string[]).includes(state)) return undefined;

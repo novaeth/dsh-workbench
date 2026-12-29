@@ -1,4 +1,4 @@
-import { recordOf } from '../../contract/guards.js';
+import { recordOf, texts } from '../../contract/guards.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJsonFile } from '../runtime/fs/fs-write.js';
@@ -17,13 +17,9 @@ export interface ProfileBundleCheck {
   readonly refusal?: ProfileBundleRefusal | undefined;
 }
 
-function stringsOf(value: unknown): readonly string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-}
-
 export function profileBundlesOf(profileDir: string): readonly string[] {
   const manifest = rosterOf(profileDir).manifest;
-  return stringsOf(recordOf(recordOf(manifest?.dsh).profile).bundles);
+  return texts(recordOf(recordOf(manifest?.dsh).profile).bundles);
 }
 
 
@@ -42,7 +38,7 @@ export function ensureProfileBundle(profileDir: string, bundle: string = WORKBEN
   }
   const dsh = recordOf(manifest.dsh);
   const profile = recordOf(dsh.profile);
-  const bundles = stringsOf(profile.bundles);
+  const bundles = texts(profile.bundles);
   if (bundles.includes(bundle)) return { path, bundle, bundles, selected: true, repaired: false };
   if (typeof recordOf(manifest.dependencies)[bundle] !== 'string') {
     return { path, bundle, bundles, selected: false, repaired: false, refusal: 'dependency-missing' };

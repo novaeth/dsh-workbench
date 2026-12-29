@@ -1,4 +1,4 @@
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { recordOf, text, texts } from '@dsh-workbench/shared/host-internal';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -126,34 +126,24 @@ function withoutProblems(payload: SurfacePayload): SurfacePayload {
   return rest;
 }
 
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
-function stringsOf(value: unknown): readonly string[] {
-  return Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : [];
-}
-
-export function filesOf(payload: SurfacePayload | undefined): Record<string, string> {
-  const files = recordOf(payload?.['files']);
-  const out: Record<string, string> = {};
-  for (const [name, file] of Object.entries(files)) if (typeof file === 'string') out[name] = file;
+function entriesOf<T>(
+  payload: SurfacePayload | undefined,
+  key: string,
+  keep: (value: unknown) => boolean,
+): Record<string, T> {
+  const source = recordOf(payload?.[key]);
+  const out: Record<string, T> = {};
+  for (const [name, value] of Object.entries(source)) if (keep(value)) out[name] = value as T;
   return out;
 }
 
-export function rootsOf(payload: SurfacePayload | undefined): Record<string, string> {
-  const roots = recordOf(payload?.['roots']);
-  const out: Record<string, string> = {};
-  for (const [key, dir] of Object.entries(roots)) if (typeof dir === 'string') out[key] = dir;
-  return out;
-}
+const stringMapOf = (key: string) => (payload: SurfacePayload | undefined): Record<string, string> =>
+  entriesOf<string>(payload, key, (value) => typeof value === 'string');
 
-export function countsOf(payload: SurfacePayload | undefined): Record<string, number> {
-  const counts = recordOf(payload?.['counts']);
-  const out: Record<string, number> = {};
-  for (const [key, value] of Object.entries(counts)) if (typeof value === 'number') out[key] = value;
-  return out;
-}
+export const filesOf = stringMapOf('files');
+export const rootsOf = stringMapOf('roots');
+export const countsOf = (payload: SurfacePayload | undefined): Record<string, number> =>
+  entriesOf<number>(payload, 'counts', (value) => typeof value === 'number');
 
 export function installedVersionOf(payload: SurfacePayload | undefined): string | null {
   const version = recordOf(payload?.['installed'])['version'];
@@ -276,7 +266,7 @@ function primitiveBucketsOf(
   payload: SurfacePayload,
 ): readonly { readonly bucket: string; readonly names: readonly string[] }[] {
   return Object.entries(recordOf(payload['onlyPrimitives']))
-    .map(([bucket, value]) => ({ bucket, names: [...stringsOf(value)].sort() }))
+    .map(([bucket, value]) => ({ bucket, names: [...texts(value)].sort() }))
     .filter((one) => one.names.length > 0);
 }
 
@@ -317,7 +307,7 @@ export function renderSurfaceText(
   if (query.kit !== undefined) {
     const groups = byLocationOf(query.kit);
     if (kitNames.length === 0 && groups.length === 0) {
-      const anyNames = [...new Set(Object.values(recordOf(query.kit['buckets'])).flatMap((value) => stringsOf(value)))].sort();
+      const anyNames = [...new Set(Object.values(recordOf(query.kit['buckets'])).flatMap((value) => texts(value)))].sort();
       lines.push(anyNames.length === 0 ? 'kit：读不到（没找到 client.js）' : `kit：类型面扫不到，只有名字 ${truncated(anyNames, every)}`);
     } else {
       const buckets = kitBucketsOf(query.kit);
@@ -338,7 +328,7 @@ export function renderSurfaceText(
       .map((one) => recordOf(one)['name'])
       .filter((one): one is string => typeof one === 'string');
     if (version === null) {
-      const want = asText(recordOf(recordOf(query.primitives['snippet'])['devDependency'])['version']);
+      const want = text(recordOf(recordOf(query.primitives['snippet'])['devDependency'])['version']);
       lines.push(`原语：没装 —— devDependencies 加 "${PRIMITIVES_PKG}": "${want === '' ? '<工作台钉的那版>' : want}" 再 pnpm install`);
     } else if (focused) {
       lines.push(`原语 ${version}${only.length === 0 ? '' : `：只有它有 ${only.map((one) => `${one.bucket} ${one.names.length}`).join(' · ')}`}`);
@@ -372,13 +362,13 @@ export function listedNamesOf(query: SurfaceQuery): readonly string[] {
   for (const payload of [query.primitives, query.kit]) {
     if (payload === undefined) continue;
     for (const value of Object.values(recordOf(payload['buckets']))) {
-      for (const one of stringsOf(value)) out.add(one);
+      for (const one of texts(value)) out.add(one);
     }
     for (const value of Object.values(recordOf(payload['onlyPrimitives']))) {
-      for (const one of stringsOf(value)) out.add(one);
+      for (const one of texts(value)) out.add(one);
     }
     for (const one of Array.isArray(payload['kitCovered']) ? payload['kitCovered'] : []) {
-      const covered = asText(recordOf(one)['name']);
+      const covered = text(recordOf(one)['name']);
       if (covered !== '') out.add(covered);
     }
   }
@@ -400,8 +390,8 @@ export function faceStateOf(query: SurfaceQuery, face: 'kit' | 'primitives'): Fa
 
 function installSnippetOf(query: SurfaceQuery): string {
   const dependency = recordOf(recordOf(query.primitives?.['snippet'])['devDependency']);
-  const name = asText(dependency['name']) || PRIMITIVES_PKG;
-  const version = asText(dependency['version']);
+  const name = text(dependency['name']) || PRIMITIVES_PKG;
+  const version = text(dependency['version']);
   return `devDependencies 加 "${name}": "${version === '' ? '<工作台钉的那版>' : version}" 再 pnpm install`;
 }
 

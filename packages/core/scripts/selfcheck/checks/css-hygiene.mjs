@@ -54,6 +54,10 @@ const sharedImportsOf = (text) =>
   );
 
 const readAllUnder = (dir, pick) => walk(dir, { withTests: true, match: pick });
+const codeFilesWithText = () =>
+  walk(SRC, { match: isCodeFile }).map((file) => ({ text: read(file), where: relative(SRC, file) }));
+const reportMissing = (report, title, missing) =>
+  report(title, missing.length === 0, [...new Set(missing)].slice(0, 6).join('、'));
 
 const tokenLedger = () => {
   const packagesDir = join(REPO, 'packages');
@@ -243,11 +247,7 @@ export const checks = [
           for (const name of names) if (!defined.has(name)) missing.push(`${basename(file)}:${name}`);
         }
       }
-      report(
-        '★ 全局类名都对得上（className 里的 wb-* 在那份注入的样式里有定义）',
-        missing.length === 0,
-        [...new Set(missing)].slice(0, 6).join('、'),
-      );
+      reportMissing(report, '★ 全局类名都对得上（className 里的 wb-* 在那份注入的样式里有定义）', missing);
     },
   },
   {
@@ -264,20 +264,12 @@ export const checks = [
         const text = read(full).replace(/\/\*[\s\S]*?\*\//g, '');
         const defined = new Set([...text.matchAll(/@keyframes\s+([A-Za-z_][\w-]*)/g)].map((m) => m[1]));
         for (const decl of text.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) {
-          const used = decl[1]
-            .split(/\s+/)
-            .map((part) => part.trim())
-            .filter((part) => part !== '')
-            .filter((part) => /^[A-Za-z_][\w-]*$/.test(part))
-            .filter((part) => !KEYWORDS.has(part));
-          for (const name of used) if (!defined.has(name)) missing.push(`${basename(full)}:${name}`);
+          for (const name of decl[1].match(/[A-Za-z_][\w-]*/g) ?? []) {
+            if (!KEYWORDS.has(name) && !defined.has(name)) missing.push(`${basename(full)}:${name}`);
+          }
         }
       }
-      report(
-        '★ 组件样式里的动画名都在同一份 .module.css 里定义（借全局 @keyframes = 静默不转）',
-        missing.length === 0,
-        [...new Set(missing)].slice(0, 6).join('、'),
-      );
+      reportMissing(report, '★ 组件样式里的动画名都在同一份 .module.css 里定义（借全局 @keyframes = 静默不转）', missing);
     },
   },
   {
@@ -493,9 +485,7 @@ export const checks = [
     run(_ctx, report) {
 
       const buttonBack = [];
-      for (const file of walk(SRC, { match: isCodeFile })) {
-        const text = read(file);
-        const where = relative(SRC, file);
+      for (const { text, where } of codeFilesWithText()) {
         for (const cls of HAND_ROLLED_BUTTONS) {
           if (new RegExp(`\\b${cls}\\b`).test(text)) buttonBack.push(`${where} → ${cls}`);
         }
@@ -508,11 +498,10 @@ export const checks = [
       '★ 不再手搓图标（用 dsh 的 Icon*Regular；只剩 IconBrandMark / IconBrandMarkColor / IconModuleMark / IconModules / IconNpm / IconPanelScreen / IconConversation / IconCommand / IconEnv 是我们的）',
     run(_ctx, report) {
       const iconBack = [];
-      for (const file of walk(SRC, { match: isCodeFile })) {
-        const text = read(file);
+      for (const { text, where } of codeFilesWithText()) {
         const fromShared = sharedImportsOf(text);
         const icons = fromShared.filter((name) => name.startsWith('Icon') && !OWN_ICONS.has(name));
-        if (icons.length > 0) iconBack.push(`${relative(SRC, file)} → ${icons.join('、')}`);
+        if (icons.length > 0) iconBack.push(`${where} → ${icons.join('、')}`);
       }
       report(
         '★ 不再手搓图标（用 dsh 的 Icon*Regular；只剩 IconBrandMark / IconBrandMarkColor / IconModuleMark / IconModules / IconNpm / IconPanelScreen / IconConversation / IconCommand / IconEnv 是我们的）',

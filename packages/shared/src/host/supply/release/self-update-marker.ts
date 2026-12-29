@@ -109,28 +109,8 @@ export type SelfUpdateMarkerEvent =
   | SelfUpdateMarkerFailed
   | SelfUpdateMarkerOk;
 
-function stateOf(value: unknown): SelfUpdateState | undefined {
-  return typeof value === 'string' && (SELF_UPDATE_STATES as readonly string[]).includes(value)
-    ? (value as SelfUpdateState)
-    : undefined;
-}
-
-function reasonOf(value: unknown): SelfUpdateReason | undefined {
-  return typeof value === 'string' && (SELF_UPDATE_REASONS as readonly string[]).includes(value)
-    ? (value as SelfUpdateReason)
-    : undefined;
-}
-
-function failureOf(value: unknown): SelfUpdateFailure | undefined {
-  return typeof value === 'string' && (SELF_UPDATE_FAILURES as readonly string[]).includes(value)
-    ? (value as SelfUpdateFailure)
-    : undefined;
-}
-
-function phaseOf(value: unknown): UpdateJournalState | undefined {
-  return typeof value === 'string' && (UPDATE_JOURNAL_STATES as readonly string[]).includes(value)
-    ? (value as UpdateJournalState)
-    : undefined;
+function includedOf<T extends string>(value: unknown, values: readonly T[]): T | undefined {
+  return typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : undefined;
 }
 
 function progressOf(value: unknown): SelfUpdateProgress | undefined {
@@ -192,10 +172,10 @@ function markerDataOf(raw: Readonly<Record<string, unknown>>): SelfUpdateMarkerD
     if (value !== undefined) result[key] = value;
   }
   if (typeof raw['pinned'] === 'boolean') result.pinned = raw['pinned'];
-  putValue(result, 'state', stateOf(raw['state']));
-  putValue(result, 'reason', reasonOf(raw['reason']));
-  putValue(result, 'failure', failureOf(raw['failure']));
-  putValue(result, 'phase', phaseOf(raw['phase']));
+  putValue(result, 'state', includedOf(raw['state'], SELF_UPDATE_STATES));
+  putValue(result, 'reason', includedOf(raw['reason'], SELF_UPDATE_REASONS));
+  putValue(result, 'failure', includedOf(raw['failure'], SELF_UPDATE_FAILURES));
+  putValue(result, 'phase', includedOf(raw['phase'], UPDATE_JOURNAL_STATES));
   if (raw['migration'] === true) result.migration = true;
   if (typeof raw['committed'] === 'boolean') result.committed = raw['committed'];
   if (typeof raw['pid'] === 'number') result.pid = raw['pid'];

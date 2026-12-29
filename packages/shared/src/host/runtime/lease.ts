@@ -88,14 +88,21 @@ function pidOf(value: unknown, minimum: number): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimum ? value : undefined;
 }
 
-function hostRecordOf(file: string, raw: unknown): HostLeaseRecord | undefined {
+function leaseFieldsOf(raw: unknown, minimumPid: number): { readonly pid: number; readonly startedAt: string; readonly token: string; readonly record: Readonly<Record<string, unknown>> } | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const record = raw as Readonly<Record<string, unknown>>;
-  const pid = pidOf(record['pid'], 1);
-  const startedAt = (text(record['startedAt']) || undefined);
-  const token = (text(record['token']) || undefined);
-  const profile = record['profile'];
+  const pid = pidOf(record['pid'], minimumPid);
+  const startedAt = text(record['startedAt']) || undefined;
+  const token = text(record['token']) || undefined;
   if (pid === undefined || startedAt === undefined || token === undefined) return undefined;
+  return { pid, startedAt, token, record };
+}
+
+function hostRecordOf(file: string, raw: unknown): HostLeaseRecord | undefined {
+  const fields = leaseFieldsOf(raw, 1);
+  if (fields === undefined) return undefined;
+  const { pid, startedAt, token, record } = fields;
+  const profile = record['profile'];
   if (typeof profile !== 'string') return undefined;
   const version = record['version'];
   return {
@@ -188,12 +195,9 @@ export function readUpdateLease(root: string): UpdateLeaseRecord | undefined {
 function leaseRecordAt(file: string): UpdateLeaseRecord | undefined {
   try {
     const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    if (typeof raw !== 'object' || raw === null) return undefined;
-    const record = raw as Readonly<Record<string, unknown>>;
-    const pid = pidOf(record['pid'], 0);
-    const startedAt = (text(record['startedAt']) || undefined);
-    const token = (text(record['token']) || undefined);
-    if (pid === undefined || startedAt === undefined || token === undefined) return undefined;
+    const fields = leaseFieldsOf(raw, 0);
+    if (fields === undefined) return undefined;
+    const { pid, startedAt, token, record } = fields;
     const kind = record['kind'];
     return {
       pid,
