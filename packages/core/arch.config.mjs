@@ -88,6 +88,7 @@ export default {
           'src/app/units/manifests.ts',
 
           'src/shared/hooks/data/bundle-queries.ts',
+          'src/shared/hooks/data/config-sync-queries.ts',
           'src/shared/hooks/data/market-queries.ts',
           'src/shared/hooks/data/runtime-queries.ts',
         ],

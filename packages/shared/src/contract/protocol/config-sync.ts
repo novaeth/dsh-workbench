@@ -27,6 +27,7 @@ export interface ConfigSyncSnapshot {
   readonly rows: readonly ConfigSyncRow[];
   readonly emptyProviders: boolean;
   readonly reason?: string;
+  readonly unreadablePath?: string;
 }
 
 export interface ConfigSyncApplied {

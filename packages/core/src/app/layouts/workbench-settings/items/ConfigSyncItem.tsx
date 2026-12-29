@@ -1,25 +1,21 @@
-import { Fragment, createElement as h, useEffect, useMemo, useState } from 'react';
+import { Fragment, createElement as h, useMemo, useState } from 'react';
 import type {
   ConfigSyncApplied,
   ConfigSyncProfile,
   ConfigSyncRow,
   ConfigSyncSnapshot,
 } from '@dsh-workbench/shared/contract/protocol/config-sync';
-import { CONFIG_SYNC_RESOURCE, CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import { Spinner } from '@dsh-workbench/shared';
 import type { ModuleBlocker, Translate } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS, Note, SkeletonRows, blockerOfError } from '@dsh-workbench/shared';
 import { runtimeProfileValue } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { Button, IconRefreshOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
-import { useApiResource } from '@/shared/hooks/data/use-api-resource';
-import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import { SettingsDisclosure } from '../rows/SettingsDisclosure';
 import { SourceRows } from './ConfigSyncRows';
+import { useConfigSync } from './use-config-sync';
 import styles from './ConfigSyncItem.module.css';
-
-const AUTO_RETRY_MS = 1200;
 
 export interface ConfigSyncItemProps {
   readonly t: Translate;
@@ -197,42 +193,12 @@ function RefreshButton({
   );
 }
 
-interface PickedKeys {
-  readonly at: string;
-  readonly keys: readonly string[];
-}
-
-function selectionOf(input: {
-  readonly rows: readonly ConfigSyncRow[];
-  readonly picks: PickedKeys | null;
-  readonly signature: string;
-}): {
-  readonly picked: readonly string[];
-  readonly chosen: readonly ConfigSyncRow[];
-  readonly canApply: boolean;
-} {
-  const defaults = input.rows.filter((row) => row.state === 'new').map((row) => row.key);
-  const picked = input.picks !== null && input.picks.at === input.signature ? input.picks.keys : defaults;
-  const chosen = input.rows.filter((row) => picked.includes(row.key));
-  return { picked, chosen, canApply: chosen.length > 0 };
-}
-
 export function ConfigSyncItem({ t }: ConfigSyncItemProps) {
   const [open, setOpen] = useState(false);
-  const [source, setSource] = useState('');
-  const [revision, setRevision] = useState(0);
-  const [guard, setGuard] = useState(0);
-  const [picks, setPicks] = useState<{ readonly at: string; readonly keys: readonly string[] } | null>(null);
-  const [applied, setApplied] = useState<ConfigSyncApplied | null>(null);
-  const snapshot = useApiResource<ConfigSyncSnapshot>(
-    CONFIG_SYNC_ROUTE,
-    source === '' ? {} : { source },
-    revision,
-    { enabled: open },
-  );
-  const value = snapshot.phase === 'ready' ? snapshot.value : undefined;
+  const view = useConfigSync(t, open);
+  const value = view.value;
   const failure = useMemo(() => {
-    if (snapshot.phase !== 'error') return null;
+    if (view.phase !== 'error' || view.error === null) return null;
     const diagnose = runtimeProfileValue()?.diagnose;
     const resolved =
       diagnose === undefined
@@ -242,36 +208,15 @@ export function ConfigSyncItem({ t }: ConfigSyncItemProps) {
             login: diagnose.login === undefined ? undefined : runtimeText(diagnose.login),
             bridge: diagnose.bridge === undefined ? undefined : runtimeText(diagnose.bridge),
           };
-    const blocker = blockerOfError(snapshot.error, t, {
+    const blocker = blockerOfError(view.error, t, {
       diagnose: resolved,
       ask: { screen: t('askAgent.screen.settings') },
     });
     return blocker.hint === undefined ? { ...blocker, hint: t('configSync.readHint') } : blocker;
-  }, [snapshot.phase, snapshot.error, t]);
-  useEffect(() => {
-    if (failure === null || guard > 0 || !open) return undefined;
-    const timer = setTimeout(() => {
-      setGuard((current) => current + 1);
-      setRevision((current) => current + 1);
-    }, AUTO_RETRY_MS);
-    return () => clearTimeout(timer);
-  }, [failure, guard, open]);
-  const write = useHostWrite<ConfigSyncApplied>({
-    channel: 'actions',
-    resource: CONFIG_SYNC_RESOURCE,
-    networkText: t('configSync.failed'),
-  });
-  const busy = useVisibleBusy(write.busy, MIN_BUSY_MS);
-  const reading = useVisibleBusy(snapshot.phase === 'loading', MIN_BUSY_MS);
-  const rows = useMemo(() => value?.rows ?? [], [value]);
-  const signature = `${value?.source ?? ''}|${String(revision)}|${rows
-    .map((row) => `${row.key}:${row.state}:${row.missing.join('+')}`)
-    .join(',')}`;
-  const { picked, chosen, canApply } = selectionOf({ rows, picks, signature });
-  const broken =
-    value !== undefined && value.profiles.length > 0 && value.reason !== undefined
-      ? { path: `${value.home}/profiles/${value.source}/cordis.patch.yml`, reason: value.reason }
-      : null;
+  }, [view.phase, view.error, t]);
+  const busy = useVisibleBusy(view.writing, MIN_BUSY_MS);
+  const reading = useVisibleBusy(view.phase === 'loading', MIN_BUSY_MS);
+  const rows = value?.rows ?? [];
   const summary = reading.busy
     ? t('configSync.summary.loading')
     : failure !== null
@@ -281,40 +226,6 @@ export function ConfigSyncItem({ t }: ConfigSyncItemProps) {
         : rows.length === 0
           ? t('configSync.summary.none')
           : t('configSync.summary.ready', { count: rows.length });
-
-  const toggle = (key: string, next: boolean): void => {
-    const rest = picked.filter((item) => item !== key);
-    setPicks({ at: signature, keys: next ? [...rest, key] : rest });
-  };
-
-  const reset = (next?: string): void => {
-    setApplied(null);
-    setPicks(null);
-    setGuard(0);
-    if (next === undefined) setRevision((current) => current + 1);
-    else setSource(next);
-  };
-
-  const reread = (): void => reset();
-
-  const pickSource = (name: string): void => reset(name);
-
-  const apply = (): void => {
-    if (value === undefined || !canApply) return;
-    setApplied(null);
-    const overwrite = chosen.filter((row) => row.state === 'differs').map((row) => row.key);
-    void write
-      .send({
-        source: value.source,
-        keys: chosen.map((row) => row.key),
-        overwrite,
-      })
-      .then((outcome) => {
-        if (!outcome.ok) return;
-        setApplied(outcome.value);
-        setRevision((current) => current + 1);
-      });
-  };
 
   return (
     <SettingsDisclosure
@@ -328,37 +239,37 @@ export function ConfigSyncItem({ t }: ConfigSyncItemProps) {
         {value === undefined ? null : (
           <div className={styles.toolbar}>
             {value.profiles.length > 1 ? (
-              <SourcePicker t={t} profiles={value.profiles} source={value.source} onPick={pickSource} />
+              <SourcePicker t={t} profiles={value.profiles} source={value.source} onPick={view.selectSource} />
             ) : (
               <span className={styles.grow} />
             )}
-            <RefreshButton t={t} disabled={reading.busy} onClick={reread} />
+            <RefreshButton t={t} disabled={reading.busy} onClick={view.retry} />
           </div>
         )}
         {reading.busy ? <ReadingRow t={t} /> : null}
         {failure !== null && !reading.busy ? (
-          <FailureRow t={t} blocker={failure} onRetry={reread} />
+          <FailureRow t={t} blocker={failure} onRetry={view.retry} />
         ) : null}
         {value !== undefined && !reading.busy ? (
           <>
             <StatusNotes
               t={t}
               value={value}
-              writeFailed={write.failed}
-              applied={applied}
-              broken={broken}
+              writeFailed={view.writeFailed}
+              applied={view.applied}
+              broken={view.broken}
               rows={rows}
             />
             <SourceList
               t={t}
               rows={rows}
-              picked={picked}
+              picked={view.picked}
               profile={value.self}
-              canApply={canApply}
+              canApply={view.canApply}
               busy={busy.busy}
-              chosenCount={chosen.length}
-              onToggle={toggle}
-              onApply={apply}
+              chosenCount={view.chosen.length}
+              onToggle={view.toggle}
+              onApply={view.apply}
             />
           </>
         ) : null}

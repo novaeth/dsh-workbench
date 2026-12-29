@@ -12,6 +12,7 @@ import type {
 import { CONFIG_SYNC_RESOURCE } from '../../contract/protocol/config-sync.js';
 import { writePatchFile } from '../patch/patch.js';
 import { readPatchDocument, type PatchBlock } from '../patch/patch-document.js';
+import { preferredProfileSource } from '../../lib/profile-source.js';
 
 const COMMENT_LINE = /^[ \t]*#/;
 const ISOLATION_IDS = new Set([
@@ -164,14 +165,32 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
       reason: '这台机器上只有当前这个 profile，没有可同步的来源',
     };
   }
-  const source = others.includes(asked ?? '') ? (asked ?? '') : others.includes('web') ? 'web' : (others[0] ?? '');
+  const source = others.includes(asked ?? '')
+    ? (asked ?? '')
+    : preferredProfileSource(others.map((name) => ({ name, current: false })));
   const sourceDir = join(profilesDir, source);
   const read = readPatchBlocks(join(sourceDir, 'cordis.patch.yml'));
   if (!read.ok) {
-    return { ...base, source, profiles, rows: [], emptyProviders, reason: read.reason };
+    return {
+      ...base,
+      source,
+      profiles,
+      rows: [],
+      emptyProviders,
+      reason: read.reason,
+      unreadablePath: join(sourceDir, 'cordis.patch.yml'),
+    };
   }
   if (!own.ok) {
-    return { ...base, source, profiles, rows: [], emptyProviders, reason: own.reason };
+    return {
+      ...base,
+      source,
+      profiles,
+      rows: [],
+      emptyProviders,
+      reason: own.reason,
+      unreadablePath: join(deps.profileDir, 'cordis.patch.yml'),
+    };
   }
   const declared = profileDependencies(sourceDir);
   const modulesDir = join(deps.profileDir, 'node_modules');

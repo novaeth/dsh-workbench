@@ -51,6 +51,42 @@ export function createStore<S>(
   };
 }
 
+export interface SnapshotChannel<S> {
+  snapshot(): S;
+  publish(): void;
+  subscribe(listener: () => void): () => void;
+  clear(): void;
+}
+
+export function createSnapshotChannel<S extends object>(
+  read: () => S,
+  same: (left: S, right: S) => boolean = sameFields,
+): SnapshotChannel<S> {
+  let current = read();
+  const listeners = createListeners();
+  return {
+    snapshot: () => current,
+    publish: () => {
+      const next = read();
+      if (same(current, next)) return;
+      current = next;
+      listeners.notify();
+    },
+    subscribe: listeners.subscribe,
+    clear: listeners.clear,
+  };
+}
+
+export interface TimerFns {
+  setTimeout(run: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+export const browserTimers: TimerFns = {
+  setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
+  clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
 export interface TimerSlot {
   active: boolean;
   handle: unknown;

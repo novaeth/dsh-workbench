@@ -238,6 +238,22 @@ describe('配置同步：读写文件与快照', () => {
     expect(text).toContain("dshHomePath('wb2/custom')");
   });
 
+  it('快照带上读不到的那份 patch 的路径：来源坏给来源路径，自己坏给自己的路径', () => {
+    const home = homeOf();
+    const deps = { home, self: 'workbench', profileDir: join(home, 'profiles', 'workbench') };
+    const sourcePatch = join(home, 'profiles', 'web', 'cordis.patch.yml');
+    const ownPatch = join(home, 'profiles', 'workbench', 'cordis.patch.yml');
+    writeFileSync(sourcePatch, '- id: [', 'utf8');
+    const sourceBroken = configSyncSnapshot(deps);
+    expect(sourceBroken.reason).toContain('无法解析');
+    expect(sourceBroken.unreadablePath).toBe(sourcePatch);
+    writeFileSync(sourcePatch, WEB_PATCH, 'utf8');
+    writeFileSync(ownPatch, '- id: [', 'utf8');
+    const ownBroken = configSyncSnapshot(deps);
+    expect(ownBroken.reason).toContain('无法解析');
+    expect(ownBroken.unreadablePath).toBe(ownPatch);
+  });
+
   it('快照：没有别的 profile 时说清楚；profile 目录拿不到时也说清楚', () => {
     const home = homeOf();
     const only = configSyncSnapshot({ home, self: 'web', profileDir: join(home, 'profiles', 'web') });

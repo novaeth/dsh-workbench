@@ -121,6 +121,7 @@ export * from './lib/market-source-capabilities.js';
 export * from './lib/market-status.js';
 export * from './lib/optional.js';
 export * from './lib/preset-name.js';
+export * from './lib/profile-source.js';
 export * from './lib/progress-category.js';
 export * from './lib/react-types.js';
 export * from './lib/registry-address.js';
