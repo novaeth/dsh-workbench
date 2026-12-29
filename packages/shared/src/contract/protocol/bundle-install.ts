@@ -1,4 +1,5 @@
 import type { MarketInstalledModule } from './market-index.js';
+import type { NeedKind } from '../needs.js';
 import type { UnitTitle } from '../unit.js';
 
 export const BUNDLE_REGISTRIES_ROUTE = 'bundle-registries';
@@ -282,6 +283,17 @@ export interface BundleUpdateRequest {
 
 export type BundleSupplyState = 'not-a-module' | 'no-needs' | 'installed' | 'failed' | 'pending-restart';
 
+export interface BundleSupplyNeed {
+  readonly kind: NeedKind;
+  readonly name: string;
+}
+
+export type BundleSupplyFailureCause =
+  | 'build-blocked'
+  | 'env-missing'
+  | 'no-install-method'
+  | 'command-failed';
+
 export interface BundleModulePayload {
   readonly kind: 'module' | 'not-module' | 'unknown';
   readonly pkg: string;
@@ -293,6 +305,9 @@ export interface BundleSupplyPayload {
   readonly state: BundleSupplyState;
   readonly reason?: string;
   readonly pendingBuilds?: readonly string[];
+  readonly need?: BundleSupplyNeed;
+  readonly remaining?: readonly BundleSupplyNeed[];
+  readonly cause?: BundleSupplyFailureCause;
 }
 
 export type PluginPackageKind = 'runtime-plugin';

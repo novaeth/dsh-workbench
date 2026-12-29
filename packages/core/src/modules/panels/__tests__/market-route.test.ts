@@ -774,6 +774,40 @@ describe('工作台模块（没有 dsh.bundle）：装进 profile + 写一行，
     expect(outcome.change.application).toBe('applied');
   });
 
+  it('★ 模块行装成但必需依赖没装成：application 仍是 applied，outcome.supply 带结构化失败', async () => {
+    const { deps } = rig({ spec: '@t/module-a', supply: moduleSupply({ kind: 'dsh-module', pkg: '@t/module-a' }) });
+    const supplyAfter = vi.fn(async () => ({
+      state: 'failed' as const,
+      reason: '命令失败（退出码 1）：boom',
+      need: { kind: 'lib' as const, name: 'opencli-workflow' },
+      remaining: [{ kind: 'extension' as const, name: 'demo' }],
+      cause: 'command-failed' as const,
+    }));
+
+    const outcome = await installRouted({
+      ...deps,
+      profileDir: '/tmp/wb-profile',
+      runAll: async () => undefined,
+      syncRows: () => ({
+        added: ['wb-module-a'],
+        removed: [],
+        rows: [{ id: 'wb-module-a', name: '@t/module-a' }],
+      }),
+      reconcile: async () => ({ applied: true }),
+      installed: (pkg) => ({ kind: 'module', pkg, unit: 'a', version: '1.0.0' }),
+      supplyAfter,
+    });
+
+    expect(outcome.change.application).toBe('applied');
+    expect(outcome.supply).toEqual({
+      state: 'failed',
+      reason: '命令失败（退出码 1）：boom',
+      need: { kind: 'lib', name: 'opencli-workflow' },
+      remaining: [{ kind: 'extension', name: 'demo' }],
+      cause: 'command-failed',
+    });
+  });
+
   it('没有 profile 目录 → 失败，不跑命令', async () => {
     const { deps, commands } = rig({ spec: '@t/module-a', supply: moduleSupply({ kind: 'dsh-module', pkg: '@t/module-a' }) });
 

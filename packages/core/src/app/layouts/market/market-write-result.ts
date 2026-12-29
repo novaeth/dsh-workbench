@@ -8,6 +8,7 @@ import {
 
 export type MarketWriteKind =
   | 'effective'
+  | 'partial'
   | 'written'
   | 'overridden'
   | 'failed'
@@ -24,18 +25,25 @@ export function marketWriteResultOf(
   change: { readonly application: BundleApplication; readonly stage?: BundleChangeStage | undefined },
   supplyState?: BundleSupplyState | undefined,
 ): MarketWriteResult {
+  const partial =
+    supplyState === 'failed' &&
+    (change.application === 'applied' || change.application === 'restart-required');
   const kind: MarketWriteKind =
     change.application === 'failed'
       ? 'failed'
       : change.application === 'cancelled'
         ? 'cancelled'
         : change.application === 'restart-required'
-          ? 'written'
+          ? partial
+            ? 'partial'
+            : 'written'
           : supplyState === 'not-a-module'
             ? 'not-a-module'
             : change.application === 'overridden'
               ? 'overridden'
-              : 'effective';
+              : partial
+                ? 'partial'
+                : 'effective';
   return {
     kind,
     effective: isEffectiveApplication(change.application),

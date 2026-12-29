@@ -2,6 +2,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import type {
   BundleChange,
   BundleInspectProblem,
+  BundleSupplyFailureCause,
   RestartReason,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostActionKey, hostRequirementParams } from '../../host-requirement';
@@ -14,10 +15,12 @@ export type AddModuleResultKind =
   | 'overridden'
   | 'restart'
   | 'took-effect'
+  | 'supply-failed'
   | 'quiet';
 
 const RESULT_KIND_OF: Readonly<Record<MarketWriteKind, AddModuleResultKind>> = {
   effective: 'took-effect',
+  partial: 'supply-failed',
   written: 'restart',
   overridden: 'overridden',
   failed: 'failed',
@@ -31,10 +34,9 @@ export function resultKindOf(input: {
   readonly plugin: boolean;
 }): AddModuleResultKind {
   if (input.plugin) return 'plugin';
-  const kind = marketWriteResultOf(
-    input.change,
-    input.supplyState === 'not-a-module' ? 'not-a-module' : undefined,
-  ).kind;
+  const supply =
+    input.supplyState === 'not-a-module' || input.supplyState === 'failed' ? input.supplyState : undefined;
+  const kind = marketWriteResultOf(input.change, supply).kind;
   return RESULT_KIND_OF[kind];
 }
 
@@ -131,6 +133,17 @@ const SUPPLY_KEYS: Readonly<Record<string, string | undefined>> = {
 
 export function supplyKey(state: string): string | undefined {
   return SUPPLY_KEYS[state];
+}
+
+const SUPPLY_CAUSE_KEYS: Readonly<Record<BundleSupplyFailureCause, string>> = {
+  'build-blocked': 'panels.market.add.supplyCauseBuildBlocked',
+  'env-missing': 'panels.market.add.supplyCauseEnvMissing',
+  'no-install-method': 'panels.market.add.supplyCauseNoInstallMethod',
+  'command-failed': 'panels.market.add.supplyCauseCommandFailed',
+};
+
+export function supplyCauseKey(cause: BundleSupplyFailureCause): string {
+  return SUPPLY_CAUSE_KEYS[cause];
 }
 
 export function restartWhyKey(reason: RestartReason | undefined): string | undefined {

@@ -23,18 +23,25 @@ export function actionToastOf(seed: MarketActionSeed, t: Translate): string | un
   );
 }
 
-export function addTaskTextsOf(seed: MarketAddTaskSeed, t: Translate): MarketAddTaskTexts {
+export function addTaskTextsOf(
+  seed: MarketAddTaskSeed | { readonly name?: string | undefined },
+  t: Translate,
+): MarketAddTaskTexts {
   const name = seed.name;
   if (name === undefined) {
     return {
       done: t('panels.market.add.taskDoneToastNoName'),
       failed: t('panels.market.add.taskFailedToastNoName'),
       viewDone: t('panels.market.toastModuleInstalled'),
+      partial: t('panels.market.add.taskPartialToastNoName'),
+      viewPartial: t('panels.market.toastModulePartial'),
     };
   }
   return {
     done: t('panels.market.add.taskDoneToast', { name }),
     failed: t('panels.market.add.taskFailedToast', { name }),
     viewDone: t('panels.market.toastModuleInstalled'),
+    partial: t('panels.market.add.taskPartialToast', { name }),
+    viewPartial: t('panels.market.toastModulePartial'),
   };
 }

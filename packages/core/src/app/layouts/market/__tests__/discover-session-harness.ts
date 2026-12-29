@@ -7,7 +7,7 @@ import type {
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { DiscoverSessionDeps } from '../discover/discover-session';
-import type { AddModulePreset } from '../add/add-module-session';
+import type { AddModulePreset } from '../add/add-module-session-types';
 
 export const SOURCE_A: DiscoverSourceRow = {
   id: 'a',

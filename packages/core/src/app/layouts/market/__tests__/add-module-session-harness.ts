@@ -9,7 +9,7 @@ import type {
   AddModuleClock,
   AddModuleSessionDeps,
   AddModuleTexts,
-} from '../add/add-module-session';
+} from '../add/add-module-session-types';
 import type { RegistryPrefs } from '../add/add-module-registry-prefs';
 
 export interface Deferred<T> {
@@ -90,6 +90,7 @@ export function addModuleHarness(overrides: Partial<AddModuleSessionDeps> = {}) 
   const settled: Array<{ readonly requestId: string; readonly outcome: MarketAddTaskOutcome }> = [];
   const failed: Array<{ readonly requestId: string; readonly failure: MarketAddTaskFailure }> = [];
   const unresponsive: string[] = [];
+  const recovered: Array<{ readonly requestId: string; readonly supply: unknown }> = [];
   const installed: Array<'installed' | 'removed' | undefined> = [];
   const dropped: string[] = [];
   let requestSeq = 0;
@@ -153,6 +154,10 @@ export function addModuleHarness(overrides: Partial<AddModuleSessionDeps> = {}) 
         unresponsive.push(requestId);
         overrides.ledger?.unresponsive(requestId);
       },
+      recoverSupply: (requestId, supply) => {
+        recovered.push({ requestId, supply });
+        overrides.ledger?.recoverSupply(requestId, supply);
+      },
     },
     onInstalled: (kind) => {
       installed.push(kind);
@@ -172,5 +177,19 @@ export function addModuleHarness(overrides: Partial<AddModuleSessionDeps> = {}) 
       }),
     clock: overrides.clock ?? clock.clock,
   };
-  return { deps, clock, texts, prefs, calls, writes, begun, settled, failed, unresponsive, installed, dropped };
+  return {
+    deps,
+    clock,
+    texts,
+    prefs,
+    calls,
+    writes,
+    begun,
+    settled,
+    failed,
+    unresponsive,
+    recovered,
+    installed,
+    dropped,
+  };
 }

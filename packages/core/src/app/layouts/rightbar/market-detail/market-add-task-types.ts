@@ -40,6 +40,8 @@ export interface MarketAddTaskInput {
   readonly doneText: string;
   readonly failedText: string;
   readonly viewDoneText?: string | undefined;
+  readonly partialText?: string | undefined;
+  readonly viewPartialText?: string | undefined;
 }
 
 export interface MarketAddTaskSeed {
@@ -57,6 +59,15 @@ export interface MarketAddTaskTexts {
   readonly done: string;
   readonly failed: string;
   readonly viewDone: string;
+  readonly partial: string;
+  readonly viewPartial: string;
+}
+
+export interface MarketAddTaskLedger {
+  begin(input: MarketAddTaskInput): boolean;
+  settle(requestId: string, outcome: MarketAddTaskOutcome): void;
+  fail(requestId: string, failure: MarketAddTaskFailure): void;
+  recoverSupply(requestId: string, supply: BundleSupplyPayload): void;
 }
 
 export function newAddTask(

@@ -1,5 +1,9 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
-import type { BundleChange, BundleInspectProblem, BundleSupplyState } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type {
+  BundleChange,
+  BundleInspectProblem,
+  BundleSupplyPayload,
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   AddModuleOutcome,
   AddModulePhase,
@@ -27,7 +31,7 @@ function change(over: Partial<BundleChange>): BundleChange {
 
 function outcome(
   over: Partial<BundleChange>,
-  supply: { state: BundleSupplyState; reason?: string } = { state: 'installed' },
+  supply: BundleSupplyPayload = { state: 'installed' },
 ): AddModuleOutcome {
   return {
     change: change(over),
@@ -167,6 +171,22 @@ export const ADD_MODULE_MOCKS: readonly AddModuleMock[] = [
   },
   { id: 'done-applied', label: '装好了（已生效）', phase: 'result', spec: '@dsh-workbench/module-hello', outcome: outcome({}) },
   {
+    id: 'supply-failed',
+    label: '部分成功：模块装上了，依赖没装上',
+    phase: 'result',
+    spec: '@dsh-workbench/module-hello',
+    outcome: outcome(
+      {},
+      {
+        state: 'failed',
+        reason: '命令失败（退出码 1）：pnpm add --dir /w/libs opencli-workflow',
+        need: { kind: 'lib', name: 'opencli-workflow' },
+        remaining: [{ kind: 'extension', name: 'demo' }],
+        cause: 'command-failed',
+      },
+    ),
+  },
+  {
     id: 'done-plugin',
     label: '装好了（插件）',
     phase: 'result',
@@ -246,6 +266,7 @@ export function stateOfMock(base: AddModuleState, mock: AddModuleMock): AddModul
     outcome: mock.outcome ?? null,
     failure: mock.failure ?? null,
     installFailure: mock.installFailure ?? null,
+    retryingDeps: false,
     builds: mock.outcome?.change.pendingBuilds ?? [],
     setSpec: frozen,
     setChoice: frozen,
@@ -257,6 +278,7 @@ export function stateOfMock(base: AddModuleState, mock: AddModuleMock): AddModul
     edit: frozen,
     install: frozen,
     cancelInstall: frozen,
+    retryDeps: frozen,
     removeIt: frozen,
   };
 }

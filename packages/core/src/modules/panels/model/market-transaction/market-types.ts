@@ -1,6 +1,12 @@
 import type { Need } from '@dsh-workbench/shared';
 import type { ProvisionAction, ProvisionInstallRoute } from '@dsh-workbench/shared/host-internal';
-import type { BundleCancellation, BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type {
+  BundleCancellation,
+  BundleChange,
+  BundleInstalledPlugin,
+  BundleSupplyFailureCause,
+  BundleSupplyNeed,
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import type { UnitCapability } from '@dsh-workbench/shared/host-internal';
 import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plugin-actions';
@@ -48,6 +54,9 @@ export type BundleSupply =
       readonly state: 'failed';
       readonly reason: string;
       readonly pendingBuilds?: readonly string[] | undefined;
+      readonly need?: BundleSupplyNeed | undefined;
+      readonly remaining?: readonly BundleSupplyNeed[] | undefined;
+      readonly cause?: BundleSupplyFailureCause | undefined;
     }
   | { readonly state: 'pending-restart' };
 

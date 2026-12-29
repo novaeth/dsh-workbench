@@ -2,6 +2,7 @@ import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { pendingBuildsOfError } from './market-pending-builds';
+import { supplyFailureOf } from './market-supply-failure';
 import type { BundleSupply, MarketEntry, SupplyInstallOptions } from './market-types';
 
 export interface SupplyAfterDeps {
@@ -25,16 +26,22 @@ export function createSupplyAfter(deps: SupplyAfterDeps) {
     if (declared === undefined) {
       return change.application === 'restart-required' ? { state: 'pending-restart' } : { state: 'no-needs' };
     }
-    const needs = declared.filter((need) => need.kind === 'extension' || need.kind === 'lib').length;
+    const needs = declared.filter(
+      (need) => need.kind === 'extension' || need.kind === 'lib' || need.kind === 'bin',
+    ).length;
     if (needs === 0) return { state: 'no-needs' };
     try {
       return { state: 'installed', entry: await deps.install(module.unit, options, declared) };
     } catch (error) {
       const pending = pendingBuildsOfError(error);
+      const failure = supplyFailureOf(error);
       return {
         state: 'failed',
         reason: error instanceof Error ? error.message : String(error),
         ...(pending === undefined ? {} : { pendingBuilds: pending }),
+        ...(failure === undefined
+          ? {}
+          : { need: failure.need, remaining: failure.remaining, cause: failure.cause }),
       };
     }
   };

@@ -1,4 +1,5 @@
 import { gitAddressOf, marketSpecPath } from '@dsh-workbench/shared';
+import type { Translate } from '@dsh-workbench/shared';
 import type {
   BundleChange,
   BundleInspectionAccepted,
@@ -7,6 +8,9 @@ import type {
   BundleInstallPayload,
   BundleSpecKind,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
+import type { MarketAddTaskInput } from '../../rightbar/market-detail/market-add-task-types';
+import { addTaskTextsOf } from '../../rightbar/market-state/market-action-text';
 import { specNameOf } from './add-module-text';
 import type {
   AddModulePhase,
@@ -54,6 +58,38 @@ export function removeChangeOf(value: unknown): BundleChange | null {
   if (typeof value !== 'object' || value === null) return null;
   const change = (value as Readonly<Record<string, unknown>>)['change'];
   return typeof change === 'object' && change !== null ? (change as BundleChange) : null;
+}
+
+export function installActionDone(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Readonly<Record<string, unknown>>;
+  return record['action'] === 'install' && typeof record['module'] === 'object' && record['module'] !== null;
+}
+
+export function installTaskInputOf(input: {
+  readonly requestId: string;
+  readonly spec: string;
+  readonly name?: string | undefined;
+  readonly registry?: string | undefined;
+  readonly route?: InstallRoute | undefined;
+  readonly pkg?: string | undefined;
+  readonly t: Translate;
+}): MarketAddTaskInput {
+  const { requestId, spec, name, registry, route, pkg, t } = input;
+  const texts = addTaskTextsOf({ name }, t);
+  return {
+    requestId,
+    spec,
+    ...(name === undefined ? {} : { name }),
+    doneText: texts.done,
+    failedText: texts.failed,
+    viewDoneText: texts.viewDone,
+    partialText: texts.partial,
+    viewPartialText: texts.viewPartial,
+    ...(registry === undefined ? {} : { registry }),
+    ...(route === undefined ? {} : { route }),
+    ...(pkg === undefined ? {} : { pkg }),
+  };
 }
 
 const COMMIT = /^[0-9a-f]{7,40}$/iu;

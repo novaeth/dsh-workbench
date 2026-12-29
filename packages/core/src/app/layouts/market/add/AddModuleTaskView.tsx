@@ -26,22 +26,22 @@ function targetOf(task: MarketAddTask): AddModuleInstallTarget {
   };
 }
 
-function flowOf(task: MarketAddTask): AddModuleFlowView {
+function flowOf(task: MarketAddTask, failureBuilds: readonly string[] = []): AddModuleFlowView {
   return addModuleFlowViewOf({
     taskPhase: task.phase,
     outcome: task.outcome,
     failureText: task.failure?.message ?? null,
-    failureBuilds: task.failure?.pendingBuilds,
+    failureBuilds: [...(task.failure?.pendingBuilds ?? []), ...failureBuilds],
   });
 }
 
-function viewOf(task: MarketAddTask): AddModuleResultView {
+function viewOf(task: MarketAddTask, failureBuilds: readonly string[] = []): AddModuleResultView {
   return {
     outcome: task.outcome,
     failure: task.failure?.message ?? null,
     installFailure: task.failure?.installFailure ?? null,
     detail: task.failure?.detail ?? null,
-    builds: flowOf(task).builds,
+    builds: flowOf(task, failureBuilds).builds,
   };
 }
 
@@ -49,10 +49,12 @@ function AddModuleTaskBody({
   t,
   task,
   failure,
+  failureBuilds,
 }: {
   readonly t: Translate;
   readonly task: MarketAddTask;
   readonly failure?: string | null | undefined;
+  readonly failureBuilds: readonly string[];
 }) {
   const failureText = failure ?? '';
   return (
@@ -71,10 +73,13 @@ function AddModuleTaskBody({
             application={task.late?.application}
           />
         ) : (
-          <AddModuleResult t={t} state={{ ...viewOf(task), failure: failure ?? viewOf(task).failure }} />
+          <AddModuleResult
+            t={t}
+            state={{ ...viewOf(task, failureBuilds), failure: failure ?? viewOf(task, failureBuilds).failure }}
+          />
         )
       ) : (
-        <AddModuleFailure t={t} state={viewOf(task)} />
+        <AddModuleFailure t={t} state={viewOf(task, failureBuilds)} />
       )}
     </Fragment>
   );
@@ -88,6 +93,7 @@ function AddModuleTaskFooter({
   onRetry,
   onApprove,
   onReopen,
+  onRetryDeps,
 }: {
   readonly t: Translate;
   readonly task: MarketAddTask;
@@ -96,6 +102,7 @@ function AddModuleTaskFooter({
   readonly onRetry: () => void;
   readonly onApprove: () => void;
   readonly onReopen: () => void;
+  readonly onRetryDeps: () => void;
 }) {
   const outcome = task.outcome;
   if (task.phase === 'installing') {
@@ -121,14 +128,16 @@ function AddModuleTaskFooter({
   return (
     <AddModuleResultActions
       t={t}
-      view={flowOf(task)}
+      view={flowOf(task, state.failureBuilds)}
       removing={state.removing}
+      retryingDeps={state.retryingDeps}
       callbacks={{
         onRemove: () => state.removeIt(outcome?.module.pkg),
         onClose,
         onApprove,
         onChangeRegistry: onReopen,
         onRetry,
+        onRetryDeps,
       }}
     />
   );
@@ -169,9 +178,16 @@ export function AddModuleTaskModal({
   };
   const approveTask = (): void => {
     const target = targetOf(task);
-    const approved = flowOf(task).builds;
+    const approved = flowOf(task, state.failureBuilds).builds;
     clearMarketAddTask();
     state.install(approved, target);
+  };
+  const retryTaskDeps = (): void => {
+    const unit = task.outcome?.module.unit;
+    state.retryDeps({
+      ...(unit === undefined ? {} : { unit }),
+      requestId: task.requestId,
+    });
   };
   const reopenWizard = (): void => {
     state.setSpec(task.spec);
@@ -192,10 +208,16 @@ export function AddModuleTaskModal({
           onRetry={retryTask}
           onApprove={approveTask}
           onReopen={reopenWizard}
+          onRetryDeps={retryTaskDeps}
         />
       }
     >
-      <AddModuleTaskBody t={t} task={task} failure={state.failure} />
+      <AddModuleTaskBody
+        t={t}
+        task={task}
+        failure={state.failure}
+        failureBuilds={state.failureBuilds}
+      />
     </AddModuleModal>
   );
 }

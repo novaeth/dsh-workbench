@@ -3,19 +3,26 @@ import type { BundleSupplyState } from '@dsh-workbench/shared/contract/protocol/
 import { addModuleBuildsOf, addModuleFlowViewOf, pendingBuildsOfOutcome } from '../add/add-module-flow';
 
 function outcomeOf(
-  application: 'applied' | 'failed' | 'overridden',
+  application: 'applied' | 'restart-required' | 'failed' | 'overridden' | 'cancelled',
   supplyState: BundleSupplyState,
+  extra: { readonly supplyPendingBuilds?: readonly string[] | undefined } = {},
 ): {
   change: {
-    readonly application: 'applied' | 'failed' | 'overridden';
+    readonly application: 'applied' | 'restart-required' | 'failed' | 'overridden' | 'cancelled';
     readonly pendingBuilds?: readonly string[] | undefined;
   };
-  supply: { readonly state: BundleSupplyState; readonly pendingBuilds?: readonly string[] | undefined };
+  supply: {
+    readonly state: BundleSupplyState;
+    readonly pendingBuilds?: readonly string[] | undefined;
+  };
   readonly module: { readonly pkg: string };
 } {
   return {
     change: { application },
-    supply: { state: supplyState },
+    supply: {
+      state: supplyState,
+      ...(extra.supplyPendingBuilds === undefined ? {} : { pendingBuilds: extra.supplyPendingBuilds }),
+    },
     module: { pkg: '@acme/widgets' },
   };
 }
@@ -64,6 +71,47 @@ describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () =>
     expect(overridden.failed).toBe(false);
     expect(overridden.overridden).toBe(true);
     expect(overridden.actions).toEqual(['close']);
+  });
+
+  it('★ 部分成功：给「重试安装依赖」，不算失败；重启类与普通类一样', () => {
+    for (const application of ['applied', 'restart-required'] as const) {
+      const partial = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf(application, 'failed') });
+      expect(partial.result).toBe(true);
+      expect(partial.partial).toBe(true);
+      expect(partial.failed).toBe(false);
+      expect(partial.actions).toEqual(['close', 'retryDeps']);
+    }
+    const done = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('applied', 'installed') });
+    expect(done.partial).toBe(false);
+    expect(done.actions).not.toContain('retryDeps');
+  });
+
+  it('★ 部分成功但有待批构建脚本：只给审批安装，不额外给重试依赖', () => {
+    const pending = addModuleFlowViewOf({
+      phase: 'result',
+      outcome: outcomeOf('applied', 'failed', { supplyPendingBuilds: ['esbuild'] }),
+    });
+    expect(pending.partial).toBe(true);
+    expect(pending.failed).toBe(false);
+    expect(pending.builds).toEqual(['esbuild']);
+    expect(pending.actions).toEqual(['close', 'approve']);
+  });
+
+  it('★ 被覆盖 / 失败 / 取消不被部分成功盖掉', () => {
+    const overridden = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('overridden', 'failed') });
+    expect(overridden.overridden).toBe(true);
+    expect(overridden.partial).toBe(false);
+    expect(overridden.actions).toEqual(['close']);
+
+    const failed = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('failed', 'failed') });
+    expect(failed.failed).toBe(true);
+    expect(failed.partial).toBe(false);
+    expect(failed.actions).toEqual(['close', 'changeRegistry', 'retry']);
+
+    const cancelled = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('cancelled', 'failed') });
+    expect(cancelled.failed).toBe(false);
+    expect(cancelled.partial).toBe(false);
+    expect(cancelled.actions).toEqual(['close']);
   });
 
   it('★ 任务弹层口径与向导一致：task failed 按失败算，settled 按结果算，installing 无结果动作', () => {

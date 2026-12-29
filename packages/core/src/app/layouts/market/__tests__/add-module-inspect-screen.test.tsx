@@ -104,6 +104,7 @@ function stateOf(over: Partial<AddModuleState>): AddModuleState {
     requestId: null,
     removing: false,
     cancelling: false,
+    retryingDeps: false,
     failureBuilds: [],
     builds: [],
     setSpec: frozen,
@@ -116,6 +117,7 @@ function stateOf(over: Partial<AddModuleState>): AddModuleState {
     edit: frozen,
     install: frozen,
     cancelInstall: frozen,
+    retryDeps: frozen,
     removeIt: frozen,
     ...over,
   };

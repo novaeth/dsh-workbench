@@ -10,6 +10,7 @@ export interface AddModuleResultActionCallbacks {
   readonly onApprove: () => void;
   readonly onChangeRegistry: () => void;
   readonly onRetry: () => void;
+  readonly onRetryDeps: () => void;
 }
 
 const RESULT_ACTIONS: Record<
@@ -24,17 +25,20 @@ const RESULT_ACTIONS: Record<
   approve: { variant: 'primary', label: 'panels.market.approve.install', callback: 'onApprove' },
   changeRegistry: { variant: 'outline', label: 'panels.market.add.changeRegistry', callback: 'onChangeRegistry' },
   retry: { variant: 'primary', label: 'panels.market.add.retry', callback: 'onRetry' },
+  retryDeps: { variant: 'primary', label: 'panels.market.add.retryDeps', callback: 'onRetryDeps' },
 };
 
 export function AddModuleResultActions({
   t,
   view,
   removing,
+  retryingDeps,
   callbacks,
 }: {
   readonly t: Translate;
   readonly view: AddModuleFlowView;
   readonly removing: boolean;
+  readonly retryingDeps: boolean;
   readonly callbacks: AddModuleResultActionCallbacks;
 }) {
   return (
@@ -58,9 +62,19 @@ export function AddModuleResultActions({
           );
         }
         const spec = RESULT_ACTIONS[action];
+        const busy = action === 'retryDeps' && retryingDeps;
         return (
-          <Button key={action} type="button" variant={spec.variant} size="md" onClick={callbacks[spec.callback]}>
-            {t(spec.label)}
+          <Button
+            key={action}
+            type="button"
+            variant={spec.variant}
+            size="md"
+            disabled={busy}
+            aria-busy={busy}
+            onClick={callbacks[spec.callback]}
+          >
+            {busy ? <Spinner size={12} /> : null}
+            {t(busy ? 'panels.market.add.retryingDeps' : spec.label)}
           </Button>
         );
       })}

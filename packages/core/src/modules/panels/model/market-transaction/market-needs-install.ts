@@ -55,11 +55,14 @@ export async function installMissingNeed(state: NeedState, deps: MissingNeedsDep
     throw new Error(`没有可执行的安装命令（${state.detail}）`);
   }
   deps.logger?.info?.(`[dsh-workbench] 跑安装命令：${state.kind}:${state.name} → ${state.command}`);
-  if (state.kind === 'lib') deps.beforeLib();
   const step = { command: state.command, ...(state.steps === undefined ? {} : { steps: state.steps }) };
-  await runInstallStep(step, deps.approvedBuilds, deps.buildPolicyDirs, {
-    run: (line) => deps.run(line).then(() => undefined),
-    runAll: deps.runAll,
-  });
-  if (state.kind === 'lib') deps.afterLib();
+  if (state.kind === 'lib') deps.beforeLib();
+  try {
+    await runInstallStep(step, deps.approvedBuilds, deps.buildPolicyDirs, {
+      run: (line) => deps.run(line).then(() => undefined),
+      runAll: deps.runAll,
+    });
+  } finally {
+    if (state.kind === 'lib') deps.afterLib();
+  }
 }

@@ -104,12 +104,14 @@ export function AddModuleWizardFooter({
           t={t}
           view={flow}
           removing={state.removing}
+          retryingDeps={state.retryingDeps}
           callbacks={{
             onRemove: () => state.removeIt(),
             onClose,
             onApprove: () => state.install(flow.builds),
             onChangeRegistry: state.edit,
             onRetry: () => state.install(),
+            onRetryDeps: () => state.retryDeps(),
           }}
         />
       ) : null}

@@ -20,8 +20,10 @@ import {
 import {
   INSPECT_TIMEOUT_MS,
   heldWizardPhase,
+  installActionDone,
   inspectionSettleOf,
   installPayloadOf,
+  installTaskInputOf,
   previewOf,
   removeChangeOf,
   type InspectOutcome,
@@ -30,28 +32,12 @@ import type {
   AddModuleInstallTarget,
   AddModuleOutcome,
   AddModuleProblem,
+  AddModuleRetryTarget,
   AddModuleSession,
   AddModuleSessionDeps,
   AddModuleSnapshot,
   AddModulePhase,
   AddModulePreview,
-} from './add-module-session-types';
-
-export type {
-  AddModuleClock,
-  AddModuleInstallTarget,
-  AddModuleIntents,
-  AddModuleLedger,
-  AddModuleOutcome,
-  AddModulePreset,
-  AddModuleProblem,
-  AddModuleRegistryPrefs,
-  AddModuleSession,
-  AddModuleSessionDeps,
-  AddModuleSnapshot,
-  AddModuleState,
-  AddModuleTarget,
-  AddModuleTexts,
 } from './add-module-session-types';
 
 export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSession {
@@ -72,6 +58,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   let latestRequestId = '';
   let removing = false;
   let cancelling = false;
+  let retryingDeps = false;
   let failureBuilds: readonly string[] = [];
   let rawPhase: AddModulePhase = 'idle';
   let visibleInspecting = false;
@@ -101,6 +88,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     requestId,
     removing,
     cancelling,
+    retryingDeps,
     builds: addModuleBuildsOf({ outcome, failureBuilds }),
     failureBuilds,
   });
@@ -220,23 +208,9 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     failureBuilds = [];
     const name = preset?.name ?? currentPreview?.name;
     const t = deps.translate();
-    const startedTask = deps.ledger.begin({
-      requestId: id,
-      spec: wanted,
-      ...(name === undefined ? {} : { name }),
-      doneText:
-        name === undefined
-          ? t('panels.market.add.taskDoneToastNoName')
-          : t('panels.market.add.taskDoneToast', { name }),
-      failedText:
-        name === undefined
-          ? t('panels.market.add.taskFailedToastNoName')
-          : t('panels.market.add.taskFailedToast', { name }),
-      viewDoneText: t('panels.market.toastModuleInstalled'),
-      ...(targetRegistry === undefined ? {} : { registry: targetRegistry }),
-      ...(route === undefined ? {} : { route }),
-      ...(pkg === undefined ? {} : { pkg }),
-    });
+    const startedTask = deps.ledger.begin(
+      installTaskInputOf({ requestId: id, spec: wanted, name, registry: targetRegistry, route, pkg, t }),
+    );
     publish();
     if (!startedTask) return;
     void deps.write({
@@ -272,16 +246,19 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
         publish();
         return;
       }
-      deps.ledger.settle(id, {
+      const nextOutcome: AddModuleOutcome = {
         change: value.change,
         module: value.module,
         supply: value.supply,
         ...(value.plugin === undefined ? {} : { plugin: value.plugin }),
-      });
+      };
+      outcome = nextOutcome;
+      deps.ledger.settle(id, nextOutcome);
       for (const unit of appliedUnitsOf(value)) deps.dropCapabilityConclusion(unit);
       if (marketWriteResultOf(value.change, value.supply.state).effective) {
         deps.onInstalled();
       }
+      publish();
     }, () => {
       deps.ledger.unresponsive(id);
     });
@@ -408,6 +385,50 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     return t('panels.market.failed', { reason: t(reasonKey) });
   };
 
+  const retryDeps = (target?: AddModuleRetryTarget): void => {
+    if (retryingDeps || disposed) return;
+    const unit = target?.unit ?? outcome?.module.unit;
+    if (unit === undefined || unit === '') return;
+    const taskId = target?.requestId ?? requestId;
+    retryingDeps = true;
+    failure = null;
+    publish();
+    void deps.write({
+      action: 'install',
+      unit,
+      ...(taskId === null ? {} : { requestId: taskId }),
+      verb: 'install',
+    }).then(
+      (response) => {
+        retryingDeps = false;
+        if (!response.ok) {
+          failure = deps.translate()('panels.market.failed', { reason: response.message });
+          failureBuilds = response.pendingBuilds ?? [];
+          publish();
+          return;
+        }
+        if (!installActionDone(response.value)) {
+          failure = deps.texts().failed;
+          publish();
+          return;
+        }
+        failureBuilds = [];
+        if (outcome !== null && outcome.module.unit === unit) {
+          outcome = { ...outcome, supply: { state: 'installed' } };
+        }
+        if (taskId !== null) deps.ledger.recoverSupply(taskId, { state: 'installed' });
+        deps.dropCapabilityConclusion(unit);
+        deps.onInstalled();
+        publish();
+      },
+      () => {
+        retryingDeps = false;
+        failure = actionFailureOf('panels.market.add.failureNetwork');
+        publish();
+      },
+    );
+  };
+
   const cancelInstall = (requestIdOverride?: string): void => {
     cancelling = true;
     failure = null;
@@ -489,6 +510,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     edit,
     install: (builds, target) => runInstall(builds, target, preview),
     cancelInstall,
+    retryDeps,
     removeIt,
   };
 }

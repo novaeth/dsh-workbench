@@ -5,6 +5,7 @@ import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './
 import { installMissingNeed } from './market-needs-install';
 import { mergeInstallCommands } from './market-batch';
 import { runInstallStep } from './market-pending-builds';
+import { supplyStepError } from './market-supply-failure';
 import { supplyUpdateStillBehind } from './market-verify';
 import type { ActionProgressReport, MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
 
@@ -48,18 +49,28 @@ export function createNeedsRun(deps: NeedsRunDeps) {
       return looseEntry(unit, undefined, declared);
     }
     const steps = stepRunnerOf(deps, options?.report);
-    for (const state of absent) {
-      await installMissingNeed(state, {
-        declared,
-        installRelease: deps.installRelease,
-        approvedBuilds: options?.approvedBuilds,
-        buildPolicyDirs: deps.buildPolicyDirs(),
-        run: steps.runLine,
-        runAll: steps.run,
-        beforeLib: deps.beforeLib,
-        afterLib: deps.afterLib,
-        ...(logger === undefined ? {} : { logger }),
-      });
+    for (let index = 0; index < absent.length; index += 1) {
+      const state = absent[index];
+      if (state === undefined) continue;
+      try {
+        await installMissingNeed(state, {
+          declared,
+          installRelease: deps.installRelease,
+          approvedBuilds: options?.approvedBuilds,
+          buildPolicyDirs: deps.buildPolicyDirs(),
+          run: steps.runLine,
+          runAll: steps.run,
+          beforeLib: deps.beforeLib,
+          afterLib: deps.afterLib,
+          ...(logger === undefined ? {} : { logger }),
+        });
+      } catch (error) {
+        if (state.required === false) {
+          logger?.info?.(`[dsh-workbench] 可选依赖没装上：${state.kind}:${state.name}，继续装其余的`);
+          continue;
+        }
+        throw supplyStepError(error, state, absent.slice(index + 1), declared, deps.installRelease !== undefined);
+      }
     }
     await deps.probeSharing({ action: 'install', unit });
     const after = await capabilityOf(unit, true, declared);

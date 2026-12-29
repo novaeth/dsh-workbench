@@ -157,7 +157,13 @@ describe('添加模块：安装任务进市场动作运行时', () => {
         requestId: BEGIN.requestId,
         spec: BEGIN.spec,
         since: 900,
-        texts: { done: '装好了', failed: '没装上', viewDone: '模块已安装' },
+        texts: {
+          done: '装好了',
+          failed: '没装上',
+          viewDone: '模块已安装',
+          partial: '缺依赖',
+          viewPartial: '缺依赖',
+        },
       }),
     ).toBe(true);
     expect(add.current()).toMatchObject({
@@ -261,10 +267,83 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     expect(away.toasts).toEqual([BEGIN.failedText]);
   });
 
+  it('★ 部分成功落定：不喊安装完成，弹部分成功提示并指向安装任务', () => {
+    const partialOutcome: MarketAddTaskOutcome = {
+      ...OUTCOME,
+      supply: { state: 'failed', reason: '命令失败', need: { kind: 'lib', name: 'opencli-workflow' } },
+    };
+    const partialTexts = {
+      ...BEGIN,
+      partialText: '「@acme/widgets」已安装，但有依赖没装上',
+      viewPartialText: '模块已安装，但有依赖没装上',
+    };
+    const away = runtimeOf(never);
+    away.add.begin(partialTexts);
+    away.add.settle(BEGIN.requestId, partialOutcome);
+    expect(away.toasts).toEqual([partialTexts.partialText]);
+    expect(away.add.current()).toMatchObject({ phase: 'settled', outcome: partialOutcome });
+    expect(addTaskStatusOf(away.add.current() as never)).toBe('partial');
+
+    const viewing = runtimeOf(never);
+    viewing.add.begin(partialTexts);
+    viewing.add.view(BEGIN.requestId);
+    viewing.add.settle(BEGIN.requestId, partialOutcome);
+    expect(viewing.toasts).toEqual([partialTexts.viewPartialText]);
+  });
+
+  it('★ 部分成功重试成功后：供给结论翻成 installed，状态回已完成，不再弹缺依赖提示', () => {
+    const partialOutcome: MarketAddTaskOutcome = {
+      ...OUTCOME,
+      supply: { state: 'failed', reason: '命令失败', need: { kind: 'lib', name: 'opencli-workflow' } },
+    };
+    const { add, toasts, refresh } = runtimeOf(never);
+    add.begin({ ...BEGIN, partialText: '缺依赖提示', viewPartialText: '缺依赖提示' });
+    add.settle(BEGIN.requestId, partialOutcome);
+    expect(addTaskStatusOf(add.current() as never)).toBe('partial');
+
+    add.recoverSupply(BEGIN.requestId, { state: 'installed' });
+
+    expect(add.current()).toMatchObject({
+      requestId: BEGIN.requestId,
+      spec: BEGIN.spec,
+      phase: 'settled',
+      outcome: { ...partialOutcome, supply: { state: 'installed' } },
+    });
+    expect(addTaskStatusOf(add.current() as never)).toBe('settled');
+    expect(toasts).toEqual(['缺依赖提示']);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('★ 失败与取消落定不会用上部分成功文案', () => {
+    const texts = { ...BEGIN, partialText: '缺依赖提示', viewPartialText: '缺依赖提示' };
+    const failed = runtimeOf(never);
+    failed.add.begin(texts);
+    failed.add.settle(BEGIN.requestId, {
+      ...OUTCOME,
+      change: { ...OUTCOME.change, application: 'failed' },
+    });
+    expect(failed.toasts).toEqual([BEGIN.failedText]);
+
+    const cancelled = runtimeOf(never);
+    cancelled.add.begin(texts);
+    cancelled.add.view(BEGIN.requestId);
+    cancelled.add.settle(BEGIN.requestId, {
+      ...OUTCOME,
+      change: { ...OUTCOME.change, application: 'cancelled' },
+    });
+    expect(cancelled.toasts).toEqual([]);
+  });
+
   it('★ 任务状态按结果分：成功、失败、取消不都算已完成', () => {
     expect(addTaskStatusOf({ phase: 'installing' } as never)).toBe('installing');
     expect(addTaskStatusOf({ phase: 'failed' } as never)).toBe('failed');
     expect(addTaskStatusOf({ phase: 'settled', outcome: OUTCOME } as never)).toBe('settled');
+    expect(
+      addTaskStatusOf({
+        phase: 'settled',
+        outcome: { ...OUTCOME, supply: { state: 'failed', reason: '缺依赖' } },
+      } as never),
+    ).toBe('partial');
     expect(
       addTaskStatusOf({
         phase: 'settled',
@@ -522,7 +601,9 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
     ).toEqual({
       done: 'panels.market.add.taskDoneToast:ArgoCD',
       failed: 'panels.market.add.taskFailedToast:ArgoCD',
+      partial: 'panels.market.add.taskPartialToast:ArgoCD',
       viewDone: 'panels.market.toastModuleInstalled:',
+      viewPartial: 'panels.market.toastModulePartial:',
     });
     expect(
       addTaskTextsOf(
@@ -536,7 +617,9 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
     ).toEqual({
       done: 'panels.market.add.taskDoneToastNoName:',
       failed: 'panels.market.add.taskFailedToastNoName:',
+      partial: 'panels.market.add.taskPartialToastNoName:',
       viewDone: 'panels.market.toastModuleInstalled:',
+      viewPartial: 'panels.market.toastModulePartial:',
     });
   });
 });

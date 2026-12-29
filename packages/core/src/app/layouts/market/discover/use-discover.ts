@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import type { AddModulePreset } from '../add/add-module-session';
+import type { AddModulePreset } from '../add/add-module-session-types';
 import { postWrite } from '@/shared/hooks/runtime/use-host-write';
 import { readMarketDiscover, readMarketSources } from '@/shared/hooks/data/market-queries';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';

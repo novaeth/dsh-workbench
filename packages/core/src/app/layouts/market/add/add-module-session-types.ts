@@ -9,8 +9,7 @@ import type {
   BundleSupplyPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketAddTaskOutcome, MarketAddTaskInput } from '../../rightbar/market-detail/market-add-task-types';
-import type { MarketAddTaskFailure } from '../../rightbar/market-detail/market-add-task-late';
+import type { MarketAddTaskLedger } from '../../rightbar/market-detail/market-add-task-types';
 import type { RegistryPrefs } from './add-module-registry-prefs';
 import type { RegistryChoice, RegistryOption } from '../registry/registry-choice';
 import type { StoreSession } from '@/shared/hooks/store-kit';
@@ -62,6 +61,11 @@ export interface AddModuleInstallTarget extends AddModuleTarget {
   readonly spec: string;
 }
 
+export interface AddModuleRetryTarget {
+  readonly unit?: string | undefined;
+  readonly requestId?: string | undefined;
+}
+
 export interface AddModulePreset extends AddModuleTarget {
   readonly spec: string;
   readonly name?: string | undefined;
@@ -91,6 +95,7 @@ export interface AddModuleSnapshot {
   readonly requestId: string | null;
   readonly removing: boolean;
   readonly cancelling: boolean;
+  readonly retryingDeps: boolean;
   readonly builds: readonly string[];
   readonly failureBuilds: readonly string[];
 }
@@ -106,6 +111,7 @@ export interface AddModuleIntents {
   edit(): void;
   install(builds?: readonly string[], target?: AddModuleInstallTarget): void;
   cancelInstall(requestId?: string): void;
+  retryDeps(target?: AddModuleRetryTarget): void;
   removeIt(pkg?: string): void;
 }
 
@@ -117,10 +123,7 @@ export interface AddModuleTexts {
   readonly inspectFailed: string;
 }
 
-export interface AddModuleLedger {
-  begin(input: MarketAddTaskInput): boolean;
-  settle(requestId: string, outcome: MarketAddTaskOutcome): void;
-  fail(requestId: string, failure: MarketAddTaskFailure): void;
+export interface AddModuleLedger extends MarketAddTaskLedger {
   unresponsive(requestId: string): void;
 }
 

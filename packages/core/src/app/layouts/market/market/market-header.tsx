@@ -22,6 +22,7 @@ export type MarketTab = 'installed' | 'discover';
 const ADD_STATUS_KEYS = {
   installing: 'panels.market.add.taskInstalling',
   settled: 'panels.market.add.taskSettled',
+  partial: 'panels.market.add.taskPartial',
   failed: 'panels.market.add.taskFailed',
   cancelled: 'panels.market.add.taskCancelled',
   overridden: 'panels.market.failure.code.overridden',

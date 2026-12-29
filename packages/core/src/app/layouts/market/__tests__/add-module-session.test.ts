@@ -8,6 +8,7 @@ import type {
   BundleInstallPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createAddModuleSession } from '../add/add-module-session';
+import { addModuleFlowViewOf } from '../add/add-module-flow';
 import { addModuleHarness, deferred } from './add-module-session-harness';
 
 function accept(inspection: BundleInspectionAccepted): ApiResponse<BundleInspectionPayload> {
@@ -34,6 +35,17 @@ const INSTALLED: BundleInstallPayload = {
   },
   module: { kind: 'module', pkg: '@a/m', unit: 'm', version: '1.0.0' },
   supply: { state: 'installed' },
+};
+
+const PARTIAL_INSTALLED: BundleInstallPayload = {
+  ...INSTALLED,
+  supply: {
+    state: 'failed',
+    reason: '命令失败（退出码 1）：pnpm add --dir /w/libs opencli-workflow',
+    need: { kind: 'lib', name: 'opencli-workflow' },
+    remaining: [{ kind: 'extension', name: 'demo' }],
+    cause: 'command-failed',
+  },
 };
 
 async function flush(): Promise<void> {
@@ -304,6 +316,153 @@ describe('add-module session：安装、台账与回调', () => {
     expect(h.installed).toEqual([undefined]);
   });
 
+  it('★ 模块装上了但必需依赖失败 → 部分成功视图给重试依赖；重试发 unit 级 install，成功原地翻成功', async () => {
+    const retry = deferred<WriteOutcome<unknown>>();
+    let call = 0;
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => {
+        call += 1;
+        if (call === 1) return Promise.resolve({ ok: true, value: PARTIAL_INSTALLED });
+        return retry.promise;
+      },
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    await flush();
+
+    const partialView = addModuleFlowViewOf({
+      taskPhase: 'settled',
+      outcome: session.snapshot().outcome,
+      failureBuilds: session.snapshot().failureBuilds,
+    });
+    expect(session.snapshot().outcome?.supply).toMatchObject({
+      state: 'failed',
+      need: { kind: 'lib', name: 'opencli-workflow' },
+      cause: 'command-failed',
+    });
+    expect(partialView.partial).toBe(true);
+    expect(partialView.failed).toBe(false);
+    expect(partialView.actions).toContain('retryDeps');
+
+    session.retryDeps();
+    expect(session.snapshot().retryingDeps).toBe(true);
+    expect(h.writes).toHaveLength(2);
+    expect(h.writes[1]).toEqual({
+      action: 'install',
+      unit: 'm',
+      requestId: 'req-1',
+      verb: 'install',
+    });
+    session.retryDeps();
+    expect(h.writes).toHaveLength(2);
+
+    retry.resolve({
+      ok: true,
+      value: { ok: true, action: 'install', module: { kind: 'module', pkg: '@a/m', unit: 'm', version: '1.0.0' } },
+    });
+    await flush();
+    expect(session.snapshot().retryingDeps).toBe(false);
+    expect(session.snapshot().outcome?.supply).toEqual({ state: 'installed' });
+    expect(h.recovered).toEqual([{ requestId: 'req-1', supply: { state: 'installed' } }]);
+    expect(h.dropped).toEqual(['m', 'm']);
+    expect(h.installed).toEqual([undefined, undefined]);
+    const doneView = addModuleFlowViewOf({
+      taskPhase: 'settled',
+      outcome: session.snapshot().outcome,
+      failureBuilds: session.snapshot().failureBuilds,
+    });
+    expect(doneView.partial).toBe(false);
+    expect(doneView.actions).toEqual(['close']);
+  });
+
+  it('★ 重试依赖失败 → 屏上给新原因、仍是部分成功，还能再试一次', async () => {
+    let call = 0;
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => {
+        call += 1;
+        if (call === 1) return Promise.resolve({ ok: true, value: PARTIAL_INSTALLED });
+        if (call === 2) {
+          return Promise.resolve({ ok: false, message: '环境变量还是没设', origin: 'host' as const });
+        }
+        return Promise.resolve({
+          ok: true,
+          value: { ok: true, action: 'install', module: { kind: 'module', pkg: '@a/m', unit: 'm' } },
+        });
+      },
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    await flush();
+
+    session.retryDeps();
+    await flush();
+    expect(session.snapshot().retryingDeps).toBe(false);
+    expect(session.snapshot().failure).toBe('panels.market.failed:reason=环境变量还是没设');
+    expect(session.snapshot().outcome?.supply.state).toBe('failed');
+
+    session.retryDeps();
+    await flush();
+    expect(session.snapshot().failure).toBeNull();
+    expect(session.snapshot().outcome?.supply).toEqual({ state: 'installed' });
+  });
+
+  it('★ 重试依赖网络 reject → 恢复可重试并给网络失败原因', async () => {
+    let call = 0;
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => {
+        call += 1;
+        if (call === 1) return Promise.resolve({ ok: true, value: PARTIAL_INSTALLED });
+        return Promise.reject(new Error('offline'));
+      },
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    await flush();
+
+    session.retryDeps();
+    await flush();
+    expect(session.snapshot().retryingDeps).toBe(false);
+    expect(session.snapshot().failure).toBe('panels.market.failed:reason=panels.market.add.failureNetwork');
+  });
+
+  it('★ 接回的添加任务重试依赖：用任务自己的 requestId，成功只恢复那条任务的供给', async () => {
+    const h = addModuleHarness({
+      write: () =>
+        Promise.resolve({
+          ok: true,
+          value: { ok: true, action: 'install', module: { kind: 'module', pkg: '@a/m', unit: 'm' } },
+        }),
+    });
+    const session = createAddModuleSession(h.deps);
+
+    session.retryDeps({ unit: 'm', requestId: 'req-task-9' });
+    await flush();
+
+    expect(h.writes[0]).toEqual({
+      action: 'install',
+      unit: 'm',
+      requestId: 'req-task-9',
+      verb: 'install',
+    });
+    expect(h.recovered).toEqual([{ requestId: 'req-task-9', supply: { state: 'installed' } }]);
+    expect(session.snapshot().outcome).toBeNull();
+  });
+
   it('★ autoInstall 使用刚检出的 preview 名称，不读旧闭包', async () => {
     const h = addModuleHarness({
       preset: { spec: '@a/m', autoInstall: true },
@@ -330,6 +489,7 @@ describe('add-module session：安装、台账与回调', () => {
         settle: () => undefined,
         fail: () => undefined,
         unresponsive: () => undefined,
+        recoverSupply: () => undefined,
       },
     });
     const session = createAddModuleSession(h.deps);

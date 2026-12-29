@@ -11,6 +11,7 @@ import {
   restartWhy,
   restartWhyKey,
   resultKindOf,
+  supplyCauseKey,
   supplyKey,
   verdictKey,
 } from '../add/add-module-failure';
@@ -105,6 +106,19 @@ describe('添加模块浮层：失败原因与结果话术', () => {
     expect(at('restart-required')).toBe('restart');
     expect(at('cancelled')).toBe('cancelled');
     expect(at('applied', 'not-a-module')).toBe('quiet');
+    expect(at('applied', 'failed')).toBe('supply-failed');
+    expect(at('restart-required', 'failed')).toBe('supply-failed');
+    expect(at('applied', 'failed', true)).toBe('plugin');
+  });
+
+  it('★ 依赖没装成的类别各有可行动的一句，中英都有', () => {
+    const causes = ['build-blocked', 'env-missing', 'no-install-method', 'command-failed'] as const;
+    for (const cause of causes) {
+      const key = supplyCauseKey(cause);
+      expect((zh as Record<string, string>)[key], cause).toBeTruthy();
+      expect(dictionaries.en[key as never], cause).toBeTruthy();
+    }
+    expect(new Set(causes.map(supplyCauseKey)).size).toBe(causes.length);
   });
 
   it('★ 要重启时连「为什么」一起说出来：五种理由各有自己一句人话，中英都有，参数也填上了', () => {

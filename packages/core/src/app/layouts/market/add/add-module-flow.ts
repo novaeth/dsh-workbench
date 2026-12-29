@@ -4,7 +4,7 @@ import { marketWriteResultOf } from '../market-write-result';
 
 export type AddModuleTaskPhase = 'installing' | 'settled' | 'failed';
 
-export type AddModuleResultAction = 'remove' | 'close' | 'approve' | 'changeRegistry' | 'retry';
+export type AddModuleResultAction = 'remove' | 'close' | 'approve' | 'changeRegistry' | 'retry' | 'retryDeps';
 
 export interface AddModuleFlowInput {
   readonly phase?: AddModulePhase | undefined;
@@ -22,6 +22,7 @@ export interface AddModuleFlowView {
   readonly result: boolean;
   readonly installing: boolean;
   readonly failed: boolean;
+  readonly partial: boolean;
   readonly overridden: boolean;
   readonly notModule: boolean;
   readonly builds: readonly string[];
@@ -70,6 +71,7 @@ export function addModuleFlowViewOf(input: AddModuleFlowInput): AddModuleFlowVie
           input.outcome === null ||
           write?.kind === 'failed');
   const overridden = result && write?.kind === 'overridden';
+  const partial = result && !failed && write?.kind === 'partial';
   const builds = addModuleBuildsOf({ outcome: input.outcome, failureBuilds: input.failureBuilds });
   const notModule = input.outcome?.supply.state === 'not-a-module';
   const removePkg = input.outcome?.module?.pkg;
@@ -79,11 +81,13 @@ export function addModuleFlowViewOf(input: AddModuleFlowInput): AddModuleFlowVie
     actions.push('close');
     if (builds.length > 0) actions.push('approve');
     if (failed && builds.length === 0) actions.push('changeRegistry', 'retry');
+    if (partial && builds.length === 0) actions.push('retryDeps');
   }
   return {
     result,
     installing,
     failed,
+    partial,
     overridden,
     notModule,
     builds,

@@ -39,4 +39,18 @@ describe('marketWriteResultOf：application × supply.state 矩阵', () => {
     expect(result('cancelled', 'not-a-module').kind).toBe('cancelled');
     expect(result('restart-required', 'not-a-module').kind).toBe('written');
   });
+
+  it('★ 模块装上了但必需依赖没装成 → partial：写入生效、不算失败', () => {
+    expect(result('applied', 'failed')).toMatchObject({ kind: 'partial', effective: true, failed: false });
+    expect(result('restart-required', 'failed')).toMatchObject({ kind: 'partial', effective: true, failed: false });
+  });
+
+  it('★ 失败 / 取消 / 被覆盖 / 非模块 / 待重启 与供给失败的优先级不乱', () => {
+    expect(result('failed', 'failed')).toMatchObject({ kind: 'failed', failed: true });
+    expect(result('cancelled', 'failed')).toMatchObject({ kind: 'cancelled', failed: true });
+    expect(result('overridden', 'failed')).toMatchObject({ kind: 'overridden', effective: false, failed: false });
+    expect(result('applied', 'not-a-module').kind).toBe('not-a-module');
+    expect(result('applied', 'pending-restart').kind).toBe('effective');
+    expect(result('restart-required', 'pending-restart').kind).toBe('written');
+  });
 });

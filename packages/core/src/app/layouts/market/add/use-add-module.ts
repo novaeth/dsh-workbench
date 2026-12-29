@@ -6,6 +6,7 @@ import { postWrite } from '@/shared/hooks/runtime/use-host-write';
 import {
   beginMarketAddTask,
   failMarketAddTask,
+  marketAddTaskModule,
   markMarketAddTaskUnresponsive,
   settleMarketAddTask,
 } from '../../rightbar/market-state/market-add-task';
@@ -14,26 +15,27 @@ import {
   writeRegistryChoice,
   writeRegistryCustom,
 } from './add-module-registry-prefs';
-import {
-  createAddModuleSession,
-  type AddModuleClock,
-  type AddModulePreset,
-  type AddModuleSession,
-  type AddModuleSnapshot,
-  type AddModuleState,
-  type AddModuleTexts,
-} from './add-module-session';
+import { createAddModuleSession } from './add-module-session';
+import type {
+  AddModuleClock,
+  AddModulePreset,
+  AddModuleSession,
+  AddModuleSnapshot,
+  AddModuleState,
+  AddModuleTexts,
+} from './add-module-session-types';
 import { bindIntents } from '@/shared/hooks/store-kit';
 
 export type {
   AddModuleInstallTarget,
   AddModuleOutcome,
   AddModulePreset,
+  AddModulePhase,
+  AddModulePreview,
   AddModuleProblem,
   AddModuleState,
   AddModuleTarget,
-} from './add-module-session';
-export type { AddModulePhase, AddModulePreview } from './add-module-session-types';
+} from './add-module-session-types';
 
 export interface UseAddModuleOptions {
   readonly t: Translate;
@@ -61,6 +63,7 @@ const ADD_MODULE_INTENTS = [
   'edit',
   'install',
   'cancelInstall',
+  'retryDeps',
   'removeIt',
 ] as const;
 
@@ -87,6 +90,7 @@ export function useAddModule(options: UseAddModuleOptions): AddModuleState {
         begin: beginMarketAddTask,
         settle: settleMarketAddTask,
         fail: failMarketAddTask,
+        recoverSupply: (requestId, supply) => marketAddTaskModule()?.recoverSupply(requestId, supply),
         unresponsive: markMarketAddTaskUnresponsive,
       },
       get onInstalled() {

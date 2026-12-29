@@ -19,7 +19,7 @@ export interface AddTaskEntry {
   readonly disabled: boolean;
 }
 
-export type AddTaskStatus = 'installing' | 'settled' | 'failed' | 'cancelled' | 'overridden';
+export type AddTaskStatus = 'installing' | 'settled' | 'partial' | 'failed' | 'cancelled' | 'overridden';
 
 export function addTaskStatusOf(task: MarketAddTask): AddTaskStatus {
   if (task.phase === 'installing') return 'installing';
@@ -30,6 +30,7 @@ export function addTaskStatusOf(task: MarketAddTask): AddTaskStatus {
     if (kind === 'failed') return 'failed';
     if (kind === 'cancelled') return 'cancelled';
     if (kind === 'overridden') return 'overridden';
+    if (kind === 'partial') return 'partial';
   }
   return 'settled';
 }

@@ -15,7 +15,11 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 
 import type { InstallFailure } from '@dsh-workbench/shared';
-import { failureCode, failureReason, restartWhy, resultKindOf, supplyKey } from './add-module-failure';
+import type {
+  BundleSupplyNeed,
+  BundleSupplyPayload,
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { failureCode, failureReason, restartWhy, resultKindOf, supplyCauseKey, supplyKey } from './add-module-failure';
 import type { AddModuleOutcome, AddModuleState } from './use-add-module';
 
 export interface AddModuleResultView {
@@ -179,7 +183,7 @@ function ScreenHero({
   icon,
   title,
 }: {
-  readonly tone: 'done' | 'error' | 'idle';
+  readonly tone: 'done' | 'error' | 'idle' | 'warning';
   readonly role: 'status' | 'alert';
   readonly icon: ReactElement;
   readonly title: string;
@@ -193,6 +197,25 @@ function ScreenHero({
         {title}
       </h2>
     </div>
+  );
+}
+
+function detailBlock(t: Translate, detail: string): ReactElement | null {
+  if (detail === '') return null;
+  return (
+    <Fragment>
+      <p className={styles.detailLabel}>{t('panels.market.add.details')}</p>
+      <p className={styles.detail}>{detail}</p>
+    </Fragment>
+  );
+}
+
+function restartNote(t: Translate, why: string | undefined): ReactElement {
+  return (
+    <Fragment>
+      <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>
+      {why === undefined ? null : <p className={styles.resultMeta}>{why}</p>}
+    </Fragment>
   );
 }
 
@@ -211,12 +234,7 @@ export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleR
 
       {state.failure === null ? null : <AddModuleWarning>{state.failure}</AddModuleWarning>}
 
-      {detail === '' ? null : (
-        <Fragment>
-          <p className={styles.detailLabel}>{t('panels.market.add.details')}</p>
-          <p className={styles.detail}>{detail}</p>
-        </Fragment>
-      )}
+      {detailBlock(t, detail)}
     </div>
   );
 }
@@ -257,6 +275,54 @@ export function AddModuleLateResult({
   );
 }
 
+function needLabel(t: Translate, need: BundleSupplyNeed): string {
+  const key =
+    need.kind === 'extension'
+      ? 'panels.market.add.supplyNeedExtension'
+      : need.kind === 'lib'
+        ? 'panels.market.add.supplyNeedLib'
+        : need.kind === 'bin'
+          ? 'panels.market.add.supplyNeedBin'
+          : undefined;
+  return key === undefined ? need.name : t(key, { name: need.name });
+}
+
+function SupplyFailureNote({
+  t,
+  supply,
+}: {
+  readonly t: Translate;
+  readonly supply: BundleSupplyPayload;
+}) {
+  const need = supply.need;
+  if (need === undefined) {
+    return (
+      <p className={`${styles.note} ${styles.noteError}`}>
+        {t('panels.market.add.supplyFailed', { reason: supply.reason ?? '' })}
+      </p>
+    );
+  }
+  const remaining = supply.remaining ?? [];
+  return (
+    <div className={styles.partialNote}>
+      <p className={styles.partialNoteTitle}>
+        {t('panels.market.add.supplyNeedLine', { need: needLabel(t, need) })}
+      </p>
+      {supply.cause === undefined ? null : (
+        <p className={styles.partialNoteWarn}>{t(supplyCauseKey(supply.cause))}</p>
+      )}
+      {remaining.length === 0 ? null : (
+        <p className={styles.partialNoteText}>
+          {t('panels.market.add.supplyRemaining', {
+            count: String(remaining.length),
+            names: remaining.map((one) => needLabel(t, one)).join('、'),
+          })}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleResultView }) {
   const outcome = state.outcome;
   if (outcome === null) return null;
@@ -269,17 +335,32 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleRe
     supplyState: outcome.supply.state,
     plugin: plugin !== undefined,
   });
+  const partial = kind === 'supply-failed';
   const name = outcome.module.kind === 'module' ? outcome.module.unit : outcome.module.pkg;
   const why = restartWhy(outcome.change, t);
   const approving = builds.length > 0;
+  const detail = [
+    (outcome.change.errorDetail ?? '').trim(),
+    partial && outcome.supply.need !== undefined ? (outcome.supply.reason ?? '').trim() : '',
+  ]
+    .filter((one) => one !== '')
+    .join('\n\n');
 
   return (
     <div className={styles.body}>
       <ScreenHero
-        tone={kind === 'failed' ? 'error' : kind === 'cancelled' || kind === 'overridden' ? 'idle' : 'done'}
+        tone={
+          kind === 'failed'
+            ? 'error'
+            : partial
+              ? 'warning'
+              : kind === 'cancelled' || kind === 'overridden'
+                ? 'idle'
+                : 'done'
+        }
         role={kind === 'failed' ? 'alert' : 'status'}
         icon={
-          kind === 'failed' ? (
+          kind === 'failed' || partial ? (
             <IconWarningOutlineRegular size={28} />
           ) : kind === 'cancelled' || kind === 'overridden' ? (
             <StateDot state="idle" size={28} />
@@ -292,7 +373,9 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleRe
             ? t('panels.market.add.failedTitle')
             : kind === 'cancelled'
               ? t('panels.market.add.cancelledTitle')
-              : t('panels.market.add.installedTitle')
+              : partial
+                ? t('panels.market.add.partialTitle')
+                : t('panels.market.add.installedTitle')
         }
       />
 
@@ -311,15 +394,14 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleRe
       ) : kind === 'failed' ? (
         <AddModuleWarning>{t('panels.market.add.failed', { reason })}</AddModuleWarning>
       ) : kind === 'restart' ? (
-        <Fragment>
-          <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>
-          {why === undefined ? null : <p className={styles.resultMeta}>{why}</p>}
-        </Fragment>
+        restartNote(t, why)
       ) : kind === 'overridden' ? (
         <p className={styles.resultWarn}>{t('panels.market.failure.code.overridden')}</p>
-      ) : kind === 'quiet' || kind === 'cancelled' || outcome.supply.state === 'failed' ? null : (
+      ) : kind === 'quiet' || kind === 'cancelled' || partial ? null : (
         <p className={styles.result}>{t('panels.market.add.tookEffect')}</p>
       )}
+
+      {partial && outcome.change.application === 'restart-required' ? restartNote(t, why) : null}
 
       {builds.length === 0 ? null : (
         <div className={styles.approval}>
@@ -331,18 +413,14 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleRe
         </div>
       )}
 
-      {supply === undefined ||
-      approving ||
-      (outcome.supply.state !== 'failed' && (kind === 'failed' || kind === 'cancelled')) ? null : (
+      {approving ? null : partial ? (
+        <SupplyFailureNote t={t} supply={outcome.supply} />
+      ) : supply === undefined ||
+        (outcome.supply.state !== 'failed' && (kind === 'failed' || kind === 'cancelled')) ? null : (
         <p className={supplyTone(outcome.supply.state)}>{t(supply, { reason: outcome.supply.reason ?? '' })}</p>
       )}
       {state.failure === null || approving ? null : <p className={styles.problem}>{state.failure}</p>}
-      {outcome.change.errorDetail === undefined || approving ? null : (
-        <Fragment>
-          <p className={styles.detailLabel}>{t('panels.market.add.details')}</p>
-          <p className={styles.detail}>{outcome.change.errorDetail}</p>
-        </Fragment>
-      )}
+      {approving ? null : detailBlock(t, detail)}
     </div>
   );
 }
