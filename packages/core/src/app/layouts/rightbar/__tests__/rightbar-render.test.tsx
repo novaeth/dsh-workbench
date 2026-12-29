@@ -10,7 +10,7 @@ import type {
 } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
-import type { RightbarController, RightbarWiring } from '../rightbar-controller';
+import type { RightbarController, RightbarWiringValues } from '../rightbar-controller';
 import type { RightbarState } from '../shell/store';
 import { Rightbar, type RightbarProps } from '../shell/Rightbar';
 
@@ -52,8 +52,7 @@ function fixture() {
   const environments: readonly EnvironmentView[] = [];
   const modules = { stepOwner: () => undefined, byId: () => undefined } as unknown as BoardRegistry;
   const units = { board: modules, manifests: () => [] } as unknown as ClientUnitRegistry;
-  const wiring: RightbarWiring = {
-    units,
+  const wiring: RightbarWiringValues = {
     modules,
     manifests: [],
     manifestReadFailure: null,
@@ -68,8 +67,6 @@ function fixture() {
     retryBoardRead: vi.fn(),
     capabilities: null,
     board: { workspace: null, path: null, noProject: true, pending: false },
-    subscribeUnits: () => () => undefined,
-    unitsRevision: () => 0,
   };
   const useWiring = vi.fn((_slots: unknown) => wiring);
   const controller = {
@@ -82,7 +79,6 @@ function fixture() {
     closeDetail: vi.fn(),
     openMarket: vi.fn(),
     buildModule: vi.fn(),
-    reloadManifests: vi.fn(),
     units,
     manifestReads: {} as never,
     useRightbar: hookOf(state),

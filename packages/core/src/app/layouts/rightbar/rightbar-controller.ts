@@ -45,7 +45,6 @@ export interface RightbarActions {
   closeDetail: () => void;
   openMarket: () => void;
   buildModule: (prompt?: string) => void;
-  reloadManifests: () => void;
   units: ClientUnitRegistry;
   manifestReads: UnitManifests;
 }
@@ -71,7 +70,6 @@ export interface RightbarWiringInput {
 }
 
 export interface RightbarWiringValues {
-  readonly units: ClientUnitRegistry;
   readonly modules: BoardRegistry;
   readonly manifests: readonly UnitManifest[];
   readonly manifestReadFailure: string | null;
@@ -88,15 +86,10 @@ export interface RightbarWiringValues {
   readonly board: ReturnType<typeof boardWorkspaceOf>;
 }
 
-export interface RightbarWiring extends RightbarWiringValues {
-  readonly subscribeUnits: (listener: () => void) => () => void;
-  readonly unitsRevision: () => number;
-}
-
 export interface RightbarController extends RightbarActions {
   readonly useRightbar: SnapshotSelectorHook<RightbarState>;
   readonly usePanelActive: SnapshotSelectorHook<boolean>;
-  useWiring(slots: RightbarWiringSlots): RightbarWiring;
+  useWiring(slots: RightbarWiringSlots): RightbarWiringValues;
   getSnapshot(): RightbarState;
   subscribe(listener: () => void): () => void;
   setColumn(column: RightbarColumn): void;
@@ -130,7 +123,6 @@ export function rightbarWiringOf(input: RightbarWiringInput): RightbarWiringValu
   };
   const board = boardWorkspaceOf(workspaces, sessions, environments);
   return {
-    units,
     modules,
     manifests,
     manifestReadFailure,
@@ -174,7 +166,7 @@ export function createRightbarController(
   const useRightbar = selectorHookOf(rightbar);
   const usePanelActive = selectorHookOf(panelActive);
 
-  const useWiring = (slots: RightbarWiringSlots): RightbarWiring => {
+  const useWiring = (slots: RightbarWiringSlots): RightbarWiringValues => {
     const subscribeUnits = useCallback((listener: () => void) => units.subscribe(listener), []);
     const unitsRevision = useCallback(() => units.version(), []);
     useSyncExternalStore(subscribeUnits, unitsRevision);
@@ -189,22 +181,18 @@ export function createRightbarController(
     const [panelToken, setPanelToken] = useState(0);
     const refreshPanel = useCallback(() => setPanelToken((value) => value + 1), []);
     const { capabilities } = useCapabilityMap(panelToken);
-    return {
-      ...rightbarWiringOf({
-        units,
-        manifestSnapshot,
-        state,
-        sessions,
-        workspaces,
-        environments,
-        capabilities,
-        panelToken,
-        refreshPanel,
-        reloadManifests: options.reloadManifests,
-      }),
-      subscribeUnits,
-      unitsRevision,
-    };
+    return rightbarWiringOf({
+      units,
+      manifestSnapshot,
+      state,
+      sessions,
+      workspaces,
+      environments,
+      capabilities,
+      panelToken,
+      refreshPanel,
+      reloadManifests: options.reloadManifests,
+    });
   };
 
   return {
@@ -233,7 +221,6 @@ export function createRightbarController(
       if (!disposed) store.closeDetail();
     },
     buildModule: options.buildModule,
-    reloadManifests: options.reloadManifests,
     units,
     manifestReads,
     useRightbar,

@@ -50,13 +50,12 @@ function fixture(options: { buildModule?: (prompt?: string) => void; openMarket?
 
 describe('右栏 controller', () => {
   it('动作写进同一份快照，清理后不再改状态', () => {
-    const { ctx, controllerOptions, units, manifestReads, buildModule, reloadManifests, openMarket } = fixture();
+    const { ctx, controllerOptions, units, manifestReads, buildModule, openMarket } = fixture();
     const controller = createRightbarController(ctx, controllerOptions);
 
     expect(controller.units).toBe(units);
     expect(controller.manifestReads).toBe(manifestReads);
     expect(controller.buildModule).toBe(buildModule);
-    expect(controller.reloadManifests).toBe(reloadManifests);
 
     controller.openMarket();
     expect(openMarket).toHaveBeenCalledTimes(1);
@@ -133,7 +132,6 @@ describe('右栏 wiring 推导', () => {
     const { input, refreshPanel, reloadManifests, state, manifest } = wiringInput();
     const values = rightbarWiringOf(input);
 
-    expect(values.units).toBe(input.units);
     expect(values.modules).toBe(input.units.board);
     expect(values.manifests).toEqual([manifest]);
     expect(values.manifestReadFailure).toBe('坏清单');
