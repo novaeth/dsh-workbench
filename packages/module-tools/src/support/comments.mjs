@@ -1,3 +1,4 @@
+import postcss from 'postcss';
 import ts from 'typescript';
 
 export function tsCommentRanges(text) {
@@ -18,33 +19,14 @@ export function tsCommentRanges(text) {
 }
 
 export function cssCommentRanges(text) {
+  const root = postcss.parse(text);
   const found = [];
-  let at = 0;
-  let quote = null;
-  while (at < text.length) {
-    const ch = text[at];
-    if (quote !== null) {
-      if (ch === '\\') at += 2;
-      else {
-        if (ch === quote) quote = null;
-        at += 1;
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      at += 1;
-      continue;
-    }
-    if (ch === '/' && text[at + 1] === '*') {
-      const end = text.indexOf('*/', at + 2);
-      if (end === -1) break;
-      found.push({ pos: at, end: end + 2 });
-      at = end + 2;
-      continue;
-    }
-    at += 1;
-  }
+  root.walkComments((comment) => {
+    const start = comment.source?.start?.offset;
+    const end = comment.source?.end?.offset;
+    if (start === undefined || end === undefined) return;
+    found.push({ pos: start, end: end + 1 });
+  });
   return found;
 }
 

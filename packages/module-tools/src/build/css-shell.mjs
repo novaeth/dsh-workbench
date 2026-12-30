@@ -1,7 +1,10 @@
+import postcss from 'postcss';
+import ts from 'typescript';
+
 const SHELL_CLASS = /^wb-[A-Za-z0-9-]+$/;
 const CLASS_TOKEN = /\.([A-Za-z_-][\w-]*)/g;
-
 const SELECTOR_TEXT = /^[\s,>+~.:#*()&[\]\w-]*$/;
+const KEYFRAMES_NAME = /^wb-[a-z0-9-]+$/;
 
 function compoundsOf(selector) {
   return selector
@@ -14,6 +17,10 @@ function classesIn(compound) {
   return Array.from(compound.matchAll(CLASS_TOKEN), (match) => match[1]);
 }
 
+function normalizedSelectorOf(selector) {
+  return selector.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export function shellOnlyCompound(selector) {
   if (!SELECTOR_TEXT.test(selector)) return undefined;
   return compoundsOf(selector).find((compound) => {
@@ -22,7 +29,25 @@ export function shellOnlyCompound(selector) {
   });
 }
 
-export function shellRulesIn(cssText) {
+export function shellRuleHitsOf(root) {
+  const found = [];
+  root.walkRules((rule) => {
+    const selector = normalizedSelectorOf(rule.selector);
+    if (shellOnlyCompound(selector) !== undefined) {
+      found.push({ selector, line: rule.source?.start?.line ?? 1 });
+    }
+  });
+  root.walkAtRules((atRule) => {
+    if (atRule.name.toLowerCase() !== 'keyframes') return;
+    const name = atRule.params.trim();
+    if (KEYFRAMES_NAME.test(name)) {
+      found.push({ selector: `@keyframes ${name}`, line: atRule.source?.start?.line ?? 1 });
+    }
+  });
+  return found;
+}
+
+export function lineShellRulesIn(cssText) {
   const found = [];
   for (const line of cssText.split('\n')) {
     const brace = line.indexOf('{');
@@ -36,17 +61,21 @@ export function shellRulesIn(cssText) {
 }
 
 export function inlinedShellRules(artifactText) {
-
-  const text = artifactText.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+  const source = ts.createSourceFile('artifact.js', artifactText, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const found = [];
-
-  for (const match of text.matchAll(/(?:^|[\n;{}"'])[ \t]*([\s,>+~.:#*()&[\]\w-]*?)[ \t]*\{/gm)) {
-    const selector = match[1];
-    if (selector.trimStart().startsWith('@')) continue;
-    if (shellOnlyCompound(selector) !== undefined) found.push(selector.trim());
-  }
-  for (const match of text.matchAll(/@keyframes\s+(wb-[a-z0-9-]+)/g)) {
-    found.push(`@keyframes ${match[1]}`);
-  }
+  const visit = (node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      const css = node.text;
+      if (css.includes('{')) {
+        try {
+          for (const hit of shellRuleHitsOf(postcss.parse(css))) found.push(hit.selector);
+        } catch {
+          return;
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
   return [...new Set(found)];
 }

@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { DSW_PREFIX, nearestTokens, readTokens } from '@dsh-workbench/shared/host-internal/shell';
-import { shellRulesIn } from '../build/css-shell.mjs';
+import { lineShellRulesIn, shellRuleHitsOf } from '../build/css-shell.mjs';
 import { sourceFilesOf } from '../support/files.mjs';
 import { auditFontSizes, fontScaleNotes, fontScaleOf } from '../build/font-scale.mjs';
 
@@ -72,8 +72,7 @@ function readTextOf(file) {
   }
 }
 
-function selfManagedRowsIn(css, onBroken = () => {}) {
-  const root = parsedRootOf(css, onBroken);
+function selfManagedRowsIn(root) {
   if (root === null) return [];
   const hits = [];
   root.walkRules((rule) => {
@@ -390,32 +389,39 @@ export function shellFormOf(modules, { onBroken = () => {}, exemptions = STYLE_E
       const text = readTextOf(file);
       if (text === null) continue;
       const lines = text.split('\n');
-      lines.forEach((line, index) => {
-        for (const offender of shellRulesIn(line)) {
-          problems.push(
-            `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${index + 1} 定义了工作台类的 CSS 规则 —— ` +
-              `${offender}（这个复合选择器里没有模块自己的类：工作台的类由渲染它的组件负责，` +
-              '需要修改请与工作台维护者沟通，不要在之后覆盖它）',
-          );
-        }
-      });
+      const rel = relative(pkg.dir, file);
+      const shellProblem = (line, offender) => {
+        problems.push(
+          `${pkg.manifest.name}: ${rel}:${line} 定义了工作台类的 CSS 规则 —— ` +
+            `${offender}（这个复合选择器里没有模块自己的类：工作台的类由渲染它的组件负责，` +
+            '需要修改请与工作台维护者沟通，不要在之后覆盖它）',
+        );
+      };
 
       if (/\.css$/.test(file)) {
+        const root = parsedRootOf(text, (reason) =>
+          onBroken(
+            `${pkg.manifest.name}: ${rel}：样式表解析不了（${reason}）—— 行距 / 表单 / 操作区这几项对这份文件没有检查`,
+          ),
+        );
+        if (root !== null) {
+          for (const hit of shellRuleHitsOf(root)) shellProblem(hit.line, hit.selector);
+        }
         const key = exemptionKeyOf(pkg, file);
         const exemptRows = exemptions.formRow.has(key);
-        for (const hit of selfManagedRowsIn(text, (reason) =>
-          onBroken(
-            `${pkg.manifest.name}: ${relative(pkg.dir, file)}：样式表解析不了（${reason}）—— 行距 / 表单 / 操作区这几项对这份文件没有检查`,
-          ),
-        )) {
+        for (const hit of selfManagedRowsIn(root)) {
           formRowHits.add(key);
           if (exemptRows) continue;
           rows.push(
-            `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${hit.line} 模块自己管了行距（${hit.selector} 的 ${hit.decl}）—— ` +
+            `${pkg.manifest.name}: ${rel}:${hit.line} 模块自己管了行距（${hit.selector} 的 ${hit.decl}）—— ` +
               `行距归 FormRow(s)（行距只有这一档，模块不得自行编写）：` +
               `${(lines[hit.line - 1] ?? '').trim().slice(0, 80)}`,
           );
         }
+      } else {
+        lines.forEach((line, index) => {
+          for (const offender of lineShellRulesIn(line)) shellProblem(index + 1, offender);
+        });
       }
 
       if (isTestSource(file)) continue;
