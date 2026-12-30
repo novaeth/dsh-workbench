@@ -23,7 +23,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketReadsFace, ReadProgressReport, TrackedRead } from '../market/market-journal.js';
 import { checkProgressOf, checkTrackSpecOf } from '../market/market-check-progress.js';
-import { effectiveRegistryOf } from '../market/effective-registry.js';
+import { effectiveRegistryOf, managerResolvedRegistryOf } from '../market/effective-registry.js';
 import { probeableModuleOf } from '../module/module-version-progress.js';
 import { workbenchVersion } from './bundle-workbench-version.js';
 import { migrationFollowUp } from '../migrate/migration-follow-up.js';
@@ -103,7 +103,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
   const force = options.force;
   const check = options.check;
   const workbenchOnly = options.scope === 'workbench';
-  const fallback = (await manager.registries())?.resolved ?? undefined;
+  const fallback = await managerResolvedRegistryOf(manager);
   const dependencyOf = dependencyReader(dir);
   const probeableTotal = found.filter((module) => probeableModuleOf(module, seam, fallback)).length;
   let probeDone = 0;

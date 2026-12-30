@@ -17,6 +17,7 @@ import {
   type WorkbenchSelfUpdate,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketReadsFace } from '../market/market-journal.js';
+import { managerDefaultRegistryOf } from '../market/effective-registry.js';
 import { bundlePreflightOf } from './bundle-preflight.js';
 import { moduleVersionFactsOf } from './module-version-facts.js';
 
@@ -116,13 +117,7 @@ export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
       ...(seam === undefined ? {} : { seam }),
       profileDir,
       ...(installedRegistry === undefined ? {} : { installedRegistry }),
-      managerDefault: async () => {
-        try {
-          return (await manager.registries())?.resolved ?? undefined;
-        } catch {
-          return undefined;
-        }
-      },
+      managerDefault: managerDefaultRegistryOf(manager),
       splitNpmSpec: supply.env.splitNpmSpec,
       routeOf: supply.modules.packageRouteOf,
       ...{

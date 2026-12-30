@@ -1,4 +1,4 @@
-import { userRegistryOf } from '@dsh-workbench/shared/host-internal';
+import { userRegistryOf, type BundleManager } from '@dsh-workbench/shared/host-internal';
 
 export interface EffectiveRegistryAsk {
   readonly explicit?: string | undefined;
@@ -10,6 +10,16 @@ export interface EffectiveRegistryAsk {
 
 export interface EffectiveRegistryDeps {
   readonly recordedOf?: ((profileDir: string, pkg: string) => string | undefined) | undefined;
+}
+
+type RegistryManager = Pick<BundleManager, 'registries'>;
+
+export async function managerResolvedRegistryOf(manager: RegistryManager): Promise<string | undefined> {
+  return (await manager.registries())?.resolved ?? undefined;
+}
+
+export function managerDefaultRegistryOf(manager: RegistryManager): () => Promise<string | undefined> {
+  return () => managerResolvedRegistryOf(manager);
 }
 
 export async function effectiveRegistryOf(

@@ -14,7 +14,7 @@ import { removeDshBundle, removeWorkbenchModule } from '../market-transaction/ma
 import type { SyncRowsSnapshot } from './market-route';
 import { createMarketEntries, declaredNeedsOf, looseEntryOf } from '../market-transaction/market-entry';
 import { updateWorkbenchOnce } from '../market-transaction/market-workbench-update';
-import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
+import { effectiveRegistryOf, managerDefaultRegistryOf, managerResolvedRegistryOf } from '@/shared/api/host/market/effective-registry';
 import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from '../market-transaction/market-follow-up';
 import { createEnvDropper } from '../market-transaction/market-env';
 import type { RegistryFixDeps } from '../market-transaction/market-registry';
@@ -301,40 +301,57 @@ export function createMarketService(options: {
 
   const installControl = createInstallControl();
 
-  async function installByRoute(spec: string, options?: BundleInstallOptions): Promise<BundleInstallOutcome> {
-    logger?.info?.(`[dsh-workbench] 安装组合包：${spec}`);
+  async function runBundleRoute(
+    mode: 'install' | 'replace',
+    spec: string,
+    options?: BundleInstallOptions,
+  ): Promise<BundleInstallOutcome> {
+    logger?.info?.(`[dsh-workbench] ${mode === 'install' ? '安装' : '替换'}组合包：${spec}`);
     const manager = requireBundles();
     const pkg = marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? '';
-    const module = pkg === '' ? undefined : (modules?.() ?? []).find((one) => one.pkg === pkg);
+    let installedForRegistry: { readonly registry?: string | undefined } | undefined;
+    if (pkg !== '') {
+      if (mode === 'install') {
+        installedForRegistry = (modules?.() ?? []).find((one) => one.pkg === pkg);
+      } else {
+        const found = installed?.(pkg);
+        installedForRegistry = found?.kind === 'module' ? found : undefined;
+      }
+    }
     const registry = await effectiveRegistryOf({
       explicit: options?.registry,
       pkg,
       profileDir,
-      installed: module,
-      managerDefault: async () => {
-        try {
-          return (await manager.registries())?.resolved ?? undefined;
-        } catch {
-          return undefined;
-        }
-      },
+      installed: installedForRegistry,
+      managerDefault: managerDefaultRegistryOf(manager),
     });
     const watched = installControl.attach(options?.requestId, options);
     try {
-      const outcome = await installRouted({
-        ...routeDeps(manager),
-        spec,
-        ...(watched === undefined ? {} : { options: watched }),
-        ...(registry === undefined ? {} : { registry }),
-      });
+      const deps = routeDeps(manager);
+      const outcome =
+        mode === 'install'
+          ? await installRouted({
+              ...deps,
+              spec,
+              ...(watched === undefined ? {} : { options: watched }),
+              ...(registry === undefined ? {} : { registry }),
+            })
+          : await replaceRouted(deps, spec, {
+              ...(watched === undefined ? {} : watched),
+              ...(registry === undefined ? {} : { registry }),
+            });
       noteInstalled(outcome, { onInstalled, logger });
       logger?.info?.(
-        `[dsh-workbench] 组合包装完：application=${outcome?.change.application} kind=${outcome?.module.kind} pkg=${outcome?.module.pkg}`,
+        `[dsh-workbench] 组合包${mode === 'install' ? '装完' : '替换完'}：application=${outcome.change.application} kind=${outcome.module.kind} pkg=${outcome.module.pkg}`,
       );
       return outcome;
     } finally {
       installControl.release(options?.requestId);
     }
+  }
+
+  async function installByRoute(spec: string, options?: BundleInstallOptions): Promise<BundleInstallOutcome> {
+    return runBundleRoute('install', spec, options);
   }
 
   const service: MarketService = {
@@ -381,28 +398,7 @@ export function createMarketService(options: {
     },
 
     async replaceBundle(spec, options) {
-      const manager = requireBundles();
-      const pkg = marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? '';
-      const module = pkg === '' ? undefined : installed?.(pkg);
-      const registry = await effectiveRegistryOf({
-        explicit: options?.registry,
-        pkg,
-        profileDir,
-        installed: module?.kind === 'module' ? module : undefined,
-        managerDefault: async () => {
-          try {
-            return (await manager.registries())?.resolved ?? undefined;
-          } catch {
-            return undefined;
-          }
-        },
-      });
-      const outcome = await replaceRouted(routeDeps(manager), spec, {
-        ...(options === undefined ? {} : options),
-        ...(registry === undefined ? {} : { registry }),
-      });
-      noteInstalled(outcome, { onInstalled, logger });
-      return outcome;
+      return runBundleRoute('replace', spec, options);
     },
 
     async removeBundle(pkg, options) {
@@ -490,13 +486,7 @@ export function createMarketService(options: {
         ...optionalOf('dshHome', dshHome),
         ...optionalOf('profileName', profileName),
         ...optionalOf('manager', bundles),
-        profileRegistry: async () => {
-          try {
-            return (await requireBundles().registries())?.resolved ?? undefined;
-          } catch {
-            return undefined;
-          }
-        },
+        profileRegistry: () => managerResolvedRegistryOf(requireBundles()),
         ...(options.selfUpdate === undefined ? {} : { selfUpdate: options.selfUpdate }),
         readPrereleaseChannels,
         running: runningVersionOf(import.meta.url),

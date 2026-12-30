@@ -3,7 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { setUserRegistry } from '@dsh-workbench/shared/host-internal';
-import { effectiveRegistryOf } from '../market/effective-registry';
+import {
+  effectiveRegistryOf,
+  managerDefaultRegistryOf,
+  managerResolvedRegistryOf,
+} from '../market/effective-registry';
 
 const RECORDED = 'https://recorded.example/';
 const INSTALLED = 'https://installed.example/';
@@ -135,5 +139,40 @@ describe('有效安装源：优先级只定义一处', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('manager 默认安装源只读一处', () => {
+  const managerOf = (
+    registries: () => Promise<{ readonly resolved?: string | undefined } | null>,
+  ): Parameters<typeof managerResolvedRegistryOf>[0] =>
+    ({ registries }) as unknown as Parameters<typeof managerResolvedRegistryOf>[0];
+
+  it('取 resolved；没有 resolved 或回空都回 undefined', async () => {
+    expect(await managerResolvedRegistryOf(managerOf(async () => ({ resolved: MANAGER })))).toBe(MANAGER);
+    expect(await managerResolvedRegistryOf(managerOf(async () => ({})))).toBeUndefined();
+    expect(await managerResolvedRegistryOf(managerOf(async () => null))).toBeUndefined();
+  });
+
+  it('manager.registries 抛错由 effectiveRegistryOf 吸收，不把读源失败带到安装', async () => {
+    const manager = managerOf(async () => {
+      throw new Error('boom');
+    });
+    expect(
+      await effectiveRegistryOf({ managerDefault: managerDefaultRegistryOf(manager) }),
+    ).toBeUndefined();
+  });
+
+  it('managerDefaultRegistryOf 每次调用都重新问 manager', async () => {
+    let calls = 0;
+    const ask = managerDefaultRegistryOf(
+      managerOf(async () => {
+        calls += 1;
+        return { resolved: MANAGER };
+      }),
+    );
+    expect(await ask()).toBe(MANAGER);
+    expect(await ask()).toBe(MANAGER);
+    expect(calls).toBe(2);
   });
 });
