@@ -1,5 +1,5 @@
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
-import { BROWSER_TOOL_KINDS, type BrowserToolKind } from '@dsh-workbench/shared/host-internal/adapters';
+import type { BrowserToolKind } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { pathsWrite, productWrite, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import { dirname } from 'node:path';
@@ -48,6 +48,7 @@ export interface BrowserToolRow {
   readonly description: string;
   readonly card?: boolean | undefined;
   readonly clip?: boolean | undefined;
+  readonly in?: boolean | undefined;
 }
 
 export function cardSelectorIn(unit: string): string {
@@ -81,59 +82,51 @@ export interface BrowserToolCall {
 export function toolCallOf(row: BrowserToolRow, raw: Record<string, unknown>, unit: string): BrowserToolCall {
   const card = cardSelectorIn(unit);
   const declared = stringsOf(raw['args']);
-  const script = row.kind === 'eval' && asText(raw['in']) === 'card' ? wrapFirst(declared, card) : declared;
+  const script = row.in === true && asText(raw['in']) === 'card' ? wrapFirst(declared, card) : declared;
   const args = withToken(script, card);
   return row.card === true && asText(raw['scope']) === 'card' ? { args, card } : { args };
 }
 
-const TOOL_NAMES: readonly PanelsToolName[] = [
-  DIY_STATE_TOOL,
-  DIY_HTML_TOOL,
-  DIY_FIND_TOOL,
-  DIY_CLICK_TOOL,
-  DIY_HOVER_TOOL,
-  DIY_TYPE_TOOL,
-  DIY_FILL_TOOL,
-  DIY_KEYS_TOOL,
-  DIY_SCROLL_TOOL,
-  DIY_WAIT_TOOL,
-  DIY_EVAL_TOOL,
-  DIY_SCREENSHOT_TOOL,
-  DIY_NETWORK_TOOL,
-  DIY_DIALOG_TOOL,
-];
+export const BROWSER_TOOL_ROWS: Readonly<Record<BrowserToolKind, Omit<BrowserToolRow, 'kind'>>> = {
+  state: { tool: DIY_STATE_TOOL, description: '查看当前页面：URL、标题、可点击元素及其索引。' },
+  html: {
+    tool: DIY_HTML_TOOL,
+    description: '读取 DOM：默认整页 HTML；--as json 返回元素树。',
+    card: true,
+  },
+  find: {
+    tool: DIY_FIND_TOOL,
+    description: '按 CSS 或语义查找元素；ref 只在当次快照内有效。',
+    card: true,
+  },
+  click: { tool: DIY_CLICK_TOOL, description: '点击一个元素。', card: true },
+  hover: { tool: DIY_HOVER_TOOL, description: '鼠标移到元素上。', card: true },
+  type: { tool: DIY_TYPE_TOOL, description: '选中元素后输入文字。', card: true },
+  fill: { tool: DIY_FILL_TOOL, description: '把值设进输入框。', card: true },
+  keys: { tool: DIY_KEYS_TOOL, description: '向焦点元素发送按键。' },
+  scroll: { tool: DIY_SCROLL_TOOL, description: '滚动一屏（up|down）。' },
+  wait: {
+    tool: DIY_WAIT_TOOL,
+    description: '等待条件：选择器 / 文字 / 时间 / XHR / 下载。',
+    card: true,
+  },
+  eval: { tool: DIY_EVAL_TOOL, description: '在页面中执行 JS，返回脚本结果。', in: true },
+  screenshot: {
+    tool: DIY_SCREENSHOT_TOOL,
+    description: '截图写入文件；传 clip（CSS px）只截该区域。',
+    clip: true,
+  },
+  network: {
+    tool: DIY_NETWORK_TOOL,
+    description: '查看捕获的网络请求（URL / 方法 / key）；取不到请求体，要取就用 _eval 发请求。',
+  },
+  dialog: { tool: DIY_DIALOG_TOOL, description: '接受或关闭 JS 弹窗。' },
+};
 
-const DESCRIPTIONS: readonly string[] = [
-  '查看当前页面：URL、标题、可点击元素及其索引。',
-  '读取 DOM：默认整页 HTML；--as json 返回元素树。',
-  '按 CSS 或语义查找元素；ref 只在当次快照内有效。',
-  '点击一个元素。',
-  '鼠标移到元素上。',
-  '选中元素后输入文字。',
-  '把值设进输入框。',
-  '向焦点元素发送按键。',
-  '滚动一屏（up|down）。',
-  '等待条件：选择器 / 文字 / 时间 / XHR / 下载。',
-  '在页面中执行 JS，返回脚本结果。',
-  '截图写入文件；传 clip（CSS px）只截该区域。',
-  '查看捕获的网络请求（URL / 方法 / key）；取不到请求体，要取就用 _eval 发请求。',
-  '接受或关闭 JS 弹窗。',
-];
-
-const CARD_KINDS: ReadonlySet<BrowserToolKind> = new Set<BrowserToolKind>(['html', 'find', 'click', 'hover', 'type', 'fill', 'wait']);
-
-export const BROWSER_TOOLS: readonly BrowserToolRow[] = TOOL_NAMES.map((tool, index) => {
-  const kind = BROWSER_TOOL_KINDS[index];
-  const description = DESCRIPTIONS[index];
-  if (kind === undefined || description === undefined) throw new Error('浏览器工具表不齐');
-  return {
-    tool,
-    kind,
-    description,
-    ...(CARD_KINDS.has(kind) ? { card: true } : {}),
-    ...(kind === 'screenshot' ? { clip: true } : {}),
-  };
-});
+export const BROWSER_TOOLS: readonly BrowserToolRow[] = Object.entries(BROWSER_TOOL_ROWS).map(([kind, spec]) => ({
+  kind: kind as BrowserToolKind,
+  ...spec,
+}));
 
 function argsHelpOf(ctx: DshHostContext, kind: BrowserToolKind): string {
   return browserBridgeOf(ctx)?.tools().find((one) => one.kind === kind)?.argsHelp ?? '';
@@ -156,7 +149,7 @@ function parametersOf(row: BrowserToolRow, argsHelp: string): Record<string, unk
       description: 'card = 限定在该模块界面内；默认 page。',
     };
   }
-  if (row.kind === 'eval') {
+  if (row.in === true) {
     properties['in'] = {
       type: 'string',
       enum: ['page', 'card'],
@@ -197,7 +190,7 @@ async function viewportOf(page: PageHandle): Promise<{ dpr: number; width: numbe
 }
 
 function needsCardOf(row: BrowserToolRow, raw: Record<string, unknown>): boolean {
-  if (row.kind === 'eval' && asText(raw['in']) === 'card') return true;
+  if (row.in === true && asText(raw['in']) === 'card') return true;
   if (row.card === true && asText(raw['scope']) === 'card') return true;
   return stringsOf(raw['args']).some((one) => one.includes(CARD_TOKEN));
 }
@@ -269,7 +262,7 @@ async function runReadTool(
     { op: { kind: 'tool', tool: row.kind, args }, ...(tab === undefined ? {} : { tab }) },
     timeoutMs,
   );
-  const hint = row.tool === DIY_EVAL_TOOL ? loginHintOf(step.stdout, site) : '';
+  const hint = row.in === true ? loginHintOf(step.stdout, site) : '';
   return {
     session,
     verb: step.verb ?? row.kind,

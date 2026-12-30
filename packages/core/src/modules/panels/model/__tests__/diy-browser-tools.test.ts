@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE, createBrowserRig } from '../../__tests__/browser-tools-harness';
 import { createRecordSession } from '../diy-record/diy-record-tab';
+import { BROWSER_TOOL_KINDS } from '@dsh-workbench/shared/host-internal/adapters';
 import {
   BROWSER_TOOLS,
+  BROWSER_TOOL_ROWS,
   cardSelectorIn,
   evalWrapped,
   toolCallOf,
@@ -73,6 +75,12 @@ describe('枚举暴露：14 把，工具语义由工作台定', () => {
     expect(rowOf(DIY_HTML_TOOL).kind).toBe('html');
   });
 
+  it('★ catalog 的 kind 集合与共享 kind 面一一对应，每颗工具名字不重', () => {
+    expect(Object.keys(BROWSER_TOOL_ROWS).sort()).toEqual([...BROWSER_TOOL_KINDS].sort());
+    expect(BROWSER_TOOLS.map((row) => row.kind).sort()).toEqual([...BROWSER_TOOL_KINDS].sort());
+    expect(new Set(BROWSER_TOOLS.map((row) => row.tool)).size).toBe(BROWSER_TOOLS.length);
+  });
+
   it('★ 吃卡片目标的就那 7 把', () => {
     expect(
       BROWSER_TOOLS.filter((row) => row.card === true)
@@ -95,7 +103,7 @@ describe('枚举暴露：14 把，工具语义由工作台定', () => {
         'timeoutMs',
         'unit',
         ...(row.card === true ? ['scope'] : []),
-        ...(row.kind === 'eval' ? ['in'] : []),
+        ...(row.in === true ? ['in'] : []),
         ...(row.clip === true ? ['clip'] : []),
       ].sort();
 
