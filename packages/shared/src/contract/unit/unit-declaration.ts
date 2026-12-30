@@ -68,27 +68,20 @@ export const DECLARATION_REQUIRED_KEYS: readonly string[] = [
   'host',
 ];
 
-const CARD_KEYS = ['order'] as const satisfies readonly (keyof UnitCardDeclaration)[];
-const TITLE_KEYS = ['zh', 'en'] as const satisfies readonly (keyof UnitTitle)[];
-const TOOL_KEYS = ['name', 'writes', 'key'] as const satisfies readonly (keyof UnitToolDeclaration)[];
+type KeyList<T> = readonly (keyof T)[];
+type Covered<T, K extends KeyList<T>> = Exclude<keyof T, K[number]> extends never ? K : never;
+
+function keyTableOf<T>() {
+  return <const K extends KeyList<T>>(keys: Covered<T, K>): K => keys;
+}
+
+const CARD_KEYS = keyTableOf<UnitCardDeclaration>()(['order']);
+const TITLE_KEYS = keyTableOf<UnitTitle>()(['zh', 'en']);
+const TOOL_KEYS = keyTableOf<UnitToolDeclaration>()(['name', 'writes', 'key']);
 const LEGACY_TOOL_KEYS: readonly string[] = ['onDemand'];
 
 const TOOL_KEY_SHAPE = /^[a-z][a-zA-Z0-9]*$/;
-const HOST_KEYS = ['inject', 'optional', 'writes', 'origins', 'sites'] as const satisfies readonly (keyof UnitHostNeeds)[];
-
-type MissingCardKey = Exclude<keyof UnitCardDeclaration, (typeof CARD_KEYS)[number]>;
-type MissingTitleKey = Exclude<keyof UnitTitle, (typeof TITLE_KEYS)[number]>;
-type MissingToolKey = Exclude<keyof UnitToolDeclaration, (typeof TOOL_KEYS)[number]>;
-type MissingHostKey = Exclude<keyof UnitHostNeeds, (typeof HOST_KEYS)[number]>;
-
-const CARD_KEYS_COVERED: MissingCardKey extends never ? true : false = true;
-const TITLE_KEYS_COVERED: MissingTitleKey extends never ? true : false = true;
-const TOOL_KEYS_COVERED: MissingToolKey extends never ? true : false = true;
-const HOST_KEYS_COVERED: MissingHostKey extends never ? true : false = true;
-void CARD_KEYS_COVERED;
-void TITLE_KEYS_COVERED;
-void TOOL_KEYS_COVERED;
-void HOST_KEYS_COVERED;
+const HOST_KEYS = keyTableOf<UnitHostNeeds>()(['inject', 'optional', 'writes', 'origins', 'sites']);
 
 const UNIT_WRITE_SCOPES: readonly string[] = ['unit', 'workspace'];
 
@@ -108,6 +101,154 @@ function stringArrayProblems(at: string, value: unknown): string[] {
   return value.flatMap((item, index) =>
     text(item) === '' ? [`${at}[${index}] 不是非空字符串：${JSON.stringify(item)}`] : [],
   );
+}
+
+function titleProblems(subject: string, title: unknown): string[] {
+  if (title === undefined) return [];
+  if (!isRecord(title)) {
+    return [`${subject}: dsh.workbench.title 要是对象（中英各一份），现在是 ${JSON.stringify(title)}`];
+  }
+  const problems: string[] = [];
+  const extra = outsideKeys(title, TITLE_KEYS);
+  if (extra.length > 0) {
+    problems.push(
+      `${subject}: dsh.workbench.title 里有不认的键 ${listOf(extra)} —— title 只有 ${listOf(TITLE_KEYS)}`,
+    );
+  }
+  for (const language of TITLE_KEYS) {
+    if (text(title[language]) === '') {
+      problems.push(
+        `${subject}: dsh.workbench.title.${language} 要是非空字符串（市场和面板里显示的名字）`,
+      );
+    }
+  }
+  return problems;
+}
+
+function cardProblems(subject: string, card: unknown): string[] {
+  if (card === undefined || card === null) return [];
+  if (!isRecord(card)) {
+    return [`${subject}: dsh.workbench.card 要么是对象、要么是 null，现在是 ${JSON.stringify(card)}`];
+  }
+  const problems: string[] = [];
+  const extra = outsideKeys(card, CARD_KEYS);
+  if (extra.length > 0) {
+    problems.push(
+      `${subject}: dsh.workbench.card 里有不认的键 ${listOf(extra)} —— card 只有 ${listOf(CARD_KEYS)}` +
+        `（名字写在顶层的 title 里；卡片默认显不显示由运行期的面板配置决定，清单里没有这一位）`,
+    );
+  }
+  if (typeof card.order !== 'number' || !Number.isFinite(card.order)) {
+    problems.push(`${subject}: dsh.workbench.card.order 要是数字，现在是 ${JSON.stringify(card.order)}`);
+  }
+  return problems;
+}
+
+function toolProblems(
+  subject: string,
+  at: string,
+  tool: unknown,
+  seen: Set<string>,
+  seenKeys: Set<string>,
+): string[] {
+  if (!isRecord(tool)) {
+    return [`${subject}: ${at} 要是对象，现在是 ${JSON.stringify(tool)}`];
+  }
+  const problems: string[] = [];
+  const extra = outsideKeys(tool, [...TOOL_KEYS, ...LEGACY_TOOL_KEYS]);
+  if (extra.length > 0) {
+    problems.push(`${subject}: ${at} 里有不认的键 ${listOf(extra)} —— tools 只有 ${listOf(TOOL_KEYS)}`);
+  }
+  const name = text(tool.name);
+  if (name === '') {
+    problems.push(`${subject}: ${at}.name 要是非空字符串`);
+  } else if (seen.has(name)) {
+    problems.push(`${subject}: ${at}.name「${name}」与前面那条撞了 —— 工具名会进 dsh 的工具表，不许重`);
+  } else {
+    seen.add(name);
+  }
+  if (typeof tool.writes !== 'boolean') {
+    problems.push(
+      `${subject}: ${at}.writes 要是 true / false（它是"这会写"的唯一声明，缺了审批无从认领）`,
+    );
+  }
+  if (tool.key !== undefined) {
+    const key = text(tool.key);
+    if (!TOOL_KEY_SHAPE.test(key)) {
+      problems.push(
+        `${subject}: ${at}.key 要是 lowerCamelCase 的标识符（如 \`sync\` / \`podLogs\`），` +
+          `现在是 ${JSON.stringify(tool.key)} —— 它会变成生成物里的键名，所以不引号、不许带点或横线`,
+      );
+    } else if (seenKeys.has(key)) {
+      problems.push(`${subject}: ${at}.key「${key}」与前面那条撞了 —— 生成物里的键只能有一个`);
+    } else {
+      seenKeys.add(key);
+    }
+  }
+  return problems;
+}
+
+function toolsProblems(subject: string, tools: unknown): string[] {
+  if (tools === undefined) return [];
+  if (!Array.isArray(tools)) {
+    return [`${subject}: dsh.workbench.tools 要是一串声明，现在是 ${JSON.stringify(tools)}`];
+  }
+  const seen = new Set<string>();
+  const seenKeys = new Set<string>();
+  const problems: string[] = [];
+  tools.forEach((tool, index) => {
+    problems.push(...toolProblems(subject, `dsh.workbench.tools[${index}]`, tool, seen, seenKeys));
+  });
+  return problems;
+}
+
+function hostWritesProblems(subject: string, writes: unknown): string[] {
+  const shape = stringArrayProblems(`${subject}: dsh.workbench.host.writes`, writes);
+  if (shape.length > 0) return shape;
+  const outsideScopes = (writes as readonly string[]).filter((scope) => !UNIT_WRITE_SCOPES.includes(scope));
+  if (outsideScopes.length === 0) return [];
+  return [
+    `${subject}: dsh.workbench.host.writes 里有不认的写入域 ${listOf(outsideScopes)} —— ` +
+      `只认 "unit"（模块自己的数据目录）与 "workspace"（当前会话工作区）两档；` +
+      `模块无法获取产品域与任意路径；不要写其他名字（缺省 [] = 不提供执行缝门面）`,
+  ];
+}
+
+function hostProblems(subject: string, host: unknown): string[] {
+  if (host === undefined) return [];
+  if (!isRecord(host)) {
+    return [`${subject}: dsh.workbench.host 要是对象，现在是 ${JSON.stringify(host)}`];
+  }
+  const problems: string[] = [];
+  const extra = outsideKeys(host, HOST_KEYS);
+  if (extra.length > 0) {
+    problems.push(`${subject}: dsh.workbench.host 里有不认的键 ${listOf(extra)} —— host 只有 ${listOf(HOST_KEYS)}`);
+  }
+  if (host.inject === undefined) {
+    problems.push(
+      `${subject}: dsh.workbench.host.inject 没写 —— 它声明这个模块要工作台的哪几个服务，` +
+        `工作台靠它判"能不能挂"。一个都不要也要写 \`"inject": []\``,
+    );
+  } else {
+    problems.push(...stringArrayProblems(`${subject}: dsh.workbench.host.inject`, host.inject));
+  }
+  if (host.optional !== undefined) {
+    problems.push(...stringArrayProblems(`${subject}: dsh.workbench.host.optional`, host.optional));
+  }
+  if (host.origins !== undefined) {
+    const shape = stringArrayProblems(`${subject}: dsh.workbench.host.origins`, host.origins);
+    problems.push(...shape);
+    if (shape.length === 0) {
+      problems.push(...originProblemsOf(`${subject}: dsh.workbench.host.origins`, host.origins as readonly string[]));
+    }
+  }
+  if (host.sites !== undefined) {
+    problems.push(...sitesProblemsOf(`${subject}: dsh.workbench.host.sites`, host.sites));
+  }
+  if (host.writes !== undefined) {
+    problems.push(...hostWritesProblems(subject, host.writes));
+  }
+  return problems;
 }
 
 /**
@@ -158,142 +299,10 @@ export function declarationProblemsOf(subject: string, raw: unknown): readonly s
     }
   }
 
-  const title = raw.title;
-  if (title !== undefined) {
-    if (!isRecord(title)) {
-      problems.push(
-        `${subject}: dsh.workbench.title 要是对象（中英各一份），现在是 ${JSON.stringify(title)}`,
-      );
-    } else {
-      const extra = outsideKeys(title, TITLE_KEYS);
-      if (extra.length > 0) {
-        problems.push(
-          `${subject}: dsh.workbench.title 里有不认的键 ${listOf(extra)} —— title 只有 ${listOf(TITLE_KEYS)}`,
-        );
-      }
-      for (const language of TITLE_KEYS) {
-        if (text(title[language]) === '') {
-          problems.push(
-            `${subject}: dsh.workbench.title.${language} 要是非空字符串（市场和面板里显示的名字）`,
-          );
-        }
-      }
-    }
-  }
-
-  const card = raw.card;
-  if (card !== undefined && card !== null) {
-    if (!isRecord(card)) {
-      problems.push(`${subject}: dsh.workbench.card 要么是对象、要么是 null，现在是 ${JSON.stringify(card)}`);
-    } else {
-      const extra = outsideKeys(card, CARD_KEYS);
-      if (extra.length > 0) {
-        problems.push(
-          `${subject}: dsh.workbench.card 里有不认的键 ${listOf(extra)} —— card 只有 ${listOf(CARD_KEYS)}` +
-            `（名字写在顶层的 title 里；卡片默认显不显示由运行期的面板配置决定，清单里没有这一位）`,
-        );
-      }
-      if (typeof card.order !== 'number' || !Number.isFinite(card.order)) {
-        problems.push(`${subject}: dsh.workbench.card.order 要是数字，现在是 ${JSON.stringify(card.order)}`);
-      }
-    }
-  }
-
-  const tools = raw.tools;
-  if (tools !== undefined) {
-    if (!Array.isArray(tools)) {
-      problems.push(`${subject}: dsh.workbench.tools 要是一串声明，现在是 ${JSON.stringify(tools)}`);
-    } else {
-      const seen = new Set<string>();
-      const seenKeys = new Set<string>();
-      tools.forEach((tool, index) => {
-        const at = `dsh.workbench.tools[${index}]`;
-        if (!isRecord(tool)) {
-          problems.push(`${subject}: ${at} 要是对象，现在是 ${JSON.stringify(tool)}`);
-          return;
-        }
-        const extra = outsideKeys(tool, [...TOOL_KEYS, ...LEGACY_TOOL_KEYS]);
-        if (extra.length > 0) {
-          problems.push(`${subject}: ${at} 里有不认的键 ${listOf(extra)} —— tools 只有 ${listOf(TOOL_KEYS)}`);
-        }
-        const name = text(tool.name);
-        if (name === '') {
-          problems.push(`${subject}: ${at}.name 要是非空字符串`);
-        } else if (seen.has(name)) {
-          problems.push(`${subject}: ${at}.name「${name}」与前面那条撞了 —— 工具名会进 dsh 的工具表，不许重`);
-        } else {
-          seen.add(name);
-        }
-        if (typeof tool.writes !== 'boolean') {
-          problems.push(
-            `${subject}: ${at}.writes 要是 true / false（它是"这会写"的唯一声明，缺了审批无从认领）`,
-          );
-        }
-        if (tool.key !== undefined) {
-          const key = text(tool.key);
-          if (!TOOL_KEY_SHAPE.test(key)) {
-            problems.push(
-              `${subject}: ${at}.key 要是 lowerCamelCase 的标识符（如 \`sync\` / \`podLogs\`），` +
-                `现在是 ${JSON.stringify(tool.key)} —— 它会变成生成物里的键名，所以不引号、不许带点或横线`,
-            );
-          } else if (seenKeys.has(key)) {
-            problems.push(`${subject}: ${at}.key「${key}」与前面那条撞了 —— 生成物里的键只能有一个`);
-          } else {
-            seenKeys.add(key);
-          }
-        }
-      });
-    }
-  }
-
-  const host = raw.host;
-  if (host !== undefined) {
-    if (!isRecord(host)) {
-      problems.push(`${subject}: dsh.workbench.host 要是对象，现在是 ${JSON.stringify(host)}`);
-    } else {
-      const extra = outsideKeys(host, HOST_KEYS);
-      if (extra.length > 0) {
-        problems.push(`${subject}: dsh.workbench.host 里有不认的键 ${listOf(extra)} —— host 只有 ${listOf(HOST_KEYS)}`);
-      }
-      if (host.inject === undefined) {
-        problems.push(
-          `${subject}: dsh.workbench.host.inject 没写 —— 它声明这个模块要工作台的哪几个服务，` +
-            `工作台靠它判"能不能挂"。一个都不要也要写 \`"inject": []\``,
-        );
-      } else {
-        problems.push(...stringArrayProblems(`${subject}: dsh.workbench.host.inject`, host.inject));
-      }
-      if (host.optional !== undefined) {
-        problems.push(...stringArrayProblems(`${subject}: dsh.workbench.host.optional`, host.optional));
-      }
-      if (host.origins !== undefined) {
-        const shape = stringArrayProblems(`${subject}: dsh.workbench.host.origins`, host.origins);
-        problems.push(...shape);
-        if (shape.length === 0) {
-          problems.push(...originProblemsOf(`${subject}: dsh.workbench.host.origins`, host.origins as readonly string[]));
-        }
-      }
-      if (host.sites !== undefined) {
-        problems.push(...sitesProblemsOf(`${subject}: dsh.workbench.host.sites`, host.sites));
-      }
-      if (host.writes !== undefined) {
-        const shape = stringArrayProblems(`${subject}: dsh.workbench.host.writes`, host.writes);
-        problems.push(...shape);
-        if (shape.length === 0) {
-          const outsideScopes = (host.writes as readonly string[]).filter(
-            (scope) => !UNIT_WRITE_SCOPES.includes(scope),
-          );
-          if (outsideScopes.length > 0) {
-            problems.push(
-              `${subject}: dsh.workbench.host.writes 里有不认的写入域 ${listOf(outsideScopes)} —— ` +
-                `只认 "unit"（模块自己的数据目录）与 "workspace"（当前会话工作区）两档；` +
-                `模块无法获取产品域与任意路径；不要写其他名字（缺省 [] = 不提供执行缝门面）`,
-            );
-          }
-        }
-      }
-    }
-  }
+  problems.push(...titleProblems(subject, raw.title));
+  problems.push(...cardProblems(subject, raw.card));
+  problems.push(...toolsProblems(subject, raw.tools));
+  problems.push(...hostProblems(subject, raw.host));
 
   return problems;
 }

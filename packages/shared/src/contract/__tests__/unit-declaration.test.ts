@@ -252,3 +252,90 @@ describe('站点表', () => {
     expect(read.manifest?.host.origins).toBeUndefined();
   });
 });
+
+describe('按节校验：tools / host / card', () => {
+  it('tools：工具名不许重、非对象条目点名下标、未知键与 writes 缺失都指出', () => {
+    const dup = declarationProblemsOf(
+      '@t/demo',
+      declared([
+        { name: 'workbench_demo_sync', writes: true },
+        { name: 'workbench_demo_sync', writes: false },
+      ]),
+    ).join('\n');
+    expect(dup).toContain('tools[1].name「workbench_demo_sync」与前面那条撞了');
+
+    const messy = declarationProblemsOf(
+      '@t/demo',
+      declared(['oops', { name: '', extra: true }]),
+    ).join('\n');
+    expect(messy).toContain('tools[0] 要是对象');
+    expect(messy).toContain('tools[1] 里有不认的键 "extra"');
+    expect(messy).toContain('tools[1].name 要是非空字符串');
+    expect(messy).toContain('tools[1].writes 要是 true / false');
+
+    expect(declarationProblemsOf('@t/demo', declared('nope')).join('\n')).toContain('dsh.workbench.tools 要是一串声明');
+  });
+
+  it('host.writes 只认 unit / workspace，非字符串数组另报', () => {
+    const bad = declarationProblemsOf('@t/demo', { ...declared([]), host: { inject: [], writes: ['unit', 'product'] } }).join(
+      '\n',
+    );
+    expect(bad).toContain('host.writes 里有不认的写入域 "product"');
+    expect(bad).toContain('只认 "unit"');
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), host: { inject: [], writes: 'unit' } }).join('\n')).toContain(
+      'dsh.workbench.host.writes 要是一串字符串',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), host: { inject: [], writes: ['unit', 'workspace'] } })).toEqual(
+      [],
+    );
+  });
+
+  it('host：inject 必写、未知键指出、optional 要字符串数组、origin 形状错不叠报内容规则', () => {
+    const missing = declarationProblemsOf('@t/demo', { ...declared([]), host: { extra: true } }).join('\n');
+    expect(missing).toContain('host 里有不认的键 "extra"');
+    expect(missing).toContain('host.inject 没写');
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), host: { inject: 'core' } }).join('\n')).toContain(
+      'host.inject 要是一串字符串',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), host: { inject: [], optional: [1] } }).join('\n')).toContain(
+      'host.optional[0] 不是非空字符串',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), host: { inject: [], origins: 'x' } }).join('\n')).toContain(
+      'host.origins 要是一串字符串',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), host: 'x' }).join('\n')).toContain(
+      'dsh.workbench.host 要是对象',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), host: { inject: [], origins: [''] } }).join('\n')).toContain(
+      'host.origins[0] 不是非空字符串',
+    );
+  });
+
+  it('card：非法形状与 order 非数字各报一条，null 与合法对象都过', () => {
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), card: 'x' }).join('\n')).toContain(
+      'dsh.workbench.card 要么是对象、要么是 null',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), card: { order: '1' } }).join('\n')).toContain(
+      'dsh.workbench.card.order 要是数字',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), card: { order: 2 } })).toEqual([]);
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), card: null })).toEqual([]);
+  });
+
+  it('title 不是对象时只报一条，不递归查键', () => {
+    const problems = declarationProblemsOf('@t/demo', { ...declared([]), title: '演示' });
+    expect(problems).toEqual(['@t/demo: dsh.workbench.title 要是对象（中英各一份），现在是 "演示"']);
+  });
+
+  it('顶层：非对象、缺 apiVersion、版本不对、未知键与缺必写键', () => {
+    expect(declarationProblemsOf('@t/demo', null)).toEqual(['@t/demo: dsh.workbench 不是一个对象 —— null']);
+    expect(declarationProblemsOf('@t/demo', { unit: 'demo' }).join('\n')).toContain('没有 apiVersion');
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), apiVersion: 9 }).join('\n')).toContain(
+      'apiVersion 是 9，这里只认 3',
+    );
+    const missing = declarationProblemsOf('@t/demo', { apiVersion: 3, unit: 'demo', bogus: 1 }).join('\n');
+    expect(missing).toContain('不认识的键 "bogus"');
+    expect(missing).toContain('没有卡片就写 `"card": null`');
+    expect(missing).toContain('dsh.workbench 缺 tools');
+  });
+});
