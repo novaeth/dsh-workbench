@@ -395,15 +395,19 @@ export const checks = [
   check('rightbar inject 只交 controller，且带齐挂载动作与状态读取', (ctx, report) => {
       const { rightbar } = ctx;
       const controller = rightbar?.options.inject?.()?.rightbar;
-      const RIGHTBAR_CAPS = ['applyRightbar', 'toggleRightbar', 'setExpanded', 'openPanel', 'goToPanel', 'getSnapshot'];
+      const RIGHTBAR_CAPS = ['applyRightbar', 'releaseRightbar', 'openMarket', 'buildModule', 'dispose'];
+      const STORE_CAPS = ['getSnapshot', 'setExpanded', 'toggleExpanded', 'open', 'goTo', 'closeDetail'];
+      const missing = [
+        ...RIGHTBAR_CAPS.filter((name) => typeof controller?.[name] !== 'function'),
+        ...STORE_CAPS.filter((name) => typeof controller?.store?.[name] !== 'function').map((name) => `store.${name}`),
+      ];
       report(
         'rightbar inject 只交 controller，且带齐挂载动作与状态读取',
         typeof controller === 'object' &&
           controller !== null &&
-          RIGHTBAR_CAPS.every((name) => typeof controller[name] === 'function') &&
+          missing.length === 0 &&
           Object.keys(rightbar?.options.inject?.() ?? {}).join(',') === 'rightbar',
-        RIGHTBAR_CAPS.filter((name) => typeof controller?.[name] !== 'function').join('、') ||
-          Object.keys(rightbar?.options.inject?.() ?? {}).join(','),
+        missing.join('、') || Object.keys(rightbar?.options.inject?.() ?? {}).join(','),
       );
     }),
   check('rightbar controller 交出 useRightbar 与 usePanelActive 两只 hook（主面板页看板让位）', (ctx, report) => {

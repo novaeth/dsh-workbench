@@ -19,9 +19,9 @@ import type { StepTitleKeyOf } from './board/Breadcrumbs';
 import { seedRightbarWidth } from './shell/rightbar-width';
 import {
   createRightbarStore,
-  type RightbarColumn,
   type RightbarPersistence,
   type RightbarState,
+  type RightbarStore,
 } from './shell/store';
 import { currentContextViewOf, type CurrentContextView } from '@/app/layouts/current-context';
 import {
@@ -29,25 +29,6 @@ import {
   createRightbarTrack,
   type RightbarTrackPresentation,
 } from './runtime/rightbar-track';
-
-export interface RightbarObservable {
-  getSnapshot(): RightbarState;
-  subscribe(listener: () => void): () => void;
-}
-
-export interface RightbarActions {
-  applyRightbar: (presentation: RightbarTrackPresentation) => void;
-  releaseRightbar: () => void;
-  toggleRightbar: () => void;
-  setExpanded: (expanded: boolean) => void;
-  openPanel: (step: PanelStep) => void;
-  goToPanel: (index: number) => void;
-  closeDetail: () => void;
-  openMarket: () => void;
-  buildModule: (prompt?: string) => void;
-  units: ClientUnitRegistry;
-  manifestReads: UnitManifests;
-}
 
 export interface RightbarWiringSlots {
   readonly useSessions: SnapshotSelectorHook<SessionsSnapshot>;
@@ -99,15 +80,16 @@ export interface RightbarScene {
   readonly board: RightbarBoardScene;
 }
 
-export interface RightbarController extends RightbarActions {
+export interface RightbarController {
+  readonly store: RightbarStore;
   readonly useRightbar: SnapshotSelectorHook<RightbarState>;
   readonly usePanelActive: SnapshotSelectorHook<boolean>;
   useWiring(slots: RightbarWiringSlots): RightbarScene;
-  getSnapshot(): RightbarState;
-  subscribe(listener: () => void): () => void;
-  setColumn(column: RightbarColumn): void;
-  openDetail(unit: string, id: string): void;
-  dispose(): void;
+  applyRightbar: (presentation: RightbarTrackPresentation) => void;
+  releaseRightbar: () => void;
+  openMarket: () => void;
+  buildModule: (prompt?: string) => void;
+  dispose: () => void;
 }
 
 export interface RightbarControllerOptions {
@@ -167,10 +149,6 @@ export function createRightbarController(
   options: RightbarControllerOptions,
 ): RightbarController {
   const store = createRightbarStore(options.persistence);
-  const rightbar: RightbarObservable = {
-    getSnapshot: () => store.getSnapshot(),
-    subscribe: (listener) => store.subscribe(listener),
-  };
   const track = createRightbarTrack(ctx.layout);
   const panelActive = createPanelActiveSource(ctx.layout.panelInfo);
   const layoutPanels = (ctx.layout as typeof ctx.layout & { readonly panels?: DshLayoutPanels }).panels;
@@ -185,7 +163,7 @@ export function createRightbarController(
     seedRightbarWidth(layoutPanels);
   };
 
-  const useRightbar = selectorHookOf(rightbar);
+  const useRightbar = selectorHookOf(store);
   const usePanelActive = selectorHookOf(panelActive);
 
   const useWiring = (slots: RightbarWiringSlots): RightbarScene => {
@@ -218,6 +196,7 @@ export function createRightbarController(
   };
 
   return {
+    store,
     openMarket: () => {
       if (!disposed) options.openMarket();
     },
@@ -226,39 +205,19 @@ export function createRightbarController(
       track.apply(presentation);
       if (presentation.shown) seedWidthOnce();
     },
-    releaseRightbar: () => track.release(),
-    toggleRightbar: () => {
-      if (!disposed) store.toggleExpanded();
+    releaseRightbar: () => {
+      if (!disposed) track.release();
     },
-    setExpanded: (expanded) => {
-      if (!disposed) store.setExpanded(expanded);
+    buildModule: (prompt) => {
+      if (!disposed) options.buildModule(prompt);
     },
-    openPanel: (step) => {
-      if (!disposed) store.open(step);
-    },
-    goToPanel: (index) => {
-      if (!disposed) store.goTo(index);
-    },
-    closeDetail: () => {
-      if (!disposed) store.closeDetail();
-    },
-    buildModule: options.buildModule,
-    units,
-    manifestReads,
     useRightbar,
     usePanelActive,
     useWiring,
-    getSnapshot: rightbar.getSnapshot,
-    subscribe: rightbar.subscribe,
-    setColumn: (column) => {
-      if (!disposed) store.setColumn(column);
-    },
-    openDetail: (unit, id) => {
-      if (!disposed) store.openDetail(unit, id);
-    },
     dispose: () => {
       if (disposed) return;
       disposed = true;
+      store.dispose();
       track.dispose();
     },
   };

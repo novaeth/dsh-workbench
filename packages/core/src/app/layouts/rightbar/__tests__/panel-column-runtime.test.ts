@@ -88,13 +88,13 @@ describe('面板列运行', () => {
 
     openLongTaskDetailOf('unit-demo', 'task-1');
 
-    expect(runtime.rightbar.getSnapshot().column).toBe('workbench');
-    expect(runtime.rightbar.getSnapshot().expanded).toBe(true);
-    expect(runtime.rightbar.getSnapshot().detail).toEqual({ unit: 'unit-demo', id: 'task-1' });
+    expect(runtime.controller.store.getSnapshot().column).toBe('workbench');
+    expect(runtime.controller.store.getSnapshot().expanded).toBe(true);
+    expect(runtime.controller.store.getSnapshot().detail).toEqual({ unit: 'unit-demo', id: 'task-1' });
 
     runtime.dispose();
     openLongTaskDetailOf('unit-demo', 'task-2');
-    expect(runtime.rightbar.getSnapshot().detail).toEqual({ unit: 'unit-demo', id: 'task-1' });
+    expect(runtime.controller.store.getSnapshot().detail).toEqual({ unit: 'unit-demo', id: 'task-1' });
   });
 
   it('借道后回到工作台会取消待打开动作', () => {
@@ -111,12 +111,12 @@ describe('面板列运行', () => {
     runtime.start();
 
     runtime.selectColumn('dsh');
-    expect(runtime.rightbar.getSnapshot().column).toBe('dsh');
+    expect(runtime.controller.store.getSnapshot().column).toBe('dsh');
     runtime.selectColumn('workbench');
     vi.advanceTimersByTime(200);
 
-    expect(runtime.rightbar.getSnapshot().column).toBe('workbench');
-    expect(runtime.rightbar.getSnapshot().expanded).toBe(true);
+    expect(runtime.controller.store.getSnapshot().column).toBe('workbench');
+    expect(runtime.controller.store.getSnapshot().expanded).toBe(true);
     expect(toggleExpanded).not.toHaveBeenCalled();
     runtime.dispose();
   });
@@ -126,15 +126,15 @@ describe('面板列运行', () => {
     const first = createPanelColumnRuntime(fixture({ persistence }).runtimeOptions);
     first.start();
     openLongTaskDetailOf('unit-demo', 'task-old');
-    first.actions.setExpanded(false);
+    first.controller.store.setExpanded(false);
     first.dispose();
 
     const second = createPanelColumnRuntime(fixture({ persistence }).runtimeOptions);
 
     expect(data.get(STORAGE_KEY_RIGHTBAR)).toBe('false');
-    expect(second.rightbar.getSnapshot().expanded).toBe(false);
-    expect(second.rightbar.getSnapshot().trail).toEqual([{ kind: 'board' }]);
-    expect(second.rightbar.getSnapshot().detail).toBeNull();
+    expect(second.controller.store.getSnapshot().expanded).toBe(false);
+    expect(second.controller.store.getSnapshot().trail).toEqual([{ kind: 'board' }]);
+    expect(second.controller.store.getSnapshot().detail).toBeNull();
     second.dispose();
   });
 });

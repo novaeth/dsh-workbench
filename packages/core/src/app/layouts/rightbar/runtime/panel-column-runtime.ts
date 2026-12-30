@@ -6,16 +6,9 @@ import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { openBootLongTaskDetail, setLongTaskNavigation, type LongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import { Rightbar } from '../shell/Rightbar';
 import type { RightbarColumn, RightbarPersistence } from '../shell/store';
-import {
-  createRightbarController,
-  type RightbarActions,
-  type RightbarController,
-  type RightbarObservable,
-} from '../rightbar-controller';
+import { createRightbarController, type RightbarController } from '../rightbar-controller';
 import { createDshBorrow } from './dsh-borrow';
 import { createDshColumnSource, type DshColumnSource } from './dsh-column-source';
-
-export type { RightbarObservable } from '../rightbar-controller';
 
 export interface PanelColumnRuntimeOptions {
   readonly ctx: DshClientContext;
@@ -30,9 +23,7 @@ export interface PanelColumnRuntimeOptions {
 }
 
 export interface PanelColumnRuntime {
-  readonly rightbar: RightbarObservable;
   readonly controller: RightbarController;
-  readonly actions: RightbarActions;
   readonly dshColumn: DshColumnSource;
   selectColumn(column: RightbarColumn): void;
   start(): void;
@@ -81,27 +72,27 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
     official,
     yieldColumn: () => {
       controller.releaseRightbar();
-      controller.setColumn('dsh');
+      controller.store.setColumn('dsh');
       ctx.layout.closeRightbar();
       releaseWorkbenchColumn();
     },
     reclaimColumn: () => {
-      controller.setColumn('workbench');
+      controller.store.setColumn('workbench');
       armWorkbenchColumn();
-      controller.setExpanded(true);
+      controller.store.setExpanded(true);
     },
   });
 
   const dshColumn = createDshColumnSource(() => borrow.open(), [
     ctx.layout.panelInfo,
     { subscribe: (listener) => official()?.mounted.subscribe(listener) ?? (() => undefined) },
-    { subscribe: (listener) => controller.subscribe(listener) },
+    { subscribe: (listener) => controller.store.subscribe(listener) },
   ]);
 
   const selectColumn = (column: RightbarColumn): void => {
     if (disposed) return;
-    if (controller.getSnapshot().column === column) {
-      if (column === 'workbench') controller.toggleRightbar();
+    if (controller.store.getSnapshot().column === column) {
+      if (column === 'workbench') controller.store.toggleExpanded();
       else borrow.toggle();
       return;
     }
@@ -112,14 +103,12 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
   const openLongTaskDetail = (unit: string, id: string): void => {
     if (disposed) return;
     borrow.back();
-    controller.openDetail(unit, id);
-    controller.setExpanded(true);
+    controller.store.openDetail(unit, id);
+    controller.store.setExpanded(true);
   };
 
   return {
-    rightbar: controller,
     controller,
-    actions: controller,
     dshColumn,
     selectColumn,
 
@@ -128,7 +117,7 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
       setLongTaskNavigation({ openDetail: openLongTaskDetail, openWorkspace: options.openWorkspace });
       openBootLongTaskDetail();
       borrow.start();
-      if (controller.getSnapshot().column === 'workbench') armWorkbenchColumn();
+      if (controller.store.getSnapshot().column === 'workbench') armWorkbenchColumn();
     },
 
     dispose() {
@@ -139,7 +128,7 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
       controller.dispose();
       releaseWorkbenchColumn();
       try {
-        if (controller.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
+        if (controller.store.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
       } catch (error) {
         console.warn('[dsh-workbench] 卸载时收起右栏失败：', error);
       }

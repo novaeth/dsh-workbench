@@ -186,6 +186,33 @@ describe('createRightbarStore', () => {
     expect(notified).toBe(2);
   });
 
+  it('销毁后写动作与存储写入都不再生效，快照保持最后状态', () => {
+    const { persistence, writes } = memoryPersistence();
+    const store = createRightbarStore(persistence);
+    store.open({ kind: 'issues' });
+    store.openDetail('inventory', 'run-1');
+    let notified = 0;
+    store.subscribe(() => {
+      notified += 1;
+    });
+    const before = store.getSnapshot();
+
+    store.dispose();
+    store.setExpanded(false);
+    store.toggleExpanded();
+    store.setColumn('dsh');
+    store.open({ kind: 'board' });
+    store.goTo(0);
+    store.back();
+    store.openDetail('inventory', 'run-2');
+    store.closeDetail();
+    store.dispose();
+
+    expect(store.getSnapshot()).toBe(before);
+    expect(writes).toEqual([]);
+    expect(notified).toBe(0);
+  });
+
   it('切列不动展开态，展开态也不动列', () => {
     const { persistence } = memoryPersistence();
     const store = createRightbarStore(persistence);

@@ -6,7 +6,7 @@ const rightbarWire = (ctx) => {
     return ctx.rightbarController;
   };
   return {
-    columnState: () => controller()?.getSnapshot?.(),
+    columnState: () => controller()?.store?.getSnapshot?.(),
     selectColumn: face().selectColumn,
     registered: () => ctx.registrations.some((r) => r.options.name === 'rightbar'),
   };

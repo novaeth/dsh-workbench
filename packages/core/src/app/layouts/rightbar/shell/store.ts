@@ -30,6 +30,7 @@ export interface RightbarStore {
   back(): void;
   openDetail(unit: string, id: string): void;
   closeDetail(): void;
+  dispose(): void;
 }
 
 export interface RightbarPersistence {
@@ -83,8 +84,10 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
     },
     sameState,
   );
+  let disposed = false;
 
   function commit(next: RightbarState): void {
+    if (disposed) return;
     store.set(next);
   }
 
@@ -98,23 +101,27 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
     });
   }
 
+  function setExpandedValue(expanded: boolean): void {
+    if (disposed) return;
+    const state = store.snapshot();
+    if (expanded === state.expanded) return;
+    persistence.writeFlag(STORAGE_KEY_RIGHTBAR, expanded);
+    commit({ expanded, column: state.column, trail: state.trail, detail: state.detail });
+  }
+
   return {
     getSnapshot: () => store.snapshot(),
 
     subscribe: store.subscribe,
 
-    setExpanded(expanded) {
-      const state = store.snapshot();
-      if (expanded === state.expanded) return;
-      persistence.writeFlag(STORAGE_KEY_RIGHTBAR, expanded);
-      commit({ expanded, column: state.column, trail: state.trail, detail: state.detail });
-    },
+    setExpanded: setExpandedValue,
 
     toggleExpanded() {
-      this.setExpanded(!store.snapshot().expanded);
+      setExpandedValue(!store.snapshot().expanded);
     },
 
     setColumn(column) {
+      if (disposed) return;
       const state = store.snapshot();
       if (column === state.column) return;
       persistence.writeText(STORAGE_KEY_RIGHTBAR_COLUMN, column);
@@ -154,6 +161,10 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
       const state = store.snapshot();
       if (state.detail === null) return;
       commit({ expanded: state.expanded, column: state.column, trail: state.trail, detail: null });
+    },
+
+    dispose() {
+      disposed = true;
     },
   };
 }

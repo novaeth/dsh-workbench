@@ -8,10 +8,9 @@ import type {
   Translate,
   WorkspaceSnapshot,
 } from '@dsh-workbench/shared';
-import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
 import type { RightbarController, RightbarScene } from '../rightbar-controller';
-import type { RightbarState } from '../shell/store';
+import type { RightbarState, RightbarStore } from '../shell/store';
 import { Rightbar, type RightbarProps } from '../shell/Rightbar';
 
 vi.mock('@/shared/hooks/runtime/use-capability-gate', () => ({
@@ -51,7 +50,6 @@ function fixture() {
   const workspaces: WorkspaceSnapshot = { items: [], archivedSessionIds: [], pinnedSessionIds: [], phase: 'ready' };
   const environments: readonly EnvironmentView[] = [];
   const modules = { stepOwner: () => undefined, byId: () => undefined } as unknown as BoardRegistry;
-  const units = { board: modules, manifests: () => [] } as unknown as ClientUnitRegistry;
   const wiring: RightbarScene = {
     header: {
       trail: state.trail,
@@ -78,25 +76,28 @@ function fixture() {
     },
   };
   const useWiring = vi.fn((_slots: unknown) => wiring);
+  const store = {
+    getSnapshot: () => state,
+    subscribe: () => () => undefined,
+    setExpanded: vi.fn(),
+    toggleExpanded: vi.fn(),
+    setColumn: vi.fn(),
+    open: vi.fn(),
+    goTo: vi.fn(),
+    back: vi.fn(),
+    openDetail: vi.fn(),
+    closeDetail: vi.fn(),
+    dispose: vi.fn(),
+  } satisfies RightbarStore;
   const controller = {
+    store,
     applyRightbar: vi.fn(),
     releaseRightbar: vi.fn(),
-    toggleRightbar: vi.fn(),
-    setExpanded: vi.fn(),
-    openPanel: vi.fn(),
-    goToPanel: vi.fn(),
-    closeDetail: vi.fn(),
     openMarket: vi.fn(),
     buildModule: vi.fn(),
-    units,
-    manifestReads: {} as never,
     useRightbar: hookOf(state),
     usePanelActive: hookOf(false),
     useWiring,
-    getSnapshot: () => state,
-    subscribe: () => () => undefined,
-    setColumn: vi.fn(),
-    openDetail: vi.fn(),
     dispose: vi.fn(),
   } satisfies RightbarController;
   const props: RightbarProps = {
@@ -109,12 +110,12 @@ function fixture() {
     useWorkspaces: hookOf(workspaces),
     rightbar: controller,
   };
-  return { props, controller, useWiring };
+  return { props, controller, store, useWiring };
 }
 
 describe('右栏组件 · controller 渲染', () => {
   it('★ 只从 controller 取接线与状态：展开时挂上已打开标记，无项目时落到空态', () => {
-    const { props, controller, useWiring } = fixture();
+    const { props, controller, store, useWiring } = fixture();
     const html = renderToStaticMarkup(h(Rightbar, props));
 
     expect(useWiring).toHaveBeenCalledTimes(1);
@@ -129,7 +130,7 @@ describe('右栏组件 · controller 渲染', () => {
     expect(html).toContain('data-wb-open=""');
     expect(html).toContain('aria-label="rightbar.label"');
     expect(html).toContain('rightbar.noProject');
-    expect(controller.setExpanded).not.toHaveBeenCalled();
+    expect(store.setExpanded).not.toHaveBeenCalled();
     expect(controller.openMarket).not.toHaveBeenCalled();
   });
 

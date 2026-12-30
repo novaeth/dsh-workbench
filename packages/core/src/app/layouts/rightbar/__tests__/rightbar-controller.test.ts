@@ -45,43 +45,50 @@ function fixture(options: { buildModule?: (prompt?: string) => void; openMarket?
     reloadManifests,
     openMarket,
   };
-  return { ctx, controllerOptions, units, manifestReads, buildModule, reloadManifests, openMarket };
+  return { ctx, controllerOptions, units, manifestReads, buildModule, reloadManifests, openMarket, openRightbar };
 }
 
 describe('右栏 controller', () => {
-  it('动作写进同一份快照，清理后不再改状态', () => {
-    const { ctx, controllerOptions, units, manifestReads, buildModule, openMarket } = fixture();
+  it('状态动作归 store，清理后命令与 store 写入都不再生效', () => {
+    const { ctx, controllerOptions, buildModule, openMarket, openRightbar } = fixture();
     const controller = createRightbarController(ctx, controllerOptions);
+    const store = controller.store;
 
-    expect(controller.units).toBe(units);
-    expect(controller.manifestReads).toBe(manifestReads);
-    expect(controller.buildModule).toBe(buildModule);
-
+    controller.buildModule('加一个模块');
+    expect(buildModule).toHaveBeenCalledWith('加一个模块');
     controller.openMarket();
     expect(openMarket).toHaveBeenCalledTimes(1);
 
-    controller.setExpanded(false);
-    expect(controller.getSnapshot().expanded).toBe(false);
-    controller.toggleRightbar();
-    expect(controller.getSnapshot().expanded).toBe(true);
-    controller.openPanel({ kind: 'issues' });
-    expect(controller.getSnapshot().trail).toEqual([{ kind: 'board' }, { kind: 'issues' }]);
-    controller.goToPanel(0);
-    expect(controller.getSnapshot().trail).toEqual([{ kind: 'board' }]);
-    controller.openDetail('unit-demo', 'task-1');
-    expect(controller.getSnapshot().detail).toEqual({ unit: 'unit-demo', id: 'task-1' });
-    controller.closeDetail();
-    expect(controller.getSnapshot().detail).toBeNull();
-    controller.setColumn('dsh');
-    expect(controller.getSnapshot().column).toBe('dsh');
+    store.setExpanded(false);
+    expect(store.getSnapshot().expanded).toBe(false);
+    store.toggleExpanded();
+    expect(store.getSnapshot().expanded).toBe(true);
+    store.open({ kind: 'issues' });
+    expect(store.getSnapshot().trail).toEqual([{ kind: 'board' }, { kind: 'issues' }]);
+    store.goTo(0);
+    expect(store.getSnapshot().trail).toEqual([{ kind: 'board' }]);
+    store.openDetail('unit-demo', 'task-1');
+    expect(store.getSnapshot().detail).toEqual({ unit: 'unit-demo', id: 'task-1' });
+    store.closeDetail();
+    expect(store.getSnapshot().detail).toBeNull();
+    store.setColumn('dsh');
+    expect(store.getSnapshot().column).toBe('dsh');
+
+    controller.applyRightbar({ shown: true, track: true, fullscreen: false });
+    expect(openRightbar).toHaveBeenCalledTimes(1);
 
     controller.dispose();
     controller.openMarket();
-    controller.setExpanded(false);
-    controller.openPanel({ kind: 'issues' });
+    controller.buildModule('清理后');
+    controller.applyRightbar({ shown: true, track: true, fullscreen: false });
+    controller.releaseRightbar();
+    store.setExpanded(false);
+    store.open({ kind: 'issues' });
     expect(openMarket).toHaveBeenCalledTimes(1);
-    expect(controller.getSnapshot().expanded).toBe(true);
-    expect(controller.getSnapshot().trail).toEqual([{ kind: 'board' }]);
+    expect(buildModule).toHaveBeenCalledTimes(1);
+    expect(openRightbar).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().expanded).toBe(true);
+    expect(store.getSnapshot().trail).toEqual([{ kind: 'board' }]);
   });
 });
 

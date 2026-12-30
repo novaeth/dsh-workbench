@@ -106,11 +106,11 @@ function PanelHeader({
         <div className={`wb-tabStrip ${styles.tabStrip}`}>
           <Breadcrumbs
             trail={scene.trail}
-            onGoTo={rightbar.goToPanel}
+            onGoTo={rightbar.store.goTo}
             titleKeyOf={scene.titleKeyOf}
             t={t}
             {...(scene.detailOpen
-              ? { detail: { label: t('longTask.detail.title'), onClose: rightbar.closeDetail } }
+              ? { detail: { label: t('longTask.detail.title'), onClose: rightbar.store.closeDetail } }
               : {})}
           />
           <span className="wb-stripFill" />
@@ -169,7 +169,7 @@ function PanelHeader({
                     <IconPanelLeftOutlineRegular size={16} />
                   </span>
                 }
-                onClick={rightbar.toggleRightbar}
+                onClick={rightbar.store.toggleExpanded}
               />
             </Tip>
           </div>
@@ -233,7 +233,7 @@ function BoardContent(props: BoardContentProps) {
             world={world}
             panelToken={scene.panelToken}
             onPanelRefresh={scene.refreshPanel}
-            onNavigate={rightbar.openPanel}
+            onNavigate={rightbar.store.open}
             onOpenMarket={rightbar.openMarket}
             onSummary={onSummary}
             t={t}
@@ -277,7 +277,7 @@ function BoardContent(props: BoardContentProps) {
             world={world}
             panelToken={scene.panelToken}
             onPanelRefresh={scene.refreshPanel}
-            onNavigate={rightbar.openPanel}
+            onNavigate={rightbar.store.open}
             onOpenMarket={rightbar.openMarket}
             onSummary={onSummary}
             onCardFailure={onCardFailure}
@@ -291,6 +291,7 @@ function BoardContent(props: BoardContentProps) {
 
 export function Rightbar(props: RightbarProps) {
   const rightbar = props.rightbar;
+  const store = rightbar.store;
   const scene = rightbar.useWiring(props);
   const {
     modules,
@@ -314,7 +315,7 @@ export function Rightbar(props: RightbarProps) {
   const enabledUnits = panelBoard?.units ?? null;
   const [modulesOpen, setModulesOpen] = useState(false);
   const asideRef = useRef<HTMLElement | null>(null);
-  const { setExpanded } = rightbar;
+  const { setExpanded } = store;
   const mainPanelActive = rightbar.usePanelActive((active) => active);
 
   const unitUsable = marketUnitUsableOf(capabilities);
@@ -405,7 +406,7 @@ export function Rightbar(props: RightbarProps) {
         workspace={boardWorkspace}
       />
 
-      <PanelBody detail={detail} t={props.t} onCloseDetail={rightbar.closeDetail}>
+      <PanelBody detail={detail} t={props.t} onCloseDetail={store.closeDetail}>
         <BoardContent
           scene={scene.board}
           rightbar={rightbar}
