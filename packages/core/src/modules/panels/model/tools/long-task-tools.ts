@@ -1,7 +1,19 @@
 import { text as str } from '@dsh-workbench/shared/host-internal';
 import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host-internal';
-import { longTaskCurrentStage, longTaskDeepestStage, pathWithinFolder, sessionIdOf, stopLongTaskOf } from '@dsh-workbench/shared/host-internal';
+import type {
+  LongTaskSnapshot,
+  LongTaskStopOutcome,
+  LongTaskTreeRuns,
+} from '@dsh-workbench/shared/host-internal';
+import {
+  longTaskCurrentStage,
+  longTaskDeepestStage,
+  longTaskStatusWord,
+  pathWithinFolder,
+  sessionIdOf,
+  stopLongTaskOf,
+  stopVerdictOf,
+} from '@dsh-workbench/shared/host-internal';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { passParse } from './tool-params';
@@ -11,23 +23,11 @@ import { stopVerdictFor } from '../approval/approval';
 
 export type { LongTaskRunsLookup } from './tool-descriptor';
 
-const STATUS_WORDS: Readonly<Record<string, string>> = {
-  running: '运行中',
-  stopping: '停止中',
-  'needs-human': '待处理',
-  stopped: '已停止',
-  ok: '已完成',
-  failed: '失败',
-};
-
 const NO_WORKSPACE = '读不到当前会话所在的工作区。长任务按工作区记录，无法读取。';
 
 const NO_RUNS =
   '当前工作区没有运行中的长任务，也没有十分钟内刚结束的。' +
   '要起一趟长任务，调对应模块的工具。';
-
-const NO_ARGS = '需要 unit 与 id（都从 workbench_long_tasks_list 取）。';
-const NO_RUN = '没有这条长任务：unit 与 id 不匹配；先用 workbench_long_tasks_list 核对。';
 
 const LIST_OUTPUT: DshToolOutputDefinition = {
   schema: {
@@ -92,10 +92,6 @@ function arg(raw: unknown, key: string): string {
   return str(typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)[key] : undefined);
 }
 
-function statusWord(status: string): string {
-  return STATUS_WORDS[status] ?? status;
-}
-
 function originOf(session: string, caller: string | null): string {
   if (session === '') return '用户发起';
   return session === caller ? '本会话发起' : '其他会话发起';
@@ -143,7 +139,7 @@ function lineOf(run: ListedRun, index: number, caller: string | null): string {
   const parts = [
     run.unit,
     run.target,
-    statusWord(run.status),
+    longTaskStatusWord(run.status),
     run.step,
     run.intervention === '' ? '' : '待用户处理：' + run.intervention,
     run.id === '' ? '' : 'id=' + run.id,
@@ -201,56 +197,23 @@ export const longTaskToolDescriptors: readonly PanelsToolDescriptor<LongTaskTool
     async execute(raw: unknown, exec: DshToolRunContext, runtime: LongTaskToolRuntime) {
       const unit = arg(raw, 'unit');
       const id = arg(raw, 'id');
-      if (unit === '' || id === '') return { text: NO_ARGS, stopped: false };
-      const facade = runtime.longTaskRuns?.().get(unit);
-      if (facade === undefined) return { text: NO_RUN, stopped: false };
-      const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
-      const outcome = stopLongTaskOf({
-        runs: facade,
-        unit,
-        id,
-        workspace,
-        by: sessionIdOf(exec) ?? undefined,
-      });
-      if (outcome.kind === 'stopped') {
-        return {
-          text:
-            '已请求停止：' +
-            outcome.unit +
-            ' · ' +
-            outcome.target +
-            '（' +
-            outcome.id +
-            '）。模块完成之后才会变成已停止。',
-          stopped: true,
-        };
-      }
-      if (outcome.kind === 'missing-id') return { text: NO_ARGS, stopped: false };
-      if (outcome.kind === 'not-found') return { text: NO_RUN, stopped: false };
-      if (outcome.kind === 'no-workspace' || outcome.kind === 'out-of-workspace') {
-        return {
-          text: '这条长任务不在当前工作区（位于 ' + outcome.workspace + '），未执行停止。',
-          stopped: false,
-        };
-      }
-      if (outcome.kind === 'already-stopping') {
-        return {
-          text:
-            '这条长任务正在停止（' +
-            outcome.unit +
-            ' · ' +
-            outcome.target +
-            '）；完成后状态变为已停止，无需重复调用。',
-          stopped: false,
-        };
-      }
-      if (outcome.kind === 'not-stoppable') {
-        return { text: '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。', stopped: false };
-      }
-      return {
-        text: '这条长任务已不在运行（' + statusWord(outcome.status) + '），未重复执行。',
-        stopped: false,
+      const toolOf = (outcome: LongTaskStopOutcome) => {
+        const verdict = stopVerdictOf(outcome, 'agent');
+        return { text: verdict.text, stopped: verdict.stopped };
       };
+      if (unit === '' || id === '') return toolOf({ kind: 'missing-id' });
+      const facade = runtime.longTaskRuns?.().get(unit);
+      if (facade === undefined) return toolOf({ kind: 'not-found' });
+      const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
+      return toolOf(
+        stopLongTaskOf({
+          runs: facade,
+          unit,
+          id,
+          workspace,
+          by: sessionIdOf(exec) ?? undefined,
+        }),
+      );
     },
   },
 ];

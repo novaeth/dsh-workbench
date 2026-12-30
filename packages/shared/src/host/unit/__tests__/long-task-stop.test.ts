@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LongTaskSnapshot } from '../../../contract/long-task/tree.js';
 import type { LongTaskTreeRuns } from '../long-task-host.js';
-import { stopLongTaskOf } from '../long-task-stop.js';
+import { longTaskStatusWord, stopLongTaskOf, stopVerdictOf } from '../long-task-stop.js';
 
 function snapshotOf(over: Partial<LongTaskSnapshot> = {}): LongTaskSnapshot {
   return {
@@ -238,5 +238,120 @@ describe('长任务停止：一次停止的全部判定只在这里', () => {
     expect(
       stopLongTaskOf({ runs: stoppingUnstoppable, unit: 'inventory', id: 'run-1', workspace: '/w/a' }),
     ).toEqual({ kind: 'already-stopping', unit: 'inventory', id: 'run-1', target: 'release' });
+  });
+});
+
+describe('长任务停止的结论：outcome → 判词只在这里', () => {
+  const stopped = { kind: 'stopped', unit: 'inventory', id: 'run-1', target: 'env-prod' } as const;
+  const alreadyStopping = {
+    kind: 'already-stopping',
+    unit: 'inventory',
+    id: 'run-1',
+    target: 'env-prod',
+  } as const;
+
+  it('★★ stopped：两种读者同一句成功文案', () => {
+    const expected = {
+      ok: true,
+      stopped: true,
+      text: '已请求停止：inventory · env-prod（run-1）。模块完成之后才会变成已停止。',
+    };
+    expect(stopVerdictOf(stopped, 'user')).toEqual(expected);
+    expect(stopVerdictOf(stopped, 'agent')).toEqual(expected);
+  });
+
+  it('★★ missing-id：用户说重试，agent 指到清单工具', () => {
+    expect(stopVerdictOf({ kind: 'missing-id' }, 'user')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '没有指明要停哪一趟，请重试。',
+    });
+    expect(stopVerdictOf({ kind: 'missing-id' }, 'agent')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '需要 unit 与 id（都从 workbench_long_tasks_list 取）。',
+    });
+  });
+
+  it('★★ not-found：用户让重开面板，agent 让核对 unit 与 id', () => {
+    expect(stopVerdictOf({ kind: 'not-found' }, 'user')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '没有这条任务，列表可能已经变化。请重新打开面板。',
+    });
+    expect(stopVerdictOf({ kind: 'not-found' }, 'agent')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '没有这条长任务：unit 与 id 不匹配；先用 workbench_long_tasks_list 核对。',
+    });
+  });
+
+  it('★★ 缺工作区 / 外区：两种读者共用一句，带任务所在工作区', () => {
+    expect(stopVerdictOf({ kind: 'no-workspace', workspace: '/w/a' }, 'user')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '这条长任务不在当前工作区（位于 /w/a），未执行停止。',
+    });
+    expect(stopVerdictOf({ kind: 'out-of-workspace', workspace: '/w/b' }, 'agent')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '这条长任务不在当前工作区（位于 /w/b），未执行停止。',
+    });
+  });
+
+  it('★★ already-stopping：用户等结束，agent 被告知别重复调', () => {
+    expect(stopVerdictOf(alreadyStopping, 'user')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '这条任务正在停止，等它结束后再试。',
+    });
+    expect(stopVerdictOf(alreadyStopping, 'agent')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '这条长任务正在停止（inventory · env-prod）；完成后状态变为已停止，无需重复调用。',
+    });
+  });
+
+  it('★★ not-stoppable：两种读者同一句', () => {
+    for (const reader of ['user', 'agent'] as const) {
+      expect(
+        stopVerdictOf(
+          { kind: 'not-stoppable', unit: 'inventory', id: 'run-1', target: 'env-prod' },
+          reader,
+        ),
+      ).toEqual({
+        ok: false,
+        stopped: false,
+        text: '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。',
+      });
+    }
+  });
+
+  it('★★ not-running：用户说已结束，agent 带状态口径（不知道口径时原样）', () => {
+    expect(stopVerdictOf({ kind: 'not-running', status: 'ok' }, 'user')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '这条任务已经结束，不能再停。',
+    });
+    expect(stopVerdictOf({ kind: 'not-running', status: 'stopped' }, 'agent')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '这条长任务已不在运行（已停止），未重复执行。',
+    });
+    expect(stopVerdictOf({ kind: 'not-running', status: 'paused' as never }, 'agent')).toEqual({
+      ok: false,
+      stopped: false,
+      text: '这条长任务已不在运行（paused），未重复执行。',
+    });
+  });
+
+  it('★ 状态口径表覆盖六种态，未知态原样返回', () => {
+    expect(longTaskStatusWord('running')).toBe('运行中');
+    expect(longTaskStatusWord('stopping')).toBe('停止中');
+    expect(longTaskStatusWord('needs-human')).toBe('待处理');
+    expect(longTaskStatusWord('stopped')).toBe('已停止');
+    expect(longTaskStatusWord('ok')).toBe('已完成');
+    expect(longTaskStatusWord('failed')).toBe('失败');
+    expect(longTaskStatusWord('paused')).toBe('paused');
   });
 });

@@ -9,6 +9,7 @@ import {
   seenRouteOf,
   stopLongTaskOf,
   stopRouteOf,
+  stopVerdictOf,
 } from '@dsh-workbench/shared/host-internal';
 import type {
   LongTaskAnswerOutcome,
@@ -43,8 +44,6 @@ function workspaceOf(payload: unknown): string {
   const workspace = (payload as { readonly workspace?: unknown } | null)?.workspace;
   return typeof workspace === 'string' ? workspace : '';
 }
-
-const NOT_STOPPABLE = '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。';
 
 function actionOf(resource: string, handle: (payload: unknown) => unknown, redact = false): RunsAction {
   return redact ? { resource, redact, handle } : { resource, handle };
@@ -158,26 +157,16 @@ export function withRunsRoute(
   const stop: RunsAction = {
     resource: stopRouteOf(unit),
     handle(payload) {
-      const outcome = stopLongTaskOf({
-        runs,
-        unit,
-        id: idOf(payload) ?? '',
-        workspace: workspaceOf(payload),
-      });
-      if (outcome.kind === 'stopped') return { ok: true, stopped: true };
-      if (outcome.kind === 'missing-id') return { ok: false, text: '没有指明要停哪一趟，请重试。' };
-      if (outcome.kind === 'not-found') {
-        return { ok: false, text: '没有这条任务，列表可能已经变化。请重新打开面板。' };
-      }
-      if (outcome.kind === 'already-stopping') {
-        return { ok: false, text: '这条任务正在停止，等它结束后再试。' };
-      }
-      if (outcome.kind === 'not-running') return { ok: false, text: '这条任务已经结束，不能再停。' };
-      if (outcome.kind === 'not-stoppable') return { ok: false, text: NOT_STOPPABLE };
-      return {
-        ok: false,
-        text: '这条长任务不在当前工作区（位于 ' + outcome.workspace + '），未执行停止。',
-      };
+      const verdict = stopVerdictOf(
+        stopLongTaskOf({
+          runs,
+          unit,
+          id: idOf(payload) ?? '',
+          workspace: workspaceOf(payload),
+        }),
+        'user',
+      );
+      return verdict.ok ? { ok: true, stopped: verdict.stopped } : { ok: false, text: verdict.text };
     },
   };
 
