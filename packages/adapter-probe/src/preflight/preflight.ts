@@ -1,16 +1,23 @@
 
 import { messageOf } from '@dsh-workbench/shared/host-internal';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
-import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, WARM_TIMEOUT_MS, hostOsOf, now, productWrite, quoteShellArgFor, tailLines, type BrowserExtension, type Seam } from '@dsh-workbench/shared/host-internal';
-import { canWarm, createBridgeProbe, extensionDriftOf, type BridgeVerdict } from './preflight-bridge.js';
-import { opencliCommandLine, OPENCLI_SITE_SESSION_ENV, OPENCLI_WINDOW_ENV } from '@dsh-workbench/adapter-runtime';
+import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, hostOsOf, now, productWrite, quoteShellArgFor, tailLines, type BrowserExtension, type Seam } from '@dsh-workbench/shared/host-internal';
+import { createBridgeProbe, type BridgeVerdict } from './preflight-bridge.js';
+import type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
+import type { SettledHost } from './preflight-steps.js';
 import { extensionResolverOf } from './preflight-extension.js';
-import { cliRepairOf } from './cli-repair.js';
 import { notePreflightFailed, notePreflightHold } from './preflight-note.js';
 import { persistPreflightSnapshot } from './preflight-snapshot.js';
 import type { DiyPresetVerdict } from './diy-preset-health.js';
-import { settleDiyStep, settleHostStep } from './preflight-steps.js';
-import { patchPreflightStep, preflightSkipOf, preflightStepsOf, type PreflightStepPresence } from './preflight-step-registry.js';
+import {
+  PREFLIGHT_STEP_RUNNERS,
+  preflightEarlyStartsOf,
+  type PreflightRunnerContext,
+  type PreflightRunFacts,
+  type PreflightStepOutcome,
+  type PreflightStepSeat,
+} from './preflight-step-runners.js';
+import { patchPreflightStep, preflightSkipOf, preflightStepsOf, preflightStepOrder, type PreflightStepPresence } from './preflight-step-registry.js';
 import { opencliInstallCommand } from '../install/install.js';
 import type { LocalNpmProvision } from '../toolchain/toolchain.js';
 import type { ToolchainReport } from '../toolchain/toolchain-probe.js';
@@ -20,8 +27,6 @@ import { probeOpencliVersion, type OpencliVersionRun, type OpencliVersionVerdict
 import { createProbeInstanceState, type ProbeInstanceState } from '../probe/probe-instance.js';
 
 export { classifyFailure, type PreflightFailure } from './preflight-failure.js';
-
-const WARM_ENV: Readonly<Record<string, string>> = { ...OPENCLI_WINDOW_ENV, ...OPENCLI_SITE_SESSION_ENV };
 
 export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host' | 'retry';
 
@@ -141,12 +146,6 @@ export function createPreflight(options: {
   const patchStep = (id: PreflightStepId, patch: Partial<PreflightStep>): PreflightSnapshot =>
     set({ steps: patchPreflightStep(current.steps, id, patch) });
 
-  const hostFailure = (detail: string): PreflightSnapshot =>
-    set({ phase: 'failed', error: detail, failure: 'host', guidance: 'host' });
-
-  const cliStep = (patch: Partial<PreflightStep>): PreflightSnapshot =>
-    patchStep('cli', { task: undefined, ...patch });
-
   async function exec(
     stepId: PreflightStepId,
     commandLine: string,
@@ -232,42 +231,7 @@ export function createPreflight(options: {
     return { ok: true, detail: tailLines(result.stdout, 1) };
   }
 
-  async function warmSites(bridge: BridgeVerdict): Promise<BridgeVerdict> {
-    const reads = warmReads();
-    if (reads.length === 0) return bridge;
-    if (!canWarm(bridge)) {
-      patchStep('warm', { status: 'warn', detail: '' });
-      return bridge;
-    }
-
-    patchStep('warm', {
-      status: 'running',
-      action: '预热浏览器站点',
-    });
-    const results = await Promise.all(
-      reads.map((read) =>
-        exec('warm', opencliCommandLine(command, read, 'none', platform), WARM_TIMEOUT_MS, 'safe', WARM_ENV),
-      ),
-    );
-    const failed = reads.filter((_, index) => results[index]?.kind !== 'ok');
-    patchStep('warm', {
-      status: failed.length === 0 ? 'ok' : 'warn',
-      detail: failed.length === 0 ? String(reads.length) : failed.map((read) => read.join(' ')).join(' '),
-      action: undefined,
-    });
-    if (bridge.ok) return bridge;
-
-    const again = await probeBridge();
-    patchStep('bridge', {
-      status: again.ok ? 'ok' : 'warn',
-      detail: again.detail,
-      action: undefined,
-      command: again.command,
-    });
-    return again;
-  }
-
-  const stepSink = {
+const stepSink = {
     get steps() {
       return current.steps;
     },
@@ -278,6 +242,20 @@ export function createPreflight(options: {
       set({ steps: current.steps.filter((item) => item.id !== id) });
     },
   };
+
+  function seatOf(id: PreflightStepId): PreflightStepSeat {
+    return {
+      patch: (patch) => {
+        patchStep(id, patch);
+      },
+      drop: () => {
+        set({ steps: current.steps.filter((item) => item.id !== id) });
+      },
+      log: (text) => {
+        appendLog(id, text);
+      },
+    };
+  }
 
   async function doRun(from?: PreflightStepId): Promise<PreflightSnapshot> {
     const extension = extensionResolverOf({
@@ -304,137 +282,79 @@ export function createPreflight(options: {
         return kept ?? item;
       }),
     });
-    const toolchainStarted = skip('toolchain') ? undefined : options.probeToolchain?.();
-    if (toolchainStarted !== undefined) {
-      patchStep('toolchain', { status: 'running', action: 'node --version · npm --version · pnpm --version' });
-    }
-    const toolchain =
-      toolchainStarted === undefined
-        ? undefined
-        : await toolchainStarted.catch(
-            (): ToolchainReport => ({
-              ok: false,
-              detail: '工具链探测未能启动',
-              nodeMissing: true,
-              npmMissing: true,
-              pnpmProblem: true,
-              stalled: false,
-            }),
-          );
-    if (toolchain !== undefined && toolchain.detail.trim() !== '') appendLog('toolchain', toolchain.detail);
-    for (const line of toolchain?.diagnostics ?? []) appendLog('toolchain', line);
-    if (toolchain !== undefined) {
-      set({ phase: 'checking' });
-      patchStep('toolchain', {
-        status: toolchain.ok ? 'ok' : 'failed',
-        detail: toolchain.detail,
-        action: undefined,
-      });
-      if (!toolchain.ok) {
-        if (toolchain.stalled === true || toolchain.hostBroken === true) return hostFailure(toolchain.detail);
-        return set({ phase: 'failed', error: toolchain.detail, failure: 'missing', guidance: 'install' });
+
+    const facts: PreflightRunFacts = {};
+    const ctx: PreflightRunnerContext = {
+      command,
+      commandToken,
+      platform,
+      withConsole,
+      withBridge,
+      installCommand,
+      logger,
+      extension,
+      extensionDir: options.extensionDir,
+      desktopBrowser: options.desktopBrowser,
+      probeToolchain: options.probeToolchain,
+      probeHost: options.probeHost,
+      probeDiy: options.probeDiy,
+      runtimeCheck: options.runtimeCheck,
+      installed: options.installed,
+      installedNote: options.installedNote,
+      installedProblem: options.installedProblem,
+      facts,
+      sink: stepSink,
+      skipped: skip,
+      previous: (id) => previous.get(id),
+      bridgeIssues: () => (current.bridgeIssues ?? []) as readonly PreflightBridgeIssue[],
+      setPhase: (phase) => {
+        set({ phase });
+      },
+      seat: seatOf,
+      exec,
+      probeVersion,
+      installOpencli,
+      probeBridge,
+      warmReads,
+    };
+
+    const fail = (outcome: Extract<PreflightStepOutcome, { kind: 'halt' }>): PreflightSnapshot =>
+      set({ phase: 'failed', error: outcome.error, failure: outcome.failure, guidance: outcome.guidance });
+    const opened = new Map<PreflightStepId, unknown>();
+    const deferred: Array<() => Promise<PreflightStepOutcome>> = [];
+    for (const id of preflightStepOrder()) {
+      for (const early of preflightEarlyStartsOf(id)) {
+        if (!skip(early) && !opened.has(early)) {
+          opened.set(early, PREFLIGHT_STEP_RUNNERS[early].open?.(ctx));
+        }
       }
-      if (toolchain.pnpmProblem) {
-        appendLog('toolchain', '警告：没有找到可用的 pnpm。pnpm 是 dsh 的前置依赖；安装或更新模块时会失败。');
+      const runner = PREFLIGHT_STEP_RUNNERS[id];
+      if (!skip(id) && !opened.has(id) && runner.open !== undefined) {
+        opened.set(id, runner.open(ctx));
       }
+      const turn = await runner.settle(ctx, opened.get(id));
+      if (turn.kind === 'halt') return fail(turn);
+      if (turn.kind === 'deferred') deferred.push(turn.settle);
+    }
+    for (const settle of deferred) {
+      const outcome = await settle();
+      if (outcome.kind === 'halt') return fail(outcome);
     }
 
-    if (!skip('runtime') && options.runtimeCheck !== undefined) {
-      appendLog('runtime', '> 检查运行环境');
-      patchStep('runtime', { status: 'running' });
-      const verdict = await options.runtimeCheck().catch((error: unknown) => ({
-        ok: false,
-        detail: messageOf(error),
-      }));
-      if (verdict.detail.trim() !== '') appendLog('runtime', verdict.detail);
-      patchStep('runtime', { status: verdict.ok ? 'ok' : 'failed', detail: verdict.detail, action: undefined });
-      if (!verdict.ok) return set({ phase: 'failed', error: verdict.detail, failure: 'missing', guidance: 'install' });
-    }
-
-    const host = settleHostStep(options.probeHost?.(), stepSink);
-
-    const diyStarted = skip('diy') ? undefined : options.probeDiy?.();
-    if (withConsole && !skip('cli')) {
-      cliStep({ status: 'running', task: 'check' });
-      const onDisk = options.installed?.() === true;
-      const note = onDisk ? options.installedNote?.() : options.installedProblem?.();
-      appendLog('cli', `> 自检隔离运行时：${onDisk ? '在' : '不在'}${note === undefined ? '' : `（${note}）`}（探测前）`);
-      if (diyStarted !== undefined) patchStep('diy', { status: 'running' });
-      const repair = await cliRepairOf({
-        probe: probeVersion,
-        install: installOpencli,
-        npmMissing: toolchain?.npmMissing === true,
-        installCommand,
-        emit: {
-          phase: (phase) => {
-            set({ phase });
-          },
-          step: (patch) => {
-            cliStep(patch);
-          },
-          log: (line) => {
-            appendLog('cli', line);
-          },
-        },
-      });
-      if (repair.failure !== undefined) {
-        if (repair.failure.guidance === 'host') return hostFailure(repair.failure.error);
-        return set({
-          phase: 'failed',
-          error: repair.failure.error,
-          failure: repair.failure.failure,
-          guidance: repair.failure.guidance,
-        });
-      }
-    }
-
-    const keptBridge = previous.get('bridge');
-    if (!skip('bridge')) patchStep('bridge', { status: 'running', action: '检查浏览器通道' });
-    const bridge: BridgeVerdict = skip('bridge')
-      ? ({
-          ok: keptBridge?.status === 'ok',
-          detail: keptBridge?.detail ?? '',
-          issues: current.bridgeIssues ?? [],
-        } as BridgeVerdict)
-      : withBridge
-        ? await probeBridge()
-        : ({ ok: true, detail: '', issues: [] } as BridgeVerdict);
-    if (bridge.stalled === true) {
-      patchStep('bridge', { status: 'failed', detail: bridge.detail, action: undefined });
-      return hostFailure(bridge.detail);
-    }
-    if (withBridge && options.desktopBrowser !== undefined && bridge.ok) {
-      await options.desktopBrowser.observe().catch(() => undefined);
-    }
-    const healable = !bridge.ok && warmReads().length > 0 && canWarm(bridge);
-    const drift = bridge.ok
-      ? extensionDriftOf(bridge.facts?.extension, extension?.version)
-      : undefined;
-    const incompatible = bridge.issues.includes('extension-incompatible');
-    if (!healable) {
-      patchStep('bridge', {
-        status: bridge.ok ? (drift === undefined ? 'ok' : 'warn') : incompatible ? 'failed' : 'warn',
-        detail: drift === undefined ? bridge.detail : [bridge.detail, drift].filter((one) => one !== '').join(' · '),
-        action: undefined,
-        ...(bridge.command === undefined ? {} : { command: bridge.command }),
-      });
-    }
-
-    const settled = withBridge ? await warmSites(bridge) : bridge;
-    const diyGap = await settleDiyStep(diyStarted, stepSink, logger, host.gap?.tier === 'older');
-
+    const bridge: BridgeVerdict = facts.bridge ?? { ok: true, detail: '', issues: [] };
+    const host: SettledHost = facts.host ?? {};
     logger?.warn?.(
       `[dsh-workbench] 环境体检：${current.steps.map((item) => `${item.id}=${item.status}`).join(' ')}`,
     );
-    const extensionTarget = incompatible ? extension?.version : undefined;
+    const extensionTarget = facts.extensionIncompatible === true ? extension?.version : undefined;
     const ready = set({
       phase: 'ready',
-      ...(settled.ok ? {} : { bridgeIssues: settled.issues }),
+      ...(bridge.ok ? {} : { bridgeIssues: bridge.issues }),
       ...(extensionTarget === undefined ? {} : { extensionTarget }),
       ...(extension === undefined ? {} : { extensionDir: extension.dir }),
       ...(host.gap === undefined ? {} : { hostGap: host.gap }),
       ...(host.facts === undefined ? {} : { hostFacts: host.facts }),
-      ...(diyGap === undefined ? {} : { diyGap }),
+      ...(facts.diy === undefined ? {} : { diyGap: facts.diy }),
     });
     notePreflightHold(options.diag, ready);
     return ready;

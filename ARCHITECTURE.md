@@ -639,6 +639,7 @@ export function createAdapterSet(ctx): AdapterOverride {
 - **自更新 marker（self-update marker）** module（`shared/src/host/supply/release/self-update-marker.ts`）拥有 `self-update.json` 的规范化、状态转移、字段保留写入、busy / runnerGone / confirmed 谓词与视图 state 归一；启动、runner、进度、journal、settle、resume 与视图都只经它读写，lease 只当互斥锁（ADR-0155）。
  - **自更新起始状态（self-update start）** module（`adapter-probe/src/self-update/self-update-start.ts`）拥有一次自更新的起始事实（起始 marker 事件及 `migration`、救法命令、路径、版本、安装集）；计划、步骤与 runner 读回的计划 marker 共用同一份起始状态（ADR-0229）。
  - **自更新步骤执行（self-update step runners）** module（`adapter-probe/src/self-update/self-update-step-runners.ts` + `self-update-switch.ts`）按 `step.kind` 查表分派 8 种步骤（version / install / verify / switch / expect-boot / prune / bundles / marker），switch 一支与恢复路径、`waitOutInUse` 独居 `self-update-switch.ts`；`self-update-run.ts` 只留循环、抛错兜底与失败收尾（ADR-0303）。
+ - **启动体检步骤执行（preflight step runners）** module（`adapter-probe/src/preflight/preflight-step-runners.ts`）按 `preflightStepOrder()` 逐一走查 7 步（toolchain / runtime / host / cli / bridge / diy / warm），每步一条 runner 管起跑（`open`）与落座（`settle` → continue / halt / deferred）；diy 声明在 cli 门前起跑，bridge 可预热自愈时把复检挂进延迟表、diy 结论排在 warm 之后；`preflight.ts` 只留状态、`exec` / `probeVersion` / `probeBridge` / `installOpencli`、上下文装配与走查循环（ADR-0305）。
  - **探针实例状态（probe instance state）** module（`adapter-probe/src/probe/probe-instance.ts`）拥有桥事实 `BridgeFacts`、release 版本缓存与 release bin 缓存；`adapters-default` 的 runtime port 创建一个实例，health / preflight / probe / supply 共用，模块级 `let` 与全局 reset 已删除（ADR-0237）。
 
 ## 5. 单元协议
@@ -1509,3 +1510,4 @@ pnpm run check:gates:target
 | ADR-0302 | `packages/core/src/app/layouts/market/market/module-versions-tickets.ts` | 读票的七个计数器、两张检查座位与 `allChecking`，以及 `superseded` / `land` / `release` 的先后裁决 |
 | ADR-0303 | `packages/adapter-probe/src/self-update/self-update-step-runners.ts`、`self-update-switch.ts` | 自更新 8 种步骤按 kind 查表分派，每步一个 runner（`apply(step, ctx) → StepOutcome`）；switch 一支的事务日志与恢复路径归 `self-update-switch.ts` |
 | ADR-0304 | `packages/shared/src/host/seam/handles.ts`、`facts.ts` | 子进程句柄生命周期（settled 锁存、exit / onExit / onError / kill / errorOf）与 host 的 spawn / open fact 九个字段 |
+| ADR-0305 | `packages/adapter-probe/src/preflight/preflight-step-runners.ts` | 启动体检 7 步各一条 runner（open / settle → continue / halt / deferred）与 7 键穷尽的 `PREFLIGHT_STEP_RUNNERS`；diy 在 cli 门前起跑，bridge 自愈复检与 diy 结论进延迟表 |
