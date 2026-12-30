@@ -5,6 +5,7 @@ import path from 'node:path';
 import { workspacesRoot } from '../../data/data-root.js';
 import type { DiagRecorder } from '../diag/diag-records.js';
 import { writeJsonFile } from './fs-write.js';
+import { hostInside } from './inside.js';
 
 export interface ModuleStore {
   readonly dir: string;
@@ -51,7 +52,7 @@ function safeName(name: string): string {
 
 function inside(dir: string, name: string): string {
   const full = path.resolve(dir, safeName(name));
-  if (full !== dir && !full.startsWith(dir + path.sep)) {
+  if (!hostInside(dir, full)) {
     throw new Error(`模块只能写自己的文件夹：路径越界「${name}」`);
   }
   return full;

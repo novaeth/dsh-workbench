@@ -1,8 +1,9 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { join, resolve, sep } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   INSTALL_TIMEOUT_MS,
   diagnoseInstallFailure,
+  hostInside,
   installWriteProblem,
   PlanCancelledError,
   PlanStepError,
@@ -41,8 +42,7 @@ function dropTargetOf(line: string, root: string): string | undefined {
   const match = /--dir\s+'([^']+)'/.exec(line);
   if (match === null) return undefined;
   const dir = resolve(match[1] ?? '');
-  const base = resolve(root);
-  if (dir !== base && !dir.startsWith(`${base}${sep}`)) return undefined;
+  if (!hostInside(root, dir)) return undefined;
   return join(dir, 'node_modules');
 }
 

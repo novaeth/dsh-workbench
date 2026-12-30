@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-import { generationPointerTarget, removePath } from '@dsh-workbench/shared/host-internal';
+import { generationPointerTarget, hostInside, removePath } from '@dsh-workbench/shared/host-internal';
 
 export interface PruneVersionsInput {
   readonly versionsDir: string;
@@ -49,7 +49,7 @@ function subdirsOf(dir: string): readonly string[] {
 function versionUnder(versionsDir: string, target: string): string | undefined {
   const root = resolve(versionsDir);
   const abs = resolve(target);
-  if (!abs.startsWith(`${root}${sep}`)) return undefined;
+  if (!hostInside(root, abs, { equal: false })) return undefined;
   return abs.slice(root.length + 1).split(sep)[0];
 }
 

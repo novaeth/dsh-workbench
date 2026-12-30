@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
+import { hostInside } from '../runtime/fs/inside.js';
 import { asRecord } from '../../contract/guards.js';
 import { workspaceDeclarationIn, workspaceDirsOf } from '../supply/install/pnpm-workspace.js';
 
@@ -106,7 +107,7 @@ function checkDirs(workspace: string, start: string, envRoot: string | undefined
     for (const dir of workspaceDirsOf(workspace, parsed.patterns)) push(dir);
   }
   const isolated = envRoot?.trim();
-  const inside = isolated === undefined || isolated === '' || resolve(start).startsWith(resolve(workspace) + sep);
+  const inside = isolated === undefined || isolated === '' || hostInside(workspace, start, { equal: false });
   if (inside) push(start);
   push(workspace);
   return dirs;

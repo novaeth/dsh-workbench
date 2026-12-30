@@ -1,5 +1,5 @@
-import { existsSync, realpathSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, parse, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, parse, resolve } from 'node:path';
+import { hostInside } from '../runtime/fs/inside.js';
 import type { DenialScope, SeamMode, SeamModeReason, SeamPolicy, SeamSource, WriteIntent } from './intent.js';
 import { SeamError } from './intent.js';
 
@@ -66,26 +66,8 @@ export function narrowerMode(left: SeamMode, right: SeamMode): SeamMode {
   return rank(left) <= rank(right) ? left : right;
 }
 
-function realOf(path: string): string {
-  const resolved = resolve(path);
-  if (existsSync(resolved)) {
-    try {
-      return realpathSync.native(resolved);
-    } catch {
-      return resolved;
-    }
-  }
-  const parent = dirname(resolved);
-  if (parent === resolved) return resolved;
-  const realParent = realOf(parent);
-  return realParent === parent ? resolved : join(realParent, basename(resolved));
-}
-
 export function insideOf(root: string, path: string): boolean {
-  const confined = realOf(root);
-  const target = realOf(path);
-  if (target === confined) return true;
-  return target.startsWith(confined.endsWith(sep) ? confined : `${confined}${sep}`);
+  return hostInside(root, path, { real: 'walk' });
 }
 
 export function productPolicy(ceiling: SeamMode, productRoot: string): SeamPolicy {

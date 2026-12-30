@@ -1,7 +1,7 @@
 import { asRecord, text as asText } from '@dsh-workbench/shared/host-internal';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { manifestAt, packageRosterOf, workspaceDeclarationIn } from '@dsh-workbench/shared/host-internal';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { hostInside, manifestAt, packageRosterOf, workspaceDeclarationIn } from '@dsh-workbench/shared/host-internal';
 
 export interface DiyModule {
   readonly unit: string;
@@ -12,10 +12,7 @@ export interface DiyModule {
 }
 
 export function insideRoot(root: string, target: string): boolean {
-  const base = existsSync(root) ? realpathSync(root) : resolve(root);
-  const real = existsSync(target) ? realpathSync(target) : resolve(target);
-  const rel = relative(base, real);
-  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+  return hostInside(root, target, { real: 'leaf' });
 }
 
 export type WorkspaceShape = 'workspace' | 'package' | 'bare';

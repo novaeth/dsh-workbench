@@ -1,9 +1,9 @@
 import * as fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import dayjs from 'dayjs';
-import { now, workbenchRoot, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal';
+import { hostInside, now, workbenchRoot, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal';
 
 const STAGING_ROOT = 'dsh-wb-release';
 
@@ -15,11 +15,6 @@ function keyOf(text: string): string {
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 12);
   const safe = safeOf(text).slice(0, 32);
   return `${safe}-${hash}`;
-}
-
-function inside(base: string, target: string): boolean {
-  const rel = relative(fs.realpathSync(base), fs.realpathSync(target));
-  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 function stagingRoot(): string {
@@ -65,7 +60,7 @@ function adoptable(file: string): boolean {
   if (!fs.existsSync(file) || !regularFileAt(file)) return false;
   const root = join(workbenchRoot(), 'artifacts');
   fs.mkdirSync(root, { recursive: true });
-  return inside(root, file) || inside(stagingRoot(), file);
+  return hostInside(root, file, { real: 'leaf' }) || hostInside(stagingRoot(), file, { real: 'leaf' });
 }
 
 export function adoptTarballFile(file: string, unit: string): string | undefined {
@@ -75,7 +70,7 @@ export function adoptTarballFile(file: string, unit: string): string | undefined
   const dir = join(root, safeOf(unit));
   fs.mkdirSync(dir, { recursive: true });
   const dest = join(dir, basename(file));
-  if (!inside(root, dir) || !inside(root, dirname(dest))) return undefined;
+  if (!hostInside(root, dir, { real: 'leaf' }) || !hostInside(root, dirname(dest), { real: 'leaf' })) return undefined;
   if (dest === file) return dest;
   fs.copyFileSync(file, dest);
   return dest;

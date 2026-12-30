@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import type {
   DiscoverProblem,
   IndexSourceSpec,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketIndexDirOf, marketSourceKey, quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import { hostInside, marketIndexDirOf, marketSourceKey, quoteShellArg } from '@dsh-workbench/shared/host-internal';
 import { withoutAskpassNoise } from '../git/git-exec.js';
 
 export const MARKET_SANDBOX_DETAIL = '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录';
@@ -99,9 +99,7 @@ export function clearStaleMarketLock(repo: string, stderr: string, at: number, l
   if (named === undefined) return false;
   const file = resolve(named);
   try {
-    const root = realpathSync(repo);
-    const directory = realpathSync(dirname(file));
-    if (directory !== root && !directory.startsWith(`${root}${sep}`)) return false;
+    if (!hostInside(repo, dirname(file), { real: 'require' })) return false;
     const info = statSync(file);
     if (!info.isFile() || at - info.mtimeMs < STALE_LOCK_MS) return false;
     rmSync(file, { force: true });

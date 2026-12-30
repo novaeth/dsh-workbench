@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { linkDir } from '@dsh-workbench/shared/host-internal';
+import { dirname, join } from 'node:path';
+import { hostInside, linkDir } from '@dsh-workbench/shared/host-internal';
 import { isolatedHome, userAdapterSiteDir, userAdapterSitesDir } from '../foundation/paths.js';
 
 export interface LegacyMigrationResult {
@@ -14,11 +14,6 @@ function statAt(path: string) {
 
 function isUsableDir(path: string): boolean {
   return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
-}
-
-function inside(parent: string, child: string): boolean {
-  const path = relative(resolve(parent), resolve(child));
-  return path !== '' && !path.startsWith('..') && !isAbsolute(path);
 }
 
 function linkTargetOf(path: string): string | undefined {
@@ -37,7 +32,7 @@ function newSitesPointingInto(root: string): boolean {
     if (stat?.isSymbolicLink() !== true) continue;
     const target = linkTargetOf(site);
     if (target === undefined) continue;
-    if (inside(root, target)) return true;
+    if (hostInside(root, target, { equal: false })) return true;
   }
   return false;
 }

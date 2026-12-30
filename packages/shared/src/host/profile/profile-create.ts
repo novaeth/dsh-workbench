@@ -1,6 +1,7 @@
 import { text, messageOf } from '../../contract/guards.js';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { join } from 'node:path';
+import { hostInside } from '../runtime/fs/inside.js';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
 import { quoteShellArgFor, shellKindOf } from '../shell/shell-text.js';
 import type {
@@ -47,12 +48,6 @@ export function profileCreateHandler(deps: ProfileCreateDeps): RouteHandler<Prof
   return () => ({ ok: true, ...profileCreateSnapshot(deps) });
 }
 
-function inside(base: string, path: string): boolean {
-  const root = resolve(base);
-  const target = resolve(path);
-  return target === root ? false : target.startsWith(`${root}${sep}`);
-}
-
 function startCommandOf(deps: ProfileCreateDeps, profile: string): string | undefined {
   if (shellKindOf(deps.platform) === 'pwsh') return undefined;
   const bin = join(deps.packageRoot, 'bin', 'dsh-workbench');
@@ -92,8 +87,8 @@ export async function profileCreateApply(
   }
   const cleanup = (): void => {
     try {
-      if (inside(profilesDir, join(profilesDir, profile))) rmSync(join(profilesDir, profile), { recursive: true, force: true });
-      if (inside(deps.home, targetHome)) rmSync(targetHome, { recursive: true, force: true });
+      if (hostInside(profilesDir, join(profilesDir, profile), { equal: false })) rmSync(join(profilesDir, profile), { recursive: true, force: true });
+      if (hostInside(deps.home, targetHome, { equal: false })) rmSync(targetHome, { recursive: true, force: true });
     } catch {
       return;
     }

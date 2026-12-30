@@ -141,6 +141,7 @@ export * from './host/runtime/diag/diag-summary.js';
 export * from './host/runtime/diag/diag-text.js';
 export * from './host/runtime/env-policy.js';
 export * from './host/runtime/fs/fs-write.js';
+export * from './host/runtime/fs/inside.js';
 export * from './host/runtime/fs/paths.js';
 export * from './host/runtime/fs/read-json.js';
 export * from './host/runtime/fs/workspace-store.js';

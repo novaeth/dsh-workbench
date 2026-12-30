@@ -6,6 +6,7 @@ import { asRecord } from '../../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../../contract/unit/unit-declaration.js';
 import { corePeerOfManifest } from '../../runtime/version/core-peer.js';
 import { dshRequirementRecordOf, dshRequirementsOf, dshUnsatisfiedOf } from '../../runtime/version/dsh-compat.js';
+import { hostInside } from '../../runtime/fs/inside.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { isGenerationPointerSpec } from '../release/generation-pointer.js';
 import { packageSourceOf } from './installed-sources.js';
@@ -464,9 +465,9 @@ export function isManagedLinkSpec(spec: string, versionsDir: string, baseDir: st
   if (isGenerationPointerSpec(trimmed)) return true;
   const target = path.resolve(baseDir, trimmed.slice(LINK_SPEC_PREFIX.length));
   const root = path.resolve(versionsDir);
-  if (isUnder(root, target)) return true;
+  if (hostInside(root, target)) return true;
   try {
-    return isUnder(fs.realpathSync(root), fs.realpathSync(target));
+    return hostInside(root, target, { real: 'require' });
   } catch {
     return false;
   }
@@ -490,10 +491,6 @@ export function isUpdatableRegistrySpec(spec: string): boolean {
   if (trimmed === '.' || trimmed === '..') return false;
   if (/\.(?:tgz|tar\.gz|tar)$/i.test(trimmed)) return false;
   return !/\s/.test(trimmed) || /^v?[<>=^~*\d]/.test(trimmed);
-}
-
-function isUnder(root: string, target: string): boolean {
-  return target === root || target.startsWith(`${root}${path.sep}`);
 }
 
 function isLocalCopySpec(profileDir: string | null, spec: string): boolean {

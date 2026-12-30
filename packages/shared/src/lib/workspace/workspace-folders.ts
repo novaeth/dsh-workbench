@@ -1,3 +1,5 @@
+import { comparablePathOf, pathInside } from '../path/inside.js';
+
 /** 算文件夹列表所需的最小工作区形状：默认 environment 与主文件夹路径。 */
 export interface WorkspaceFoldersTarget {
   readonly defaultEnvironmentId: string;
@@ -28,14 +30,6 @@ export interface WorkspaceRootInput {
   readonly environments?: readonly WorkspaceEnvironmentFolders[] | null | undefined;
 }
 
-function comparablePath(value: string): string {
-  const trimmed = value.trim();
-  if (trimmed === '') return '';
-  const stripped = trimmed.replace(/\\/g, '/').replace(/\/+$/u, '');
-  if (stripped === '') return '/';
-  return /^[A-Za-z]:/.test(stripped) || stripped.startsWith('//') ? stripped.toLowerCase() : stripped;
-}
-
 /**
  * 判一个路径落不落在这个文件夹里（按路径前缀比，不是字符串包含）。
  * @param folder - 文件夹路径；末尾带不带分隔符都认。
@@ -43,11 +37,7 @@ function comparablePath(value: string): string {
  * @returns 同一路径或其子路径给 `true`；分隔符先归一（Windows 的 `\` 与 `/` 都认），盘符路径按大小写不敏感比。
  */
 export function pathWithinFolder(folder: string, path: string): boolean {
-  const base = comparablePath(folder);
-  const target = comparablePath(path);
-  if (base === '' || target === '') return false;
-  if (target === base) return true;
-  return target.startsWith(base.endsWith('/') ? base : `${base}/`);
+  return pathInside(folder, path, { fold: true });
 }
 
 /**
@@ -78,7 +68,7 @@ export function folderContainingPath(folders: readonly string[], path: string): 
   let bestLength = -1;
   for (const folder of folders) {
     if (!pathWithinFolder(folder, path)) continue;
-    const length = comparablePath(folder).length;
+    const length = comparablePathOf(folder, true).length;
     if (length > bestLength) {
       best = folder;
       bestLength = length;
