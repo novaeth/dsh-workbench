@@ -69,12 +69,20 @@ export interface RightbarWiringInput {
   readonly reloadManifests: () => void;
 }
 
-export interface RightbarWiringValues {
+export interface RightbarHeaderScene {
+  readonly trail: readonly PanelStep[];
+  readonly detailOpen: boolean;
+  readonly titleKeyOf: StepTitleKeyOf;
+  readonly noProject: boolean;
+  readonly refreshToken: number;
+  readonly onRetryRead: () => void;
+}
+
+export interface RightbarBoardScene {
   readonly modules: BoardRegistry;
   readonly manifests: readonly UnitManifest[];
   readonly manifestReadFailure: string | null;
   readonly manifestsSettled: boolean;
-  readonly titleKeyOf: StepTitleKeyOf;
   readonly state: RightbarState;
   readonly sessions: SessionsSnapshot;
   readonly workspaces: WorkspaceSnapshot;
@@ -86,10 +94,15 @@ export interface RightbarWiringValues {
   readonly board: ReturnType<typeof boardWorkspaceOf>;
 }
 
+export interface RightbarScene {
+  readonly header: RightbarHeaderScene;
+  readonly board: RightbarBoardScene;
+}
+
 export interface RightbarController extends RightbarActions {
   readonly useRightbar: SnapshotSelectorHook<RightbarState>;
   readonly usePanelActive: SnapshotSelectorHook<boolean>;
-  useWiring(slots: RightbarWiringSlots): RightbarWiringValues;
+  useWiring(slots: RightbarWiringSlots): RightbarScene;
   getSnapshot(): RightbarState;
   subscribe(listener: () => void): () => void;
   setColumn(column: RightbarColumn): void;
@@ -110,7 +123,7 @@ function selectAll<T>(value: T): T {
   return value;
 }
 
-export function rightbarWiringOf(input: RightbarWiringInput): RightbarWiringValues {
+export function rightbarWiringOf(input: RightbarWiringInput): RightbarScene {
   const { units, state, sessions, workspaces, environments, capabilities, panelToken, refreshPanel, reloadManifests } = input;
   const modules = units.board;
   const manifests = units.manifests();
@@ -123,20 +136,29 @@ export function rightbarWiringOf(input: RightbarWiringInput): RightbarWiringValu
   };
   const board = boardWorkspaceOf(workspaces, sessions, environments);
   return {
-    modules,
-    manifests,
-    manifestReadFailure,
-    manifestsSettled,
-    titleKeyOf,
-    state,
-    sessions,
-    workspaces,
-    environments,
-    panelToken,
-    refreshPanel,
-    retryBoardRead,
-    capabilities,
-    board,
+    header: {
+      trail: state.trail,
+      detailOpen: state.detail !== null,
+      titleKeyOf,
+      noProject: board.noProject,
+      refreshToken: panelToken,
+      onRetryRead: retryBoardRead,
+    },
+    board: {
+      modules,
+      manifests,
+      manifestReadFailure,
+      manifestsSettled,
+      state,
+      sessions,
+      workspaces,
+      environments,
+      panelToken,
+      refreshPanel,
+      retryBoardRead,
+      capabilities,
+      board,
+    },
   };
 }
 
@@ -166,7 +188,7 @@ export function createRightbarController(
   const useRightbar = selectorHookOf(rightbar);
   const usePanelActive = selectorHookOf(panelActive);
 
-  const useWiring = (slots: RightbarWiringSlots): RightbarWiringValues => {
+  const useWiring = (slots: RightbarWiringSlots): RightbarScene => {
     const subscribeUnits = useCallback((listener: () => void) => units.subscribe(listener), []);
     const unitsRevision = useCallback(() => units.version(), []);
     useSyncExternalStore(subscribeUnits, unitsRevision);

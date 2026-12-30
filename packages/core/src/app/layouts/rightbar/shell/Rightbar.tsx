@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import { StaleMark } from '@/shared/components/StaleMark';
 import type {
@@ -18,7 +18,7 @@ import {
 import type { ModuleSummary, PanelStep, SuiteWorld } from '@dsh-workbench/shared';
 import { IconBrandMark } from '@dsh-workbench/shared';
 
-import { Breadcrumbs, type StepTitleKeyOf } from '../board/Breadcrumbs';
+import { Breadcrumbs } from '../board/Breadcrumbs';
 import { BoardEmpty } from '../board/BoardEmpty';
 import { BoardReadFailed } from '../board/BoardReadFailed';
 import { PanelModules, type PanelModulesProps } from './PanelModules';
@@ -27,7 +27,7 @@ import { marketUnitUsableOf } from '../../market/market/market-scene';
 import { boardCountsOf, boardStateOf, type BoardState } from '../board/board-state';
 import { BoardGrid, ModuleHost, workspacePathOf } from '../board/BoardGrid';
 import { LongTaskDetailSeat } from './LongTaskDetailSeat';
-import type { RightbarController } from '../rightbar-controller';
+import type { RightbarBoardScene, RightbarController, RightbarHeaderScene } from '../rightbar-controller';
 import type { RightbarState } from './store';
 import { rightbarPresentation, rightbarShown } from './presentation';
 import { createSuiteWorld } from './suite-world';
@@ -70,12 +70,10 @@ function ReadingState({
   );
 }
 
-interface PanelHeaderProps
-  extends Pick<PanelModulesProps, 'boardRead' | 'unitUsable' | 'workspace' | 'refreshToken' | 'onRetryRead'> {
+interface PanelHeaderProps {
+  readonly scene: RightbarHeaderScene;
   readonly rightbar: RightbarController;
   readonly t: Translate;
-  readonly trail: readonly PanelStep[];
-  readonly titleKeyOf: StepTitleKeyOf;
   readonly refreshing: boolean;
   readonly at: number | null;
   readonly refreshEnabled: boolean;
@@ -83,15 +81,15 @@ interface PanelHeaderProps
   readonly onRefresh: () => void;
   readonly modulesOpen: boolean;
   readonly onModulesOpenChange: (open: boolean) => void;
-  readonly noProject: boolean;
-  readonly detailOpen: boolean;
+  readonly boardRead: PanelModulesProps['boardRead'];
+  readonly unitUsable: PanelModulesProps['unitUsable'];
+  readonly workspace: PanelModulesProps['workspace'];
 }
 
 function PanelHeader({
+  scene,
   rightbar,
   t,
-  trail,
-  titleKeyOf,
   refreshing,
   at,
   refreshEnabled,
@@ -102,20 +100,16 @@ function PanelHeader({
   boardRead,
   unitUsable,
   workspace,
-  refreshToken,
-  onRetryRead,
-  noProject,
-  detailOpen,
 }: PanelHeaderProps) {
   return (
       <header className={`wb-panelHeader ${styles.panelHeader}`} data-window-drag>
         <div className={`wb-tabStrip ${styles.tabStrip}`}>
           <Breadcrumbs
-            trail={trail}
+            trail={scene.trail}
             onGoTo={rightbar.goToPanel}
-            titleKeyOf={titleKeyOf}
+            titleKeyOf={scene.titleKeyOf}
             t={t}
-            {...(detailOpen
+            {...(scene.detailOpen
               ? { detail: { label: t('longTask.detail.title'), onClose: rightbar.closeDetail } }
               : {})}
           />
@@ -125,7 +119,7 @@ function PanelHeader({
               <StaleMark
                 label={t('panels.refreshFailed')}
                 disabled={refreshing || !refreshEnabled}
-                onRetry={onRetryRead}
+                onRetry={scene.onRetryRead}
               />
             ) : null}
             <Tip
@@ -150,7 +144,7 @@ function PanelHeader({
                 onClick={onRefresh}
               />
             </Tip>
-            {noProject ? null : (
+            {scene.noProject ? null : (
               <PanelModules
                 t={t}
                 open={modulesOpen}
@@ -158,8 +152,8 @@ function PanelHeader({
                 boardRead={boardRead}
                 unitUsable={unitUsable}
                 workspace={workspace}
-                refreshToken={refreshToken}
-                onRetryRead={onRetryRead}
+                refreshToken={scene.refreshToken}
+                onRetryRead={scene.onRetryRead}
                 onOpenMarket={rightbar.openMarket}
               />
             )}
@@ -185,42 +179,38 @@ function PanelHeader({
 }
 
 interface BoardContentProps {
-  rightbar: RightbarController;
-  top: PanelStep;
-  view: BoardState;
-  world: SuiteWorld;
-  panelWidth: number;
-  panelToken: number;
-  onPanelRefresh: () => void;
-  onSummary: (id: string, summary: ModuleSummary) => void;
-  onOpenModules: () => void;
-  onCardFailure: (unit: string, reason: string) => void;
-  manifestsFailed: boolean;
-  readDetail: string | null;
-  readCode?: string | null | undefined;
-  onRetryRead: () => void;
-  t: Translate;
+  readonly scene: RightbarBoardScene;
+  readonly rightbar: RightbarController;
+  readonly top: PanelStep;
+  readonly view: BoardState;
+  readonly world: SuiteWorld;
+  readonly panelWidth: number;
+  readonly onSummary: (id: string, next: ModuleSummary) => void;
+  readonly onOpenModules: () => void;
+  readonly onCardFailure: (unit: string, reason: string) => void;
+  readonly manifestsFailed: boolean;
+  readonly readDetail: string | null;
+  readonly readCode?: string | null | undefined;
+  readonly t: Translate;
 }
 
 function BoardContent(props: BoardContentProps) {
   const {
+    scene,
     rightbar,
     top,
     view,
     world,
     panelWidth,
-    panelToken,
-    onPanelRefresh,
     onSummary,
     onOpenModules,
     onCardFailure,
     manifestsFailed,
     readDetail,
     readCode,
-    onRetryRead,
     t,
   } = props;
-  const board = rightbar.units.board;
+  const board = scene.modules;
   const buildModuleWithPrompt = useCallback((): void => rightbar.buildModule(t('panels.createPrompt')), [rightbar, t]);
 
   if (top.kind !== 'board') {
@@ -233,7 +223,7 @@ function BoardContent(props: BoardContentProps) {
       <CardAnchor key={key} unit={owner.id}>
         <CardBoundary
           unit={owner.id}
-          resetKey={`${key}:${panelToken}:${workspacePathOf(world)}`}
+          resetKey={`${key}:${scene.panelToken}:${workspacePathOf(world)}`}
           t={t}
           onFailure={(reason) => onCardFailure(owner.id, reason)}
         >
@@ -241,8 +231,8 @@ function BoardContent(props: BoardContentProps) {
             module={owner}
             step={top.kind}
             world={world}
-            panelToken={panelToken}
-            onPanelRefresh={onPanelRefresh}
+            panelToken={scene.panelToken}
+            onPanelRefresh={scene.refreshPanel}
             onNavigate={rightbar.openPanel}
             onOpenMarket={rightbar.openMarket}
             onSummary={onSummary}
@@ -266,7 +256,7 @@ function BoardContent(props: BoardContentProps) {
             detail={readDetail}
             code={readCode}
             manifestsOnly={manifestsFailed}
-            onRetry={onRetryRead}
+            onRetry={scene.retryBoardRead}
           />
         </div>
       ) : null}
@@ -285,8 +275,8 @@ function BoardContent(props: BoardContentProps) {
             entries={view.modules}
             panelWidth={panelWidth}
             world={world}
-            panelToken={panelToken}
-            onPanelRefresh={onPanelRefresh}
+            panelToken={scene.panelToken}
+            onPanelRefresh={scene.refreshPanel}
             onNavigate={rightbar.openPanel}
             onOpenMarket={rightbar.openMarket}
             onSummary={onSummary}
@@ -301,7 +291,21 @@ function BoardContent(props: BoardContentProps) {
 
 export function Rightbar(props: RightbarProps) {
   const rightbar = props.rightbar;
-  const { modules, manifests, manifestReadFailure, manifestsSettled, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board } = rightbar.useWiring(props);
+  const scene = rightbar.useWiring(props);
+  const {
+    modules,
+    manifests,
+    manifestReadFailure,
+    manifestsSettled,
+    state,
+    sessions,
+    workspaces,
+    environments,
+    panelToken,
+    refreshPanel,
+    capabilities,
+    board,
+  } = scene.board;
   const boardWorkspace = board.path;
   const noProject = board.noProject;
   const pending = board.pending;
@@ -385,10 +389,9 @@ export function Rightbar(props: RightbarProps) {
       aria-label={props.t('rightbar.label')}
     >
       <PanelHeader
+        scene={scene.header}
         rightbar={rightbar}
         t={props.t}
-        trail={state.trail}
-        titleKeyOf={titleKeyOf}
         refreshing={summary.refreshing}
         refreshEnabled={feedEnabled}
         readStale={panelRead.stale || manifestReadFailure !== null}
@@ -399,34 +402,25 @@ export function Rightbar(props: RightbarProps) {
         boardRead={panelRead}
         unitUsable={unitUsable}
         workspace={boardWorkspace}
-        refreshToken={panelToken}
-        onRetryRead={retryBoardRead}
-        noProject={noProject}
-        detailOpen={detail !== null}
       />
 
-      <PanelBody
-        detail={detail}
-        t={props.t}
-        onCloseDetail={rightbar.closeDetail}
-        board={{
-          rightbar,
-          top,
-          view,
-          world,
-          panelWidth: panelPixels,
-          panelToken,
-          onPanelRefresh: refreshPanel,
-          onSummary,
-          onOpenModules: () => setModulesOpen(true),
-          onCardFailure,
-          manifestsFailed: manifestReadFailure !== null,
-          readDetail: manifestReadFailure ?? panelRead.detail,
-          readCode: panelRead.code,
-          onRetryRead: retryBoardRead,
-          t: props.t,
-        }}
-      />
+      <PanelBody detail={detail} t={props.t} onCloseDetail={rightbar.closeDetail}>
+        <BoardContent
+          scene={scene.board}
+          rightbar={rightbar}
+          top={top}
+          view={view}
+          world={world}
+          panelWidth={panelPixels}
+          onSummary={onSummary}
+          onOpenModules={() => setModulesOpen(true)}
+          onCardFailure={onCardFailure}
+          manifestsFailed={manifestReadFailure !== null}
+          readDetail={manifestReadFailure ?? panelRead.detail}
+          readCode={panelRead.code}
+          t={props.t}
+        />
+      </PanelBody>
     </aside>
   );
 }
@@ -435,12 +429,12 @@ function PanelBody({
   detail,
   t,
   onCloseDetail,
-  board,
+  children,
 }: {
   readonly detail: RightbarState['detail'];
   readonly t: Translate;
   readonly onCloseDetail: () => void;
-  readonly board: BoardContentProps;
+  readonly children: ReactNode;
 }) {
   const detailOpen = detail !== null;
   return (
@@ -451,7 +445,7 @@ function PanelBody({
         aria-hidden={detailOpen ? true : undefined}
         inert={detailOpen}
       >
-        <BoardContent {...board} />
+        {children}
       </div>
       {detail === null ? null : (
         <div className={styles.detailLayer}>

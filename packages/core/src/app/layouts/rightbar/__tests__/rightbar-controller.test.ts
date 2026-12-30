@@ -128,26 +128,32 @@ function wiringInput(overrides: Partial<RightbarWiringInput> = {}): {
 }
 
 describe('右栏 wiring 推导', () => {
-  it('把单位、清单、标题键与看板状态收进一份纯数据，重试同时刷新面板与清单', () => {
+  it('把单位、清单、标题键与看板状态收进 header / board 两个场景切片，重试同时刷新面板与清单', () => {
     const { input, refreshPanel, reloadManifests, state, manifest } = wiringInput();
-    const values = rightbarWiringOf(input);
+    const scene = rightbarWiringOf(input);
 
-    expect(values.modules).toBe(input.units.board);
-    expect(values.manifests).toEqual([manifest]);
-    expect(values.manifestReadFailure).toBe('坏清单');
-    expect(values.manifestsSettled).toBe(true);
-    expect(values.titleKeyOf('issues')).toBe('issues.step');
-    expect(values.titleKeyOf('other')).toBeUndefined();
-    expect(values.state).toBe(state);
-    expect(values.sessions).toBe(input.sessions);
-    expect(values.workspaces).toBe(input.workspaces);
-    expect(values.environments).toBe(input.environments);
-    expect(values.panelToken).toBe(2);
-    expect(values.refreshPanel).toBe(refreshPanel);
-    expect(values.capabilities).toBeNull();
-    expect(values.board.pending).toBe(false);
+    expect(scene.board.modules).toBe(input.units.board);
+    expect(scene.board.manifests).toEqual([manifest]);
+    expect(scene.board.manifestReadFailure).toBe('坏清单');
+    expect(scene.board.manifestsSettled).toBe(true);
+    expect(scene.board.state).toBe(state);
+    expect(scene.board.sessions).toBe(input.sessions);
+    expect(scene.board.workspaces).toBe(input.workspaces);
+    expect(scene.board.environments).toBe(input.environments);
+    expect(scene.board.panelToken).toBe(2);
+    expect(scene.board.refreshPanel).toBe(refreshPanel);
+    expect(scene.board.capabilities).toBeNull();
+    expect(scene.board.board.pending).toBe(false);
 
-    values.retryBoardRead();
+    expect(scene.header.trail).toBe(state.trail);
+    expect(scene.header.detailOpen).toBe(false);
+    expect(scene.header.noProject).toBe(scene.board.board.noProject);
+    expect(scene.header.refreshToken).toBe(2);
+    expect(scene.header.onRetryRead).toBe(scene.board.retryBoardRead);
+    expect(scene.header.titleKeyOf('issues')).toBe('issues.step');
+    expect(scene.header.titleKeyOf('other')).toBeUndefined();
+
+    scene.header.onRetryRead();
     expect(refreshPanel).toHaveBeenCalledTimes(1);
     expect(reloadManifests).toHaveBeenCalledTimes(1);
   });
@@ -157,10 +163,10 @@ describe('右栏 wiring 推导', () => {
       manifestSnapshot: { manifests: [], installable: null, settled: false, problem: null } as UnitManifestsSnapshot,
       sessions: { byId: {}, projectionsBySession: {}, phase: 'pending' },
     });
-    const values = rightbarWiringOf(input);
+    const scene = rightbarWiringOf(input);
 
-    expect(values.manifestReadFailure).toBeNull();
-    expect(values.manifestsSettled).toBe(false);
-    expect(values.board.pending).toBe(true);
+    expect(scene.board.manifestReadFailure).toBeNull();
+    expect(scene.board.manifestsSettled).toBe(false);
+    expect(scene.board.board.pending).toBe(true);
   });
 });

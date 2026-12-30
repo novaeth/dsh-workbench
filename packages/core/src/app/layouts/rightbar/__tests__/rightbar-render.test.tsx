@@ -10,7 +10,7 @@ import type {
 } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
-import type { RightbarController, RightbarWiringValues } from '../rightbar-controller';
+import type { RightbarController, RightbarScene } from '../rightbar-controller';
 import type { RightbarState } from '../shell/store';
 import { Rightbar, type RightbarProps } from '../shell/Rightbar';
 
@@ -52,21 +52,30 @@ function fixture() {
   const environments: readonly EnvironmentView[] = [];
   const modules = { stepOwner: () => undefined, byId: () => undefined } as unknown as BoardRegistry;
   const units = { board: modules, manifests: () => [] } as unknown as ClientUnitRegistry;
-  const wiring: RightbarWiringValues = {
-    modules,
-    manifests: [],
-    manifestReadFailure: null,
-    manifestsSettled: true,
-    titleKeyOf: () => undefined,
-    state,
-    sessions,
-    workspaces,
-    environments,
-    panelToken: 0,
-    refreshPanel: vi.fn(),
-    retryBoardRead: vi.fn(),
-    capabilities: null,
-    board: { workspace: null, path: null, noProject: true, pending: false },
+  const wiring: RightbarScene = {
+    header: {
+      trail: state.trail,
+      detailOpen: false,
+      titleKeyOf: () => undefined,
+      noProject: true,
+      refreshToken: 0,
+      onRetryRead: vi.fn(),
+    },
+    board: {
+      modules,
+      manifests: [],
+      manifestReadFailure: null,
+      manifestsSettled: true,
+      state,
+      sessions,
+      workspaces,
+      environments,
+      panelToken: 0,
+      refreshPanel: vi.fn(),
+      retryBoardRead: vi.fn(),
+      capabilities: null,
+      board: { workspace: null, path: null, noProject: true, pending: false },
+    },
   };
   const useWiring = vi.fn((_slots: unknown) => wiring);
   const controller = {
@@ -126,9 +135,13 @@ describe('右栏组件 · controller 渲染', () => {
 
   it('收起时不再挂打开标记，宽度照给的像素走', () => {
     const { props, controller } = fixture();
+    const scene = controller.useWiring(props);
     vi.mocked(controller.useWiring).mockReturnValue({
-      ...controller.useWiring(props),
-      state: { expanded: false, column: 'workbench', trail: [{ kind: 'board' }], detail: null },
+      ...scene,
+      board: {
+        ...scene.board,
+        state: { expanded: false, column: 'workbench', trail: [{ kind: 'board' }], detail: null },
+      },
     });
     const html = renderToStaticMarkup(h(Rightbar, props));
 
