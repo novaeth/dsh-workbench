@@ -40,7 +40,8 @@ describe('hostInside', () => {
     const canonical = realpathSync(REAL);
     expect(hostInside(REAL, join(LINK, 'inner'), { real: 'leaf' })).toBe(true);
     expect(hostInside(canonical, join(canonical, 'pending'), { real: 'leaf' })).toBe(true);
-    expect(hostInside(REAL, join(REAL, 'pending'), { real: 'leaf' })).toBe(false);
+    expect(hostInside(LINK, join(LINK, 'inner'), { real: 'leaf' })).toBe(true);
+    expect(hostInside(LINK, join(LINK, 'pending'), { real: 'leaf' })).toBe(false);
     expect(hostInside(REAL, join(LINK, 'pending'), { real: 'leaf' })).toBe(false);
   });
 
