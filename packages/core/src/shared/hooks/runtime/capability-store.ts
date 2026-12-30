@@ -3,6 +3,7 @@ import type { ApiResponse, CapabilityPayload } from '@dsh-workbench/shared';
 import { readCapabilityTransport } from '../data/fact-transports';
 import { createRetrySchedule } from '../data/retry-schedule';
 import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
+import { createCapabilityReadBook } from './capability-read-book';
 
 export type CapabilityMap = Record<string, CapabilityPayload>;
 
@@ -78,17 +79,14 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   let probe: CapabilityProbeState = NO_PROBE;
   let probing = 0;
   const probeListeners = createListeners();
-  let shared: { readonly force: boolean; readonly epoch: number; readonly promise: Promise<CapabilityMap | null> } | null = null;
-  let epoch = 0;
-  const reprobe = createTimerSlot();
+  const book = createCapabilityReadBook();
+  const reprobeTimer = createTimerSlot();
   let current: CapabilityMap | null = null;
   const listeners = createListeners();
-  let readSeq = 0;
-  let newestForceSeq = -1;
-  let lastForceDone = 0;
 
-  function bumpEpoch(): void {
-    epoch += 1;
+  function reprobe(): void {
+    book.bumpEpoch();
+    void read({ mode: 'force', silent: true });
   }
 
   function setProbe(next: CapabilityProbeState): void {
@@ -97,17 +95,11 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
     probeListeners.notify();
   }
 
-  const uncheckedRetry = createRetrySchedule(UNCHECKED_RETRY_MS, () => {
-    bumpEpoch();
-    void read({ mode: 'force', silent: true });
-  });
+  const uncheckedRetry = createRetrySchedule(UNCHECKED_RETRY_MS, reprobe);
 
   const failureRetry = createRetrySchedule(
     [FAILURE_RETRY_MS, FAILURE_RETRY_MS, FAILURE_RETRY_MS],
-    () => {
-      bumpEpoch();
-      void read({ mode: 'force', silent: true });
-    },
+    reprobe,
   );
 
   function clearUncheckedRetry(): void {
@@ -162,19 +154,6 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
     return false;
   }
 
-  function share(
-    force: boolean,
-    load: (force: boolean) => Promise<CapabilityMap | null>,
-  ): Promise<CapabilityMap | null> {
-    const at = epoch;
-    if (shared !== null && shared.force === force && shared.epoch === at) return shared.promise;
-    const promise = load(force).finally(() => {
-      if (shared?.promise === promise) shared = null;
-    });
-    shared = { force, epoch: at, promise };
-    return promise;
-  }
-
   function scheduleFailureRetry(): void {
     failureRetry.schedule();
   }
@@ -186,20 +165,16 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   function read(readOptions: CapabilityReadOptions): Promise<void> {
     const force = readOptions.mode === 'force';
     const silent = readOptions.silent === true;
-    const at = epoch;
-    const seq = (readSeq += 1);
-    if (force) newestForceSeq = seq;
+    const ticket = book.open(force);
     const shown = force && !silent;
     if (shown) beginProbe();
     if (shown) clearUncheckedRetry();
     if (shown) clearFailureRetry();
 
-    return share(force, fetchAll)
+    return book.share(force, fetchAll)
       .then((result) => {
-        if (at !== epoch) return;
-        if (!force && seq < newestForceSeq) return;
-        if (!force && seq <= lastForceDone) return;
-        if (force) lastForceDone = readSeq;
+        if (!book.mayLand(ticket)) return;
+        book.landed(ticket);
         publish(result, force);
         setProbe({ ...probe, failed: result === null });
         if (result === null) scheduleFailureRetry();
@@ -220,26 +195,19 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   }
 
   function scheduleCapabilityReprobe(delayMs: number = REPROBE_MS): void {
-    cancelTimer(reprobe, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
-    armTimer(reprobe, (fire, ms) => setTimeout(fire, ms), delayMs, () => {
-      bumpEpoch();
-      void read({ mode: 'force', silent: true });
-    });
+    cancelTimer(reprobeTimer, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+    armTimer(reprobeTimer, (fire, ms) => setTimeout(fire, ms), delayMs, reprobe);
   }
 
   function reset(): void {
     silentNextProbe = false;
     clearUncheckedRetry();
     clearFailureRetry();
-    cancelTimer(reprobe, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+    cancelTimer(reprobeTimer, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
     probing = 0;
     probe = NO_PROBE;
     current = null;
-    shared = null;
-    epoch += 1;
-    readSeq = 0;
-    newestForceSeq = -1;
-    lastForceDone = 0;
+    book.reset();
     listeners.clear();
     probeListeners.clear();
   }
@@ -250,7 +218,9 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
     getProbeSnapshot: () => probe,
     subscribeProbe: probeListeners.subscribe,
     readCapabilities: read,
-    invalidateCapabilities: bumpEpoch,
+    invalidateCapabilities: () => {
+      book.bumpEpoch();
+    },
     markNextProbeSilent: () => {
       silentNextProbe = true;
     },
