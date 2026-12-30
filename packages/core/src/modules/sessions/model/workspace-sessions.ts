@@ -4,6 +4,7 @@ import {
   type SessionGroupEntry,
   type SessionGroupWorkspace,
 } from './session-groups';
+import { sessionAdmittedOf } from './session-admission';
 
 export interface WorkspaceSessionCandidate {
   readonly row: SessionSummary;
@@ -36,7 +37,6 @@ export function compareByRecency(left: RecencyKey, right: RecencyKey): number {
 
 export function workspaceSessionCandidates(
   input: WorkspaceSessionsInput,
-  admitted: (row: SessionSummary) => boolean = (row) => row.origin !== 'subagent' && !row.blank,
 ): WorkspaceSessionCandidate[] {
   const entries = sessionGroupEntriesOf({
     workspaces: input.workspaces.map((workspace) => ({
@@ -47,7 +47,7 @@ export function workspaceSessionCandidates(
     archivedIds: input.archivedIds,
     admitted: (id) => {
       const row = input.list.byId[id];
-      return row !== undefined && admitted(row);
+      return row !== undefined && sessionAdmittedOf({ origin: row.origin, blank: row.blank });
     },
     unassignedIds: input.includeUngrouped === true ? Object.keys(input.list.byId) : undefined,
   });

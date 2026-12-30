@@ -6,6 +6,7 @@ import type {
 } from '@dsh-workbench/shared';
 import type { SessionDirectory } from '@dsh-workbench/shared';
 import { attentionOfNode, type PendingInteractionKind } from './session-attention';
+import { sessionAdmittedOf } from './session-admission';
 
 export type { PendingInteractionKind } from './session-attention';
 
@@ -220,10 +221,18 @@ export function sessionRows(
 ): SessionSummary[] {
   const rows: SessionSummary[] = [];
   for (const id of workspaceSessionIds) {
-    if (archivedIds.has(id)) continue;
     const row = list.byId[id];
-    if (row === undefined || row.origin === 'subagent') continue;
-    if (row.blank && row.id !== current) continue;
+    if (row === undefined) continue;
+    if (
+      !sessionAdmittedOf({
+        origin: row.origin,
+        blank: row.blank,
+        archived: archivedIds.has(id),
+        current: row.id === current,
+      })
+    ) {
+      continue;
+    }
     rows.push(row);
   }
   return orderByRecency(rows);

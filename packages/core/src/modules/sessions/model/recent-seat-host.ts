@@ -11,6 +11,7 @@ import type {
 } from '@dsh-workbench/shared/host-internal';
 import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { sessionGroupEntriesOf, type SessionGroupWorkspace } from './session-groups';
+import { sessionAdmittedOf } from './session-admission';
 import {
   EMPTY_RECENT_SEATS,
   sameSeatOrder,
@@ -64,7 +65,11 @@ function recentSeatInput(observation: RecentSeatObservation): RecentSeatsInput {
     archivedIds: observation.archivedIds,
     admitted: (id) => {
       const summary = observation.summaries.get(id);
-      return summary !== undefined && summary.origin !== 'subagent' && !(summary.blank && !observation.engaged.has(id));
+      return summary !== undefined && sessionAdmittedOf({
+        origin: summary.origin,
+        blank: summary.blank,
+        engaged: observation.engaged.has(id),
+      });
     },
     unassignedIds: [...observation.summaries.keys()],
   });

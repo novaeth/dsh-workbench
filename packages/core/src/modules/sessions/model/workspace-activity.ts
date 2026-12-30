@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import type { SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { sessionAdmittedOf } from './session-admission';
 
 export interface WorkspaceActivityInput {
   readonly workspaces: readonly WorkspaceView[];
@@ -47,7 +48,7 @@ export function workspaceSortRecencyOf(input: WorkspaceSortRecencyInput): Readon
     for (const id of workspace.sessionIds) {
       if (input.archivedIds.has(id)) continue;
       const row = input.sessions.byId[id];
-      if (row === undefined || row.origin === 'subagent' || row.blank === true) continue;
+      if (row === undefined || !sessionAdmittedOf({ origin: row.origin, blank: row.blank })) continue;
       if (Number.isFinite(row.updatedAt) && row.updatedAt > latest) latest = row.updatedAt;
     }
     out.set(workspace.workspaceId, latest);
