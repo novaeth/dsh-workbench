@@ -27,7 +27,8 @@ import {
   runningVersionOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { PANEL_STATE_SERVICE } from '@dsh-workbench/shared/host-internal/base';
-import { createFactLog, createPanelStateStore, toolUnits } from '@dsh-workbench/shared/host-internal/unit';
+import { createFactLog, createHostActions, createPanelStateStore, toolUnits } from '@dsh-workbench/shared/host-internal/unit';
+import { profileDirOf } from '@dsh-workbench/shared/host-internal/supply';
 
 import { createMcpScope, registeredToolNames } from '@/shared/api/host/prompt/pack-scope';
 import { mountWorkbenchSettings, workbenchSettingsAction } from '@/shared/api/host/workbench/workbench-settings';
@@ -105,7 +106,10 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const resolved = await resolveAdapterSet(ctx, config?.adapterSet, () => shippedAdapterSet(ctx));
   const adapters: AdapterSet = resolved.set;
   const loaded = resolved.load;
-  const profileDir = adapters.profile.dirOf(ctx);
+  const hostActions = createHostActions();
+  const profile = adapters.profile ?? { dirOf: profileDirOf, selfUpdateView: () => undefined };
+  const probePort = adapters.probe;
+  const profileDir = profile.dirOf(ctx);
   await waitOutReinstall((message) => warn(ctx, message), reinstallDeadline);
   holdHostLeaseEffect(ctx, { profileDir, profile: profileDir === null ? '' : basename(profileDir),
     version: runningVersionOf(import.meta.url), onProblem: (message) => warn(ctx, message) });
@@ -130,7 +134,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     facts,
     runtimes: runtimeHealth,
     running: runningVersionOf(import.meta.url),
-    profile: adapters.profile,
+    profile,
     journal: () => portOf(ctx, MARKET_JOURNAL_SERVICE)?.reads,
     diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
     runGit,
@@ -144,7 +148,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const capabilities = runtimeCapabilitiesOf(adapters, ctx);
   const runtimeProfile = adapters.runtime.profile?.(ctx) ?? null;
   const runtimeCheck = adapters.runtime.check;
-  bootChores({ ctx, supply: adapters.modules, home: dshHome(), profileDir, log: (message) => warn(ctx, message) });
+  bootChores({ ctx, supply: adapters.supply.modules, home: dshHome(), profileDir, log: (message) => warn(ctx, message) });
   const surface = hostSurface({ profile: profileDir ?? undefined });
   routes.health = async (search) => ({
     ...((await baseHealth?.(search)) as Record<string, unknown>),
@@ -183,11 +187,11 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     reconcile: reconcileProfile,
   };
   const profileCreate = { home: dshHome(), self: profileDir === null ? '' : basename(profileDir), packageRoot };
-  routes[CONFIG_SYNC_ROUTE] = adapters.actions.configSyncHandler(configSync);
-  routes[PROFILE_CREATE_ROUTE] = adapters.actions.profileCreateHandler(profileCreate);
+  routes[CONFIG_SYNC_ROUTE] = hostActions.configSyncHandler(configSync);
+  routes[PROFILE_CREATE_ROUTE] = hostActions.profileCreateHandler(profileCreate);
   routes[SIDEBAR_EDITION_ROUTE] = sidebarEditionHandler(sidebarEdition);
   const units = createUnitRegistry({
-    declarationOf: adapters.plugins.declarationLookup(profileDir),
+    declarationOf: adapters.plugins?.declarationLookup(profileDir) ?? (() => undefined),
     workbenchVersion: runningVersionOf(import.meta.url),
     logger: ctx.logger,
   });
@@ -207,7 +211,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     runtimeCommands,
     inputs: () => probeRoster().map(probeInput),
     released: releasedOf,
-    probe: (options) => adapters.probe.probeUnits(options),
+    ...(probePort === undefined ? {} : { probe: (options) => probePort.probeUnits(options) }),
   });
   const store = createWorkspaceStore({ logger: ctx.logger, diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder });
   const drafts = createDraftStore();
@@ -237,8 +241,8 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     ctx,
     facts,
     shellActions: [
-      adapters.actions.configSyncAction(configSync),
-      adapters.actions.profileCreateAction(profileCreate),
+      hostActions.configSyncAction(configSync),
+      hostActions.profileCreateAction(profileCreate),
       sidebarEditionAction(sidebarEdition),
       bootOkAction({ version: () => runningVersionOf(import.meta.url) ?? '' }),
       workbenchSettingsAction(settings),
@@ -324,30 +328,33 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   if (seam === undefined) {
     ctx.logger?.warn?.('[dsh-workbench] 没有 shell 服务：需要执行缝的模块会降级');
   } else {
-    try {
-      adapters.probe.registerPreflight({
-        routes,
-        ctx,
-        seam,
-        runtimeCommands,
-        ...browserExtensionInputOf(adapters.runtime, ctx),
-        runtimeCapabilities: capabilities,
-        ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
-        ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
-        warmReads: () => lifecycle.warmReads(),
-        diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
-      });
-    } catch (error) {
-      warn(ctx, `适配器注册预检失败：${messageOf(error)}`);
+    if (probePort !== undefined) {
+      try {
+        probePort.registerPreflight({
+          routes,
+          ctx,
+          seam,
+          runtimeCommands,
+          ...browserExtensionInputOf(adapters.runtime, ctx),
+          runtimeCapabilities: capabilities,
+          ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
+          ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
+          warmReads: () => lifecycle.warmReads(),
+          diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
+        });
+      } catch (error) {
+        warn(ctx, `适配器注册预检失败：${messageOf(error)}`);
+      }
     }
     routes.capability = capabilityHandler(async (unit, force) => {
       if (unit === undefined) {
+        if (probePort === undefined) return { units: [] };
         const common = {
           seam,
           runtimeCommands,
           force,
         };
-        const found = await adapters.probe.probeUnits({ ...common, units: probeRoster().map(probeInput) });
+        const found = await probePort.probeUnits({ ...common, units: probeRoster().map(probeInput) });
         return { units: found.map((item) => ({ ...item, released: releasedOf(item.unit) })) };
       }
       const failure = health.failureOf(unit);

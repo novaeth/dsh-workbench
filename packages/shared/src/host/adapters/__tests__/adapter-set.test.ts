@@ -69,24 +69,43 @@ const FULL = `{
     submitPlan: async () => ({}),
   },
   supply: {
-    resolvePluginSource: () => ({ ok: false, problem: 'not-declared' }),
-    libInstallCommand: () => '',
-    libUninstallCommand: () => '',
-    pluginInstallPlan: () => ({ ok: false, problem: 'not-declared' }),
-    recoveryCommand: () => '',
-    latestVersion: async () => undefined,
-    missingReleaseParts: async () => ({ packages: [], missing: [], unconfirmed: [] }),
-    probeRelease: async () => undefined,
-    versionManifestOf: async () => undefined,
-    splitNpmSpec: () => undefined,
+    env: {
+      resolvePluginSource: () => ({ ok: false, problem: 'not-declared' }),
+      libInstallCommand: () => '',
+      libUninstallCommand: () => '',
+      pluginInstallPlan: () => ({ ok: false, problem: 'not-declared' }),
+      recoveryCommand: () => '',
+      latestVersion: async () => undefined,
+      missingReleaseParts: async () => ({ packages: [], missing: [], unconfirmed: [] }),
+      probeRelease: async () => undefined,
+      versionManifestOf: async () => undefined,
+      splitNpmSpec: () => undefined,
+    },
+    modules: {
+      isolatedRoot: () => '/tmp',
+      isolatedHome: () => '/tmp/home',
+      beforeLibInstall: () => {},
+      afterLibInstall: () => {},
+      profileDirOf: () => null,
+      installedRoster: () => ({}),
+      readBundleManager: () => undefined,
+      createRegistryNotebook: () => ({}),
+      registryDeclarationOf: async () => undefined,
+      pathDeclarationOf: () => undefined,
+      declarationRefusalOf: () => [],
+      refusalReason: () => '',
+      packageRouteOf: async () => undefined,
+      isNewerVersion: () => false,
+      startSelfUpdate: () => ({}),
+    },
   },
-  profile: {
-    dirOf: () => null,
-    selfUpdateView: () => undefined,
-  },
-  probe: {
-    probeUnits: async () => [],
-    registerPreflight: () => {},
+  runtime: {
+    packageRoot: () => '/tmp',
+    capabilities: () => ({ console: false, pluginMarket: false, browserBridge: false }),
+    commands: () => ({}),
+    runners: () => ({}),
+    health: () => ({}),
+    seed: () => undefined,
   },
 }`;
 
@@ -147,7 +166,7 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
     if (loaded.ok) {
       expect(loaded.spec).toBe('fixture-set');
       expect(loaded.set.data).toBeDefined();
-      expect(loaded.set.probe).toBeDefined();
+      expect(loaded.set.supply).toBeDefined();
     }
   });
 
@@ -221,7 +240,7 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
 
   it('覆写集合的成员来源可区分：完整集合没有默认成员', async () => {
     const dir = profileOf();
-    install(dir, 'full-set-2', `export function createAdapterSet() { return ${FULL.replace('  probe: {', '  modules: new Proxy({}, { get: () => () => undefined }), runtime: new Proxy({}, { get: () => () => undefined }), plugins: new Proxy({}, { get: () => () => undefined }), actions: new Proxy({}, { get: () => () => undefined }),\n  probe: {')}; }`);
+    install(dir, 'full-set-2', `export function createAdapterSet() { return ${FULL}; }`);
     const resolved = await resolveAdapterSet(ctxOf(dir), 'full-set-2', async () => {
       throw new Error('完整 set 不该建默认');
     });
@@ -259,11 +278,11 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
 
   it('supply 少了 libUninstallCommand → missing-member（加载期就点名）', async () => {
     const dir = profileOf();
-    const missing = FULL.replace("    libUninstallCommand: () => '',\n", '');
+    const missing = FULL.replace("      libUninstallCommand: () => '',\n", '');
     install(dir, 'missing-uninstall-set', `export function createAdapterSet() { return ${missing}; }`);
     const loaded = await loadAdapterSet(ctxOf(dir), 'missing-uninstall-set');
     expect(loaded).toMatchObject({ ok: false, failure: 'missing-member' });
-    if (!loaded.ok) expect(loaded.detail).toContain('supply.libUninstallCommand');
+    if (!loaded.ok) expect(loaded.detail).toContain('supply.env.libUninstallCommand');
   });
 
   it('关键方法不是函数 → missing-member', async () => {
@@ -280,11 +299,7 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
 
   it('完整 set → 不建、不 seed 默认集合', async () => {
     const dir = profileOf();
-    install(
-      dir,
-      'full-set',
-      `export function createAdapterSet() { return ${FULL.replace('  probe: {', '  modules: new Proxy({}, { get: () => () => undefined }), runtime: new Proxy({}, { get: () => () => undefined }), plugins: new Proxy({}, { get: () => () => undefined }), actions: new Proxy({}, { get: () => () => undefined }),\n  probe: {')}; }`,
-    );
+    install(dir, 'full-set', `export function createAdapterSet() { return ${FULL}; }`);
     const resolved = await resolveAdapterSet(ctxOf(dir), 'full-set', async () => {
       throw new Error('完整 set 不该建默认');
     });

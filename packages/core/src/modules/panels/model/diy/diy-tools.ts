@@ -403,7 +403,7 @@ export function diyToolRuntimeOf(ctx: DshHostContext, deps: DiyToolRuntimeDeps):
     ctx,
     market: deps.market,
     panels: deps.panels,
-    supply: adaptersOf(ctx).modules,
+    supply: adaptersOf(ctx).supply.modules,
     previewOf: deps.previewOf,
     gates: deps.gates,
     ...(deps.installRuns === undefined ? {} : { installRuns: deps.installRuns }),

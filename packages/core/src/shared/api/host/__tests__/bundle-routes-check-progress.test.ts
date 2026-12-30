@@ -71,8 +71,11 @@ function fakeContext(input: {
     isNewerVersion,
     registryDeclarationOf: async () => undefined,
   };
-  const supply = { latestVersion: input.latestVersion, versionManifestOf: async () => undefined };
-  const adapters = { supply, modules };
+  const supply = {
+    env: { latestVersion: input.latestVersion, versionManifestOf: async () => undefined },
+    modules,
+  };
+  const adapters = { supply };
   return { get: (name: string) => (name === WORKBENCH_ADAPTERS ? adapters : undefined) } as unknown as DshHostContext;
 }
 

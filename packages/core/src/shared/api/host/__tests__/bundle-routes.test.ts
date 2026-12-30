@@ -524,10 +524,12 @@ describe('已装模块的最新版（打开市场页问一次 registry）', () =
     const forces: boolean[] = [];
     const adapters = fakeAdapterSet({
       supply: {
-        ...base.supply,
-        latestVersion: async (input) => {
-          forces.push(input.force === true);
-          return '0.2.0';
+        env: {
+          ...base.supply.env,
+          latestVersion: async (input) => {
+            forces.push(input.force === true);
+            return '0.2.0';
+          },
         },
       },
     });

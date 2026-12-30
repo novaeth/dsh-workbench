@@ -54,7 +54,7 @@ export const surfaceToolDescriptors: readonly PanelsToolDescriptor<SurfaceToolRu
       const queryRuntime: SurfaceRuntime = {
         root,
         seam: seamOf(ctx),
-        profileDirOf: () => adaptersOf(ctx).modules.profileDirOf(ctx),
+        profileDirOf: () => adaptersOf(ctx).supply.modules.profileDirOf(ctx),
       };
       if (call.names.length > 1 && call.scope !== 'platform') {
         const limited = call.names.slice(0, MAX_SURFACE_NAMES);

@@ -47,7 +47,7 @@ for (const item of sets) {
     }
   }
   const cliDirNames = CLI_DIR_METHODS.filter(
-    (name) => typeof set.modules[name] === 'function',
+    (name) => typeof set.supply.modules[name] === 'function',
   );
   if (item.cliDirs === 'required' && cliDirNames.length !== 3) {
     gaps.push(`这份集合该给 CLI 目录的三件（现在只有 ${cliDirNames.join(' / ') || '无'}）`);

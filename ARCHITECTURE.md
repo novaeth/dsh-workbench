@@ -365,21 +365,22 @@ packages/core/src/
 |---|---|---|
 | `DataReader` | `shared/contract/readers/data.ts` | 统一传输：`http` / `browser` / `command`，配方 `request` / `submit`，多跳读取计划 `plan` |
 | `ProfilePort` | `shared/host/adapters/port-types.ts` | profile 目录、自更新视图 |
-| `EnvSupplyPort` | `shared/host/adapters/port-types.ts` | 供给窄口：插件来源、安装/卸载命令、救法命令、release（10 个方法） |
-| `ModulePort` | `shared/host/adapters/port-types.ts` | 已安装模块、registry、bundle、profile 包、自更新 |
-| `ProbePort` | `shared/host/adapters/port-types.ts` | `probeUnits` / `registerPreflight`；旧位置 `declaredPluginCommands` 仅兼容读取 |
+| `EnvSupplyPort` | `shared/host/adapters/port-types.ts` | 供给窄口：插件来源、安装/卸载命令、救法命令、release（10 个方法）；挂在 `AdapterSet.supply.env` |
+| `ModulePort` | `shared/host/adapters/port-types.ts` | 已安装模块、registry、bundle、profile 包、自更新；挂在 `AdapterSet.supply.modules` |
+| `SupplyPort` | `shared/host/adapters/port-types.ts` | `{ env: EnvSupplyPort, modules: ModulePort }`，`AdapterSet.supply` 的合并形态 |
+| `ProbePort` | `shared/host/adapters/port-types.ts` | `probeUnits` / `registerPreflight`；旧位置 `declaredPluginCommands` 仅兼容读取；与 `console` 能力双向门控 |
 | `RuntimePort` | `shared/host/adapters/port-types.ts` | 包根、能力、运行时命令/执行器/状态（按名字给）、自举、运行时根；旧位置 `browserBridge(ctx)` 仅兼容读取 |
-| `PluginSurface` | `shared/host/adapters/port-types.ts` | 插件清单、已装插件合成单元、已声明插件命令（可选，旧 `probe` 位置兼容）；注册口用 `UnitOwnedFace` 类型化 |
-| `HostActions` | `shared/host/adapters/port-types.ts` | config sync / profile create 的 handler 与写动作，响应按协议类型化 |
+| `PluginSurface` | `shared/host/adapters/port-types.ts` | 插件清单、已装插件合成单元、已声明插件命令（可选，旧 `probe` 位置兼容）；注册口用 `UnitOwnedFace` 类型化；与 `pluginMarket` 能力双向门控 |
+| `HostActions` | `shared/host/adapters/port-types.ts` | config sync / profile create 的 handler 与写动作，响应按协议类型化；由 core 直接 `createHostActions()` 组合，不是 `AdapterSet` 成员 |
 | `BrowserBridgePort` | `shared/host/adapters/browser-bridge.ts` | 顶层可选 `browserBridge` 成员：语义操作、14 个浏览器工具、可选 `capabilities`（`tools` / `record`） |
 | `LibReader` / `GitReader` / `CommandReader` | `shared/contract/{lib,git,command}.ts` | 三个可选读端口：本机库 / git / 命令面；挂在 `AdapterSet.libs` / `.git` / `.commands` |
-| `AdapterSet` | `shared/host/adapters/adapters.ts` | 上面这些端口的聚合，外加 `apiVersion` / `id` / `version` 与可选的 `libs` / `git` / `commands` / `browserBridge`；`AdapterOverride` 允许只给部分成员 |
+| `AdapterSet` | `shared/host/adapters/adapters.ts` | 上面这些端口的聚合，外加 `apiVersion` / `id` / `version`；核心必需 `data` / `supply` / `runtime`，可选 `libs` / `git` / `commands` / `browserBridge` / `profile` / `probe` / `plugins`；`AdapterOverride` 允许只给部分成员 |
 
 `AdapterSet` 是组合根交给业务的唯一适配器对象；`WorkbenchAdapters` 是保留的别名。
 `DataReader` 是模块作者最常用的端口；模块不 import adapter 包。
 `CliPort` 仍存在，但它由 `runtime.commands(ctx)` 派生，不再是 `AdapterSet` 的成员。
 `profile.dshPlugins` 不再是适配器端口；`dsh-plugins` 路由由 core 直接装 shared 的 handler。
-**供给端口默认（supply port default）** module（`shared/src/host/adapters/supply-port-default.ts`）给出 `SupplyPort` 的完整默认实现与 `createSupplyPort(overrides)`：默认只做固定拒绝 / no-op，`adapter-probe` 与 `adapters-chrome-mcp` 只写差异，`adapters-default` 复用 `adapter-probe` 的端口（ADR-0177）。
+**供给端口默认（supply port default）** module（`adapter-supply/src/supply-port.ts`）给出 `SupplyPort` 的完整默认实现与 `createSupplyPort(overrides)`：默认只做固定拒绝 / no-op，`adapter-probe` 与 `adapters-chrome-mcp` 只写差异（ADR-0177）。`profile` / `probe` / `plugins` 等可选端口缺省时由 core 回落或要求对应能力为假；能力为真必须提供端口，为假时不许用空桩占用端口。
 
 **适配器形状事实（adapter shape facts）** module（`shared/src/host/adapters/adapter-shape.ts`）拥有每个端口成员的成员名、方法表、必填成员、身份字段、能力键、协议文案键、状态来源与模块文本方法；用编译期约束与 `port-types.ts` / `AdapterSet` 类型同构，`validateAdapterSet` 与 `adapterContractGaps` 只消费它，不再各自维护 `DATA_METHODS` / `CLI_DIR_METHODS` / `CAPABILITY_KEYS` 副本（ADR-0245）。
 
@@ -405,8 +406,8 @@ ctx.provide(WORKBENCH_ADAPTERS, adapters);
 - 浏览器桥从顶层 `AdapterSet.browserBridge` 或旧的 `runtime.browserBridge` 读；有效 `browserBridge` 能力由端口在场
   与端口的 `capabilities().tools` 派生，`record` 同理。
 
-业务模块通过 `adaptersOf(ctx)` 拿 `data` / `supply` / `modules` / `profile` / `probe`，不取具体实现。
-需要整份 `SupplyPort` 的调用点自行组合 `{ env: adapters.supply, modules: adapters.modules }`，不再经过扁平 facade。
+业务模块通过 `adaptersOf(ctx)` 拿 `data` / `supply` / `runtime` 与可选端口，不取具体实现；
+`supply.env` 是供给窄口，`supply.modules` 是模块 / registry / 自更新那一组，不再经过扁平 facade。
  有效安装源（effective registry）由 `shared/api/host/market/effective-registry.ts` 一处给出：显式 → profile 记下的该包来源 → 已装模块 registry → manager 默认；`market` 的 install/replace/updateWorkbench、`bundle-preflight`、`module-version-facts` 与 `market-discover` 共用（ADR-0239）。
 
 ### 4.2.1 端口流
@@ -418,13 +419,11 @@ ctx.provide(WORKBENCH_ADAPTERS, adapters);
 AdapterSet
   ├── data     ──► adapter-runtime.data ──► http / browser / command
   ├── browserBridge ──► 浏览器桥（可选；旧 runtime 位置兼容）
-  ├── supply   ──► EnvSupplyPort（探针 / 市场）
-  ├── modules  ──► ModulePort（已装模块 / registry / 自更新）
-  ├── profile  ──► profile / self-update 视图
-  ├── probe    ──► 探针与启动体检
+  ├── supply   ──► { env: EnvSupplyPort, modules: ModulePort }（探针 / 市场 / 自更新）
+  ├── profile  ──► profile / self-update 视图（可选）
+  ├── probe    ──► 探针与启动体检（可选，与 console 能力门控）
   ├── runtime  ──► 自举 / opencli / 包根
-  ├── plugins  ──► 插件清单与合成单元
-  └── actions  ──► config sync / profile create
+  └── plugins  ──► 插件清单与合成单元（可选，与 pluginMarket 能力门控）
         │
         ▼
   adapters-default.createAdapterSet(ctx)（默认实现）
@@ -627,7 +626,7 @@ export function createAdapterSet(ctx): AdapterOverride {
 
 - 值只接受包名；`file:` / `http:` / 绝对路径 / 相对路径都是 `malformed`。
 - 不需要给 set 单独加 `dsh.profile.bundles`，也不依赖 patch 行顺序：`apply` 显式加载。
-- 任意提供的成员都按端口逐个校验；没提供的成员由默认 set 补齐（`CoreAdapterSet` 是只交四件核心的旧简写）；全部必备成员都在才算完整集合，不再触发默认 set。
+- 任意提供的成员都按端口逐个校验；没提供的成员由默认 set 补齐（`CoreAdapterSet` 是只交核心三件 `data` / `supply` / `runtime` 的简写）；全部必备成员都在才算完整集合，不再触发默认 set。
 - 失败不抛：默认 set 生效，启动日志与 `/health` 的 `adapterSet` 里能看到原因；部分覆写在 `defaulted` 里点名默认成员，语义问题在 `problems` 里。
 
 完整契约、包形状与回退表见 [`ADAPTERS.md`](ADAPTERS.md)。

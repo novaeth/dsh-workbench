@@ -1,6 +1,5 @@
 export * from '../host/adapters/adapter-capabilities.js';
 export * from '../host/adapters/adapter-contract.js';
-export * from '../host/adapters/adapter-defaults.js';
 export * from '../host/adapters/adapter-set.js';
 export * from '../host/adapters/adapter-shape.js';
 export * from '../host/adapters/adapter-types.js';
@@ -9,5 +8,4 @@ export * from '../host/adapters/browser-bridge.js';
 export * from '../host/adapters/plugin-declarations.js';
 export * from '../host/adapters/port-types.js';
 export * from '../host/adapters/runtime-preflight.js';
-export * from '../host/adapters/supply-port-default.js';
 export * from '../host/adapters/toolbox-port.js';

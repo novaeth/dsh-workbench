@@ -18,7 +18,6 @@ import {
   type QueueWaitEvent,
   type SaveBytesInput,
 } from '@dsh-workbench/adapter-runtime';
-import { createHostActions } from '@dsh-workbench/shared/host-internal/unit';
 import { createProbePort, createSupplyPort, readSelfUpdateView } from '@dsh-workbench/adapter-probe';
 import { createPluginSurface } from './plugin-surface.js';
 import { createRuntimePort } from './runtime-port.js';
@@ -90,8 +89,7 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
           git: createGitReader({ seam, ...(logger === undefined ? {} : { logger }) }),
           commands: createCommandReader({ seam, source: 'unit' }),
         }),
-    supply: supply.env,
-    modules: supply.modules,
+    supply,
     profile: {
       dirOf: profileDirOf,
       selfUpdateView: (profile: string) => readSelfUpdateView(profile),
@@ -104,6 +102,5 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
       declaredPluginCommands,
       ...(logger === undefined ? {} : { logger }),
     }),
-    actions: createHostActions(),
   };
 }

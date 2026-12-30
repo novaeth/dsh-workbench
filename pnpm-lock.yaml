@@ -177,6 +177,9 @@ importers:
 
   packages/adapters-chrome-mcp:
     dependencies:
+      '@dsh-workbench/adapter-supply':
+        specifier: workspace:*
+        version: link:../adapter-supply
       '@dsh-workbench/shared':
         specifier: workspace:*
         version: link:../shared

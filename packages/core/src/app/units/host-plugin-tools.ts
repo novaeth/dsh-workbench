@@ -17,7 +17,7 @@ export function mountPluginTools(input: {
   readonly unitsOfTool: () => ReadonlyMap<string, unknown>;
 }): { touch(): void } | undefined {
   const { ctx, adapters, units, routes, profileDir } = input;
-  if (input.seam === undefined) return undefined;
+  if (input.seam === undefined || adapters.plugins === undefined) return undefined;
   const pluginTools: PluginUnitsPort = adapters.plugins.createUnits({
     registry: units,
     rows: () => portOf(ctx, PANELS_SERVICE)?.listPlugins(null) ?? [],

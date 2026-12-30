@@ -1,16 +1,15 @@
-import { PLUGIN_ID } from '../../config/constants.js';
-import { refusalReason, splitNpmSpec } from '../data/spec.js';
-import { createRegistryNotebook } from '../profile/profile-registries.js';
-import { readBundleManager } from '../profile/bundle-manager.js';
-import { isNewerVersion } from '../runtime/version/version.js';
-import { createReleaseProbe } from '../supply/release/release-probe.js';
-import { createRegistryLookup } from '../supply/npm/registry-declaration.js';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { refusalReason, splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import type { EnvSupplyPort, ModulePort, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import { createRegistryNotebook, readBundleManager } from '@dsh-workbench/shared/host-internal/profile';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import {
+  createReleaseProbe,
+  createRegistryLookup,
   profileDirOf,
   rosterOf,
-} from '../supply/install/installed-module.js';
-import { declarationRefusalOf, pathDeclarationOf } from '../unit/face/local-declaration.js';
-import type { EnvSupplyPort, ModulePort, SupplyPort } from './port-types.js';
+} from '@dsh-workbench/shared/host-internal/supply';
+import { declarationRefusalOf, pathDeclarationOf } from '@dsh-workbench/shared/host-internal/unit';
 
 const NO_PLUGINS = { ok: false, problem: 'not-declared' } as const;
 
@@ -19,6 +18,14 @@ export type SupplyPortOverrides = Partial<EnvSupplyPort> &
     readonly isolatedRoot: ModulePort['isolatedRoot'];
     readonly isolatedHome: ModulePort['isolatedHome'];
   };
+
+function optionalEntries<T extends object>(values: T): Partial<T> {
+  const out: Partial<T> = {};
+  for (const [key, value] of Object.entries(values) as [keyof T, T[keyof T]][]) {
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
 
 export function createSupplyPort(overrides: SupplyPortOverrides): SupplyPort {
   const release = createReleaseProbe();
@@ -40,15 +47,15 @@ export function createSupplyPort(overrides: SupplyPortOverrides): SupplyPort {
   const modules: ModulePort = {
     isolatedRoot: overrides.isolatedRoot,
     isolatedHome: overrides.isolatedHome,
-    ...(overrides.pluginPackagePrefix === undefined ? {} : { pluginPackagePrefix: overrides.pluginPackagePrefix }),
-    ...(overrides.pluginManifestFile === undefined ? {} : { pluginManifestFile: overrides.pluginManifestFile }),
-    ...(overrides.cliCatalogPath === undefined ? {} : { cliCatalogPath: overrides.cliCatalogPath }),
-    ...(overrides.vendorPluginsDir === undefined ? {} : { vendorPluginsDir: overrides.vendorPluginsDir }),
-    ...(overrides.installedPluginSites === undefined ? {} : { installedPluginSites: overrides.installedPluginSites }),
-    ...(overrides.buildPolicyDirs === undefined ? {} : { buildPolicyDirs: overrides.buildPolicyDirs }),
-    ...(overrides.runtimeInstallCommand === undefined
-      ? {}
-      : { runtimeInstallCommand: overrides.runtimeInstallCommand }),
+    ...optionalEntries({
+      pluginPackagePrefix: overrides.pluginPackagePrefix,
+      pluginManifestFile: overrides.pluginManifestFile,
+      cliCatalogPath: overrides.cliCatalogPath,
+      vendorPluginsDir: overrides.vendorPluginsDir,
+      installedPluginSites: overrides.installedPluginSites,
+      buildPolicyDirs: overrides.buildPolicyDirs,
+      runtimeInstallCommand: overrides.runtimeInstallCommand,
+    }),
     beforeLibInstall: overrides.beforeLibInstall ?? (() => undefined),
     afterLibInstall: overrides.afterLibInstall ?? (() => undefined),
     profileDirOf: overrides.profileDirOf ?? profileDirOf,

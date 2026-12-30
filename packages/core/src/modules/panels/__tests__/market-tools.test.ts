@@ -131,12 +131,14 @@ describe('workbench_modules_*：一个动词一把工具', () => {
       }),
     } as unknown as BundleManager;
     const adapters = fakeAdapterSet({
-      modules: {
-        profileDirOf: () => '/tmp/wb-profile',
-        installedRoster: () => roster,
-        readBundleManager: () => manager,
+      supply: {
+        modules: {
+          profileDirOf: () => '/tmp/wb-profile',
+          installedRoster: () => roster,
+          readBundleManager: () => manager,
+        },
+        env: { latestVersion: async () => '1.8.0' },
       },
-      supply: { latestVersion: async () => '1.8.0' },
     });
     const manifests = [unit('issues', 'demo', [{ kind: 'git', url: 'git@x' }])];
 
@@ -153,9 +155,11 @@ describe('workbench_modules_*：一个动词一把工具', () => {
 
   it('★ 版本读取失败：市场清单照旧，失败原因写进结果文本并带 versionsProblem', async () => {
     const adapters = fakeAdapterSet({
-      modules: {
-        readBundleManager: () => {
-          throw new Error('版本读取炸了');
+      supply: {
+        modules: {
+          readBundleManager: () => {
+            throw new Error('版本读取炸了');
+          },
         },
       },
     });

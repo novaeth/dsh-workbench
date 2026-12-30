@@ -1,7 +1,7 @@
 import type { DataReader, PlanResults } from '@dsh-workbench/shared';
-import type { CoreAdapterSet, EnvSupplyPort } from '@dsh-workbench/shared/host';
+import type { CoreAdapterSet } from '@dsh-workbench/shared/host';
 import { ADAPTER_SET_API_VERSION } from '@dsh-workbench/shared/host';
-import { EMPTY_ENV_SUPPLY, EMPTY_PROBE_PORT, EMPTY_PROFILE_PORT, createMarkerDataReader } from '@dsh-workbench/shared/testing';
+import { fakeRuntimePort, fakeSupplyPorts, createMarkerDataReader } from '@dsh-workbench/shared/testing';
 
 export const FIXTURE_MARKER = { adapterSet: 'fixture' } as const;
 
@@ -21,11 +21,7 @@ const data: DataReader = {
   },
 };
 
-const supply: EnvSupplyPort = EMPTY_ENV_SUPPLY;
-
-const profile = EMPTY_PROFILE_PORT;
-
-const probe = EMPTY_PROBE_PORT;
+const supplyPort = fakeSupplyPorts();
 
 export function createAdapterSet(): CoreAdapterSet {
   return {
@@ -33,8 +29,7 @@ export function createAdapterSet(): CoreAdapterSet {
     id: '@dsh-workbench/adapter-fixture',
     version: '0.0.0',
     data,
-    supply,
-    profile,
-    probe,
+    supply: supplyPort,
+    runtime: fakeRuntimePort({ console: false, pluginMarket: false, browserBridge: false }),
   };
 }

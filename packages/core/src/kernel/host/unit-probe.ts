@@ -19,7 +19,7 @@ export interface UnitProbeDeps {
   readonly runtimeCommands: Readonly<Record<string, string>>;
   readonly inputs: () => readonly NeedProbeInput[];
   readonly released: (unit: string) => boolean;
-  readonly probe: (options: UnitProbeOptions) => Promise<readonly UnitCapability[]>;
+  readonly probe?: ((options: UnitProbeOptions) => Promise<readonly UnitCapability[]>) | undefined;
 }
 
 export function probeRosterOf(
@@ -31,8 +31,8 @@ export function probeRosterOf(
 
 export function createUnitProbe(deps: UnitProbeDeps) {
   return async (unit: string, force = false, needs?: readonly Need[]): Promise<UnitCapability | undefined> => {
-    const { seam } = deps;
-    if (seam === undefined) return undefined;
+    const { seam, probe } = deps;
+    if (seam === undefined || probe === undefined) return undefined;
     const listed = deps.inputs();
     const row = listed.find((input) => input.unit === unit);
     const declared = needs ?? row?.needs;
@@ -49,7 +49,7 @@ export function createUnitProbe(deps: UnitProbeDeps) {
       force,
       units,
     };
-    const found = (await deps.probe(options)).find((row) => row.unit === unit);
+    const found = (await probe(options)).find((row) => row.unit === unit);
     return found === undefined ? undefined : { ...found, released: deps.released(unit) };
   };
 }

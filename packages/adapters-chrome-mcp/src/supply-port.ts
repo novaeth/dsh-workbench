@@ -1,10 +1,10 @@
 import type { SupplyPort } from '@dsh-workbench/shared/host';
 import {
-  createSupplyPort as sharedSupplyPort,
   libInstallCommand,
   libUninstallCommand,
   runtimeLayoutOf,
 } from '@dsh-workbench/shared/host';
+import { createSupplyPort as sharedSupplyPort } from '@dsh-workbench/adapter-supply';
 
 export const CHROME_MCP_RUNTIME_ID = 'chrome-mcp';
 

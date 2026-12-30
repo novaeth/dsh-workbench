@@ -1,15 +1,20 @@
 import type { RuntimeCapabilities, RuntimeStatus, RuntimeTerms } from '../../contract/capabilities.js';
 import type { AdapterSet } from './adapters.js';
-import type { ModulePort } from './port-types.js';
+import type { EnvSupplyPort, ModulePort } from './port-types.js';
 
 export const ADAPTER_MEMBERS = [
-  'data', 'libs', 'git', 'commands', 'browserBridge', 'supply', 'profile', 'probe',
-  'modules', 'runtime', 'plugins', 'actions',
+  'data', 'libs', 'git', 'commands', 'browserBridge', 'supply', 'profile', 'probe', 'runtime', 'plugins',
 ] as const;
 
 export type AdapterMember = (typeof ADAPTER_MEMBERS)[number];
 
+type FlatAdapterMember = Exclude<AdapterMember, 'supply'>;
+
 export type AdapterPortOf<M extends AdapterMember> = Exclude<AdapterSet[M], undefined>;
+
+type SupplyPortOf = AdapterPortOf<'supply'>;
+
+type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
 
 export const ADAPTER_METHODS = {
   data: ['read', 'request', 'requestMany', 'submit', 'plan', 'submitPlan'],
@@ -17,32 +22,57 @@ export const ADAPTER_METHODS = {
   git: ['origin', 'branch', 'head'],
   commands: ['run'],
   browserBridge: ['tools', 'run'],
-  supply: [
+  profile: ['dirOf', 'selfUpdateView'],
+  probe: ['probeUnits', 'registerPreflight'],
+  runtime: ['packageRoot', 'capabilities', 'commands', 'runners', 'health', 'seed'],
+  plugins: ['declarationLookup', 'createUnits'],
+} as const satisfies { readonly [M in FlatAdapterMember]: readonly (keyof AdapterPortOf<M>)[] };
+
+export const SUPPLY_METHODS = {
+  env: [
     'resolvePluginSource', 'libInstallCommand', 'libUninstallCommand', 'pluginInstallPlan', 'recoveryCommand',
     'latestVersion', 'missingReleaseParts', 'probeRelease', 'versionManifestOf', 'splitNpmSpec',
   ],
-  profile: ['dirOf', 'selfUpdateView'],
-  probe: ['probeUnits', 'registerPreflight'],
   modules: [
     'isolatedRoot', 'isolatedHome', 'beforeLibInstall', 'afterLibInstall', 'profileDirOf', 'installedRoster',
     'readBundleManager', 'createRegistryNotebook', 'registryDeclarationOf', 'pathDeclarationOf',
     'declarationRefusalOf', 'refusalReason', 'packageRouteOf', 'isNewerVersion', 'startSelfUpdate',
   ],
-  runtime: ['packageRoot', 'capabilities', 'commands', 'runners', 'health', 'seed'],
-  plugins: ['declarationLookup', 'createUnits'],
-  actions: ['configSyncHandler', 'profileCreateHandler', 'configSyncAction', 'profileCreateAction'],
-} as const satisfies { readonly [M in AdapterMember]: readonly (keyof AdapterPortOf<M>)[] };
+} as const satisfies {
+  readonly env: readonly (keyof EnvSupplyPort)[];
+  readonly modules: readonly (keyof ModulePort)[];
+};
 
-type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
+type ListedMethods<M extends FlatAdapterMember> = (typeof ADAPTER_METHODS)[M][number];
 
-type ListedMethods<M extends AdapterMember> = (typeof ADAPTER_METHODS)[M][number];
+type MissingMethods<M extends FlatAdapterMember> = Exclude<RequiredKeys<AdapterPortOf<M>>, ListedMethods<M>>;
 
-type MissingMethods<M extends AdapterMember> = Exclude<RequiredKeys<AdapterPortOf<M>>, ListedMethods<M>>;
-
-type AllMethodsCovered = { [M in AdapterMember]: MissingMethods<M> extends never ? true : false }[AdapterMember];
+type AllMethodsCovered = { [M in FlatAdapterMember]: MissingMethods<M> extends never ? true : false }[FlatAdapterMember];
 
 const ADAPTER_METHODS_COVERED: AllMethodsCovered extends true ? true : false = true;
 void ADAPTER_METHODS_COVERED;
+
+type SupplyListed<M extends keyof typeof SUPPLY_METHODS> = (typeof SUPPLY_METHODS)[M][number];
+type SupplyMissing<M extends keyof typeof SUPPLY_METHODS> = Exclude<
+  RequiredKeys<M extends 'env' ? EnvSupplyPort : ModulePort>,
+  SupplyListed<M>
+>;
+type SupplyMethodsCovered = {
+  [M in keyof typeof SUPPLY_METHODS]: SupplyMissing<M> extends never ? true : false;
+}[keyof typeof SUPPLY_METHODS];
+
+const SUPPLY_METHODS_COVERED: SupplyMethodsCovered extends true ? true : false = true;
+void SUPPLY_METHODS_COVERED;
+
+type SupplyNestedKeys = RequiredKeys<SupplyPortOf>;
+
+type SupplyNestedExact = [
+  Exclude<SupplyNestedKeys, keyof typeof SUPPLY_METHODS>,
+  Exclude<keyof typeof SUPPLY_METHODS, SupplyNestedKeys>,
+] extends [never, never] ? true : false;
+
+const SUPPLY_NESTED_EXACT: SupplyNestedExact extends true ? true : false = true;
+void SUPPLY_NESTED_EXACT;
 
 type AdapterPortKeys = Exclude<keyof AdapterSet, 'apiVersion' | 'id' | 'version'>;
 
@@ -55,7 +85,7 @@ const ADAPTER_MEMBERS_COVERED: MembersExact extends true ? true : false = true;
 void ADAPTER_MEMBERS_COVERED;
 
 export const REQUIRED_ADAPTER_MEMBERS = [
-  'data', 'supply', 'profile', 'probe', 'modules', 'runtime', 'plugins', 'actions',
+  'data', 'supply', 'runtime',
 ] as const satisfies readonly AdapterMember[];
 
 type RequiredPortMembers = Exclude<RequiredKeys<AdapterSet>, 'apiVersion' | 'id' | 'version'>;
@@ -107,11 +137,18 @@ type MissingModuleTextMethod = Exclude<ModuleTextMethods, (typeof MODULE_TEXT_ME
 const MODULE_TEXT_METHODS_COVERED: MissingModuleTextMethod extends never ? true : false = true;
 void MODULE_TEXT_METHODS_COVERED;
 
-type MethodTableShape = { readonly [M in AdapterMember]: readonly string[] };
+type MethodTableShape = { readonly [M in FlatAdapterMember]: readonly string[] };
 
 export type AdapterMethodTableValid<T extends MethodTableShape> = {
-  readonly [M in AdapterMember]: RequiredKeys<AdapterPortOf<M>> extends T[M][number] ? true : false;
-}[AdapterMember] extends true ? true : false;
+  readonly [M in FlatAdapterMember]: RequiredKeys<AdapterPortOf<M>> extends T[M][number] ? true : false;
+}[FlatAdapterMember] extends true ? true : false;
+
+type SupplyMethodTableShape = { readonly env: readonly string[]; readonly modules: readonly string[] };
+
+export type SupplyMethodTableValid<T extends SupplyMethodTableShape> = {
+  readonly env: RequiredKeys<EnvSupplyPort> extends T['env'][number] ? true : false;
+  readonly modules: RequiredKeys<ModulePort> extends T['modules'][number] ? true : false;
+} extends { readonly env: true; readonly modules: true } ? true : false;
 
 function methodsOf<const M extends keyof typeof ADAPTER_METHODS>(member: M) {
   return ADAPTER_METHODS[member].map((method) => [member, method] as const);
@@ -119,7 +156,7 @@ function methodsOf<const M extends keyof typeof ADAPTER_METHODS>(member: M) {
 
 export const CORE_METHODS = [
   ...methodsOf('data'),
-  ...methodsOf('supply'),
-  ...methodsOf('profile'),
-  ...methodsOf('probe'),
+  ...SUPPLY_METHODS.env.map((method) => ['supply.env', method] as const),
+  ...SUPPLY_METHODS.modules.map((method) => ['supply.modules', method] as const),
+  ...methodsOf('runtime'),
 ] as const;

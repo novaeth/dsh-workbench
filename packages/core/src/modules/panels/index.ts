@@ -116,8 +116,7 @@ export const panelsHost: UnitOwnedFace = {
     if (providedState === undefined) {
       ctx.effect?.(() => () => diyState.dispose(), 'panels: 卸载时收起 DIY 运行时状态');
     }
-    const adapters = adaptersOf(ctx);
-    const supply: SupplyPort = { env: adapters.supply, modules: adapters.modules };
+    const supply: SupplyPort = adaptersOf(ctx).supply;
     const pluginDir = supply.modules.vendorPluginsDir?.();
     const pluginManifest = supply.modules.pluginManifestFile?.();
     const ledger = createPluginLedger({
@@ -276,7 +275,7 @@ export const panelsHost: UnitOwnedFace = {
       probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000, runGit: git }).then((one) => one.status),
       probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
       plugins: () => installedPlugins({ ledger, check: false, supply: supply.env, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(seam === undefined ? {} : { seam }) }),
-      selfUpdate: () => adaptersOf(ctx).profile.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,
+      selfUpdate: () => adaptersOf(ctx).profile?.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,
     });
     const marketLanding = createMarketLanding(marketJournal, () => snapshotSource.facts(), (targets) => snapshotSource.verify(targets));
     ctx.effect?.(() => marketLanding.start(), 'panels: 市场落地读按退避调度');

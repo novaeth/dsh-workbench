@@ -110,15 +110,14 @@ export const checks = [
         );
         const set = provided.get('workbenchAdapters');
         const data = await set.data.read({ kind: 'http', url: 'http://fixture.invalid/' });
-        const defaultsFilled =
+        const coreComplete =
           typeof set.runtime?.seed === 'function' &&
-          typeof set.modules?.profileDirOf === 'function' &&
-          typeof set.plugins?.createUnits === 'function' &&
-          typeof set.actions?.configSyncHandler === 'function';
+          typeof set.supply?.env?.libInstallCommand === 'function' &&
+          typeof set.supply?.modules?.profileDirOf === 'function';
         report(
-          '★ config 指向夹具 set 时，apply 用夹具的 data 且默认端口补齐',
-          JSON.stringify(data).includes('fixture') && defaultsFilled,
-          `${JSON.stringify(data).slice(0, 60)} · defaults=${defaultsFilled}`,
+          '★ config 指向夹具 set 时，apply 用夹具的 data 且核心端口齐全',
+          JSON.stringify(data).includes('fixture') && coreComplete,
+          `${JSON.stringify(data).slice(0, 60)} · core=${coreComplete}`,
         );
       } finally {
         rmSync(dir, { recursive: true, force: true });

@@ -51,14 +51,13 @@ describe('默认适配器集合', () => {
     tempHome('wb-default-set-');
     const set = createAdapterSet({ get: () => undefined } as never);
     expect(set.apiVersion).toBe(2);
-    expect(set.supply).not.toBe(set.modules);
-    expect('latestVersion' in set.supply).toBe(true);
-    expect('installedRoster' in set.modules).toBe(true);
+    expect(set.supply.env).not.toBe(set.supply.modules);
+    expect('latestVersion' in set.supply.env).toBe(true);
+    expect('installedRoster' in set.supply.modules).toBe(true);
     expect(typeof set.probe.probeUnits).toBe('function');
     expect(typeof set.runtime.seed).toBe('function');
     expect(typeof set.data.submitPlan).toBe('function');
     expect(typeof set.plugins.createUnits).toBe('function');
-    expect(typeof set.actions.configSyncHandler).toBe('function');
   });
 
   it('工厂不写 root：seed 由宿主 apply 调一次', () => {
@@ -73,7 +72,7 @@ describe('默认适配器集合', () => {
     tempHome('wb-default-set-');
     const set = createAdapterSet({ get: () => undefined } as never);
 
-    const removed = set.supply.resolvePluginSource(undefined, {}, {
+    const removed = set.supply.env.resolvePluginSource(undefined, {}, {
       command: 'opencli',
       plugin: 'demo',
       mode: 'remove',
@@ -81,7 +80,7 @@ describe('默认适配器集合', () => {
     expect(removed).toMatchObject({ ok: true });
     if (removed.ok) expect(removed.line).not.toContain('plugin uninstall');
     expect(
-      set.supply.resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'demo', mode: 'update' }),
+      set.supply.env.resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'demo', mode: 'update' }),
     ).toEqual({ ok: false, problem: 'not-declared' });
   });
 });

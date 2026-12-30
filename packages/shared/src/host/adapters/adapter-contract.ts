@@ -9,6 +9,7 @@ import {
   ADAPTER_METHODS,
   MODULE_TEXT_METHODS,
   PROFILE_TERM_KEYS,
+  REQUIRED_ADAPTER_MEMBERS,
   RUNTIME_STATUS_SOURCES,
 } from './adapter-shape.js';
 
@@ -24,6 +25,15 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
     return gaps;
   }
 
+  const missingCore = REQUIRED_ADAPTER_MEMBERS.filter((member) => {
+    const part = (set as unknown as Record<string, unknown>)[member];
+    return typeof part !== 'object' || part === null;
+  });
+  if (missingCore.length > 0) {
+    gaps.push(`核心成员不全：少了 ${missingCore.join(' / ')}`);
+    return gaps;
+  }
+
   if (!Number.isInteger(set.apiVersion) || set.apiVersion < 1) {
     gaps.push(`apiVersion 不是正整数：${String(set.apiVersion)}`);
   }
@@ -31,6 +41,16 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   const capabilities = set.runtime.capabilities(ctx);
   for (const key of ADAPTER_CAPABILITY_KEYS) {
     if (typeof capabilities[key] !== 'boolean') gaps.push(`capabilities.${key} 不是布尔值`);
+  }
+  if (capabilities.console) {
+    if (set.probe === undefined) gaps.push('runtime.capabilities().console 为真，但没给 probe 端口');
+  } else if (set.probe !== undefined) {
+    gaps.push('runtime.capabilities().console 为假，不该给 probe 端口（空桩不算声明）');
+  }
+  if (capabilities.pluginMarket) {
+    if (set.plugins === undefined) gaps.push('runtime.capabilities().pluginMarket 为真，但没给 plugins 端口');
+  } else if (set.plugins !== undefined) {
+    gaps.push('runtime.capabilities().pluginMarket 为假，不该给 plugins 端口（空桩不算声明）');
   }
   const bridge = browserBridgeOfAdapter(set, ctx);
   if (capabilities.browserBridge && bridge === undefined) {
@@ -102,18 +122,17 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
     if (typeof set.data[method] !== 'function') gaps.push(`data.${method} 不是函数`);
   }
 
-  if (!isNonEmptyString(set.modules.isolatedRoot())) gaps.push('modules.isolatedRoot() 不是非空字符串');
+  const modules = set.supply.modules;
+  if (!isNonEmptyString(modules.isolatedRoot())) gaps.push('supply.modules.isolatedRoot() 不是非空字符串');
   for (const method of MODULE_TEXT_METHODS) {
-    const given = set.modules[method];
+    const given = modules[method];
     if (given === undefined || isNonEmptyString(given())) continue;
     gaps.push(
       method === 'runtimeInstallCommand'
-        ? `modules.${method}() 给了但不是非空字符串`
-        : `modules.${method}() 给了但不是非空字符串（${method}）`,
+        ? `supply.modules.${method}() 给了但不是非空字符串`
+        : `supply.modules.${method}() 给了但不是非空字符串（${method}）`,
     );
   }
-  if (typeof set.probe.probeUnits !== 'function') gaps.push('probe.probeUnits 不是函数');
-  if (typeof set.probe.registerPreflight !== 'function') gaps.push('probe.registerPreflight 不是函数');
 
   return gaps;
 }

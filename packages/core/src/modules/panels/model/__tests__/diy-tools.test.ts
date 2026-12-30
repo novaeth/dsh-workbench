@@ -31,7 +31,7 @@ describe('DIY 工具定义与运行时装配', () => {
       gates: {},
     } as never;
     const runtime = diyToolRuntimeOf(ctx, deps);
-    expect(runtime.supply).toBe(set.modules);
+    expect(runtime.supply).toBe(set.supply.modules);
     expect(runtime.installRuns).toBeUndefined();
     const runs = {} as never;
     expect(diyToolRuntimeOf(ctx, { ...(deps as object), installRuns: runs } as never).installRuns).toBe(runs);

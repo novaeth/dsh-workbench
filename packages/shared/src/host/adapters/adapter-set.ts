@@ -15,6 +15,7 @@ import {
   ADAPTER_MEMBERS,
   ADAPTER_METHODS,
   REQUIRED_ADAPTER_MEMBERS,
+  SUPPLY_METHODS,
   type AdapterMember,
 } from './adapter-shape.js';
 import { profileDirOf } from '../supply/install/installed-module.js';
@@ -159,6 +160,22 @@ export function validateAdapterSet(value: unknown, spec: string): AdapterSetLoad
       missing.push(member);
       continue;
     }
+    if (member === 'supply') {
+      const supply = part as Record<string, unknown>;
+      for (const side of ['env', 'modules'] as const) {
+        const nested = supply[side];
+        if (typeof nested !== 'object' || nested === null) {
+          missing.push(`supply.${side}`);
+          continue;
+        }
+        for (const method of SUPPLY_METHODS[side]) {
+          if (typeof (nested as Record<string, unknown>)[method] !== 'function') {
+            missing.push(`supply.${side}.${method}`);
+          }
+        }
+      }
+      continue;
+    }
     for (const method of ADAPTER_METHODS[member]) {
       if (typeof methodOf(record, member, method) !== 'function') missing.push(`${member}.${method}`);
     }
@@ -172,7 +189,7 @@ export function validateAdapterSet(value: unknown, spec: string): AdapterSetLoad
     return failure('missing-member', `${spec} 少了 ${missing.join(' / ')}${hint}`, spec);
   }
   if (provided === 0) {
-    return failure('missing-member', `${spec} 没有覆盖任何适配器成员；至少给一个端口（data / supply / profile / probe 等）`, spec);
+    return failure('missing-member', `${spec} 没有覆盖任何适配器成员；至少给一个端口（data / supply / runtime 等）`, spec);
   }
   return { ok: true, spec, set: record as unknown as AdapterOverride };
 }

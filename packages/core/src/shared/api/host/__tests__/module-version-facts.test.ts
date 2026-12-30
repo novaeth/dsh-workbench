@@ -90,9 +90,9 @@ function ctxOf(options: {
   } as unknown as DshHostContext;
 }
 
-function adaptersWith(over: Partial<AdapterSet['supply']>): AdapterSet {
+function adaptersWith(over: Partial<AdapterSet['supply']['env']>): AdapterSet {
   const base = fakeAdapterSet();
-  return fakeAdapterSet({ supply: { ...base.supply, ...over } });
+  return fakeAdapterSet({ supply: { env: { ...base.supply.env, ...over } } });
 }
 
 const managerOf = (options: {

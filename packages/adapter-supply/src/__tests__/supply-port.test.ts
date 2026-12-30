@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLUGIN_ID } from '../../../config/constants.js';
-import { createSupplyPort } from '../supply-port-default.js';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { createSupplyPort } from '../supply-port.js';
 
 function port(overrides: Partial<Parameters<typeof createSupplyPort>[0]> = {}) {
   return createSupplyPort({

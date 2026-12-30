@@ -2,14 +2,10 @@ import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { AdapterSet, Seam } from '@dsh-workbench/shared/host';
 import {
   ADAPTER_SET_API_VERSION,
-  createPluginSurface,
-  createProbePort,
-  createProfilePort,
   runningVersionOf,
   seamOf,
 } from '@dsh-workbench/shared/host';
 
-import { createHostActions } from '@dsh-workbench/shared/host';
 import { createMcpClient } from './mcp-client.js';
 import { createMcpDataReader } from './data-reader.js';
 import { createRuntimePort, mcpServerCommand } from './runtime-port.js';
@@ -48,12 +44,7 @@ export function createAdapterSet(ctx: DshHostContext, options: McpAdapterSetOpti
           ? Promise.reject(new Error('宿主未提供执行缝，MCP 客户端无法启动'))
           : client.callTool(name, args),
     }),
-    supply: supply.env,
-    modules: supply.modules,
-    profile: createProfilePort(),
-    probe: createProbePort(),
+    supply,
     runtime: createRuntimePort({ ...(seam === undefined ? {} : { seam }) }),
-    plugins: createPluginSurface(),
-    actions: createHostActions(),
   };
 }

@@ -25,14 +25,7 @@ function ctxOf(dir: string): DshHostContext {
 }
 
 function defaults(): AdapterSet {
-  const set = createAdapterSet();
-  return {
-    ...set,
-    modules: {} as AdapterSet['modules'],
-    runtime: {} as AdapterSet['runtime'],
-    plugins: {} as AdapterSet['plugins'],
-    actions: {} as AdapterSet['actions'],
-  };
+  return createAdapterSet();
 }
 
 afterEach(() => {

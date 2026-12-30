@@ -11,10 +11,10 @@ describe('假集合：证明协议是闭合的', () => {
     expect(adapterContractGaps(fakeAdapterSet(), ctx)).toEqual([]);
   });
 
-  it('它声明的能力全是 false —— 外壳不该能从它身上猜到任何具体运行时', () => {
+  it('它声明的能力与所给端口自洽 —— 外壳不该能从它身上猜到任何具体运行时', () => {
     expect(fakeAdapterSet().runtime.capabilities(ctx)).toEqual({
-      console: false,
-      pluginMarket: false,
+      console: true,
+      pluginMarket: true,
       browserBridge: false,
     });
   });
@@ -34,11 +34,11 @@ describe('假集合：证明协议是闭合的', () => {
   });
 
   it('只覆盖 supply 的一个成员，其余供应端口成员照旧', async () => {
-    const set = fakeAdapterSet({ supply: { latestVersion: async () => '1.2.3' } });
+    const set = fakeAdapterSet({ supply: { env: { latestVersion: async () => '1.2.3' } } });
 
-    expect(await set.supply.latestVersion({ seam: {} as never, name: 'x', registry: 'https://registry.invalid/' })).toBe('1.2.3');
-    expect(set.modules.isolatedRoot()).toBe(fakeAdapterSet().modules.isolatedRoot());
-    expect(set.supply.resolvePluginSource(undefined, {}, { mode: 'update', plugin: 'demo' })).toMatchObject({ ok: true });
+    expect(await set.supply.env.latestVersion({ seam: {} as never, name: 'x', registry: 'https://registry.invalid/' })).toBe('1.2.3');
+    expect(set.supply.modules.isolatedRoot()).toBe(fakeAdapterSet().supply.modules.isolatedRoot());
+    expect(set.supply.env.resolvePluginSource(undefined, {}, { mode: 'update', plugin: 'demo' })).toMatchObject({ ok: true });
   });
 
   it('默认假行为：DataReader 回标记、profile / probe 的回执与空端口一致', async () => {
@@ -48,8 +48,8 @@ describe('假集合：证明协议是闭合的', () => {
       ok: true,
       data: { adapterSet: 'fake' },
     });
-    expect(set.profile.dirOf(ctx)).toBeNull();
-    expect(await set.probe.probeUnits({ seam: {} as never, runtimeCommands: {}, units: [] })).toEqual([]);
+    expect(set.profile?.dirOf(ctx)).toBeNull();
+    expect(await set.probe?.probeUnits({ seam: {} as never, runtimeCommands: {}, units: [] })).toEqual([]);
   });
 
   it('浏览器桥能力开着但端口没给，契约要点出来', () => {
@@ -133,7 +133,7 @@ describe('假集合：证明协议是闭合的', () => {
     expect(surface?.name).toBe('fake');
     expect(surface).not.toHaveProperty('browser');
 
-    const resolved = set.supply.resolvePluginSource(undefined, {}, { mode: 'update', plugin: 'demo' });
+    const resolved = set.supply.env.resolvePluginSource(undefined, {}, { mode: 'update', plugin: 'demo' });
     expect(resolved.ok).toBe(true);
     if (resolved.ok) expect(resolved.line).toContain('fake-runtime');
   });

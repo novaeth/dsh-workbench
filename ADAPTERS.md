@@ -15,32 +15,35 @@ interface AdapterSet {
   readonly id: string;
   readonly version: string;
   readonly data: DataReader;
+  readonly supply: SupplyPort;
+  readonly runtime: RuntimePort;
   readonly libs?: LibReader | undefined;
   readonly git?: GitReader | undefined;
   readonly commands?: CommandReader | undefined;
   readonly browserBridge?: BrowserBridgePort | undefined;
-  readonly supply: EnvSupplyPort;
-  readonly modules: ModulePort;
-  readonly profile: ProfilePort;
-  readonly probe: ProbePort;
-  readonly runtime: RuntimePort;
-  readonly plugins: PluginSurface;
-  readonly actions: HostActions;
+  readonly profile?: ProfilePort | undefined;
+  readonly probe?: ProbePort | undefined;
+  readonly plugins?: PluginSurface | undefined;
 }
 ```
 <!-- doc-facts:end adapter-set -->
 
-- `EnvSupplyPort` 是第三方可实现的窄口：`resolvePluginSource`、`libInstallCommand`、
-  `libUninstallCommand`、`pluginInstallPlan`、`recoveryCommand`、`latestVersion`、
-  `missingReleaseParts`、`probeRelease`、`versionManifestOf`、`splitNpmSpec`（10 个方法，参数/返回都有类型）。
-  `recoveryCommand` 给的是"装坏了怎么救"那条命令 —— 由适配器按自己这套 CLI 拼（Desktop 上
-  是 app 自带那条，PATH 上的 `dsh` 在那儿会被拒）。
-  `versionManifestOf` 只读某一版的 `engines` / dsh peers —— 版本表拒答时（如 `link:` 装法）
-  界面自己判兼容用。
-- `ModulePort` 是模块/profile/registry/自更新那一组；`supply` 与 `modules` 分开，
-  `supply` 给探针、市场与工坊 recon 用。可选 `installedPluginSites` 交出隔离运行时里已装的用户 adapter
-  站点（站名、版本、命令面），工坊 recon 与探针读同一份。
-- `ProbePort`：`probeUnits` / `registerPreflight`。
+- `SupplyPort` 由 `env`（供给窄口）与 `modules`（模块组）组成：
+  - `supply.env`（`EnvSupplyPort`）是第三方可实现的窄口：`resolvePluginSource`、`libInstallCommand`、
+    `libUninstallCommand`、`pluginInstallPlan`、`recoveryCommand`、`latestVersion`、
+    `missingReleaseParts`、`probeRelease`、`versionManifestOf`、`splitNpmSpec`（10 个方法，参数/返回都有类型）。
+    `recoveryCommand` 给的是"装坏了怎么救"那条命令 —— 由适配器按自己这套 CLI 拼（Desktop 上
+    是 app 自带那条，PATH 上的 `dsh` 在那儿会被拒）。
+    `versionManifestOf` 只读某一版的 `engines` / dsh peers —— 版本表拒答时（如 `link:` 装法）
+    界面自己判兼容用。
+  - `supply.modules` 是模块/profile/registry/自更新那一组，给探针、市场与工坊 recon 用。可选
+    `installedPluginSites` 交出隔离运行时里已装的用户 adapter 站点（站名、版本、命令面），
+    工坊 recon 与探针读同一份。
+- 核心必需成员是 `data` / `supply` / `runtime`；可选成员是 `libs` / `git` / `commands` /
+  `browserBridge` / `profile` / `probe` / `plugins`。`profile` 缺省时 core 用 `profileDirOf` 与空的
+  self-update 视图；`probe`、`plugins` 缺省时对应能力必须为假。
+- `ProbePort`：`probeUnits` / `registerPreflight`。`runtime.capabilities().console` 为真时必须给
+  `probe`，为假时不许给（空桩不算声明）。
 - `RuntimePort`：必需 `packageRoot` / `capabilities` / `commands` / `runners` / `health` / `seed`；
   可选 `profile` / `platformName` / `commandSurface` / `check` / `frontApp` / `bringToFront` / `raiseBrowser` /
   `browserExtension`；旧位置 `browserBridge(ctx)` 仍作兼容读取。
@@ -59,8 +62,7 @@ interface AdapterSet {
   它是**中立**的：端口不点名任何具体运行时，运行时叫什么由模块清单的 `runtime` / `runs` 声明。
   `profile` 可带 `brandIcon`（SVG data URL）：市场行的插件图标由适配器交品牌标，工作台只做通用渲染，
  没给时回落到 dsh 自带插件标；适配器契约要求给出来的值非空。
-- 桥事实、release 版本缓存与 release bin 缓存按适配器集合实例持有；`createRuntimePort()` 暴露 `probeInstance`，`createProbePort` / `createSupplyPort` / `createPreflight` / `registerPreflight` 接受同一实例（ADR-0237）。`resolvePluginSource` 的选项可带 `platform`，并从调用方传入的 `env` 取 `DSH_WB_PNPM` 与 registry；判定路径不读进程环境（ADR-0238）。
- - 桥事实、release 版本缓存与 release bin 缓存按适配器集合实例持有；默认集合的 runtime port（`RuntimePortWithProbe`）暴露 `probeInstance`，装配时把同一实例交给 `createProbePort` / `createSupplyPort` / `registerPreflight`（`instance`）与 `createPreflight`（`probe`）（ADR-0237）。`resolvePluginSource` 的选项可带 `platform`，并从调用方传入的 `env` 取 `DSH_WB_PNPM` 与 registry；判定路径不读进程环境（ADR-0238）。
+- 桥事实、release 版本缓存与 release bin 缓存按适配器集合实例持有；默认集合的 runtime port（`RuntimePortWithProbe`）暴露 `probeInstance`，装配时把同一实例交给 `createProbePort` / `createSupplyPort` / `registerPreflight`（`instance`）与 `createPreflight`（`probe`）（ADR-0237）。`resolvePluginSource` 的选项可带 `platform`，并从调用方传入的 `env` 取 `DSH_WB_PNPM` 与 registry；判定路径不读进程环境（ADR-0238）。
 - `browserBridge`（顶层可选成员）：交出浏览器桥端口（`tools()` + `run(request)` + 可选
   `capabilities(): { tools, record }`）。工作台只发语义操作（绑定、eval、开关页、标签读写、网络观察与
   14 个浏览器工具），命令动词、旗标、窗口 / tab 语义、卡片作用域注入、截图路径与结果解码都归适配器。
@@ -68,11 +70,12 @@ interface AdapterSet {
   `tools()` 覆盖全部 14 种工具且每种都有参数说明。`runtime.capabilities().browserBridge` 不再是开关；
   旧集合仍可把桥放在 `runtime.browserBridge(ctx)`，外壳两处都读、顶层优先。
 - `PluginSurface`：`declarationLookup` / `createUnits`，以及可选的 `declaredPluginCommands`；`createUnits` 的注册口
-  用工作台单元面类型约束。`profile.dshPlugins` 已从端口移除，`dsh-plugins` 路由由 core 固定装
-  shared 的 handler，不再让适配器改。
+  用工作台单元面类型约束。`runtime.capabilities().pluginMarket` 为真时必须给 plugins 端口，为假时不许给。
+  `profile.dshPlugins` 已从端口移除，`dsh-plugins` 路由由 core 固定装 shared 的 handler，不再让适配器改。
 - `declaredPluginCommands` 在新的 `plugins` 位置是可选的；旧集合仍可只把它放在 `probe.declaredPluginCommands`，
   工作台先读 `plugins`，没有再退到旧位置（两处都没有时当空表）。
-- `HostActions`：config sync 与 profile create 的 handler/action，返回值按协议类型化
+- `HostActions` 不再是 `AdapterSet` 成员：config sync 与 profile create 的 handler/action 由 core
+  直接用 `createHostActions()` 组合；类型仍是公开契约，返回值按协议类型化
   （`ConfigSyncSnapshot` / `ConfigSyncApplyReply` / `ProfileCreateSnapshot` / `ProfileCreateApplyReply`）。
 
 ## 默认实现
@@ -103,19 +106,17 @@ export function createAdapterSet(ctx): AdapterSet {
     id: '@acme/adapters-set',
     version: '1.0.0',
     data: myDataReader,
-    supply: myEnvSupply,
-    modules: myModulePort,
+    supply: { env: myEnvSupply, modules: myModulePort },
+    runtime: myRuntime,
     profile: myProfile,
     probe: myProbe,
-    runtime: myRuntime,
     plugins: myPlugins,
-    actions: myActions,
   };
 }
 ```
 
 `AdapterOverride` 的任意成员都可选；给了的成员按端口逐个校验，没给的成员由默认 set 补齐。
-旧的 `CoreAdapterSet`（`apiVersion` / `id` / `version` + `data` / `supply` / `profile` / `probe`）仍是简写。
+旧的 `CoreAdapterSet`（`apiVersion` / `id` / `version` + `data` / `supply` / `runtime`）仍是简写。
 部分覆写会继承默认集合的能力、预检与其余端口，不是只换一个通道；默认集合的 `opencli` 环境也会一起留下。
 完整集合不造默认 set。
 
@@ -139,10 +140,11 @@ export function createAdapterSet(ctx) {
 }
 ```
 
-从零拼完整集合时，`@dsh-workbench/shared/host` 提供每个端口的默认工厂与检查器：
-`createSupplyPort` / `createProfilePort` / `createProbePort` / `createPluginSurface` / `createRuntimePort` /
-`createRuntimePreflight` / `createHostActions` / `overlayAdapterSet` / `adapterContractGaps`。最小 runtime 默认无能力、无 CLI，
-第三方只需覆写自己真有的能力与命令面。
+从零拼完整集合时，`@dsh-workbench/shared/host` 提供 `createRuntimePreflight` /
+`createHostActions` / `overlayAdapterSet` / `adapterContractGaps` 等检查器与组合工具；
+`createSupplyPort` 的完整默认实现在 `@dsh-workbench/adapter-supply`（`adapter-probe` 与
+`adapters-chrome-mcp` 只写差异）。最小 runtime 默认无能力、无 CLI，
+第三方只需覆写自己真有的能力、命令面与对应端口；能力为假时不要给空桩端口。
 
 安装与配置：
 
@@ -211,7 +213,9 @@ it('过适配器契约', () => {
 
 ## 兼容策略
 
-- 本轮仍为 **v2**：放宽校验、新增可选成员、删除适配器定制点、能力由端口派生，都不要求旧集合改代码；旧集合多给的字段被忽略。
+- 协议仍为 **v2**，但 `supply` / `modules` 已合并为 `supply: { env, modules }` 且 `actions` 移出
+  `AdapterSet`：旧扁平集合需要按新契约改写。其余扩展（新增可选成员、删除适配器定制点、能力由端口派生）
+  不要求旧集合改代码；旧集合多给的字段被忽略。
 - 新增能力先做成可选成员并提供缺省回落（例如顶层 `browserBridge` 与旧 `runtime.browserBridge` 并存、
   `plugins.declaredPluginCommands` 与旧 `probe` 位置并存）；不往已有端口追加必选方法 —— 那需要升 `apiVersion`。
 - 能力开关以端口 / 端口声明的在场为准；`RuntimeCapabilities` 里被派生的那一项只是兼容字段，不再作为开关。

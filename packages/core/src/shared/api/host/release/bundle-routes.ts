@@ -28,7 +28,7 @@ function registryOf(search: URLSearchParams): BundleRegistry | undefined {
 
 export function bundleRegistriesHandler(ctx: DshHostContext): RouteHandler {
   return async () => {
-    const manager = adaptersOf(ctx).modules.readBundleManager(ctx);
+    const manager = adaptersOf(ctx).supply.modules.readBundleManager(ctx);
     const payload: BundleRegistriesPayload =
       manager === undefined
         ? { available: false, registries: null }
@@ -81,8 +81,7 @@ export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
     if (spec === undefined) {
       return { ok: false, error: { code: 'workbench/no-spec', message: '要预检哪个包？缺 spec。' } };
     }
-    const adapters = adaptersOf(ctx);
-    const supply: SupplyPort = { env: adapters.supply, modules: adapters.modules };
+    const supply: SupplyPort = adaptersOf(ctx).supply;
     const manager = supply.modules.readBundleManager(ctx);
     if (manager === undefined) {
       return {

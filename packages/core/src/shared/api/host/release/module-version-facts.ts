@@ -79,8 +79,7 @@ function titleOf(raw: unknown): UnitTitle | undefined {
 
 export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Promise<ModuleVersionsFacts> {
   const { ctx, seam, diag, journal, running, options } = input;
-  const adapters = adaptersOf(ctx);
-  const supply: SupplyPort = { env: adapters.supply, modules: adapters.modules };
+  const supply: SupplyPort = adaptersOf(ctx).supply;
   const channelsNow = input.readPrereleaseChannels();
   const manager = supply.modules.readBundleManager(ctx);
   const dir = supply.modules.profileDirOf(ctx);

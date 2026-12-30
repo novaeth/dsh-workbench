@@ -31,7 +31,7 @@ describe('客户端起来了 → 宿主落一条确认记录', () => {
   it('★ 宿主启动时就落 boot 记录：启动那一拍收在 boot-chores 里，接线在 app/host.ts（少一行这条链就断在这儿）', async () => {
     const host = readFileSync(new URL('../../../../app/host.ts', import.meta.url), 'utf8');
     const chores = readFileSync(new URL('../host/boot-chores.ts', import.meta.url), 'utf8');
-    expect(host).toContain('bootChores({ ctx, supply: adapters.modules');
+    expect(host).toContain('bootChores({ ctx, supply: adapters.supply.modules');
     expect(host).toContain('bootOkAction({ version:');
     expect(chores).toContain('writeBootRecord({ version');
     expect(chores).toContain('workbenchBootFile()');

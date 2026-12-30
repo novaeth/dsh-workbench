@@ -33,7 +33,7 @@ export interface KnownUnit {
 }
 
 function installedUnitsOf(ctx: DshHostContext): string[] {
-  const supply = adaptersOf(ctx).modules;
+  const supply = adaptersOf(ctx).supply.modules;
   return supply.installedRoster(supply.profileDirOf(ctx)).modules().map((row) => row.unit);
 }
 

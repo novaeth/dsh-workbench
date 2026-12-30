@@ -3,7 +3,7 @@ import type { PluginSourceOptions, ResolvedPluginSource } from '../contract/plug
 import type { AdapterSet } from '../host/adapters/adapters.js';
 import type {
   EnvSupplyPort,
-  HostActions,
+  ModulePort,
   PluginSurface,
   ProbePort,
   ProfilePort,
@@ -13,8 +13,13 @@ import type {
 import { quoteShellArg } from '../host/platform/ops/shell-text.js';
 import { createRegistryLookup } from '../host/supply/npm/registry-declaration.js';
 import { createPackageRouter } from '../host/supply/install/package-route.js';
-import { createPluginSurface, createProbePort, createProfilePort } from '../host/adapters/adapter-defaults.js';
-import { createSupplyPort } from '../host/adapters/supply-port-default.js';
+import { refusalReason, splitNpmSpec } from '../host/data/spec.js';
+import { readBundleManager as readBundleManagerPort } from '../host/profile/bundle-manager.js';
+import { isNewerVersion } from '../host/runtime/version/version.js';
+import { createReleaseProbe } from '../host/supply/release/release-probe.js';
+import { profileDirOf, rosterOf } from '../host/supply/install/installed-module.js';
+import { declarationRefusalOf, pathDeclarationOf } from '../host/unit/face/local-declaration.js';
+import { PLUGIN_ID } from '../config/constants.js';
 import { createMarkerDataReader } from './data.js';
 
 export const FAKE_ADAPTER_MARKER = { adapterSet: 'fake' } as const;
@@ -46,19 +51,25 @@ export const EMPTY_ENV_SUPPLY: EnvSupplyPort = {
   splitNpmSpec: () => undefined,
 };
 
-export const EMPTY_PROFILE_PORT: ProfilePort = createProfilePort({
+export const EMPTY_PROFILE_PORT: ProfilePort = {
   dirOf: () => null,
-});
+  selfUpdateView: () => undefined,
+};
 
-export const EMPTY_PROBE_PORT: ProbePort = createProbePort();
+export const EMPTY_PROBE_PORT: ProbePort = {
+  probeUnits: async () => [],
+  registerPreflight: () => undefined,
+};
 
-export const EMPTY_PLUGIN_SURFACE: PluginSurface = createPluginSurface();
-
-export const EMPTY_HOST_ACTIONS: HostActions = {
-  configSyncHandler: () => (async () => ({ ok: true })) as never,
-  profileCreateHandler: () => (async () => ({ ok: true })) as never,
-  configSyncAction: () => ({}) as never,
-  profileCreateAction: () => ({}) as never,
+export const EMPTY_PLUGIN_SURFACE: PluginSurface = {
+  declarationLookup: () => () => undefined,
+  declaredPluginCommands: () => new Map(),
+  createUnits: () => ({
+    refresh: async () => ({ units: [] }),
+    touch: () => undefined,
+    report: () => ({ units: [] }),
+    dispose: () => undefined,
+  }),
 };
 
 const SUPPLY_OVERRIDES = {
@@ -74,16 +85,36 @@ const SUPPLY_OVERRIDES = {
 export function fakeSupplyPorts(): SupplyPort {
   const registry = createRegistryLookup();
   const router = createPackageRouter({ manifestFile: 'fake-plugin.json', dshLookup: registry.registryDshOf });
-  const supply = createSupplyPort({
-    ...SUPPLY_OVERRIDES,
+  const release = createReleaseProbe();
+  const env: EnvSupplyPort = {
     resolvePluginSource: EMPTY_ENV_SUPPLY.resolvePluginSource,
-    splitNpmSpec: EMPTY_ENV_SUPPLY.splitNpmSpec,
-    registryDeclarationOf: registry.registryDeclarationOf,
-    packageRouteOf: router.packageRouteOf,
+    libInstallCommand: EMPTY_ENV_SUPPLY.libInstallCommand,
+    libUninstallCommand: EMPTY_ENV_SUPPLY.libUninstallCommand,
+    pluginInstallPlan: EMPTY_ENV_SUPPLY.pluginInstallPlan,
+    recoveryCommand: (options) => `dsh plugin --profile ${options.profile} add ${PLUGIN_ID}@${options.version}`,
+    latestVersion: release.latestVersion,
+    missingReleaseParts: release.missingReleaseParts,
+    probeRelease: release.probeRelease,
+    versionManifestOf: release.versionManifestOf,
+    splitNpmSpec: EMPTY_ENV_SUPPLY.splitNpmSpec ?? splitNpmSpec,
+  };
+  const modules: ModulePort = {
+    ...SUPPLY_OVERRIDES,
+    beforeLibInstall: () => undefined,
+    afterLibInstall: () => undefined,
+    profileDirOf,
+    installedRoster: rosterOf,
+    readBundleManager: readBundleManagerPort,
     createRegistryNotebook: () => ({}) as never,
+    registryDeclarationOf: registry.registryDeclarationOf,
+    pathDeclarationOf,
+    declarationRefusalOf,
+    refusalReason,
+    packageRouteOf: router.packageRouteOf,
+    isNewerVersion,
     startSelfUpdate: () => ({}) as never,
-  });
-  return { env: supply.env, modules: supply.modules };
+  };
+  return { env, modules };
 }
 
 function runtimeTextOf(zh: string, en: string): RuntimeText {
@@ -103,7 +134,7 @@ const FAKE_RUNTIME_PROFILE: RuntimeProfile = {
 };
 
 export function fakeRuntimePort(
-  capabilities: RuntimeCapabilities = { console: false, pluginMarket: false, browserBridge: false },
+  capabilities: RuntimeCapabilities = { console: true, pluginMarket: true, browserBridge: false },
 ): RuntimePort {
   return {
     packageRoot: () => '/tmp/dsh-workbench-fake',
@@ -124,18 +155,15 @@ export function fakeRuntimePort(
 
 export function fakeAdapterPorts(): Pick<
   AdapterSet,
-  'data' | 'supply' | 'modules' | 'profile' | 'probe' | 'runtime' | 'plugins' | 'actions'
+  'data' | 'supply' | 'runtime' | 'profile' | 'probe' | 'plugins'
 > {
-  const { env, modules } = fakeSupplyPorts();
   return {
     data: createMarkerDataReader(FAKE_ADAPTER_MARKER),
-    supply: env,
-    modules,
+    supply: fakeSupplyPorts(),
     profile: EMPTY_PROFILE_PORT,
     probe: EMPTY_PROBE_PORT,
     runtime: fakeRuntimePort(),
     plugins: EMPTY_PLUGIN_SURFACE,
-    actions: EMPTY_HOST_ACTIONS,
   };
 }
 
@@ -145,8 +173,13 @@ type FakePortOverride<T> = T extends (...args: never[]) => unknown
     ? Partial<T>
     : T;
 
+type FakeSupplyOverride = Omit<Partial<SupplyPort>, 'env' | 'modules'> & {
+  readonly env?: FakePortOverride<EnvSupplyPort> | undefined;
+  readonly modules?: FakePortOverride<ModulePort> | undefined;
+};
+
 export type FakeAdapterSetOverrides = {
-  readonly [K in keyof AdapterSet]?: FakePortOverride<AdapterSet[K]>;
+  readonly [K in keyof AdapterSet]?: K extends 'supply' ? FakeSupplyOverride : FakePortOverride<AdapterSet[K]>;
 };
 
 function plainRecord(value: unknown): value is Record<string, unknown> {
@@ -163,6 +196,16 @@ export function mergeFakeOverrides<T extends object>(
     if (value === undefined) continue;
     const current = out[key];
     const replace = replaceIf?.(key, value) ?? false;
+    if (key === 'supply' && !replace && plainRecord(current) && plainRecord(value)) {
+      const merged = { ...current, ...value };
+      for (const side of ['env', 'modules'] as const) {
+        const baseSide = current[side];
+        const nextSide = value[side];
+        if (plainRecord(baseSide) && plainRecord(nextSide)) merged[side] = { ...baseSide, ...nextSide };
+      }
+      out[key] = merged;
+      continue;
+    }
     out[key] = !replace && plainRecord(current) && plainRecord(value) ? { ...current, ...value } : value;
   }
   return out as T;

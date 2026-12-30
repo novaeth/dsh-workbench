@@ -97,7 +97,13 @@ export async function selfTest() {
   );
 
   record(results, '中文数字解析', numberFrom('十三') === 13 && numberFrom('八') === 8 && numberFrom('二十') === 20 && numberFrom('34') === 34);
-  record(results, 'AdapterSet 块含可选读端口', adapterSet().includes('readonly libs?: LibReader') && adapterSet().includes('readonly actions: HostActions'));
+  record(
+    results,
+    'AdapterSet 块含可选读端口且不含 actions',
+    adapterSet().includes('readonly libs?: LibReader') &&
+      adapterSet().includes('readonly supply: SupplyPort') &&
+      !adapterSet().includes('actions'),
+  );
   record(results, 'DataRequest 块已 AST 化', dataContract().includes('adapter: string') && dataContract().includes('argv: readonly string[]') && dataContract().includes('pageCode?: string'));
   record(results, '门禁数量可抽取', gateCount() >= 10);
 

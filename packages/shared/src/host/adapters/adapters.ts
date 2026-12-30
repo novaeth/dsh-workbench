@@ -5,13 +5,11 @@ import type { GitReader } from '../../contract/readers/git.js';
 import type { CommandReader } from '../../contract/readers/command.js';
 import type { BrowserBridgePort } from './browser-bridge.js';
 import type {
-  EnvSupplyPort,
-  HostActions,
-  ModulePort,
   PluginSurface,
   ProbePort,
   ProfilePort,
   RuntimePort,
+  SupplyPort,
 } from './port-types.js';
 
 export const WORKBENCH_ADAPTERS = 'workbenchAdapters';
@@ -25,22 +23,20 @@ export interface AdapterSet {
   readonly id: string;
   readonly version: string;
   readonly data: DataReader;
+  readonly supply: SupplyPort;
+  readonly runtime: RuntimePort;
   readonly libs?: LibReader | undefined;
   readonly git?: GitReader | undefined;
   readonly commands?: CommandReader | undefined;
   readonly browserBridge?: BrowserBridgePort | undefined;
-  readonly supply: EnvSupplyPort;
-  readonly modules: ModulePort;
-  readonly profile: ProfilePort;
-  readonly probe: ProbePort;
-  readonly runtime: RuntimePort;
-  readonly plugins: PluginSurface;
-  readonly actions: HostActions;
+  readonly profile?: ProfilePort | undefined;
+  readonly probe?: ProbePort | undefined;
+  readonly plugins?: PluginSurface | undefined;
 }
 
 export type CoreAdapterSet = Pick<
   AdapterSet,
-  'apiVersion' | 'id' | 'version' | 'data' | 'supply' | 'profile' | 'probe'
+  'apiVersion' | 'id' | 'version' | 'data' | 'supply' | 'runtime'
 >;
 
 export type AdapterOverride = Pick<AdapterSet, 'apiVersion' | 'id' | 'version'> &

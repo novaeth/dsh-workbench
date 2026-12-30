@@ -69,5 +69,5 @@ export function fsSupply(options: {
     recoveryCommand: (options: { readonly profile: string; readonly version: string }) =>
       `dsh plugin --profile ${options.profile} add @dsh-workbench/core@${options.version}`,
   };
-  return { ...port, env: port, modules: port } as SupplyPort;
+  return { env: port, modules: port } as unknown as SupplyPort;
 }

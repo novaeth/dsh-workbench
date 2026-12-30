@@ -16,7 +16,7 @@ afterEach(() => {
 
 function withFallback(got: Set): Set {
   const merged = { ...fallback, ...got } as Record<string, unknown>;
-  for (const key of ['supply', 'modules', 'profile', 'probe', 'runtime', 'plugins', 'actions', 'data']) {
+  for (const key of ['supply', 'profile', 'probe', 'runtime', 'plugins', 'data']) {
     if (merged[key] === undefined) merged[key] = (fallback as unknown as Record<string, unknown>)[key];
   }
   return merged as unknown as Set;

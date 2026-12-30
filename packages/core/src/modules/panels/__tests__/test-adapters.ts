@@ -117,8 +117,7 @@ export function testAdaptersWith(paths: {
   const bridge = paths.bridge ?? true;
   return fakeAdapterSet({
     data: createFakeDataReader(),
-    supply: supply.env,
-    modules: supply.modules,
+    supply,
     runtime: {
       capabilities: () => ({ console: true, pluginMarket: true, browserBridge: bridge }),
       ...(bridge ? { browserBridge: (ctx) => fakeBrowserBridgeFor(ctx) } : {}),

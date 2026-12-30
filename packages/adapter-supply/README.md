@@ -8,11 +8,12 @@
 - bundle / package / plugin 路由与安装计划
 - registry 声明、插件目录与登录提示
 - 插件来源解析（plugin-source）
+- `SupplyPort` 默认实现与 `createSupplyPort(overrides)`：默认固定拒绝 / no-op，适配器集合只覆写差异
 
 ## 入口
 
 ```ts
-import { packageRouteOf, registryDeclarationOf } from '@dsh-workbench/adapter-supply';
+import { createSupplyPort, packageRouteOf, registryDeclarationOf } from '@dsh-workbench/adapter-supply';
 import { profileDirOf, rosterOf } from '@dsh-workbench/shared/host-internal/supply';
 ```
 

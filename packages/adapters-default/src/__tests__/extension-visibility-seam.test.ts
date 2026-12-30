@@ -94,7 +94,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
       seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
     });
 
-    await expect(set.modules.installedPluginSites?.()).resolves.toEqual([
+    await expect(set.supply.modules.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['issues'] },
     ]);
   });
@@ -104,7 +104,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     writeSite(home, 'demo', '1.0.0');
     const set = createAdapterSet({ get: () => undefined } as never, {});
 
-    await expect(set.modules.installedPluginSites?.()).resolves.toEqual([
+    await expect(set.supply.modules.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['issues'] },
     ]);
   });
@@ -121,7 +121,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
       seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
     });
 
-    await expect(set.modules.installedPluginSites?.()).resolves.toEqual([
+    await expect(set.supply.modules.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['builds'] },
     ]);
   });
@@ -146,7 +146,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     const installFake = createFakeShell(() => ({}));
     const installSeam = createSeam({ shell: installFake.shell, runtimeRoot: '/tmp/wb-install-seam' });
     const set = createAdapterSet({ get: () => undefined } as never, { seam: installSeam });
-    const plan = set.supply.pluginInstallPlan({
+    const plan = set.supply.env.pluginInstallPlan({
       spec: 'opencli-plugin-demo@1.2.3',
       command: 'opencli',
       registry: 'https://registry.example.com',
@@ -185,7 +185,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     const failFake = createFakeShell([{ exitCode: 1, stderr: 'registry down' }]);
     const seam = createSeam({ shell: failFake.shell, runtimeRoot: '/tmp/wb-install-seam' });
     const set = createAdapterSet({ get: () => undefined } as never, { seam });
-    const plan = set.supply.pluginInstallPlan({
+    const plan = set.supply.env.pluginInstallPlan({
       spec: 'opencli-plugin-demo@1.2.3',
       command: 'opencli',
       registry: 'https://registry.example.com',
@@ -220,7 +220,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     const seam = createSeam({ shell: createFakeShell(() => ({})).shell, runtimeRoot: '/tmp/wb-remove-seam' });
     const set = createAdapterSet({ get: () => undefined } as never, { seam });
 
-    const linkOnly = set.supply.resolvePluginSource(undefined, process.env, {
+    const linkOnly = set.supply.env.resolvePluginSource(undefined, process.env, {
       command: 'opencli',
       plugin: 'demo',
       mode: 'remove',
@@ -232,7 +232,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     expect(fs.existsSync(path.join(packageDir, 'opencli-plugin.json'))).toBe(true);
 
     fs.symlinkSync(packageDir, site, 'junction');
-    const withPackage = set.supply.resolvePluginSource(undefined, process.env, {
+    const withPackage = set.supply.env.resolvePluginSource(undefined, process.env, {
       command: 'opencli',
       plugin: 'demo',
       package: 'opencli-plugin-demo',
