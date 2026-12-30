@@ -195,28 +195,27 @@ export function patchParseHits() {
   return hits;
 }
 
-export function envEntryHits() {
+function firstHostHit(skip, pattern) {
   const hits = [];
   for (const file of hostFiles()) {
     const name = rel(file);
-    if (name === ENV_ENTRY || !hostSide(name) || allowed(file, ENV_OWN)) continue;
+    if (!hostSide(name) || skip(file, name)) continue;
     const source = read(file);
-    const match = /(npm_config_cache|NPM_CONFIG_USERCONFIG|npm_config_store_dir|GIT_TERMINAL_PROMPT|SSH_ASKPASS_REQUIRE)\s*[:=]/.exec(source);
+    const match = pattern.exec(source);
     if (match !== null) hits.push(`${name}:${String(lineOf(source, match.index))}`);
   }
   return hits;
 }
 
+export function envEntryHits() {
+  return firstHostHit(
+    (file, name) => name === ENV_ENTRY || allowed(file, ENV_OWN),
+    /(npm_config_cache|NPM_CONFIG_USERCONFIG|npm_config_store_dir|GIT_TERMINAL_PROMPT|SSH_ASKPASS_REQUIRE)\s*[:=]/,
+  );
+}
+
 export function timeEntryHits() {
-  const hits = [];
-  for (const file of hostFiles()) {
-    const name = rel(file);
-    if (name === TIME_ENTRY || !hostSide(name)) continue;
-    const source = read(file);
-    const match = /\bDate\.now\s*\(/.exec(source);
-    if (match !== null) hits.push(`${name}:${String(lineOf(source, match.index))}`);
-  }
-  return hits;
+  return firstHostHit((_file, name) => name === TIME_ENTRY, /\bDate\.now\s*\(/);
 }
 
 export function writeEntryHits() {
@@ -277,65 +276,18 @@ const WIN32_TITLES = [
   ENV_TITLE,
 ];
 
+function checkOf(title, probe, okText) {
+  return {
+    title,
+    run(_ctx, report) {
+      reportOne(report, title, probe(), okText);
+    },
+  };
+}
+
 export const checks = [
-  {
-    title: RAW_TITLE,
-    run(_ctx, report) {
-      reportOne(report, RAW_TITLE, rawShellHits(), '底层执行缝只在执行缝模块内部');
-    },
-  },
-  {
-    title: INTENT_TITLE,
-    run(_ctx, report) {
-      reportOne(report, INTENT_TITLE, intentHits(), '每次调用都带写入域');
-    },
-  },
-  {
-    title: SWALLOW_TITLE,
-    run(_ctx, report) {
-      reportOne(report, SWALLOW_TITLE, swallowHits(), '拒绝都有去处');
-    },
-  },
-  {
-    title: ROOT_TITLE,
-    run(_ctx, report) {
-      reportOne(report, ROOT_TITLE, productRootHits(), '产品域根只由 data-root 算');
-    },
-  },
-  {
-    title: EXEC_TITLE,
-    run(_ctx, report) {
-      reportOne(report, EXEC_TITLE, execEntryHits(), 'run / spawn / open 是宿主侧唯一的起进程入口');
-    },
-  },
-  {
-    title: HOST_TITLE,
-    run(_ctx, report) {
-      reportOne(report, HOST_TITLE, hostCapabilityHits(), 'allowHost 只在宿主接线与执行缝内部出现');
-    },
-  },
-  {
-    title: WRITE_TITLE,
-    run(_ctx, report) {
-      reportOne(report, WRITE_TITLE, writeEntryHits(), '原子写只走 fs-write 的 writeTextFile / writeJsonFile / writeBytesFile');
-    },
-  },
-  {
-    title: TIME_TITLE,
-    run(_ctx, report) {
-      reportOne(report, TIME_TITLE, timeEntryHits(), '宿主「现在几点」只走 time.ts 的 now() / nowIso()');
-    },
-  },
-  {
-    title: ENV_TITLE,
-    run(_ctx, report) {
-      reportOne(report, ENV_TITLE, envEntryHits(), '受控 env（寄 HOME/缓存、关交互提示、删键）只在 env-policy 里定义');
-    },
-  },
-  {
-    title: PATCH_TITLE,
-    run(_ctx, report) {
-      reportOne(report, PATCH_TITLE, patchParseHits(), 'patch 解析只住在 shared 的 patch 文档，脚本也只许用');
-    },
-  },
+  checkOf(RAW_TITLE, rawShellHits, '底层执行缝只在执行缝模块内部'), checkOf(INTENT_TITLE, intentHits, '每次调用都带写入域'), checkOf(SWALLOW_TITLE, swallowHits, '拒绝都有去处'),
+  checkOf(ROOT_TITLE, productRootHits, '产品域根只由 data-root 算'), checkOf(EXEC_TITLE, execEntryHits, 'run / spawn / open 是宿主侧唯一的起进程入口'), checkOf(HOST_TITLE, hostCapabilityHits, 'allowHost 只在宿主接线与执行缝内部出现'),
+  checkOf(WRITE_TITLE, writeEntryHits, '原子写只走 fs-write 的 writeTextFile / writeJsonFile / writeBytesFile'), checkOf(TIME_TITLE, timeEntryHits, '宿主「现在几点」只走 time.ts 的 now() / nowIso()'),
+  checkOf(ENV_TITLE, envEntryHits, '受控 env（寄 HOME/缓存、关交互提示、删键）只在 env-policy 里定义'), checkOf(PATCH_TITLE, patchParseHits, 'patch 解析只住在 shared 的 patch 文档，脚本也只许用'),
 ].map((check) => (WIN32_TITLES.includes(check.title) ? { ...check, tags: ['win32'] } : check));

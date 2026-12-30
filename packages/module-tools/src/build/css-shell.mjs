@@ -60,6 +60,14 @@ export function lineShellRulesIn(cssText) {
   return found;
 }
 
+function parsedRulesOf(css) {
+  try {
+    return { ok: true, selectors: shellRuleHitsOf(postcss.parse(css)).map((hit) => hit.selector) };
+  } catch {
+    return { ok: false, selectors: [] };
+  }
+}
+
 export function inlinedShellRules(artifactText) {
   const source = ts.createSourceFile('artifact.js', artifactText, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const found = [];
@@ -67,11 +75,8 @@ export function inlinedShellRules(artifactText) {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       const css = node.text;
       if (css.includes('{')) {
-        try {
-          for (const hit of shellRuleHitsOf(postcss.parse(css))) found.push(hit.selector);
-        } catch {
-          return;
-        }
+        const parsed = parsedRulesOf(css);
+        if (parsed.ok) found.push(...parsed.selectors);
       }
     }
     ts.forEachChild(node, visit);

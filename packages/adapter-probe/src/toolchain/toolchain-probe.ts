@@ -42,10 +42,6 @@ function pnpmCandidates(input: {
   return out;
 }
 
-function majorOf(text: string): number {
-  return Number(/^v?(\d+)/.exec(text)?.[1] ?? '0');
-}
-
 export function skippableNpmProbe(input: {
   readonly desktop: boolean;
   readonly bundledNode: string | undefined;
@@ -161,7 +157,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
       firstOkLabel = candidate.label;
       firstOkLine = candidate.line;
     }
-    if (majorOf(result.text) >= 10) {
+    if ((majorOf(result.text) ?? 0) >= 10) {
       firstOk = result;
       firstOkLabel = candidate.label;
       firstOkLine = candidate.line;
@@ -185,7 +181,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   }
   const nodeMissing = !node.ok;
   const npmMissing = !npm.ok;
-  const pnpmMajor = majorOf(pnpm.text);
+  const pnpmMajor = majorOf(pnpm.text) ?? 0;
   const pnpmProblem = !pnpm.ok || pnpmMajor < 10;
   const parts = [
     nodeMissing

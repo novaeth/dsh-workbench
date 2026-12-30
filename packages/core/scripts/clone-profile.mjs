@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
-const home = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
-const sourceName = process.env.WB_SOURCE_PROFILE?.trim() || 'web';
-const targetName = process.env.WB_TARGET_PROFILE?.trim() || '';
+const home = process.env['DSH_HOME']?.trim() || join(homedir(), '.dsh');
+const sourceName = process.env['WB_SOURCE_PROFILE']?.trim() || 'web';
+const targetName = process.env['WB_TARGET_PROFILE']?.trim() || '';
 const sourceDir = join(home, 'profiles', sourceName);
 const targetDir = join(home, 'profiles', targetName);
 const copySettings = process.env.WB_COPY_SETTINGS === '1';

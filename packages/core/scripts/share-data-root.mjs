@@ -7,10 +7,14 @@ import { dirname, join, resolve } from 'node:path';
 import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
-const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
-const PROFILE = process.env.WORKBENCH_PROFILE?.trim() || 'workbench';
+function envText(name, fallback) {
+  return process.env[name]?.trim() || fallback;
+}
+
+const HOME = envText('DSH_HOME', join(homedir(), '.dsh'));
+const PROFILE = envText('WORKBENCH_PROFILE', 'workbench');
 const PROFILE_DIR = join(HOME, 'profiles', PROFILE);
-const RUNTIME_ROOT = process.env.DSH_WORKBENCH_HOME?.trim() || join(HOME, PROFILE);
+const RUNTIME_ROOT = envText('DSH_WORKBENCH_HOME', join(HOME, PROFILE));
 const PATCH_PATH = join(PROFILE_DIR, 'cordis.patch.yml');
 const MARKER = join(RUNTIME_ROOT, '.data-root-shared');
 
