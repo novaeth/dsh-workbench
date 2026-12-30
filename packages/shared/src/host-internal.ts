@@ -71,6 +71,7 @@ export * from './host/data/plan-run.js';
 export * from './host/data/recipe-rules.js';
 export * from './host/data/recipe-wire.js';
 export * from './host/data/recipe.js';
+export * from './host/data/script-frame.js';
 export * from './host/data/site.js';
 export * from './host/data/spec.js';
 export * from './host/diy/diy-debug.js';
