@@ -50,6 +50,7 @@ export function refusalRows(
         ...(refusal.pkg === undefined ? {} : { pkg: refusal.pkg }),
         canUninstall: true,
         askAgent: true,
+        onMachine: true,
       }),
     );
   }
@@ -109,6 +110,7 @@ export function installedRows(
       module,
       manifest,
       capability,
+      capabilityRead: capabilities !== null,
       refused: refusalReasons(module.refused, module.clientRefused),
       fallbackLabel: names?.get(module.unit),
       defaults,

@@ -21,6 +21,7 @@ export type MarketRowSeed = Omit<MarketRow, 'actions' | 'signals' | 'kind'> & {
   readonly removeViaBundle?: boolean;
   readonly broken?: boolean;
   readonly confirmRetry?: boolean;
+  readonly onMachine?: boolean;
 };
 
 const ZERO_FLAGS = {
@@ -33,6 +34,7 @@ const ZERO_FLAGS = {
   installDeps: false,
   removeViaBundle: false,
   broken: false,
+  onMachine: false,
 } as const;
 
 type SeedFlag = keyof typeof ZERO_FLAGS;
@@ -151,6 +153,7 @@ export function finalizeRow(seed: MarketRowSeed): MarketRow {
     removeViaBundle: _removeViaBundle,
     broken: _broken,
     confirmRetry: _confirmRetry,
+    onMachine: _onMachine,
     ...fields
   } = resolved;
   const row: MarketRow = {
@@ -167,6 +170,11 @@ function seedFor(row: MarketRow): MarketRowSeed {
   const stored = SEEDS.get(row);
   if (stored !== undefined) return stored;
   throw new Error(`market row seed is missing: ${row.id}`);
+}
+
+export function onMachineOf(row: MarketRow): boolean {
+  const stored = SEEDS.get(row);
+  return stored === undefined ? false : stored.onMachine === true;
 }
 
 export function labeledRow(row: MarketRow, label: string): MarketRow {

@@ -1,5 +1,5 @@
 import type { MarketRow } from '../market-rows/market-rows';
-import { isOnMachine } from '../market-state/market-state';
+import { onMachineOf } from '../market-rows/market-row-finalize';
 
 export interface MarketSection {
   readonly id: 'in-progress' | 'installed' | 'not-installed' | 'plugin';
@@ -18,7 +18,7 @@ export function marketOrder(
 }
 
 function onMachineRow(row: MarketRow): boolean {
-  return isOnMachine(row.state) || row.local === true || row.version?.installed !== undefined;
+  return onMachineOf(row) || row.local === true || row.version?.installed !== undefined;
 }
 
 export function marketSections(rows: readonly MarketRow[]): MarketSection[] {
