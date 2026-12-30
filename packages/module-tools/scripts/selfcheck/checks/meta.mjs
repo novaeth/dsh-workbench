@@ -9,7 +9,7 @@ const checkFiles = readdirSync(checksDir)
   .filter((name) => name.endsWith('.mjs'))
   .sort();
 
-const CHECK_HELPERS = new Set(['shell-artifact.mjs']);
+const CHECK_HELPERS = new Set(['contracts-runners.mjs', 'shell-artifact.mjs']);
 
 const STATES_LINE = "const STATES = ['pass', 'fail', 'skip'];";
 

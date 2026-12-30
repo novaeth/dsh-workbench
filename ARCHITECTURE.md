@@ -1260,6 +1260,7 @@ dsh-wb-module init      从模板建模块
 - **已发布市场索引读取（read-market-worktree）** module（`shared/src/host/supply/market/read-market-worktree.ts`）拥有 `source.path` 归一、entry 目录 / legacy 的选择、条目组装与 problems；发布预览与 release CLI 读同一份已发布索引，版本决策仍归 publish-version（ADR-0200）。
 - **源码事实（source facts）** module（`module-tools/src/support/source-facts.mjs`）用 TypeScript AST 给工具字面量、imports 与声明里查得到的站点事实；工具名只认 StringLiteral，prefs 以挂载结果的 `prefs` 为准，注释、正则与字符串里的伪引用不触发判据（ADR-0191）。
 - **注释策略（comment-policy）** module（`module-tools/src/support/comments.mjs`）拥有 TS / CSS 注释范围、directive 例外、JSDoc 贴靠位置与违规行号；core selfcheck 与 module-tools 的注释判据只交公开面成员名单与文件枚举（ADR-0220）。
+- **模块契约判据（contracts runners）** module（`module-tools/src/checks/contracts-runners.mjs`）按规则族持有 8 个 runner：`unitIdsOf`（单元 id 重复与 unitOwners）、`declarationContractOf`（清单声明：bundle / client / unit / messages / 声明工具 / faces / 发布目标 / peer / 脚本）、`mountContractOf`（挂载、stamp 与能力对账 / needs）、`sitesContractOf`（配方 / 源码扫描 / 未用站点 / origins）、`designContractOf`（design.json、config/prefs、capabilities、longTasks 与 mounted facts）、`writeToolContractOf`（写工具探针）、`shellIsolationOf`（工作台不得点名模块包）、`supplyIndexOf`（供应索引冲突）；`checks/contracts.mjs` 的 `run()` 只发现包、按原顺序调 runner 并汇总 notes 与 problems，文案与顺序逐字照旧（ADR-0312）。
  - 挂载探针由 shared 的 `testing/mount-probe` 提供；宿主面 / 浏览器面 / 挂载三个探针共用 `testing/module-face-probe` 的假宿主上下文与桩，`contracts` / `cards` 判据只消费结果（ADR-0186、ADR-0233）。
 
 ### 8.2 skills
@@ -1525,3 +1526,4 @@ pnpm run check:gates:target
 | ADR-0309 | `packages/module-tools/src/release/release-step-runners.mjs`、`release-gate.mjs` | 发布 16 种步骤各一条 runner 与 16 键穷尽的 `RELEASE_STEP_RUNNERS`（仅 publish 带 rollback）；flat context 单账本；门禁命令归 `release-gate.mjs` |
 | ADR-0310 | `packages/core/src/shared/api/host/release/update-candidate.ts` | 可更新版本公共五步（探源 / 列版本 / 可见过滤 / candidate 取较大者）与注入的 `latestOf` / `blockedOf` 策略；已装模块与工作台版本共用 |
 | ADR-0311 | `packages/shared/src/host/supply/market/market-entry-meta.ts` | manifest 的市场元数据单一实现（作者三口径、labels / category、`marketEntryMetaOf` 条目组装、`acceptanceOfDesign` 验收计数）；`market-index.mjs`、`publish-readiness.ts`、`design.mjs` 共用 |
+| ADR-0312 | `packages/module-tools/src/checks/contracts-runners.mjs` | contracts 判据按规则族拆 8 个 runner（unitIdsOf / declaration / mount / sites / design / writeTool / shellIsolation / supplyIndex）；`contracts.mjs` 的 `run()` 只按原顺序编排并汇总，文案与顺序逐字照旧 |
