@@ -11,6 +11,7 @@ import { updateVerdictOf, updateVerdictText, type UpdatedModule } from '../marke
 import { toastTextOf } from '../market-rows/market-view-text';
 import { holdOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
 import { marketActionRuntime, type MarketActionBegin } from './market-action-runtime';
+import { failedSeatOf, marketFailureOf, reasonSeatOf, type MarketWriteSeat } from '../../market/market-write-seat';
 import type { MarketActionRuntime } from './market-action-runtime';
 import { swapUntil } from './market-settle';
 import {
@@ -116,7 +117,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     const installSpec = (targetKind === 'spec' ? row?.reinstall : undefined) ?? marketSpec;
     if (targetKind === 'spec' && installSpec === undefined) {
       sets.setPending(null);
-      sets.setFailed({ id, message: t('panels.market.failed', { reason: t('panels.market.noMarketSource') }) });
+      sets.setFailed(marketFailureOf(reasonSeatOf(t, t('panels.market.noMarketSource')), { id }));
       return;
     }
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
@@ -160,7 +161,8 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     }
     if (!outcome.ok) {
       changed({ force: true });
-      if (outcome.origin === 'transport') {
+      const seat = failedSeatOf(outcome, t);
+      if (seat.transport) {
         if (batchCollector === undefined) {
           runtime?.begin(
             [{ requestId, target: id, action }],
@@ -171,16 +173,12 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       }
       sets.setPending(null);
       sets.setHeld(undefined);
-      const failure: MarketFailure = {
+      const failure: MarketFailure = marketFailureOf(seat, {
         id,
         action,
         retry: action,
-        message: t('panels.market.failed', { reason: outcome.message }),
         ...(outcome.requestId === undefined ? {} : { requestId: outcome.requestId }),
-        ...(outcome.detail === undefined ? {} : { detail: outcome.detail }),
-        ...(outcome.failure === undefined ? {} : { failure: outcome.failure }),
-        ...(outcome.pendingBuilds === undefined ? {} : { pendingBuilds: outcome.pendingBuilds }),
-      };
+      });
       if (outcome.journaled === true) {
         if (outcome.pendingBuilds === undefined) batchFailureSink?.(failure);
         sets.setFailed(outcome.pendingBuilds === undefined ? null : failure);
@@ -285,12 +283,14 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     if (reason !== undefined) {
       const stuck = cardOf(reason);
       const install = stuck.card === undefined ? installCardOf(change, t, reason) : undefined;
+      const seat: MarketWriteSeat = {
+        ...reasonSeatOf(t, reason),
+        ...(change?.pendingBuilds === undefined ? {} : { pendingBuilds: change.pendingBuilds }),
+      };
       sets.setFailed({
-        id,
-        message: t('panels.market.failed', { reason }),
+        ...marketFailureOf(seat, { id, ...(change?.pendingBuilds === undefined ? {} : { action }) }),
         ...stuck,
         ...(install === undefined ? {} : { card: install }),
-        ...(change?.pendingBuilds === undefined ? {} : { pendingBuilds: change.pendingBuilds, action }),
       });
       return;
     }

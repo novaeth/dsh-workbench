@@ -1155,6 +1155,7 @@ POST /workbench/api/provision
   dispatch 或 agent 工具把同一份意图交给市场模型，journal 与 landing 只消费它，不再从方法名与参数位置反推。
 - 市场写动作的描述表分两层：shared `provision.ts` 的规格表拥有请求目标字段、动作 meta 与 journal target 规则；core `market-write/actions.ts` 的绑定表拥有 writer 方法、journal 形态与 dispatch。dispatch、写入意图、journal 代理与 agent 工具都从这两张表派生（ADR-0149）。
 - **市场目标身份（market target）** module（`app/layouts/rightbar/market-state/market-target.ts`）拥有动作目标 id 与界面行 id 互转、`origin` 指向的原发起行解析；市场显示、动作接管与失败列表都只用这一份，不再各自保留转换规则。
+- **市场写失败座（market write seat）** module（`app/layouts/market/market-write-seat.ts`）拥有失败 `WriteOutcome` 翻成失败座：`failedSeatOf` 先判 `origin === 'transport'`，再套 `panels.market.failed` 文案并带上 `detail` / `failure` / `pendingBuilds`；`reasonSeatOf` / `networkSeatOf` / `failedMessageOf` 管嵌套原因与网络失败文案；`addTaskFailureOf` 与 `marketFailureOf` 两份座位 adapter（`failure → installFailure`，id / action / retry 由调用方补）；`secondaryWriteOf` 收拢向导三笔收尾写（retryDeps / cancelInstall / removeIt）的置旗 → 清 actionFailure → publish → 写 → 复位旗 + publish 骨架（ADR-0308）。
 
 ```text
 agent 工具 / 卡片动作
@@ -1515,3 +1516,4 @@ pnpm run check:gates:target
 | ADR-0306 | `packages/core/src/kernel/host/unit-claims.ts` | 单元认领表：六类资源各一条 `UnitClaim`（冲突判定与 apply / undo）、`claimTable` 的占用表与逆序释放、`ownerOf` 兼容读面 |
 | ADR-0307 | `packages/core/src/shared/hooks/runtime/capability-read-book.ts` | 能力读票本：开票与落地裁决（epoch / newestForceSeq / lastForceDone）、强读水印、同 force 同 epoch 的在飞共享与 `reset()` 归零 |
 | ADR-0305 | `packages/adapter-probe/src/preflight/preflight-step-runners.ts` | 启动体检 7 步各一条 runner（open / settle → continue / halt / deferred）与 7 键穷尽的 `PREFLIGHT_STEP_RUNNERS`；diy 在 cli 门前起跑，bridge 自愈复检与 diy 结论进延迟表 |
+| ADR-0308 | `packages/core/src/app/layouts/market/market-write-seat.ts` | 市场写失败座：失败 `WriteOutcome` 翻成失败座（transport 判定、failed 文案、detail / failure / pendingBuilds）、两条座位 adapter 与向导收尾写骨架 |

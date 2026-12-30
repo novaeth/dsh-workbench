@@ -1,7 +1,17 @@
 import { MIN_BUSY_MS, holdBusy } from '@dsh-workbench/shared';
+import type { WriteOutcome } from '@dsh-workbench/shared';
 import { appliedUnitsOf } from '../../rightbar/market-state/market-change';
 import { reconcileRegistryChoice } from './add-module-registry-prefs';
 import { marketWriteResultOf } from '../market-write-result';
+import {
+  addTaskFailureOf,
+  failedSeatOf,
+  reasonSeatOf,
+  secondaryWriteOf,
+  type MarketWriteSeat,
+  type SecondaryWritePlan,
+  type WriteFailure,
+} from '../market-write-seat';
 import {
   registryChoiceFrom,
   registryOf,
@@ -216,16 +226,12 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
       ...(approvedBuilds.length === 0 ? {} : { approvedBuilds: [...approvedBuilds] }),
     }).then((response) => {
       if (!response.ok) {
-        if (response.origin === 'transport') {
+        const seat = failedSeatOf(response, t);
+        if (seat.transport) {
           deps.ledger.unresponsive(id);
           return;
         }
-        deps.ledger.fail(id, {
-          message: t('panels.market.failed', { reason: response.message }),
-          ...(response.detail === undefined ? {} : { detail: response.detail }),
-          ...(response.failure === undefined ? {} : { installFailure: response.failure }),
-          ...(response.pendingBuilds === undefined ? {} : { pendingBuilds: response.pendingBuilds }),
-        });
+        deps.ledger.fail(id, addTaskFailureOf(seat));
         return;
       }
       const value = installPayloadOf(response.value);
@@ -363,10 +369,28 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     publish();
   };
 
-  const actionFailureOf = (reasonKey: string): string => {
-    const t = deps.translate();
-    return t('panels.market.failed', { reason: t(reasonKey) });
-  };
+  const secondaryOf = (
+    taskId: string | null,
+    flag: (on: boolean) => void,
+    write: () => Promise<WriteOutcome<unknown>>,
+    steps: Pick<SecondaryWritePlan, 'failed' | 'done'>,
+  ): void =>
+    secondaryWriteOf({
+      taskId,
+      flag,
+      write,
+      translate: deps.translate,
+      publish,
+      failed: steps.failed,
+      done: steps.done,
+      clear: (id) => deps.ledger.actionFailure(id, null),
+      unreachable: (id, seat) => deps.ledger.actionFailure(id, addTaskFailureOf(seat)),
+    });
+
+  const retryFailureOf = (outcome: WriteFailure): MarketWriteSeat => ({
+    ...reasonSeatOf(deps.translate(), outcome.message),
+    ...(outcome.pendingBuilds === undefined ? {} : { pendingBuilds: outcome.pendingBuilds }),
+  });
 
   const retryDeps = (target?: AddModuleRetryTarget): void => {
     if (retryingDeps || disposed) return;
@@ -374,69 +398,46 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     const unit = target?.unit ?? task?.outcome?.module.unit;
     if (unit === undefined || unit === '') return;
     const taskId = target?.requestId ?? requestId;
-    retryingDeps = true;
-    if (taskId !== null) deps.ledger.actionFailure(taskId, null);
-    publish();
-    void deps.write({
-      action: 'install',
-      unit,
-      ...(taskId === null ? {} : { requestId: taskId }),
-      verb: 'install',
-    }).then(
-      (response) => {
-        retryingDeps = false;
-        if (!response.ok) {
-          if (taskId !== null) {
-            deps.ledger.actionFailure(taskId, {
-              message: deps.translate()('panels.market.failed', { reason: response.message }),
-              ...(response.pendingBuilds === undefined ? {} : { pendingBuilds: response.pendingBuilds }),
-            });
-          }
-          publish();
-          return;
-        }
-        if (!installActionDone(response.value)) {
-          if (taskId !== null) deps.ledger.actionFailure(taskId, { message: deps.texts().failed });
-          publish();
-          return;
-        }
-        if (taskId !== null) deps.ledger.recoverSupply(taskId, { state: 'installed' });
-        deps.dropCapabilityConclusion(unit);
-        deps.onInstalled();
-        publish();
+    secondaryOf(
+      taskId,
+      (on) => {
+        retryingDeps = on;
       },
-      () => {
-        retryingDeps = false;
-        if (taskId !== null) {
-          deps.ledger.actionFailure(taskId, { message: actionFailureOf('panels.market.add.failureNetwork') });
-        }
-        publish();
+      () =>
+        deps.write({
+          action: 'install',
+          unit,
+          ...(taskId === null ? {} : { requestId: taskId }),
+          verb: 'install',
+        }),
+      {
+        failed: (id, outcome) =>
+          deps.ledger.actionFailure(id, addTaskFailureOf(retryFailureOf(outcome))),
+        done: (id, value) => {
+          if (!installActionDone(value)) {
+            if (id !== null) deps.ledger.actionFailure(id, addTaskFailureOf({ message: deps.texts().failed }));
+            return;
+          }
+          if (id !== null) deps.ledger.recoverSupply(id, { state: 'installed' });
+          deps.dropCapabilityConclusion(unit);
+          deps.onInstalled();
+        },
       },
     );
   };
 
   const cancelInstall = (requestIdOverride?: string): void => {
     const taskId = requestIdOverride ?? latestRequestId;
-    cancelling = true;
-    deps.ledger.actionFailure(taskId, null);
-    publish();
-    void deps.write({
-      action: 'cancel-install',
-      requestId: taskId,
-    }).then(
-      (response) => {
-        cancelling = false;
-        if (!response.ok) {
-          deps.ledger.actionFailure(taskId, {
-            message: deps.translate()('panels.market.failed', { reason: response.message }),
-          });
-        }
-        publish();
+    secondaryOf(
+      taskId,
+      (on) => {
+        cancelling = on;
       },
-      () => {
-        cancelling = false;
-        deps.ledger.actionFailure(taskId, { message: actionFailureOf('panels.market.add.failureNetwork') });
-        publish();
+      () => deps.write({ action: 'cancel-install', requestId: taskId }),
+      {
+        failed: (id, outcome) =>
+          deps.ledger.actionFailure(id, addTaskFailureOf(reasonSeatOf(deps.translate(), outcome.message))),
+        done: () => undefined,
       },
     );
   };
@@ -445,42 +446,36 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     const task = deps.ledger.current();
     const pkg = pkgTarget ?? task?.outcome?.module.pkg;
     if (pkg === undefined) return;
-    const taskId = requestId ?? task?.requestId ?? null;
-    removing = true;
-    if (taskId !== null) deps.ledger.actionFailure(taskId, null);
-    publish();
-    void deps.write({
-      action: 'remove-bundle',
-      name: pkg,
-      requestId: deps.newRequestId(),
-      verb: 'remove',
-    }).then((result) => {
-      removing = false;
-      if (!result.ok) {
-        if (taskId !== null) deps.ledger.actionFailure(taskId, { message: result.message });
-        publish();
-        return;
-      }
-      const change = removeChangeOf(result.value);
-      const applied = change !== null && marketWriteResultOf(change).effective;
-      if (!applied) {
-        if (taskId !== null) {
-          deps.ledger.actionFailure(taskId, {
-            message: change?.errorDetail ?? change?.errorCode ?? deps.texts().failed,
-          });
-        }
-        publish();
-        return;
-      }
-      publish();
-      deps.onInstalled('removed');
-    }, () => {
-      removing = false;
-      if (taskId !== null) {
-        deps.ledger.actionFailure(taskId, { message: actionFailureOf('panels.market.add.failureNetwork') });
-      }
-      publish();
-    });
+    secondaryOf(
+      requestId ?? task?.requestId ?? null,
+      (on) => {
+        removing = on;
+      },
+      () =>
+        deps.write({
+          action: 'remove-bundle',
+          name: pkg,
+          requestId: deps.newRequestId(),
+          verb: 'remove',
+        }),
+      {
+        failed: (id, outcome) => deps.ledger.actionFailure(id, addTaskFailureOf({ message: outcome.message })),
+        done: (id, result) => {
+          const change = removeChangeOf(result);
+          if (change === null || !marketWriteResultOf(change).effective) {
+            if (id !== null) {
+              deps.ledger.actionFailure(
+                id,
+                addTaskFailureOf({ message: change?.errorDetail ?? change?.errorCode ?? deps.texts().failed }),
+              );
+            }
+            return;
+          }
+          publish();
+          deps.onInstalled('removed');
+        },
+      },
+    );
   };
 
   const dispose = (): void => {
