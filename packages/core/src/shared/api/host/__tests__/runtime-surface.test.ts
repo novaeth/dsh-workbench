@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AdapterSet } from '@dsh-workbench/shared/host-internal';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { surfaceOf } from '../workbench/runtime-surface';
 

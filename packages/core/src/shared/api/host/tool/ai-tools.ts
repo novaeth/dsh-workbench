@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal/ai';
 
 interface ToolRunContextLike {
   readonly signal?: AbortSignal | undefined;

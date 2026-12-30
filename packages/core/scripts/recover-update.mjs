@@ -4,18 +4,19 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { cmdNameOf, shellKindOf } from '@dsh-workbench/shared/host-internal/platform';
 import {
   acquireUpdateLease,
   activeHostLeases,
+  updateLeaseActive,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import {
   clearReinstallRecord,
-  cmdNameOf,
   readReinstallRecord,
   recoverUpdateJournal,
   reinstallRecordFile,
-  shellKindOf,
-  updateLeaseActive,
   writeReinstallRecord,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 
 const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
 const PROFILE = process.env.WORKBENCH_PROFILE?.trim() || 'workbench';

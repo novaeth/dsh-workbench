@@ -1,5 +1,5 @@
-import type { Seam } from '@dsh-workbench/shared/host-internal';
-import { createRegistryLookup } from '@dsh-workbench/shared/host-internal';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { createRegistryLookup } from '@dsh-workbench/shared/host-internal/supply';
 
 const lookup = createRegistryLookup();
 

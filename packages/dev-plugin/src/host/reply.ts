@@ -1,4 +1,4 @@
-import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
+import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/base';
 import type { FaultMode, World } from '@dsh-workbench/testkit';
 import { faultOf, projectRoute } from '@dsh-workbench/testkit';
 import { scaledMs } from './time';

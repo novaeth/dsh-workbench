@@ -1,6 +1,11 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { allowLocalSubdep, hostCommandStep, localSubdepIn, profilePnpmLineOf } from '@dsh-workbench/shared/host-internal';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { hostCommandStep } from '@dsh-workbench/shared/host-internal/data';
+import {
+  allowLocalSubdep,
+  localSubdepIn,
+  profilePnpmLineOf,
+} from '@dsh-workbench/shared/host-internal/profile';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
 
 export function moduleInstallLine(options: {
   readonly spec: string;

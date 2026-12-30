@@ -1,4 +1,4 @@
-import { checkVersionRange } from '@dsh-workbench/shared/host-internal';
+import { checkVersionRange } from '@dsh-workbench/shared/host-internal/runtime';
 
 export type OpencliVersionVerdictKind = 'pin' | 'in-range' | 'out-of-range' | 'unknown';
 

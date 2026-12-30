@@ -3,7 +3,15 @@ import type { WorkbenchModelChoice } from '@dsh-workbench/shared/contract/protoc
 import { createDshAi } from '../tool/ai-adapter';
 import { moduleModelOf } from '../module/module-model';
 import { contentBlocksOf, type AttachmentStore } from '../tool/ai-blocks';
-import { LONG_TASKS_STOP_TOOL, TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL, imagePartOf, messageOf } from '@dsh-workbench/shared/host-internal';
+import { imagePartOf } from '@dsh-workbench/shared/host-internal/ai';
+import {
+  LONG_TASKS_STOP_TOOL,
+  TOOLBOX_CLOSE_TOOL,
+  TOOLBOX_LIST_TOOL,
+  TOOLBOX_OPEN_TOOL,
+  messageOf,
+} from '@dsh-workbench/shared/host-internal/base';
+import type { AiPort } from '@dsh-workbench/shared/host-internal/ai';
 import type {
   DshAgent,
   DshAgentHandle,
@@ -14,12 +22,13 @@ import type {
   DshObjectJsonSchema,
   DshSessionId,
   DshSubagentRuntime,
-  AiPort,
+} from '@dsh-workbench/shared/host-internal/base';
+import type {
   FlowAgentPort,
   FlowAgentRequest,
   FlowAgentResult,
   FlowAgentRunner,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/flow';
 
 const SUBAGENT_PROVIDER = 'spawn';
 const OWNER_PRESET = 'standard';

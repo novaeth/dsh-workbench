@@ -6,12 +6,10 @@ import {
   README_SHOTS_TITLE,
   README_SOURCE_FILE,
   SHOT_KINDS,
-  callsProblemOf,
-  describeRecipe,
   readDeclaration,
   readmeShotLines,
-  resolveRecipeOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import { callsProblemOf, describeRecipe, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
 import {
   DESIGN_FILE,
   readDesignRecord,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import { createMarketEntries } from '../model/market-transaction/market-entry';
 
 const MANIFEST = {

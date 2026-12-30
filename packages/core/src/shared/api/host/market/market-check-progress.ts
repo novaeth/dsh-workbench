@@ -1,5 +1,5 @@
 import type { ProgressReport } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { now } from '@dsh-workbench/shared/host-internal';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { TrackSpec } from './market-journal';
 
 export function checkProgressOf(part: 'modules' | 'plugins', done: number, total: number): ProgressReport {

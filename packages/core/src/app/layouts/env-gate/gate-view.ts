@@ -11,7 +11,7 @@ import type {
   PreflightSnapshot,
   PreflightStep,
   PreflightStepId,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 
 export const EXTENSIONS_URL = 'chrome://extensions';

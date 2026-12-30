@@ -1,13 +1,13 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import {
   approveBuilds,
   blockedBuildNames,
   pendingBuildsOf,
   pendingBuildsProblem,
   recordPendingBuilds,
-  WorkbenchDataError,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/profile';
 
 const DIR_FLAG = /--dir\s+(?:'([^']*)'|"([^"]*)"|(\S+))/;
 

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
-import { linkDir, pathKeyOf, pathWithBinsOf, removePath } from '@dsh-workbench/shared/host-internal';
+import { pathKeyOf, pathWithBinsOf } from '@dsh-workbench/shared/host-internal/platform';
+import { linkDir, removePath } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   libsBinDir,
   libsPrefix,

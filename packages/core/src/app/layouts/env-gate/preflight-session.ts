@@ -1,5 +1,5 @@
 import type { ApiResponse, Query } from '@dsh-workbench/shared';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 
 export const PREFLIGHT_POLL_MS = 400;

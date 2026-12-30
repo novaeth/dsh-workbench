@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { BuildApplyOutcome, PendingModule } from '../unit/unit-builds';
 
 interface HmrLike {

@@ -7,13 +7,15 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   acquireHostLease,
   acquireUpdateLease,
+  writeJsonFile,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import {
   reinstallRecordFile,
   updateJournalFile,
-  writeJsonFile,
   writeReinstallRecord,
   writeUpdateJournal,
   type UpdateJournalRecord,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-recover-script-'));
 const SCRIPT = fileURLToPath(new URL('../../../../../scripts/recover-update.mjs', import.meta.url));

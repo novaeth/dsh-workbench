@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder } from '@dsh-workbench/shared/host-internal';
+import { createDiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import { noteUnreadableModules } from '../module/module-unreadable-note.js';
 
 function recorderOf() {

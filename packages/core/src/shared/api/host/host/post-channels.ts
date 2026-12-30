@@ -1,16 +1,14 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal';
-import type { DiagRecorder, PostResource } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import type { DiagRecorder, PostResource } from '@dsh-workbench/shared/host-internal/runtime';
 import { withDiagProvision } from '../diag/diag-provision.js';
 import { diagHostOf, diagRoutesOf } from '../diag/diag-routes.js';
+import { ACTIONS_PREFIX, PREFS_PREFIX, PROVISION_PREFIX } from '@dsh-workbench/shared/host-internal/base';
 import {
-  ACTIONS_PREFIX,
-  PREFS_PREFIX,
-  PROVISION_PREFIX,
   registerActions,
   registerPrefs,
   registerProvision,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
 import type { PostChannelBinding, PostChannelSource } from '@/kernel/host/unit-lifecycle.js';
 
 export interface PostChannelDeps {

@@ -1,5 +1,5 @@
 import { PANEL_STATE_PATH, apiPost } from '@dsh-workbench/shared';
-import type { PanelCardError, PanelCardPhase } from '@dsh-workbench/shared/host-internal';
+import type { PanelCardError, PanelCardPhase } from '@dsh-workbench/shared/host-internal/unit';
 
 const FLUSH_MS = 400;
 

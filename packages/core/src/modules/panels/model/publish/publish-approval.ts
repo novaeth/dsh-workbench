@@ -1,5 +1,5 @@
-import { text } from '@dsh-workbench/shared/host-internal';
-import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal';
+import { text } from '@dsh-workbench/shared/host-internal/base';
+import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal/unit';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
 import { publishCoordinateOf, publishRequestOf } from './publish-request';

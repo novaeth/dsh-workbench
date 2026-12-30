@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
-import type { BinNeed } from '@dsh-workbench/shared/host-internal';
+import type { BinNeed } from '@dsh-workbench/shared/host-internal/base';
 import { createReleaseBinCache, type ReleaseBinCache } from '../probe-release-bins';
 
 function ghNeed(repo = 'cli/cli'): BinNeed {

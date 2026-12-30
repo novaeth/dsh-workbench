@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 
 function seamFor(shell: DshShell) {

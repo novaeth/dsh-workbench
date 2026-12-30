@@ -1,5 +1,10 @@
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { adaptersOf, seamOf } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRunContext,
+} from '@dsh-workbench/shared/host-internal/base';
+import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import {
   surfaceAnswerOf,
   surfaceCallOf,

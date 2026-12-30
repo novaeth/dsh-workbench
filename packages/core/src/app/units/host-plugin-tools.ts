@@ -1,10 +1,8 @@
-import type {
-  AdapterSet,
-  DshHostContext,
-  PluginUnitsPort,
-  RouteTable,
-} from '@dsh-workbench/shared/host-internal';
-import { PANELS_SERVICE, PLUGIN_ID, declaredPluginCommandsOf } from '@dsh-workbench/shared/host-internal';
+import type { AdapterSet, PluginUnitsPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import { declaredPluginCommandsOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { PANELS_SERVICE, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { portOf } from '@/kernel/host/host-ports';
 import { warn } from '@/shared/api/host/host/host-args';

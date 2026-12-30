@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { MARKET_JOURNAL_SERVICE, activityOutcomeOf, now, optionalOf, targetKindOf } from '@dsh-workbench/shared/host-internal';
+import {
+  MARKET_JOURNAL_SERVICE,
+  activityOutcomeOf,
+  optionalOf,
+  targetKindOf,
+} from '@dsh-workbench/shared/host-internal/base';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   ActivityEntry,
   ActivityFailureCode,

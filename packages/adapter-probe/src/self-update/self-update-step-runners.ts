@@ -1,11 +1,9 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { join } from 'node:path';
-import {
-  ensureProfileBundle,
-  removePath,
-  tailLines,
-  writeSelfUpdateMarker,
-} from '@dsh-workbench/shared/host-internal';
+import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { ensureProfileBundle } from '@dsh-workbench/shared/host-internal/profile';
+import { removePath } from '@dsh-workbench/shared/host-internal/runtime';
+import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/supply';
 import type {
   SelfUpdateBundlesStep,
   SelfUpdateExpectBootStep,

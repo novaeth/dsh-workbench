@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type {
   CallOverrides,
   DataFailure,
@@ -9,8 +9,8 @@ import type {
   RecipeResults,
   RequestPlan,
   RequestRecipe,
-  Seam,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   allSame,
   callsProblemOf,
@@ -19,7 +19,7 @@ import {
   scriptOf,
   scriptOfMany,
   scriptOfPlan,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/data';
 import { allFailure, failure } from './result.js';
 
 export type DataPrepareMode = 'request' | 'submit' | 'requestMany' | 'plan' | 'submitPlan';

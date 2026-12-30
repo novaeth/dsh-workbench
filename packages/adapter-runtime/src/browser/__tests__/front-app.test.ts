@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam, isBrowserAppName } from '@dsh-workbench/shared/host-internal';
+import { isBrowserAppName } from '@dsh-workbench/shared/host-internal/platform';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFrontApp } from '../front-app.js';
 
 function seamOf(replies: { readonly stdout?: string; readonly exitCode?: number }[]) {

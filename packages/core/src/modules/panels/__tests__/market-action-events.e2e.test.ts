@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
 import { createMarketLanding, landingAttemptsOf } from '../model/market-transaction/market-landing';
 import { toastTextOf } from '@/app/layouts/rightbar/market-rows/market-view-text';

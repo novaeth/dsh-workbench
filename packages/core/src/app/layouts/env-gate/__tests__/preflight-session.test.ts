@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import {
   createPreflightSession,
   PREFLIGHT_POLL_MS,

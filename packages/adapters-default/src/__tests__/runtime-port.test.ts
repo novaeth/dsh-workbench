@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { managedBinDirsOf, runtimeSeedPaths } from '@dsh-workbench/adapter-probe';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { libsBinDir } from '@dsh-workbench/adapter-runtime';
 import { createRuntimePort, prependRuntimePath, runtimePathDirs } from '../runtime-port.js';
 

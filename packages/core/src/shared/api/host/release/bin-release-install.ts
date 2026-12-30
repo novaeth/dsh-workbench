@@ -1,16 +1,15 @@
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
+import { writeBytesFileAsync, writeJsonFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
 import {
-  hostOsOf,
   installReleaseBin,
   releaseFileNameOf,
   releaseRecordPathOf,
   releaseTargetOf,
-  workbenchRoot,
-  writeBytesFileAsync,
-  writeJsonFileAsync,
-} from '@dsh-workbench/shared/host-internal';
-import type { BinNeed } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
+import type { BinNeed } from '@dsh-workbench/shared/host-internal/base';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 
 export interface ReleaseBinInstallerOptions {

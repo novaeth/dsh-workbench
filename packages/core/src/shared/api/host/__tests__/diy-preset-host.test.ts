@@ -7,7 +7,7 @@ import type {
   DshAgentPresetRow,
   DshAgentPresetUnregister,
   DshHostContext,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { mountDiyPreset } from '../diy-preset/diy-preset-host';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';

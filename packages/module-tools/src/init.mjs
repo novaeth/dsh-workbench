@@ -2,7 +2,8 @@ import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } 
 import { DESIGN_FILE, applyToDeveloping, readDesign, readUserSource, renderDesign, sitesOf, writeUserReadme } from './contract/design.mjs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DSH_UI_SPECIFIER, VERIFIED_DSH, WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/base';
+import { DSH_UI_SPECIFIER, VERIFIED_DSH } from '@dsh-workbench/shared/host-internal/runtime';
 import { OptionError, parseOptions } from './support/options.mjs';
 
 const TEMPLATES = {

@@ -1,4 +1,4 @@
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_CATEGORIES_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';

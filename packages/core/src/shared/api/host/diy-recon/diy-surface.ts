@@ -1,15 +1,10 @@
 import { join } from 'node:path';
-import {
-  RELEASE_CONTRACT,
-  dshHome,
-  hostSurface,
-  noWrite,
-  quoteShellArg,
-  readTokens,
-  recordOf,
-  text,
-  type Seam,
-} from '@dsh-workbench/shared/host-internal';
+import { recordOf, text } from '@dsh-workbench/shared/host-internal/base';
+import { dshHome } from '@dsh-workbench/shared/host-internal/data';
+import { hostSurface, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { readTokens } from '@dsh-workbench/shared/host-internal/shell';
+import { RELEASE_CONTRACT } from '@dsh-workbench/shared/host-internal/unit';
 import {
   DEPS_NAMES,
   depDeclarationFiles,

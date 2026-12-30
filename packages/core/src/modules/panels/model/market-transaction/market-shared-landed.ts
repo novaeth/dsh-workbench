@@ -1,4 +1,5 @@
-import { isNewerVersion, sharedNameOfTarget } from '@dsh-workbench/shared/host-internal';
+import { sharedNameOfTarget } from '@dsh-workbench/shared/host-internal/base';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
 
 export function sharedTargetLandedOf(facts: MarketSnapshotFacts, target: string): boolean {

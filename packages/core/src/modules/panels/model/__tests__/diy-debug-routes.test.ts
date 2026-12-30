@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDebugStore } from '@dsh-workbench/shared/host-internal';
+import { createDebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import { diyDebugRoutes } from '../diy/diy-live-routes';
 
 describe('调试态那条只读路由：让用户那一屏自己知道该画什么', () => {

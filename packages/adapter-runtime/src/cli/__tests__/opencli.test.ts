@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeLogger, createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 
 function seamFor(shell: DshShell) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
 }
-import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createOpencli } from '../opencli.js';
 
 async function expectDataError(promise: Promise<unknown>, code: string): Promise<WorkbenchDataError> {

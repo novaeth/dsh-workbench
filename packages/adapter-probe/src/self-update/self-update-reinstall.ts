@@ -1,15 +1,14 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { basename, dirname } from 'node:path';
+import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { acquireUpdateLease, activeHostLeases } from '@dsh-workbench/shared/host-internal/runtime';
+import { type ProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import {
-  acquireUpdateLease,
-  activeHostLeases,
   clearReinstallRecord,
   readReinstallRecord,
   reinstallRecordFile,
-  tailLines,
   writeReinstallRecord,
-  type ProcessHost,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { profileInstallArgs, runSelfUpdateCommand } from './self-update-run.js';
 import type { SelfUpdateSteps } from './self-update-steps.js';
 

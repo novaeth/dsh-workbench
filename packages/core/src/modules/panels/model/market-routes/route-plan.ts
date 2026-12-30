@@ -1,5 +1,8 @@
-import type { ModulePort, PackageRoute, Seam } from '@dsh-workbench/shared/host-internal';
-import { marketSpecPackage, splitNpmSpec } from '@dsh-workbench/shared/host-internal';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { PackageRoute } from '@dsh-workbench/shared/host-internal/supply';
+import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import { marketSpecPackage } from '@dsh-workbench/shared/host-internal/supply';
 import type { BundleInstallOptions } from '../market-transaction/market-types';
 
 export type RoutePlanMode = 'install' | 'replace';

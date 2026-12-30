@@ -6,37 +6,39 @@ import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.j
 import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
 import {
   binScopeOf,
-  buildSupplyIndex,
   NEED_KIND_SPECS,
   needIdOf,
-  noWrite,
-  npmSourceOf,
-  toolLookupOf,
   mapWithLimit,
-  readJsonObject,
+} from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
+import { toolLookupOf } from '@dsh-workbench/shared/host-internal/platform';
+import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
+import { noWrite } from '@dsh-workbench/shared/host-internal/seam';
+import {
+  buildSupplyIndex,
+  npmSourceOf,
   releaseRecordOf,
   releaseRecordPathOf,
-  workbenchRootOf,
   npmRegistryOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import type {
-  Seam,
   ExtensionNeed,
   LibNeed,
   BinNeed,
   NeedProbeInput,
   NeedState,
   PluginRelease,
-  SupplyIndex,
   UnitCapability,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { SupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { runtimeList, type RuntimeProbe } from './runtime-list.js';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 import { nodePlatformOf, type ProbeContext } from './probe-context.js';
 import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
 
-export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal';
+export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
 const KNOWN_RUNTIMES: readonly string[] = ['opencli'];

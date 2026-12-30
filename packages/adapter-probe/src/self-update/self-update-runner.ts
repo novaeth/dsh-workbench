@@ -1,18 +1,20 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   createDiagFileSink,
   createDiagRecorder,
-  workbenchRoot,
-  createNodeProcessHost,
-  readUpdateJournal,
-  recoverUpdateJournal,
   releaseUpdateLease,
   rewriteUpdateLease,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { createNodeProcessHost } from '@dsh-workbench/shared/host-internal/seam';
+import {
+  readUpdateJournal,
+  recoverUpdateJournal,
   writeSelfUpdateMarker,
-} from '@dsh-workbench/shared/host-internal';
-import type { DiagHost } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
+import type { DiagHost } from '@dsh-workbench/shared/host-internal/runtime';
 import { runSelfUpdateSteps, selfUpdateJournalPath } from './self-update-run.js';
 import { reinstallProfileWhenIdle } from './self-update-reinstall.js';
 import { selfUpdateBootFile, selfUpdatePaths, selfUpdateUpFile } from './self-update-plan.js';

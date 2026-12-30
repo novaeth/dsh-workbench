@@ -1,9 +1,6 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import {
-  releaseLatestUrlOf,
-  releaseVersionOfJson,
-  type BinNeed,
-} from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { type BinNeed } from '@dsh-workbench/shared/host-internal/base';
+import { releaseLatestUrlOf, releaseVersionOfJson } from '@dsh-workbench/shared/host-internal/supply';
 
 const DEFAULT_TTL_MS = 30 * 60 * 1000;
 const DEFAULT_FAIL_TTL_MS = 5 * 60 * 1000;

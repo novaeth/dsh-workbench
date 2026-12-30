@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
-import { withPackageDir } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { withPackageDir } from '@dsh-workbench/shared/host-internal/supply';
 
 function seamFor(shell: DshShell) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });

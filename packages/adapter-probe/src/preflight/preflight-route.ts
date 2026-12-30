@@ -1,12 +1,29 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
-import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { RouteTable } from '@dsh-workbench/shared/host-internal';
-import { PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, runtimePinOf, type Seam, workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import {
+  PREFLIGHT_INSTALL_TIMEOUT_MS,
+  PREFLIGHT_VERSION_TIMEOUT_MS,
+} from '@dsh-workbench/shared/host-internal/base';
+import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import {
+  VERIFIED_DSH,
+  dshHostGapOf,
+  dshInstallAnchorOf,
+  dshTierOf,
+  dshVersionFrom,
+  param,
+  preflightHandler,
+  runtimePinOf,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, opencliBuiltAt, opencliPackageDir, toolchainDir, toolchainInstallStateOf, upgradeLegacyOpencliPlugins } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
-import { profileDirOf } from '@dsh-workbench/shared/host-internal';
+import { profileDirOf } from '@dsh-workbench/shared/host-internal/supply';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
 import { createDiyPresetProbe, DIY_UPGRADE_COMMAND } from './diy-preset-health.js';
 import { installIsolatedRuntime } from '../install/isolated-install.js';

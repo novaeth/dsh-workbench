@@ -224,11 +224,11 @@ module client
 |---|---|---|
 | `@dsh-workbench/shared` | 浏览器侧、模块、契约 | 契约类型、纯 lib、i18n、哑组件 |
 | `@dsh-workbench/shared/host` | 模块 / 适配器作者（宿主侧） | 显式公开名单（`scripts/host-public.mjs`）：宿主运行值与契约类型 |
-| `@dsh-workbench/shared/host-internal` | 仓内实现包（core / adapters / 工具链 / 测试） | 宿主侧实现全量导出；不面向外部 |
+| `@dsh-workbench/shared/host-internal/*` | 仓内实现包（core / adapters / 工具链 / 测试） | 按域分的内部子入口（`adapters` / `data` / `seam` / `supply` 等，加 `base`）；只有该域实现，不面向外部 |
 | `@dsh-workbench/shared/testing` | 测试 | 夹具与断言（假集合只收差异、假端口基础、挂载探针、模块两面假宿主探针） |
 | `@dsh-workbench/shared/contract/*` | 插件 / 适配器（仅类型） | 契约子路径；`export` 里的 `./contract/*`，只给类型用 |
 
-浏览器侧不能从 `/host` 或 `/host-internal` 取运行值；模块与适配器作者从 `/host` 取宿主运行值，仓内实现包从 `/host-internal` 取。`/host` 只导出公开名单里的名字；未列入的名字不再公开（breaking，ADR-0236）。
+浏览器侧不能从 `/host` 或 `/host-internal/*` 取运行值；模块与适配器作者从 `/host` 取宿主运行值，仓内实现包按域从 `/host-internal/<域>` 取。`/host` 只导出公开名单里的名字；未列入的名字不再公开（breaking，ADR-0236）。
 
 ## 2. 两个运行时
 

@@ -5,7 +5,7 @@ import {
   libInstallCommand as libAt,
   libUninstallCommand as uninstallAt,
   type NpmSource,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { libsPrefix } from './paths.js';
 
 export type { NpmSource };

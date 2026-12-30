@@ -1,4 +1,8 @@
-export type { UnitModuleFace, UnitMountDeps, UnitMountResult } from '@dsh-workbench/shared/host-internal';
+export type {
+  UnitModuleFace,
+  UnitMountDeps,
+  UnitMountResult,
+} from '@dsh-workbench/shared/host-internal/unit';
 export type {
   FlowAction,
   FlowActionContext,
@@ -14,7 +18,7 @@ export type {
   FlowCheckOptions,
   FlowDataPort,
   FlowDataStep,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/flow';
 export type {
   FlowDefinition,
   FlowForEach,
@@ -30,8 +34,8 @@ export type {
   FlowStepEvent,
   FlowSubFlowStep,
   FlowValue,
-  HostKit,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/flow';
+export type { HostKit } from '@dsh-workbench/shared/host-internal/unit';
 export type {
   HumanWaitOptions,
   HumanWaitPort,
@@ -40,7 +44,7 @@ export type {
   HumanWaitTimeoutError,
   HumanWaitUnavailableError,
   HumanWaitUnavailableReason,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 export type { ExtensionCaller, ExtensionCallOptions, ExtensionNeed, ExtensionSession, CommandReader, ExtensionValue, GitReader, LibReader } from '@dsh-workbench/shared';
 export type {
   BoardModuleProps as BoardProps,

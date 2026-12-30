@@ -11,6 +11,8 @@ import type {
   PublishSource,
   PublishSourceProblem,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { uniqueTrimmedStringsOf } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   CHANGELOG_FILE,
   CHANGELOG_KINDS,
@@ -18,19 +20,19 @@ import {
   changelogHasEntry,
   changelogSectionOf,
   highestVersionOf,
+  nextPublishVersionOf,
+  planChangelog,
+  publishVersionOf,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import {
   marketArtifactRoot,
   marketEntryLabels,
   marketSourceOf,
-  nextPublishVersionOf,
-  planChangelog,
   publishedEntryOf,
-  publishVersionOf,
   publishableSourcesOf,
   readPublishedMarket,
-  uniqueTrimmedStringsOf,
-  workbenchRoot,
-} from '@dsh-workbench/shared/host-internal';
-import type { ChangelogKind, PublishVersionDecision } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
+import type { ChangelogKind, PublishVersionDecision } from '@dsh-workbench/shared/host-internal/runtime';
 import type { GitRunner } from '../git/git-process';
 import { runGitProcess } from '../git/git-process';
 import { modulesIn, readDesignOfModule } from '../diy/diy-modules';

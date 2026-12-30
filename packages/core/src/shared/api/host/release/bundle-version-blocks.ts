@@ -1,11 +1,11 @@
-import type { EnvSupplyPort, Seam } from '@dsh-workbench/shared/host-internal';
+import type { EnvSupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { declarationApiVersionOf, SUPPORTED_API_VERSIONS } from '@dsh-workbench/shared/host-internal/base';
 import {
-  declarationApiVersionOf,
   dshCompatibilityOf,
   dshRequirementRecordOf,
   dshRequirementsOf,
-  SUPPORTED_API_VERSIONS,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
 import type { BundleIncompatible, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 const holdLog = new Map<string, string>();

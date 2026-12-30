@@ -1,8 +1,5 @@
-import {
-  classifyInstallFailure,
-  storeMismatchIn,
-  type InstallFailureKind,
-} from '@dsh-workbench/shared/host-internal';
+import { type InstallFailureKind } from '@dsh-workbench/shared/host-internal/base';
+import { classifyInstallFailure, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 
 const TRANSIENT_FETCH_CODES = [
   'ERR_PNPM_FETCH_404',

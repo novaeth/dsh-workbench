@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/base';
 import { mountUnits } from '@/kernel/host/mount-units';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
 import { TOOL_NAMES_SERVICE, createToolNameLedger } from '@/kernel/host/tool-output-budget';

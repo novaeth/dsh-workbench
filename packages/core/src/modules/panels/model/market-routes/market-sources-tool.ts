@@ -1,5 +1,5 @@
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';

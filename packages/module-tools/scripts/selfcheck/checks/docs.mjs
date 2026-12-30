@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { README_SOURCE_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal';
+import { README_SOURCE_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/base';
 
 import { BIN, fillPendingDesign } from '../lib.mjs';
 

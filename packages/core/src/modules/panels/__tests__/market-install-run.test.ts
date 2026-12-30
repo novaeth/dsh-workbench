@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import type { ModulePort } from '@dsh-workbench/shared/host-internal';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
 import { createRunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallRunner } from '../model/market-transaction/market-install-run';
 import { fakeSeamOf } from './seam-fake';

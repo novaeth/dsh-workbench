@@ -1,5 +1,6 @@
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { hostSurface, isFailedApplication } from '@dsh-workbench/shared/host-internal';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import { isFailedApplication } from '@dsh-workbench/shared/host-internal/profile';
 
 const REMOVE_BLOCKED: ReadonlySet<string> = new Set([
   'not-removable',

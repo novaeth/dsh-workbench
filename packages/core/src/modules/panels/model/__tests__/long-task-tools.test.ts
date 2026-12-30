@@ -5,10 +5,9 @@ import type {
   DshToolRunContext,
   LongTaskSnapshot,
   LongTaskTreeChange,
-  LongTaskTreeRuns,
-  UnitMountResult,
-} from '@dsh-workbench/shared/host-internal';
-import { stopRouteOf } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import type { LongTaskTreeRuns, UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
+import { stopRouteOf } from '@dsh-workbench/shared/host-internal/base';
 import { panelsFactsOf } from '../unit/handoff';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
 import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';

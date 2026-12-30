@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host-internal';
+import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host-internal/runtime';
 
 const AUTH_STDERR = `ok: false
 error:

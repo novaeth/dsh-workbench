@@ -1,16 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
   gitUrlOk,
   marketBranchOk,
   marketEntryFilesOfLegacy,
-  messageOf,
-  tailLines,
-  writeTextFile,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import type { GitRunner } from '../git/git-process';
 import { runGitProcess } from '../git/git-process';
 import {

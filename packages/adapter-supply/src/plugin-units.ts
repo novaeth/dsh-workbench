@@ -1,9 +1,14 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { now as clockNow } from '@dsh-workbench/shared/host-internal';
-import type { DshToolDefinition, DshToolOutputDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
+import type {
+  DshToolDefinition,
+  DshToolOutputDefinition,
+  DshToolRegistry,
+} from '@dsh-workbench/shared/host-internal/base';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { UnitOwnedFace, UnitMountResult } from '@dsh-workbench/shared/host-internal';
-import { PROBE_TTL_MS, TEXT_OUTPUT, jsonText, unitTitleKey } from '@dsh-workbench/shared/host-internal';
+import type { UnitOwnedFace, UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
+import { PROBE_TTL_MS, unitTitleKey } from '@dsh-workbench/shared/host-internal/base';
+import { TEXT_OUTPUT, jsonText } from '@dsh-workbench/shared/host-internal/unit';
 import type { Opencli } from '@dsh-workbench/adapter-runtime';
 import type { PluginCatalog } from './plugin-catalog.js';
 import type { PluginCommand, PluginCommandSet } from './plugin-sites.js';

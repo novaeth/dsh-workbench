@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshRequest, DshWebRoute } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshRequest, DshWebRoute } from '@dsh-workbench/shared/host-internal/base';
 import { ACTIONS_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared';
-import { registerActions, registerPrefs, type PostResource } from '@dsh-workbench/shared/host-internal';
+import {
+  registerActions,
+  registerPrefs,
+  type PostResource,
+} from '@dsh-workbench/shared/host-internal/runtime';
 
 function fakeCtx(): { ctx: DshHostContext; registered: DshWebRoute[] } {
   const registered: DshWebRoute[] = [];

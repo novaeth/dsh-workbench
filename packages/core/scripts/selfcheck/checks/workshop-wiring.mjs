@@ -150,7 +150,7 @@ export const checks = [
         get: (name) => (name === 'dshHomePath' ? (rel) => join(fresh, rel) : provided.get(name)),
       };
       try {
-        const { createSeam } = await import('@dsh-workbench/shared/host-internal');
+        const { createSeam } = await import('@dsh-workbench/shared/host-internal/seam');
         const seam = createSeam({
           shell: {
             resolve: (request) => request,

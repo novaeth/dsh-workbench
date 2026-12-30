@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRecordStore } from '@dsh-workbench/shared/host-internal';
+import { createRecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { captureFixture } from '../../__tests__/record-fixtures';
 import { diyRecordRoutes } from '../diy/diy-live-routes';
 

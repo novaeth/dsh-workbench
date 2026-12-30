@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourceKey, parseSourceConfig } from '@dsh-workbench/shared/host-internal';
+import { marketSourceKey, parseSourceConfig } from '@dsh-workbench/shared/host-internal/supply';
 import type { GitRunner } from '../git/git-process';
 import { createMarketIndexReader } from '../market/market-index-fetch';
 import { createMarketSourcesStore } from '../market/market-sources-store';

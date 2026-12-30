@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { marketSourceKey } from '@dsh-workbench/shared/host-internal';
+import { marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketIndexEntry, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_PUBLISH_PREVIEW_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { GitRunner } from '@/shared/api/host/git/git-process';

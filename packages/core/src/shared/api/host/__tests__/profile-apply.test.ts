@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { createProfileApply } from '../workbench/profile-apply';
 
 function ctxWith(hmr: unknown): DshHostContext {

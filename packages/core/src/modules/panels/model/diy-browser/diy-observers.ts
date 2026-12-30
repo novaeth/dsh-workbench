@@ -1,8 +1,8 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { DebugStore } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import { join } from 'node:path';
-import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal';
+import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { actBrowser, SWEEP_TIMEOUT_MS } from './diy-browser-act';
 import { wireOf } from './diy-browser';

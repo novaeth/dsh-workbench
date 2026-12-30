@@ -1,6 +1,6 @@
 import type { ShellLongTaskRow, UnitManifest } from '@dsh-workbench/shared';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   emptyWorld,

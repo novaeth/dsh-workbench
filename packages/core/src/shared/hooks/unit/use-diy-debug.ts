@@ -1,4 +1,4 @@
-import type { DebugState } from '@dsh-workbench/shared/host-internal';
+import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import { DIY_DEBUG_FACT } from '@dsh-workbench/shared/contract/facts';
 import { DIY_DEBUG_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
 import { useHostWrite } from '../runtime/use-host-write';

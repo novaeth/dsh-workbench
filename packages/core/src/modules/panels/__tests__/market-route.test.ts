@@ -2,16 +2,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { pendingBuildsOf, rosterOf, recordPendingBuilds, setUserRegistry } from '@dsh-workbench/shared/host-internal';
+import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
+import { rosterOf, setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { fakeSeamOf } from './seam-fake';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager, ProvisionProblem, Seam, SupplyPort } from '@dsh-workbench/shared/host-internal';
-import { diagnoseInstallFailure, planStepText, PlanStepError, refusalReason } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { ProvisionProblem } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { PlanStepError, refusalReason } from '@dsh-workbench/shared/host-internal/data';
+import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
+import { diagnoseInstallFailure } from '@dsh-workbench/shared/host-internal/supply';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { sourceProblemText } from '../model/market-transaction/market-dependency';
 import { installError } from '../model/market-transaction/market-install-error';
@@ -1421,7 +1426,7 @@ describe('模块安装可以被取消', () => {
       options: { requestId: 'r1', signal: control.signal },
       runAll: async () => {
         control.abort();
-        const { PlanCancelledError } = await import('@dsh-workbench/shared/host-internal');
+        const { PlanCancelledError } = await import('@dsh-workbench/shared/host-internal/data');
         throw new PlanCancelledError({ kind: 'run', line: 'pnpm add' });
       },
       syncRows: () => {

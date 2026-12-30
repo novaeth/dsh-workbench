@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { provideWorkbenchSeam } from '@/shared/api/host/workbench/workbench-seam';
 import { holdHostLock } from '@/shared/api/host/host/host-lock';
@@ -16,12 +16,18 @@ import { assembleHostUnits } from '@/app/units/host';
 import { createPostChannels } from '@/shared/api/host/host/post-channels';
 import { takeHeldNotices, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';
 import { registerDiyActs } from '@/shared/api/host/diy/diy-acts';
-import type { PostWrite } from '@dsh-workbench/shared/host-internal';
+import type { PostWrite } from '@dsh-workbench/shared/host-internal/runtime';
+import { adapterContractProblems, runtimeCapabilitiesOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import {
-  adapterContractProblems, capabilityHandler, dshHome, hostSurface, registerApi, registerPanelState, runningVersionOf,
-  runtimeCapabilitiesOf, workbenchRoot,
-} from '@dsh-workbench/shared/host-internal';
-import { PANEL_STATE_SERVICE, createFactLog, createPanelStateStore, toolUnits } from '@dsh-workbench/shared/host-internal';
+  capabilityHandler,
+  registerApi,
+  registerPanelState,
+  runningVersionOf,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { PANEL_STATE_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { createFactLog, createPanelStateStore, toolUnits } from '@dsh-workbench/shared/host-internal/unit';
 
 import { createMcpScope, registeredToolNames } from '@/shared/api/host/prompt/pack-scope';
 import { mountWorkbenchSettings, workbenchSettingsAction } from '@/shared/api/host/workbench/workbench-settings';
@@ -29,13 +35,20 @@ import { mountModuleModels } from '@/shared/api/host/module/module-model';
 import { basename } from 'node:path';
 import { registerFactStream } from '@/shared/api/host/host/events';
 import { registerWorkshopSession } from '@/shared/api/host/workbench/workshop-session';
-import { WORKBENCH_ADAPTERS, needsOf, resolveAdapterSet, type AdapterSet, type NeedProbeInput, type WorkbenchConfig } from '@dsh-workbench/shared/host-internal';
+import {
+  WORKBENCH_ADAPTERS,
+  resolveAdapterSet,
+  type AdapterSet,
+  type WorkbenchConfig,
+} from '@dsh-workbench/shared/host-internal/adapters';
+import { needsOf, type NeedProbeInput } from '@dsh-workbench/shared/host-internal/base';
 import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import { LONG_TASKS_ROUTE } from '@dsh-workbench/shared/contract/protocol/long-tasks';
 import { WORKSPACE_FOLDERS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 import { shellLongTaskRows } from '@/shared/api/host/unit/long-tasks';
 import { createContextInjector, installContextInject, type ContextRenderer } from '@/shared/api/host/prompt/context-inject';
-import type { DshHostContext, UnitCall, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCall, ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { mountUnits } from '@/kernel/host/mount-units';
 import { createLongTaskRegistries } from '@/kernel/host/long-task-registries';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
@@ -45,7 +58,9 @@ import { createUnitRegistry, installableUnitsOf } from '@/kernel/host/unit-regis
 import { createProfileApply } from '@/shared/api/host/workbench/profile-apply';
 import { mountBuildPush } from '@/shared/api/host/unit/build-push';
 import { bindRosterFacts } from '@/shared/api/host/unit/unit-roster-facts';
-import { createDraftStore, createWorkspaceStore, withLibRunners } from '@dsh-workbench/shared/host-internal';
+import { createDraftStore } from '@dsh-workbench/shared/host-internal/drafts';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
+import { withLibRunners } from '@dsh-workbench/shared/host-internal/supply';
 import { CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import { PROFILE_CREATE_ROUTE } from '@dsh-workbench/shared/contract/protocol/profile-create';
 import { SIDEBAR_EDITION_ROUTE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
@@ -57,8 +72,13 @@ import { createClosedReasonOf } from '@/shared/api/host/tool/closed-tool-gate';
 import { effectiveWorkspaceOf, workspaceFolderPathsOf } from '@/shared/api/host/workbench/workspace-root';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench/workbench-priority';
 import { registerWorkbenchEnvironment } from '@/shared/api/host/workbench/workbench-environment';
-import { createValueHandoff } from '@dsh-workbench/shared/host-internal';
-import { MARKET_JOURNAL_SERVICE, PANELS_SERVICE, PLUGIN_ID, UNITS_SERVICE } from '@dsh-workbench/shared/host-internal';
+import { createValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
+import {
+  MARKET_JOURNAL_SERVICE,
+  PANELS_SERVICE,
+  PLUGIN_ID,
+  UNITS_SERVICE,
+} from '@dsh-workbench/shared/host-internal/base';
 import { asArgs, warn } from '../shared/api/host/host/host-args';
 import { createApprovalGate } from '@/shared/api/host/tool/approval-gate';
 import { registerBootThemeGuard } from '@/shared/api/host/host/boot-theme-guard';

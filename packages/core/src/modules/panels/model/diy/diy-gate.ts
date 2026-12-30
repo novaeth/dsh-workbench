@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import {
   commandsDigestOf,
   gatePassKeyOf,

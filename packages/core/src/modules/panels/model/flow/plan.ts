@@ -1,17 +1,19 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { text as asText } from '@dsh-workbench/shared/host-internal';
-import type { ApprovalCall, ApprovalVerdict, DshHostContext, DshToolRunContext, FlowNodeStep, Parsed, ReadmeDraft, ReadmeShot } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import type {
+  DshHostContext,
+  DshToolRunContext,
+  ReadmeDraft,
+  ReadmeShot,
+} from '@dsh-workbench/shared/host-internal/base';
+import type { FlowNodeStep } from '@dsh-workbench/shared/host-internal/flow';
+import type { ApprovalCall, ApprovalVerdict, Parsed } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
-import {
-  ok,
-  README_SECTION_KEYS,
-  readmeShotKindProblem,
-  refuse,
-  sessionIdOf,
-} from '@dsh-workbench/shared/host-internal';
+import { README_SECTION_KEYS, readmeShotKindProblem } from '@dsh-workbench/shared/host-internal/base';
+import { ok, refuse, sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { DIY_PLAN_TOOL, DIY_STEP_TOOL } from '../../unit';
 import { plainJson } from '../diy/diy-context';
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { argsOf, askOf, pair } from '../approval/approval';
 import type { PanelsToolDescriptor, PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
 import {

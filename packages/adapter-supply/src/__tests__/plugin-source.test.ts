@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PluginPlanStep } from '@dsh-workbench/shared';
-import { planLineOf, planStepText } from '@dsh-workbench/shared/host-internal';
+import { planLineOf, planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { resolvePluginSource } from '../plugin-source.js';
 
 const DSH_HOME = '/tmp/dshhome';

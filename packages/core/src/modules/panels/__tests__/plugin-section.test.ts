@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';

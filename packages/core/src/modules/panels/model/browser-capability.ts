@@ -1,5 +1,10 @@
-import type { BrowserBridgeCapabilities, DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { WORKBENCH_ADAPTERS, browserBridgeCapabilitiesOf, browserBridgeOfAdapter } from '@dsh-workbench/shared/host-internal';
+import type { BrowserBridgeCapabilities } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import {
+  WORKBENCH_ADAPTERS,
+  browserBridgeCapabilitiesOf,
+  browserBridgeOfAdapter,
+} from '@dsh-workbench/shared/host-internal/adapters';
 import { portOf } from '@/kernel/host/host-ports';
 
 function bridgeCapabilitiesOf(ctx: DshHostContext): BrowserBridgeCapabilities | undefined {

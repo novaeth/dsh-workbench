@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { bringBackWorkbench, frontAppNow, rememberWorkbenchApp } from '../diy-record/diy-record';
 import { createRecordSession } from '../diy-record/diy-record-tab';
 

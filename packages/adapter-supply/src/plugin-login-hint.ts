@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 const NOT_LOGGED_IN = /未登录|请先登录|not logged in/i;
 
 function propertyOf(error: unknown, key: string): unknown {

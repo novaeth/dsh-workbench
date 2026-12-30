@@ -15,14 +15,16 @@ import type { CapabilityRow, InstalledModule, WorkbenchState, World } from '@dsh
 import {
   activityOutcomeOf,
   isTerminalActivityStatus,
+  targetKindOf,
+} from '@dsh-workbench/shared/host-internal/base';
+import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import {
   isMarketActionVerb,
   provisionActionSpecOf,
   provisionJournalTargetOf,
   provisionTargetOf,
-  splitNpmSpec,
-  targetKindOf,
-} from '@dsh-workbench/shared/host-internal';
-import type { ProvisionAction } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
 
 export interface FlowRead {
   readonly purpose: 'landing' | 'global' | 'verification';

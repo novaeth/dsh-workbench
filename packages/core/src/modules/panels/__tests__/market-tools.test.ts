@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BundleManager, InstalledModule, InstalledRoster } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
+import type { InstalledRoster } from '@dsh-workbench/shared/host-internal/supply';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { moduleSupplyApproval } from '../model/market-routes/market-tool-support';

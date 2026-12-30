@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type {
   PreflightDiyGap,
   PreflightHostFacts,
@@ -6,7 +6,7 @@ import type {
   PreflightHostStanding,
   PreflightStep,
   PreflightStepId,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { DIY_UPGRADE_COMMAND, type DiyPresetVerdict } from './diy-preset-health.js';
 
 export interface StepSink {

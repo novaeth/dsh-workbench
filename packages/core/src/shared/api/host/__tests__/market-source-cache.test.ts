@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourceKey } from '@dsh-workbench/shared/host-internal';
+import { marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import {
   MARKET_SANDBOX_DETAIL,
   classifyGitFailure,

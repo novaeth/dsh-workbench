@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createFlowHost } from '@dsh-workbench/shared/host-internal';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal';
+import { createFlowHost } from '@dsh-workbench/shared/host-internal/flow';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRunContext,
+} from '@dsh-workbench/shared/host-internal/base';
+import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/base';
 import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES } from '../model/flow/definitions';
 import { confirmVerdictFor, planStep } from '../model/flow/plan';
 import { createDiyFlowRuns } from '../model/flow/runs';

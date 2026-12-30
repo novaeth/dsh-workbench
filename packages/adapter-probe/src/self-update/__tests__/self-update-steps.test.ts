@@ -3,16 +3,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createFakeProcesses } from '@dsh-workbench/shared/testing';
-import type { ProcessSpawnOptions } from '@dsh-workbench/shared/host-internal';
+import type { ProcessSpawnOptions } from '@dsh-workbench/shared/host-internal/seam';
+import { acquireHostLease } from '@dsh-workbench/shared/host-internal/runtime';
 import {
-  acquireHostLease,
   generationPointerTarget,
   readReinstallRecord,
   reinstallRecordFile,
   updateJournalFile,
-} from '@dsh-workbench/shared/host-internal';
-import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
-import type { SelfUpdatePaths } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
+import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
+import type { SelfUpdatePaths } from '@dsh-workbench/shared/host-internal/adapters';
 import { selfUpdateStepsOf } from '../self-update-steps.js';
 import { runSelfUpdateSteps } from '../self-update-run.js';
 import { flipProfileLinks, isManagedLinkSpec, versionLinksOf, type VersionLink } from '../version/version-dir.js';

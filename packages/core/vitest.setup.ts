@@ -22,25 +22,40 @@ function withFallback(got: Set): Set {
   return merged as unknown as Set;
 }
 
-vi.mock('@dsh-workbench/shared/host-internal', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@dsh-workbench/shared/host-internal')>();
-  const provided = (ctx?: { get?: (key: string, optional?: boolean) => unknown }): Set => {
-    const got = (() => {
-      try {
-        return ctx?.get?.('workbenchAdapters', false) as Set | undefined;
-      } catch {
-        return undefined;
-      }
-    })();
-    if (got === undefined) return fallback;
-    return withFallback(got);
-  };
+function providedOf(ctx?: { get?: (key: string, optional?: boolean) => unknown }): Set {
+  const got = (() => {
+    try {
+      return ctx?.get?.('workbenchAdapters', false) as Set | undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+  if (got === undefined) return fallback;
+  return withFallback(got);
+}
+
+vi.mock('@dsh-workbench/shared/host-internal/adapters', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dsh-workbench/shared/host-internal/adapters')>();
   return {
     ...actual,
-    adaptersOf: (ctx?: never) => provided(ctx),
-    profilePortOf: (ctx?: never) => (provided(ctx) as unknown as { profile: unknown }).profile,
+    adaptersOf: (ctx?: never) => providedOf(ctx),
+  };
+});
+
+vi.mock('@dsh-workbench/shared/host-internal/profile', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dsh-workbench/shared/host-internal/profile')>();
+  return {
+    ...actual,
+    profilePortOf: (ctx?: never) => (providedOf(ctx) as unknown as { profile: unknown }).profile,
+  };
+});
+
+vi.mock('@dsh-workbench/shared/host-internal/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@dsh-workbench/shared/host-internal/runtime')>();
+  return {
+    ...actual,
     cliCommandOf: (ctx?: { get?: (key: string, optional?: boolean) => unknown }) => {
-      const runtime = (provided(ctx) as unknown as { runtime: { commandSurface?: (c?: unknown) => { name?: string } | undefined } }).runtime;
+      const runtime = (providedOf(ctx) as unknown as { runtime: { commandSurface?: (c?: unknown) => { name?: string } | undefined } }).runtime;
       return runtime.commandSurface?.(ctx)?.name ?? 'runtime';
     },
   };

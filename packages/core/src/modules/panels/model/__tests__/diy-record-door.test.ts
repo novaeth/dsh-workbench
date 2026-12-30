@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import { doorOf, heldOf } from '../diy-record/diy-record-door';
 
 const execOf = (sessionId: string): DshToolRunContext => ({ sessionId }) as unknown as DshToolRunContext;

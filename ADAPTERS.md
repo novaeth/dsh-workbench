@@ -2,7 +2,7 @@
 
 工作台的宿主侧适配器只有一份契约：`AdapterSet`。契约住
 `@dsh-workbench/shared/host`，默认实现在 `@dsh-workbench/adapters-default`。
-第三方只从 `@dsh-workbench/shared/host` 取宿主 API；它的公开名由 `packages/shared/scripts/host-public.mjs` 显式列出。`@dsh-workbench/shared/host-internal` 是仓内实现包的内部入口，不属于第三方契约（ADR-0236）。
+第三方只从 `@dsh-workbench/shared/host` 取宿主 API；它的公开名由 `packages/shared/scripts/host-public.mjs` 显式列出。`@dsh-workbench/shared/host-internal/*` 是仓内实现包的按域内部入口，不属于第三方契约（ADR-0236）。
 工作台只在组合根 `dynamic import` 默认集合兜底；默认包是 core 的硬依赖（`dependencies`），
 第三方 set 从 profile 解析。
 

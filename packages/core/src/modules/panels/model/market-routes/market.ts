@@ -1,7 +1,24 @@
 import { basename } from 'node:path';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import { dshVersionIn, isEffectiveApplication, optionalOf, hasModuleRow, marketSpecPackage, needsOf as needsOfManifest, readDeclaration, runningVersionOf, splitNpmSpec, userRegistryOf } from '@dsh-workbench/shared/host-internal';
-import type { BinNeed, BundleManager, InstalledModule, LibNeed, ProfileModule, ProfilePackage, ProfileReload, RegistryNotebook, Seam, SelfUpdateRequest, SelfUpdateStart, SupplyPort, UnitCapability, UnitMountDeps } from '@dsh-workbench/shared/host-internal';
+import { optionalOf, needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import { isEffectiveApplication, hasModuleRow } from '@dsh-workbench/shared/host-internal/profile';
+import { dshVersionIn, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { marketSpecPackage, userRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
+import type {
+  BundleManager,
+  InstalledModule,
+  ProfileModule,
+  ProfilePackage,
+  RegistryNotebook,
+  SelfUpdateRequest,
+  SelfUpdateStart,
+  SupplyPort,
+} from '@dsh-workbench/shared/host-internal/adapters';
+import type { BinNeed, LibNeed, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallControl, createInstallRunner } from '../market-transaction/market-install-run';
 import { updateDependency } from '../market-transaction/market-bin-update';

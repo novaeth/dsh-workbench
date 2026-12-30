@@ -1,6 +1,8 @@
 import { join } from 'node:path';
-import type { DshHostContext, Seam } from '@dsh-workbench/shared/host-internal';
-import { noWrite, quoteShellArg, seamOf } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { noWrite, seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { moduleFactOf } from '@/shared/api/host/publish/publish-readiness';
 import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
 import { GATE_COMMANDS, type GatePassStore } from '../diy/diy-gate';

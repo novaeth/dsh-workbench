@@ -1,22 +1,17 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import {
   DIY_DEBUG_SERVICE,
   DIY_RECORD_SERVICE,
   MCP_TOOLS_SERVICE,
   PANEL_STATE_SERVICE,
   TOOLBOX_SERVICE,
-  WORKBENCH_ADAPTERS,
-  WORKBENCH_SEAM,
-} from '@dsh-workbench/shared/host-internal';
-import type {
-  AdapterSet,
-  DebugStore,
-  McpToolsPort,
-  PanelStateStore,
-  RecordStore,
-  Seam,
-  ToolboxPort,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host-internal/seam';
+import type { AdapterSet, McpToolsPort, ToolboxPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { PanelStateStore } from '@dsh-workbench/shared/host-internal/unit';
 
 export interface HostPorts {
   [WORKBENCH_ADAPTERS]: AdapterSet;

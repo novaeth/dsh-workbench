@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { activeHostLeases, type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
+import { type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
+import { activeHostLeases } from '@dsh-workbench/shared/host-internal/runtime';
 import { desktopPnpmEntry, type SelfUpdateProcess } from './self-update-cli.js';
 import {
   selfUpdateBootFile,

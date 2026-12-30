@@ -1,5 +1,5 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 
 const INSTALL_PROBLEM = {
   permission: '没有写入权限',

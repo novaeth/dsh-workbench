@@ -1,4 +1,4 @@
-import type { DshContentBlock } from '@dsh-workbench/shared/host-internal';
+import type { DshContentBlock } from '@dsh-workbench/shared/host-internal/base';
 
 export const TOOL_OUTPUT_BUDGET = 8192;
 export const TOOL_OUTPUT_HEAD = 4096;

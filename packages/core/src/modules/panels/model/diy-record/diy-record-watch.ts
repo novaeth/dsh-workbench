@@ -1,9 +1,7 @@
 import { dirname, join } from 'node:path';
-import {
-  BROWSER_RECORD_SESSION,
-  type DshHostContext,
-  type RecordStore,
-} from '@dsh-workbench/shared/host-internal';
+import { type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
+import { type RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';

@@ -1,6 +1,9 @@
 import type { BundleInspection, BundleRegistry } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { EnvSupplyPort, ModulePort, Seam } from '@dsh-workbench/shared/host-internal';
-import { builtinCommandsOf, builtinMissingOf, localDirOf, readDeclaration } from '@dsh-workbench/shared/host-internal';
+import type { EnvSupplyPort, ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { localDirOf } from '@dsh-workbench/shared/host-internal/data';
+import { builtinCommandsOf, builtinMissingOf } from '@dsh-workbench/shared/host-internal/supply';
 import { effectiveRegistryOf } from '../market/effective-registry.js';
 
 export interface BundlePreflightFacts {

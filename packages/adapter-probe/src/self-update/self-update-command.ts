@@ -1,4 +1,4 @@
-import type { ProcessHost } from '@dsh-workbench/shared/host-internal';
+import type { ProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import type { SelfUpdateInstallStep } from './self-update-steps.js';
 
 export interface SelfUpdateCommandDeps {

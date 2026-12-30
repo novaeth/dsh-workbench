@@ -1,18 +1,22 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  acquireUpdateLease,
-  markerBusyOf,
-  now as clockNow,
-  readSelfUpdateMarkerFile,
-  writeJsonFile,
-  writeSelfUpdateMarker,
-  writeTextFile,
-  type Seam,
   type SelfUpdatePaths,
   type SelfUpdateRequest,
   type SelfUpdateStart,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/adapters';
+import {
+  acquireUpdateLease,
+  now as clockNow,
+  writeJsonFile,
+  writeTextFile,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
+import {
+  markerBusyOf,
+  readSelfUpdateMarkerFile,
+  writeSelfUpdateMarker,
+} from '@dsh-workbench/shared/host-internal/supply';
 import { hostSurface } from '../runtime/platform.js';
 import { pidAlive } from './self-update-alive.js';
 import { runDetached, type SeedCommand } from '../toolchain/runtime-seed.js';
@@ -27,7 +31,7 @@ import { selfUpdateStartOf } from './self-update-start.js';
 
 export { SELF_UPDATE_RUNNING_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
-export { runningVersionOf } from '@dsh-workbench/shared/host-internal';
+export { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface SelfUpdatePlan {
   readonly paths: SelfUpdatePaths;

@@ -1,15 +1,14 @@
 import { join } from 'node:path';
 import { execa } from 'execa';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { compareVersions, removePath } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   SELF_UPDATE_PACKAGES,
-  compareVersions,
   generationAlignedProblems,
   generationPointerTarget,
   rosterOf,
   reconcileWorkbenchLinks,
-  removePath,
-  workbenchRoot,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { versionProjectFiles, versionSelfCheck, writeVersionProject } from '@dsh-workbench/adapters-default';
 
 const CORE = '@dsh-workbench/core';

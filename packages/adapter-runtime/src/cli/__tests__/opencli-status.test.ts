@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cmdNameOf } from '@dsh-workbench/shared/host-internal';
+import { cmdNameOf } from '@dsh-workbench/shared/host-internal/platform';
 import { OPENCLI_PIN } from '../../foundation/opencli-identity.js';
 import { opencliRuntimeOf, toolchainInstallStateOf } from '../opencli-status.js';
 import { sessionDialectOf } from '../opencli-session.js';

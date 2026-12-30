@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
-import { writeJsonFile } from '@dsh-workbench/shared/host-internal';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
+import { writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const PREFLIGHT_SNAPSHOT_FILE = 'preflight.json';
 

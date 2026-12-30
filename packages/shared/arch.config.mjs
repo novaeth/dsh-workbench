@@ -32,7 +32,7 @@ export default {
   presets: [
     library({
       src: 'src',
-      entry: ['index.ts', 'host.ts', 'host-internal.ts', 'testing.ts'],
+      entry: ['index.ts', 'host.ts', 'host-internal/*.ts', 'testing.ts'],
       modules: {
         client: 2,
         contract: 1,

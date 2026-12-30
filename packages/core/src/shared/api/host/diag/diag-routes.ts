@@ -1,10 +1,24 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import { basename, join } from 'node:path';
-import type { DiagFileSink, DiagHost, DiagRecorder, DiagReadResult, DshHostContext, RouteHandler } from '@dsh-workbench/shared/host-internal';
-import { createDiagFileSink, createDiagRecorder, hostSurface, now, originsOf } from '@dsh-workbench/shared/host-internal';
-import { DIAG_AREAS, DIAG_CLASSES, diagMatches, param } from '@dsh-workbench/shared/host-internal';
-import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type {
+  DiagFileSink,
+  DiagHost,
+  DiagRecorder,
+  DiagReadResult,
+  RouteHandler,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import {
+  createDiagFileSink,
+  createDiagRecorder,
+  now,
+  originsOf,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { DIAG_AREAS, DIAG_CLASSES, diagMatches } from '@dsh-workbench/shared/host-internal/base';
+import { param } from '@dsh-workbench/shared/host-internal/runtime';
+import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host-internal/base';
 import { setHeldNoticesDiag } from '../diy/held-notices';
 dayjs.extend(utc);
 

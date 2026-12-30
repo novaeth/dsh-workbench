@@ -2,9 +2,9 @@ import { join } from 'node:path';
 import {
   DEFAULT_NPM_REGISTRY,
   normalizeRegistry,
-  quoteShellArg,
   registryAddressOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { OPENCLI_REGISTRY_ENV } from '../foundation/opencli-identity.js';
 import { opencliCatalogPathOf } from '../foundation/opencli-command-face.js';
 import {

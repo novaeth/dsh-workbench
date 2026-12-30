@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal';
+import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { createToolScope, type ScopedToolRegistry } from '../tool/tool-scope';
 
 function fakeTools() {

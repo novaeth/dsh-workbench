@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { plainLine } from '../diy-browser/diy-browser';
-import type { DshShell, Seam } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { bindCurrentTab, jsonOf, payloadOf, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser/diy-browser';
 import { cardSelectorOf } from '../diy/diy-scripts';

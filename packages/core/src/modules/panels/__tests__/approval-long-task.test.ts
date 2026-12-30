@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APPROVAL_HEADLINE_LIMIT } from '@dsh-workbench/shared/host-internal';
+import { APPROVAL_HEADLINE_LIMIT } from '@dsh-workbench/shared/host-internal/unit';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { stopRuns } from './approval-samples';
 import { LONG_TASKS_STOP_TOOL } from '../unit';

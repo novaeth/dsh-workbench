@@ -7,7 +7,8 @@ import type {
   MarketSourcesAction,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { currentMarketSourceOf, parseMarketSources, writeJsonFileAsync } from '@dsh-workbench/shared/host-internal';
+import { writeJsonFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
+import { currentMarketSourceOf, parseMarketSources } from '@dsh-workbench/shared/host-internal/supply';
 import { marketSourcesFileOf } from './market-source-cache';
 import { readMarketSourcesConfig } from './market-sources-config';
 

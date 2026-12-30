@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   answerRouteOf,
-  createLongTaskHost,
   longTaskStageById,
   recheckRouteOf,
   runsRouteOf,
   seenRouteOf,
   stopRouteOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import { createLongTaskHost } from '@dsh-workbench/shared/host-internal/unit';
 import type {
   HumanWaitPort,
   HumanWaitResult,
@@ -17,9 +17,8 @@ import type {
   LongTaskStageWait,
   LongTaskTreeDefinition,
   LongTaskTreeRegistry,
-  LongTaskTreeRuns,
-  UnitMountResult,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import type { LongTaskTreeRuns, UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
 import { withRunsRoute } from '../unit-runs';
 import { facadeOf, snapshotOf, stageOf } from '../../../shared/api/host/__tests__/long-task-fixtures';
 

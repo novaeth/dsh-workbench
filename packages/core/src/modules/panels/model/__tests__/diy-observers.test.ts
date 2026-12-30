@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host-internal/diy';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { stopObservers, withObserverCleanup } from '../diy-browser/diy-observers';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';

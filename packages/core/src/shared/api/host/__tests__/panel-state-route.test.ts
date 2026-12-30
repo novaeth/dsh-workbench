@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshRequest, DshResponse, DshWebRoute } from '@dsh-workbench/shared/host-internal';
-import { ACTIONS_PREFIX, PANEL_STATE_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal';
-import { createPanelStateStore, registerPanelState } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshRequest,
+  DshResponse,
+  DshWebRoute,
+} from '@dsh-workbench/shared/host-internal/base';
+import { ACTIONS_PREFIX, PANEL_STATE_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal/base';
+import { registerPanelState } from '@dsh-workbench/shared/host-internal/runtime';
+import { createPanelStateStore } from '@dsh-workbench/shared/host-internal/unit';
 
 function fakeRes() {
   const state = { statusCode: 0, headers: {} as Record<string, string>, body: '' };

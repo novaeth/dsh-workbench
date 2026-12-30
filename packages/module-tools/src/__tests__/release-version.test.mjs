@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { marketSourceKey } from '@dsh-workbench/shared/host-internal';
+import { marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import { marketPublishedVersions } from '../market/market-index.mjs';
 import { NeedsUser, ReleaseError, runRelease } from '../release/release.mjs';
 

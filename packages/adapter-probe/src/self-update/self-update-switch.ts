@@ -1,9 +1,8 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { basename, dirname } from 'node:path';
+import { activeHostLeases, dshRequirementRecordOf } from '@dsh-workbench/shared/host-internal/runtime';
 import {
-  activeHostLeases,
   clearReinstallRecord,
-  dshRequirementRecordOf,
   ensureReleaseAge,
   readReinstallRecord,
   reconcileWorkbenchLinks,
@@ -13,7 +12,7 @@ import {
   writeReinstallRecord,
   writeUpdateJournal,
   type UpdateJournalRecord,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import type { SelfUpdateSteps, SelfUpdateSwitchStep } from './self-update-steps.js';
 import { writeCommittedMarker } from './self-update-progress.js';
 import { versionGateOf } from './version/version-gate.js';

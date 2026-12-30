@@ -1,4 +1,5 @@
-import { nowIso, removePath, workbenchHostLock, writeJsonFile } from '@dsh-workbench/shared/host-internal';
+import { workbenchHostLock } from '@dsh-workbench/shared/host-internal/data';
+import { nowIso, removePath, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 export function holdHostLock(onProblem: (message: string) => void): () => void {
   const lock = workbenchHostLock();

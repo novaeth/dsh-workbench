@@ -1,5 +1,6 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { ensureProfileBundle, writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { ensureProfileBundle } from '@dsh-workbench/shared/host-internal/profile';
+import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/supply';
 import type { SelfUpdateStep, SelfUpdateSteps } from './self-update-steps.js';
 import { noteSelfUpdateFailed } from './self-update-note.js';
 import { writeCommittedMarker, writeSelfUpdateProgress } from './self-update-progress.js';

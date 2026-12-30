@@ -2,11 +2,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { classifyFailure, createPreflight, holdToolchainLock, opencliInstallCommandDefault } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { ALL_OK, BROKEN_BRIDGE, EXTENSION_ONLY_BRIDGE, GOOD_BRIDGE_REPORT, build } from './preflight-fixtures';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {

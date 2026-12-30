@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createFakeShell, createNoopDataReader,
 } from '@dsh-workbench/shared/testing';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
-import { createHostKit, createWorkspaceStore, hostSurface } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
+import { createHostKit } from '@dsh-workbench/shared/host-internal/unit';
 import { PANELS_FILE, PANELS_MODULE_ID, RELEASED_FILE } from '../model/service';
 import {
   ALL_TOOLS,
@@ -18,7 +20,7 @@ import {
   TOOLBOX_TOOLS,
   panelsUnit,
 } from '../unit';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { testAdaptersWith } from './test-adapters';
 import { fakeSeamOf } from './seam-fake';
 import { panelsHost } from '../index';

@@ -10,7 +10,7 @@ import {
   writeApprovalOf,
   type ApprovalCall,
   type ApprovalPolicy,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 
 const writer: ApprovalCall = { name: 'workbench_some_writer', arguments: { go: true } };
 

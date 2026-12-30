@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createProbeInstanceState } from '../../index.js';
 
 const PKG = 'opencli-plugin-demo';

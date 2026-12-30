@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createDiagRecorder, createWorkspaceStore, workspaceKey } from '@dsh-workbench/shared/host-internal';
+import {
+  createDiagRecorder,
+  createWorkspaceStore,
+  workspaceKey,
+} from '@dsh-workbench/shared/host-internal/runtime';
 
 let root = '';
 beforeEach(() => {

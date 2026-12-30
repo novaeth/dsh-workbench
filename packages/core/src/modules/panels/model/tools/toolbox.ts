@@ -1,6 +1,8 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { McpServerPacks, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
-import { hostSurface, targetBodyOfKind } from '@dsh-workbench/shared/host-internal';
+import type { McpServerPacks } from '@dsh-workbench/shared/host-internal/adapters';
+import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
+import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import {
   DIAGNOSE_TOOLS,

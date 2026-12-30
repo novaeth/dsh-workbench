@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { encodeRef, parseMarkers, type ContextRef } from '@dsh-workbench/shared/host-internal';
-import type { ContextRenderer } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { encodeRef, type ContextRef } from '@dsh-workbench/shared/host-internal/base';
+import { parseMarkers } from '@dsh-workbench/shared/host-internal/unit';
+import type { ContextRenderer } from '@dsh-workbench/shared/host-internal/unit';
 
 export const CONTEXT_SOURCE_KIND = 'workbench';
 

@@ -6,7 +6,8 @@ import type {
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
-import { npmRegistryOf, planLineOf, pluginManifestOf, quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import { planLineOf, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { npmRegistryOf, pluginManifestOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
   OPENCLI_MANIFEST_FILE,
   gitPluginDir,

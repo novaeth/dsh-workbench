@@ -1,6 +1,13 @@
-import type { ApprovalCall, DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { debugRefusalOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
-import type { DebugMove, DebugRefusal, DebugState, DebugStore } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
+import { debugRefusalOf } from '@dsh-workbench/shared/host-internal/diy';
+import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
+import type {
+  DebugMove,
+  DebugRefusal,
+  DebugState,
+  DebugStore,
+} from '@dsh-workbench/shared/host-internal/diy';
 import { asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
 import { pageAt } from './diy-page';
 import {
@@ -9,7 +16,7 @@ import {
   DIY_DEBUG_START_TOOL,
   DIY_DEBUG_STOP_TOOL,
 } from '../../unit';
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { passParse, argumentTextOf } from '../tools/tool-params';
 import type {
   PanelApprovalProbes,

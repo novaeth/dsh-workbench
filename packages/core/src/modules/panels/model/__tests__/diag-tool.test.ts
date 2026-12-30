@@ -2,11 +2,15 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRegistry,
+} from '@dsh-workbench/shared/host-internal/base';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { diagHistoryOf, DIAG_HISTORY_LIMIT } from '../tools/diag-tool';
 import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
-import type { DiagHost, DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host-internal';
+import type { DiagHost, DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host-internal/runtime';
 
 function recordOf(ts: number, code = 'MODULE_UNREADABLE', corrId = `c-${String(ts)}`): DiagRecord {
   return { ts, level: 'warn', code, class: 'user', area: 'market', corrId } as DiagRecord;

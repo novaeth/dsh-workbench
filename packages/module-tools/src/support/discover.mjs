@@ -1,9 +1,9 @@
+import { workspaceDeclarationIn } from '@dsh-workbench/shared/host-internal/supply';
 import {
   manifestAt,
   packageRosterOf,
   packageWorkspaceRootOf,
-  workspaceDeclarationIn,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/workspace';
 
 export function manifestOf(dir) {
   return manifestAt(dir);

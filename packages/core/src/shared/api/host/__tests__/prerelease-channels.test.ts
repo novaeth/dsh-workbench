@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { WORKBENCH_SETTINGS_SERVICE, DEFAULT_WORKBENCH_SETTINGS } from '../workbench/workbench-settings';
 import { prereleaseChannelsOf } from '../workbench/prerelease-channels';
 

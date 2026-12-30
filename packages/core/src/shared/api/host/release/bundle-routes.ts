@@ -1,13 +1,9 @@
-import type { DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host-internal';
-import {
-  adaptersOf,
-  probeRegistryPackage,
-  param,
-  type RouteHandler,
-  type SupplyPort,
-  seamOf,
-  type Seam,
-} from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
+import { adaptersOf, type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import { param, type RouteHandler } from '@dsh-workbench/shared/host-internal/runtime';
+import { seamOf, type Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { probeRegistryPackage } from '@dsh-workbench/shared/host-internal/supply';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {
   BUNDLE_REGISTRY_DEFAULT,

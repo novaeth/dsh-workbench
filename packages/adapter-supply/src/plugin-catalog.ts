@@ -1,4 +1,6 @@
-import { hostOsOf, now, type Seam } from '@dsh-workbench/shared/host-internal';
+import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { readPluginSites, type PluginCommandSet } from './plugin-sites.js';
 

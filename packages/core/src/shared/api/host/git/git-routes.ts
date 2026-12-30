@@ -1,5 +1,5 @@
 import type { GitProbePayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { param, type RouteHandler } from '@dsh-workbench/shared/host-internal';
+import { param, type RouteHandler } from '@dsh-workbench/shared/host-internal/runtime';
 import type { GitRunner } from './git-process.js';
 import { probeGitAddress } from './git-probe.js';
 

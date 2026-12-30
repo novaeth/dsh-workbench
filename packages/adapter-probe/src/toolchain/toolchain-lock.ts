@@ -1,6 +1,6 @@
 import { mkdirSync, statSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { now } from '@dsh-workbench/shared/host-internal';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import lockfile from 'proper-lockfile';
 
 export interface ToolchainLockOptions {

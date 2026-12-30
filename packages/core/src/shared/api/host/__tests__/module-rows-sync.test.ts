@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { moduleRowsIn, type ProfileModule } from '@dsh-workbench/shared/host-internal';
+import { type ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
+import { moduleRowsIn } from '@dsh-workbench/shared/host-internal/profile';
 import { diagnoseModuleRows, syncModuleRows } from '../module/module-rows-sync';
 
 const dirs: string[] = [];

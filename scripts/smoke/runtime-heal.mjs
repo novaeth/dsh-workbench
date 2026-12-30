@@ -16,8 +16,7 @@ const loadRuntime = () =>
   import(pathToFileURL(join(REPO, 'packages', 'adapter-runtime', 'dist', 'index.js')).href);
 const loadProbe = () =>
   import(pathToFileURL(join(REPO, 'packages', 'adapter-probe', 'dist', 'install', 'isolated-install.js')).href);
-const loadSharedHost = () =>
-  import(pathToFileURL(join(REPO, 'packages', 'shared', 'dist', 'host-internal.js')).href);
+const loadSharedHost = loadHost;
 
 const pnpm = (args, options = {}) =>
   execa('pnpm', args, {

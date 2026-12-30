@@ -1,6 +1,7 @@
-import type { PluginSurface, Seam } from '@dsh-workbench/shared/host-internal';
+import type { PluginSurface } from '@dsh-workbench/shared/host-internal/adapters';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createOpencli } from '@dsh-workbench/adapter-runtime';
-import { createDeclarationLookup } from '@dsh-workbench/shared/host-internal';
+import { createDeclarationLookup } from '@dsh-workbench/shared/host-internal/supply';
 import { createPluginCatalog, createPluginUnits } from '@dsh-workbench/adapter-supply';
 
 export function createPluginSurface(options: {

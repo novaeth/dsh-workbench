@@ -1,5 +1,9 @@
-import { evalScriptArgOf } from '@dsh-workbench/shared/host-internal';
-import type { BrowserBridgeRequest, BrowserToolFace, BrowserToolKind } from '@dsh-workbench/shared/host-internal';
+import { evalScriptArgOf } from '@dsh-workbench/shared/host-internal/platform';
+import type {
+  BrowserBridgeRequest,
+  BrowserToolFace,
+  BrowserToolKind,
+} from '@dsh-workbench/shared/host-internal/adapters';
 import {
   backgroundLine,
   OPENCLI_CONNECT_ENV,

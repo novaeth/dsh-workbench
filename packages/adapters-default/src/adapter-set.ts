@@ -1,6 +1,10 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { AdapterSet, Seam } from '@dsh-workbench/shared/host-internal';
-import { ADAPTER_SET_API_VERSION, declaredPluginCommands, profileDirOf, runningVersionOf, seamOf } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { ADAPTER_SET_API_VERSION } from '@dsh-workbench/shared/host-internal/adapters';
+import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
+import { declaredPluginCommands, profileDirOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
   createCommandReader,
   createDataReader,
@@ -14,7 +18,7 @@ import {
   type QueueWaitEvent,
   type SaveBytesInput,
 } from '@dsh-workbench/adapter-runtime';
-import { createHostActions } from '@dsh-workbench/shared/host-internal';
+import { createHostActions } from '@dsh-workbench/shared/host-internal/unit';
 import { createProbePort, createSupplyPort, readSelfUpdateView } from '@dsh-workbench/adapter-probe';
 import { createPluginSurface } from './plugin-surface.js';
 import { createRuntimePort } from './runtime-port.js';

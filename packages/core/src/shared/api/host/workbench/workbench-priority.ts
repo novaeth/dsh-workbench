@@ -1,5 +1,5 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { TOOLBOX_LIST_TOOL } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { TOOLBOX_LIST_TOOL } from '@dsh-workbench/shared/host-internal/base';
 import { registerPromptText } from '../prompt/prompt-section';
 
 export const PRIORITY_SECTION = 'workbench:tool-priority';

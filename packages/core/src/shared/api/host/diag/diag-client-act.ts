@@ -1,5 +1,5 @@
-import type { DiagRecorder, PostResource } from '@dsh-workbench/shared/host-internal';
-import { diagTextOf, firstLineOfText, now } from '@dsh-workbench/shared/host-internal';
+import type { DiagRecorder, PostResource } from '@dsh-workbench/shared/host-internal/runtime';
+import { diagTextOf, firstLineOfText, now } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const DIAG_CLIENT_RESOURCE = 'diag-client';
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder, type DiagHost, type DiagRecord } from '@dsh-workbench/shared/host-internal';
+import {
+  createDiagRecorder,
+  type DiagHost,
+  type DiagRecord,
+} from '@dsh-workbench/shared/host-internal/runtime';
 import { diagRecordsHandler } from '../diag/diag-routes.js';
 
 function recorderOf() {

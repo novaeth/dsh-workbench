@@ -1,14 +1,8 @@
 import type { createMarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
-import {
-  flag,
-  gitAddressOf,
-  gitTransportCandidates,
-  mapWithLimit,
-  param,
-  visibleLatestVersionOf,
-} from '@dsh-workbench/shared/host-internal';
+import { gitAddressOf, gitTransportCandidates, mapWithLimit } from '@dsh-workbench/shared/host-internal/base';
+import { flag, param, visibleLatestVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   DiscoverProblem,
   GitTransportKind,
@@ -20,7 +14,8 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INSTALLED_ROUTE, type GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketReadsFace, TrackedRead } from '@/shared/api/host/market/market-journal';
-import type { ProfileModule, RouteTable } from '@dsh-workbench/shared/host-internal';
+import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import { workbenchEntryOf } from './workbench-entry';
 
 export interface InstalledIndexInput {

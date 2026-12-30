@@ -1,4 +1,9 @@
-import type { FlowHost, FlowNodeStep, FlowProvideResult, FlowSession } from '@dsh-workbench/shared/host-internal';
+import type {
+  FlowHost,
+  FlowNodeStep,
+  FlowProvideResult,
+  FlowSession,
+} from '@dsh-workbench/shared/host-internal/flow';
 import { recordOpenGapsOf } from '../diy-record/diy-record-text';
 import type { RecordFlowPort } from '../diy-record/record-flow-port';
 import type { DiyFlow } from './definitions';

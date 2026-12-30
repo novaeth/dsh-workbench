@@ -1,10 +1,6 @@
-import type {
-  DebugStore,
-  DshHostContext,
-  LongTaskTreeRegistry,
-  RecordStore,
-  ValueHandoff,
-} from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
+import type { ValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { PanelsToolDescriptor, PanelsToolRuntimeDeps, AnyPanelsToolDescriptor, LongTaskRunsLookup } from './tool-descriptor';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';

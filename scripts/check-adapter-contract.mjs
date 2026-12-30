@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { adapterContractGaps } from '../packages/shared/dist/host.js';
-import { CLI_DIR_METHODS } from '../packages/shared/dist/host-internal.js';
+import { CLI_DIR_METHODS } from '../packages/shared/dist/host-internal/adapters.js';
 import { createAdapterSet as defaultSet } from '../packages/adapters-default/dist/index.js';
 import { createAdapterSet as chromeMcpSet } from '../packages/adapters-chrome-mcp/dist/index.js';
 import { ADAPTER_CONTRACT_SETS } from './arch/adapter-packages.mjs';

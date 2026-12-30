@@ -1,4 +1,5 @@
-import type { ModuleStore, PluginLedgerEntry, WorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
+import type { PluginLedgerEntry } from '@dsh-workbench/shared/host-internal/supply';
 import {
   heldEntriesOfHome,
   heldEntryOfPlugin,
@@ -9,7 +10,7 @@ import {
   withReleasedEntry,
   withoutPluginEntry,
   writePluginLedger,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { PANELS_MODULE_ID } from '../service';
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 

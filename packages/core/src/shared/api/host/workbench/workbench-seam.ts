@@ -1,14 +1,14 @@
 import { homedir } from 'node:os';
 import { providePort } from '@/kernel/host/host-ports';
-import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   WORKBENCH_SEAM,
   createSeam,
   seamModeOf,
-  workbenchRoot,
   type Seam,
   type SeamPolicy,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/seam';
 
 type SandboxSession = NonNullable<Parameters<DshSandboxPolicy['resolve']>[0]>['session'];
 

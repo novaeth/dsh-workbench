@@ -1,8 +1,8 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { productWrite, seamOf } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import { productWrite, seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { plainLine } from '../diy-browser/diy-browser';
-import { cliCommandOf } from '@dsh-workbench/shared/host-internal';
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { cliCommandOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { asNumber, asText, OUTPUT, plainJson } from './diy-context';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';

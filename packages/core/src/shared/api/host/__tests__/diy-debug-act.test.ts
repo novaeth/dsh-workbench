@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host-internal';
+import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host-internal/diy';
 import {
   debugActResource,
   debugNoticeText,

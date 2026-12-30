@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, win32 } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { bridgeFixCommand, createDesktopBrowser } from '../../index.js';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {

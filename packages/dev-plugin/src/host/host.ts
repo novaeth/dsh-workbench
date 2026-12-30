@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
+import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/base';
 import {
   emptyWorld,
   marketInstalledOf,
@@ -9,7 +9,8 @@ import {
   type Faults,
   type World,
 } from '@dsh-workbench/testkit';
-import { createFactLog, isTerminalActivityStatus, type FactLog } from '@dsh-workbench/shared/host-internal';
+import { isTerminalActivityStatus } from '@dsh-workbench/shared/host-internal/base';
+import { createFactLog, type FactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { applyFault, reply, sendJson } from './reply';

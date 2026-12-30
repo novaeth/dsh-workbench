@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder } from '@dsh-workbench/shared/host-internal';
+import { createDiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import { noteSelfUpdateFailed } from '../self-update-note.js';
 
 describe('自更新失败：落一条诊断记录', () => {

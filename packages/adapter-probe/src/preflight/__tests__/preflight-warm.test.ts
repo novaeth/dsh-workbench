@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canWarm, createPreflight } from '../../index.js';
 import type { Preflight } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { ALL_OK, BROKEN_BRIDGE, DOWN_DAEMON_BRIDGE, GOOD_BRIDGE_REPORT, build } from './preflight-fixtures';
 

@@ -3,24 +3,26 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshShell, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal';
+import type { DshShell, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { WORKBENCH_ADAPTERS, createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { testAdaptersWith } from './test-adapters';
-import type { RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal';
+import type { RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal/adapters';
 import {
   DIY_DEBUG_SERVICE,
   DIY_RECORD_SERVICE,
   PANEL_STATE_SERVICE,
   UNITS_SERVICE,
+} from '@dsh-workbench/shared/host-internal/base';
+import {
   createDebugStore,
-  createPanelStateStore,
   createRecordStore,
-  createSeam,
   type DebugStore,
-  type PanelStateStore,
   type RecordStore,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/diy';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createPanelStateStore, type PanelStateStore } from '@dsh-workbench/shared/host-internal/unit';
 import {
   registerPanelsToolFamilies,
   type PanelsToolSurfaceDeps,

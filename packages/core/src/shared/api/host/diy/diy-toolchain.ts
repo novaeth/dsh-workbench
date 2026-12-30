@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { runtimeNodePath } from '@dsh-workbench/shared/host-internal';
+import { runtimeNodePath } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface ToolchainLocation {
   readonly bin: string;

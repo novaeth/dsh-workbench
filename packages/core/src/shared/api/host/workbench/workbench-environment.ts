@@ -1,5 +1,5 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { hostSurface } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { registerPromptText } from '../prompt/prompt-section';
 
 export const ENVIRONMENT_SECTION = 'workbench:environment';

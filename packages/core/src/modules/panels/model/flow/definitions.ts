@@ -1,14 +1,8 @@
-import type {
-  FlowDefinition,
-  FlowNodeStep,
-  ReadmeShot,
-} from '@dsh-workbench/shared/host-internal';
-import {
-  evalPredicate,
-  hostSurface,
-  README_SECTION_KEYS,
-  SHOT_KINDS,
-} from '@dsh-workbench/shared/host-internal';
+import type { ReadmeShot } from '@dsh-workbench/shared/host-internal/base';
+import type { FlowDefinition, FlowNodeStep } from '@dsh-workbench/shared/host-internal/flow';
+import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/base';
+import { evalPredicate } from '@dsh-workbench/shared/host-internal/flow';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import {
   DIY_RECORD_PREPARE_TOOL,
   DIY_RECORD_STOP_TOOL,

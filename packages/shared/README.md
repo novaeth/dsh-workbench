@@ -14,13 +14,13 @@
 |---|---|---|
 | `@dsh-workbench/shared` | 浏览器侧 | 契约类型、纯函数、哑组件（样式随组件）、i18n、读通道 `apiGet` / `factOfRoute` |
 | `@dsh-workbench/shared/host` | 模块 / 适配器作者（宿主侧，Node） | 显式公开名单（`scripts/host-public.mjs`）：数据根、git、http、面板状态、单元声明、请求配方 composer 等，**有 `node:*`** |
-| `@dsh-workbench/shared/host-internal` | 仓内实现包（core / adapters / 工具链 / 测试） | 宿主侧实现全量导出；不面向外部 |
+| `@dsh-workbench/shared/host-internal/*` | 仓内实现包（core / adapters / 工具链 / 测试） | 按域分的内部子入口（`adapters` / `data` / `seam` / `supply` 等，加 `base`）；只有该域实现，不面向外部 |
 | `@dsh-workbench/shared/testing` | 测试 | 宿主侧假件、假端口基础（`fakeAdapterSet` 只收差异）、从 `package.json` 读模块声明、完整 `UnitMountDeps` 的挂载探针、模块两面假宿主探针 |
 | `@dsh-workbench/shared/contract/*` | 插件 / 适配器（仅类型） | 契约子路径；`exports` 里的 `./contract/*`，只给类型用 |
 
 两条硬边界：
 
- - **根入口是浏览器安全的**：不许出现 `node:*`。模块 / 适配器作者从 `/host` 取宿主运行值，仓内实现包从 `/host-internal` 取。
+ - **根入口是浏览器安全的**：不许出现 `node:*`。模块 / 适配器作者从 `/host` 取宿主运行值，仓内实现包从 `/host-internal/<域>` 取。
 - **模块源码对根入口只许 `import type`**：取运行值会在浏览器里打进第二份实例，也会让
   `dist/host.js` 在 Node 里 import 不进来。这条由 module-tools 的 `source` 判据盯着。
 
@@ -51,7 +51,7 @@ CSS 处理。
 | `src/host/` | 宿主侧内核与领域，按域分目录：`adapters/`（端口与 AdapterSet）、`supply/`（供给 / 安装 / registry / release；内部 `npm/registry-view.ts`）、`profile/`（profile 与配置同步）、`data/`（数据面、recipe 与页面结果信封 `page-answer.ts`）、`unit/`（单元面、工具与面板状态；长任务等待动作在 `long-task-actions.ts`）、`runtime/`（文件写、租约、http、路径、版本：可见性与发布版本决策在 `runtime/version/version-facts.ts` / `publish-version.ts`）、`workshop/`（工坊路径、世代与播种）、`schema/`（JSON Schema 子集，内部模块）、`shell/`、`patch/`、`git/`、`diy/`（含持有拒绝 `hold-refusal.ts`），外加 `ai/`、`flow/`（含游标 `cursor.ts`）、`seam/` |
 | `src/testing/` | 测试假件、假端口基础（`fake-ports`）、声明读取、完整宿主面装配的 `mount-probe`、模块两面假宿主探针 `module-face-probe` |
 
-`src/index.ts`、`src/host.ts` 与 `src/host-internal.ts` 是**生成的 barrel**：`host.ts` 按 `scripts/host-public.mjs` 的显式名单生成，`host-internal.ts` 是全量内部入口；新增文件后运行 `pnpm run barrels`，别手抄。
+`src/index.ts`、`src/host.ts` 与 `src/host-internal/*.ts` 是**生成的 barrel**：`host.ts` 按 `scripts/host-public.mjs` 的显式名单生成，`host-internal/<域>.ts` 按 `src/host/` 的顶层目录逐域生成内部子入口（契约与纯 lib 归 `base.ts`）；新增文件后运行 `pnpm run barrels`，别手抄。
 它会拦重名导出（`export *` 会静默丢掉其中一个）。
 
 同义的文本 / 记录守卫（`text` / `asRecord` / `isRecord` 等）只在 `src/contract/guards.ts` 定义，逐字同义的本地实现不许再抄；语义不同的本地变体（返回默认对象、把数组当记录等）保留原名与实现（ADR-0198）。

@@ -1,6 +1,7 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { BrowserBridgePort, BrowserCaptureRow, RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal';
-import { WORKBENCH_ADAPTERS, browserBridgeOfAdapter } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { BrowserBridgePort, RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal/adapters';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_ADAPTERS, browserBridgeOfAdapter } from '@dsh-workbench/shared/host-internal/adapters';
 import { portOf } from '@/kernel/host/host-ports';
 
 export function surfaceOf(ctx: DshHostContext): RuntimeCommandSurface | undefined {

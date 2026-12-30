@@ -4,14 +4,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fakeSeamOf } from './seam-fake';
 import type { BundleInspection, BundleRegistry } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import {
-  createPackageRouter,
-  declarationRefusalOf,
-  pathDeclarationOf,
-  refusalReason,
-  setUserRegistry,
-  splitNpmSpec,
-} from '@dsh-workbench/shared/host-internal';
+import { refusalReason, splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import { createPackageRouter, setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';
+import { declarationRefusalOf, pathDeclarationOf } from '@dsh-workbench/shared/host-internal/unit';
 import { bundlePreflightOf, type BundlePreflightFacts } from '../release/bundle-preflight';
 
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';

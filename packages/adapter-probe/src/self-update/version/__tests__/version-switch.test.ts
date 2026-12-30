@@ -2,19 +2,17 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSy
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { acquireUpdateLease, linkDir, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import {
-  acquireUpdateLease,
-  linkDir,
   readUpdateJournal,
   recoverUpdateJournal,
   restoreUpdateJournal,
   rollForward,
   updateJournalFile,
   writeUpdateJournal,
-  writeJsonFile,
   type LinkFn,
   type UpdateJournalRecord,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import {
   carryPreviousVersion,
   flipProfileLinks,

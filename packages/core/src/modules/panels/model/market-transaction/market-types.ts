@@ -1,5 +1,6 @@
 import type { Need } from '@dsh-workbench/shared';
-import type { ProvisionAction, ProvisionInstallRoute } from '@dsh-workbench/shared/host-internal';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import type { ProvisionInstallRoute } from '@dsh-workbench/shared/host-internal/supply';
 import type {
   BundleCancellation,
   BundleChange,
@@ -7,8 +8,8 @@ import type {
   BundleSupplyFailureCause,
   BundleSupplyNeed,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plugin-actions';
 import type { ActionProgressReport } from './market-run-types';
 

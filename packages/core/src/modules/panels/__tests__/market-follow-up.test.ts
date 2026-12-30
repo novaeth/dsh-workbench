@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import { isFollowUpDismissed } from '@/shared/api/host/migrate/follow-up-dismiss';
 import { createWorkbenchFollowUps } from '../model/market-transaction/market-follow-up';

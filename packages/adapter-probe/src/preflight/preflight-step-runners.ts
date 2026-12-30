@@ -1,13 +1,12 @@
+import { WARM_TIMEOUT_MS, messageOf } from '@dsh-workbench/shared/host-internal/base';
 import {
-  WARM_TIMEOUT_MS,
-  messageOf,
   type PreflightDiyGap,
   type PreflightFailure,
   type PreflightGuidance,
   type PreflightHostStanding,
   type PreflightStep,
   type PreflightStepId,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { OPENCLI_SITE_SESSION_ENV, OPENCLI_WINDOW_ENV, opencliCommandLine } from '@dsh-workbench/adapter-runtime';
 import type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import type { DesktopBrowser } from '../runtime/browser-wake.js';

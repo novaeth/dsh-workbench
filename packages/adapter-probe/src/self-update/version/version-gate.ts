@@ -6,10 +6,10 @@ import {
   dshCompatibilityOf,
   dshRequirementsOf,
   readJsonObject,
-  runProcessSync,
   type DshCompatibility,
   type DshRequirement,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { runProcessSync } from '@dsh-workbench/shared/host-internal/seam';
 
 export type VersionEntryProbe = (input: {
   readonly file: string;

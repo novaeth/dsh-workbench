@@ -2,14 +2,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { alignWorkbenchLinks } from '@dsh-workbench/shared/host-internal/profile';
 import {
-  alignWorkbenchLinks,
   generationPointerTarget,
   rosterOf,
   writeGenerationPointer,
-} from '@dsh-workbench/shared/host-internal';
-import { readBundleManager } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
+import { readBundleManager } from '@dsh-workbench/shared/host-internal/profile';
 
 function fakeContext(manager: unknown): DshHostContext {
   return { get: (name: string) => (name === 'pluginManager' ? manager : undefined) } as unknown as DshHostContext;

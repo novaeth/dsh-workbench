@@ -1,4 +1,4 @@
-import type { Seam } from '@dsh-workbench/shared/host-internal';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 
 export function probeableModuleOf(
   module: {

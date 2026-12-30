@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { checkVersionRange, readJsonObject } from '@dsh-workbench/shared/host-internal';
+import { checkVersionRange, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { readBridgeReport, type PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import type { ProbeInstanceState } from '../probe/probe-instance.js';
 

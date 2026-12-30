@@ -1,4 +1,9 @@
-import { callsProblemOf, envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal';
+import {
+  callsProblemOf,
+  envelopePathOf,
+  recipeProblemOf,
+  resolveRecipeOf,
+} from '@dsh-workbench/shared/host-internal/data';
 import { readsOf, writesOf } from './design-record.mjs';
 import { generatedFileOf, stringLiteralOf, stripGenerated } from './generated-file.mjs';
 

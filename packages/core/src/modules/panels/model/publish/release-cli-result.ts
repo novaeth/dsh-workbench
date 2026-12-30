@@ -1,4 +1,4 @@
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { asText } from '../diy/diy-context';
 import { jsonOf } from '../diy-browser/diy-browser';
 

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ensureDir, pidAlive, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal';
+import { ensureDir, pidAlive, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 interface RegistryFile {
   readonly pid: number;

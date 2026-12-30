@@ -1,14 +1,15 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { now } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { OPENCLI_MAX_CONCURRENT, OPENCLI_TIMEOUT_MS } from '../foundation/opencli-identity.js';
-import { parseJsonLoose } from '@dsh-workbench/shared/host-internal';
+import { parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
 import { opencliErrorOf, opencliResultOf } from './opencli-wire.js';
-import { productWrite, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host-internal';
-import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host-internal';
+import { quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
+import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host-internal/runtime';
 import { OPENCLI_CONNECT_ENV, OPENCLI_EXIT_SERVICE_UNAVAIL, OPENCLI_WINDOW_ENV } from './opencli-window.js';
-import { SeamError, type Seam } from '@dsh-workbench/shared/host-internal';
+import { SeamError, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { Opencli, OpencliResult, OpencliSession } from './opencli-types.js';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { blockerOfCode } from '../foundation/failure-facts.js';
 
 const SITE_SESSION_ARGS = ['--site-session', 'persistent'] as const;

@@ -57,7 +57,7 @@ describe('shared barrel 生成器', () => {
     expect(result.stderr).toContain('重名导出 ExportedThing');
   });
 
-  it('/host 只导出公开名单，内部入口提供仓内实现使用的全量导出', () => {
+  it('/host 只导出公开名单，内部入口按域各导出一份仓内实现', () => {
     const source = readFileSync(join(PACKAGE_ROOT, 'src', 'host.ts'), 'utf8');
     const names = [...source.matchAll(/^export (?:type )?\{ ([A-Za-z_$][A-Za-z0-9_$]*) \} from /gm)].map((one) => one[1]);
     const manifest = JSON.parse(
@@ -72,7 +72,7 @@ describe('shared barrel 生成器', () => {
       ),
     ) as string[];
     expect([...names].sort()).toEqual([...manifest].sort());
-    const internal = readFileSync(join(PACKAGE_ROOT, 'src', 'host-internal.ts'), 'utf8');
-    expect(internal).toContain("export * from './host/supply/install/lib-capabilities.js';");
+    const internal = readFileSync(join(PACKAGE_ROOT, 'src', 'host-internal', 'supply.ts'), 'utf8');
+    expect(internal).toContain("export * from '../host/supply/install/lib-capabilities.js';");
   });
 });

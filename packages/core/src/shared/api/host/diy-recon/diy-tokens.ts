@@ -1,5 +1,5 @@
-import type { TokenEntry, TokenSet } from '@dsh-workbench/shared/host-internal';
-import { nearestTokens, tokenFamilyOf } from '@dsh-workbench/shared/host-internal';
+import type { TokenEntry, TokenSet } from '@dsh-workbench/shared/host-internal/shell';
+import { nearestTokens, tokenFamilyOf } from '@dsh-workbench/shared/host-internal/shell';
 
 export interface TokenRenderOptions {
   readonly name: string;

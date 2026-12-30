@@ -1,7 +1,14 @@
-import { text as textOf } from '@dsh-workbench/shared/host-internal';
+import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
 export { textOf };
-import { PLUGIN_ID, productWrite, quoteShellArg, type DshHostContext, type Seam, type WriteIntent } from '@dsh-workbench/shared/host-internal';
-import type { BrowserBridgeOp, BrowserBridgePort, BrowserBridgeResult, BrowserWindowMode } from '@dsh-workbench/shared/host-internal';
+import { PLUGIN_ID, type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { productWrite, type Seam, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
+import type {
+  BrowserBridgeOp,
+  BrowserBridgePort,
+  BrowserBridgeResult,
+  BrowserWindowMode,
+} from '@dsh-workbench/shared/host-internal/adapters';
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { PAGE_PROBE } from '../diy/diy-scripts';
 import { evalPayloadOf } from '../diy/diy-eval';

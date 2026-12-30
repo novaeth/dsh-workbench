@@ -3,7 +3,7 @@ import type {
   LongTaskSnapshot,
   LongTaskTreeDefinition,
   LongTaskTreeRegistry,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 import { createLongTaskRegistries } from '../long-task-registries';
 
 function settleOf(runs: LongTaskTreeRegistry): Promise<LongTaskSnapshot> {

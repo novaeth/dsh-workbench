@@ -1,18 +1,20 @@
 import { basename, dirname } from 'node:path';
-import type { DiagRecorder, DshHostContext, Seam, SupplyPort, UnitTitle } from '@dsh-workbench/shared/host-internal';
+import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext, UnitTitle } from '@dsh-workbench/shared/host-internal/base';
+import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { declarationProblemsOf, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import {
-  adaptersOf,
   corePeerBlockOf,
   corePeerOfManifest,
   corePeerVerdictOf,
-  declarationProblemsOf,
   dshInstallAnchorOf,
   dshVersionIn,
   isValidVersion,
-  PLUGIN_ID,
   visibleLatestVersionOf,
   visibleVersionsOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { portOf } from '@/kernel/host/host-ports';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';

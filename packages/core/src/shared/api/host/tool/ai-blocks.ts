@@ -1,4 +1,4 @@
-import { aiError, type AiPart } from '@dsh-workbench/shared/host-internal';
+import { aiError, type AiPart } from '@dsh-workbench/shared/host-internal/ai';
 
 export interface AttachmentStore {
   saveImage(input: { data: Uint8Array; mediaType: string; name?: string }): Promise<unknown>;

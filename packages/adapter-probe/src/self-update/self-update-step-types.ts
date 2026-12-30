@@ -1,4 +1,4 @@
-import type { ProcessHost } from '@dsh-workbench/shared/host-internal';
+import type { ProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import type { SelfUpdateFailure } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { VersionLink } from './version/version-dir.js';
 import type { VersionEntryProbe } from './version/version-gate.js';
@@ -11,7 +11,7 @@ export interface SelfUpdateRunDeps {
   readonly flip?: ((links: readonly VersionLink[]) => void) | undefined;
   readonly entryProbe?: VersionEntryProbe | undefined;
   readonly inUseWaitMs?: number | undefined;
-  readonly diag?: import('@dsh-workbench/shared/host-internal').DiagRecorder | undefined;
+  readonly diag?: import('@dsh-workbench/shared/host-internal/runtime').DiagRecorder | undefined;
   readonly inUsePollMs?: number | undefined;
   readonly log?: ((message: string) => void) | undefined;
 }

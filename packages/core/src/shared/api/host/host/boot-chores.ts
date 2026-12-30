@@ -1,7 +1,25 @@
 import { existsSync } from 'node:fs';
-import type { AdapterSet, DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { ModulePort } from '@dsh-workbench/shared/host-internal';
-import { ensureReleaseAge, generationDirOf, generationMatchesInstalled, nowIso, reconcileWorkbenchLinks, readUpdateJournal, recoverUpdateJournal, runningVersionOf, updateJournalFile, workbenchBootFile, workbenchRoot, workbenchSelfUpdateMarker, workbenchUpFile, writeBootRecord, messageOf } from '@dsh-workbench/shared/host-internal';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/data';
+import {
+  nowIso,
+  runningVersionOf,
+  workbenchBootFile,
+  workbenchUpFile,
+  writeBootRecord,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import {
+  ensureReleaseAge,
+  generationDirOf,
+  generationMatchesInstalled,
+  reconcileWorkbenchLinks,
+  readUpdateJournal,
+  recoverUpdateJournal,
+  updateJournalFile,
+} from '@dsh-workbench/shared/host-internal/supply';
 import { resumeQueuedSelfUpdate } from '../release/self-update-resume';
 import { settlePendingSelfUpdate } from '../release/self-update-settle';
 import { warn } from './host-args';

@@ -1,14 +1,13 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { type ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
+import { readPatchDocument, writePatchFile } from '@dsh-workbench/shared/host-internal/patch';
 import {
   moduleRowsFrom,
   profileBundlesOf,
-  readPatchDocument,
-  writePatchFile,
   type ModuleRow,
-  type ProfileModule,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/profile';
 
 export interface SyncModuleRowsInput {
   readonly profileDir: string | null;

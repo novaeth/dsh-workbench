@@ -1,12 +1,12 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { PUBLIC_HOST_NAMES } from './host-public.mjs';
 
 const ROOT = process.env.WB_SHARED_BARRELS_ROOT ?? fileURLToPath(new URL('..', import.meta.url));
 const SRC = join(ROOT, 'src');
-const BARRELS = ['index.ts', 'host.ts', 'host-internal.ts'];
+const BARRELS = ['index.ts', 'host.ts'];
 const CHECK = process.argv.includes('--check');
 
 const INTERNAL = new Set([
@@ -87,7 +87,7 @@ function walk(dir, acc = []) {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
-      if (entry === '__tests__') continue;
+      if (entry === '__tests__' || full === join(SRC, 'host-internal')) continue;
       walk(full, acc);
     } else if (/\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)) acc.push(full);
   }
@@ -186,6 +186,7 @@ function emit(name, content) {
     console.log(`✔ ${name} 已是最新`);
     return;
   }
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content, 'utf8');
   console.log(`✔ ${name} 已生成`);
 }
@@ -209,9 +210,40 @@ const hostModuleFiles = sourceFiles.filter((file) => {
 });
 const hostFiles = [...HOST_EXTRA.map((spec) => fileOfSpec(spec, SRC)), ...hostModuleFiles];
 const hostExports = collectExportsOf(hostFiles);
-const internalSpecs = [...HOST_EXTRA, ...hostModuleFiles.map(specOf).sort()];
-emit('host-internal.ts', starBarrel(internalSpecs));
-console.log(`  host-internal.ts：${internalSpecs.length} 个模块 / ${hostExports.size} 个导出`);
+const domainOf = (file) => {
+  const rel = relOf(file, SRC);
+  return rel.startsWith('host/') ? rel.split('/')[1] : 'base';
+};
+const domainSpecs = new Map([['base', [...HOST_EXTRA]]]);
+for (const file of hostModuleFiles) {
+  const domain = domainOf(file);
+  const list = domainSpecs.get(domain) ?? [];
+  list.push(specOf(file));
+  domainSpecs.set(domain, list);
+}
+const internalDir = join(SRC, 'host-internal');
+const domains = [...domainSpecs.keys()].sort();
+if (CHECK) {
+  const onDisk = existsSync(internalDir)
+    ? readdirSync(internalDir).filter((name) => name.endsWith('.ts')).sort()
+    : [];
+  const expected = domains.map((domain) => `${domain}.ts`);
+  if (onDisk.join(',') !== expected.join(',')) {
+    console.error(`✘ host-internal 生成目录文件集不一致：磁盘 ${onDisk.join('、')} / 期望 ${expected.join('、')}`);
+    process.exitCode = 1;
+  }
+} else {
+  rmSync(internalDir, { recursive: true, force: true });
+  mkdirSync(internalDir, { recursive: true });
+}
+for (const domain of domains) {
+  emit(
+    `host-internal/${domain}.ts`,
+    starBarrel([...domainSpecs.get(domain)].sort().map((spec) => spec.replace(/^\.\//, '../'))),
+  );
+}
+const internalCount = [...domainSpecs.values()].reduce((sum, specs) => sum + specs.length, 0);
+console.log(`  host-internal/：${domains.length} 个域 / ${internalCount} 个模块 / ${hostExports.size} 个导出`);
 
 const publicNames = [...new Set(
   process.env.WB_SHARED_BARRELS_PUBLIC === undefined

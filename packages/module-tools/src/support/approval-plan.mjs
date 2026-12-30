@@ -3,7 +3,7 @@ import {
   APPROVAL_FALLBACK_LIMIT,
   APPROVAL_HEADLINE_TITLE_LIMIT,
   APPROVAL_QUESTION_LIMIT,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';

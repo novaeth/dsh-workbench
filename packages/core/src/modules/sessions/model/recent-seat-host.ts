@@ -7,8 +7,8 @@ import type {
   DshSessionStatus,
   DshTypertGateway,
   DshWorkspaceRegistry,
-  RouteTable,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { sessionGroupEntriesOf, type SessionGroupWorkspace } from './session-groups';
 import { sessionAdmittedOf } from './session-admission';

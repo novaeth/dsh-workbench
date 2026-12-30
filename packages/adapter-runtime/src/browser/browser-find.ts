@@ -1,4 +1,5 @@
-import { now, type Seam } from '@dsh-workbench/shared/host-internal';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { BROWSER_READ_SESSION } from './browser-read.js';
 import {
   browserSessionOf,

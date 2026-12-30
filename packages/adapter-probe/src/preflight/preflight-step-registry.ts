@@ -1,4 +1,4 @@
-import type { PreflightStep, PreflightStepId } from '@dsh-workbench/shared/host-internal';
+import type { PreflightStep, PreflightStepId } from '@dsh-workbench/shared/host-internal/supply';
 import { pendingStep } from './preflight-steps.js';
 
 export interface PreflightStepPresence {

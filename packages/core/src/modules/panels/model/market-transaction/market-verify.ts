@@ -1,7 +1,7 @@
-import { isShippedApplication } from '@dsh-workbench/shared/host-internal';
+import { isShippedApplication } from '@dsh-workbench/shared/host-internal/profile';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import type { DependencyTarget } from './market-dependency';
 
 function failedAs(change: BundleChange, errorCode: string, errorDetail: string): BundleChange {

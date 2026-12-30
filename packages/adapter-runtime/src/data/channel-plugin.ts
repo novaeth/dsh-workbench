@@ -1,9 +1,9 @@
-import { text as textOf } from '@dsh-workbench/shared/host-internal';
+import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
 import { existsSync } from 'node:fs';
 import { jsonAt } from '../cli/json-file.js';
 import { join } from 'node:path';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal';
-import { planLineOf } from '@dsh-workbench/shared/host-internal';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import { planLineOf } from '@dsh-workbench/shared/host-internal/platform';
 import { userAdapterSiteDir } from '../foundation/paths.js';
 
 export const CHANNEL_PLUGIN_SITE = 'workbench';

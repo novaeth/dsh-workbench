@@ -1,8 +1,8 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { rosterOf } from '@dsh-workbench/shared/host-internal';
+import { rosterOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 
 export type BuildApplyOutcome =

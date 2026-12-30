@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { ProfileModule } from '@dsh-workbench/shared/host-internal';
+import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { IndexRead } from '@/shared/api/host/market/market-index-fetch';
-import { compareVersions } from '@dsh-workbench/shared/host-internal';
+import { compareVersions } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   installedFromIndexes as installedFromIndexesOf,
   marketInstalledPortsOf,

@@ -6,12 +6,14 @@ import type { UnitManifest, UnitTool } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import { createNoopDataReader,
 } from '@dsh-workbench/shared/testing';
-import { createHostKit, createWorkspaceStore, hostSurface, type WorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import { createWorkspaceStore, type WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
+import { createHostKit } from '@dsh-workbench/shared/host-internal/unit';
 import type { PanelEntry } from '../model/config';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService, type PanelsService } from '../model/service';
 import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { DIY_DEBUG_TOOLS, DIY_RECORD_TOOLS, DIY_TOOLS } from '../unit';
-import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { testAdaptersWith } from './test-adapters';
 import { panelsHost } from '../index';
 

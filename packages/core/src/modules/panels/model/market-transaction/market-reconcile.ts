@@ -1,5 +1,7 @@
-import type { DshHostContext, ProfileReload } from '@dsh-workbench/shared/host-internal';
-import { UNITS_SERVICE, reconcileProfileRows } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { reconcileProfileRows } from '@dsh-workbench/shared/host-internal/profile';
 import { portOf } from '@/kernel/host/host-ports';
 
 export function createProfileReconcile(

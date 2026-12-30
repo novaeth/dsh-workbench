@@ -1,5 +1,5 @@
 import type { DiscoverProblem, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { GitRunner, GitRunResult } from '../git/git-process.js';
 import {
   classifyGitFailure,

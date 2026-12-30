@@ -2,13 +2,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  buildSupplyIndex,
-  readDeclaration,
-  recipeProblemOf,
-  resolveRecipeOf,
-  workbenchRoot,
-} from '@dsh-workbench/shared/host-internal';
+import { readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { recipeProblemOf, resolveRecipeOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { probeHostApply, probeUnitMount } from '@dsh-workbench/shared/testing';
 import {
   DECLARED_TOOLS_FILE,

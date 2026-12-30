@@ -1,5 +1,5 @@
-import { text } from '@dsh-workbench/shared/host-internal';
-import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal';
+import { text } from '@dsh-workbench/shared/host-internal/base';
+import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
 import { LONG_TASKS_STOP_TOOL } from '../../unit';

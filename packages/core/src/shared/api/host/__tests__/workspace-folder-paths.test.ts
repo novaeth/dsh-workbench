@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DshHostContext, DshWorkspaceRecord, DshWorkspaceRegistry } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshWorkspaceRecord,
+  DshWorkspaceRegistry,
+} from '@dsh-workbench/shared/host-internal/base';
 import { workspaceFolderPathsOf } from '../workbench/workspace-root';
 
 const roots: string[] = [];

@@ -21,13 +21,9 @@ import {
 } from './release-journal.mjs';
 import { emit, installOf, marketInstallOf, releaseSummaryOf, registryVerifiedSummaryOf, stateOf, verifiedSummaryOf } from './release-report.mjs';
 import { authorChangeOf } from './release-changelog.mjs';
-import {
-  CHANGELOG_FILE,
-  CHANGELOG_KINDS,
-  RELEASE_CONTRACT,
-  changelogDate,
-  marketArtifactPath,
-} from '@dsh-workbench/shared/host-internal';
+import { CHANGELOG_FILE, CHANGELOG_KINDS, changelogDate } from '@dsh-workbench/shared/host-internal/runtime';
+import { marketArtifactPath } from '@dsh-workbench/shared/host-internal/supply';
+import { RELEASE_CONTRACT } from '@dsh-workbench/shared/host-internal/unit';
 import { applyChangelog, changelogProblemOf, readChangelogText } from './changelog.mjs';
 import { prepareCleanBuild } from './clean.mjs';
 import { packageManagerOf } from './pm.mjs';

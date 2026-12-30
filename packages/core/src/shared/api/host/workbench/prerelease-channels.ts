@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { portOf } from '@/kernel/host/host-ports';
 import { WORKBENCH_SETTINGS_SERVICE } from './workbench-settings';
 

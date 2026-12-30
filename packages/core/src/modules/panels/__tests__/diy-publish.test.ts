@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { marketSourceKey } from '@dsh-workbench/shared/host-internal';
+import { marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { PUBLISH_TIMEOUT_MS } from '../model/diy/diy-publish';

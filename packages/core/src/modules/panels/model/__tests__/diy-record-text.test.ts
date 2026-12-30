@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { RecordExpect } from '@dsh-workbench/shared/host-internal';
+import type { RecordExpect } from '@dsh-workbench/shared/host-internal/diy';
 import { captureFileOf } from '../diy-record/diy-record';
 import {
   bodyMissingOf,

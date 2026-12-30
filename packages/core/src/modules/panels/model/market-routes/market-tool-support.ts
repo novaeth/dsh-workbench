@@ -1,13 +1,18 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host-internal';
-import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf, text } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
+import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
+import { depOnlyOutdated, text } from '@dsh-workbench/shared/host-internal/base';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
+import { ok, refuse } from '@dsh-workbench/shared/host-internal/unit';
 import {
   type BundleChange,
   type ModuleUpdateBlock,
   type ModuleVersion,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { DiscoverPayload, MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import { moduleVersionFactsOf } from '@/shared/api/host/release/module-version-facts';
 import type { BundleSupply, MarketEntry } from './market';
 import type { MarketWriter } from '../market-write/intent';

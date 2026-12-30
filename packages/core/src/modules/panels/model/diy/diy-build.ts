@@ -1,18 +1,16 @@
 import { join } from 'node:path';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { noWrite, pathsWrite, workspaceWrite } from '@dsh-workbench/shared/host-internal/seam';
 import {
   BUILD_ARTIFACTS,
   buildPushFilesOf,
   buildPushRecordOf,
-  noWrite,
-  pathsWrite,
   releaseContractOfText,
   releaseContractProblemOf,
-  workbenchRoot,
-  workspaceWrite,
   writeBuildPush,
-} from '@dsh-workbench/shared/host-internal';
-import type { WriteIntent } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
+import type { WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { insideRoot } from '@/shared/api/host/diy/diy-modules';
 import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';

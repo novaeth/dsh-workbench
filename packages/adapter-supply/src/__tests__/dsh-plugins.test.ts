@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { DSH_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/dsh-plugins';
-import { dshPluginsHandler, readDshPlugins } from '@dsh-workbench/shared/host-internal';
+import { dshPluginsHandler, readDshPlugins } from '@dsh-workbench/shared/host-internal/profile';
 
 function fakeContext(manager: unknown): DshHostContext {
   return { get: (name: string) => (name === 'pluginManager' ? manager : undefined) } as unknown as DshHostContext;

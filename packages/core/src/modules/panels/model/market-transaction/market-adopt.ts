@@ -1,6 +1,6 @@
 import { restartLogLine } from './market-restart';
 import type { BundleInstallOutcome } from './market-types';
-import { isEffectiveApplication } from '@dsh-workbench/shared/host-internal';
+import { isEffectiveApplication } from '@dsh-workbench/shared/host-internal/profile';
 
 export function noteInstalled(
   outcome: BundleInstallOutcome,

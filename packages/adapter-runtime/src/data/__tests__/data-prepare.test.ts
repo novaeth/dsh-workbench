@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  scriptOf,
-  scriptOfMany,
-  scriptOfPlan,
   type RecipeCalls,
   type RequestPlan,
   type RequestRecipe,
-  type Seam,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import { scriptOf, scriptOfMany, scriptOfPlan } from '@dsh-workbench/shared/host-internal/data';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { prepareDataOf } from '../data-prepare.js';
 
 const seam = {} as Seam;

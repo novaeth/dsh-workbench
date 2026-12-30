@@ -6,14 +6,14 @@ import type {
   DshAgentPresetRegistry,
   DshAgentPresetUnregister,
   DshHostContext,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 import {
   diyPresetFallbackDescriptionOf,
   diyPresetFrom,
-  now,
   presetPluginsOf,
   presetSourceNameOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/diy';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
 const RETRY_MS = 250;

@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DSH_UI_SPECIFIER, editDistance, recordOf, text, texts } from '@dsh-workbench/shared/host-internal';
+import { recordOf, text, texts } from '@dsh-workbench/shared/host-internal/base';
+import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host-internal/runtime';
+import { editDistance } from '@dsh-workbench/shared/host-internal/text';
 import { skillDirOf } from '../diy/diy-deps';
 import { declaredTypeIn, publicTypeOf } from './diy-types';
 

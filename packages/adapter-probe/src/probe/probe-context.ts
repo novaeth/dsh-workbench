@@ -1,5 +1,5 @@
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
-import { hostOsOf } from '@dsh-workbench/shared/host-internal';
+import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
 
 export interface ProbeContext {
   readonly env: Readonly<Record<string, string | undefined>>;

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { DebugState } from '@dsh-workbench/shared/host-internal';
+import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';

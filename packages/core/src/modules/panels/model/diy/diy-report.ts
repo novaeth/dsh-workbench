@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 
 dayjs.extend(utc);
-import type { PanelUnitReport } from '@dsh-workbench/shared/host-internal';
+import type { PanelUnitReport } from '@dsh-workbench/shared/host-internal/unit';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { GateState } from './diy-gate';
 
@@ -21,7 +21,9 @@ import {
   type Toolchain,
   type WorkspaceShape,
 } from '@/shared/api/host/diy/diy-modules';
-import { runningVersionOf, sourceCapabilitiesOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const SYNC_STALE_MINUTES = 15;
 

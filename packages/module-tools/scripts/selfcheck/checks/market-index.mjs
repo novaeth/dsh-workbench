@@ -2,7 +2,11 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { assembleMarketIndex, collectMarketEntryFiles, sortMarketVersions } from '@dsh-workbench/shared/host-internal';
+import {
+  assembleMarketIndex,
+  collectMarketEntryFiles,
+  sortMarketVersions,
+} from '@dsh-workbench/shared/host-internal/supply';
 
 import {
   MarketIndexError,

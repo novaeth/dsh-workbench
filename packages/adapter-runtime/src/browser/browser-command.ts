@@ -1,4 +1,5 @@
-import { noWrite, tailLines, type Seam } from '@dsh-workbench/shared/host-internal';
+import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   opencliRuntimeOf,
   sessionDialectOf,

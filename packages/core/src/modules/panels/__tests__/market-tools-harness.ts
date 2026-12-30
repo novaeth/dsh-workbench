@@ -3,18 +3,24 @@ import os from 'node:os';
 import path from 'node:path';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
-import type { AdapterSet, UnitCapability } from '@dsh-workbench/shared/host-internal';
-import type { BundleManager } from '@dsh-workbench/shared/host-internal';
-import type { InstalledModule, ProfileModule, ProfilePackage } from '@dsh-workbench/shared/host-internal';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
+import type {
+  InstalledModule,
+  ProfileModule,
+  ProfilePackage,
+} from '@dsh-workbench/shared/host-internal/adapters';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
-import type { SupplyPort } from '@dsh-workbench/shared/host-internal';
-import { createReleaseProbe, isNewerVersion } from '@dsh-workbench/shared/host-internal';
+import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
+import { createReleaseProbe } from '@dsh-workbench/shared/host-internal/supply';
 import { createMarketService } from '../model/market-routes/market';
 
-import { quoteShellArg } from '@dsh-workbench/shared/host-internal';
-import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import type { MarketSourceGateway } from '../model/market-routes/market-tools';
 import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';

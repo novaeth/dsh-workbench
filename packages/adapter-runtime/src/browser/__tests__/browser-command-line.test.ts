@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { productWrite } from '@dsh-workbench/shared/host-internal';
-import type { BrowserBridgeOp, BrowserBridgeRequest, BrowserToolKind } from '@dsh-workbench/shared/host-internal';
+import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
+import type {
+  BrowserBridgeOp,
+  BrowserBridgeRequest,
+  BrowserToolKind,
+} from '@dsh-workbench/shared/host-internal/adapters';
 import { browserSemanticLineOf, browserSessionLineOf, browserToolFacesOf } from '../browser-command-line.js';
 
 const CARD = '#wb-card-demo .wb-card';

@@ -1,5 +1,5 @@
-import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal';
-import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import {
   DEFAULT_BOARD_TARGET,

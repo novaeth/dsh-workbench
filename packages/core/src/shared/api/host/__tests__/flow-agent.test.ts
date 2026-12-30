@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, FlowAgentRequest } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { FlowAgentRequest } from '@dsh-workbench/shared/host-internal/flow';
 import { createApprovalGate } from '../tool/approval-gate';
 import { FLOW_CHILD_HIDDEN_TOOLS, createFlowAgentGateway, flowChildDenial, flowChildHiddenNames } from '../flow/agent';
 

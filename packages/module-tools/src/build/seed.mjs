@@ -1,4 +1,4 @@
-import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host-internal';
+import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const SEED_SPECIFIERS = [
   'react',

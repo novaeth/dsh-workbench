@@ -1,5 +1,6 @@
-import type { BrowserCaptureRow, RuntimeCommandSurface, WorkbenchAdapters } from '@dsh-workbench/shared/host-internal';
-import { quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import type { RuntimeCommandSurface, WorkbenchAdapters } from '@dsh-workbench/shared/host-internal/adapters';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { createFakeDataReader, fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { fsSupply } from './fs-supply';
 import { fakeBrowserBridgeFor } from './fake-browser-bridge';

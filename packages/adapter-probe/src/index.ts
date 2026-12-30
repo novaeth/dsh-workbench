@@ -34,4 +34,4 @@ export * from './self-update/self-update-view.js';
 export { createProbePort } from './ports/probe-port.js';
 export type { DependencyProbeCallOptions, DependencyProbeFactoryOptions, WorkbenchProbeOptions, WorkbenchProbePort } from './ports/probe-port.js';
 export { createSupplyPort } from './ports/supply-port.js';
-export { packageRootOf } from '@dsh-workbench/shared/host-internal';
+export { packageRootOf } from '@dsh-workbench/shared/host-internal/supply';

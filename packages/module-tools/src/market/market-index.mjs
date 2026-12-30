@@ -13,6 +13,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
 
+import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
@@ -31,8 +32,7 @@ import {
   publishableSourcesOf,
   readPublishedMarket,
   sortMarketVersions,
-  workbenchRootOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 
 import { localPackOf, modulePackProblems, normalizePackPath, safePackPath } from '../support/pack-files.mjs';
 import { parseOptions } from '../support/options.mjs';

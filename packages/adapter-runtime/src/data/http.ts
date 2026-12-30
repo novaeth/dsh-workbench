@@ -1,5 +1,10 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import type { DataCallOptions, DataErrorCode, DataRequest, DataResult } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import type {
+  DataCallOptions,
+  DataErrorCode,
+  DataRequest,
+  DataResult,
+} from '@dsh-workbench/shared/host-internal/base';
 import { failure, parse } from './result.js';
 
 export const DEFAULT_TIMEOUT_MS = 20_000;

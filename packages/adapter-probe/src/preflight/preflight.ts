@@ -1,7 +1,16 @@
 
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
-import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, hostOsOf, now, productWrite, quoteShellArgFor, tailLines, type BrowserExtension, type Seam } from '@dsh-workbench/shared/host-internal';
+import { type BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
+import {
+  PREFLIGHT_DOCTOR_TIMEOUT_MS,
+  PREFLIGHT_FRESH_MS,
+  PREFLIGHT_INSTALL_TIMEOUT_MS,
+  PREFLIGHT_VERSION_TIMEOUT_MS,
+} from '@dsh-workbench/shared/host-internal/base';
+import { hostOsOf, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createBridgeProbe, type BridgeVerdict } from './preflight-bridge.js';
 import type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import type { SettledHost } from './preflight-steps.js';
@@ -38,10 +47,17 @@ import type {
   PreflightSnapshot,
   PreflightStep,
   PreflightStepId,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 export { BRIDGE_ISSUE_ORDER, readBridgeReport } from '../runtime/bridge-report.js';
 export type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
-export type { PreflightDiyGap, PreflightHostGap, PreflightHostStanding, PreflightSnapshot, PreflightStep, PreflightStepId } from '@dsh-workbench/shared/host-internal';
+export type {
+  PreflightDiyGap,
+  PreflightHostGap,
+  PreflightHostStanding,
+  PreflightSnapshot,
+  PreflightStep,
+  PreflightStepId,
+} from '@dsh-workbench/shared/host-internal/supply';
 
 export interface Preflight {
   run(options?: { hard?: boolean; only?: PreflightStepId }): Promise<PreflightSnapshot>;
@@ -77,7 +93,7 @@ export function createPreflight(options: {
   runtimeCheck?: (() => Promise<{ ok: boolean; detail: string }>) | undefined;
   runtimeLabel?: string | undefined;
   platform?: NodeJS.Platform | undefined;
-  diag?: import('@dsh-workbench/shared/host-internal').DiagRecorder | undefined;
+  diag?: import('@dsh-workbench/shared/host-internal/runtime').DiagRecorder | undefined;
   snapshotRoot?: string | undefined;
   paths?: PreflightPaths | undefined;
   probe?: ProbeInstanceState | undefined;

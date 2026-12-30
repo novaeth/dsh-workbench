@@ -1,18 +1,12 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import {
-  BROWSER_READ_SESSION,
-  BROWSER_RECORD_SESSION,
-  BROWSER_TOOL_KINDS,
-  pathsWrite,
-  productWrite,
-  type BrowserToolKind,
-  type WriteIntent,
-} from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import { BROWSER_TOOL_KINDS, type BrowserToolKind } from '@dsh-workbench/shared/host-internal/adapters';
+import { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
+import { pathsWrite, productWrite, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import { dirname } from 'node:path';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { cropPngFile } from '@/shared/api/host/diy/png-crop';
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { asNumber, asText, OUTPUT, plainJson } from '../diy/diy-context';
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { hostOf, LOOK_TIMEOUT_MS, payloadOf, runBrowserStep, wireOf, type Wire } from './diy-browser';

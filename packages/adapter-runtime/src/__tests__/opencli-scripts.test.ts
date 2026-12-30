@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkVersionRange } from '@dsh-workbench/shared/host-internal';
+import { checkVersionRange } from '@dsh-workbench/shared/host-internal/runtime';
 import { rangeSatisfiedOf } from '../../../../scripts/ci/opencli-compat.mjs';
 import { comparatorSetsOf, jsonOf, ownerConstants } from '../../../../scripts/ci/opencli-constants.mjs';
 import { OPENCLI_PIN, OPENCLI_SUPPORTED_RANGE } from '../foundation/opencli-identity.js';

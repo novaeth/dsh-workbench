@@ -1,4 +1,4 @@
-import type { BinNeed, PluginPlanStep, UnitCapability } from '@dsh-workbench/shared/host-internal';
+import type { BinNeed, PluginPlanStep, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import {
   dependencyCommandPlan,
   type DependencyTarget,

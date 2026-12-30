@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager, RegistryNotebook } from '@dsh-workbench/shared/host-internal';
-import { packageSourceOf, rememberPackageSource } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager, RegistryNotebook } from '@dsh-workbench/shared/host-internal/adapters';
+import { packageSourceOf, rememberPackageSource } from '@dsh-workbench/shared/host-internal/supply';
 import { removeDshBundle } from '../market-transaction/market-remove';
 
 const dirs: string[] = [];

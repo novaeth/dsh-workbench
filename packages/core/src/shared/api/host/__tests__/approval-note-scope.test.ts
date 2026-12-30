@@ -3,10 +3,15 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
-import type { UnitMountDeps, UnitMountResult } from '@dsh-workbench/shared/host-internal';
-import { APPROVAL_NOTE_ARG, createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
-import { unitTitleKey } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRegistry,
+} from '@dsh-workbench/shared/host-internal/base';
+import type { UnitMountDeps, UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
+import { APPROVAL_NOTE_ARG } from '@dsh-workbench/shared/host-internal/unit';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal/base';
 import { declaredNotesOf, mountUnits } from '@/kernel/host/mount-units';
 import { createUnitRegistry } from '@/kernel/host/unit-registry';
 

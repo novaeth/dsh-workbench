@@ -1,6 +1,6 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { readFileSync } from 'node:fs';
-import { writeBytesFile } from '@dsh-workbench/shared/host-internal';
+import { writeBytesFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { deflateSync, inflateSync } from 'node:zlib';
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

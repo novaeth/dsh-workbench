@@ -1,1 +1,1 @@
-export { checkVersionRange, type VersionVerdict } from '@dsh-workbench/shared/host-internal';
+export { checkVersionRange, type VersionVerdict } from '@dsh-workbench/shared/host-internal/runtime';

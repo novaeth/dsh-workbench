@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder } from '@dsh-workbench/shared/host-internal';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
+import { createDiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import { notePreflightFailed, notePreflightHold } from '../preflight-note.js';
 
 function snapshotOf(extra: Partial<PreflightSnapshot>): PreflightSnapshot {

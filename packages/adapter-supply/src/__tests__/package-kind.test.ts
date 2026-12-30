@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { OPENCLI_MANIFEST_FILE } from '@dsh-workbench/adapter-runtime';
-import { isCommandFile, splitNpmSpec, verdictOf } from '@dsh-workbench/shared/host-internal';
+import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import { isCommandFile, verdictOf } from '@dsh-workbench/shared/host-internal/supply';
 
 const roots: string[] = [];
 

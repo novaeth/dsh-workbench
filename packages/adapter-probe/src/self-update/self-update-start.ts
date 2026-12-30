@@ -1,10 +1,6 @@
 import { join } from 'node:path';
-import {
-  markerTransitionOf,
-  type SelfUpdateMarker,
-  type SelfUpdatePaths,
-  type SelfUpdateRequest,
-} from '@dsh-workbench/shared/host-internal';
+import { type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
+import { markerTransitionOf, type SelfUpdateMarker } from '@dsh-workbench/shared/host-internal/supply';
 import { selfUpdateCliFor, type SelfUpdateProcess } from './self-update-cli.js';
 import { recoveryCommand, SELF_UPDATE_PACKAGES } from './self-update-plan.js';
 import { migrationReportOf } from './version/version-migrate.js';

@@ -2,17 +2,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { isPackageName } from '@dsh-workbench/shared/host-internal/data';
 import {
   createDeclarationLookup,
   declaredPluginCommands,
   isLocalDependencySpec,
-  isPackageName,
   isPackedArtifactSpec,
   packageVersionAt,
   profileDirOf,
   rosterOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 
 const dirs: string[] = [];
 function readOf(dir: string | null, pkg: string) {

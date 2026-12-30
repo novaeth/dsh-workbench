@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalFor } from '@dsh-workbench/shared/host-internal';
+import { approvalFor } from '@dsh-workbench/shared/host-internal/unit';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { DIY_RECORD_PREPARE_TOOL } from '../unit';
 import { heldStore } from './record-fixtures';

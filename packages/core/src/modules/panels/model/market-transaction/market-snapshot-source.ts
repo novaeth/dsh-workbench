@@ -5,13 +5,10 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import {
-  marketSnapshotPluginOf,
-  readUserRegistries,
-  sharedNameOfTarget,
-  targetBodyOfKind,
-} from '@dsh-workbench/shared/host-internal';
-import type { ProfileModule } from '@dsh-workbench/shared/host-internal';
+import { sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
+import { marketSnapshotPluginOf } from '@dsh-workbench/shared/host-internal/profile';
+import { readUserRegistries } from '@dsh-workbench/shared/host-internal/supply';
+import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
 import { sharedTargetLandedOf } from './market-shared-landed';

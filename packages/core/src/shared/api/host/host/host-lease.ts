@@ -1,12 +1,11 @@
+import { PLUGIN_ID, type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   acquireHostLease,
   now,
-  PLUGIN_ID,
   readUpdateLease,
   updateLeaseActive,
-  workbenchRoot,
-  type DshHostContext,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
 
 const REINSTALL_WAIT_MS = 10 * 60_000 + 30_000;
 

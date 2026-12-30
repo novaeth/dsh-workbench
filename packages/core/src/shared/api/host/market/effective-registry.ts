@@ -1,5 +1,6 @@
 import type { BundleRegistries } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { userRegistryOf, type BundleManager } from '@dsh-workbench/shared/host-internal';
+import { type BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
+import { userRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export interface EffectiveRegistryAsk {
   readonly explicit?: string | undefined;

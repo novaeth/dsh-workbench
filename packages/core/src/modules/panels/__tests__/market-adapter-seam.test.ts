@@ -3,8 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host-internal';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeShell, extensionNeedOf, fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 

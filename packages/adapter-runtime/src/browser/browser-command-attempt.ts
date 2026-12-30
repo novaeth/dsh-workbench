@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { tailLines } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { OPENCLI_EXIT_SERVICE_UNAVAIL } from '../cli/index.js';
 import { isPermissionPageCode } from './page-value.js';
 

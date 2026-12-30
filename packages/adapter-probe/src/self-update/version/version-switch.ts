@@ -1,6 +1,14 @@
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { generationPointerPath, isManagedLinkSpec, parseJsonLoose, type UpdateJournalCarry, type UpdateJournalLink, type UpdateJournalRecord, type UpdateJournalPointer } from '@dsh-workbench/shared/host-internal';
+import { parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
+import {
+  generationPointerPath,
+  isManagedLinkSpec,
+  type UpdateJournalCarry,
+  type UpdateJournalLink,
+  type UpdateJournalRecord,
+  type UpdateJournalPointer,
+} from '@dsh-workbench/shared/host-internal/supply';
 import type { SelfUpdateCarry } from '../self-update-steps.js';
 import { versionDirOf, type VersionLink } from './version-dir.js';
 import { isRealDir } from './version-migrate.js';
@@ -8,13 +16,13 @@ import { isRealDir } from './version-migrate.js';
 export {
   recoverUpdateJournal as recoverVersionSwitch,
   restoreUpdateJournal as restoreVersionSwitch,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 export type {
   UpdateJournalRecovery as VersionSwitchRecovery,
   UpdateJournalRecoveryInput as VersionSwitchRecoveryInput,
   UpdateJournalRestoreInput as VersionSwitchRestoreInput,
   UpdateJournalRestoreResult as VersionSwitchRestoreResult,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 
 export interface VersionSwitchJournalInput {
   readonly profileDir: string;

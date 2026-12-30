@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DebugRefusal } from '@dsh-workbench/shared/host-internal';
+import type { DebugRefusal } from '@dsh-workbench/shared/host-internal/diy';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { debugRefusalText, renderDebugStop } from '../diy-browser/diy-debug-tools';
 import {

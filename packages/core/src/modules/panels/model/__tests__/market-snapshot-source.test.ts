@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareVersions, setUserRegistry } from '@dsh-workbench/shared/host-internal';
+import { compareVersions } from '@dsh-workbench/shared/host-internal/runtime';
+import { setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { createMarketSnapshotSource } from '../market-transaction/market-snapshot-source';
 

@@ -1,12 +1,7 @@
-import {
-  BROWSER_READ_SESSIONS,
-  BROWSER_SESSION_IDLE_MS,
-  allSame,
-  planResultsOf,
-  readPageAnswer,
-  scriptArgProblemOf,
-  type Seam,
-} from '@dsh-workbench/shared/host-internal';
+import { BROWSER_READ_SESSIONS, BROWSER_SESSION_IDLE_MS } from '@dsh-workbench/shared/host-internal/base';
+import { allSame, planResultsOf, readPageAnswer } from '@dsh-workbench/shared/host-internal/data';
+import { scriptArgProblemOf } from '@dsh-workbench/shared/host-internal/platform';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type {
   CallOverrides,
   DataCallOptions,
@@ -21,7 +16,7 @@ import type {
   PlanResults,
   RequestRecipe,
   SubmitPlanOptions,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 import { browserRead, type BrowserReadResult } from '../browser/index.js';
 import { attachOf } from './attachment.js';
 import { readHttp } from './http.js';

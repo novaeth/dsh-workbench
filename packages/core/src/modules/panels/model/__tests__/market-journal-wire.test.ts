@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
-import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host-internal';
+import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host-internal/base';
 import { wireMarketJournal } from '../market-transaction/market-journal-wire';
 
 let home = '';

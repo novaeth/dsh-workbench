@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LongTaskStageWait, LongTaskTreeChange } from '@dsh-workbench/shared/host-internal';
+import type { LongTaskStageWait, LongTaskTreeChange } from '@dsh-workbench/shared/host-internal/base';
 import {
   createWaitNoticers,
   longTaskStopNotice,

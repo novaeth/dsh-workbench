@@ -1,4 +1,4 @@
-import { profileManifestOf } from '@dsh-workbench/shared/host-internal';
+import { profileManifestOf } from '@dsh-workbench/shared/host-internal/profile';
 
 export function dependencyReader(profileDir: string | null): (pkg: string) => string | undefined {
   if (profileDir === null) return () => undefined;

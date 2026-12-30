@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeShell, envNeedOf, extensionNeedOf, binNeedOf } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createProbePort, extensionStateOf, type ProbeContext } from '../../index.js';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {

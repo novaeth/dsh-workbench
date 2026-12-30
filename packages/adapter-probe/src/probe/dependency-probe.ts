@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
-import { PROBE_TTL_MS, hostOsOf, now as clockNow, type ProbePort, type UnitCapability } from '@dsh-workbench/shared/host-internal';
+import { type ProbePort } from '@dsh-workbench/shared/host-internal/adapters';
+import { PROBE_TTL_MS, type UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { createTimedMemo } from './probe-cache.js';
 import { loadCapabilities } from './probe-units.js';
 import type { ProbeContext } from './probe-context.js';

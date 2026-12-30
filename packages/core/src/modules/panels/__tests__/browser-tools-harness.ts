@@ -2,8 +2,16 @@ import { afterEach } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { DIY_DEBUG_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, createDebugStore, createSeam } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRegistry,
+  DshToolRunContext,
+} from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
+import { DIY_DEBUG_SERVICE, UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { createDebugStore } from '@dsh-workbench/shared/host-internal/diy';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { opencliSurface } from './test-adapters';
 import { fakeBrowserBridgeOf } from './fake-browser-bridge';
 import { registerPanelsToolFamilies } from '../model/tools/tool-surface';

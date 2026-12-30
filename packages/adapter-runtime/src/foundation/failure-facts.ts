@@ -1,5 +1,5 @@
-import type { DataErrorCode } from '@dsh-workbench/shared/host-internal';
-import { pageBlockerOf } from '@dsh-workbench/shared/host-internal';
+import type { DataErrorCode } from '@dsh-workbench/shared/host-internal/base';
+import { pageBlockerOf } from '@dsh-workbench/shared/host-internal/data';
 
 export type FailureBlocker = 'auth-required' | 'permission-denied';
 

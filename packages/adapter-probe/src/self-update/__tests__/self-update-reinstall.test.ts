@@ -2,12 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { acquireHostLease } from '@dsh-workbench/shared/host-internal/runtime';
 import {
-  acquireHostLease,
   readReinstallRecord,
   reinstallRecordFile,
   writeReinstallRecord,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { createFakeProcesses } from '@dsh-workbench/shared/testing';
 import { reinstallProfileWhenIdle } from '../self-update-reinstall.js';
 import type { SelfUpdateSteps } from '../self-update-steps.js';

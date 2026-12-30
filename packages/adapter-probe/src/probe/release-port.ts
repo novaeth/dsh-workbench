@@ -1,6 +1,8 @@
 import type { PluginRelease } from '@dsh-workbench/shared';
-import type { ReleasePartsCheck, Seam, TarballHead } from '@dsh-workbench/shared/host-internal';
-import { createReleaseProbe, isNewerVersion, parseLedgerVersion } from '@dsh-workbench/shared/host-internal';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { ReleasePartsCheck, TarballHead } from '@dsh-workbench/shared/host-internal/supply';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
+import { createReleaseProbe, parseLedgerVersion } from '@dsh-workbench/shared/host-internal/supply';
 
 export { isNewerVersion, parseLedgerVersion };
 

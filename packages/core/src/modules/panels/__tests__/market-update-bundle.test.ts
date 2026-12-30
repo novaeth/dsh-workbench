@@ -3,10 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host-internal';
-import { declarationProblemsOf, isNewerVersion } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { declarationProblemsOf } from '@dsh-workbench/shared/host-internal/base';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
-import type { InstalledModule, ProfileModule, SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
+import type {
+  InstalledModule,
+  ProfileModule,
+  SelfUpdateRequest,
+} from '@dsh-workbench/shared/host-internal/adapters';
 import type { ReplaceBundleDeps } from '../model/market-routes/market-route';
 import type { ActionProgressReport, MarketEntry } from '../model/market-transaction/market-types';
 import { updateModuleBundle } from '../model/market-transaction/market-update-bundle';

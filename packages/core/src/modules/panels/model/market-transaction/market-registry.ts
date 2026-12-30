@@ -1,8 +1,9 @@
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager } from '@dsh-workbench/shared/host-internal';
-import { registryFailure, sameRegistry, scopeOf } from '@dsh-workbench/shared/host-internal';
-import type { RegistryNotebook } from '@dsh-workbench/shared/host-internal';
-import { rememberPackageSource } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
+import { registryFailure, scopeOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { sameRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { RegistryNotebook } from '@dsh-workbench/shared/host-internal/adapters';
+import { rememberPackageSource } from '@dsh-workbench/shared/host-internal/supply';
 import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
 
 export interface RegistryFixDeps {

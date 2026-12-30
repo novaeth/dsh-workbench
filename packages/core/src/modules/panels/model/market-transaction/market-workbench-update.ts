@@ -1,6 +1,13 @@
-import { PLUGIN_ID, type Seam } from '@dsh-workbench/shared/host-internal';
-import type { BundleManager, EnvSupplyPort, InstalledModule, ProfilePackage, SupplyPort } from '@dsh-workbench/shared/host-internal';
-import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host-internal';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type {
+  BundleManager,
+  EnvSupplyPort,
+  InstalledModule,
+  ProfilePackage,
+  SupplyPort,
+} from '@dsh-workbench/shared/host-internal/adapters';
+import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleInstallOutcome } from './market-types';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';

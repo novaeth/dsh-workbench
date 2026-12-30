@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshSessionId, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal';
+import type { DshSessionId, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal/base';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { ensureWorkshopFirstSession } from '../workbench/workshop-session';
 

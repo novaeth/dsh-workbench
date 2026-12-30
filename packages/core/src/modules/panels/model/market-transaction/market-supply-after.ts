@@ -1,6 +1,6 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { Need } from '@dsh-workbench/shared';
-import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { pendingBuildsOfError } from './market-pending-builds';
 import { supplyFailureOf } from './market-supply-failure';

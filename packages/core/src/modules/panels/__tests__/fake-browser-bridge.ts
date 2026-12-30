@@ -3,10 +3,10 @@ import type {
   BrowserBridgeRequest,
   BrowserBridgeResult,
   BrowserToolKind,
-  DshHostContext,
-  Seam,
-} from '@dsh-workbench/shared/host-internal';
-import { quoteShellArg } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { commandResultOf } from './command-result';
 
 const VERBS: Readonly<Record<BrowserToolKind, readonly string[]>> = {

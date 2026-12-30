@@ -1,6 +1,13 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { randomUUID } from 'node:crypto';
-import { now, progressCategoryOf, recordOf, targetBodyOfKind, WorkbenchDataError, text } from '@dsh-workbench/shared/host-internal';
+import {
+  progressCategoryOf,
+  recordOf,
+  targetBodyOfKind,
+  text,
+} from '@dsh-workbench/shared/host-internal/base';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';

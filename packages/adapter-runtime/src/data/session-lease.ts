@@ -1,10 +1,6 @@
-import {
-  BROWSER_SESSION_IDLE_MS,
-  now as systemNow,
-  productWrite,
-  type DataFailure,
-  type Seam,
-} from '@dsh-workbench/shared/host-internal';
+import { BROWSER_SESSION_IDLE_MS, type DataFailure } from '@dsh-workbench/shared/host-internal/base';
+import { now as systemNow } from '@dsh-workbench/shared/host-internal/runtime';
+import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { backgroundLine, type SessionDialect } from '../cli/index.js';
 import { createSessionPool } from './session-pool.js';
 import { createSessionQueue, type QueueWaitEvent } from './queue.js';

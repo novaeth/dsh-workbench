@@ -1,4 +1,5 @@
-import type { ContextRenderer, RouteTable } from '@dsh-workbench/shared/host-internal';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import type { ContextRenderer } from '@dsh-workbench/shared/host-internal/unit';
 import type { MountedUnit } from './mount-units';
 
 export type UnitClaimKind = 'route' | 'pref' | 'action' | 'context' | 'gate' | 'provision';

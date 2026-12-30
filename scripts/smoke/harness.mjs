@@ -1,4 +1,5 @@
 import { execa } from 'execa';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -8,7 +9,13 @@ export const PWSH_PREAMBLE = '[Console]::OutputEncoding=[Text.Encoding]::UTF8;';
 
 export async function loadHost() {
   const root = fileURLToPath(new URL('../..', import.meta.url));
-  return import(pathToFileURL(join(root, 'packages', 'shared', 'dist', 'host-internal.js')).href);
+  const dir = join(root, 'packages', 'shared', 'dist', 'host-internal');
+  const mods = await Promise.all(
+    readdirSync(dir)
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => import(pathToFileURL(join(dir, name)).href)),
+  );
+  return Object.assign({}, ...mods);
 }
 
 export function createReporter() {

@@ -1,4 +1,4 @@
-import type { DiagRecorder } from '@dsh-workbench/shared/host-internal';
+import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface NoticeTextBlock {
   readonly type: 'text';

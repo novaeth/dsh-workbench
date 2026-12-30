@@ -1,12 +1,31 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host-internal';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, isShippedApplication, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
-import type { InstalledRoster, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { RecordStore } from '@dsh-workbench/shared/host-internal/diy';
+import type { UnitOwnedFace } from '@dsh-workbench/shared/host-internal/unit';
+import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
+import {
+  DIY_DEBUG_SERVICE,
+  DIY_RECORD_SERVICE,
+  MCP_TOOLS_SERVICE,
+  TOOLBOX_SERVICE,
+  PANELS_SERVICE,
+} from '@dsh-workbench/shared/host-internal/base';
+import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { createDebugStore, createRecordStore } from '@dsh-workbench/shared/host-internal/diy';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import { isShippedApplication } from '@dsh-workbench/shared/host-internal/profile';
+import { dshInstallAnchorOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
+import { SHELL_PACKAGE } from '@dsh-workbench/shared/host-internal/shell';
+import { userRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
+import type { SupplyPort, ToolboxPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { InstalledRoster } from '@dsh-workbench/shared/host-internal/supply';
+import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { portOf, providePort } from '@/kernel/host/host-ports';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
-import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal';
-import { cliCommandOf } from '@dsh-workbench/shared/host-internal';
+import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
+import { cliCommandOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { panelsApprovalFor } from './model/approval/approval-policy';
 import { panelsParseTable } from './model/tools/parse-table';
 import type { PanelApprovalProbes } from './model/approval/approval-policy';
@@ -58,7 +77,7 @@ import { installedPackageRoutes } from './model/market-routes/installed-package-
 import { createToolbox } from './model/tools/toolbox';
 import { flowPacksOf } from './model/flow/step-guidance';
 import { registerDiyFlowPrompt } from './model/flow/diy-flow-prompt';
-import { createFlowHost } from '@dsh-workbench/shared/host-internal';
+import { createFlowHost } from '@dsh-workbench/shared/host-internal/flow';
 import { DIY_BOARD_FLOW } from './model/flow/definitions';
 import { BEFORE_FLOW, deniedAtStep } from './model/flow/definitions';
 import { createDiyFlowRuns } from './model/flow/runs';

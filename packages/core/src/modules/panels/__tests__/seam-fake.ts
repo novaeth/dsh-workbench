@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
-import { createSeam, type Seam, type SeamMode } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import { createSeam, type Seam, type SeamMode } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeProcesses } from '@dsh-workbench/shared/testing';
 
 export const SEAM_TEST_ROOT = join(tmpdir(), 'wb-seam-test');

@@ -1,6 +1,6 @@
 import { MARKET_ACTION_ROUTE, TERMINAL_STATUSES } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketActionState } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { RouteTable } from '@dsh-workbench/shared/host-internal';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketQueryFace } from '@/shared/api/host/market/market-journal';
 

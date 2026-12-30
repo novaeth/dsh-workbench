@@ -1,8 +1,13 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { text as asText } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 export { asText };
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { adaptersOf, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRunContext,
+} from '@dsh-workbench/shared/host-internal/base';
+import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host-internal/unit';
 import { modulesIn } from '@/shared/api/host/diy/diy-modules';
 import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';

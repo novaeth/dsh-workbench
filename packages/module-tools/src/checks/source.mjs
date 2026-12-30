@@ -5,7 +5,7 @@ import { commentViolationsOf } from '../support/comments.mjs';
 import { reachableFrom, sourceFactsOf } from '../support/source-facts.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { isSeedSpecifier } from '../build/seed.mjs';
-import { LIB_CAPABILITIES } from '@dsh-workbench/shared/host-internal';
+import { LIB_CAPABILITIES } from '@dsh-workbench/shared/host-internal/supply';
 import { resultOf } from '../support/result.mjs';
 import { moduleSpecifierOf } from '../support/module-specifier.mjs';
 
@@ -106,7 +106,7 @@ export async function run(options = {}) {
       const facts = sourceFactsOf(text, file);
 
       for (const one of facts.imports) {
-        if (one.specifier === '@dsh-workbench/shared/host-internal') {
+        if (one.specifier === '@dsh-workbench/shared/host-internal' || one.specifier.startsWith('@dsh-workbench/shared/host-internal/')) {
           problems.push(
             `${name}: ${rel} 里 import 了 ${one.specifier} —— 那是工作台实现包的内部入口；` +
               `模块只从 @dsh-workbench/shared/host 取公开契约与运行值`,

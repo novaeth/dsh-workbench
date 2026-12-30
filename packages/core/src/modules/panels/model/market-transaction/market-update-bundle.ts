@@ -1,19 +1,22 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { join } from 'node:path';
-import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import {
-  PLUGIN_ID,
-  corePeerOfManifest,
-  corePeerVerdictOf,
   hasModuleRow,
   isShippedApplication,
   profileBundlesOf,
-  quoteShellArg,
+} from '@dsh-workbench/shared/host-internal/profile';
+import {
+  corePeerOfManifest,
+  corePeerVerdictOf,
   runningVersionOf,
-  storeMismatchIn,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 import type { Need } from '@dsh-workbench/shared';
-import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { approveBuildsOrProblem } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';

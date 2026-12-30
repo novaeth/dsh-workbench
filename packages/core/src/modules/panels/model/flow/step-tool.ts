@@ -1,16 +1,13 @@
-import type {
-  DshHostContext,
-  DshToolRunContext,
-  RouteTable,
-} from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   README_SECTION_KEYS,
   README_SOURCE_FILE,
-  readJsonObject,
   recordOf,
-  sessionIdOf,
   TOOLBOX_SERVICE,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
+import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { join } from 'node:path';
 import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';

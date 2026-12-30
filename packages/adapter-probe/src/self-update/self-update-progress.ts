@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/supply';
 import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { SelfUpdateSteps } from './self-update-steps.js';
 

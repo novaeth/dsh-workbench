@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { runtimePinOf } from '@dsh-workbench/shared/host-internal';
+import { runtimePinOf } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   OPENCLI_PIN,
   OPENCLI_PIN_ENV,

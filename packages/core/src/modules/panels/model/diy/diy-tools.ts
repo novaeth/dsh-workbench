@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { isFailedApplication, PANEL_STATE_SERVICE, UNITS_SERVICE, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
-import type { LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { PANEL_STATE_SERVICE, UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { isFailedApplication } from '@dsh-workbench/shared/host-internal/profile';
+import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
 import { gateStateOf } from './diy-gate';
 import type { DiyState } from '../runtime-state';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
@@ -13,7 +17,7 @@ import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
 import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type ModuleStatus } from './diy-report';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { insideRoot, type DiyModule } from '@/shared/api/host/diy/diy-modules';
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import {
   asText,
   modulesOf,

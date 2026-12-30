@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Seam, SeamRequest } from '@dsh-workbench/shared/host-internal';
+import type { Seam, SeamRequest } from '@dsh-workbench/shared/host-internal/seam';
 import { browserSessionOf } from '../browser-command.js';
 
 interface OutcomeStep {

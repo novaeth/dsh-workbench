@@ -1,6 +1,9 @@
 import { existsSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import type { BrowserBridgePort, BrowserBridgeResult, BrowserCaptureRow } from '@dsh-workbench/shared/host-internal';
-import { appendTextFile, asRecord, productWrite, writeTextFile } from '@dsh-workbench/shared/host-internal';
+import type { BrowserBridgePort, BrowserBridgeResult } from '@dsh-workbench/shared/host-internal/adapters';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
+import { asRecord } from '@dsh-workbench/shared/host-internal/base';
+import { appendTextFile, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 
 export const LIVE_POLL_MS = 3000;
 export const LIVE_ARM_MS = 2000;

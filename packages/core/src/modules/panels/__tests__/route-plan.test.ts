@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PackageRoute } from '@dsh-workbench/shared/host-internal';
+import type { PackageRoute } from '@dsh-workbench/shared/host-internal/supply';
 import type { BundleInstallOptions } from '../model/market-transaction/market-types';
 import {
   routePlanOf,

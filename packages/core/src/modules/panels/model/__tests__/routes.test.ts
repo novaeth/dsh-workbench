@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createValueHandoff } from '@dsh-workbench/shared/host-internal';
+import { createValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import { panelsHandoffEntry } from '../unit/handoff';
 import { panelRoutes } from '../routes';
 import type { PanelsService } from '../service';

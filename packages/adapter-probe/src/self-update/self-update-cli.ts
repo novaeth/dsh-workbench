@@ -1,4 +1,4 @@
-import { quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hostSurface } from '../runtime/platform.js';

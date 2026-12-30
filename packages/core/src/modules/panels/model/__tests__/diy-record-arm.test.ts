@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 import { armRecordPage } from '../diy-record/diy-record';
 import { RECORD_ARM_SCRIPT, RECORD_ARM_SCRIPTS } from '../diy-record/diy-record-scripts';
 import { armFailureText } from '../diy-record/diy-record-text';

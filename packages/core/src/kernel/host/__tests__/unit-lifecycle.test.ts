@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ContextRenderer, RouteTable, UnitMountResult } from '@dsh-workbench/shared/host-internal';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import type { ContextRenderer, UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
 import type { MountedUnit, UnitsPlan } from '../mount-units';
 import type { HostUnit } from '../unit-registry';
 import { createUnitLifecycle, type PostChannelSource } from '../unit-lifecycle';

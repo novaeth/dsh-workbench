@@ -1,4 +1,4 @@
-import { now } from '@dsh-workbench/shared/host-internal';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   ActivityEntry,
   ActivityFailureCode,

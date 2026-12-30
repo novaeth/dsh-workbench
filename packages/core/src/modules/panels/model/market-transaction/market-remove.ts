@@ -1,8 +1,17 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { join } from 'node:path';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbench/shared/host-internal';
-import { forgetPackageSource, forgetUserRegistry, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmLineOf, scopeOf } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
+import { scopeOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { hostCommandStep, PlanStepError } from '@dsh-workbench/shared/host-internal/data';
+import { profilePnpmLineOf } from '@dsh-workbench/shared/host-internal/profile';
+import {
+  forgetPackageSource,
+  forgetUserRegistry,
+  packageSourceOf,
+} from '@dsh-workbench/shared/host-internal/supply';
 import { retryLocalSubdep } from './market-install-lines';
 import { retryAfterRegistryFix, type RegistryFixDeps } from './market-registry';
 import type { SyncRowsSnapshot } from '../market-routes/market-route';

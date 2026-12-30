@@ -1,4 +1,4 @@
-import { promptlessGitEnvOf, promptlessProcessEnvOf } from '@dsh-workbench/shared/host-internal';
+import { promptlessGitEnvOf, promptlessProcessEnvOf } from '@dsh-workbench/shared/host-internal/platform';
 
 export function gitNoPromptEnv(platform?: NodeJS.Platform): Readonly<Record<string, string>> {
   return promptlessGitEnvOf(platform);

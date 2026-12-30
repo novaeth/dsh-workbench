@@ -1,23 +1,22 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { join, resolve } from 'node:path';
+import { INSTALL_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/base';
+import { PlanCancelledError, PlanStepError, runPlan } from '@dsh-workbench/shared/host-internal/data';
+import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
+import { hostInside, removePath } from '@dsh-workbench/shared/host-internal/runtime';
+import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 import {
-  INSTALL_TIMEOUT_MS,
   diagnoseInstallFailure,
-  hostInside,
   installWriteProblem,
-  PlanCancelledError,
-  PlanStepError,
-  planStepText,
-  productWrite,
-  removePath,
-  runPlan,
   storeMismatchIn,
-} from '@dsh-workbench/shared/host-internal';
-import type { ModulePort, PluginPlanStep, Seam } from '@dsh-workbench/shared/host-internal';
-import { gitCredentialEnvOf } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { gitCredentialEnvOf } from '@dsh-workbench/shared/host-internal/platform';
 import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';
 import { installError } from './market-install-error';
-import { installAuthGap } from '@dsh-workbench/shared/host-internal';
+import { installAuthGap } from '@dsh-workbench/shared/host-internal/supply';
 import type { BundleInstallOptions } from './market-types';
 import type { ActionProgress, InstallRunOptions, InstallRunner } from './market-run-types';
 

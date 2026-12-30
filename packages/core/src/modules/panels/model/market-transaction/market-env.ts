@@ -1,5 +1,12 @@
-import type { ExtensionNeed, Need, NeedState, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal';
-import { buildSupplyIndex, needsOf, pluginRetentionOf } from '@dsh-workbench/shared/host-internal';
+import type {
+  ExtensionNeed,
+  Need,
+  NeedState,
+  UnitCapability,
+  UnitManifest,
+} from '@dsh-workbench/shared/host-internal/base';
+import { needsOf } from '@dsh-workbench/shared/host-internal/base';
+import { buildSupplyIndex, pluginRetentionOf } from '@dsh-workbench/shared/host-internal/supply';
 import { pluginKeptOf, pluginKeptText, type PluginKept, type PluginReferences } from '../publish/plugin-actions';
 import type { PluginLedger } from '../publish/plugin-ledger';
 

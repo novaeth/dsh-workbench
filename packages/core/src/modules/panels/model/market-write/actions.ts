@@ -1,6 +1,7 @@
-import type { ProvisionAction, ProvisionRequest } from '@dsh-workbench/shared/host-internal';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import type { ProvisionRequest } from '@dsh-workbench/shared/host-internal/supply';
 import type { BundleCancellation, BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { SharedDependency } from '../market-transaction/market-dependency';
 import type { BundleSupply, MarketEntry } from '../market-transaction/market-types';
 import type { PluginKept } from '../publish/plugin-actions';

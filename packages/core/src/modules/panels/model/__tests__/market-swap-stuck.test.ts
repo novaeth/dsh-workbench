@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { ModulePort } from '@dsh-workbench/shared/host-internal';
-import type { InstalledModule, SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { InstalledModule, SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
 import { swapExternally } from '../market-transaction/market-swap-stuck';
 
 const PKG = '@a/mod';

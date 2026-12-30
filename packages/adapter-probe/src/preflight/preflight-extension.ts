@@ -1,4 +1,4 @@
-import type { BrowserExtension } from '@dsh-workbench/shared/host-internal';
+import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
 import { bundledExtensionVersion } from './preflight-bridge.js';
 
 export interface ExtensionTarget {

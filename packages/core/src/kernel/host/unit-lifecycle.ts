@@ -1,13 +1,11 @@
+import type { PostResource, PostWrite, RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import type { ProvisionHandler } from '@dsh-workbench/shared/host-internal/supply';
 import type {
   ContextRenderer,
   LongTaskTreeRuns,
-  PostResource,
-  PostWrite,
-  ProvisionHandler,
-  RouteTable,
   UnitCall,
   UnitMountResult,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 import {
   declaredNotesOf,
   failureReasonOf,

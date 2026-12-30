@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { LibNeed, NeedState, Seam, SupplyIndex } from '@dsh-workbench/shared/host-internal';
+import type { LibNeed, NeedState } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { SupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { libInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { needIdOf, npmSourceOf, mapWithLimit, npmRegistryOf } from '@dsh-workbench/shared/host-internal';
+import { needIdOf, mapWithLimit } from '@dsh-workbench/shared/host-internal/base';
+import { npmSourceOf, npmRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
 import { libDir } from '@dsh-workbench/adapter-runtime';
-import { isNewerVersion } from '@dsh-workbench/shared/host-internal';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import { checkVersionRange } from '../self-update/version/version-range.js';
 import { probeContextOf, type ProbeContext } from './probe-context.js';
 import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';

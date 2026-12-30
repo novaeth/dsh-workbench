@@ -1,4 +1,4 @@
-import type { ProfileModule } from '@dsh-workbench/shared/host-internal';
+import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type {
   DiscoverCompat,
   DiscoverDoc,
@@ -15,20 +15,21 @@ import type {
   MarketIndexVersion,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { DEFAULT_NPM_REGISTRY, PLUGIN_ID } from '@dsh-workbench/shared/host-internal';
+import { DEFAULT_NPM_REGISTRY, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { mapWithLimit, sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
 import {
   checkVersionRange,
+  prereleaseChannelOf,
+  runningVersionOf,
+  visibleLatestVersionOf,
+} from '@dsh-workbench/shared/host-internal/runtime';
+import {
   compareSemver,
   filterMarketIndex,
   marketEntryLabels,
   marketInstallTarget,
   marketSourceOf,
-  mapWithLimit,
-  prereleaseChannelOf,
-  runningVersionOf,
-  sourceCapabilitiesOf,
-  visibleLatestVersionOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';

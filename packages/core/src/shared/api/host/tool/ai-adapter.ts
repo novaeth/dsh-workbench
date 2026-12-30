@@ -6,11 +6,16 @@ import type {
   AiCompleteRequest,
   AiCompleteResult,
   AiPart,
-  DshHostContext,
-  FlowAgentPort,
   ImageLike,
-} from '@dsh-workbench/shared/host-internal';
-import { aiError, createAiPort, type AgentOptions, type AiPort } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/ai';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { FlowAgentPort } from '@dsh-workbench/shared/host-internal/flow';
+import {
+  aiError,
+  createAiPort,
+  type AgentOptions,
+  type AiPort,
+} from '@dsh-workbench/shared/host-internal/ai';
 import { contentBlocksOf, type AttachmentStore } from './ai-blocks';
 import { registerBridgeTool } from './ai-tools';
 import { defaultModelOf, moduleModelOf } from '../module/module-model';

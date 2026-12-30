@@ -1,5 +1,5 @@
 import type { Query, RuntimeProfile, Translate } from '@dsh-workbench/shared';
-import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host-internal';
+import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host-internal/supply';
 import styles from './BootGate.module.css';
 import { apiGet } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';

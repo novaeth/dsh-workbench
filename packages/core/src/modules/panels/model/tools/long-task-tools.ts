@@ -1,19 +1,22 @@
-import { text as str } from '@dsh-workbench/shared/host-internal';
-import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import { text as str } from '@dsh-workbench/shared/host-internal/base';
 import type {
-  LongTaskSnapshot,
-  LongTaskStopOutcome,
-  LongTaskTreeRuns,
-} from '@dsh-workbench/shared/host-internal';
+  DshHostContext,
+  DshToolOutputDefinition,
+  DshToolRunContext,
+} from '@dsh-workbench/shared/host-internal/base';
+import type { LongTaskSnapshot } from '@dsh-workbench/shared/host-internal/base';
+import type { LongTaskStopOutcome, LongTaskTreeRuns } from '@dsh-workbench/shared/host-internal/unit';
 import {
   longTaskCurrentStage,
   longTaskDeepestStage,
-  longTaskStatusWord,
   pathWithinFolder,
+} from '@dsh-workbench/shared/host-internal/base';
+import {
+  longTaskStatusWord,
   sessionIdOf,
   stopLongTaskOf,
   stopVerdictOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { passParse } from './tool-params';

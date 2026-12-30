@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { pluginAt } from '@dsh-workbench/shared/host-internal';
+import { pluginAt } from '@dsh-workbench/shared/host-internal/supply';
 
 export interface PluginEntryRef {
   readonly package: string;

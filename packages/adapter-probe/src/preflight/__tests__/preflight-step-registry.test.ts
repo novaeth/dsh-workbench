@@ -6,7 +6,7 @@ import {
   preflightStepsOf,
   type PreflightStepPresence,
 } from '../preflight-step-registry.js';
-import type { PreflightStep } from '@dsh-workbench/shared/host-internal';
+import type { PreflightStep } from '@dsh-workbench/shared/host-internal/supply';
 
 const ALL: PreflightStepPresence = {
   toolchain: true,

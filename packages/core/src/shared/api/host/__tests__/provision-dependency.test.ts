@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { registerProvision } from '@dsh-workbench/shared/host-internal';
+import { registerProvision } from '@dsh-workbench/shared/host-internal/runtime';
 
 function harness(handle: (request: unknown) => unknown) {
   const registered: Array<{ path: string; handler: (req: unknown, res: unknown) => Promise<void> }> = [];

@@ -1,5 +1,5 @@
 import type { DiscoverProblem } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { MarketFetchOptions } from './market-source-cache';
 
 export interface NpmPackumentVersion {

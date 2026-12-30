@@ -1,10 +1,10 @@
+import { workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/data';
+import { nowIso } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   markerConfirmedOf,
-  nowIso,
   readSelfUpdateMarkerFile,
-  workbenchSelfUpdateMarker,
   writeSelfUpdateMarker,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 
 export function settlePendingSelfUpdate(running: string | undefined): boolean {
   if (running === undefined || running === '') return false;

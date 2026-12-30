@@ -1,20 +1,17 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { replaceScopeRegistry } from '@dsh-workbench/shared/host-internal/profile';
+import { ensureDir, moveDir, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import {
-  ensureDir,
   generationPointerPackagePath,
   generationPointerSpec,
   generationPointerTarget,
   isManagedLinkSpec,
   isUpdatableRegistrySpec,
-  moveDir,
   relinkTo,
-  removePath,
-  replaceScopeRegistry,
   withReleaseAge,
   writeGenerationPointer,
-  writeTextFile,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import { installWithRetry, type InstallAttempt, type InstallRetryResult } from '../../install/install-retry.js';
 import { CORE_ARTIFACTS } from '../self-update-plan.js';
 import { isRealDir } from './version-migrate.js';

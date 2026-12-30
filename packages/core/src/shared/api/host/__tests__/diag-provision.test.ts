@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder, type ProvisionHandler } from '@dsh-workbench/shared/host-internal';
+import { createDiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
+import { type ProvisionHandler } from '@dsh-workbench/shared/host-internal/supply';
 import { withDiagProvision } from '../diag/diag-provision.js';
 
 function recorderOf() {

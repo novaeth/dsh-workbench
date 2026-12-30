@@ -1,7 +1,7 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { writeTextFileAsync } from '@dsh-workbench/shared/host-internal';
+import { writeTextFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
 import { createMarketJournal, type MarketJournal } from './market-journal';
 
 export interface MarketJournalStore {

@@ -1,4 +1,4 @@
-import type { McpServerPacks } from '@dsh-workbench/shared/host-internal';
+import type { McpServerPacks } from '@dsh-workbench/shared/host-internal/adapters';
 
 const TOOL_NAME = /^mcp__(.+?)__(.+)$/;
 

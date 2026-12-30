@@ -1,10 +1,19 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DshHostContext, PostResource, RouteHandler } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { PostResource, RouteHandler } from '@dsh-workbench/shared/host-internal/runtime';
 import type { SidebarEdition, SidebarEditionApplied } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { SIDEBAR_EDITION_RESOURCE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
-import { PLUGIN_ID, profileManifestOf, readJsonObject, readPatchDocument, SHELL_PACKAGE, withBlockDisabled, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host-internal';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import {
+  readPatchDocument,
+  withBlockDisabled,
+  writePatchFile,
+} from '@dsh-workbench/shared/host-internal/patch';
+import { profileManifestOf } from '@dsh-workbench/shared/host-internal/profile';
+import { readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { SHELL_PACKAGE } from '@dsh-workbench/shared/host-internal/shell';
 
 export interface SidebarEditionDeps {
   readonly profileDir: string | null;

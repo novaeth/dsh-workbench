@@ -2,8 +2,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext, DshRequest, DshToolDefinition, DshToolRegistry, DshWebRoute } from '@dsh-workbench/shared/host-internal';
-import { API_PREFIX, registerApi, workbenchRoot } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshRequest,
+  DshToolDefinition,
+  DshToolRegistry,
+  DshWebRoute,
+} from '@dsh-workbench/shared/host-internal/base';
+import { API_PREFIX } from '@dsh-workbench/shared/host-internal/base';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { registerApi } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   registerPanelsToolFamilies,
   type PanelsToolSurfaceDeps,

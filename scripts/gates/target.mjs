@@ -46,6 +46,10 @@ import {
   walkCode,
 } from './lib.mjs';
 
+function isSharedHostSpec(spec) {
+  return spec === '@dsh-workbench/shared/host' || spec === '@dsh-workbench/shared/host-internal' || spec.startsWith('@dsh-workbench/shared/host-internal/');
+}
+
 const CORE_PKG = join(ROOT, 'packages/core/package.json');
 const COVERAGE_BASELINE = join(ROOT, 'packages/core/arch.coverage.json');
 const CORE_CONTRACT = join(WORKBENCH_SRC, 'kernel/contract/index.ts');
@@ -528,7 +532,7 @@ const GATES = [
         for (const imported of importsOf(read(file))) {
           const bad = isHost
             ? /^react(?:\/|$)/.test(imported.spec) || imported.spec === '@dsh-workbench/core/client'
-            : /^node:/.test(imported.spec) || ['@dsh-workbench/shared/host', '@dsh-workbench/shared/host-internal'].includes(imported.spec) || /(?:\.\/)?host$/.test(imported.spec);
+            : /^node:/.test(imported.spec) || isSharedHostSpec(imported.spec) || /(?:\.\/)?host$/.test(imported.spec);
           if (!bad) continue;
           findings.push(finding(rel, imported.line, `面跨运行时：${imported.spec}`, 'host 面只做宿主接线；client 面只做浏览器接线'));
         }
@@ -763,7 +767,7 @@ function sharedHostFindings(graph, base) {
   for (const file of graph) {
     const rel = `src/${relOf(file, base)}`;
     for (const imported of importsOf(read(file))) {
-      if (imported.typeOnly || !['@dsh-workbench/shared/host', '@dsh-workbench/shared/host-internal'].includes(imported.spec)) continue;
+      if (imported.typeOnly || !isSharedHostSpec(imported.spec)) continue;
       findings.push(finding(rel, imported.line, '浏览器图包含 shared/host', '浏览器侧改走 kit / 类型'));
     }
   }

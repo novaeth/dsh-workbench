@@ -2,9 +2,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshShell, DshShellExecution } from '@dsh-workbench/shared/host-internal';
+import type { DshShell, DshShellExecution } from '@dsh-workbench/shared/host-internal/base';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createPreflight, probeDesktopToolchain, skippableNpmProbe } from '../../index.js';
 import { ALL_OK } from './preflight-fixtures';
 

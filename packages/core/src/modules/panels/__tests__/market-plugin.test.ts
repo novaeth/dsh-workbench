@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
 import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal';
-import { createPackageRouter, planStepText } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
+import { createPackageRouter } from '@dsh-workbench/shared/host-internal/supply';
 import { installRouted, type BundleInstallDeps } from '../model/market-routes/market-route';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 

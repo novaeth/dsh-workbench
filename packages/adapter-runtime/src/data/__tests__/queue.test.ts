@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createSeam, type DshShell } from '@dsh-workbench/shared/host-internal';
+import { type DshShell } from '@dsh-workbench/shared/host-internal/base';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createDataReader, type QueueWaitEvent } from '../index.js';
 
 function slowReader(delayMs: number, queueWaitMs?: number, onQueue?: (event: QueueWaitEvent) => void) {

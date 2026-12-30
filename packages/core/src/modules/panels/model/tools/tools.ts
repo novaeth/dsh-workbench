@@ -1,12 +1,14 @@
-import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed } from '@dsh-workbench/shared/host-internal';
-import type { ValueHandoff } from '@dsh-workbench/shared/host-internal';
-import { ok, refuse, text } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
+import type { ValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
+import { text } from '@dsh-workbench/shared/host-internal/base';
+import { ok, refuse } from '@dsh-workbench/shared/host-internal/unit';
 import { panelsHandoffEntry } from '../unit/handoff';
 import { textOutput } from './tool-output';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { BOARD_TARGETS, DEFAULT_BOARD_TARGET, type BoardTarget, type PanelEntry } from '../config';
 import type { PanelsService } from '../service';
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { argumentTextOf } from './tool-params';
 import {
   PANELS_FOLLOW_TOOL,

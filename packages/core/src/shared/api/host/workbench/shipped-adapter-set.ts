@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import type { BrowserExtension, DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { AdapterSet } from '@dsh-workbench/shared/host-internal';
+import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
 
 export interface BrowserExtensionSource {
   readonly browserExtension?: ((ctx: DshHostContext) => BrowserExtension | undefined) | undefined;

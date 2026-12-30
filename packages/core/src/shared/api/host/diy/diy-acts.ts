@@ -1,6 +1,8 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, registerDiyDebugAct, registerDiyRecordAct } from '@dsh-workbench/shared/host-internal';
-import type { DebugStore, DiagRecorder, RecordStore } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { registerDiyDebugAct, registerDiyRecordAct } from '@dsh-workbench/shared/host-internal/runtime';
+import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
+import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import { portOf } from '@/kernel/host/host-ports';
 import { debugActResource, type AgentsLookup } from './diy-debug-act';
 import { recordActResource } from '../diy-recon/diy-record-act';

@@ -1,4 +1,4 @@
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
 import type { ProgressAction, ProgressCategory, ProgressStage } from '@dsh-workbench/shared/contract/protocol/market-activity';
 
 export interface ActionProgress {

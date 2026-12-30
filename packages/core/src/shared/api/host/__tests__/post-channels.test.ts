@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshRequest, DshResponse, DshWebRoute, PostResource, UnitMountResult } from '@dsh-workbench/shared/host-internal';
-import { ACTIONS_PREFIX, PREFS_PREFIX, PROVISION_PREFIX } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshRequest,
+  DshResponse,
+  DshWebRoute,
+} from '@dsh-workbench/shared/host-internal/base';
+import type { PostResource } from '@dsh-workbench/shared/host-internal/runtime';
+import type { UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
+import { ACTIONS_PREFIX, PREFS_PREFIX, PROVISION_PREFIX } from '@dsh-workbench/shared/host-internal/base';
 import type { MountedUnit, UnitsPlan } from '@/kernel/host/mount-units.js';
 import type { HostUnit } from '@/kernel/host/unit-registry.js';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle.js';

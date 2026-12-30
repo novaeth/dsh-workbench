@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
-import type { UnitManifest } from '@dsh-workbench/shared/host-internal';
+import type { UnitManifest } from '@dsh-workbench/shared/host-internal/base';
 import { updateDependency, type DependencyUpdateInput } from '../market-transaction/market-bin-update';
 import { releaseBinOf } from '../market-transaction/market-needs-install';
 

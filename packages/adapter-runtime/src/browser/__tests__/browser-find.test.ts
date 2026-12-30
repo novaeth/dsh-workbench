@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { BROWSER_SCREEN_SESSION } from '../browser-read.js';
 import {
   browserFind,

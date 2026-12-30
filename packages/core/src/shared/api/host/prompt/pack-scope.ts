@@ -1,10 +1,7 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import {
-  MCP_TOOLS_SERVICE,
-  TOOLBOX_SERVICE,
-  type McpToolsPort,
-  type ToolScopeContext,
-} from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { type McpToolsPort } from '@dsh-workbench/shared/host-internal/adapters';
+import { MCP_TOOLS_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { type ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { portOf, providePort } from '@/kernel/host/host-ports';
 import { createMcpPacks, type McpPacks } from './mcp-packs';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';

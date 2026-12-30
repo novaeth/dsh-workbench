@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { createProbePort } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam, hostOsOf } from '@dsh-workbench/shared/host-internal';
-import type { SupplySource } from '@dsh-workbench/shared/host-internal';
+import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import type { SupplySource } from '@dsh-workbench/shared/host-internal/base';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'wb-probe-npm-source-'));
 

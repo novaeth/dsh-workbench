@@ -2,7 +2,12 @@ import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { productWrite, type Seam, type SeamOutcome, type SeamRequest } from '@dsh-workbench/shared/host-internal';
+import {
+  productWrite,
+  type Seam,
+  type SeamOutcome,
+  type SeamRequest,
+} from '@dsh-workbench/shared/host-internal/seam';
 import type { QueueWaitEvent } from '../queue.js';
 import { createSessionLease } from '../session-lease.js';
 

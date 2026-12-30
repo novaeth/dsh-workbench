@@ -1,10 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  builtinCommandsOf,
-  readJsonObject,
-  runtimeLayoutOf,
-} from '@dsh-workbench/shared/host-internal';
+import { readJsonObject, runtimeLayoutOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { builtinCommandsOf } from '@dsh-workbench/shared/host-internal/supply';
 import { OPENCLI_CATALOG_ENV, OPENCLI_NPM_PACKAGE } from './opencli-identity.js';
 
 export const OPENCLI_MANIFEST_FILE = 'opencli-plugin.json';

@@ -8,11 +8,12 @@ import type {
   PluginRelease,
   SupplySource,
   UnitCapability,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { binScopeOf, checkVersionRange, needIdOf } from '@dsh-workbench/shared/host-internal';
+import { binScopeOf, needIdOf } from '@dsh-workbench/shared/host-internal/base';
+import { checkVersionRange } from '@dsh-workbench/shared/host-internal/runtime';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
-import { isNewerVersion } from '@dsh-workbench/shared/host-internal';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import { nodePlatformOf, probeContextOf, type ProbeContext } from './probe-context.js';
 
 const RANK: Readonly<Record<NeedState['status'], number>> = {

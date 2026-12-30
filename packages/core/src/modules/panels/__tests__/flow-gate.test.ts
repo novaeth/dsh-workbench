@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFlowHost } from '@dsh-workbench/shared/host-internal';
+import { createFlowHost } from '@dsh-workbench/shared/host-internal/flow';
 import { DIY_BOARD_FLOW, DIY_WRITE_RECORD_FLOW } from '../model/flow/definitions';
 import { deniedAtStep } from '../model/flow/definitions';
 import { createDiyFlowRuns } from '../model/flow/runs';

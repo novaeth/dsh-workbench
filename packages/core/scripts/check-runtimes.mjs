@@ -61,7 +61,7 @@ const sharedBrowserInHost = [...outsideHost]
 if (sharedBrowserInHost.length > 0) {
   console.error('✖ 宿主入口的 import 图里出现了 shared 的浏览器组件：');
   for (const path of [...new Set(sharedBrowserInHost)]) console.error(`  ${path}`);
-  console.error('  宿主侧请从 `@dsh-workbench/shared/host-internal` 取（根入口是浏览器 barrel）。');
+  console.error('  宿主侧请从 `@dsh-workbench/shared/host-internal/<域>` 取（根入口是浏览器 barrel）。');
 }
 
 if (clientBroken || hostBroken || sharedBrowserInHost.length > 0) process.exit(1);

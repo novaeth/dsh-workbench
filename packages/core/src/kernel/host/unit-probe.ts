@@ -1,11 +1,11 @@
-import { needsOf } from '@dsh-workbench/shared/host-internal';
+import { needsOf } from '@dsh-workbench/shared/host-internal/base';
 import type {
   Need,
   NeedProbeInput,
-  Seam,
   UnitCapability,
   UnitManifest,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 
 export interface UnitProbeOptions {
   readonly seam: Seam;

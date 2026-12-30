@@ -3,8 +3,8 @@ import type {
   DshSessionController,
   DshWorkspaceRecord,
   DshWorkspaceRegistry,
-} from '@dsh-workbench/shared/host-internal';
-import { now } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';
 import { workshopPathOf } from '../diy/diy';

@@ -5,7 +5,7 @@ import type {
   DshAgentPresetRegistry,
   DshAgentPresetRow,
   DshHostContext,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 import { diyPresetSourcesSnapshotOf } from '../diy-preset/diy-preset-sources';
 
 const PLUGINS = [

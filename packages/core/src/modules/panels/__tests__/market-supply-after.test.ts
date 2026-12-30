@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Need, NeedState } from '@dsh-workbench/shared';
-import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createSupplyAfter } from '../model/market-transaction/market-supply-after';
 import { supplyStepError } from '../model/market-transaction/market-supply-failure';
 import type { MarketEntry } from '../model/market-transaction/market-types';

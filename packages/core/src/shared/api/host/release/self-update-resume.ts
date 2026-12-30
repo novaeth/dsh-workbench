@@ -1,6 +1,8 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { ModulePort } from '@dsh-workbench/shared/host-internal';
-import { dshInstallAnchorOf, dshVersionIn, readSelfUpdateMarkerFile, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
+import { workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/data';
+import { dshInstallAnchorOf, dshVersionIn } from '@dsh-workbench/shared/host-internal/runtime';
+import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host-internal/supply';
 import { basename } from 'node:path';
 import { warn } from '../host/host-args';
 

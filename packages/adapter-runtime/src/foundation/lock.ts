@@ -1,5 +1,5 @@
 import lockfile from 'proper-lockfile';
-import { ensureDir } from '@dsh-workbench/shared/host-internal';
+import { ensureDir } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface DirLockOptions {
   readonly staleMs?: number | undefined;

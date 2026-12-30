@@ -1,14 +1,13 @@
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
+import { now, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   markerBusyOf,
   markerRunnerGoneOf,
   markerViewStateOf,
-  now,
   readReinstallRecord,
   readSelfUpdateMarkerFile,
   reinstallRecordFile,
-  runningVersionOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import type {
   SelfUpdateReinstall,
   WorkbenchSelfUpdate,

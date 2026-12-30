@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
-import { createFactLog } from '@dsh-workbench/shared/host-internal';
+import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/base';
+import { createFactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { createFactStream } from '../host/events';
 
 function requestOf(method: string, url: string): DshRequest {

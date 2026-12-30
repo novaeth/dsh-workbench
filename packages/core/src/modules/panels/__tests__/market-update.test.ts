@@ -6,10 +6,11 @@ import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager } from '@dsh-workbench/shared/host-internal';
-import type { InstalledModule } from '@dsh-workbench/shared/host-internal';
-import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host-internal';
-import { rosterOf } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
+import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
+import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import { rosterOf } from '@dsh-workbench/shared/host-internal/supply';
 import { createMarketService as createMarketServiceOf, type BundleInstallOutcome, type MarketService } from '../model/market-routes/market';
 
 const createMarketService = (

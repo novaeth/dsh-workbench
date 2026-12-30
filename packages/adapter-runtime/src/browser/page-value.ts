@@ -1,8 +1,8 @@
-import { text as textOf } from '@dsh-workbench/shared/host-internal';
+import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
 export { textOf };
 import { opencliResultOf } from '../cli/opencli-wire.js';
 
-export { isPermissionPageCode } from '@dsh-workbench/shared/host-internal';
+export { isPermissionPageCode } from '@dsh-workbench/shared/host-internal/data';
 
 export function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;

@@ -1,5 +1,5 @@
 import type { MarketIndex, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { claimOf, marketArtifactRoot } from '@dsh-workbench/shared/host-internal';
+import { claimOf, marketArtifactRoot } from '@dsh-workbench/shared/host-internal/supply';
 import { publishReadinessOf } from '../publish/publish-readiness';
 
 const EMPTY_INDEX: MarketIndex = { format: 1, plugins: [] };

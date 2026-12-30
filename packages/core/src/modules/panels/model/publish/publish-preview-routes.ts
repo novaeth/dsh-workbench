@@ -1,5 +1,5 @@
-import type { RouteTable } from '@dsh-workbench/shared/host-internal';
-import { param } from '@dsh-workbench/shared/host-internal';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import { param } from '@dsh-workbench/shared/host-internal/runtime';
 import { MARKET_PUBLISH_PREVIEW_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 

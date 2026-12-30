@@ -1,1 +1,1 @@
-export { pidAlive } from '@dsh-workbench/shared/host-internal';
+export { pidAlive } from '@dsh-workbench/shared/host-internal/runtime';

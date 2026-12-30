@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { hostSurface } from '@dsh-workbench/shared/host-internal';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import {
   failedOf,
   failureCodeOf,

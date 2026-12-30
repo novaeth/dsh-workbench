@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshShell, RequestRecipe } from '@dsh-workbench/shared/host-internal';
-import { createSeam } from '@dsh-workbench/shared/host-internal';
+import type { DshShell, RequestRecipe } from '@dsh-workbench/shared/host-internal/base';
+import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createChannelReader } from '../channel.js';
 

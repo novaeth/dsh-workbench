@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dshHome, workbenchRoot, workspacesRoot } from '@dsh-workbench/shared/host-internal';
+import { dshHome, workbenchRoot, workspacesRoot } from '@dsh-workbench/shared/host-internal/data';
 
 afterEach(() => {
   vi.unstubAllEnvs();

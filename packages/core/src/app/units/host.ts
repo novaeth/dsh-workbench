@@ -1,5 +1,5 @@
 import { panelsHost } from '@/modules/panels';
-import type { UnitOwnedFace } from '@dsh-workbench/shared/host-internal';
+import type { UnitOwnedFace } from '@dsh-workbench/shared/host-internal/unit';
 
 const OWNED: readonly UnitOwnedFace[] = [panelsHost];
 

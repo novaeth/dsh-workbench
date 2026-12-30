@@ -8,7 +8,7 @@ import {
   changelogVersion,
   isValidVersion,
   planChangelog,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
 
 const USAGE = `用法：
   changelog check [版本]   检查该版本是否有记录（省略版本时使用 package.json 中的版本）

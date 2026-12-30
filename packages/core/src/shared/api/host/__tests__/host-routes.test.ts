@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { createDiagRecorder, createFactLog, WORKBENCH_ADAPTERS, type DiagHost, type ProfilePort } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_ADAPTERS, type ProfilePort } from '@dsh-workbench/shared/host-internal/adapters';
+import { createDiagRecorder, type DiagHost } from '@dsh-workbench/shared/host-internal/runtime';
+import { createFactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { createHostRoutes } from '../host/host-routes';
 import { MODULE_VERSIONS_ROUTE } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 

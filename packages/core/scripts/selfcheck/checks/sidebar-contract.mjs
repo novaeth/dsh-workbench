@@ -6,7 +6,7 @@ import {
   SIDEBAR_FACTORY_CHILD_SLOTS,
   diffSidebarContract,
   parseSidebarContract,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
 
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 const SNAPSHOT = JSON.parse(readFileSync(new URL('../sidebar-contract.snapshot.json', import.meta.url), 'utf8'));

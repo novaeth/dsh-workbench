@@ -7,4 +7,4 @@ export {
   desktopRuntimeEnv,
   desktopRuntimeEnvPath,
   type PnpmProcess,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';

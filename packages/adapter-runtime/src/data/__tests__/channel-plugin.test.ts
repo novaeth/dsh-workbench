@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { planLineOf, planStepText } from '@dsh-workbench/shared/host-internal';
+import { planLineOf, planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { CHANNEL_PLUGIN_SITE, channelPluginPlan } from '../channel-plugin.js';
 
 const DSH_HOME = '/tmp/dshhome-channel-plan';

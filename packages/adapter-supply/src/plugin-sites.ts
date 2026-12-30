@@ -1,11 +1,7 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import {
-  productWrite,
-  quoteShellArgFor,
-  text,
-  texts,
-  type Seam,
-} from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { text, texts } from '@dsh-workbench/shared/host-internal/base';
+import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
+import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { OPENCLI_TIMEOUT_MS } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { opencliInstalledSitesOf, opencliResultOf } from '@dsh-workbench/adapter-runtime';

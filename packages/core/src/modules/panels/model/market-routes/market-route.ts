@@ -1,20 +1,21 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
-import type {
-  BundleManager,
-  InstallFailure,
-  InstalledModule,
-  PluginPlanStep,
-  ProfileReload,
-  Seam,
-} from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
+import type { InstallFailure, PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
-  hostCommandStep, marketSpecPackage, PlanCancelledError, PlanStepError, planStepText,
-  profileBundlesOf,
-  rosterOf,
-  recordPendingBuilds, refusalReason, storeMismatchIn, WorkbenchDataError,
-} from '@dsh-workbench/shared/host-internal';
-import { localDirOf, type SupplyPort } from '@dsh-workbench/shared/host-internal';
+  hostCommandStep,
+  PlanCancelledError,
+  PlanStepError,
+  refusalReason,
+  WorkbenchDataError,
+} from '@dsh-workbench/shared/host-internal/data';
+import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
+import { profileBundlesOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
+import { marketSpecPackage, rosterOf, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
+import { type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import { localDirOf } from '@dsh-workbench/shared/host-internal/data';
 import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';

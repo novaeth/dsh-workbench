@@ -1,5 +1,11 @@
-import { evalScriptArgOf, now, type Seam } from '@dsh-workbench/shared/host-internal';
-import { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION, BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal';
+import { evalScriptArgOf } from '@dsh-workbench/shared/host-internal/platform';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
+import {
+  BROWSER_READ_SESSION,
+  BROWSER_RECORD_SESSION,
+  BROWSER_SCREEN_SESSION,
+} from '@dsh-workbench/shared/host-internal/data';
 import type { SessionDialect } from '../cli/index.js';
 import {
   BROWSER_COMMAND_RETRY_MS,

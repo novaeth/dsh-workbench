@@ -4,7 +4,7 @@ import type {
   PreflightHostStanding,
   PreflightStep,
   PreflightStepId,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/supply';
 import type { ToolchainReport } from '../../toolchain/toolchain-probe.js';
 import type { OpencliVersionVerdict } from '../../self-update/version/version-probe.js';
 import type { BridgeVerdict } from '../preflight-bridge.js';

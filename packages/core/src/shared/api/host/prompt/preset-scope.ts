@@ -1,5 +1,6 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { SESSION_PROJECTIONS_SERVICE, type ToolScopeContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { SESSION_PROJECTIONS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { type ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { createToolScope, type ToolScope, type ToolScopeAgent } from '../tool/tool-scope';
 
 export type SessionProjections = DshHostContext['sessionProjections'];

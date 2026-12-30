@@ -1,21 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import {
   CHANNEL_API_VERSION,
+  type CallOverrides,
+  type DataResult,
+  type RecipeAuth,
+  type RequestRecipe,
+} from '@dsh-workbench/shared/host-internal/base';
+import {
   PlanStepError,
-  noWrite,
-  productWrite,
-  quoteShellArg,
   readPageAnswer,
   recipeAuthOf,
   recipeBodyTextOf,
   recipeWireOf,
   runPlan,
-  type CallOverrides,
-  type DataResult,
-  type RecipeAuth,
-  type RequestRecipe,
-  type Seam,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/data';
+import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { noWrite, productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { opencliResultOf } from '../cli/opencli-wire.js';
 import {
   channelInstalledVersion,

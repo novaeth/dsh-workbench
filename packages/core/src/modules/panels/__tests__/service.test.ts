@@ -8,7 +8,7 @@ import {
   createWorkspaceStore,
   workspaceKey,
   type WorkspaceStore,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService } from '../model/service';
 import { panelsUnit } from '../unit';
 

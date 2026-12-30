@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { updateJournalFile, writeJsonFile, writeUpdateJournal } from '@dsh-workbench/shared/host-internal';
+import { writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { updateJournalFile, writeUpdateJournal } from '@dsh-workbench/shared/host-internal/supply';
 import { bootChores, noteBoot } from '../host/boot-chores';
 
 const dir = mkdtempSync(join(tmpdir(), 'dsh-wb-boot-chores-'));

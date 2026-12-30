@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPatchDocument } from '@dsh-workbench/shared/host-internal';
+import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
 import { CONFIG_SYNC_RESOURCE, CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
 
 describe('配置同步的契约', () => {

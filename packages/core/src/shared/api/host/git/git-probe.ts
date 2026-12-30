@@ -1,6 +1,7 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { GitProbePayload, GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { now, tailLines } from '@dsh-workbench/shared/host-internal';
+import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { withoutAskpassNoise } from './git-exec.js';
 import type { GitRunner } from './git-process.js';
 import { runGitProcess } from './git-process.js';

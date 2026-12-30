@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
 import { portOf } from '@/kernel/host/host-ports';
 import type { UnitSkillDeps } from './unit-skills';
 

@@ -1,11 +1,7 @@
-import {
-  gitInstallSpecOf,
-  gitInstallUrlOf,
-  marketArtifactPath,
-  marketInstallOf,
-} from '@dsh-workbench/shared/host-internal';
+import { gitInstallSpecOf, gitInstallUrlOf, marketInstallOf } from '@dsh-workbench/shared/host-internal/base';
+import { marketArtifactPath } from '@dsh-workbench/shared/host-internal/supply';
 
-export { marketInstallOf } from '@dsh-workbench/shared/host-internal';
+export { marketInstallOf } from '@dsh-workbench/shared/host-internal/base';
 
 function shortSha(value) {
   return typeof value === 'string' && value.length >= 7 ? value.slice(0, 7) : String(value ?? '');

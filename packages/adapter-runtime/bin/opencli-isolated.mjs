@@ -4,7 +4,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { productHomeEnv } from '@dsh-workbench/shared/host-internal';
+import { productHomeEnv } from '@dsh-workbench/shared/host-internal/platform';
 
 const dshHome = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
 const workbenchHome = process.env.DSH_WORKBENCH_HOME?.trim() || join(dshHome, 'workbench');

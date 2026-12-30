@@ -1,7 +1,7 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { BundleSupplyFailureCause, BundleSupplyNeed } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { Need, NeedState } from '@dsh-workbench/shared/host-internal';
-import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal';
+import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/base';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { pendingBuildsOfError } from './market-pending-builds';
 
 export interface SupplyFailureDetail {

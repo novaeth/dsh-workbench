@@ -2,10 +2,10 @@ import type {
   DshAgentPresetRegistry,
   DshAgentPresetRow,
   DshHostContext,
-  DiyPresetDeclaration,
-  RouteTable,
-} from '@dsh-workbench/shared/host-internal';
-import { diyPresetSourcesOf, presetPluginsOf } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/base';
+import type { DiyPresetDeclaration } from '@dsh-workbench/shared/host-internal/diy';
+import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import { diyPresetSourcesOf, presetPluginsOf } from '@dsh-workbench/shared/host-internal/diy';
 import type { WorkbenchDiyPresetsSnapshot } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { WORKBENCH_DIY_PRESETS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 

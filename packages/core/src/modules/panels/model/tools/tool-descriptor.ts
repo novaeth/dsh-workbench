@@ -1,15 +1,13 @@
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DebugState, RecordState } from '@dsh-workbench/shared/host-internal/diy';
 import type {
   ApprovalCall,
   ApprovalPolicy,
   ApprovalVerdict,
-  DebugState,
-  DshToolDefinition,
-  DshToolRunContext,
   LongTaskTreeRuns,
   ParseTable,
   Parsed,
-  RecordState,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 import type { MarketSourceConfig, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 
 export interface PublishPreviewAsk {

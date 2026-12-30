@@ -1,5 +1,5 @@
 import type { CapabilityPayload, NeedState, ShellLongTaskRow, UnitManifest } from '@dsh-workbench/shared';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal';
+import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import type { PanelSource } from '@dsh-workbench/shared/contract/protocol/panels';
 import type {
   BundleInspectionPayload,

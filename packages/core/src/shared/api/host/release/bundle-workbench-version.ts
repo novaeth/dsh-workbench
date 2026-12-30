@@ -1,14 +1,16 @@
 import { basename } from 'node:path';
 import {
-  dshVersionIn,
-  PLUGIN_ID,
   type BundleManager,
   type EnvSupplyPort,
-  type Seam,
   type SupplyPort,
+} from '@dsh-workbench/shared/host-internal/adapters';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import {
+  dshVersionIn,
   visibleLatestVersionOf,
   visibleVersionsOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/runtime';
+import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { WorkbenchMigrationFollowUp } from '../migrate/migration-follow-up.js';
 import { dependencyReader } from '../workbench/profile-dependencies.js';

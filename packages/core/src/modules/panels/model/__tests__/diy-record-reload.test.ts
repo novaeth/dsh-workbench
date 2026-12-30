@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DshHostContext, Seam } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { flush, makeHarness, readPage, runScript, type FakeStorage, type Harness } from '../../__tests__/record-page-harness';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { POST, URL, armProbe, captureFixture, decodedLineOf, heldStore } from '../../__tests__/record-fixtures';

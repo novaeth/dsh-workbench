@@ -1,38 +1,38 @@
 import type { HostContext, HostSurface } from '@dsh-workbench/shared';
-import type { AiPort, FlowAgentPort } from '@dsh-workbench/shared/host-internal';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
-import type { ParseTable } from '@dsh-workbench/shared/host-internal';
-import { APPROVAL_NOTE_ARG, WRITE_TOOL_MARK, parseDenyOf } from '@dsh-workbench/shared/host-internal';
-import type { UnitManifest } from '@dsh-workbench/shared/host-internal';
+import type { AiPort } from '@dsh-workbench/shared/host-internal/ai';
+import type { FlowAgentPort } from '@dsh-workbench/shared/host-internal/flow';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { ParseTable } from '@dsh-workbench/shared/host-internal/unit';
+import { APPROVAL_NOTE_ARG, WRITE_TOOL_MARK, parseDenyOf } from '@dsh-workbench/shared/host-internal/unit';
+import type { UnitManifest } from '@dsh-workbench/shared/host-internal/base';
+import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import { createUnitSeam } from '@dsh-workbench/shared/host-internal/seam';
 import {
-  adaptersOf,
   createHostKit,
   createLongTaskHost,
-  createUnitSeam,
   declaredEnvOf,
-  hostSurface,
   scopedDataReader,
-  workbenchRoot,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 import { homedir } from 'node:os';
+import type { LongTaskTreeChange } from '@dsh-workbench/shared/host-internal/base';
+import type { DraftStore } from '@dsh-workbench/shared/host-internal/drafts';
+import type { Seam, UnitSeam } from '@dsh-workbench/shared/host-internal/seam';
 import type {
-  LongTaskTreeChange,
   LongTaskTreeRuns,
   LongTaskRegistryPort,
-  Seam,
   UnitMountDeps,
   UnitMountResult,
-  UnitSeam,
-  DraftStore,
-} from '@dsh-workbench/shared/host-internal';
-import type { DataReader } from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
+import type { DataReader } from '@dsh-workbench/shared/host-internal/base';
 import type { HostUnit } from './unit-registry';
 import { unitReadiness, type UnitReadiness } from './unit-readiness';
 import { withRunsRoute } from './unit-runs';
 import { portOf } from '@/kernel/host/host-ports';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf, type ToolNameLedger } from './tool-output-budget';
-import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 
 function declaresNote(definition: DshToolDefinition): boolean {
   const parameters = definition.parameters;

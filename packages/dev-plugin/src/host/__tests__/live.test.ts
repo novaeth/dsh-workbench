@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  provisionActionSpecOf,
-  provisionJournalTargetOf,
-  type ProvisionAction,
-} from '@dsh-workbench/shared/host-internal';
+import { type ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import { provisionActionSpecOf, provisionJournalTargetOf } from '@dsh-workbench/shared/host-internal/supply';
 import { installedModule, world } from '@dsh-workbench/testkit';
 import { liveIntentOf } from '../live';
 

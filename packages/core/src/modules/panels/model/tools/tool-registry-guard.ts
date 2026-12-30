@@ -1,4 +1,8 @@
-import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRegistry,
+} from '@dsh-workbench/shared/host-internal/base';
 import { portOf } from '@/kernel/host/host-ports';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf } from '@/kernel/host/tool-output-budget';
 import type { PanelsToolDescriptor } from './tool-descriptor';

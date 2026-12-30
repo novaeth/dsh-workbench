@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal';
+import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
 import { selfUpdateStartOf } from '../self-update-start.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-self-update-start-'));

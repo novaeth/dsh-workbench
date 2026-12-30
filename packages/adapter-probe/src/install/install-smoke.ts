@@ -1,4 +1,5 @@
-import { quoteShellArgFor, runtimePinOf } from '@dsh-workbench/shared/host-internal';
+import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
+import { runtimePinOf } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   OPENCLI_PIN,
   OPENCLI_PIN_ENV,

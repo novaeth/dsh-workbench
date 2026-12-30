@@ -7,7 +7,15 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { assembleMarketIndex, gitUrlOk, httpUrlProblem, marketSourceKey, parseMarketIndexJson, writeJsonFileAsync, writeTextFileAsync, messageOf } from '@dsh-workbench/shared/host-internal';
+import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { writeJsonFileAsync, writeTextFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
+import {
+  assembleMarketIndex,
+  gitUrlOk,
+  httpUrlProblem,
+  marketSourceKey,
+  parseMarketIndexJson,
+} from '@dsh-workbench/shared/host-internal/supply';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 import { createMarketCacheBlobReader, type MarketCacheBlob } from './market-cache-blob';

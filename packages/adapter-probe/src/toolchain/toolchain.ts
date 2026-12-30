@@ -2,7 +2,8 @@ import lockfile from 'proper-lockfile';
 
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { quoteShellArg, quoteShellArgFor, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal';
+import { quoteShellArg, quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
+import { removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
 import { hostSurface } from '../runtime/platform.js';
 import { desktopNodeExecutable, desktopPnpmPath } from '../runtime/desktop-runtime.js';

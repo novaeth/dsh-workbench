@@ -1,23 +1,25 @@
 import {
-  answerLongTaskOf,
   answerRouteOf,
-  param,
-  recheckLongTaskOf,
   recheckRouteOf,
   runsRouteOf,
-  seenLongTaskOf,
   seenRouteOf,
-  stopLongTaskOf,
   stopRouteOf,
+} from '@dsh-workbench/shared/host-internal/base';
+import { param } from '@dsh-workbench/shared/host-internal/runtime';
+import {
+  answerLongTaskOf,
+  recheckLongTaskOf,
+  seenLongTaskOf,
+  stopLongTaskOf,
   stopVerdictOf,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 import type {
   LongTaskAnswerOutcome,
   LongTaskRecheckOutcome,
   LongTaskSeenOutcome,
   LongTaskTreeRuns,
   UnitMountResult,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 
 interface RunsAction {
   readonly resource: string;

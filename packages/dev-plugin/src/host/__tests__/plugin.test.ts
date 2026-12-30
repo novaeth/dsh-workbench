@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/base';
 import { apply, inject, name } from '../plugin';
 
 function fakeResponse(): DshResponse {

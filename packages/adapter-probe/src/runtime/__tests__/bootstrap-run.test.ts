@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { createSeam, type Seam } from '@dsh-workbench/shared/host-internal';
+import { createSeam, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeProcesses, createFakeShell, type FakeProcessReply } from '@dsh-workbench/shared/testing';
 import { bootstrapEnv, runBootstrapCommand, type BootstrapSpawn } from '../bootstrap-run.js';
 import { installIsolatedRuntime } from '../../install/isolated-install.js';

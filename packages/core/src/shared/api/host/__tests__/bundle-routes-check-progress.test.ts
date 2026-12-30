@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, ProfileModule, Seam } from '@dsh-workbench/shared/host-internal';
-import { WORKBENCH_ADAPTERS, isNewerVersion } from '@dsh-workbench/shared/host-internal';
+import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
+import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import { createMarketJournal } from '../market/market-journal';
 import { moduleVersionsHandler as moduleVersionsHandlerOf } from '../release/bundle-routes';
 

@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { BundleManager } from '@dsh-workbench/shared/host-internal';
-import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host-internal';
-import { packageSourceOf } from '@dsh-workbench/shared/host-internal';
+import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
+import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host-internal/adapters';
+import { packageSourceOf } from '@dsh-workbench/shared/host-internal/supply';
 import { rememberInstalledSource, retryAfterRegistryFix } from '../market-transaction/market-registry';
 
 function notebook(options: {

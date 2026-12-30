@@ -1,9 +1,11 @@
-import type { ApprovalCall, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
 import type {
   MarketSourceConfig,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourceOf, sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal';
+import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
+import { marketSourceOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import { MARKET_DISABLE_TOOL, MARKET_ENABLE_TOOL } from '../../unit';
 import { MODULE_MARKET_OUTPUT } from '../tools/tool-output';

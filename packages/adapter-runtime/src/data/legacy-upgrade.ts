@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { hostInside, linkDir } from '@dsh-workbench/shared/host-internal';
+import { hostInside, linkDir } from '@dsh-workbench/shared/host-internal/runtime';
 import { isolatedHome, userAdapterSiteDir, userAdapterSitesDir } from '../foundation/paths.js';
 
 export interface LegacyMigrationResult {

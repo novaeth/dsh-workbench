@@ -31,7 +31,7 @@ vendor/          随包的 opencli 浏览器扩展副本（资产，见下）
 
 ```ts
 import { createDataReader, browserRead, createOpencli } from '@dsh-workbench/adapter-runtime';
-import { scriptOf, scriptOfMany, describeRecipe } from '@dsh-workbench/shared/host-internal';
+import { scriptOf, scriptOfMany, describeRecipe } from '@dsh-workbench/shared/host-internal/data';
 ```
 
 ## 边界

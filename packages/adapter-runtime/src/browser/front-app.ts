@@ -1,5 +1,5 @@
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
-import type { Seam } from '@dsh-workbench/shared/host-internal';
+import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   activateAppCommand,
   bringBackCommand,
@@ -8,8 +8,8 @@ import {
   frontAppOf,
   hostOsOf,
   isBrowserAppName,
-  noWrite,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/platform';
+import { noWrite } from '@dsh-workbench/shared/host-internal/seam';
 import { backgroundLine, opencliResultOf, opencliRuntimeOf, sessionDialectOf } from '../cli/index.js';
 
 const TIMEOUT_MS = 5000;

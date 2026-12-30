@@ -1,11 +1,18 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal';
-import { DIY_DEBUG_SERVICE, sessionIdOf } from '@dsh-workbench/shared/host-internal';
-import type { DebugState } from '@dsh-workbench/shared/host-internal';
-import { boardFactOf, boardSituation, type BoardFactState, type BoardProbe, type BoardSituation } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal/data';
+import { DIY_DEBUG_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
+import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
+import {
+  boardSituation,
+  type BoardFactState,
+  type BoardProbe,
+  type BoardSituation,
+} from '@dsh-workbench/shared/host-internal/base';
+import { boardFactOf } from '@dsh-workbench/shared/host-internal/unit';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
-import { hostSurface } from '@dsh-workbench/shared/host-internal';
-import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { portOf } from '@/kernel/host/host-ports';
 import { asText, unitsOf, workspaceOf } from '../diy/diy-context';
 import { readyPageOf, wireOf, type Wire, type WorkbenchPage } from './diy-browser';

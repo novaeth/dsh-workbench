@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import {
   approvalFor,
   parseDenyOf,
@@ -6,7 +6,7 @@ import {
   type ApprovalCall,
   type ToolUnit,
   type UnitMountResult,
-} from '@dsh-workbench/shared/host-internal';
+} from '@dsh-workbench/shared/host-internal/unit';
 import { approvalCallOf } from './approval-call';
 import { flowChildDenial } from '../flow/agent';
 import { fullPermissionOf } from '../prompt/permission-mode';

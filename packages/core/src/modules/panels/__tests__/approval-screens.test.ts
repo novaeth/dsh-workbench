@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Translate, UnitManifest } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
-import { approvalFor, type ApprovalCall } from '@dsh-workbench/shared/host-internal';
+import { approvalFor, type ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
 import {
   marketSourceRows,
   pluginToolIndexOf,

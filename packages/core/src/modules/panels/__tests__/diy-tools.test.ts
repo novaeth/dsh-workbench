@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createDebugStore, createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
-import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal';
+import { createDebugStore } from '@dsh-workbench/shared/host-internal/diy';
+import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
 import { createPanelsService } from '../model/service';
 import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
