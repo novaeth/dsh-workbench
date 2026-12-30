@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { execaSync } from 'execa';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { cmdNameOf, shellKindOf } from '@dsh-workbench/shared/host-internal/platform';
@@ -72,7 +72,7 @@ function reinstallPending() {
   }
   if (lease === undefined) return;
   try {
-    const result = spawnSync(
+    const result = execaSync(
       pnpmCommand(),
       ['install', '--dir', record.profileDir, '--prefer-offline', '--config.confirm-modules-purge=false'],
       {
@@ -81,14 +81,16 @@ function reinstallPending() {
         shell: SHELL === 'pwsh',
         timeout: 10 * 60_000,
         killSignal: 'SIGTERM',
+        reject: false,
       },
     );
-    if (result.status === 0) {
+    if (result.exitCode === 0) {
       clearReinstallRecord(RECORD);
       process.stdout.write('→ profile 已按新的 link 重装\n');
       return;
     }
-    const reason = result.error?.message ?? `退出码 ${String(result.status)}`;
+    const reason =
+      typeof result.exitCode === 'number' ? `退出码 ${String(result.exitCode)}` : (result.shortMessage ?? result.message);
     say(`profile 重装没成：${reason}`);
     writeReinstallRecord(RECORD, {
       ...record,
