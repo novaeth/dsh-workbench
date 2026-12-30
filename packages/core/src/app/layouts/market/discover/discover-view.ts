@@ -121,6 +121,49 @@ export function versionFlagsOf(version: DiscoverVersionRow, latest: DiscoverVers
   };
 }
 
+export type VersionOfferAction = 'installed' | 'update' | 'blocked' | 'install';
+
+export interface VersionOffer {
+  readonly flags: VersionFlags;
+  readonly current: boolean;
+  readonly offered: boolean;
+  readonly blocked: 'incompatible' | null;
+  readonly action: VersionOfferAction;
+}
+
+export interface LatestVersionOffer extends VersionOffer {
+  readonly version: DiscoverVersionRow;
+}
+
+function offerActionOf(version: DiscoverVersionRow): VersionOfferAction {
+  if (version.install === 'installed') return 'installed';
+  if (version.install === 'update-available') return 'update';
+  if (version.compat === 'incompatible') return 'blocked';
+  return 'install';
+}
+
+export function offerOf(
+  entry: DiscoverEntry,
+  version: DiscoverVersionRow,
+  latest: DiscoverVersionRow | undefined,
+): VersionOffer {
+  const flags = versionFlagsOf(version, latest);
+  const current = entry.installedVersion === version.version;
+  const offered = !current && version.install !== 'installed' && version.compat !== 'incompatible';
+  return {
+    flags,
+    current,
+    offered,
+    blocked: version.compat === 'incompatible' ? 'incompatible' : null,
+    action: offerActionOf(version),
+  };
+}
+
+export function latestOfferOf(entry: DiscoverEntry): LatestVersionOffer | undefined {
+  const latest = latestVersionOf(entry);
+  return latest === undefined ? undefined : { version: latest, ...offerOf(entry, latest, latest) };
+}
+
 export function sourceFactsOf(name: string, version: DiscoverVersionRow): readonly SourceFact[] {
   if (version.source.type === 'npm') {
     return [

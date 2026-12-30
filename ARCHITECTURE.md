@@ -1235,6 +1235,7 @@ app/client.tsx
 - **加模块会话（add-module session）** module（`app/layouts/market/add/add-module-session.ts`）拥有向导生命周期、预检（超时与网络失败归为检查失败）、认领指针 `requestId`、动作进行中标志与动作本身（安装 / 取消 / 重试依赖 / 移除）、动作失败写回台账、预检读取、registry 偏好与注入回调；安装期事实（相位、outcome、failure、actionFailure 与 builds）都归加任务台账，会话快照只挂 `task: MarketAddTask | null`，`useAddModule` 只经 `useSyncExternalStore` 订阅会话快照（ADR-0187、ADR-0300）。
 - **发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）拥有当前模块来源、读取竞态、来源写入后的失效 / 重读 / 刷新、乐观选中与失败回滚、筛选投影；显示与来源动作共用同一当前来源，`useDiscover` 只订阅快照（ADR-0188）。
 - 来源事实的标签 key 与行投影由 `discover-view.ts` 的 `sourceFactRowsOf` / `SOURCE_FACT_LABEL_KEYS` 给出；行渲染、值形态与行样式归 **事实行（fact-rows）** module（`app/layouts/market/fact-rows.tsx`），发现页、详情与确认弹窗只交数据与 `omit` 规则（ADR-0209、ADR-0223）。
+- **发现页版本 offer（version offer）** module（`app/layouts/market/discover/discover-view.ts`）拥有「这一版能不能装、为什么不能、按钮去哪」的唯一判定：`offerOf(entry, version, latest)` 一次给出 flags / current / offered / blocked（`'incompatible'` 或 null）与 action（installed / update / blocked / install），`latestOfferOf(entry)` 给出最新一版与它的 offer；版本行、卡片按钮与详情的不兼容提示都消费它（ADR-0314）。
 - **浏览器 store 骨架（store-kit）** module（`kernel/client/store-kit.ts`）拥有监听器集合、`createStore`、定时器槽、快照比较与 intent 绑定；22 个浏览器 store 共用它（宿主侧 4 个 store 不在范围）；落在 kernel/client 以满足层序与 lint 约束（ADR-0195）。
 - **Workspace 选择器（workspace picker）** module（`app/layouts/sidebar/workspace-state/workspace-picker.ts`）拥有选择器状态 reducer 与场景（分区、排序、打开时冻结顺序、reveal、搜索匹配、trigger 与未分组行）；React hook 只做接线，显示名 helper 仍留在 `workspace-name.ts`（ADR-0192）。
 
@@ -1529,3 +1530,4 @@ pnpm run check:gates:target
 | ADR-0311 | `packages/shared/src/host/supply/market/market-entry-meta.ts` | manifest 的市场元数据单一实现（作者三口径、labels / category、`marketEntryMetaOf` 条目组装、`acceptanceOfDesign` 验收计数）；`market-index.mjs`、`publish-readiness.ts`、`design.mjs` 共用 |
 | ADR-0312 | `packages/module-tools/src/checks/contracts-runners.mjs` | contracts 判据按规则族拆 8 个 runner（unitIdsOf / declaration / mount / sites / design / writeTool / shellIsolation / supplyIndex）；`contracts.mjs` 的 `run()` 只按原顺序编排并汇总，文案与顺序逐字照旧 |
 | ADR-0313 | `scripts/release-attempt.mjs` | 工作台发布 CLI 的发布尝试与失败裁决：8 个 stage、from / target / resumed 与发布产物旗标；`needsRegistryProbeOf` 判查不查 registry，`failureOutcomeOf` 给出 untouched / unverified / rollback / finish-only / partial 五种去向与现场载荷 |
+| ADR-0314 | `packages/core/src/app/layouts/market/discover/discover-view.ts` | 发现页版本 offer：`offerOf` 给出 flags / current / offered / blocked 与 action（installed / update / blocked / install），`latestOfferOf` 给出最新一版与它的 offer；版本行、卡片按钮与详情提示共用，删掉死导出 `canInstall` |

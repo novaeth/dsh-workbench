@@ -4,7 +4,9 @@ import type { MarketAddTask } from '../../rightbar/market-state/market-add-task'
 import { entryPendingOf, installingEntryOf } from '../discover/discover-rows';
 import {
   filterEntries,
+  latestOfferOf,
   latestVersionOf,
+  offerOf,
   publishDateText,
   SOURCE_FACT_LABEL_KEYS,
   sortEntries,
@@ -310,5 +312,94 @@ describe('发现页入口的进行中状态', () => {
     expect(entryPendingOf(pending, '@a/module-alpha')).toBe(pending);
     expect(entryPendingOf({ ...pending, id: 'other', pkg: '@a/module-beta' }, '@a/module-alpha')).toBeNull();
     expect(entryPendingOf(null, '@a/module-alpha')).toBeNull();
+  });
+});
+
+describe('发现页版本 offer：一版能不能装、按钮去哪', () => {
+  it('★ 未装且兼容 → 可装，动作是 install', () => {
+    const latest = version({ version: '2.0.0' });
+    expect(offerOf(entry(), latest, latest)).toEqual({
+      flags: { recommended: true, prerelease: false, installed: false, incompatible: false, unknown: false },
+      current: false,
+      offered: true,
+      blocked: null,
+      action: 'install',
+    });
+  });
+
+  it('未验证兼容性不挡安装，只在 flags 里标 unknown', () => {
+    const latest = version({ version: '2.0.0', compat: 'unknown' });
+    const offer = offerOf(entry(), latest, latest);
+    expect(offer.action).toBe('install');
+    expect(offer.offered).toBe(true);
+    expect(offer.flags.unknown).toBe(true);
+    expect(offer.blocked).toBeNull();
+  });
+
+  it('不兼容 → 动作 blocked，原因 incompatible，不出现在可装列表', () => {
+    const latest = version({ version: '2.0.0', compat: 'incompatible' });
+    const offer = offerOf(entry(), latest, latest);
+    expect(offer.action).toBe('blocked');
+    expect(offer.blocked).toBe('incompatible');
+    expect(offer.offered).toBe(false);
+    expect(offer.flags.incompatible).toBe(true);
+  });
+
+  it('已装 → 动作 installed，版本行不再提供安装', () => {
+    const latest = version({ version: '2.0.0', install: 'installed' });
+    const offer = offerOf(entry({ installedVersion: '2.0.0' }), latest, latest);
+    expect(offer.action).toBe('installed');
+    expect(offer.flags.installed).toBe(true);
+    expect(offer.current).toBe(true);
+    expect(offer.offered).toBe(false);
+  });
+
+  it('有新版 → 卡片动作 update（已装优先于不兼容，与旧按钮分支同序）', () => {
+    const update = version({ version: '2.0.0', install: 'update-available' });
+    expect(offerOf(entry({ installedVersion: '1.0.0' }), update, update)).toMatchObject({
+      action: 'update',
+      offered: true,
+      current: false,
+      blocked: null,
+    });
+    const updateIncompatible = version({ version: '2.0.0', install: 'update-available', compat: 'incompatible' });
+    expect(offerOf(entry(), updateIncompatible, updateIncompatible)).toMatchObject({
+      action: 'update',
+      blocked: 'incompatible',
+      offered: false,
+    });
+    const installedIncompatible = version({ version: '2.0.0', install: 'installed', compat: 'incompatible' });
+    expect(offerOf(entry(), installedIncompatible, installedIncompatible)).toMatchObject({
+      action: 'installed',
+      blocked: 'incompatible',
+    });
+  });
+
+  it('已装版本不是这一版 → current 为假，别的版本照常可装', () => {
+    const older = version({ version: '1.0.0' });
+    const installed = entry({ installedVersion: '1.0.0', versions: [version({ version: '2.0.0', install: 'update-available' }), older] });
+    const latest = latestVersionOf(installed);
+    expect(offerOf(installed, older, latest)).toMatchObject({ current: true, offered: false, action: 'install' });
+    expect(offerOf(installed, version({ version: '1.0.0' }), latest)).toMatchObject({ current: true, offered: false });
+  });
+
+  it('不同已装版本（different-version）仍按未装处理，可装', () => {
+    const latest = version({ version: '2.0.0', install: 'different-version' });
+    expect(offerOf(entry({ installedVersion: '1.0.0' }), latest, latest)).toMatchObject({
+      action: 'install',
+      offered: true,
+      current: false,
+    });
+  });
+
+  it('latestOfferOf 返回最新一版与它的 offer；没有最新版本 → undefined', () => {
+    const first = version({ version: '2.0.0', install: 'update-available' });
+    const second = version({ version: '3.0.0-beta.0', compat: 'incompatible', prerelease: true });
+    const target = entry({ installedVersion: '1.0.0', versions: [first] });
+    expect(latestOfferOf(target)).toEqual({ version: first, ...offerOf(target, first, first) });
+    expect(latestOfferOf(target)?.flags.recommended).toBe(true);
+    const pinned = entry({ versions: [second, first], latestVersion: '3.0.0-beta.0' });
+    expect(latestOfferOf(pinned)).toMatchObject({ version: second, action: 'blocked', blocked: 'incompatible' });
+    expect(latestOfferOf({ ...pinned, latestVersion: undefined })).toBeUndefined();
   });
 });

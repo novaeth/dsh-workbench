@@ -2,7 +2,7 @@ import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
-import { installBlockedOf, latestVersionOf, publishDateText, versionFlagsOf } from './discover-view';
+import { installBlockedOf, latestVersionOf, offerOf, publishDateText } from './discover-view';
 import { useAddTask } from '../add/use-add-task';
 import styles from '../MarketPage.module.css';
 
@@ -19,9 +19,7 @@ export function DiscoverVersions({ t, locale, entry, onInstall }: DiscoverVersio
   return (
     <ul className={styles.discoverVersions} aria-label={t('panels.discover.versionsLabel', { name: entry.name })}>
       {entry.versions.map((version) => {
-        const flags = versionFlagsOf(version, latest);
-        const current = entry.installedVersion === version.version;
-        const offered = !current && version.install !== 'installed' && version.compat !== 'incompatible';
+        const { flags, current, offered } = offerOf(entry, version, latest);
         const date = publishDateText(version.publishTimestamp, locale);
         return (
           <li key={version.version} className={styles.discoverVersionRow} data-market-version={version.version}>

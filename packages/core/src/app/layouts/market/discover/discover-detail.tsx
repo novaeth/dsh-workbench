@@ -6,7 +6,7 @@ import {
   IconWarningOutlineRegular,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayTitleOf, latestVersionOf, publishDateText, sourceFactRowsOf } from './discover-view';
+import { displayTitleOf, latestVersionOf, offerOf, publishDateText, sourceFactRowsOf } from './discover-view';
 import { DiscoverFacts } from './discover-facts';
 import { EntryAction, MarketIcon } from './discover-rows';
 import { DiscoverVersions } from './discover-versions';
@@ -40,16 +40,17 @@ function OverviewPanel({ t, locale, entry, latest, market, onInstall }: Overview
   const description = marketText(entry.description, locale);
   const date = publishDateText(latest?.publishTimestamp, locale, 'long');
   const rows = latest === undefined ? [] : sourceFactRowsOf(entry.name, latest);
+  const offer = latest === undefined ? undefined : offerOf(entry, latest, latest);
   return (
     <>
       {description === '' ? null : <p className={styles.discoverDetailText}>{description}</p>}
-      {latest?.compat === 'incompatible' ? (
+      {offer?.blocked === 'incompatible' ? (
         <p className={styles.discoverNotice} role="note">
           <IconWarningOutlineRegular size={14} aria-hidden="true" />
           <span>
             {t('panels.discover.badShellDetail', {
-              peer: latest.peer ?? '',
-              current: latest.engines?.dsh ?? '',
+              peer: latest?.peer ?? '',
+              current: latest?.engines?.dsh ?? '',
             })}
           </span>
         </p>

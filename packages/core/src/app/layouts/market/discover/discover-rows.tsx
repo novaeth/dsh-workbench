@@ -3,7 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { marketText, Spinner } from '@dsh-workbench/shared';
 import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { Button, PluginArtworkDefault, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayTitleOf, installBlockedOf, latestVersionOf, publishDateText } from './discover-view';
+import { displayTitleOf, installBlockedOf, latestOfferOf, latestVersionOf, publishDateText } from './discover-view';
 import { useAddTask } from '../add/use-add-task';
 import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
 import { progressKeyOf } from '../../rightbar/market-state/market-action-spec';
@@ -20,10 +20,6 @@ export interface DiscoverRowsProps {
   readonly onOpen: (name: string) => void;
   readonly onInstall: (entry: DiscoverEntry, version: DiscoverVersionRow) => void;
   readonly onShowInstalled: (name: string) => void;
-}
-
-export function canInstall(version: DiscoverVersionRow | undefined): boolean {
-  return version !== undefined && version.install !== 'installed' && version.compat !== 'incompatible';
 }
 
 export function installingEntryOf(task: MarketAddTask | null, name: string): boolean {
@@ -79,8 +75,9 @@ export function EntryAction({
 }) {
   const task = useAddTask();
   const { pending } = useMarketTransient({});
-  const latest = latestVersionOf(entry);
-  if (latest === undefined) return null;
+  const latestOffer = latestOfferOf(entry);
+  if (latestOffer === undefined) return null;
+  const latest = latestOffer.version;
   if (installingEntryOf(task, entry.name)) {
     return (
       <span className={styles.marketProgress}>
@@ -98,8 +95,8 @@ export function EntryAction({
       </span>
     );
   }
-  if (latest.install === 'installed' || latest.install === 'update-available') {
-    const update = latest.install === 'update-available';
+  if (latestOffer.action === 'installed' || latestOffer.action === 'update') {
+    const update = latestOffer.action === 'update';
     return (
       <Button
         type="button"
@@ -113,7 +110,7 @@ export function EntryAction({
       </Button>
     );
   }
-  if (latest.compat === 'incompatible') {
+  if (latestOffer.action === 'blocked') {
     return (
       <Tooltip
         label={t('panels.discover.noCompatibleVersion', { runtime: latest.engines?.dsh ?? '' })}
