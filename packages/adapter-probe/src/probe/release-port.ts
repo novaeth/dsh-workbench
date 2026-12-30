@@ -20,6 +20,7 @@ export interface ReleasePort {
     readonly registry: string;
     readonly version: string;
     readonly force?: boolean;
+    readonly rootReady?: boolean | undefined;
   }): Promise<ReleasePartsCheck>;
   probeRelease(options: {
     readonly seam: Seam;

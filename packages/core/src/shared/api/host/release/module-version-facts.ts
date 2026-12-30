@@ -114,10 +114,10 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
       probeDone += 1;
       report(checkProgressOf('modules', probeDone, probeableTotal));
     };
-    const modules: ModuleVersion[] = workbenchOnly
-      ? []
-      : await Promise.all(
-          found.map(async (module) => {
+    const modulesTask: Promise<ModuleVersion[]> = workbenchOnly
+      ? Promise.resolve([])
+      : Promise.all(
+          found.map(async (module): Promise<ModuleVersion> => {
             const local = module.local === true;
             const fromRegistry = module.fromRegistry !== false;
             const registry = fromRegistry
@@ -167,14 +167,15 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
             const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
             const title = titleOf(raw);
             const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
-            const latestRaw =
+            const latestPair =
               latest === undefined || latest === module.version || seam === undefined || registry === undefined
                 ? undefined
-                : await supply.modules.registryDeclarationOf({ seam, name: module.pkg, registry, force });
-            const latestManifest =
-              latest === undefined || latest === module.version || seam === undefined || registry === undefined
-                ? undefined
-                : await supply.env.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
+                : await Promise.all([
+                    supply.modules.registryDeclarationOf({ seam, name: module.pkg, registry, force }),
+                    supply.env.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force }),
+                  ]);
+            const latestRaw = latestPair?.[0];
+            const latestManifest = latestPair?.[1];
             const peerBlocked =
               latestRaw === undefined
                 ? undefined
@@ -251,7 +252,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
               ? {}
               : { runtimeRoot: process.env.DSH_WORKBENCH_HOME }),
           });
-    const workbench = await workbenchVersion(supply, {
+    const workbenchTask = workbenchVersion(supply, {
       dir,
       ...(installAnchor === null ? {} : { installAnchor }),
       seam,
@@ -264,6 +265,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
       ...(followUp === undefined ? {} : { followUp }),
       logger: ctx.logger,
     });
+    const [modules, workbench] = await Promise.all([modulesTask, workbenchTask]);
     const facts: ModuleVersionsFacts = {
       modules,
       ...(unreadable.length === 0 ? {} : { unreadable }),

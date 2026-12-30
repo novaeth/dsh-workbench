@@ -348,6 +348,49 @@ describe('检测结果以 tarball 为准，不只信 npm view', () => {
   });
 });
 
+describe('缺包闭包的探测不串行', () => {
+  it('★ 同一个包的依赖与 tarball 两跳并行发', async () => {
+    const { fake, probe, seam } = harness([], { deps: {} });
+    const result = await probe.missingReleaseParts({
+      seam,
+      name: '@a/mod',
+      version: '1.0.0',
+      registry: REGISTRY,
+    });
+
+    expect(result).toEqual({ packages: ['@a/mod'], missing: [], unconfirmed: [] });
+    expect(fake.peak()).toBeGreaterThanOrEqual(2);
+  });
+
+  it('★ 一层多个依赖并行探；已确认根包拉得到时不再重复探根包', async () => {
+    const { fake, probe, seam } = harness([], {
+      deps: {
+        '@dsh-workbench/core': {
+          '@dsh-workbench/child-a': '1.0.0',
+          '@dsh-workbench/child-b': '1.0.0',
+        },
+      },
+    });
+    const result = await probe.missingReleaseParts({
+      seam,
+      name: '@dsh-workbench/core',
+      version: '1.0.0',
+      registry: REGISTRY,
+      rootReady: true,
+    });
+
+    expect(result).toEqual({
+      packages: ['@dsh-workbench/child-a', '@dsh-workbench/child-b', '@dsh-workbench/core'],
+      missing: [],
+      unconfirmed: [],
+    });
+    const tarballs = fake.commands().filter((line) => line.includes('dist.tarball'));
+    expect(tarballs.some((line) => line.includes('@dsh-workbench/core@1.0.0'))).toBe(false);
+    expect(tarballs).toHaveLength(3);
+    expect(fake.peak()).toBeGreaterThanOrEqual(2);
+  });
+});
+
 describe('candidatesOf', () => {
   it('★ 只取选中的通道；候选按版本从高到低排（正式版照进）', () => {
     expect(

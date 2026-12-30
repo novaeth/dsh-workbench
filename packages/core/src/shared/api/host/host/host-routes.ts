@@ -56,7 +56,7 @@ export function createHostRoutes(input: {
       running,
       () => profile.selfUpdateView(basename(profile.dirOf(ctx) ?? '')),
       diag?.recorder,
-      input.journal?.(),
+      () => input.journal?.(),
     ),
   };
 }

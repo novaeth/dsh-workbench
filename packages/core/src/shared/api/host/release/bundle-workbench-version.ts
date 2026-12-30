@@ -11,7 +11,7 @@ import {
   visibleVersionsOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
-import type { WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { ModuleUpdateBlock, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { WorkbenchMigrationFollowUp } from '../migrate/migration-follow-up.js';
 import { dependencyReader } from '../workbench/profile-dependencies.js';
 import { dshBlockOf, judgedBlockOf, latestIfReleaseReady } from './bundle-version-blocks.js';
@@ -79,35 +79,46 @@ export async function workbenchVersion(supply: SupplyPort, input: {
     newest !== undefined && (queried === undefined || supply.modules.isNewerVersion(newest, queried))
       ? newest
       : queried;
-  const latest =
-    chosen === undefined ||
-    seam === undefined ||
-    registry === undefined ||
-    !supply.modules.isNewerVersion(chosen, read.version)
-      ? undefined
-      : await latestIfReleaseReady(supply.env, {
-          pkg: read.pkg,
-          version: chosen,
-          registry,
-          seam,
-          force: input.force,
-          logger: input.logger,
-        });
+  const target =
+    chosen !== undefined &&
+    seam !== undefined &&
+    registry !== undefined &&
+    supply.modules.isNewerVersion(chosen, read.version)
+      ? { version: chosen, seam, registry }
+      : undefined;
   const dshVersion = dshVersionIn(input.installAnchor);
-  const listedEntry = latest === undefined ? undefined : visible.find((entry) => entry.version === latest);
+  const listedEntry = target === undefined ? undefined : visible.find((entry) => entry.version === target.version);
+  const probes: Promise<[string | undefined, ModuleUpdateBlock | undefined]> =
+    target === undefined
+      ? Promise.resolve([undefined, undefined])
+      : Promise.all([
+          latestIfReleaseReady(supply.env, {
+            pkg: read.pkg,
+            version: target.version,
+            registry: target.registry,
+            seam: target.seam,
+            force: input.force,
+            ...(target.version === queried ? { rootReady: true } : {}),
+            logger: input.logger,
+          }),
+          listedEntry === undefined
+            ? judgedBlockOf(supply.env, {
+                seam: target.seam,
+                name: read.pkg,
+                version: target.version,
+                registry: target.registry,
+                force: input.force,
+                dshVersion,
+              })
+            : Promise.resolve(undefined),
+        ]);
+  const [latest, judged] = await probes;
   const blocked =
     latest === undefined
       ? undefined
       : listedEntry !== undefined
         ? dshBlockOf(listedEntry.incompatible)
-        : await judgedBlockOf(supply.env, {
-            seam,
-            name: read.pkg,
-            version: latest,
-            registry,
-            force: input.force,
-            dshVersion,
-          });
+        : judged;
   const diskOlder =
     read.local !== true &&
     input.running !== undefined &&

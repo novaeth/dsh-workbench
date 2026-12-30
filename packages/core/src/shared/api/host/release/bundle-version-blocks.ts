@@ -71,6 +71,7 @@ export async function latestIfReleaseReady(
     readonly registry: string;
     readonly seam: Seam;
     readonly force: boolean;
+    readonly rootReady?: boolean | undefined;
     readonly logger?: { warn?(message: string): void } | undefined;
   },
 ): Promise<string | undefined> {
@@ -80,6 +81,7 @@ export async function latestIfReleaseReady(
     registry: input.registry,
     version: input.version,
     force: input.force,
+    ...(input.rootReady === true ? { rootReady: true } : {}),
   });
   if (check.missing.length === 0 && check.unconfirmed.length === 0) {
     holdLog.delete(input.pkg);

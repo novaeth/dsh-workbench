@@ -54,9 +54,10 @@ export function moduleVersionsHandler(
   running?: string | undefined,
   selfUpdate?: (() => WorkbenchSelfUpdate | undefined) | undefined,
   diag?: DiagRecorder | undefined,
-  journal?: MarketReadsFace | undefined,
+  journal?: MarketReadsFace | (() => MarketReadsFace | undefined) | undefined,
 ): RouteHandler {
   return async (search) => {
+    const reads = typeof journal === 'function' ? journal() : journal;
     const facts = await moduleVersionFactsOf({
       ctx,
       seam,
@@ -64,7 +65,7 @@ export function moduleVersionsHandler(
       running,
       selfUpdate,
       diag,
-      journal,
+      journal: reads,
       options: {
         force: param(search, 'force') === '1',
         check: param(search, 'check') !== '0',
