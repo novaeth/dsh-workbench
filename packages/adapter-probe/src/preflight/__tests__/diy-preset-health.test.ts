@@ -86,6 +86,42 @@ describe('createDiyPresetProbe（名册登记得慢，探针自己等）', () =>
     expect(await probe()).toBeUndefined();
   });
 
+  it('★ 名册里没有 DIY 且官方当前没有可派可用的基础模式 → 标成 noBaseMode，不含糊说没这一行', async () => {
+    const ctx = {
+      get: () =>
+        ({
+          list: async () => [{ id: 'standard' }],
+          remoteExportList: async () => ({ presets: [], legacyIds: ['standard'], legacyEnabled: false }),
+          readDocument: async () => ({ agentPreset: 'standard', content: '' }),
+        }) as never,
+    };
+    const verdict = await createDiyPresetProbe(ctx as never, { deadlineMs: 5, everyMs: 1 })();
+
+    expect(verdict).toMatchObject({ ok: false, rows: [], noBaseMode: true });
+    expect(verdict?.detail).toContain('workbench-diy');
+  });
+
+  it('名册里没有 DIY 但官方有可派且带齐锚点的模式 → 仍是普通的 preset-missing', async () => {
+    const content = [
+      "- id: skill-filesystem",
+      "  name: '@deepseek-ai/dsh-skill-filesystem'",
+      "- id: tool-skill",
+      "  name: '@deepseek-ai/dsh-tool-skill'",
+    ].join('\n');
+    const ctx = {
+      get: () =>
+        ({
+          list: async () => [{ id: 'ptc' }, { id: 'standard' }],
+          remoteExportList: async () => ({ presets: [{ id: 'ptc', isDefault: true }] }),
+          readDocument: async () => ({ agentPreset: 'ptc', content }),
+        }) as never,
+    };
+    const verdict = await createDiyPresetProbe(ctx as never, { deadlineMs: 5, everyMs: 1 })();
+
+    expect(verdict).toMatchObject({ ok: false, rows: [], detail: 'preset 名单里没有 workbench-diy' });
+    expect(verdict?.noBaseMode).toBeUndefined();
+  });
+
   it('没有 agentPresets 服务 / list 抛错 → 都回 undefined，不冒泡', async () => {
     expect(await createDiyPresetProbe({ get: () => undefined } as never)()).toBeUndefined();
 
@@ -116,6 +152,19 @@ describe('启动体检把 DIY 那一行接进来', () => {
     const snapshot = await preflight.run();
 
     expect(snapshot.diyGap?.kind).toBe('preset-missing');
+    expect(snapshot.diyGap?.rows).toEqual([]);
+  });
+
+  it('★ 官方当前没有任何已启用且可用的基础模式 → no-base-mode（不误导去重装）', async () => {
+    const { preflight } = buildPreflight(async () => ({
+      ok: false,
+      rows: [],
+      detail: '官方当前没有已启用且可用的会话模式，无法派生 workbench-diy',
+      noBaseMode: true,
+    }));
+    const snapshot = await preflight.run();
+
+    expect(snapshot.diyGap?.kind).toBe('no-base-mode');
     expect(snapshot.diyGap?.rows).toEqual([]);
   });
 

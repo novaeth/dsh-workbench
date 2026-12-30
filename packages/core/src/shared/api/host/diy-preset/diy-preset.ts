@@ -7,14 +7,16 @@ import type {
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host-internal/base';
+import type { DiyPresetDeclaration } from '@dsh-workbench/shared/host-internal/diy';
 import {
   diyPresetFallbackDescriptionOf,
   diyPresetFrom,
+  diyPresetSourcesOf,
   presetPluginsOf,
   presetSourceNameOf,
 } from '@dsh-workbench/shared/host-internal/diy';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
-import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
+import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
 const RETRY_MS = 250;
 const DEADLINE_MS = 15_000;
@@ -101,16 +103,79 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     }
   }
 
+  async function offeredIdsOf(registry: DshAgentPresetRegistry): Promise<ReadonlySet<string> | undefined> {
+    if (typeof registry.remoteExportList !== 'function') return undefined;
+    try {
+      const roster = await registry.remoteExportList();
+      return new Set(roster.presets.map((row) => row.id));
+    } catch (error) {
+      ctx.logger?.warn?.(`[dsh-workbench] 读官方可派模式名册失败：${String(error)}`);
+      return undefined;
+    }
+  }
+
+  async function alternateSourcesOf(
+    registry: DshAgentPresetRegistry,
+    skip: ReadonlySet<string>,
+  ): Promise<string[]> {
+    let rows;
+    try {
+      rows = await registry.list();
+    } catch (error) {
+      ctx.logger?.warn?.(`[dsh-workbench] 读模式声明名册失败：${String(error)}`);
+      return [];
+    }
+    const offered = await offeredIdsOf(registry);
+    const declarations: DiyPresetDeclaration[] = [];
+    for (const row of rows) {
+      const id = row?.id;
+      if (
+        typeof id !== 'string' ||
+        id === '' ||
+        id === DIY_PRESET_ID ||
+        skip.has(id) ||
+        row.broken !== undefined ||
+        (offered !== undefined && !offered.has(id))
+      ) {
+        continue;
+      }
+      try {
+        const document = await registry.readDocument(id);
+        declarations.push({
+          id,
+          name: row.name,
+          description: row.description,
+          order: row.order,
+          plugins: presetPluginsOf(document),
+        });
+      } catch (error) {
+        ctx.logger?.warn?.(`[dsh-workbench] 读模式「${id}」声明失败：${String(error)}`);
+        continue;
+      }
+    }
+    return diyPresetSourcesOf(declarations)
+      .filter((source) => source.usable)
+      .map((source) => source.id);
+  }
+
   async function definitionFor(registry: DshAgentPresetRegistry, source: string): Promise<Derived> {
     const wanted = await derive(registry, source);
-    if (wanted.ok || source === DIY_PRESET_SOURCE_DEFAULT) return wanted;
-    const fallback = await derive(registry, DIY_PRESET_SOURCE_DEFAULT);
-    if (fallback.ok) {
-      const reason = wanted.retry ? '原来源不可用' : '原来源无法派生';
+    if (wanted.ok) return wanted;
+    const reason = wanted.retry ? '原来源不可用' : '原来源无法派生';
+    const tried = new Set([source]);
+    const candidates: string[] = [];
+    if (source !== DIY_PRESET_SOURCE_DEFAULT) {
+      tried.add(DIY_PRESET_SOURCE_DEFAULT);
+      candidates.push(DIY_PRESET_SOURCE_DEFAULT);
+    }
+    candidates.push(...(await alternateSourcesOf(registry, tried)));
+    for (const fallbackSource of candidates) {
+      const fallback = await derive(registry, fallbackSource);
+      if (!fallback.ok) continue;
       ctx.logger?.warn?.(
         wanted.retry
-          ? `[dsh-workbench] dsh 里没有「${source}」这个模式；DIY 模式改为从「${DIY_PRESET_SOURCE_DEFAULT}」派生`
-          : `[dsh-workbench] 「${source}」无法派生 DIY 模式；改为从「${DIY_PRESET_SOURCE_DEFAULT}」派生`,
+          ? `[dsh-workbench] dsh 里没有「${source}」这个模式；DIY 模式改为从「${fallbackSource}」派生`
+          : `[dsh-workbench] 「${source}」无法派生 DIY 模式；改为从「${fallbackSource}」派生`,
       );
       const base = fallback.definition.description ?? '';
       return {
@@ -118,11 +183,11 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
         source: fallback.source,
         definition: {
           ...fallback.definition,
-          description: diyPresetFallbackDescriptionOf(base, DIY_PRESET_SOURCE_DEFAULT, reason),
+          description: diyPresetFallbackDescriptionOf(base, fallbackSource, reason),
         },
       };
     }
-    return fallback;
+    return wanted;
   }
 
   async function reconcile(mine: number, registry: DshAgentPresetRegistry): Promise<void> {

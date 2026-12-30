@@ -22,6 +22,7 @@ import type { Entry, Loader } from '@deepseek-ai/cordis-plugin-loader';
 import type { Agent, AgentHandle, AgentOptions, AgentRegistry } from '@deepseek-ai/dsh-agent';
 import type { SubagentActivation, SubagentResult, SubagentRuntime } from '@deepseek-ai/dsh-subagent';
 import type { AgentPresetRegistry, PresetDefinition } from '@deepseek-ai/dsh-agent-preset-registry';
+import type { AgentPresetRoster } from '@deepseek-ai/dsh-agent-preset-registry/types';
 import type { ProfileContext } from '@deepseek-ai/dsh-app-boot';
 import type { IndexInjection, WebRoute } from '@deepseek-ai/dsh-host-webserver';
 import type { dshHomePath } from '@deepseek-ai/dsh-home-paths';
@@ -97,6 +98,9 @@ export type { AgentPreset as DshAgentPresetRow } from '@deepseek-ai/dsh-agent-pr
 /** 一个模式注册进名册的那份声明：id、显示信息与插件行（entry-list YAML）。 */
 export type { AgentPresetDocument as DshAgentPresetDocument } from '@deepseek-ai/dsh-agent-preset-registry/types';
 
+/** 官方当前可派的名册：哪些模式在选择器里、继承的开关状态。 */
+export type DshAgentPresetRoster = AgentPresetRoster;
+
 /** 一条 agent preset 的定义（`@deepseek-ai/dsh-agent-preset` 收的那份配置）。 */
 export type { PresetDefinition as DshAgentPresetDefinition };
 
@@ -104,7 +108,8 @@ export type { PresetDefinition as DshAgentPresetDefinition };
 export type DshAgentPresetUnregister = Awaited<ReturnType<AgentPresetRegistry['register']>>;
 
 /** 宿主侧的 agent preset 名册（服务名 `agentPresets`）。 */
-export type DshAgentPresetRegistry = Pick<AgentPresetRegistry, 'list' | 'readDocument' | 'register'>;
+export type DshAgentPresetRegistry = Pick<AgentPresetRegistry, 'list' | 'readDocument' | 'register'> &
+  Partial<Pick<AgentPresetRegistry, 'remoteExportList'>>;
 
 /** dsh loader 里的一行：插件名与它收到的原始 config。 */
 export type DshLoaderEntry = Entry;

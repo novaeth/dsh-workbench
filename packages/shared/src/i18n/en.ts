@@ -1028,6 +1028,8 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'env.diy.broken.hint': 'The cause is in the {host} startup log. You can let the agent diagnose.',
   'env.diy.presetMissing.why': 'The startup check did not find Workbench DIY mode in the {host} mode list.',
   'env.diy.presetMissing.hint': 'This workbench install is most likely incomplete. Reinstall the workbench.',
+  'env.diy.noBase.why': '{host} currently has no enabled, usable session mode to derive Workbench DIY mode from.',
+  'env.diy.noBase.hint': 'Enable a mode in {host} session mode settings first (for example Traditional mode; custom modes need both skill-filesystem and tool-skill), then restart the workbench.',
   'env.diy.continue': 'Enter the workbench anyway',
 
   'askAgent.title': 'Agent diagnosis needed',
@@ -1059,6 +1061,8 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'diag.hint.preflightDiyRowBroken': 'The cause is in the dsh startup log. You can let the agent diagnose.',
   'diag.code.preflightDiyPresetMissing': 'Workbench DIY mode was not found.',
   'diag.hint.preflightDiyPresetMissing': 'This workbench install is most likely incomplete. Reinstall the workbench.',
+  'diag.code.preflightDiyNoBaseMode': 'No enabled, usable session mode is currently available.',
+  'diag.hint.preflightDiyNoBaseMode': 'Enable a mode in dsh session mode settings (custom modes need both skill-filesystem and tool-skill), then restart the workbench.',
   'diag.code.preflightBridgeHold': 'The browser connection was not established.',
   'diag.hint.preflightBridgeHold': 'Follow the steps in the startup check, then retry.',
   'diag.code.preflightHostOlder': 'The running version is below the version this workbench is adapted to.',

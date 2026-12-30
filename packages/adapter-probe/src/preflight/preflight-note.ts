@@ -17,7 +17,12 @@ export function notePreflightFailed(
 export function notePreflightHold(diag: DiagRecorder | undefined, snapshot: PreflightSnapshot): void {
   const diy = snapshot.diyGap;
   if (diy !== undefined && diy.kind !== 'older-dsh') {
-    const code = diy.kind === 'preset-missing' ? 'PREFLIGHT_DIY_PRESET_MISSING' : 'PREFLIGHT_DIY_ROW_BROKEN';
+    const code =
+      diy.kind === 'broken-row'
+        ? 'PREFLIGHT_DIY_ROW_BROKEN'
+        : diy.kind === 'no-base-mode'
+          ? 'PREFLIGHT_DIY_NO_BASE_MODE'
+          : 'PREFLIGHT_DIY_PRESET_MISSING';
     diag?.once(`preflight:${code}:${diy.rows.join(',')}`, {
       code,
       level: 'warn',

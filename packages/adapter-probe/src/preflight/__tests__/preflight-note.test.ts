@@ -31,12 +31,14 @@ describe('启动检查停住：按症状记一条，重试后同症状不重复'
 
     notePreflightHold(diag, snapshotOf({ diyGap: { kind: 'broken-row', rows: ['a', 'b'], detail: 'never started' } }));
     notePreflightHold(diag, snapshotOf({ diyGap: { kind: 'preset-missing', rows: [], detail: '没有这一行' } }));
+    notePreflightHold(diag, snapshotOf({ diyGap: { kind: 'no-base-mode', rows: [], detail: '没有可用模式' } }));
     notePreflightHold(diag, snapshotOf({ hostGap: { tier: 'older', runtime: '0.3.0-rc.5', verified: '0.4.1-alpha.1' } }));
     notePreflightHold(diag, snapshotOf({ bridgeIssues: ['extension'] }));
     notePreflightHold(diag, snapshotOf({ diyGap: { kind: 'broken-row', rows: ['a', 'b'], detail: 'never started' } }));
 
     expect(diag.recent().map((item) => item.code).sort()).toEqual([
       'PREFLIGHT_BRIDGE_HOLD',
+      'PREFLIGHT_DIY_NO_BASE_MODE',
       'PREFLIGHT_DIY_PRESET_MISSING',
       'PREFLIGHT_DIY_ROW_BROKEN',
       'PREFLIGHT_HOST_OLDER',

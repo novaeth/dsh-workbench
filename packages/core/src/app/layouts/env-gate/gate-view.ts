@@ -301,12 +301,14 @@ function diyCardOf(snapshot: PreflightSnapshot, gate: GateFacts, t: Translate): 
     };
   }
   const step = t('env.step.diy');
-  if (gap.kind === 'preset-missing') {
+  if (gap.kind === 'no-base-mode' || gap.kind === 'preset-missing') {
+    const noBase = gap.kind === 'no-base-mode';
+    const vars = { host: gate.host };
     return {
       mode: 'fallback',
       title: t('askAgent.title'),
-      facts: [t('env.diy.presetMissing.why', { host: gate.host })],
-      hint: t('env.diy.presetMissing.hint'),
+      facts: [t(noBase ? 'env.diy.noBase.why' : 'env.diy.presetMissing.why', vars)],
+      hint: t(noBase ? 'env.diy.noBase.hint' : 'env.diy.presetMissing.hint', vars),
       prompt: fallbackPromptOf(snapshot, gate, t, step, { why: gap.detail }),
     };
   }

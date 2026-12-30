@@ -354,6 +354,20 @@ describe('gateViewOf：卡片（修复卡 / DIY / 宿主版本 / 兜底）', () 
     );
     expect(missing.cards.diy?.facts?.join('\n')).toContain('没有在 dsh 的模式列表里找到');
     expect(missing.cards.diy?.prompt).not.toContain('没有启动的行');
+
+    const noBase = viewOf(
+      snapshotOf({
+        diyGap: {
+          kind: 'no-base-mode',
+          rows: [],
+          detail: '官方当前没有已启用且可用的会话模式，无法派生 workbench-diy',
+        },
+      }),
+    );
+    expect(noBase.cards.diy?.facts?.join('\n')).toContain('没有已启用且可用的会话模式');
+    const noBaseHint = noBase.cards.diy?.methods?.[0]?.steps[0]?.text ?? '';
+    expect(noBaseHint).toContain('会话模式设置');
+    expect(noBaseHint).not.toContain('重新安装');
   });
 
   it('★ 兜底卡英文重写不直译，且同样不带空标签', () => {

@@ -124,6 +124,7 @@ export const DIAG_CODES: readonly DiagCodeSpec[] = [
   envOf('SUPPLY_INSTALL_FAILED', 'supply'),
   envOf('PREFLIGHT_DIY_ROW_BROKEN', 'preflight', true),
   envOf('PREFLIGHT_DIY_PRESET_MISSING', 'preflight', true),
+  envOf('PREFLIGHT_DIY_NO_BASE_MODE', 'preflight', true),
   envOf('PREFLIGHT_BRIDGE_HOLD', 'preflight', true),
   envOf('PREFLIGHT_HOST_OLDER', 'preflight', true),
   envOf('PREFLIGHT_HOST_NEWER', 'preflight', true),

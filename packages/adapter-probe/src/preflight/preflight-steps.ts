@@ -68,7 +68,13 @@ export async function settleDiyStep(
     sink.patch('diy', { status: 'ok', detail: verdict.detail });
     return undefined;
   }
-  const kind = olderDsh ? 'older-dsh' : verdict.rows.length === 0 ? 'preset-missing' : 'broken-row';
+  const kind = olderDsh
+    ? 'older-dsh'
+    : verdict.rows.length > 0
+      ? 'broken-row'
+      : verdict.noBaseMode === true
+        ? 'no-base-mode'
+        : 'preset-missing';
   const command = kind === 'older-dsh' ? { command: DIY_UPGRADE_COMMAND } : {};
   sink.patch('diy', { status: 'warn', detail: verdict.detail, ...command });
   return { kind, rows: verdict.rows, detail: verdict.detail, ...command };

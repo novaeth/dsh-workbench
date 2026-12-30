@@ -51,13 +51,17 @@ function registryOf(
   register: RegisterFn = noopRegister,
   extra: Partial<DshAgentPresetRegistry> = {},
 ): DshAgentPresetRegistry {
+  const rows = () => Object.keys(documents).map((id) => ({ id }));
   return {
-    list: async () => Object.keys(documents).map((id) => ({ id })),
+    list: async () => rows(),
     readDocument: async (id: string) => {
       const document = documents[id];
       if (document === undefined) throw new Error(`Unknown agent preset: ${id}`);
       return document;
     },
+    remoteExportList: async () => ({
+      presets: rows().map((row) => ({ ...row, isDefault: false })),
+    }),
     register,
     ...extra,
   };
@@ -214,6 +218,51 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     const definition = register.mock.calls[0]?.[0] as DshAgentPresetDefinition;
     expect(definition.description).toContain('原来源无法派生');
     expect(String(warn.mock.calls[0]?.[0] ?? '')).toContain('broken');
+  });
+
+  it('★ 默认 ptc 不在名册里（例如 dev 补丁关掉 ptc）：从名册里另一个可用模式派生', async () => {
+    const register = vi.fn<RegisterFn>(async () => async () => undefined);
+    const { ctx, warn } = harness(
+      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS) }, register),
+    );
+    registerDiyPreset(ctx, portOf());
+    await flush();
+    expect(register).toHaveBeenCalledTimes(1);
+    const definition = register.mock.calls[0]?.[0] as DshAgentPresetDefinition;
+    expect(definition.description).toContain('基于传统模式');
+    expect(definition.description).toContain('原来源不可用');
+    const logs = warn.mock.calls.map((call) => String(call[0])).join('\n');
+    expect(logs).toContain('ptc');
+    expect(logs).toContain('standard');
+  });
+
+  it('官方开关关掉的模式（不在可派名册里）不算兜底：传统模式被禁用时不拿它凑数', async () => {
+    vi.useFakeTimers();
+    const register = vi.fn<RegisterFn>(async () => async () => undefined);
+    const { ctx, cleanups } = harness(
+      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS) }, register, {
+        remoteExportList: async () => ({ presets: [], legacyIds: ['standard'], legacyEnabled: false }),
+      }),
+    );
+    registerDiyPreset(ctx, portOf());
+    await flush();
+    expect(register).not.toHaveBeenCalled();
+    cleanups[0]?.();
+  });
+
+  it('备用来源也要带齐锚点：只有缺锚点的模式时不硬注册，继续等', async () => {
+    vi.useFakeTimers();
+    const register = vi.fn<RegisterFn>(async () => async () => undefined);
+    const { ctx, cleanups } = harness(
+      registryOf(
+        { chat: documentOf('chat', [{ id: 'persona', name: '@deepseek-ai/dsh-persona' }]) },
+        register,
+      ),
+    );
+    registerDiyPreset(ctx, portOf());
+    await flush();
+    expect(register).not.toHaveBeenCalled();
+    cleanups[0]?.();
   });
 
   it('★ 旧 cordis 被 dsh 规范化为 standard：说明按实际声明的名字走，不写旧创造模式', async () => {

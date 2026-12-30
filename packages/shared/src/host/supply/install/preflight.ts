@@ -17,7 +17,7 @@ export interface PreflightStep {
 }
 
 export interface PreflightDiyGap {
-  readonly kind: 'older-dsh' | 'broken-row' | 'preset-missing';
+  readonly kind: 'older-dsh' | 'broken-row' | 'preset-missing' | 'no-base-mode';
   readonly rows: readonly string[];
   readonly detail: string;
   readonly command?: string;

@@ -1021,6 +1021,8 @@ export const zh = {
   'env.diy.broken.hint': '原因在 {host} 的启动日志里，可以让 agent 诊断。',
   'env.diy.presetMissing.why': '启动检查没有在 {host} 的模式列表里找到「工作台 DIY 模式」。',
   'env.diy.presetMissing.hint': '通常是这次工作台安装不完整。请重新安装一次工作台。',
+  'env.diy.noBase.why': '{host} 当前没有已启用且可用的会话模式，没法据此派生「工作台 DIY 模式」。',
+  'env.diy.noBase.hint': '先在 {host} 的会话模式设置里启用一个模式（例如传统模式；自定义模式需带齐 skill-filesystem 与 tool-skill），再重启工作台。',
   'env.diy.continue': '先进入工作台',
 
   'askAgent.title': '需要 agent 诊断',
@@ -1052,6 +1054,8 @@ export const zh = {
   'diag.hint.preflightDiyRowBroken': '原因在 dsh 的启动日志里，可以让 agent 诊断。',
   'diag.code.preflightDiyPresetMissing': '没有找到「工作台 DIY 模式」。',
   'diag.hint.preflightDiyPresetMissing': '通常是这次工作台安装不完整。请重新安装一次工作台。',
+  'diag.code.preflightDiyNoBaseMode': '官方当前没有已启用且可用的会话模式。',
+  'diag.hint.preflightDiyNoBaseMode': '在 dsh 的会话模式设置里启用一个模式（自定义模式需带齐 skill-filesystem 与 tool-skill），再重启工作台。',
   'diag.code.preflightBridgeHold': '浏览器连接没有建立。',
   'diag.hint.preflightBridgeHold': '请按启动检查里的步骤修复后重试。',
   'diag.code.preflightHostOlder': '当前运行的版本低于工作台适配的版本。',
