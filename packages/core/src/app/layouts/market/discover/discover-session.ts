@@ -17,7 +17,7 @@ import {
 import {
   armTimer,
   cancelTimer,
-  createListeners,
+  createSnapshotChannel,
   createTimerSlot,
   sameFields,
 } from '@/kernel/client/store-kit';
@@ -74,10 +74,8 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
   let disposed = false;
   const slowTimer = createTimerSlot();
   let offFact: (() => void) | null = null;
-  let snapshotValue: DiscoverSnapshot | null = null;
   const latestLoad = createLatestRead<DiscoverPayload>();
   const latestSources = createLatestRead<MarketSourcesPayload>();
-  const listeners = createListeners();
 
   const currentSelected = (): string | null => knownSources?.selected ?? payload?.selected ?? null;
 
@@ -142,12 +140,13 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     };
   };
 
+  const channel = createSnapshotChannel(snapshotNow, (left, right) =>
+    sameFields(left, right, snapshotComparators),
+  );
+
   const publish = (): void => {
-    const next = snapshotNow();
-    if (snapshotValue !== null && sameFields(snapshotValue, next, snapshotComparators)) return;
-    snapshotValue = next;
     if (disposed) return;
-    listeners.notify();
+    channel.publish();
   };
 
   const startSlowTimer = (): void => {
@@ -436,14 +435,9 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     void load(true);
   };
 
-  const snapshot = (): DiscoverSnapshot => {
-    if (snapshotValue === null) snapshotValue = snapshotNow();
-    return snapshotValue;
-  };
-
   return {
-    snapshot,
-    subscribe: listeners.subscribe,
+    snapshot: channel.snapshot,
+    subscribe: channel.subscribe,
     activate,
     dispose,
     reload,

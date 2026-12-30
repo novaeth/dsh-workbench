@@ -4,6 +4,7 @@ import {
   bindIntents,
   cancelTimer,
   createListeners,
+  createSnapshotChannel,
   createStore,
   createTimerSlot,
   sameFields,
@@ -123,5 +124,46 @@ describe('bindIntents', () => {
     expect(bound.value).toBe(1);
     expect(bound.run).toBe(run);
     expect(bound).not.toHaveProperty('other');
+  });
+});
+describe('createSnapshotChannel', () => {
+  it('首次读取即快照；值没变不通知，变了才通知新快照', () => {
+    let state = { count: 1, tags: ['a'] };
+    const channel = createSnapshotChannel(() => ({ count: state.count, tags: state.tags }));
+    const seen: { count: number; tags: string[] }[] = [];
+    channel.subscribe(() => seen.push(channel.snapshot()));
+
+    expect(channel.snapshot()).toEqual({ count: 1, tags: ['a'] });
+    state = { count: 1, tags: ['a'] };
+    channel.publish();
+    expect(seen).toEqual([]);
+
+    state = { count: 2, tags: ['a'] };
+    channel.publish();
+    expect(seen).toEqual([{ count: 2, tags: ['a'] }]);
+
+    channel.publish();
+    expect(seen).toHaveLength(1);
+  });
+
+  it('自定义比较器随快照形状传入；clear 退订全部监听', () => {
+    let state = { nested: { value: 1 } };
+    const channel = createSnapshotChannel(() => state, (left, right) => left.nested.value === right.nested.value);
+    let hits = 0;
+    channel.subscribe(() => { hits += 1; });
+
+    state = { nested: { value: 1 } };
+    channel.publish();
+    expect(hits).toBe(0);
+
+    state = { nested: { value: 2 } };
+    channel.publish();
+    expect(hits).toBe(1);
+
+    channel.clear();
+    state = { nested: { value: 3 } };
+    channel.publish();
+    expect(hits).toBe(1);
+    expect(channel.snapshot().nested.value).toBe(3);
   });
 });

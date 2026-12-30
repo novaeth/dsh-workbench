@@ -21,9 +21,8 @@ import {
 import {
   armTimer,
   cancelTimer,
-  createListeners,
+  createSnapshotChannel,
   createTimerSlot,
-  sameFields,
 } from '@/kernel/client/store-kit';
 import {
   INSPECT_TIMEOUT_MS,
@@ -76,7 +75,6 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   let autoChecked = false;
   let started = false;
   let disposed = false;
-  const listeners = createListeners();
 
   const snapshotNow = (): AddModuleSnapshot => ({
     spec,
@@ -96,14 +94,11 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     task: deps.ledger.current(),
   });
 
-  let snapshotValue = snapshotNow();
+  const channel = createSnapshotChannel(snapshotNow);
 
   const publish = (): void => {
-    const next = snapshotNow();
-    if (sameFields(snapshotValue, next)) return;
-    snapshotValue = next;
     if (disposed) return;
-    listeners.notify();
+    channel.publish();
   };
 
   const cancelInspect = (): void => {
@@ -490,8 +485,8 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   };
 
   return {
-    snapshot: () => snapshotValue,
-    subscribe: listeners.subscribe,
+    snapshot: channel.snapshot,
+    subscribe: channel.subscribe,
     start,
     dispose,
     setSpec,
