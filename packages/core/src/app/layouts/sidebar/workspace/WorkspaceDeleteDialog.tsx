@@ -1,9 +1,8 @@
 import { Fragment, createElement as h } from 'react';
 import type { Translate, WorkspaceView } from '@dsh-workbench/shared';
 import styles from './WorkspaceDeleteDialog.module.css';
-import { Note } from '@dsh-workbench/shared';
+import { Note, workspaceLabelOf } from '@dsh-workbench/shared';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayNameOf } from '../workspace-state/workspace-name';
 import { useWorkspaceWrite } from '../workspace-state/use-workspace-write';
 
 export interface WorkspaceDeleteDialogProps {
@@ -15,8 +14,7 @@ export interface WorkspaceDeleteDialogProps {
 
 export function WorkspaceDeleteDialog({ workspace, t, onClose, onConfirm }: WorkspaceDeleteDialogProps) {
   const { busy, failed, submit } = useWorkspaceWrite(onConfirm, onClose);
-  const { dir, name } = displayNameOf(workspace, t('project.group.defaultWorkspace'));
-  const displayTitle = name === '' ? dir : name;
+  const displayTitle = workspaceLabelOf(workspace, t('project.group.defaultWorkspace'));
 
   return (
     <Modal

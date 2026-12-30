@@ -929,6 +929,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 
 - 显示状态按**工作台目录根**（`HostKit.workspaceRootOf`，按 ADR-0134 解析）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
 - **工作台目录根**的唯一解析是 shared 的 `workspace-folders.ts`（`workspaceDirectoryRootOf` / `workspaceRootOf`）：宿主的 `workspace-root.ts` 对会话 cwd 与工作区文件夹都做 realpath 规范化，经新增的 `workspace-folders` 路由给出规范化后的文件夹；浏览器的 `shared/api/workspace-snapshot.ts` 把它们合入工作区 / environment 快照。官方 dsh UI 仍读官方 `workspaces`，工作台组件读 `workbenchWorkspaces`（官方 `workspaces` root hook 不允许覆盖），符号链接、尾斜杠与次要文件夹得到同一个根（ADR-0183）。
+- **工作区显示名（workspace name）** module（`shared/src/lib/workspace/workspace-name.ts`）拥有默认工作区判定 `isDefaultWorkspace`、目录名 `workspaceDirOf`、两行显示 `displayNameOf`、单行标签 `workspaceLabelOf` 与默认工作区哨兵翻译 `workspaceLabelTextOf`；左栏切换器 / 行标签 / 菜单 / 删除对话框、会话归属与最近分组、宿主最近座位快照都投影同一结果，只有宿主仍负责取 environment 主目录与失败日志。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - profile 的 `cordis.patch.yml` 由**patch 文档（patch document）** module（`shared/src/host/patch/patch-document.ts`）用 YAML AST 读块与元数据，并在上面提供模块行同步与 config-sync 合并；两种写法的字节与错误出口保持（ADR-0164）。
 - 左栏档位的块停用 / 启用并回 patch 文档：`sidebar-edition.ts` 只经 `readPatchDocument` 的 `blockById` / `blockDisabled` / `withBlockDisabled` 读写 `ui-sidebar` 块，保留现有 disabled 语义（含注释 / CRLF 容忍与 `!!js` 守卫行不改写）（ADR-0168）。

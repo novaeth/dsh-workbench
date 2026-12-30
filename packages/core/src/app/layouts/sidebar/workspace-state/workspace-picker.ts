@@ -1,14 +1,8 @@
-import type { EnvironmentView, Translate, WorkspaceView } from '@dsh-workbench/shared';
-import { DEFAULT_WORKSPACE_TITLE } from '@dsh-workbench/shared';
+import type { EnvironmentView, Translate, WorkspaceDisplayName, WorkspaceView } from '@dsh-workbench/shared';
+import { displayNameOf, isDefaultWorkspace } from '@dsh-workbench/shared';
 import { attentionListRank, type Attention, type WorkspaceAttention } from '@/modules/sessions';
 import { workshopStateOf } from '@/shared/api/workshop-state';
-import {
-  basenameOf,
-  displayNameOf,
-  matchWorkspaces,
-  workspaceTooltipOf,
-  type WorkspaceDisplayName,
-} from './workspace-name';
+import { matchWorkspaces, workspaceTooltipOf } from './workspace-name';
 
 export interface WorkspacePickerOrder {
   readonly attention: ReadonlyMap<string, WorkspaceAttention>;
@@ -107,10 +101,6 @@ interface WorkspaceSectionOrdering {
 const FLOATING_RANK = 0;
 
 const HEADINGS_MIN_ITEMS = 4;
-
-function isDefaultWorkspace(workspace: WorkspaceView): boolean {
-  return workspace.title === DEFAULT_WORKSPACE_TITLE || basenameOf(workspace.path) === DEFAULT_WORKSPACE_TITLE;
-}
 
 function orderedWorkspaces(
   rows: readonly WorkspaceView[],

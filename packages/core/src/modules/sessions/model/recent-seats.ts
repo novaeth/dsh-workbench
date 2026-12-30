@@ -1,5 +1,5 @@
 import type { RecentSeatRow } from '@dsh-workbench/shared';
-import { compareByRecency } from './workspace-sessions';
+import { compareByRecency } from './session-recency';
 
 export interface RecentActivity {
   readonly pending: boolean;

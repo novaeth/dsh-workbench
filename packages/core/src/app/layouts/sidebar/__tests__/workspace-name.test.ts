@@ -1,83 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import {
-  basenameOf,
-  displayNameOf,
-  matchWorkspaces,
-  workspaceTooltipOf,
-} from '../workspace-state/workspace-name';
+import { pathBase } from '@dsh-workbench/shared';
+import { matchWorkspaces, workspaceTooltipOf } from '../workspace-state/workspace-name';
 
-const at = (path: string, title?: string) => ({ path, title: title ?? basenameOf(path) });
+const at = (path: string, title?: string) => ({ path, title: title ?? pathBase(path) });
 const ws = (workspaceId: string, path: string, title?: string, environmentId = 'env') => ({
   workspaceId,
   defaultEnvironmentId: environmentId,
   path,
-  title: title ?? basenameOf(path),
+  title: title ?? pathBase(path),
 });
 const env = (environmentId: string, folders: readonly string[]) => ({
   environmentId,
   resources: folders.map((path) => ({ kind: 'dir', path })),
-});
-
-describe('basenameOf', () => {
-  it('取最后一段', () => {
-    expect(basenameOf('/Users/you/项目/dsh-workbench')).toBe('dsh-workbench');
-  });
-
-  it('忽略结尾斜杠', () => {
-    expect(basenameOf('/a/b/c/')).toBe('c');
-    expect(basenameOf('relative/dir/')).toBe('dir');
-  });
-
-  it('没有段时返回自己或空', () => {
-    expect(basenameOf('/')).toBe('');
-    expect(basenameOf('')).toBe('');
-    expect(basenameOf('solo')).toBe('solo');
-  });
-
-  it('认 windows 分隔符', () => {
-    expect(basenameOf('C:\\work\\repo')).toBe('repo');
-    expect(basenameOf('C:\\work\\repo\\')).toBe('repo');
-  });
-});
-
-describe('displayNameOf（目录名为主标签，别名作备注）', () => {
-  it('title 就是目录名时不显示别名备注', () => {
-    expect(displayNameOf(at('/a/dsh-workbench'))).toEqual({ dir: 'dsh-workbench', name: '' });
-  });
-
-  it('title 与目录名不同时当备注别名，主标签仍是目录名', () => {
-    expect(displayNameOf(at('/a/dsh-workbench', '工作台外壳'))).toEqual({
-      dir: 'dsh-workbench',
-      name: '工作台外壳',
-    });
-  });
-
-  it('默认工作区哨兵值不算别名', () => {
-    expect(displayNameOf({ path: '/a/dsh-workbench', title: 'default-workspace' }).name).toBe('');
-  });
-
-  it('默认工作区的本地名称放在备注里，主标签仍是目录名', () => {
-    expect(displayNameOf({ path: '/a/default-workspace', title: 'default-workspace' }, '默认工作区')).toEqual({
-      dir: 'default-workspace',
-      name: '默认工作区',
-    });
-    expect(displayNameOf({ path: '/a/default-workspace', title: '我的默认' }, '默认工作区')).toEqual({
-      dir: 'default-workspace',
-      name: '我的默认',
-    });
-    expect(displayNameOf({ path: '/a/默认工作区', title: 'default-workspace' }, '默认工作区')).toEqual({
-      dir: '默认工作区',
-      name: '',
-    });
-  });
-
-  it('空白 title 不算别名', () => {
-    expect(displayNameOf({ path: '/a/x', title: '   ' }).name).toBe('');
-  });
-
-  it('根路径退回路径自己当目录名', () => {
-    expect(displayNameOf({ path: '/', title: '/' })).toEqual({ dir: '/', name: '' });
-  });
 });
 
 describe('matchWorkspaces', () => {
@@ -93,13 +27,13 @@ describe('matchWorkspaces', () => {
   });
 
   it('按目录名命中，且不分大小写', () => {
-    expect(matchWorkspaces(items, 'MODULES-REPO').map((item) => basenameOf(item.path))).toEqual([
+    expect(matchWorkspaces(items, 'MODULES-REPO').map((item) => pathBase(item.path))).toEqual([
       'modules-repo',
     ]);
   });
 
   it('按备注别名（title）命中', () => {
-    expect(matchWorkspaces(items, '模块').map((item) => basenameOf(item.path))).toEqual([
+    expect(matchWorkspaces(items, '模块').map((item) => pathBase(item.path))).toEqual([
       'modules-repo',
     ]);
   });

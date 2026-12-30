@@ -59,6 +59,7 @@ const HOST_EXTRA = [
   './lib/progress-category.js',
   './lib/ui.js',
   './lib/workspace/workspace-folders.js',
+  './lib/workspace/workspace-name.js',
   './lib/workspace/board-fact.js',
   './lib/concurrency.js',
   './lib/sidebar-contract.js',

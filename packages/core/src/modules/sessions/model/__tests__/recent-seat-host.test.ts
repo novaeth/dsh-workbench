@@ -326,7 +326,7 @@ describe('宿主内存的最近分组抢位', () => {
     world.mount();
     await settle();
     expect(world.snapshot().rows).toEqual({
-      a: { workspaceId: 'w1', workspace: '/w/alpha' },
+      a: { workspaceId: 'w1', workspace: 'alpha' },
     });
   });
 

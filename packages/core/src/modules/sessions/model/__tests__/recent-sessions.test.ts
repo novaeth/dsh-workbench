@@ -115,7 +115,7 @@ describe('recentSessions', () => {
     expect(result.map((entry) => entry.row.id)).toEqual(['dup', 'other']);
   });
 
-  it('★ 没成员就返回空；标题为空时工作区名回落到路径（与现有跨工作区搜索同一口径）', () => {
+  it('★ 没成员就返回空；标题为空时工作区名回落到目录名（与现有跨工作区搜索同一口径）', () => {
     const list = snapshot([row('solo', { updatedAt: 1 })]);
     const workspaces = [workspace('w1', '', ['solo'])];
 
@@ -124,7 +124,7 @@ describe('recentSessions', () => {
     ).toEqual([]);
     expect(
       recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [], orderLoaded: false })[0]?.workspace,
-    ).toBe(workspaces[0]?.path);
+    ).toBe('w1');
   });
 
   it('★ 未挂工作区的会话也算最近成员并标记未分组；归档、子代理与空白不算', () => {

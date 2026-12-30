@@ -1,10 +1,7 @@
 import type { RecentSeatRow, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { UNGROUPED_GROUP_ID } from './session-groups';
-import {
-  compareByRecency,
-  workspaceSessionCandidates,
-  type WorkspaceSessionCandidate,
-} from './workspace-sessions';
+import { compareByRecency } from './session-recency';
+import { workspaceSessionCandidates, type WorkspaceSessionCandidate } from './workspace-sessions';
 
 export type RecentSessionRow = WorkspaceSessionCandidate;
 

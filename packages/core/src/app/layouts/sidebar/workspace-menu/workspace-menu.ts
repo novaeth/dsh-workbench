@@ -8,7 +8,7 @@ import type {
   WorkspaceView,
 } from '@dsh-workbench/shared';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
-import { displayNameOf } from '../workspace-state/workspace-name';
+import { workspaceLabelOf } from '@dsh-workbench/shared';
 import { createListeners } from '@/kernel/client/store-kit';
 
 export interface WorkspaceDeleteTarget {
@@ -207,14 +207,13 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
         live.close();
         return;
       }
-      const { dir, name } = displayNameOf(workspace);
       live.open(
         {
           kind: 'workspace',
           value: {
             workspaceId: workspace.workspaceId as WorkspaceId,
             path: workspace.path,
-            displayTitle: name === '' ? dir : name,
+            displayTitle: workspaceLabelOf(workspace),
           },
         },
         openMenu.point,

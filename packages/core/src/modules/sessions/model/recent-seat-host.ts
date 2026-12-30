@@ -9,6 +9,7 @@ import type {
   DshWorkspaceRegistry,
 } from '@dsh-workbench/shared/host-internal/base';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
+import { workspaceLabelOf } from '@dsh-workbench/shared/host-internal/base';
 import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { sessionGroupEntriesOf, type SessionGroupWorkspace } from './session-groups';
 import { sessionAdmittedOf } from './session-admission';
@@ -259,10 +260,11 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
 
   type RegistryWorkspace = ReturnType<DshWorkspaceRegistry['list']>[number];
 
-  const workspaceLabelOf = (registry: DshWorkspaceRegistry, workspace: RegistryWorkspace): string => {
-    if (workspace.title !== '') return workspace.title;
+  const workspaceLabelAt = (registry: DshWorkspaceRegistry, workspace: RegistryWorkspace): string => {
+    if (workspace.title.trim() !== '') return workspaceLabelOf({ path: '', title: workspace.title });
     try {
-      return registry.environments.mainDirectory(workspace.defaultEnvironmentId);
+      const path = registry.environments.mainDirectory(workspace.defaultEnvironmentId);
+      return workspaceLabelOf({ path, title: workspace.title });
     } catch (error) {
       ctx.logger?.warn?.(`[dsh-workbench] 读取工作区 ${String(workspace.id)} 主目录失败：${String(error)}`);
       return '';
@@ -276,7 +278,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
       ? []
       : registry.list().map((workspace) => ({
           workspaceId: String(workspace.id),
-          label: workspaceLabelOf(registry, workspace),
+          label: workspaceLabelAt(registry, workspace),
           sessionIds: workspace.sessionIds.map(String),
         }));
     const archivedIds = new Set(registry === undefined ? [] : registry.archivedSessionIds.map(String));

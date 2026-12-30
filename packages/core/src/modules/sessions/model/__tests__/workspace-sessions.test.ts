@@ -53,11 +53,11 @@ describe('workspaceSessionCandidates', () => {
     expect(result[0]?.workspace).toBe('甲');
   });
 
-  it('★ 工作区标题为空时带路径作为标识', () => {
+  it('★ 工作区标题为空时带目录名作为标识', () => {
     const list = snapshot([row('solo')]);
     const workspaces = [workspace('w1', '', ['solo'])];
     const result = workspaceSessionCandidates({ workspaces, list, archivedIds: new Set() });
-    expect(result[0]?.workspace).toBe(workspaces[0]?.path);
+    expect(result[0]?.workspace).toBe('w1');
   });
 
   it('★ 默认只取工作区成员；includeUngrouped 把未挂工作区的会话补成未分组成员', () => {

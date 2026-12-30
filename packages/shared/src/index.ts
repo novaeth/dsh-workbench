@@ -132,3 +132,4 @@ export * from './lib/text.js';
 export * from './lib/ui.js';
 export * from './lib/workspace/board-fact.js';
 export * from './lib/workspace/workspace-folders.js';
+export * from './lib/workspace/workspace-name.js';

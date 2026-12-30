@@ -1,8 +1,8 @@
 import { createElement as h } from 'react';
 import type { Translate, WorkspaceView } from '@dsh-workbench/shared';
+import { displayNameOf } from '@dsh-workbench/shared';
 
 import { IconEllipsisOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayNameOf } from '../workspace-state/workspace-name';
 import styles from './ProjectSwitcher.module.css';
 
 export interface WorkspaceMenuOpen {

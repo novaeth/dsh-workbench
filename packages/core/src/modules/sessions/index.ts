@@ -45,9 +45,11 @@ export {
 } from './model/recent-seats';
 export {
   compareByRecency,
+  type RecencyKey,
+} from './model/session-recency';
+export {
   type CandidateEntry,
   type CandidateWorkspace,
-  type RecencyKey,
 } from './model/workspace-sessions';
 export {
   UNGROUPED_GROUP_ID,

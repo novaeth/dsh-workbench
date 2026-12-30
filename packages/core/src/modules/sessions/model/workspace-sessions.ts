@@ -1,4 +1,5 @@
 import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { workspaceLabelOf } from '@dsh-workbench/shared';
 import {
   sessionGroupEntriesOf,
   type SessionGroupEntry,
@@ -24,24 +25,13 @@ export type CandidateWorkspace = SessionGroupWorkspace;
 
 export type CandidateEntry = SessionGroupEntry;
 
-export interface RecencyKey {
-  readonly id: string;
-  readonly updatedAt: number;
-}
-
-export function compareByRecency(left: RecencyKey, right: RecencyKey): number {
-  if (left.updatedAt !== right.updatedAt) return right.updatedAt - left.updatedAt;
-  if (left.id === right.id) return 0;
-  return left.id < right.id ? -1 : 1;
-}
-
 export function workspaceSessionCandidates(
   input: WorkspaceSessionsInput,
 ): WorkspaceSessionCandidate[] {
   const entries = sessionGroupEntriesOf({
     workspaces: input.workspaces.map((workspace) => ({
       workspaceId: workspace.workspaceId,
-      label: workspace.title === '' ? workspace.path : workspace.title,
+      label: workspaceLabelOf(workspace),
       sessionIds: workspace.sessionIds,
     })),
     archivedIds: input.archivedIds,

@@ -1,33 +1,10 @@
-import type { Translate, WorkspaceEnvironmentFolders } from '@dsh-workbench/shared';
-import { DEFAULT_WORKSPACE_TITLE, pathBase, workspaceFoldersOf } from '@dsh-workbench/shared';
+import type { Translate, WorkspaceEnvironmentFolders, WorkspaceNamed } from '@dsh-workbench/shared';
+import { displayNameOf, pathBase, workspaceFoldersOf } from '@dsh-workbench/shared';
 import { workshopStateOf } from '@/shared/api/workshop-state';
 
-export interface Named {
-  readonly path: string;
-  readonly title: string;
-}
-
-export interface WorkspaceLabelItem extends Named {
+export interface WorkspaceLabelItem extends WorkspaceNamed {
   readonly workspaceId: string;
   readonly defaultEnvironmentId?: string | undefined;
-}
-
-export interface WorkspaceDisplayName {
-  readonly dir: string;
-  readonly name: string;
-}
-
-export function basenameOf(path: string): string {
-  return pathBase(path);
-}
-
-export function displayNameOf(workspace: Named, defaultName?: string): WorkspaceDisplayName {
-  const dir = basenameOf(workspace.path) || workspace.path;
-  const title = workspace.title.trim();
-  const isDefault = title === DEFAULT_WORKSPACE_TITLE || dir === DEFAULT_WORKSPACE_TITLE;
-  const custom = title !== '' && title !== dir && title !== DEFAULT_WORKSPACE_TITLE;
-  const defaultSubtitle = isDefault && defaultName !== undefined && defaultName !== dir ? defaultName : '';
-  return { dir, name: custom ? title : defaultSubtitle };
 }
 
 export function matchWorkspaces<
@@ -54,7 +31,7 @@ export function matchWorkspaces<
       dir,
       name,
       workspace.path,
-      ...folders.flatMap((folder) => [folder, basenameOf(folder)]),
+      ...folders.flatMap((folder) => [folder, pathBase(folder)]),
     ];
     return fields.some((field) => field.toLowerCase().includes(needle));
   });
