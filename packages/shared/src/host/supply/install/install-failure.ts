@@ -1,7 +1,7 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { InstallFailure, InstallFailureKind } from '../../../contract/readers/command.js';
-import { failureSummaryOf } from '../../platform/ops/shell-text.js';
+import { failureSummaryOf, splitShellLine } from '../../platform/ops/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
 
 const TARGET_FLAGS = ['--prefix', '--cache', '--dir', '--store-dir'];
@@ -23,17 +23,8 @@ export interface DirFacts {
   readonly writable: boolean;
 }
 
-export function commandTokens(command: string): string[] {
-  const tokens: string[] = [];
-  const token = /'([^']*)'|"([^"]*)"|(\S+)/g;
-  for (let match = token.exec(command); match !== null; match = token.exec(command)) {
-    tokens.push(match[1] ?? match[2] ?? match[3] ?? '');
-  }
-  return tokens;
-}
-
 export function installVerbAt(command: string): number | undefined {
-  const tokens = commandTokens(command);
+  const tokens = splitShellLine(command);
   const limit = Math.min(tokens.length - 1, LAUNCHER_TOKENS + 1);
   for (let index = 0; index < limit; index += 1) {
     if (!PACKAGE_MANAGER.test(binNameOf(tokens[index] ?? ''))) continue;
@@ -48,7 +39,7 @@ function binNameOf(token: string): string {
 }
 
 export function installTargets(command: string): string[] {
-  const tokens = commandTokens(command);
+  const tokens = splitShellLine(command);
   const targets: string[] = [];
   for (let index = 0; index < tokens.length - 1; index += 1) {
     if (TARGET_FLAGS.includes(tokens[index] ?? '')) targets.push(tokens[index + 1] ?? '');
@@ -69,7 +60,7 @@ export function authSourceOf(output: string, command: string): string | undefine
 }
 
 export function registryIn(command: string): string | undefined {
-  const tokens = commandTokens(command);
+  const tokens = splitShellLine(command);
   for (let index = 0; index < tokens.length - 1; index += 1) {
     if (tokens[index] !== '--registry') continue;
     const value = tokens[index + 1] ?? '';

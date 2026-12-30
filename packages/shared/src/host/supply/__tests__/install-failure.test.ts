@@ -31,6 +31,11 @@ describe('installTargets（从我们自己的安装命令里挑出写点）', ()
   it('没有 --prefix / --cache 就没有写点', () => {
     expect(installTargets('npm ls --json --depth 0')).toEqual([]);
   });
+
+  it('引号里的转义与相邻引号段按同一份分词拼回写点', () => {
+    expect(installTargets('npm i --prefix "/Users/a \\"b\\"/x" foo')).toEqual(['/Users/a "b"/x']);
+    expect(installTargets(`npm i --prefix '/Users/a'" b/x" foo`)).toEqual(['/Users/a b/x']);
+  });
 });
 
 describe('classifyInstallFailure', () => {
@@ -234,6 +239,7 @@ describe('installWriteProblem（装之前先看一眼，省得白跑）', () => 
     expect(installVerbAt("'/Applications/x/node' '/Users/me/.dsh/workbench/pnpm.cjs' add --dir '/x' foo")).toBe(2);
     expect(installVerbAt("'/usr/local/bin/pnpm' add --dir '/x' foo")).toBe(1);
     expect(installVerbAt("C:\\node\\node.exe C:\\tools\\pnpm.cmd install --dir C:\\x")).toBe(2);
+    expect(installVerbAt(`'/Applications/a b/pnpm' add --dir '/x'`)).toBe(1);
     expect(installVerbAt("'/usr/local/bin/pnpm' remove --dir '/x' foo")).toBeUndefined();
     expect(installVerbAt("echo 'warehouse'")).toBeUndefined();
   });

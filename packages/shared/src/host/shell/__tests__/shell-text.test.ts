@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { cmdNameOf, failureSummaryOf, quoteShellArg, quoteShellArgFor, shellKindOf, tailLines } from '../shell-text.js';
+import { splitShellLine } from '../../platform/ops/shell-text.js';
 
 function shellSees(value: string): string {
   return execFileSync('/bin/sh', ['-c', `printf '%s' ${quoteShellArg(value)}`], {
@@ -25,6 +26,33 @@ describe.skipIf(process.platform === 'win32')('quoteShellArg（POSIX /bin/sh）'
     for (const raw of ['$(whoami)', '`id`', 'a; rm -rf /', 'a && b', '*', '"double"', '\\n']) {
       expect(shellSees(raw), raw).toBe(raw);
     }
+  });
+});
+
+describe('splitShellLine（一条命令怎么拆只有一个答案）', () => {
+  it('引号里的空格留在一个词里，相邻引号段拼回同一个词', () => {
+    expect(splitShellLine(`pnpm add --dir '/Users/a b/x' foo`)).toEqual(['pnpm', 'add', '--dir', '/Users/a b/x', 'foo']);
+    expect(splitShellLine(`'/Users/a'"/x y" tail`)).toEqual(['/Users/a/x y', 'tail']);
+  });
+
+  it('转义只在转义字符前生效：空格、引号、反斜杠', () => {
+    expect(splitShellLine('npm i --prefix a\\ b')).toEqual(['npm', 'i', '--prefix', 'a b']);
+    expect(splitShellLine('npm i --prefix "/Users/a \\"b\\"/x"')).toEqual([
+      'npm',
+      'i',
+      '--prefix',
+      '/Users/a "b"/x',
+    ]);
+  });
+
+  it('Windows 路径里的反斜杠原样留下', () => {
+    expect(splitShellLine('C:\\node\\node.exe C:\\tools\\pnpm.cmd install --dir C:\\x')).toEqual([
+      'C:\\node\\node.exe',
+      'C:\\tools\\pnpm.cmd',
+      'install',
+      '--dir',
+      'C:\\x',
+    ]);
   });
 });
 

@@ -22,6 +22,10 @@ export function quoteShellArgFor(value: unknown, platform?: NodeJS.Platform | Ho
 }
 
 
+const ESCAPED_IN_DOUBLE_QUOTES: ReadonlySet<string> = new Set(['"', '\\']);
+
+const ESCAPED_IN_WORD: ReadonlySet<string> = new Set(["'", '"', '\\', ' ', '\t', '\n', '\r']);
+
 export function splitShellLine(line: string): readonly string[] {
   const words: string[] = [];
   let current = '';
@@ -35,12 +39,13 @@ export function splitShellLine(line: string): readonly string[] {
   };
   for (let index = 0; index < line.length; index += 1) {
     const char = line.charAt(index);
+    const next = index + 1 < line.length ? line.charAt(index + 1) : undefined;
     if (quote !== undefined) {
       if (char === quote) {
         quote = undefined;
-      } else if (char === '\\' && quote === '"' && index + 1 < line.length) {
+      } else if (char === '\\' && quote === '"' && next !== undefined && ESCAPED_IN_DOUBLE_QUOTES.has(next)) {
         index += 1;
-        current += line.charAt(index);
+        current += next;
       } else {
         current += char;
       }
@@ -51,9 +56,9 @@ export function splitShellLine(line: string): readonly string[] {
       inWord = true;
       continue;
     }
-    if (char === '\\' && index + 1 < line.length) {
+    if (char === '\\' && next !== undefined && ESCAPED_IN_WORD.has(next)) {
       index += 1;
-      current += line.charAt(index);
+      current += next;
       inWord = true;
       continue;
     }
