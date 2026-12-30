@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { parseBlocks } from './patch-blocks.mjs';
+import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
+import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 const home = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
 const sourceName = process.env.WB_SOURCE_PROFILE?.trim() || 'web';
@@ -50,10 +51,14 @@ function copySettingRows() {
     say('来源没有 cordis.patch.yml，跳过设置复制');
     return;
   }
-  const sourceBlocks = parseBlocks(readText(sourcePatch));
+  const sourceRead = readPatchDocument(readText(sourcePatch));
+  if (!sourceRead.ok) fail(`来源 profile 的 cordis.patch.yml 解析失败：${sourceRead.reason}`);
+  const sourceBlocks = sourceRead.document.blocks();
   const initial = existsSync(targetPatch) ? readText(targetPatch) : '';
-  let current = initial.replace(/^\s*\[\]\s*$/m, '');
-  const targetKeys = new Set(parseBlocks(current).map((block) => block.key));
+  const targetRead = readPatchDocument(initial.replace(/^\s*\[\]\s*$/m, ''));
+  if (!targetRead.ok) fail(`目标 profile 的 cordis.patch.yml 解析失败：${targetRead.reason}`);
+  let current = targetRead.document.text();
+  const targetKeys = new Set(targetRead.document.blocks().map((block) => block.key));
   const copied = [];
   const skipped = [];
   let plugins = 0;
@@ -66,12 +71,15 @@ function copySettingRows() {
       skipped.push(block.id);
       continue;
     }
-    const body = rewritePaths(block.body);
-    current = `${current.replace(/\s+$/, '')}\n\n${body}\n`;
-    writeFileSync(targetPatch, current, 'utf8');
+    const read = readPatchDocument(current);
+    if (!read.ok) fail(`目标 profile 的 cordis.patch.yml 解析失败：${read.reason}`);
+    const merged = read.document.mergeBlocks([{ ...block, body: rewritePaths(block.body) }], new Set());
+    if (!merged.ok) fail(`目标 profile 的设置行写不进去：${merged.reason}`);
+    current = merged.text;
     targetKeys.add(block.key);
     copied.push(block.id);
   }
+  if (copied.length > 0) writeTextFile(targetPatch, current);
   say(`设置行：复制 ${copied.length}，跳过 ${skipped.length}；挂新插件的 ${plugins} 行不同步`);
 }
 

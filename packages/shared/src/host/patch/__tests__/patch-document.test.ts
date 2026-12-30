@@ -203,3 +203,40 @@ describe('patch 文档：按 id 取块与设 disabled', () => {
     );
   });
 });
+
+describe('patch 文档：withoutBlocks 按块键删行', () => {
+  const text = [
+    '# 顶部注释',
+    '- id: session-persistence-jsonl',
+    '  config:',
+    "    root: !!js dshHomePath('workbench') + '/sessions'",
+    '',
+    '- id: llm-deepseek',
+    '  config:',
+    '    model: x',
+    '',
+    '# 尾部注释',
+    '',
+  ].join('\n');
+
+  it('删掉命中的块连同后随空行，别的块与注释都留下', () => {
+    const document = docOf(text);
+    const next = document.withoutBlocks(new Set(['id:session-persistence-jsonl']));
+    expect(next).not.toContain('session-persistence-jsonl');
+    expect(next).toContain('id: llm-deepseek');
+    expect(next).toContain('# 顶部注释');
+    expect(next).toContain('# 尾部注释');
+    expect(next.endsWith('\n')).toBe(true);
+    expect(next).not.toContain('\n\n\n');
+  });
+
+  it('没有命中的键时原文一字不动', () => {
+    expect(docOf(text).withoutBlocks(new Set(['id:missing']))).toBe(text);
+  });
+
+  it('插块按插入键删，命中块全删完只留注释', () => {
+    const blocks = docOf(text).blocks().map((block) => block.key);
+    const next = docOf(text).withoutBlocks(new Set(blocks));
+    expect(next).toBe('# 顶部注释\n# 尾部注释\n');
+  });
+});

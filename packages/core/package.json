@@ -34,7 +34,6 @@
     "skills",
     "scripts/create-workbench.mjs",
     "scripts/clone-profile.mjs",
-    "scripts/patch-blocks.mjs",
     "scripts/profile-dsh-layer.mjs",
     "scripts/recover-update.mjs",
     "scripts/share-data-root.mjs",

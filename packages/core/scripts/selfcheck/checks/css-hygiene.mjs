@@ -385,8 +385,8 @@ export const checks = [
     run(_ctx, report) {
 
       const seed = read(pkg('scripts/seed-profile.sh'));
-      const blocks = read(pkg('scripts/patch-blocks.mjs'));
-      const stripsEmptyArray = blocks.includes("line.trim() !== '[]'");
+      const patchDocument = read(join(SHARED_SRC, 'host/patch/patch-document.ts'));
+      const stripsEmptyArray = patchDocument.includes("line.trim() !== '[]'");
       report(
         '★ seed 不再往 profile 追加数据隔离层（会话 / 项目 / 附件跟 web 共用数据根）',
         seed.includes('scripts/share-data-root.mjs') &&

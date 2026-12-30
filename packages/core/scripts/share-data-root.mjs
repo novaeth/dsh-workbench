@@ -1,19 +1,11 @@
 #!/usr/bin/env node
 
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { parseBlocks, removeBlocks } from './patch-blocks.mjs';
+import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
+import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
 const PROFILE = process.env.WORKBENCH_PROFILE?.trim() || 'workbench';
@@ -39,12 +31,6 @@ function readText(file) {
   } catch {
     return null;
   }
-}
-
-function writeAtomic(file, text) {
-  const tmp = `${file}.tmp`;
-  writeFileSync(tmp, text, 'utf8');
-  renameSync(tmp, file);
 }
 
 function mergeTree(from, to, skip = new Set()) {
@@ -123,7 +109,7 @@ function repairWorkspaceOrder(targetFile) {
   }
   if (order.length === before.length && order.every((id, index) => id === before[index])) return false;
   target.global = { ...global, workspaceIds: order };
-  writeAtomic(targetFile, `${JSON.stringify(target, null, 2)}\n`);
+  writeTextFile(targetFile, `${JSON.stringify(target, null, 2)}\n`);
   return true;
 }
 
@@ -217,7 +203,7 @@ function mergeWorkspaceList(sourceFile, targetFile) {
   };
   if (defaultWorkspaceId === undefined) delete target.global.defaultWorkspaceId;
   else target.global.defaultWorkspaceId = defaultWorkspaceId;
-  writeAtomic(targetFile, `${JSON.stringify(target, null, 2)}\n`);
+  writeTextFile(targetFile, `${JSON.stringify(target, null, 2)}\n`);
   return added;
 }
 
@@ -288,12 +274,7 @@ function mergeDataRoot() {
 }
 
 function writeMarker() {
-  mkdirSync(dirname(MARKER), { recursive: true });
-  writeFileSync(
-    MARKER,
-    `${JSON.stringify({ at: new Date().toISOString(), from: RUNTIME_ROOT, to: HOME }, null, 2)}\n`,
-    'utf8',
-  );
+  writeTextFile(MARKER, `${JSON.stringify({ at: new Date().toISOString(), from: RUNTIME_ROOT, to: HOME }, null, 2)}\n`);
 }
 
 const STALE_SANDBOX =
@@ -302,14 +283,31 @@ const STALE_SANDBOX =
 function inspectProfile() {
   const patch = readText(PATCH_PATH);
   if (patch === null) return null;
-  const legacy = parseBlocks(patch).filter((block) => DATA_ROOT_IDS.has(block.id));
-  const sandbox = parseBlocks(patch).filter((block) => block.id === 'sandbox-policy' && STALE_SANDBOX.test(block.body));
+  const read = readPatchDocument(patch);
+  if (!read.ok) {
+    warn(read.reason);
+    return { patch, broken: true, ours: [], custom: [], sandbox: [] };
+  }
+  const blocks = read.document.blocks();
+  const legacy = blocks.filter((block) => DATA_ROOT_IDS.has(block.id));
+  const sandbox = blocks.filter((block) => block.id === 'sandbox-policy' && STALE_SANDBOX.test(block.body));
   return {
     patch,
+    broken: false,
     ours: legacy.filter((block) => OWN_ROOT.test(block.body)),
     custom: legacy.filter((block) => !OWN_ROOT.test(block.body)),
     sandbox,
   };
+}
+
+function withoutBlocks(text, predicate) {
+  const read = readPatchDocument(text);
+  if (!read.ok) {
+    warn(read.reason);
+    return text;
+  }
+  const keys = new Set(read.document.blocks().filter(predicate).map((block) => block.key));
+  return read.document.withoutBlocks(keys);
 }
 
 function customRootMessage(state) {
@@ -323,15 +321,15 @@ function applySharedConfig(state) {
   }
   let patch = state.patch;
   if (state.ours.length > 0) {
-    const first = Math.min(...state.ours.map((block) => block.lineStart));
+    const first = Math.min(...state.ours.map((block) => block.from));
     patch = stripIsolationHeader(patch, first);
-    patch = removeBlocks(patch, (block) => DATA_ROOT_IDS.has(block.id) && OWN_ROOT.test(block.body));
-    writeAtomic(PATCH_PATH, patch);
+    patch = withoutBlocks(patch, (block) => DATA_ROOT_IDS.has(block.id) && OWN_ROOT.test(block.body));
+    writeTextFile(PATCH_PATH, patch);
     say(`数据根改回共用：从 ${PROFILE} 的 profile 里去掉 ${state.ours.map((block) => block.id).join(' / ')}。`);
   }
   if (state.sandbox.length > 0) {
-    patch = removeBlocks(patch, (block) => block.id === 'sandbox-policy' && STALE_SANDBOX.test(block.body));
-    writeAtomic(PATCH_PATH, patch);
+    patch = withoutBlocks(patch, (block) => block.id === 'sandbox-policy' && STALE_SANDBOX.test(block.body));
+    writeTextFile(PATCH_PATH, patch);
     say(`可写根改由工作台自己声明：从 ${PROFILE} 的 profile 里去掉 sandbox-policy 那一行。`);
   }
   repairTarget(join(HOME, 'storages', 'workspace.json'));
@@ -340,7 +338,7 @@ function applySharedConfig(state) {
 
 function configureDefault() {
   const state = inspectProfile();
-  if (state === null) return;
+  if (state === null || state.broken) return;
   if (state.custom.length > 0) {
     warn(customRootMessage(state));
     return;
@@ -359,6 +357,7 @@ function migrate() {
     warn(`找不到 ${PATCH_PATH}，先运行 dsh-workbench setup。`);
     return 1;
   }
+  if (state.broken) return 1;
   if (state.custom.length > 0) {
     warn(customRootMessage(state));
     return 1;

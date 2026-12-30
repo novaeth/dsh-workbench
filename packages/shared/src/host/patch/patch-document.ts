@@ -32,6 +32,7 @@ export interface PatchDocument {
   moduleRows(): readonly ModuleRow[];
   replaceBlocks(blocks: readonly PatchBlock[]): string;
   appendBlocks(blocks: readonly PatchBlock[]): string;
+  withoutBlocks(keys: ReadonlySet<string>): string;
   withModuleRows(rows: readonly ModuleRow[]): string;
   setModuleRowsDisabled(disabled: boolean): string;
   mergeBlocks(incoming: readonly PatchBlock[], overwrite: ReadonlySet<string>): MergeResult;
@@ -321,6 +322,17 @@ export function readPatchDocument(text: string): PatchDocumentRead {
   const appendBlocks = (incoming: readonly PatchBlock[]): string => {
     return appendBlocksTo(text, incoming);
   };
+  const withoutBlocks = (keys: ReadonlySet<string>): string => {
+    const spans = entries.map((entry) => entry.block).filter((block) => keys.has(block.key));
+    if (spans.length === 0) return text;
+    const drop = new Set<number>();
+    for (const span of spans) {
+      for (let index = span.from; index < span.to; index += 1) drop.add(index);
+    }
+    const kept = rawLines.filter((_line, index) => !drop.has(index));
+    const joined = kept.join('\n').replace(/\s+$/, '');
+    return joined === '' ? '' : `${joined}\n`;
+  };
   const withModuleRows = (rows: readonly ModuleRow[]): string => {
     const all = blocks();
     const ours = all.filter((block) => isModuleBlock(block.nestedIds));
@@ -416,6 +428,7 @@ export function readPatchDocument(text: string): PatchDocumentRead {
     moduleRows,
     replaceBlocks,
     appendBlocks,
+    withoutBlocks,
     withModuleRows,
     setModuleRowsDisabled,
     mergeBlocks,

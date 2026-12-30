@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 import { localPackOf } from '../support/pack-files.mjs';
 import { ReleaseError, workbenchRootOf } from './release-util.mjs';
@@ -18,11 +19,7 @@ export function readState(home, unit) {
 }
 
 export function writeState(home, unit, state) {
-  const file = statePathOf(home, unit);
-  mkdirSync(dirname(file), { recursive: true });
-  const temp = `${file}.tmp`;
-  writeFileSync(temp, `${JSON.stringify(state, null, 2)}\n`);
-  renameSync(temp, file);
+  writeTextFile(statePathOf(home, unit), `${JSON.stringify(state, null, 2)}\n`);
 }
 
 export function removeState(home, unit) {

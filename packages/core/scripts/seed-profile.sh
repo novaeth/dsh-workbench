@@ -119,10 +119,14 @@ pin_instance_port() {
     return 0
   fi
 
-  WB_PATCH="$patch" WB_BLOCKS="$REPO_DIR/scripts/patch-blocks.mjs" node --input-type=module -e '
-import { readFileSync, writeFileSync } from "node:fs";
+  WB_PATCH="$patch" WB_REPO="$REPO_DIR" node --input-type=module -e '
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-const { appendBlocks } = await import(pathToFileURL(process.env.WB_BLOCKS).href);
+const require = createRequire(process.env.WB_REPO + "/package.json");
+const shared = (specifier) => import(pathToFileURL(require.resolve(specifier)).href);
+const { readPatchDocument } = await shared("@dsh-workbench/shared/host-internal/patch");
+const { writeTextFile } = await shared("@dsh-workbench/shared/host-internal/runtime");
 const block = [
   "# 独立实例的端口：**这个 profile 自己的属性**，不取决于谁把它 boot 起来 ——",
   "# `dsh-workbench` 与裸 `dsh workbench` 起的是同一个实例（同一个 profile、同一份设置），",
@@ -143,7 +147,9 @@ const block = [
   "    compressionLevel: 1",
   "    compressionThresholdBytes: 1024",
 ].join("\n");
-writeFileSync(process.env.WB_PATCH, appendBlocks(readFileSync(process.env.WB_PATCH, "utf8"), block));
+const read = readPatchDocument(readFileSync(process.env.WB_PATCH, "utf8"));
+if (!read.ok) throw new Error(read.reason);
+writeTextFile(process.env.WB_PATCH, read.document.appendBlocks([{ body: block }]));
 console.log("→ 独立实例端口：写进 " + process.env.WB_PATCH + "（--port > WORKBENCH_PORT > 3081）");
 '
 }

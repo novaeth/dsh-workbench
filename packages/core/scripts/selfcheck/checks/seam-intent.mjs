@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { REPO, SHARED_SRC, SRC, read, walk } from '../lib.mjs';
 
@@ -151,6 +152,25 @@ const PATCH_PARSE_OWN = [
   'packages/shared/src/host/patch/patch-document.ts',
 ];
 
+const PATCH_SCRIPT_OWN = [
+  'packages/core/scripts/share-data-root.mjs',
+  'packages/core/scripts/clone-profile.mjs',
+  'packages/core/scripts/seed-profile.sh',
+];
+
+const PATCH_SCRIPT_PARSE = /(function (parseBlocks|patchBlocks|spannedBlocks)\(|interface PatchBlock\b)/;
+
+function patchScriptFiles() {
+  const roots = [join(REPO, 'packages/core/scripts'), join(REPO, 'scripts')];
+  const out = [];
+  for (const root of roots) {
+    for (const file of walk(root)) {
+      if (file.endsWith('.mjs') || file.endsWith('.js') || file.endsWith('.sh')) out.push(file);
+    }
+  }
+  return out;
+}
+
 export function patchParseHits() {
   const hits = [];
   for (const file of hostFiles()) {
@@ -159,6 +179,18 @@ export function patchParseHits() {
     const source = read(file);
     const match = /(function patchBlocks\(|interface PatchBlock\b|function spannedBlocks\()/.exec(source);
     if (match !== null) hits.push(`${name}:${String(lineOf(source, match.index))}`);
+  }
+  for (const file of patchScriptFiles()) {
+    const name = rel(file);
+    if (name.startsWith('packages/core/scripts/selfcheck/')) continue;
+    const source = read(file);
+    const match = PATCH_SCRIPT_PARSE.exec(source);
+    if (match !== null && source.includes('patch.yml')) hits.push(`${name}:${String(lineOf(source, match.index))}`);
+  }
+  for (const name of PATCH_SCRIPT_OWN) {
+    const file = join(REPO, name);
+    if (!existsSync(file)) continue;
+    if (!read(file).includes('host-internal/patch')) hits.push(`${name}: 改 patch 不经过 shared 的 patch 文档`);
   }
   return hits;
 }
@@ -303,7 +335,7 @@ export const checks = [
   {
     title: PATCH_TITLE,
     run(_ctx, report) {
-      reportOne(report, PATCH_TITLE, patchParseHits(), 'patch 解析只住在 patch-blocks.ts，patch / config-sync 只是用');
+      reportOne(report, PATCH_TITLE, patchParseHits(), 'patch 解析只住在 shared 的 patch 文档，脚本也只许用');
     },
   },
 ].map((check) => (WIN32_TITLES.includes(check.title) ? { ...check, tags: ['win32'] } : check));
