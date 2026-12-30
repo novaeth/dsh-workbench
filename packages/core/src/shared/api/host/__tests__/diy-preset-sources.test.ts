@@ -20,6 +20,7 @@ function documentOf(agentPreset: string, plugins: unknown[], name?: string): Dsh
 function registryOf(
   rows: readonly DshAgentPresetRow[],
   documents: Record<string, DshAgentPresetDocument>,
+  offered?: readonly string[],
 ): DshAgentPresetRegistry {
   return {
     list: async () => [...rows],
@@ -29,6 +30,16 @@ function registryOf(
       return document;
     },
     register: async () => async () => undefined,
+    ...(offered === undefined
+      ? {}
+      : {
+          remoteExportList: async () => ({
+            presets: rows.filter((row) => offered.includes(row.id)).map((row) => ({
+              ...row,
+              isDefault: row.id === 'ptc',
+            })),
+          }),
+        }),
   };
 }
 
@@ -61,6 +72,42 @@ describe('diyPresetSourcesSnapshotOf（DIY 设置页的来源列表）', () => {
       { id: 'standard', name: null, description: null, usable: true },
       { id: 'mine', name: '我的模式', description: '说明', usable: true },
     ]);
+  });
+
+  it('★ 官方当前没启用的来源不可选（例如传统模式开关关掉后仍列出来但标不可用）', async () => {
+    const { ctx } = ctxOf(
+      registryOf(
+        [
+          { id: 'ptc', order: 1 },
+          { id: 'standard', order: 2 },
+          { id: 'mine', name: '我的模式', order: 3 },
+        ],
+        {
+          ptc: documentOf('ptc', PLUGINS),
+          standard: documentOf('standard', PLUGINS),
+          mine: documentOf('mine', PLUGINS),
+        },
+        ['ptc', 'mine'],
+      ),
+    );
+    const snapshot = await diyPresetSourcesSnapshotOf(ctx);
+    expect(snapshot.sources.map((source) => [source.id, source.usable])).toEqual([
+      ['ptc', true],
+      ['standard', false],
+      ['mine', true],
+    ]);
+  });
+
+  it('读不到可派名册时退回按声明与坏标记判定，不整页标红', async () => {
+    const { ctx, warn } = ctxOf({
+      ...registryOf([{ id: 'standard', order: 1 }], { standard: documentOf('standard', PLUGINS) }),
+      remoteExportList: async () => {
+        throw new Error('roster down');
+      },
+    });
+    const snapshot = await diyPresetSourcesSnapshotOf(ctx);
+    expect(snapshot.sources).toEqual([{ id: 'standard', name: null, description: null, usable: true }]);
+    expect(String(warn.mock.calls[0]?.[0] ?? '')).toContain('roster down');
   });
 
   it('★ 名册上标了加载失败的来源不可选（拷过来也是坏的）', async () => {

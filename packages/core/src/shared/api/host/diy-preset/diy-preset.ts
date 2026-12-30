@@ -16,6 +16,7 @@ import {
   presetSourceNameOf,
 } from '@dsh-workbench/shared/host-internal/diy';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { offeredPresetIdsOf } from './diy-preset-sources';
 import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
 const RETRY_MS = 250;
@@ -103,17 +104,6 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     }
   }
 
-  async function offeredIdsOf(registry: DshAgentPresetRegistry): Promise<ReadonlySet<string> | undefined> {
-    if (typeof registry.remoteExportList !== 'function') return undefined;
-    try {
-      const roster = await registry.remoteExportList();
-      return new Set(roster.presets.map((row) => row.id));
-    } catch (error) {
-      ctx.logger?.warn?.(`[dsh-workbench] 读官方可派模式名册失败：${String(error)}`);
-      return undefined;
-    }
-  }
-
   async function alternateSourcesOf(
     registry: DshAgentPresetRegistry,
     skip: ReadonlySet<string>,
@@ -125,7 +115,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
       ctx.logger?.warn?.(`[dsh-workbench] 读模式声明名册失败：${String(error)}`);
       return [];
     }
-    const offered = await offeredIdsOf(registry);
+    const offered = await offeredPresetIdsOf(ctx, registry);
     const declarations: DiyPresetDeclaration[] = [];
     for (const row of rows) {
       const id = row?.id;

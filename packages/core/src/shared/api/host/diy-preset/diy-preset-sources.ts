@@ -31,6 +31,20 @@ async function declarationOf(
   }
 }
 
+export async function offeredPresetIdsOf(
+  ctx: DshHostContext,
+  registry: DshAgentPresetRegistry,
+): Promise<ReadonlySet<string> | undefined> {
+  if (typeof registry.remoteExportList !== 'function') return undefined;
+  try {
+    const roster = await registry.remoteExportList();
+    return new Set(roster.presets.map((row) => row.id));
+  } catch (error) {
+    ctx.logger?.warn?.(`[dsh-workbench] 读官方可派模式名册失败：${String(error)}`);
+    return undefined;
+  }
+}
+
 export async function diyPresetSourcesSnapshotOf(ctx: DshHostContext): Promise<WorkbenchDiyPresetsSnapshot> {
   const registry = ctx.get('agentPresets') as DshAgentPresetRegistry | undefined;
   if (typeof registry?.readDocument !== 'function') return { ready: false, sources: [] };
@@ -41,6 +55,7 @@ export async function diyPresetSourcesSnapshotOf(ctx: DshHostContext): Promise<W
     ctx.logger?.warn?.(`[dsh-workbench] 读 dsh 的模式列表失败：${String(error)}`);
     return { ready: false, sources: [] };
   }
+  const offered = await offeredPresetIdsOf(ctx, registry);
   const declarations: DiyPresetDeclaration[] = [];
   for (const row of rows) declarations.push(await declarationOf(ctx, registry, row));
   const broken = brokenIdsOf(rows);
@@ -50,7 +65,7 @@ export async function diyPresetSourcesSnapshotOf(ctx: DshHostContext): Promise<W
       id: source.id,
       name: source.name,
       description: source.description,
-      usable: source.usable && !broken.has(source.id),
+      usable: source.usable && !broken.has(source.id) && (offered === undefined || offered.has(source.id)),
     })),
   };
 }
