@@ -1,11 +1,4 @@
-import type {
-  AuthLoss,
-  CallOverrides,
-  PlanStep,
-  RecipeAuth,
-  RequestPlan,
-  RequestRecipe,
-} from '../../contract/readers/data.js';
+import type { AuthLoss, PlanStep, RecipeAuth, RequestPlan } from '../../contract/readers/data.js';
 import {
   DEFAULT_LOOP,
   DEFAULT_TIMEOUT_MS,
@@ -60,38 +53,14 @@ interface ResolvedSingle {
   readonly authLoss: AuthLoss | undefined;
 }
 
-function singleOf(request: PageProbeRequest | RequestRecipe, overrides: CallOverrides): ResolvedSingle {
+function singleOf(request: PageProbeRequest): ResolvedSingle {
   const raw = request as unknown as Record<string, unknown>;
-  const nested = recordOf(raw['request']);
-  if (nested !== undefined) {
-    const recipe = request as RequestRecipe;
-    const origin = textOf(raw['origin']);
-    if (origin === '') throw new Error('这条配方还没解析站点：缺少 origin（只写 site 的配方要先经宿主解析）');
-    const auth = authOf(recipe.auth);
-    const body = overrides.body !== undefined ? overrides.body : recipe.request.body;
-    const response = responseSpecOf({
-      ...(recipe.response ?? {}),
-      ...(overrides.response ?? {}),
-    });
-    return {
-      origin,
-      method: recipe.request.method,
-      url: urlFrom(origin, overrides.path ?? recipe.request.path, {
-        ...(recipe.request.query ?? {}),
-        ...(overrides.query ?? {}),
-      }),
-      headers: { ...(recipe.request.headers ?? {}), ...(overrides.headers ?? {}) },
-      body,
-      hasBodyValue: body !== undefined,
-      contentType: recipe.request.contentType ?? 'json',
-      response,
-      auth,
-      authLoss: recipe.authLoss,
-    };
-  }
   const rawOrigin = textOf(raw['origin']);
   const method = textOf(raw['method']);
-  const url = typeof raw['url'] === 'string' ? raw['url'] : urlFrom(rawOrigin === '' ? undefined : rawOrigin, raw['path'], raw['query']);
+  const url =
+    typeof raw['url'] === 'string'
+      ? raw['url']
+      : urlFrom(rawOrigin === '' ? undefined : rawOrigin, raw['path'], raw['query']);
   const origin = rawOrigin === '' ? new URL(url).origin : rawOrigin;
   const body = raw['body'];
   const contentType = textOf(raw['contentType']) === 'form' ? 'form' : 'json';
@@ -110,8 +79,8 @@ function singleOf(request: PageProbeRequest | RequestRecipe, overrides: CallOver
   };
 }
 
-export function singlePageScriptOf(request: PageProbeRequest | RequestRecipe, overrides: CallOverrides = {}): string {
-  const spec = singleOf(request, overrides);
+export function singlePageScriptOf(request: PageProbeRequest): string {
+  const spec = singleOf(request);
   const auth = spec.auth;
   const needs = needsToken(auth);
   const place = auth.kind === 'none' ? undefined : auth.place;
