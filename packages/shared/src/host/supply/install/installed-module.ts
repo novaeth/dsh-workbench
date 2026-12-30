@@ -9,7 +9,7 @@ import { dshRequirementRecordOf, dshRequirementsOf, dshUnsatisfiedOf } from '../
 import { hostInside } from '../../runtime/fs/inside.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { isGenerationPointerSpec } from '../release/generation-pointer.js';
-import { profileManifestOf } from '../../profile/profile-inventory.js';
+import { profileManifestOf, type ProfileManifest } from '../../profile/profile-inventory.js';
 import { packageSourceOf } from './installed-sources.js';
 import { userRegistryOf } from './user-registries.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
@@ -21,10 +21,6 @@ import type { InstalledModule, ProfileModule, ProfilePackage } from '../../adapt
 
 function asText(value: unknown): string {
   return typeof value === 'string' ? value : '';
-}
-
-function stringsOf(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
 export interface UnitDeclarationSource {
@@ -135,10 +131,8 @@ function compatibilityAt(file: string): Readonly<Record<string, readonly string[
   return out;
 }
 
-function declaredNamesOf(record: Readonly<Record<string, unknown>>): string[] {
-  const bundles = stringsOf(asRecord(asRecord(record.dsh)?.profile)?.bundles);
-  const dependencies = asRecord(record.dependencies) ?? {};
-  return [...new Set([...bundles, ...Object.keys(dependencies)])];
+function declaredNamesOf(manifest: ProfileManifest): string[] {
+  return [...new Set([...manifest.bundles, ...Object.keys(manifest.dependencies)])];
 }
 
 export interface UnreadableModule {
@@ -281,17 +275,17 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
     lock ??= profileDir === null ? undefined : lockLookupOf(profileDir);
     return lock;
   };
-  let manifest: Readonly<Record<string, unknown>> | undefined;
+  let manifest: ProfileManifest | undefined;
   let manifestRead = false;
-  const manifestNow = (): Readonly<Record<string, unknown>> | undefined => {
+  const manifestNow = (): ProfileManifest | undefined => {
     if (!manifestRead) {
       manifestRead = true;
       const read = profileDir === null ? undefined : profileManifestOf(profileDir);
-      manifest = read?.ok === true ? read.manifest.raw : undefined;
+      manifest = read?.ok === true ? read.manifest : undefined;
     }
     return manifest;
   };
-  const dependenciesNow = (): Readonly<Record<string, unknown>> => asRecord(manifestNow()?.dependencies) ?? {};
+  const dependenciesNow = (): Readonly<Record<string, string>> => manifestNow()?.dependencies ?? {};
   let compatibility: Readonly<Record<string, readonly string[]>> | undefined;
   const compatibilityNow = (): Readonly<Record<string, readonly string[]>> => {
     compatibility ??=
@@ -332,14 +326,12 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
   const declaresPackage = (pkg: string): boolean => {
     const declared = manifestNow();
     if (declared === undefined) return false;
-    if (typeof asRecord(declared.dependencies)?.[pkg] === 'string') return true;
-    const bundles = asRecord(asRecord(declared.dsh)?.profile)?.bundles;
-    return Array.isArray(bundles) && bundles.includes(pkg);
+    return typeof declared.dependencies[pkg] === 'string' || declared.bundles.includes(pkg);
   };
   return {
     profileDir,
     get manifest() {
-      return manifestNow();
+      return manifestNow()?.raw;
     },
     get compatibility() {
       return compatibilityNow();
@@ -349,7 +341,7 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
     unreadable(): readonly UnreadableModule[] {
       const declaredManifest = manifestNow();
       if (declaredManifest === undefined) return [];
-      const dependencies = new Set(Object.keys(asRecord(declaredManifest.dependencies) ?? {}));
+      const dependencies = new Set(Object.keys(declaredManifest.dependencies));
       const found: UnreadableModule[] = [];
       for (const pkg of declaredNamesOf(declaredManifest)) {
         if (!isPackageName(pkg) || !dependencies.has(pkg)) continue;

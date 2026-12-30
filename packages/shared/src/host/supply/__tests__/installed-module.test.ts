@@ -166,3 +166,23 @@ describe('dsh 自带的 bundle', () => {
     expect(rosterOf(dir).unreadable().map((one) => one.pkg)).toEqual(['acme-missing']);
   });
 });
+
+describe('清单归一化后的 bundles 与 dependencies 是同一份读法', () => {
+  it('★ 只在 dsh.profile.bundles 里声明的模块照样进已装清单，declaresPackage 也认它', () => {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ dependencies: {}, dsh: { profile: { bundles: ['acme-bundle'] } } }),
+      'utf8',
+    );
+    writeManifest(dir, 'acme-bundle', {
+      name: 'acme-bundle',
+      version: '1.0.0',
+      dsh: { workbench: { unit: 'bundle-unit' } },
+    });
+
+    const roster = rosterOf(dir);
+    expect(roster.modules().map((one) => one.unit)).toEqual(['bundle-unit']);
+    expect(roster.declaresPackage('acme-bundle')).toBe(true);
+    expect(roster.declaresPackage('acme-other')).toBe(false);
+  });
+});

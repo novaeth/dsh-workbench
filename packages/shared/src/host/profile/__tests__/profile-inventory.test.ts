@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { profileManifestOf, profileNamesOf } from '../profile-inventory.js';
+import { profileManifestFrom, profileManifestOf, profileNamesOf } from '../profile-inventory.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-profile-inventory-'));
 
@@ -64,6 +64,15 @@ describe('profile 清单读法：只收窄出依赖与 bundle', () => {
   it('缺 dependencies 或 dsh 都按空收窄，不算坏清单', () => {
     const read = profileManifestOf(dirWith({ name: 'bare' }));
     expect(read).toEqual({ ok: true, manifest: { raw: { name: 'bare' }, dependencies: {}, bundles: [] } });
+  });
+
+  it('记录层直接读一份对象：非字符串依赖与非数组 bundles 都丢掉', () => {
+    const raw = { dependencies: { '@t/a': '^1.0.0', '@t/b': 7 }, dsh: { profile: { bundles: '@not-array' } } };
+    expect(profileManifestFrom(raw)).toEqual({
+      raw,
+      dependencies: { '@t/a': '^1.0.0' },
+      bundles: [],
+    });
   });
 
   it('读不动 / 不是 JSON / 不是对象都只有一个结论：读不出来', () => {

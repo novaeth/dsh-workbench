@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DshHostContext, PostResource, RouteHandler } from '@dsh-workbench/shared/host-internal';
 import type { SidebarEdition, SidebarEditionApplied } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { SIDEBAR_EDITION_RESOURCE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
-import { PLUGIN_ID, readJsonObject, readPatchDocument, SHELL_PACKAGE, withBlockDisabled, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host-internal';
+import { PLUGIN_ID, profileManifestOf, readJsonObject, readPatchDocument, SHELL_PACKAGE, withBlockDisabled, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host-internal';
 
 export interface SidebarEditionDeps {
   readonly profileDir: string | null;
@@ -66,13 +66,8 @@ export function writePreferredEdition(profileDir: string, edition: SidebarEditio
 }
 
 function selectedBundles(profileDir: string): readonly string[] | undefined {
-  const manifest = readJsonObject(join(profileDir, 'package.json'));
-  if (manifest === undefined) return undefined;
-  const profile = manifest['dsh'];
-  const selection = typeof profile === 'object' && profile !== null ? (profile as { profile?: unknown }).profile : undefined;
-  const bundles =
-    typeof selection === 'object' && selection !== null ? (selection as { bundles?: unknown }).bundles : undefined;
-  return Array.isArray(bundles) ? bundles.filter((one): one is string => typeof one === 'string') : [];
+  const read = profileManifestOf(profileDir);
+  return read.ok ? read.manifest.bundles : undefined;
 }
 
 function rowDisabled(text: string, id: string, warn?: (message: string) => void): boolean {

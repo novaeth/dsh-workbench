@@ -32,6 +32,14 @@ function dependenciesOf(raw: Readonly<Record<string, unknown>>): Readonly<Record
   return dependencies;
 }
 
+export function profileManifestFrom(raw: Readonly<Record<string, unknown>>): ProfileManifest {
+  return {
+    raw,
+    dependencies: dependenciesOf(raw),
+    bundles: texts(recordOf(recordOf(raw.dsh).profile).bundles),
+  };
+}
+
 export function profileManifestOf(profileDir: string): ProfileManifestRead {
   let parsed: unknown;
   try {
@@ -41,12 +49,5 @@ export function profileManifestOf(profileDir: string): ProfileManifestRead {
   }
   const raw = asRecord(parsed);
   if (raw === undefined) return { ok: false, problem: 'package.json 不是一份对象' };
-  return {
-    ok: true,
-    manifest: {
-      raw,
-      dependencies: dependenciesOf(raw),
-      bundles: texts(recordOf(recordOf(raw.dsh).profile).bundles),
-    },
-  };
+  return { ok: true, manifest: profileManifestFrom(raw) };
 }
