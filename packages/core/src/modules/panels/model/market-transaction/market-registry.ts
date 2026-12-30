@@ -3,6 +3,7 @@ import type { BundleManager } from '@dsh-workbench/shared/host-internal';
 import { registryFailure, sameRegistry, scopeOf } from '@dsh-workbench/shared/host-internal';
 import type { RegistryNotebook } from '@dsh-workbench/shared/host-internal';
 import { rememberPackageSource } from '@dsh-workbench/shared/host-internal';
+import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
 
 export interface RegistryFixDeps {
   readonly registries?: RegistryNotebook | undefined;
@@ -30,8 +31,8 @@ export async function rememberInstalledSource(
   if (registries === undefined) return;
   const scope = scopeOf(pkg);
   if (scope === null) return;
-  const known = await manager.registries().catch(() => null);
-  if (known !== null && sameRegistry(known.resolved, wanted)) return;
+  const known = await effectiveRegistryOf({ managerDefault: managerDefaultRegistryOf(manager) });
+  if (known !== undefined && sameRegistry(known, wanted)) return;
   try {
     const added = registries.remember([{ scope, registry: wanted }]);
     if (added.length > 0) {
@@ -50,8 +51,8 @@ export async function retryAfterRegistryFix(
 ): Promise<BundleChange> {
   const { registries, logger } = deps;
   if (registries === undefined || !registryFailure(change)) return change;
-  const known = await manager.registries().catch(() => null);
-  const missing = registries.sources().filter((entry) => !sameRegistry(entry.registry, known?.resolved ?? null));
+  const known = await effectiveRegistryOf({ managerDefault: managerDefaultRegistryOf(manager) });
+  const missing = registries.sources().filter((entry) => !sameRegistry(entry.registry, known ?? null));
   if (missing.length === 0) return change;
   let added: readonly string[];
   try {

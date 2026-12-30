@@ -1,3 +1,4 @@
+import type { BundleRegistries } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { userRegistryOf, type BundleManager } from '@dsh-workbench/shared/host-internal';
 
 export interface EffectiveRegistryAsk {
@@ -13,6 +14,10 @@ export interface EffectiveRegistryDeps {
 }
 
 type RegistryManager = Pick<BundleManager, 'registries'>;
+
+export function managerRegistriesOf(manager: RegistryManager): Promise<BundleRegistries | null> {
+  return manager.registries();
+}
 
 export async function managerResolvedRegistryOf(manager: RegistryManager): Promise<string | undefined> {
   return (await manager.registries())?.resolved ?? undefined;

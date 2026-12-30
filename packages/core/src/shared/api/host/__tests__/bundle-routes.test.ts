@@ -122,6 +122,23 @@ describe('bundle 只读路由：源清单与装前预检', () => {
     });
   });
 
+  it('源清单：原样透传整包注册表载荷，不只取 resolved', async () => {
+    const raw = {
+      registry: 'https://r.example/',
+      fallbackRegistries: ['https://fallback.example/'],
+      resolved: 'https://resolved.example/',
+    };
+    const ctx = fakeContext({
+      ...MANAGER,
+      registries: async () => raw,
+    });
+    expect(await bundleRegistriesHandler(ctx)(new URLSearchParams())).toEqual({
+      ok: true,
+      available: true,
+      registries: raw,
+    });
+  });
+
   it('预检：缺 spec 打回，且不去问管理器', async () => {
     let asked = 0;
     const ctx = fakeContext({

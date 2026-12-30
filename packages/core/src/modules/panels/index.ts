@@ -34,6 +34,7 @@ import { createMarketIndexReader } from '@/shared/api/host/market/market-index-f
 import { createMarketDocReader } from '@/shared/api/host/market/market-doc';
 import { createInstalledPackageReader } from '@/shared/api/host/module/installed-package';
 import { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
+import { managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
 import { createMarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import { dispatchMarket } from './model/market-routes/market-dispatch';
 import { wireMarketJournal } from './model/market-transaction/market-journal-wire';
@@ -270,13 +271,7 @@ export const panelsHost: UnitOwnedFace = {
       modules: () => roster().modules(),
       ...(profileDir === null ? {} : { profilePath: profileDir }),
       root: marketRoot,
-      defaultRegistry: async () => {
-        try {
-          return (await bundles?.registries())?.resolved ?? undefined;
-        } catch {
-          return undefined;
-        }
-      },
+      defaultRegistry: bundles === undefined ? async () => undefined : managerDefaultRegistryOf(bundles),
       seam,
       readPrereleaseChannels,
       ...(logger === undefined ? {} : { logger }),

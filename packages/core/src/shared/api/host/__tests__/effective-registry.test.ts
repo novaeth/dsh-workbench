@@ -6,6 +6,7 @@ import { setUserRegistry } from '@dsh-workbench/shared/host-internal';
 import {
   effectiveRegistryOf,
   managerDefaultRegistryOf,
+  managerRegistriesOf,
   managerResolvedRegistryOf,
 } from '../market/effective-registry';
 
@@ -174,5 +175,30 @@ describe('manager 默认安装源只读一处', () => {
     expect(await ask()).toBe(MANAGER);
     expect(await ask()).toBe(MANAGER);
     expect(calls).toBe(2);
+  });
+
+  it('managerRegistriesOf 原样透传整包注册表 payload（含 null 与 resolved 原值）', async () => {
+    const payload = {
+      registry: 'https://r.example/',
+      fallbackRegistries: [],
+      resolved: 'https://resolved.example/',
+    };
+    const manager = managerOf(async () => payload);
+    expect(await managerRegistriesOf(manager)).toBe(payload);
+    expect(await managerRegistriesOf(managerOf(async () => null))).toBeNull();
+  });
+
+  it('managerRegistriesOf 不吞 manager.registries 的错，交给路由如实失败', async () => {
+    const manager = managerOf(async () => {
+      throw new Error('boom');
+    });
+    await expect(managerRegistriesOf(manager)).rejects.toThrow('boom');
+  });
+
+  it('managerResolvedRegistryOf 自己也不吞错（回落由调用方决定）', async () => {
+    const manager = managerOf(async () => {
+      throw new Error('boom');
+    });
+    await expect(managerResolvedRegistryOf(manager)).rejects.toThrow('boom');
   });
 });

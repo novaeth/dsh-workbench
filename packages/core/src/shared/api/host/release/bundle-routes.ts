@@ -17,7 +17,7 @@ import {
   type WorkbenchSelfUpdate,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketReadsFace } from '../market/market-journal.js';
-import { managerDefaultRegistryOf } from '../market/effective-registry.js';
+import { managerDefaultRegistryOf, managerRegistriesOf } from '../market/effective-registry.js';
 import { bundlePreflightOf } from './bundle-preflight.js';
 import { moduleVersionFactsOf } from './module-version-facts.js';
 
@@ -36,7 +36,7 @@ export function bundleRegistriesHandler(ctx: DshHostContext): RouteHandler {
     const payload: BundleRegistriesPayload =
       manager === undefined
         ? { available: false, registries: null }
-        : { available: true, registries: await manager.registries() };
+        : { available: true, registries: await managerRegistriesOf(manager) };
     return { ok: true, ...payload };
   };
 }
