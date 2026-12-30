@@ -1256,6 +1256,7 @@ dsh-wb-module init      从模板建模块
 - 工作区包与模块清单的发现由 shared 的 **工作区清单（workspace roster）** module（`shared/src/host/workspace/roster.ts`）拥有；check 侧与 DIY 侧各自保留根查找模式、`dsh.workbench` 谓词与 scope 语义，只共用底层展开与清单读取（ADR-0161）。
 - **设计记录（design record）** module（`module-tools/src/contract/design-record.mjs`）拥有 `design.json` 的读取、`reads` / `writes` 归一、配方解析与响应路径校验；`design` 命令与 `contracts` 判据共用同一规则（ADR-0176）。
 - **发布计划（release plan）** module（`module-tools/src/release/release-plan.mjs`）拥有发布模式 / 出口 / 版本 / manifest 变更集与有序步骤；`runRelease` 只按计划执行落盘，所有闸先于任何 `package.json` 或市场索引写入，失败闸不改变盘上字节（ADR-0190）。
+- **发布步骤执行（release step runners）** module（`module-tools/src/release/release-step-runners.mjs` + `release-gate.mjs`）按 `step.kind` 查表分派 16 种发布步骤（claim / changelogGate / journal / acceptanceGate / licenseGate / loginGate / preflight / writeChangelog / gate / checks / writeManifest / publish / verify / index / refresh / finish），每步一条 runner 读写同一条 flat `context`，只有 `publish` 另带 `rollback`；门禁命令归 `release-gate.mjs`，`--gate` 与 gate / checks runner 共用；`release.mjs` 只留选项解析、`runRelease` 与 `release()`（ADR-0309）。
 - **已发布市场索引读取（read-market-worktree）** module（`shared/src/host/supply/market/read-market-worktree.ts`）拥有 `source.path` 归一、entry 目录 / legacy 的选择、条目组装与 problems；发布预览与 release CLI 读同一份已发布索引，版本决策仍归 publish-version（ADR-0200）。
 - **源码事实（source facts）** module（`module-tools/src/support/source-facts.mjs`）用 TypeScript AST 给工具字面量、imports 与声明里查得到的站点事实；工具名只认 StringLiteral，prefs 以挂载结果的 `prefs` 为准，注释、正则与字符串里的伪引用不触发判据（ADR-0191）。
 - **注释策略（comment-policy）** module（`module-tools/src/support/comments.mjs`）拥有 TS / CSS 注释范围、directive 例外、JSDoc 贴靠位置与违规行号；core selfcheck 与 module-tools 的注释判据只交公开面成员名单与文件枚举（ADR-0220）。
@@ -1519,3 +1520,4 @@ pnpm run check:gates:target
 | ADR-0307 | `packages/core/src/shared/hooks/runtime/capability-read-book.ts` | 能力读票本：开票与落地裁决（epoch / newestForceSeq / lastForceDone）、强读水印、同 force 同 epoch 的在飞共享与 `reset()` 归零 |
 | ADR-0305 | `packages/adapter-probe/src/preflight/preflight-step-runners.ts` | 启动体检 7 步各一条 runner（open / settle → continue / halt / deferred）与 7 键穷尽的 `PREFLIGHT_STEP_RUNNERS`；diy 在 cli 门前起跑，bridge 自愈复检与 diy 结论进延迟表 |
 | ADR-0308 | `packages/core/src/app/layouts/market/market-write-seat.ts` | 市场写失败座：失败 `WriteOutcome` 翻成失败座（transport 判定、failed 文案、detail / failure / pendingBuilds）、两条座位 adapter 与向导收尾写骨架 |
+| ADR-0309 | `packages/module-tools/src/release/release-step-runners.mjs`、`release-gate.mjs` | 发布 16 种步骤各一条 runner 与 16 键穷尽的 `RELEASE_STEP_RUNNERS`（仅 publish 带 rollback）；flat context 单账本；门禁命令归 `release-gate.mjs` |
