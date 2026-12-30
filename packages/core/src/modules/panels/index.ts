@@ -29,7 +29,7 @@ import { cliCommandOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { panelsApprovalFor } from './model/approval/approval-policy';
 import { panelsParseTable } from './model/tools/parse-table';
 import type { PanelApprovalProbes } from './model/approval/approval-policy';
-import { unitsOf } from './model/diy/diy-context';
+import { unitsOf } from './model/diy/diy-units';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import { inferredAuthorOf } from '@/shared/api/host/publish/publish-readiness';

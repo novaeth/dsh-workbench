@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { verdictOf } from '../model/diy/diy-context';
+import { verdictOf, showOrReason } from '../model/diy/diy-tools';
+import type { PanelsService } from '../model/service';
 
 function change(over: Partial<BundleChange>): BundleChange {
   return { application: 'failed', stage: 'install', changed: false, target: '@a/b', ...over };
@@ -30,5 +31,17 @@ describe('DIY 交代里那句装机结论', () => {
 
   it('装好了照旧说装好了', () => {
     expect(verdictOf(change({ application: 'applied', changed: true }))).toBe('安装完成，已生效');
+  });
+
+  it('上板那一步失败不抛，把原因原样带出来（下一步才有话可说）', () => {
+    const ok = { show: () => {} } as unknown as PanelsService;
+    const bad = {
+      show: () => {
+        throw new Error('这个单元不在花名册里');
+      },
+    } as unknown as PanelsService;
+
+    expect(showOrReason(ok, 'demo', '/w/a')).toEqual({ ok: true });
+    expect(showOrReason(bad, 'demo', '/w/a')).toEqual({ ok: false, reason: '这个单元不在花名册里' });
   });
 });

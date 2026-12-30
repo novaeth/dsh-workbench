@@ -5,7 +5,7 @@ import type { ShellResult } from '@dsh-workbench/shared/host-internal/shell';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { toolchainIn } from '@/shared/api/host/diy/diy-toolchain';
-import { workspaceOf } from './diy-context';
+import { workspaceOf } from './diy-units';
 
 export interface ToolchainRun {
   readonly argv?: readonly string[] | undefined;

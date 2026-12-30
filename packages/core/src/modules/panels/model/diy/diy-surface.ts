@@ -11,7 +11,8 @@ import {
   type SurfaceAnswer,
   type SurfaceRuntime,
 } from '@/shared/api/host/diy-recon/diy-surface';
-import { OUTPUT, plainJson, workspaceOf } from './diy-context';
+import { workspaceOf } from './diy-units';
+import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { DIY_SURFACE_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';

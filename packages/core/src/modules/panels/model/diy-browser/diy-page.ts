@@ -13,7 +13,8 @@ import { boardFactOf } from '@dsh-workbench/shared/host-internal/unit';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { portOf } from '@/kernel/host/host-ports';
-import { asText, unitsOf, workspaceOf } from '../diy/diy-context';
+import { unitPickOf, unitsOf, workspaceOf } from '../diy/diy-units';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { readyPageOf, wireOf, type Wire, type WorkbenchPage } from './diy-browser';
 import { pageGateOf, type PageOptions } from './diy-page-gate';
 
@@ -59,7 +60,7 @@ export async function pageAt(
   const asked = asText(args['unit']);
   const { units } = unitsOf(ctx, root);
   const pool = units.map((one) => one.unit);
-  const wanted = asked === '' && pool.length === 1 ? (pool[0] ?? '') : asked;
+  const wanted = unitPickOf(pool, asked);
   const wire = wireOf(ctx);
   const store = portOf(ctx, DIY_DEBUG_SERVICE);
   const held = store?.live(Date.now()) ?? null;

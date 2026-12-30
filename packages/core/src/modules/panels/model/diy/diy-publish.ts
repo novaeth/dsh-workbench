@@ -15,7 +15,8 @@ import {
   releaseReleaseLock,
 } from '@/shared/api/host/diy-recon/diy-release-staging';
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
-import { asText, OUTPUT, plainJson } from './diy-context';
+import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { publishAuthorOf, publishRequestOf, releaseArgvOf, type PublishAuthorHint, type PublishPreviewOf } from '../publish/publish-request';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { DIY_PUBLISH_TOOL } from '../../unit';

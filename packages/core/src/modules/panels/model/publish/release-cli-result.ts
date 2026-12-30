@@ -1,5 +1,5 @@
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
-import { asText } from '../diy/diy-context';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { jsonOf } from '../diy-browser/diy-browser';
 
 export interface ReleaseCliShellResult {

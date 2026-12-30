@@ -12,7 +12,7 @@ const DIY_DESCRIPTOR_FILES = [
 ];
 
 const diyToolsSource = () =>
-  ['src/modules/panels/model/diy/diy-tools.ts', 'src/modules/panels/model/diy/diy-context.ts']
+  ['src/modules/panels/model/diy/diy-tools.ts', 'src/modules/panels/model/diy/diy-units.ts']
     .map((rel) => read(pkg(rel)))
     .join('\n');
 

@@ -9,7 +9,8 @@ import {
 } from '@/shared/api/host/diy/diy-gate-pass';
 import type { BuildToolDeps } from './diy-build';
 import { runUnitCli, tailOf } from './diy-build';
-import { asText, OUTPUT, plainJson } from './diy-context';
+import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { jsonOf } from '../diy-browser/diy-browser';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { DIY_GATE_TOOL } from '../../unit';

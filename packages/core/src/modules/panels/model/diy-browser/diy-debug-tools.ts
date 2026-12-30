@@ -8,7 +8,9 @@ import type {
   DebugState,
   DebugStore,
 } from '@dsh-workbench/shared/host-internal/diy';
-import { asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
+import { unitPickOf, unitRequiredText, unitsOf, workspaceOf } from '../diy/diy-units';
+import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { pageAt } from './diy-page';
 import {
   DIY_DEBUG_PAUSE_TOOL,
@@ -107,8 +109,7 @@ function debugUnitDenyOf(call: ApprovalCall, probes: PanelApprovalProbes | undef
   if (call.name !== DIY_DEBUG_START_TOOL || probes?.debugUnitsOf === undefined) return undefined;
   if (argumentTextOf(recordOf(call.arguments), 'unit') !== '') return undefined;
   const units = probes.debugUnitsOf(call.workspace, call.session);
-  if (units.length === 1) return undefined;
-  return `需要一个 unit（已安装的：${units.join(', ') || '（空）'}）`;
+  return unitPickOf(units, '') === '' ? unitRequiredText(units) : undefined;
 }
 
 function debugPrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps): string | undefined {
@@ -186,9 +187,10 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
       const { root, title } = await workspaceOf(ctx, exec);
       const { units } = unitsOf(ctx, root);
       const asked = asText(recordOf(raw)['unit']);
-      const unit = asked !== '' ? asked : units.length === 1 ? (units[0]?.unit ?? '') : '';
+      const pool = units.map((one) => one.unit);
+      const unit = unitPickOf(pool, asked);
       if (unit === '') {
-        throw new Error(`需要一个 unit（已安装的：${units.map((one) => one.unit).join(', ') || '（空）'}）`);
+        throw new Error(unitRequiredText(pool));
       }
       const held = store.live(Date.now());
       const page = await pageAt(ctx, exec, raw, { requireBoard: false, requirePact: false });

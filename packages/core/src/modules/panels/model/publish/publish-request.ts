@@ -1,7 +1,7 @@
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
-import { asText } from '../diy/diy-context';
+import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 
 export interface PublishRequest {
   readonly target: string;

@@ -20,6 +20,20 @@ export function textOutput(extra: Record<string, unknown> = {}): DshToolOutputDe
 
 export const OUTPUT = textOutput();
 
+export function plainJson<T>(value: T): T {
+  return structuredClone(value) as T;
+}
+
+export const DIY_OUTPUT = textOutput({
+  workspace: { type: 'string' },
+  modules: { type: 'array', items: { type: 'object', additionalProperties: true } },
+  unit: { type: 'string' },
+  path: { type: 'string' },
+  install: { oneOf: [{ type: 'object', additionalProperties: true }, { type: 'string' }] },
+  alreadyInstalled: { type: 'boolean' },
+  panel: { type: 'object', additionalProperties: true },
+});
+
 export const MODULE_MARKET_OUTPUT = textOutput({
   modules: { type: 'array', items: { type: 'object', additionalProperties: true } },
   shared: { type: 'array', items: { type: 'object', additionalProperties: true } },

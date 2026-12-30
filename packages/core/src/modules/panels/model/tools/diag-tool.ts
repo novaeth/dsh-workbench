@@ -10,7 +10,7 @@ import type { UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { portOf } from '@/kernel/host/host-ports';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag/diag-preflight';
-import { OUTPUT } from '../diy/diy-context';
+import { DIY_OUTPUT as OUTPUT } from './tool-output';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { boxOf, numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
 import { DIAG_TOOL } from '../../unit';

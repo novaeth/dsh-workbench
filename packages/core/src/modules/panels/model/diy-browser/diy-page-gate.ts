@@ -1,6 +1,7 @@
 import type { BoardFactState, BoardSituation } from '@dsh-workbench/shared/host-internal/base';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import type { PageHandshake, WorkbenchPage } from './diy-browser';
+import { unitRequiredText } from '../diy/diy-units';
 
 export interface PageOptions {
   readonly requireWorkbench?: boolean | undefined;
@@ -135,7 +136,7 @@ function desktopPageText(page?: WorkbenchPage): string {
 export function pageGateOf(facts: PageGateFacts): PageGateResult {
   const { options, held, handshake } = facts;
   if (facts.unit === '' && options.requireUnit !== false) {
-    return refuse('unit-required', `查看需要一个 unit（已安装的：${facts.pool.join(', ') || '（空）'}）`);
+    return refuse('unit-required', unitRequiredText(facts.pool));
   }
   if (!facts.bridge) return refuse('no-bridge', '当前运行时没有浏览器桥，无法操作浏览器');
   if (options.requirePact !== false) {

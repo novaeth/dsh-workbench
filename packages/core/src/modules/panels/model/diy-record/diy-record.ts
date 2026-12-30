@@ -25,7 +25,7 @@ import type { CaptureRows } from './diy-record-capture';
 import type { CaptureEntry } from './diy-record-capture';
 import { domainOf, listRowsOf, readDomainsOf, renderRecordDetail } from './diy-record-text';
 import type { RecordCall, RecordDetailFacts, RecordListRow, RecordPageRead } from './diy-record-text';
-import { plainJson } from '../diy/diy-context';
+import { plainJson } from '../tools/tool-output';
 
 export const OPEN_TIMEOUT_MS = 30000;
 export const SETTLE_MS = 2000;

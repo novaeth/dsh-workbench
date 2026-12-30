@@ -16,25 +16,47 @@ import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
 import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type ModuleStatus } from './diy-report';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { insideRoot, type DiyModule } from '@/shared/api/host/diy/diy-modules';
-import { recordOf } from '@dsh-workbench/shared/host-internal/base';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
+import { messageOf, recordOf, text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { failureDetailOf, verdictPhraseOf } from '../market-transaction/install-verdict';
+import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import {
-  asText,
-  modulesOf,
-  OUTPUT,
-  panelEntriesOf,
-  plainJson,
-  showOrReason,
+  missingUnitText,
+  unitAmong,
+  unitOf,
   unitsOf,
-  verdictOf,
   workspaceOf,
-  type KnownUnit,
-} from './diy-context';
+} from './diy-units';
 import { marketWriteIntentOf, type MarketWriter } from '../market-write/intent';
 import type { PanelsService } from '../service';
 import { DIY_INSTALL_TOOL, DIY_PANEL_TOOL, DIY_RECON_TOOL, DIY_SHOW_TOOL, DIY_STATUS_TOOL } from '../../unit';
 import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+
+export function verdictOf(change: BundleChange): string {
+  if (change.application === 'failed') {
+    const tail = failureDetailOf(change);
+    return `安装失败（${change.errorCode ?? 'failed'}）${tail === '' ? '' : `：${tail}`}`;
+  }
+  const phrase = verdictPhraseOf(change);
+  return change.application === 'restart-required'
+    ? `${phrase}（安装新模块、同名重装、替换已有包都会如此）`
+    : phrase;
+}
+
+export function showOrReason(
+  panels: PanelsService,
+  unit: string,
+  workspace: string | null,
+): { readonly ok: boolean; readonly reason?: string } {
+  try {
+    panels.show(unit, workspace);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: messageOf(error) };
+  }
+}
 
 async function unitsAt(
   ctx: DshHostContext,
@@ -44,39 +66,12 @@ async function unitsAt(
   return { root, units: unitsOf(ctx, root).units };
 }
 
-function missingUnitText(scope: string, unit: string, names: readonly string[]): string {
-  return `${scope}没有模块标识为「${unit}」的模块（现有：${names.join(', ') || '（空）'}）；换成现有的标识、切到它所在的工作区，或先用 workbench_diy_plan 创建。`;
-}
-
 const UNIT_PARAMETERS = {
   type: 'object',
   properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
   required: ['unit'],
   additionalProperties: false,
 } as const;
-
-function unitAmong(units: readonly KnownUnit[], raw: unknown): KnownUnit {
-  const unit = asText(recordOf(raw)['unit']);
-  const pool = units.map((one) => one.unit);
-  const found = units.find((one) => one.unit === unit);
-  if (found === undefined) {
-    throw new Error(missingUnitText('当前会话', unit, pool));
-  }
-  return found;
-}
-
-function unitOf(ctx: DshHostContext, root: string, raw: unknown) {
-  const { modules } = modulesOf(ctx, root);
-  const unit = asText(recordOf(raw)['unit']);
-  const found = modules.find((one) => one.unit === unit);
-  if (found === undefined) {
-    throw new Error(missingUnitText('当前工作区', unit, modules.map((one) => one.unit)));
-  }
-  if (!insideRoot(root, found.dir)) {
-    throw new Error(`这个模块不在当前工作区（${found.dir}）；只能安装 ${root} 之下的模块。`);
-  }
-  return found;
-}
 
 export interface DiyToolRuntimeDeps {
   readonly market: MarketWriter;
@@ -118,7 +113,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       const { root, units } = await unitsAt(ctx, exec);
       const registry = portOf(ctx, UNITS_SERVICE);
       const health = portOf(ctx, UNIT_HEALTH_SERVICE);
-      const panelEntries = panelEntriesOf(panels, root);
+      const panelEntries = panels.list(root);
       const wanted = asText(recordOf(raw)['unit']);
       const picked = wanted === '' ? units : units.filter((one) => one.unit === wanted);
       if (wanted !== '' && picked.length === 0) {
@@ -191,7 +186,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       const panelState = portOf(ctx, PANEL_STATE_SERVICE);
       const registry = portOf(ctx, UNITS_SERVICE);
       const health = portOf(ctx, UNIT_HEALTH_SERVICE);
-      const panelEntries = panelEntriesOf(panels, root);
+      const panelEntries = panels.list(root);
       const snapshot = panelState?.snapshot(root) ?? { workspace: root, at: 0, units: [] };
       const wanted = asText(recordOf(raw)['unit']);
       const board = panelEntries.filter((entry) => entry.shown && entry.hasCard).map((entry) => entry.id);

@@ -9,7 +9,7 @@ import {
   readLogOf,
 } from '@/shared/api/host/diag/log-sources';
 import type { LogFileInfo, LogSource } from '@/shared/api/host/diag/log-sources';
-import { OUTPUT } from '../diy/diy-context';
+import { DIY_OUTPUT as OUTPUT } from './tool-output';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { boxOf, numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
 import { LOGS_TOOL } from '../../unit';

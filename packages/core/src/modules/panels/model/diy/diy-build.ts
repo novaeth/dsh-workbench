@@ -14,7 +14,7 @@ import type { WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { insideRoot } from '@/shared/api/host/diy/diy-modules';
 import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
-import { OUTPUT, plainJson } from './diy-context';
+import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { toolchainRun, unitToolchainOf } from './diy-toolchain';
 import { DIY_BUILD_TOOL } from '../../unit';
 import { requiredTextParse } from '../tools/tool-params';

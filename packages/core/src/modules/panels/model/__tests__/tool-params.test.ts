@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { messageOf, text } from '@dsh-workbench/shared/host-internal/base';
-import { boxOf, numberOr, numberParamOf, textParamOf } from '../tools/tool-params';
+import { asNumber, boxOf, numberOr, numberParamOf, textParamOf } from '../tools/tool-params';
 
 describe('工具入参取值：只认能用的值', () => {
   it('★ boxOf：对象原样，null / 数组 / 标量给空对象', () => {
@@ -24,6 +24,13 @@ describe('工具入参取值：只认能用的值', () => {
     expect(numberOr(Number.NaN)).toBeUndefined();
     expect(numberOr(Number.POSITIVE_INFINITY)).toBeUndefined();
     expect(numberOr('3')).toBeUndefined();
+  });
+
+  it('★ asNumber：有限数字原样，数字字符串也认；空串与非数落空', () => {
+    expect(asNumber(3)).toBe(3);
+    expect(asNumber('3.5')).toBe(3.5);
+    expect(asNumber('  ')).toBeUndefined();
+    expect(asNumber('abc')).toBeUndefined();
   });
 
   it('★ messageOf：Error 取 message，其余转字符串', () => {

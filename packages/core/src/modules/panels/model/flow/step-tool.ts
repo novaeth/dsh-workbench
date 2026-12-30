@@ -14,7 +14,8 @@ import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
 import { flowPacksOf, stepGuidanceOf } from './step-guidance';
 import { DIY_STEP_TOOL } from '../../unit';
-import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
+import { modulesOf, workspaceOf } from '../diy/diy-units';
+import { plainJson } from '../tools/tool-output';
 import {
   flowFor,
   nextStepTextOf,
