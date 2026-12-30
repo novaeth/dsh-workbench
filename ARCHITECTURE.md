@@ -1346,6 +1346,7 @@ module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
  - **bundle 预检（bundle preflight）** module（`shared/api/host/release/bundle-preflight.ts`）拥有 bundle 预检判定（按内容覆盖、拒因、声明 origins、builtin 缺失），`bundleInspectHandler` 只做 query 适配、取依赖与 envelope；本地路径统一用 `localDirOf`，`file:` / `link:` 前缀与首尾空白归 `path`（ADR-0241）。
  - **release CLI 结果（release CLI result）** module（`modules/panels/model/publish/release-cli-result.ts`）拥有 `dsh-wb-module release --json` 的退出码 0 / 3 / 4 与 JSON 解码（成功 / 待用户 / 可续 / 失败及 needsUser / resume / 载荷）；预检与执行只取各自字段与失败尾行（ADR-0248）。
 - **git 安装 spec（git install spec）** module（`shared/src/lib/git-install-spec.ts`）拥有 `git+<url>#<ref>&path:/<dir>` 的构造与解析、ref / path / 包名提取与地址规范化（`git@host:path` → https）；市场条目（`lib/market-index.ts` / host supply market-index）与 module-tools 的 `release-report.mjs` 共用，ref 形式由调用方决定（ADR-0246）。
+- **发布尝试（release attempt）** module（`scripts/release-attempt.mjs`）拥有工作台发布 CLI 的一次发布尝试现场：8 个 stage（preflight / sync / build / rehearsal / publish / docs / git / done）、from / target / resumed 与发布产物旗标；`needsRegistryProbeOf` 判是否查 registry，`failureOutcomeOf` 把失败收成 untouched / unverified / rollback / finish-only / partial 五种去向与要写的现场，`scripts/release.mjs` 只做打印与 IO（ADR-0313）。
 - `pnpm release` 前必须过完整 `pnpm run check`。
 - 发版另有强制更新日志闸（只对正式版本，`-beta` / `-rc` 预发布跳过）：目标版本必须已在
   `packages/docs/site/desktop/views/changelog.md` 里有一节，
@@ -1527,3 +1528,4 @@ pnpm run check:gates:target
 | ADR-0310 | `packages/core/src/shared/api/host/release/update-candidate.ts` | 可更新版本公共五步（探源 / 列版本 / 可见过滤 / candidate 取较大者）与注入的 `latestOf` / `blockedOf` 策略；已装模块与工作台版本共用 |
 | ADR-0311 | `packages/shared/src/host/supply/market/market-entry-meta.ts` | manifest 的市场元数据单一实现（作者三口径、labels / category、`marketEntryMetaOf` 条目组装、`acceptanceOfDesign` 验收计数）；`market-index.mjs`、`publish-readiness.ts`、`design.mjs` 共用 |
 | ADR-0312 | `packages/module-tools/src/checks/contracts-runners.mjs` | contracts 判据按规则族拆 8 个 runner（unitIdsOf / declaration / mount / sites / design / writeTool / shellIsolation / supplyIndex）；`contracts.mjs` 的 `run()` 只按原顺序编排并汇总，文案与顺序逐字照旧 |
+| ADR-0313 | `scripts/release-attempt.mjs` | 工作台发布 CLI 的发布尝试与失败裁决：8 个 stage、from / target / resumed 与发布产物旗标；`needsRegistryProbeOf` 判查不查 registry，`failureOutcomeOf` 给出 untouched / unverified / rollback / finish-only / partial 五种去向与现场载荷 |

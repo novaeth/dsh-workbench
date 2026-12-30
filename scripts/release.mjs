@@ -7,6 +7,7 @@ import enquirer from "enquirer";
 import semver from "semver";
 import { parseFlags } from "./lib/flags.mjs";
 import { publishTagOf } from "../packages/module-tools/src/release/release-util.mjs";
+import { createReleaseAttempt, failureOutcomeOf, needsRegistryProbeOf, Stage } from "./release-attempt.mjs";
 
 const { prompt } = enquirer;
 
@@ -26,26 +27,9 @@ const MAX_REGISTRY_ATTEMPTS = 3;
 const FAILURE_PROBE = { attempts: 2, delayMs: 2000 };
 const FINAL_PROBE = { attempts: 12, delayMs: 6000 };
 
-const Stage = {
-  PREFLIGHT: "preflight",
-  SYNC: "sync",
-  BUILD: "build",
-  REHEARSAL: "rehearsal",
-  PUBLISH: "publish",
-  DOCS: "docs",
-  GIT: "git",
-  DONE: "done",
-};
-
-const releaseRun = {
-  stage: Stage.PREFLIGHT,
-  fromVersion: "",
-  targetVersion: "",
-
-  resumed: false,
-};
-
 class ReleaseError extends Error {}
+
+const attempt = createReleaseAttempt();
 
 const sleep = (ms) =>
   new Promise((resolve) => {
@@ -518,7 +502,7 @@ function build() {
   process.env.WB_RELEASE = "1";
   try {
     sh("pnpm", ["run", "build"]);
-    releaseArtifactBuilt = true;
+    attempt.markArtifactBuilt();
   } finally {
     delete process.env.WB_RELEASE;
   }
@@ -544,7 +528,7 @@ function assertNoFixtures() {
           "**先停掉 `pnpm run dev` 再发版**（这不是「夹具漏进产物」：那种情况指纹不变、清单会指着同一批文件）。",
       );
     }
-    const note = releaseArtifactBuilt
+    const note = attempt.artifactBuilt
       ? ""
       : "（注意：这次是 --skip-build，审的是磁盘上**现有**产物，不是本次构建的）";
     throw new ReleaseError(
@@ -629,7 +613,7 @@ function deployDocs(targetVersion) {
     console.log(`\n📚 文档站：v${targetVersion} 是预发布版，这次不部署（正式版本才部署）`);
     return;
   }
-  releaseRun.stage = Stage.DOCS;
+  attempt.enter(Stage.DOCS);
   console.log("\n📚 部署文档站（pnpm run deploy:docs）…");
   const result = sh("pnpm", ["run", "deploy:docs"], { allowFailure: true });
   if (result.status !== 0) {
@@ -665,7 +649,7 @@ function commitAndPush(targetVersion) {
 
 async function finish(options, targetVersion) {
   deployDocs(targetVersion);
-  releaseRun.stage = Stage.GIT;
+  attempt.enter(Stage.GIT);
   try {
     commitAndPush(targetVersion);
   } catch (error) {
@@ -676,7 +660,7 @@ async function finish(options, targetVersion) {
 
   clearState();
 
-  releaseRun.stage = Stage.DONE;
+  attempt.enter(Stage.DONE);
   console.log(`\n🎉 v${targetVersion} 发布完成！`);
 }
 
@@ -692,91 +676,83 @@ async function handleFailure(error) {
   const message = error instanceof Error ? error.message : String(error);
   console.error(`\n❌ ${message}`);
 
-  const { fromVersion, targetVersion, stage } = releaseRun;
-  const fallbackVersion = fromVersion || readCommittedVersion() || targetVersion;
-  const beforePublish =
-    stage === Stage.PREFLIGHT ||
-    stage === Stage.SYNC ||
-    stage === Stage.BUILD ||
-    stage === Stage.REHEARSAL;
+  const run = attempt.snapshot();
+  const fallbackVersion = run.fromVersion || readCommittedVersion() || run.targetVersion;
+  let progress = null;
+  let probeFailed = false;
+  if (needsRegistryProbeOf(run)) {
+    try {
+      progress = await verifyPublished(run.targetVersion, FINAL_PROBE);
+    } catch (inspectError) {
+      const detail = inspectError instanceof Error ? inspectError.message : String(inspectError);
+      console.error(`\n⚠️  无法查询 registry 确认发布进度：${detail}`);
+      probeFailed = true;
+    }
+  }
 
-  if (!targetVersion) {
+  const outcome = failureOutcomeOf(run, {
+    message,
+    fallbackVersion,
+    progress,
+    probeFailed,
+    now: new Date().toISOString(),
+  });
+
+  if (outcome.kind === "untouched") {
     console.error("   未改动任何文件，无需回滚。");
     return;
   }
 
-  let progress = null;
-  if (!beforePublish || releaseRun.resumed) {
-    try {
-      progress = await verifyPublished(targetVersion, FINAL_PROBE);
-    } catch (inspectError) {
-      const detail = inspectError instanceof Error ? inspectError.message : String(inspectError);
-      console.error(`\n⚠️  无法查询 registry 确认发布进度：${detail}`);
-      saveState({
-        fromVersion,
-        targetVersion,
-        published: [],
-        remaining: [],
-        reason: `${message}（无法确认 registry 状态）`,
-        updatedAt: new Date().toISOString(),
-      });
-      console.error(
-        `\n保留本地版本号，现场已写入 ${STATE_NAME}。请先到 npm 上确认 v${targetVersion} 到底发出去了哪些包：`,
-      );
-      console.error(`  · 一个都没发出去 → git checkout -- . 回到 v${fallbackVersion} 后重新发布；`);
-      console.error("  · 发出去一部分 → 直接执行 pnpm run release:resume 把剩下的补齐。");
-      return;
-    }
-  }
-
-  if (!progress || !progress.published.length) {
+  if (outcome.kind === "unverified") {
+    saveState(outcome.state);
     console.error(
-      `\n⏪ registry 上没有任何 v${targetVersion} 的包，还没有半套发布，回滚本地版本号…`,
+      `\n保留本地版本号，现场已写入 ${STATE_NAME}。请先到 npm 上确认 v${outcome.targetVersion} 到底发出去了哪些包：`,
     );
-    if (semver.valid(fallbackVersion)) syncVersions(fallbackVersion);
-    console.error(`   已回到 v${fallbackVersion}，修复后重新执行：pnpm run release`);
+    console.error(`  · 一个都没发出去 → git checkout -- . 回到 v${outcome.fallbackVersion} 后重新发布；`);
+    console.error("  · 发出去一部分 → 直接执行 pnpm run release:resume 把剩下的补齐。");
     return;
   }
 
-  saveState({
-    fromVersion,
-    targetVersion,
-    published: progress.published,
-    remaining: progress.pending,
-    reason: message,
-    updatedAt: new Date().toISOString(),
-  });
-
-  console.error(
-    `\n⚠️  v${targetVersion} 已经有包进了 registry，本地版本号保持不动，现场已写入 ${STATE_NAME}`,
-  );
-  console.error(`   已发布（${progress.published.length}）：${progress.published.join("、")}`);
-  if (progress.pending.length) {
-    console.error(`   未发布（${progress.pending.length}）：${progress.pending.join("、")}`);
+  if (outcome.kind === "rollback") {
+    console.error(
+      `\n⏪ registry 上没有任何 v${outcome.targetVersion} 的包，还没有半套发布，回滚本地版本号…`,
+    );
+    if (semver.valid(outcome.fallbackVersion)) syncVersions(outcome.fallbackVersion);
+    console.error(`   已回到 v${outcome.fallbackVersion}，修复后重新执行：pnpm run release`);
+    return;
   }
 
-  if (!progress.pending.length) {
+  saveState(outcome.state);
+
+  console.error(
+    `\n⚠️  v${outcome.targetVersion} 已经有包进了 registry，本地版本号保持不动，现场已写入 ${STATE_NAME}`,
+  );
+  console.error(`   已发布（${outcome.published.length}）：${outcome.published.join("、")}`);
+  if (outcome.pending.length) {
+    console.error(`   未发布（${outcome.pending.length}）：${outcome.pending.join("、")}`);
+  }
+
+  if (outcome.kind === "finish-only") {
     console.error("\n包其实都已经发布成功，只是收尾（文档/git）没走完。继续收尾：");
     console.error("  pnpm run release:resume");
     return;
   }
 
   console.error(`
-继续把剩下的包补齐（pnpm publish 会跳过 registry 上已有的版本，可安全重复执行）：
+继续把剩下的包补齐（pnpm publish 会跳过 registry 上已存在的版本，可安全重复执行）：
   pnpm run release:resume
 
 要判断这次该整包修复还是换版本号，先分清改的是哪个包：
   · 只改了「未发布」列表里的包 → 修好后直接 release:resume；
   · 改了「已发布」列表里的包 → 已发布的版本无法覆盖，只能撤销该版本或换新版本号重发：
-      npm unpublish <包名>@${targetVersion} --force     # 仅 72 小时内有效，不推荐
+      npm unpublish <包名>@${outcome.targetVersion} --force     # 仅 72 小时内有效，不推荐
       git checkout -- . 后删掉 ${STATE_NAME}，再选一个新版本号发布`);
 }
 
 async function execute(options, targetVersion, fromVersion, inspect) {
-  releaseRun.fromVersion = fromVersion;
-  releaseRun.targetVersion = targetVersion;
+  attempt.begin({ fromVersion, targetVersion });
 
-  releaseRun.stage = Stage.SYNC;
+  attempt.enter(Stage.SYNC);
   syncVersions(targetVersion);
 
   if (options.skipBuild) {
@@ -784,7 +760,7 @@ async function execute(options, targetVersion, fromVersion, inspect) {
       "\n⚠️  --skip-build：跳过构建，发出去的将是磁盘上现有产物（prepack 已关，不会兜底重建）",
     );
   } else {
-    releaseRun.stage = Stage.BUILD;
+    attempt.enter(Stage.BUILD);
     build();
     assertShippedChangelog(targetVersion, options);
   }
@@ -793,7 +769,7 @@ async function execute(options, targetVersion, fromVersion, inspect) {
 
   if (options.dryRun) {
     if (progress.pending.length && !options.skipRehearsal) {
-      releaseRun.stage = Stage.REHEARSAL;
+      attempt.enter(Stage.REHEARSAL);
       rehearse(options, targetVersion);
     }
     syncVersions(fromVersion);
@@ -805,10 +781,10 @@ async function execute(options, targetVersion, fromVersion, inspect) {
     console.log(`\nℹ️  v${targetVersion} 的所有包都已在 registry 上，跳过彩排与发布，直接收尾。`);
   } else {
     if (!options.skipRehearsal) {
-      releaseRun.stage = Stage.REHEARSAL;
+      attempt.enter(Stage.REHEARSAL);
       rehearse(options, targetVersion);
     }
-    releaseRun.stage = Stage.PUBLISH;
+    attempt.enter(Stage.PUBLISH);
     await publish(options, targetVersion);
   }
 
@@ -870,7 +846,7 @@ async function resumeRelease(options, state) {
     throw new ReleaseError(`状态文件里的版本号非法：${targetVersion}`);
   const fromVersion = state?.fromVersion || readCommittedVersion() || targetVersion;
 
-  releaseRun.resumed = true;
+  attempt.resume();
   console.log(`\n🔄 续跑发布 v${targetVersion}`);
   if (state) {
     console.log(
@@ -923,11 +899,9 @@ async function main() {
 
 let handling = false;
 
-let releaseArtifactBuilt = false;
-
 function restoreDevArtifact() {
-  if (!releaseArtifactBuilt) return;
-  releaseArtifactBuilt = false;
+  if (!attempt.artifactBuilt) return;
+  attempt.clearArtifactBuilt();
   console.log("\n🧪 把外壳的开发产物建回开发档（发布构建是 WB_RELEASE=1，夹具按设计不在里面）…");
   try {
     const { status } = sh("node", ["scripts/build.mjs", "client"], {
