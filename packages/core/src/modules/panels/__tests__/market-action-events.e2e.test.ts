@@ -36,8 +36,8 @@ describe('市场动作事件端到端', () => {
 
     const at = Date.now() + 1000;
     const reads = landingAttemptsOf(journal.query.landingView(), at);
-    journal.write.openLandingAttempts(reads, at);
-    journal.write.concludeLandingReads(
+    journal.landing.open(reads, at);
+    journal.landing.conclude(
       reads.map((read) => ({ read, outcome: 'landed' as const })),
       at,
     );

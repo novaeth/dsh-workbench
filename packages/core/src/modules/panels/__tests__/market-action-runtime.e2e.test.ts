@@ -84,8 +84,8 @@ function harness(journal: MarketJournal, options: HarnessOptions = {}) {
 
 function land(journal: MarketJournal, at = Date.now() + 1_000): void {
   const reads = landingAttemptsOf(journal.query.landingView(), at);
-  journal.write.openLandingAttempts(reads, at);
-  journal.write.concludeLandingReads(
+  journal.landing.open(reads, at);
+  journal.landing.conclude(
     reads.map((read) => ({ read, outcome: 'landed' as const })),
     at,
   );
@@ -228,15 +228,15 @@ describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
     );
     const at = Date.now() + 1_000;
     const reads = landingAttemptsOf(journal.query.landingView(), at);
-    journal.write.openLandingAttempts(reads, at);
-    journal.write.concludeLandingReads(
+    journal.landing.open(reads, at);
+    journal.landing.conclude(
       reads.filter((read) => read.target === 'unit:a').map((read) => ({ read, outcome: 'landed' as const })),
       at,
     );
     await runtime.reconcile();
     expect(marketTransientFacts().pending).not.toBeNull();
     expect(toasts).toEqual([]);
-    journal.write.concludeLandingReads(
+    journal.landing.conclude(
       reads.filter((read) => read.target === 'unit:b').map((read) => ({ read, outcome: 'landed' as const })),
       at,
     );

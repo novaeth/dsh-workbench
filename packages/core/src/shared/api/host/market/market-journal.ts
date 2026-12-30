@@ -19,10 +19,21 @@ import type {
   RestartRequired,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { TERMINAL_STATUSES } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import {
+  createLandingBook,
+  landedResultOf,
+  resultOf,
+  type ActivityFailureInput,
+  type LandingView,
+  type MarketLandingBook,
+  type MarketLandingFace,
+} from './market-landing-book';
+
+export { WORKING_STALL_FAILURE } from './market-landing-book';
+export type { ActivityFailureInput, LandingConclusion, LandingRead, LandingView } from './market-landing-book';
 
 export const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 export const KEEP_MAX = 200;
-export const WORKING_STALL_FAILURE = 'no-response';
 
 export interface JournalStart {
   readonly requestId: string;
@@ -42,23 +53,6 @@ export interface JournalIntent {
   readonly kind: ActivityKind;
   readonly landing: LandingKind;
   readonly label?: string;
-}
-
-export interface LandingRead {
-  readonly readId: string;
-  readonly target: string;
-  readonly requestId: string;
-}
-
-export interface LandingConclusion {
-  readonly read: LandingRead;
-  readonly outcome: 'landed' | 'not-landed' | 'unchecked';
-}
-
-export interface LandingView {
-  readonly entries: readonly ActivityEntry[];
-  readonly runningLanding: ReadonlySet<string>;
-  readonly confirming: readonly string[];
 }
 
 export type ReadOutcome = 'concluded' | 'landed' | 'not-landed' | 'confirmed' | 'not-installed' | 'unchecked';
@@ -165,61 +159,36 @@ function backfillEntry(entry: ActivityEntry): ActivityEntry {
   };
 }
 
-function resultOf(outcome: ActivityOutcome | undefined): 'installed' | 'removed' | undefined {
-  if (outcome === undefined) return undefined;
-  if (outcome.kind === 'module') return outcome.state === 'removed' ? 'removed' : 'installed';
-  if (outcome.kind === 'plugin') return outcome.state === 'removed' || outcome.state === 'kept' ? 'removed' : 'installed';
-  if (outcome.kind === 'package') return outcome.state === 'removed' ? 'removed' : 'installed';
-  if (outcome.kind === 'dependency') return 'installed';
-  if (outcome.kind === 'workbench') return 'installed';
-  return undefined;
-}
-
-function landedResultOf(entry: ActivityEntry): 'installed' | 'removed' {
-  return resultOf(entry.outcome) ?? (entry.kind === 'removing' ? 'removed' : 'installed');
-}
-
-function latestTargetEntryOf(activity: readonly ActivityEntry[], target: string): ActivityEntry | undefined {
-  return [...activity]
-    .reverse()
-    .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
-}
-
-function confirmationTargetsOf(
-  activity: readonly ActivityEntry[],
-  restart: readonly RestartRequired[],
-): readonly string[] {
-  const targets = new Set<string>();
-  for (const record of restart) {
-    if (record.state === 'confirming') targets.add(record.target);
-  }
-  for (const entry of activity) {
-    if (entry.status === 'interrupted') targets.add(entry.target);
-  }
-  return [...targets];
-}
-
 function isPromiseLike<T>(value: TrackedRead<T> | Promise<TrackedRead<T>>): value is Promise<TrackedRead<T>> {
   return typeof (value as Promise<TrackedRead<T>>).then === 'function';
-}
-
-function runningLandingTargetsOf(reads: readonly ReadEntry[]): ReadonlySet<string> {
-  return new Set(
-    reads
-      .filter((read) => read.purpose === 'landing' && read.status === 'running')
-      .flatMap((read) => (read.scope.mode === 'targets' ? read.scope.targets : [])),
-  );
 }
 
 class JournalCore {
   private revision = 0;
   private epoch = 'e0';
   private activity: ActivityEntry[] = [];
-  private reads: ReadEntry[] = [];
+  private trackedReads: ReadEntry[] = [];
   private progressTraces: JournalTrace[] = [];
   private restart: RestartRequired[] = [];
   private unreadable: string | undefined;
   private readonly listeners = new Set<(reason: JournalBumpReason) => void>();
+  readonly landingBook: MarketLandingBook = createLandingBook({
+    activity: () => this.activity,
+    restart: () => this.restart,
+    updateActivity: (change) => {
+      this.activity = change(this.activity);
+    },
+    updateRestart: (change) => {
+      this.restart = change(this.restart);
+    },
+    landed: (requestId) => this.landed(requestId),
+    failActivity: (requestId, input) => this.failActivity(requestId, input),
+    bump: () => this.bump(),
+  });
+
+  private allReads(): readonly ReadEntry[] {
+    return [...this.trackedReads, ...this.landingBook.reads()];
+  }
 
   markUnreadable(reason: string): void {
     this.unreadable = reason;
@@ -242,12 +211,14 @@ class JournalCore {
     this.activity = this.activity.filter(
       (entry) => !TERMINAL_STATUSES.has(entry.status) || keepTerminal.has(entry.requestId),
     );
-    const aged = this.reads.filter((read) => {
+    const aged = this.allReads().filter((read) => {
       if (read.status === 'running') return true;
       const at0 = read.concludedAt ?? read.startedAt;
       return at - at0 < KEEP_MS;
     });
-    this.reads = aged.slice(-KEEP_MAX);
+    const kept = new Set(aged.slice(-KEEP_MAX).map((read) => read.readId));
+    this.trackedReads = this.trackedReads.filter((read) => kept.has(read.readId));
+    this.landingBook.retain(kept);
   }
 
   snapshot(facts: MarketSnapshotFacts, serverNow = now()): MarketSnapshot {
@@ -260,7 +231,7 @@ class JournalCore {
       epoch: this.epoch,
       serverNow,
       activity: shownActivity(this.activity),
-      reads: shownReads(this.reads),
+      reads: shownReads(this.allReads()),
       restartRequired: this.restart,
       ...(includeTrace && this.progressTraces.length > 0
         ? { progressTrace: this.progressTraces.slice(-50) }
@@ -302,9 +273,9 @@ class JournalCore {
   }
 
   private readProgress(readId: string, progress: ProgressReport): void {
-    const read = this.reads.find((one) => one.readId === readId);
+    const read = this.trackedReads.find((one) => one.readId === readId);
     if (read === undefined || read.status !== 'running') return;
-    this.reads = this.reads.map((one) => (one.readId === readId ? { ...one, progress } : one));
+    this.trackedReads = this.trackedReads.map((one) => (one.readId === readId ? { ...one, progress } : one));
     this.bump('progress');
   }
 
@@ -318,7 +289,7 @@ class JournalCore {
       revision: this.revision,
       epoch: this.epoch,
       activity: shownActivity(this.activity),
-      reads: shownReads(this.reads),
+      reads: shownReads(this.allReads()),
       restartRequired: this.restart,
     };
     return JSON.stringify(value);
@@ -334,7 +305,9 @@ class JournalCore {
         ? { ...backfilled, status: 'awaiting-landing' }
         : backfilled;
     });
-    this.reads = Array.isArray(value.reads) ? value.reads : [];
+    const restoredReads = Array.isArray(value.reads) ? value.reads : [];
+    this.trackedReads = restoredReads.filter((read) => read.purpose !== 'landing');
+    this.landingBook.restore(restoredReads.filter((read) => read.purpose === 'landing'));
     this.restart = Array.isArray(value.restartRequired) ? value.restartRequired : [];
     this.prune();
     this.bump();
@@ -493,27 +466,9 @@ class JournalCore {
     this.recordTrace({ type: 'terminal', requestId, target: this.activityOf(requestId)?.target, status: 'overridden', at: now() });
   }
 
-  fail(requestId: string, failure?: string, reason?: ReadReason): void {
-    this.activity = this.activity.map((entry) =>
-      entry.requestId === requestId
-        ? {
-            ...entry,
-            status: 'failed',
-            ...(failure === undefined ? {} : { failure }),
-            ...(reason === undefined ? {} : { reason }),
-          }
-        : entry,
-    );
-    this.bump();
-  }
-
-  cancel(requestId: string): void {
-    this.patchActivity(requestId, (entry) => ({ ...entry, status: 'cancelled' }));
-  }
-
   private readStart(readId: string, spec: TrackSpec): void {
-    this.reads = [
-      ...this.reads,
+    this.trackedReads = [
+      ...this.trackedReads,
       {
         readId,
         purpose: spec.purpose,
@@ -532,170 +487,11 @@ class JournalCore {
   }
 
   landingView(): LandingView {
-    return {
-      entries: this.activity.slice(),
-      runningLanding: runningLandingTargetsOf(this.reads),
-      confirming: confirmationTargetsOf(this.activity, this.restart),
-    };
-  }
-
-  openLandingAttempts(attempts: readonly LandingRead[], at = now()): void {
-    if (attempts.length === 0) return;
-    const wanted = new Set(attempts.map((attempt) => attempt.requestId));
-    this.reads = [
-      ...this.reads,
-      ...attempts.map(
-        (attempt) =>
-          ({
-            readId: attempt.readId,
-            requestId: attempt.requestId,
-            purpose: 'landing',
-            scope: { mode: 'targets', targets: [attempt.target] },
-            status: 'running',
-            startedAt: at,
-          }) as ReadEntry,
-      ),
-    ];
-    this.activity = this.activity.map((entry) =>
-      wanted.has(entry.requestId)
-        ? { ...entry, landingAttempts: (entry.landingAttempts ?? 0) + 1, lastLandingAt: at }
-        : entry,
-    );
-    this.bump();
-  }
-
-  concludeLandingReads(concluded: readonly LandingConclusion[], at = now()): void {
-    if (concluded.length === 0) return;
-    const byRead = new Map(concluded.map((one) => [one.read.readId, one.outcome]));
-    const landed = new Map<string, 'installed' | 'removed'>();
-    this.reads = this.reads.map((read) => {
-      const outcome = byRead.get(read.readId);
-      if (outcome === undefined || read.status !== 'running') return read;
-      if (outcome === 'landed' && read.requestId !== undefined) {
-        const entry = this.activity.find((one) => one.requestId === read.requestId);
-        if (entry !== undefined) landed.set(entry.requestId, landedResultOf(entry));
-      }
-      return { ...read, status: 'completed', outcome, concludedAt: at } as ReadEntry;
-    });
-    this.activity = this.activity.map((entry) => {
-      const result = landed.get(entry.requestId);
-      if (result === undefined || entry.status !== 'awaiting-landing') return entry;
-      this.restart = this.restart.filter((record) => record.target !== entry.target);
-      return { ...entry, status: 'succeeded', result };
-    });
-    this.bump();
-  }
-
-  failLandingReads(reads: readonly LandingRead[], reason: ReadReason, at = now()): void {
-    if (reads.length === 0) return;
-    const wanted = new Set(reads.map((read) => read.readId));
-    const requests = new Set(reads.map((read) => read.requestId));
-    this.reads = this.reads.map((read) =>
-      read.status === 'running' && wanted.has(read.readId)
-        ? ({ ...read, status: 'failed', reason, concludedAt: at } as ReadEntry)
-        : read,
-    );
-    this.activity = this.activity.map((entry) =>
-      requests.has(entry.requestId) && entry.status === 'awaiting-landing'
-        ? { ...entry, status: 'failed', failure: reason, reason, failureCode: 'read-failed' }
-        : entry,
-    );
-    this.bump();
-  }
-
-  exhaustLanding(requestIds: readonly string[], at = now()): void {
-    if (requestIds.length === 0) return;
-    const requests = new Set(requestIds);
-    this.reads = this.reads.map((read) =>
-      read.status === 'running' && read.purpose === 'landing' && read.requestId !== undefined && requests.has(read.requestId)
-        ? ({ ...read, status: 'completed', outcome: 'unchecked', concludedAt: at } as ReadEntry)
-        : read,
-    );
-    this.activity = this.activity.map((entry) =>
-      requests.has(entry.requestId)
-        ? {
-            ...entry,
-            status: 'unconfirmed',
-            failure: 'confirmation-exhausted',
-            failureCode: 'confirmation-failed',
-            reason: 'unknown',
-          }
-        : entry,
-    );
-    this.bump();
-  }
-
-  stallWorking(requestIds: readonly string[]): void {
-    if (requestIds.length === 0) return;
-    const ids = new Set(requestIds);
-    this.activity = this.activity.map((entry) =>
-      ids.has(entry.requestId) && entry.status === 'working'
-        ? { ...entry, status: 'interrupted', failure: WORKING_STALL_FAILURE, reason: 'timeout' }
-        : entry,
-    );
-    this.bump();
-  }
-
-  confirmTarget(target: string, installed: boolean, currentVersion?: string): boolean {
-    const record = this.restart.find((one) => one.target === target);
-    if (
-      record?.version !== undefined &&
-      currentVersion !== undefined &&
-      record.version !== currentVersion
-    ) {
-      this.restart = this.restart.map((one) =>
-        one.target === target ? { ...one, state: 'pending' } : one,
-      );
-      this.bump();
-      return false;
-    }
-    const entry = latestTargetEntryOf(this.activity, target);
-    if (entry === undefined) {
-      if (!installed) return false;
-      this.clearRestart(target);
-      return true;
-    }
-    if (entry.status === 'interrupted' && entry.failure === WORKING_STALL_FAILURE) return false;
-    const removing = entry.kind === 'removing';
-    if (!removing && entry.version !== undefined && currentVersion !== undefined && entry.version !== currentVersion) {
-      return false;
-    }
-    const hit = removing ? !installed : installed;
-    if (hit) {
-      this.landed(entry.requestId);
-      return true;
-    }
-    this.failActivity(entry.requestId, { code: 'confirmation-failed', detail: 'not-installed' });
-    this.restart = this.restart.map((record) =>
-      record.target === target ? { ...record, state: 'pending' } : record,
-    );
-    return true;
-  }
-
-  unconfirm(target: string): void {
-    const entry = latestTargetEntryOf(this.activity, target);
-    if (entry === undefined) {
-      const stuck = this.restart.some((record) => record.target === target && record.state === 'confirming');
-      if (!stuck) return;
-      this.restart = this.restart.map((record) =>
-        record.target === target ? { ...record, state: 'pending' } : record,
-      );
-      this.bump();
-      return;
-    }
-    this.activity = this.activity.map((one) =>
-      one.requestId === entry.requestId
-        ? { ...one, status: 'unconfirmed', failureCode: 'confirmation-failed', reason: 'unknown' }
-        : one,
-    );
-    this.restart = this.restart.map((record) =>
-      record.target === target ? { ...record, state: 'pending' } : record,
-    );
-    this.bump();
+    return this.landingBook.view();
   }
 
   private readComplete(readId: string, outcome: ReadOutcome, at = now()): void {
-    this.reads = this.reads.map((read) =>
+    this.trackedReads = this.trackedReads.map((read) =>
       read.readId === readId && read.status === 'running'
         ? ({ ...read, status: 'completed', outcome, concludedAt: at } as ReadEntry)
         : read,
@@ -704,7 +500,7 @@ class JournalCore {
   }
 
   private readFailed(readId: string, reason: ReadReason): void {
-    this.reads = this.reads.map((read) =>
+    this.trackedReads = this.trackedReads.map((read) =>
       read.readId === readId && (read.status === 'running' || read.status === 'completed')
         ? ({ ...read, status: 'failed', reason } as ReadEntry)
         : read,
@@ -773,9 +569,10 @@ class JournalCore {
           ? { ...entry, status: 'interrupted' }
           : entry,
     );
-    this.reads = this.reads.map((read) =>
+    this.trackedReads = this.trackedReads.map((read) =>
       read.status === 'running' ? { ...read, status: 'interrupted' } : read,
     );
+    this.landingBook.interrupt();
     this.bump();
   }
 
@@ -797,24 +594,10 @@ class JournalCore {
     this.bump();
   }
 
-  private clearRestart(target: string): void {
-    this.restart = this.restart.filter((record) => record.target !== target);
-    this.bump();
-  }
-
   private clearRestartOf(requestId: string): void {
     const entry = this.activity.find((one) => one.requestId === requestId);
     if (entry !== undefined) this.restart = this.restart.filter((record) => record.target !== entry.target);
   }
-}
-
-export interface ActivityFailureInput {
-  readonly code: ActivityFailureCode;
-  readonly restored?: string;
-  readonly detail?: string;
-  readonly command?: string;
-  readonly exitCode?: number | null;
-  readonly output?: string;
 }
 
 export interface RestartRequiredInput {
@@ -843,17 +626,8 @@ export interface MarketWriteFace {
   failActivity(requestId: string, input: ActivityFailureInput): void;
   cancelActivity(requestId: string): void;
   overriddenActivity(requestId: string): void;
-  fail(requestId: string, failure?: string, reason?: ReadReason): void;
-  cancel(requestId: string): void;
   activityProgress(requestId: string, progress: ProgressReport): void;
   restartRequired(input: RestartRequiredInput): void;
-  confirmTarget(target: string, installed: boolean, currentVersion?: string): boolean;
-  unconfirm(target: string): void;
-  openLandingAttempts(attempts: readonly LandingRead[], at?: number): void;
-  concludeLandingReads(concluded: readonly LandingConclusion[], at?: number): void;
-  failLandingReads(reads: readonly LandingRead[], reason: ReadReason, at?: number): void;
-  exhaustLanding(requestIds: readonly string[], at?: number): void;
-  stallWorking(requestIds: readonly string[]): void;
 }
 
 export interface MarketReadsFace {
@@ -878,11 +652,12 @@ export interface MarketJournal {
   readonly write: MarketWriteFace;
   readonly reads: MarketReadsFace;
   readonly store: MarketStoreFace;
+  readonly landing: MarketLandingFace;
 }
 
 export function createMarketJournal(): MarketJournal {
   const core = new JournalCore();
-  return { query: core, write: core, reads: core, store: core };
+  return { query: core, write: core, reads: core, store: core, landing: core.landingBook };
 }
 
 export function emptyMarketFacts(): MarketSnapshotFacts {

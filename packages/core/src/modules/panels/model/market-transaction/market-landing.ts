@@ -12,7 +12,13 @@ import type {
   LandingConclusion,
   LandingRead,
   LandingView,
-  MarketJournal,
+  MarketLandingFace,
+} from '@/shared/api/host/market/market-landing-book';
+import type {
+  MarketQueryFace,
+  MarketReadsFace,
+  MarketStoreFace,
+  MarketWriteFace,
 } from '@/shared/api/host/market/market-journal';
 import { sharedTargetLandedOf } from './market-shared-landed';
 
@@ -243,8 +249,16 @@ export interface MarketLanding {
   start(): () => void;
 }
 
+export interface LandingJournal {
+  readonly query: Pick<MarketQueryFace, 'activityOf' | 'landingView'>;
+  readonly write: Pick<MarketWriteFace, 'failActivity' | 'setOutcome'>;
+  readonly reads: MarketReadsFace;
+  readonly store: Pick<MarketStoreFace, 'subscribe'>;
+  readonly landing: MarketLandingFace;
+}
+
 export function createMarketLanding(
-  journal: Pick<MarketJournal, 'query' | 'write' | 'reads' | 'store'>,
+  journal: LandingJournal,
   facts: (signal?: AbortSignal) => Promise<MarketSnapshotFacts> | MarketSnapshotFacts,
   verify?: (targets: readonly string[], signal?: AbortSignal) => Promise<VerifyResult>,
 ): MarketLanding {
@@ -322,17 +336,17 @@ export function createMarketLanding(
   const settle = async (): Promise<void> => {
     const openedAt = now();
     const view = journal.query.landingView();
-    journal.write.stallWorking(stalledWorkingOf(view, openedAt));
-    journal.write.exhaustLanding(exhaustedLandingOf(view, openedAt), openedAt);
+    journal.landing.stall(stalledWorkingOf(view, openedAt));
+    journal.landing.exhaust(exhaustedLandingOf(view, openedAt), openedAt);
     const attempts = landingAttemptsOf(journal.query.landingView(), openedAt);
     if (attempts.length === 0) return;
-    journal.write.openLandingAttempts(attempts, openedAt);
+    journal.landing.open(attempts, openedAt);
     let current: MarketSnapshotFacts;
     try {
       current = await readFacts();
     } catch (error) {
       console.warn('[dsh-workbench] market landing read failed', error);
-      journal.write.concludeLandingReads(attempts.map((read) => ({ read, outcome: 'unchecked' as const })));
+      journal.landing.conclude(attempts.map((read) => ({ read, outcome: 'unchecked' as const })));
       return;
     }
     const failed: LandingRead[] = [];
@@ -343,12 +357,12 @@ export function createMarketLanding(
       if (entry !== undefined && entry.landing === 'workbench') {
         const decision = workbenchDecisionOf(entry, current, at);
         if (decision.kind === 'wait') {
-          journal.write.concludeLandingReads([{ read, outcome: 'unchecked' }], at);
+          journal.landing.conclude([{ read, outcome: 'unchecked' }], at);
           continue;
         }
         const finish = (settleOne: () => void): void => {
           settleOne();
-          journal.write.concludeLandingReads([{ read, outcome: 'not-landed' }], at);
+          journal.landing.conclude([{ read, outcome: 'not-landed' }], at);
         };
         if (decision.kind === 'missing') {
           finish(() => journal.write.failActivity(read.requestId, { code: 'workbench-missing' }));
@@ -368,8 +382,8 @@ export function createMarketLanding(
       if (entry !== undefined && marketLandingFailureOf(entry, current) !== undefined) failed.push(read);
       else rest.push({ read, outcome: entry !== undefined && marketLandedOf(entry, current) ? 'landed' : 'not-landed' });
     }
-    if (failed.length > 0) journal.write.failLandingReads(failed, 'unknown');
-    if (rest.length > 0) journal.write.concludeLandingReads(rest);
+    if (failed.length > 0) journal.landing.fail(failed, 'unknown');
+    if (rest.length > 0) journal.landing.conclude(rest);
   };
 
   const verifyConfirming = async (): Promise<void> => {
@@ -406,7 +420,7 @@ export function createMarketLanding(
       const confirmed = await journal.reads.track(
         { purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } },
         () => {
-          const hit = journal.write.confirmTarget(
+          const hit = journal.landing.confirm(
             one.target,
             one.installed,
             installedVersionOf(current, one.target),
@@ -423,13 +437,13 @@ export function createMarketLanding(
       }
       const attempts = (verifyAttempts.get(one.target) ?? 0) + 1;
       verifyAttempts.set(one.target, attempts);
-      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.write.unconfirm(one.target);
+      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.landing.unconfirm(one.target);
     }
     for (const target of pending) {
       if (returned.has(target)) continue;
       const attempts = (verifyAttempts.get(target) ?? 0) + 1;
       verifyAttempts.set(target, attempts);
-      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.write.unconfirm(target);
+      if (attempts >= VERIFY_MAX_ATTEMPTS) journal.landing.unconfirm(target);
     }
   };
 
