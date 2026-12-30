@@ -159,7 +159,7 @@
     "packages/core/src/shared/api/host/publish/publish-readiness.ts|catch|57959ecfae8c": 1,
     "packages/core/src/shared/api/host/publish/publish-readiness.ts|catch|ebe275b11117": 1,
     "packages/core/src/shared/api/host/publish/publish-readiness.ts|catch|f6a9ec893815": 2,
-    "packages/core/src/shared/api/host/release/module-version-facts.ts|dotcatch|7c26f12a8df4": 1,
+    "packages/core/src/shared/api/host/release/update-candidate.ts|dotcatch|7c26f12a8df4": 1,
     "packages/core/src/shared/api/host/workbench/sidebar-edition.ts|catch|3c76ebec539b": 1,
     "packages/core/src/shared/api/host/workbench/workbench-settings.ts|catch|2b84f57e9e2d": 1,
     "packages/core/src/shared/api/host/workbench/workspace-root.ts|catch|0a9843cd882c": 1,

@@ -1334,6 +1334,7 @@ module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
 - 模块清单（`dsh.workbench.unit`）决定挂不挂；行只是装载指令。
 - **版本事实（version facts）** module（`shared/src/host/runtime/version/version-facts.ts`）决定在选中的预发布通道下哪些版本可见、哪一个是可见最新版：稳定版始终参与，通道只放行对应预发布并归一大小写；通道设置只经 core 的 `prerelease-channels.ts` 实时读取，市场发现、已装检查、工作台更新、registry 探头与 agent 市场清单共用这份答案（ADR-0181）。
 - **模块版本事实（module-version-facts）** module（`shared/api/host/release/module-version-facts.ts`）拥有模块版本读取的领域推进与读进度收尾；`bundle-routes.ts` 的 `moduleVersionsHandler` 只把 query 译成 `force` / `check` / `scope` 并包 envelope，agent 的 `modules_list` 与 HTTP 路由读同一份结果（ADR-0206）。
+- **可更新版本探测（update-candidate）** module（`shared/api/host/release/update-candidate.ts`）收拢「可更新版本」的公共五步：按 `check` / `probe` 门探 registry 最新版、按 `check` / `list` 门列版本、用可见版本原语取 `newest` 与两者较大者 `candidate`，再按注入的 `latestOf` / `blockedOf` 策略产出 `latest` 与 `latestBlocked`；已装模块（module-version-facts）与工作台自身（bundle-workbench-version）共用这一段，各自的版本口径与拦阻策略留在原文件（ADR-0310）。
 - **发布版本决策（publish version）** module（`shared/src/host/runtime/version/publish-version.ts`）以 `max(本地版本, 市场最高已发布版本)` 为基线算目标版本；`patch` / `minor` / `major` 从基线升一档，绝对版本要严格高于已发布最高且不低于本地。预览、审批、执行后校验、状态报告与 release CLI 读同一结果，CLI 也读取所选市场条目的已发布版本；市场事实不可得时按没有已发布约束处理（ADR-0182）。
 - **已发布市场索引读取（read-market-worktree）** module（`shared/src/host/supply/market/read-market-worktree.ts`）把 `source.path` 归一、entry 目录（含空目录）优先于 legacy、坏条目 problems 收在一处；发布预览、审批与 release CLI 读同一份索引，预览遇 problems 按没有已发布事实处理，CLI 仍报错 / warn（ADR-0200）。
 - **registry 读取（registry-view）** module（`shared/src/host/supply/npm/registry-view.ts`，shared 内部）拥有一次 registry view 的命令字节、npm → pnpm 回退、失败三态与 TTL 缓存；release-probe、registry-declaration 与 package-route 共用，TTL 与 `force` 仍归调用点（ADR-0226）。
@@ -1521,3 +1522,4 @@ pnpm run check:gates:target
 | ADR-0305 | `packages/adapter-probe/src/preflight/preflight-step-runners.ts` | 启动体检 7 步各一条 runner（open / settle → continue / halt / deferred）与 7 键穷尽的 `PREFLIGHT_STEP_RUNNERS`；diy 在 cli 门前起跑，bridge 自愈复检与 diy 结论进延迟表 |
 | ADR-0308 | `packages/core/src/app/layouts/market/market-write-seat.ts` | 市场写失败座：失败 `WriteOutcome` 翻成失败座（transport 判定、failed 文案、detail / failure / pendingBuilds）、两条座位 adapter 与向导收尾写骨架 |
 | ADR-0309 | `packages/module-tools/src/release/release-step-runners.mjs`、`release-gate.mjs` | 发布 16 种步骤各一条 runner 与 16 键穷尽的 `RELEASE_STEP_RUNNERS`（仅 publish 带 rollback）；flat context 单账本；门禁命令归 `release-gate.mjs` |
+| ADR-0310 | `packages/core/src/shared/api/host/release/update-candidate.ts` | 可更新版本公共五步（探源 / 列版本 / 可见过滤 / candidate 取较大者）与注入的 `latestOf` / `blockedOf` 策略；已装模块与工作台版本共用 |

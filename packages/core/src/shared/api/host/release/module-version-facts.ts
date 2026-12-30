@@ -12,8 +12,6 @@ import {
   dshInstallAnchorOf,
   dshVersionIn,
   isValidVersion,
-  visibleLatestVersionOf,
-  visibleVersionsOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { portOf } from '@/kernel/host/host-ports';
@@ -33,6 +31,7 @@ import { migrationFollowUp } from '../migrate/migration-follow-up.js';
 import { noteUnreadableModules } from '../module/module-unreadable-note.js';
 import { dependencyReader } from '../workbench/profile-dependencies.js';
 import { dshBlockOf, updateBlockOf } from './bundle-version-blocks.js';
+import { updateCandidateOf } from './update-candidate.js';
 
 export type ModuleVersionScope = 'all' | 'workbench';
 
@@ -130,59 +129,56 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
               : undefined;
             const spec = dependencyOf(module.pkg);
             const probeable = check && probeableModuleOf(module, seam, fallback);
-            const probed =
-              !probeable || seam === undefined || registry === undefined
-                ? undefined
-                : await supply.env.latestVersion({
-                    seam,
-                    name: module.pkg,
-                    registry,
-                    force,
-                    prereleaseChannels: channelsNow,
-                  });
+            const { seen, latest, latestBlocked } = await updateCandidateOf(
+              supply,
+              {
+                pkg: module.pkg,
+                installed: module.version,
+                registry,
+                seam,
+                force,
+                prereleaseChannels: channelsNow,
+                check,
+                probe: probeable,
+                list: !local && fromRegistry,
+                manager,
+              },
+              {
+                latestOf: (one) =>
+                  one.candidate !== undefined && !supply.modules.isNewerVersion(module.version, one.candidate)
+                    ? one.candidate
+                    : undefined,
+                blockedOf: async (one, oneSeen) => {
+                  const latestRaw =
+                    one === module.version || seam === undefined || registry === undefined
+                      ? undefined
+                      : await supply.modules.registryDeclarationOf({ seam, name: module.pkg, registry, force });
+                  const latestManifest =
+                    one === module.version || seam === undefined || registry === undefined
+                      ? undefined
+                      : await supply.env.versionManifestOf({
+                          seam,
+                          name: module.pkg,
+                          version: one,
+                          registry,
+                          force,
+                        });
+                  const peerBlocked =
+                    latestRaw === undefined
+                      ? undefined
+                      : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
+                  const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
+                  const incompatible = oneSeen.visible.find((entry) => entry.version === one)?.incompatible;
+                  return coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
+                },
+              },
+            );
             if (probeable) advance();
-            const list =
-              !local &&
-              fromRegistry &&
-              check &&
-              seam !== undefined &&
-              registry !== undefined &&
-              probed !== undefined &&
-              supply.modules.isNewerVersion(probed, module.version) &&
-              manager.listVersions !== undefined
-                ? await manager.listVersions(module.pkg, registry).catch(() => null)
-                : null;
-            const listed = list?.status === 'listed' ? list.versions : [];
-            const visible = visibleVersionsOf(listed, channelsNow);
-            const newest = visibleLatestVersionOf(listed.map((entry) => entry.version), channelsNow);
-            const candidate =
-              newest === undefined
-                ? probed
-                : probed === undefined || supply.modules.isNewerVersion(newest, probed)
-                  ? newest
-                  : probed;
-            const latest =
-              candidate !== undefined && !supply.modules.isNewerVersion(module.version, candidate) ? candidate : undefined;
             const raw = roster.packageOf(module.pkg).declaration;
             const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
             const title = titleOf(raw);
             const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
-            const latestRaw =
-              latest === undefined || latest === module.version || seam === undefined || registry === undefined
-                ? undefined
-                : await supply.modules.registryDeclarationOf({ seam, name: module.pkg, registry, force });
-            const latestManifest =
-              latest === undefined || latest === module.version || seam === undefined || registry === undefined
-                ? undefined
-                : await supply.env.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
-            const peerBlocked =
-              latestRaw === undefined
-                ? undefined
-                : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
-            const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
-            const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
             const installedIncompatible = roster.incompatibleOf(module.pkg, dshVersion);
-            const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
             const installedPeer = roster.packageOf(module.pkg).corePeer;
             const installedBlocked =
               corePeerVerdictOf(installedPeer, running) === 'unsatisfied' &&
@@ -231,7 +227,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
               ...(installedIncompatible === undefined
                 ? {}
                 : { incompatible: { kind: 'incompatible' as const, ...installedIncompatible } }),
-              ...(list === null ? {} : { versions: list }),
+              ...(seen.list === null ? {} : { versions: seen.list }),
               ...(spec === undefined ? {} : { spec }),
               ...(spec !== undefined && isValidVersion(spec) ? { declared: spec.trim() } : {}),
               ...(registry === undefined ? {} : { registry }),
