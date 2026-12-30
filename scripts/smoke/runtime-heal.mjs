@@ -1,4 +1,5 @@
 import { execa } from 'execa';
+import semver from 'semver';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -113,7 +114,8 @@ function pinPnpmForWork() {
 async function reachabilityRound() {
   pinPnpmForWork();
   const version = await pnpm(['--version'], { cwd: WORK });
-  const major = Number(String(version.stdout).trim().split('.')[0] ?? '0');
+  const raw = String(version.stdout).trim();
+  const major = semver.valid(raw) === null ? Number.NaN : semver.major(raw);
   process.stdout.write(`pnpm=${String(version.stdout).trim()} · platform=${process.platform}\n`);
   check(
     'pnpm 主版本是 10（跨 store 的语义按 10 断言；漂版本要显式看见）',

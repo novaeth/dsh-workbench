@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import semver from 'semver';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFlags } from './lib/flags.mjs';
@@ -117,7 +118,7 @@ function usage() {
 }
 
 function presence(file, version) {
-  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+  if (semver.valid(version) !== version) {
     console.error('✖ 版本号要写成 x.y.z（预发布可带 -beta.1 这类后缀），收到「' + version + '」');
     return 2;
   }

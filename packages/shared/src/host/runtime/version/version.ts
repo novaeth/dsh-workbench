@@ -12,6 +12,12 @@ export function isValidVersion(value: string): boolean {
   return semver.valid(value.trim()) !== null;
 }
 
+export function majorOf(version: string | undefined): number | undefined {
+  if (version === undefined) return undefined;
+  const normalized = semver.valid(version.trim());
+  return normalized === null ? undefined : semver.major(normalized);
+}
+
 export function bumpedVersionOf(version: string, kind: string): string | undefined {
   if (kind !== 'major' && kind !== 'minor' && kind !== 'patch') return undefined;
   const normalized = semver.valid(version.trim());

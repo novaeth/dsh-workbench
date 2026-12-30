@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { isValidVersion } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const SCOPE = '@deepseek-ai';
 export const RUNTIME_PACKAGE = '@deepseek-ai/dsh';
-const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 function manifestOf(path) {
   try {
@@ -161,7 +161,7 @@ function parseOptions(argv) {
   const profileDir = args['profile-dir'];
   if (profileDir === undefined) throw new Error('缺 --profile-dir');
   const runtimeVersion = args.runtime;
-  if (runtimeVersion === undefined || !SEMVER.test(runtimeVersion)) {
+  if (runtimeVersion === undefined || !isValidVersion(runtimeVersion)) {
     throw new Error(`缺 --runtime 或格式不对：${String(runtimeVersion)}`);
   }
   const dshPackageDir = args['dsh-package'];

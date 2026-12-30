@@ -1,4 +1,5 @@
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { majorOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
@@ -110,8 +111,8 @@ async function toolVersion(
 export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport> {
   const bundledNode = desktopNodeExecutable();
   const bundledPnpm = desktopPnpmPath();
-  const bundledMajor = desktopPnpmVersion()?.split('.')[0];
-  const preferBundled = bundledPnpm !== undefined && Number(bundledMajor ?? '0') >= 10;
+  const bundledMajor = majorOf(desktopPnpmVersion());
+  const preferBundled = bundledPnpm !== undefined && (bundledMajor ?? 0) >= 10;
   const nodeCommand = bundledNode === undefined ? 'node' : quoteShellArg(bundledNode);
   const candidates = pnpmCandidates({
     node: nodeCommand,

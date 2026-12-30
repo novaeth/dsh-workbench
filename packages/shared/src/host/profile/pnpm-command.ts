@@ -5,6 +5,7 @@ import { parse } from 'yaml';
 import { splitShellLine } from '../platform/ops/shell-text.js';
 import { readJsonObject } from '../runtime/fs/read-json.js';
 import { runtimeNodePath } from '../runtime/desktop-runtime.js';
+import { majorOf } from '../runtime/version/version.js';
 import { quoteShellArg } from '../platform/ops/shell-text.js';
 
 export interface PnpmCommand {
@@ -23,8 +24,9 @@ function modulesOf(profileDir: string): Readonly<Record<string, unknown>> {
   }
 }
 
-function majorOf(version: string): string {
-  return version.split('.')[0] ?? '';
+function sameMajor(left: string, right: string): boolean {
+  const a = majorOf(left);
+  return a !== undefined && a === majorOf(right);
 }
 
 function storeRootOf(storeDir: string): string {
@@ -37,7 +39,7 @@ export function bundledPnpmOf(execPath: string, wanted: string): string | undefi
   if (!existsSync(candidate)) return undefined;
   const manifest = readJsonObject(join(dirname(candidate), '..', 'package.json'));
   const bundled = typeof manifest?.['version'] === 'string' ? manifest['version'] : '';
-  return majorOf(bundled) === majorOf(wanted) ? candidate : undefined;
+  return sameMajor(bundled, wanted) ? candidate : undefined;
 }
 
 function configuredCommand(env: NodeJS.ProcessEnv): PnpmCommand | undefined {

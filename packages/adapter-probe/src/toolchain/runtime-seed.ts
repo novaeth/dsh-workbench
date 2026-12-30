@@ -19,7 +19,7 @@ import {
   quoteShellArgFor,
 } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmOnPath } from '@dsh-workbench/shared/host-internal/profile';
-import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { majorOf, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workshop';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
@@ -207,7 +207,7 @@ export async function seedWorkbenchToolchain(
   const bundledNode = desktopNodeExecutable();
   if (bundledNode !== undefined) process.env.DSH_WB_NODE = bundledNode;
   const nodePrefix = bundledNode === undefined ? 'node' : quoteShellArgFor(bundledNode, platform);
-  const bundledMajor = Number(desktopPnpmVersion()?.split('.')[0] ?? '0');
+  const bundledMajor = majorOf(desktopPnpmVersion()) ?? 0;
   const bundledLine =
     bundledPnpm === undefined ? '' : `${nodePrefix} ${quoteShellArgFor(bundledPnpm, platform)}`;
   const probe =

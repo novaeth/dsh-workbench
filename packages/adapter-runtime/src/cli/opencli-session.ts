@@ -1,3 +1,5 @@
+import { majorOf } from '@dsh-workbench/shared/host-internal/runtime';
+
 export type SessionDialect = 'flag' | 'positional';
 
 export function sessionArgv(argv: readonly string[], dialect: SessionDialect = 'flag'): readonly string[] {
@@ -10,8 +12,8 @@ export function sessionArgv(argv: readonly string[], dialect: SessionDialect = '
 
 export function sessionDialectOf(version: string | undefined): SessionDialect {
   if (version === undefined) return 'flag';
-  const major = Number.parseInt(version.trim().split('.')[0] ?? '', 10);
-  return Number.isFinite(major) && major < 2 ? 'positional' : 'flag';
+  const major = majorOf(version);
+  return major !== undefined && major < 2 ? 'positional' : 'flag';
 }
 
 export function tabArgv(argv: readonly string[], dialect: SessionDialect = 'flag'): readonly string[] {
