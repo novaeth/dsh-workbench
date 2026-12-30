@@ -5,7 +5,8 @@ import { isOnMachine } from '../market-state/market-state';
 import { levelOfState } from './market-level';
 import { moduleSourceFields } from './market-source-fields';
 import { updateBlockHintOf } from './market-update-verdict';
-import { decisionFieldsOf, finalizeRow, moduleUpdateOf } from './market-row-finalize';
+import { decisionFieldsOf, finalizeRow } from './market-row-finalize';
+import { rowRulesOf } from './market-row-rules';
 import type {
   InstalledWorkbenchModule,
   MarketHint,
@@ -37,14 +38,6 @@ export interface InstalledRowSourceFacts {
 }
 
 export type MarketRowProjectionInput = CatalogRowSourceFacts | InstalledRowSourceFacts;
-
-function driftedNoteOf(declared: string, installed: string): MarketNote {
-  return {
-    key: 'panels.market.configDriftedNote',
-    params: { declared, installed },
-    tone: 'alert',
-  };
-}
 
 function latestUnavailableNote(
   unavailable: InstalledWorkbenchModule['latestUnavailable'],
@@ -141,24 +134,12 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
   const reAdopt = capability?.released === true && !installDeclared;
   const drifted = entry?.declared !== undefined && entry.declared !== entry.installed;
   const driftPkg = entry?.pkg ?? entry?.market?.pkg;
-  const moduleUpdate = moduleUpdateOf({
-    installed: entry?.installed,
-    latest: entry?.latest,
-    blocked: entry?.blocked,
-    market: entry?.market,
-    pkg: entry?.pkg,
-    spec: entry?.spec,
-    registry: entry?.registry,
-  });
   const staleAll = (capability?.needs ?? []).filter(
     (need) =>
       (need.kind === 'extension' || need.kind === 'lib') &&
       need.status === 'outdated' &&
       ((need.missing?.length ?? 0) === 0 || need.latest !== undefined),
   );
-  const staleDeps = staleAll.map((need) => need.name).filter((name) => !input.held.has(name));
-  const depsOnly =
-    moduleUpdate === undefined && capability !== undefined && depOnlyOutdated(capability);
   const decisionCapability =
     capability ?? (input.capabilities === null || supplyNeedsOf(manifest).length > 0 ? null : undefined);
   const decision = marketStatus({
@@ -174,18 +155,34 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
     ...(entry?.spec === undefined ? {} : { spec: entry.spec }),
     ...(entry?.pkg === undefined ? {} : { pkg: entry.pkg }),
   });
-  const shown: MarketState = depsOnly ? 'installed' : state;
   const level = decision.level;
   const fields = decisionFieldsOf(decision, capability);
   const { noticeKey, noticeParams, displayKey, updateDependency, dependencyIds, updateFix, askAgent, installDeps } =
     fields;
+  const rules = rowRulesOf({
+    installed: entry?.installed,
+    latest: entry?.latest,
+    declared: entry?.declared,
+    drifted,
+    blocked: entry?.blocked,
+    pkg: driftPkg,
+    updatePkg: entry?.pkg,
+    market: entry?.market,
+    spec: entry?.spec,
+    registry: entry?.registry,
+    local,
+    updateOffered: onMachine && isOutdated(capability),
+    askAgent,
+  });
+  const { drift, moduleUpdate } = rules;
+  const staleDeps = staleAll.map((need) => need.name).filter((name) => !input.held.has(name));
+  const depsOnly =
+    moduleUpdate === undefined && capability !== undefined && depOnlyOutdated(capability);
+  const shown: MarketState = depsOnly ? 'installed' : state;
   const missingCommands = askAgent
     ? (capability?.needs ?? []).flatMap((need) => need.missing ?? [])
     : [];
-  const note =
-    drifted && entry?.declared !== undefined
-      ? driftedNoteOf(entry.declared, entry.installed)
-      : noteOf(shown, capability, manifest);
+  const note = drift !== undefined ? drift.note : noteOf(shown, capability, manifest);
   const builtinBroken = (capability?.needs ?? []).some((need) => {
     if (need.status !== 'missing') return false;
     const declared = manifest.needs?.find(
@@ -210,8 +207,8 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
   const stateKey =
     capability?.status === 'failed'
       ? 'panels.market.startupFailed'
-      : drifted
-        ? 'panels.market.pluginVersionMismatch'
+      : drift !== undefined
+        ? drift.stateKey
         : capability?.released === true
           ? 'panels.market.removed'
           : entry === undefined && shown === 'missing'
@@ -232,7 +229,7 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
     titleKey: manifest.titleKey,
     state: shown,
     ...(stateKey === undefined ? {} : { stateKey }),
-    level: drifted ? 'attention' : level,
+    ...(drift === undefined ? { level } : { level: drift.level }),
     ...(noticeKey === undefined ? {} : { noticeKey }),
     ...(noticeParams === undefined ? {} : { noticeParams }),
     ...(dependencyIds.length === 0 ? {} : { dependencyIds }),
@@ -250,9 +247,7 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
         : { pkg: entry.market.pkg }
       : { pkg: entry.pkg }),
     ...(entry === undefined ? {} : moduleSourceFields(entry)),
-    ...(drifted && entry?.declared !== undefined && driftPkg !== undefined
-      ? { reinstall: `${driftPkg}@${entry.declared}` }
-      : {}),
+    ...(drift?.reinstall === undefined ? {} : { reinstall: drift.reinstall }),
     ...(moduleUpdate === undefined && note !== undefined ? { note } : {}),
     ...(problem === undefined ? {} : { problem }),
     ...(local ? { local: true } : {}),
@@ -267,7 +262,7 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
           state !== 'installed' &&
           levelOfState(state, entry !== undefined) !== 'unusable' &&
           (install || reAdopt),
-    canUpdate: onMachine && isOutdated(capability),
+    canUpdate: rules.canUpdate,
     canUninstall: entry !== undefined || isOnMachine(state),
     updateFix,
     updateDependency,
@@ -312,24 +307,6 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
         : blocked !== undefined
           ? updateBlockHintOf(blocked)
           : { key: 'panels.market.dshIncompatibleHint', params: { host: hostLabel() } };
-  const note: MarketNote | undefined =
-    incompatible !== undefined
-      ? ({
-          key: 'panels.market.dshIncompatibleNote',
-          params: {
-            pkg: module.pkg,
-            host: hostLabel(),
-            runtime: incompatible.runtimeVersion ?? '',
-            requirements: requirementsText(incompatible.requirements) ?? '',
-          },
-          tone: 'alert',
-          detailOnly: true,
-        } as const)
-      : refused.length > 0
-        ? ({ key: 'panels.market.moduleRefused', params: {} } as const)
-        : drifted && declared !== undefined
-          ? driftedNoteOf(declared, module.installed)
-          : latestUnavailableNote(module.latestUnavailable);
   const decision =
     missingRoster && !outdated && refused.length === 0
       ? undefined
@@ -353,28 +330,53 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
       ? fields?.updateFix === true
       : outdated && blocked === undefined;
   const noticeParams = fields?.noticeParams;
-  const moduleUpdate = moduleUpdateOf({
-    installed: outdated ? module.installed : undefined,
-    latest: outdated ? latest : undefined,
+  const rules = rowRulesOf({
+    installed: module.installed,
+    latest,
+    declared,
+    drifted,
     blocked,
+    pkg: module.pkg,
+    updatePkg: module.pkg,
     market: module.market,
     versions: module.versions,
-    pkg: module.pkg,
     spec: module.spec,
     registry: module.registry,
+    local: module.local === true,
+    updateOffered: outdated || drifted,
+    askAgent: fields?.askAgent === true,
   });
+  const { drift, moduleUpdate } = rules;
+  const note: MarketNote | undefined =
+    incompatible !== undefined
+      ? ({
+          key: 'panels.market.dshIncompatibleNote',
+          params: {
+            pkg: module.pkg,
+            host: hostLabel(),
+            runtime: incompatible.runtimeVersion ?? '',
+            requirements: requirementsText(incompatible.requirements) ?? '',
+          },
+          tone: 'alert',
+          detailOnly: true,
+        } as const)
+      : refused.length > 0
+        ? ({ key: 'panels.market.moduleRefused', params: {} } as const)
+        : drift !== undefined
+          ? drift.note
+          : latestUnavailableNote(module.latestUnavailable);
   const noticeKey = fields?.noticeKey;
   const stateKey =
-    drifted && declared !== undefined
-      ? 'panels.market.pluginVersionMismatch'
+    drift !== undefined
+      ? drift.stateKey
       : displayKey !== undefined && incompatible === undefined
         ? displayKey
         : refused.length > 0
           ? 'panels.market.notLoaded'
           : undefined;
   const level =
-    drifted && declared !== undefined
-      ? 'attention'
+    drift !== undefined
+      ? drift.level
       : incompatible !== undefined
         ? 'unusable'
         : decision?.level;
@@ -431,10 +433,10 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
     pkg: module.pkg,
     ...moduleSourceFields(module),
     canInstall: decision?.fix.action === 'install',
-    canUpdate: (outdated || drifted) && (blocked === undefined || blocked.kind === 'unverified'),
+    canUpdate: rules.canUpdate,
     canUninstall: true,
     version: { installed: module.installed, ...(latest === undefined ? {} : { latest }) },
-    ...(drifted && declared !== undefined ? { reinstall: `${module.pkg}@${declared}` } : {}),
+    ...(drift?.reinstall === undefined ? {} : { reinstall: drift.reinstall }),
     ...(moduleUpdate === undefined ? {} : { moduleUpdate }),
     ...(module.market === undefined ? {} : { market: module.market }),
     defaultShown: input.defaults.has(module.unit),
