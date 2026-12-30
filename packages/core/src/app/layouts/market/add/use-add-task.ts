@@ -60,9 +60,10 @@ export function useAddTaskEntry(input: {
   readonly t: Translate;
   readonly busy: boolean;
   readonly dialogOpen: boolean;
+  readonly add: MarketAddTaskModule;
 }): AddTaskEntry {
-  const add = useAddTaskModule();
-  const task = useAddTask();
+  const { add } = input;
+  const task = useSyncExternalStore(add.subscribe, add.current);
   const requestId = task?.requestId ?? null;
   const { dialogOpen } = input;
   useEffect(() => {

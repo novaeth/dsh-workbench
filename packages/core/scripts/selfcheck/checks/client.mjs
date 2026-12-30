@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createContext, runInContext } from 'node:vm';
 import { makeFakeDom, PKG_URL } from '../lib.mjs';
 
 const SEED_WORDS = new Set([
@@ -61,6 +62,27 @@ export const checks = [
       );
       ctx.boot = boot;
       ctx.moduleMeta = meta;
+    },
+  },
+  {
+    title: '★ client.js 重复执行不撞全局声明（模块脚本可被热换重放）',
+    run(ctx, report) {
+      const shell = readFileSync(new URL('client.js', PKG_URL), 'utf8');
+      const context = createContext({
+        window: { __ModuleLoader__: { load: () => undefined } },
+        setTimeout,
+      });
+      try {
+        runInContext(shell, context, { filename: 'client.js' });
+        runInContext(shell, context, { filename: 'client.js' });
+        report('★ client.js 重复执行不撞全局声明（模块脚本可被热换重放）', true, '同一上下文执行两次通过');
+      } catch (caught) {
+        report(
+          '★ client.js 重复执行不撞全局声明（模块脚本可被热换重放）',
+          false,
+          caught instanceof Error ? caught.message : String(caught),
+        );
+      }
     },
   },
   {

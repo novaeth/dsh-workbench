@@ -211,7 +211,7 @@ export function MarketPanel({
     acting,
   });
   const { headerBusy } = check;
-  const addEntry = useAddTaskEntry({ t, busy: headerBusy, dialogOpen: adding !== null });
+  const addEntry = useAddTaskEntry({ t, busy: headerBusy, dialogOpen: adding !== null, add });
   const readProblems = useMarketReadProblems(capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure);
   const marketView = useMarketViewState({
     t,
