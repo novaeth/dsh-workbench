@@ -14,6 +14,7 @@ import {
   type MountedUnit,
   type UnitsPlan,
 } from './mount-units';
+import { claimsOf, createClaimTable } from './unit-claims';
 import type { HostUnit } from './unit-registry';
 
 export interface MountedItem {
@@ -122,12 +123,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
   const longTaskRuns = new Map<string, LongTaskTreeRuns>();
   const factsOfMap = new Map<string, (call: UnitCall) => readonly string[] | undefined>();
   const routesOfUnitMap = new Map<string, readonly string[]>();
-  const [ownersMap, routeOwners, prefOwners, actionOwners, contextOwners] = Array.from(
-    { length: 5 },
-    () => new Map<string, string>(),
-  );
-  let gateOwner: string | undefined;
-  let provisionOwner: string | undefined;
+  const claimTable = createClaimTable();
   let channelUndo: Array<(() => void) | undefined> = [];
   const warn = deps.warn ?? ((): void => undefined);
   const { routes, renderers } = deps;
@@ -146,59 +142,13 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
     });
   }
 
-  function conflictOf(item: MountedUnit): string | undefined {
-    const unit = item.host.manifest.id;
-    const result = item.result;
-    for (const key of Object.keys(result.routes)) {
-      if (key !== unit && !key.startsWith(`${unit}/`)) {
-        return (
-          `路由名要住在自己那一格的命名空间里（${unit} 或 ${unit}/…）：${key} 不属于 ${unit} —— ` +
-          `装 / 升 / 卸时点名不到它，那个模块的数据会停在旧值`
-        );
-      }
-      const previous = routeOwners.get(key);
-      if (previous !== undefined) {
-        return `路由名冲突：${key} 由模块 ${previous} 与 ${unit} 同时声明`;
-      }
-    }
-    const prefs = result.prefs === undefined ? [] : [result.prefs];
-    const prefClash = prefs.find((entry) => prefOwners.has(entry.resource));
-    if (prefClash !== undefined) {
-      return `偏好资源名冲突：${prefClash.resource} 由模块 ${prefOwners.get(prefClash.resource)} 与 ${unit} 同时声明`;
-    }
-    const actions = result.actions ?? [];
-    const actionClash = actions.find((entry) => actionOwners.has(entry.resource));
-    if (actionClash !== undefined) {
-      return `动作资源名冲突：${actionClash.resource} 由模块 ${actionOwners.get(actionClash.resource)} 与 ${unit} 同时声明`;
-    }
-    if (result.gate !== undefined && gateOwner !== undefined) {
-      return `启停闸门只能有一个提供者，现在是：${gateOwner}、${unit}`;
-    }
-    if (result.provision !== undefined && provisionOwner !== undefined) {
-      return `机器供给只能有一个提供者，现在是：${provisionOwner}、${unit}`;
-    }
-    const context = result.context;
-    if (context !== undefined) {
-      const kindClash = context.kinds.find((kind) => contextOwners.has(kind));
-      if (kindClash !== undefined) {
-        return `对话引用的 kind 冲突：${kindClash} 由模块 ${contextOwners.get(kindClash)} 与 ${unit} 同时认领`;
-      }
-    }
-    return undefined;
-  }
-
   function registerItem(item: MountedUnit): void {
     const unit = item.host.manifest.id;
     const result = item.result;
     const prefs = result.prefs === undefined ? [] : [result.prefs];
     const actions = result.actions ?? [];
-    const context = result.context;
     const gate = result.gate;
     const provision = result.provision;
-    const appliedRoutes: string[] = [];
-    const appliedPrefs: string[] = [];
-    const appliedActions: string[] = [];
-    const appliedKinds: string[] = [];
     let factsFn: ((call: UnitCall) => readonly string[] | undefined) | undefined;
     let routesOfUnit: readonly string[] | undefined;
     let toolDisposers: readonly (() => void)[] = [];
@@ -213,32 +163,11 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       item.disposeLongTasks();
       if (factsFn !== undefined && factsOfMap.get(unit) === factsFn) factsOfMap.delete(unit);
       if (routesOfUnit !== undefined && routesOfUnitMap.get(unit) === routesOfUnit) routesOfUnitMap.delete(unit);
-      for (const key of appliedRoutes) {
-        if (routeOwners.get(key) === unit) {
-          routeOwners.delete(key);
-          delete routes[key];
-        }
-      }
-      for (const resource of appliedPrefs) {
-        if (prefOwners.get(resource) === unit) prefOwners.delete(resource);
-      }
-      for (const resource of appliedActions) {
-        if (actionOwners.get(resource) === unit) actionOwners.delete(resource);
-      }
-      for (const resource of [...appliedRoutes, ...appliedPrefs, ...appliedActions]) {
-        if (ownersMap.get(resource) === unit) ownersMap.delete(resource);
-      }
-      for (const kind of appliedKinds) {
-        if (contextOwners.get(kind) === unit) {
-          contextOwners.delete(kind);
-          renderers.delete(kind);
-        }
-      }
-      if (gateOwner === unit) gateOwner = undefined;
-      if (provisionOwner === unit) provisionOwner = undefined;
+      claimTable.release(unit);
       if (item.treeRuns !== undefined && longTaskRuns.get(unit) === item.treeRuns) longTaskRuns.delete(unit);
     };
-    const conflict = conflictOf(item);
+    const heldClaims = claimsOf(item, { routes, renderers });
+    const conflict = claimTable.conflictOf(heldClaims);
     if (conflict !== undefined) {
       release(true);
       reject(item.host, unit, conflict);
@@ -248,37 +177,14 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       warn(`[dsh-workbench] ${item.host.unit} 模块降级：缺 ${item.readiness.missingSoft.join(', ')}`);
     }
     try {
-      for (const [key, handler] of Object.entries(result.routes)) {
-        routes[key] = handler;
-        routeOwners.set(key, unit);
-        ownersMap.set(key, unit);
-        appliedRoutes.push(key);
-      }
-      for (const entry of prefs) {
-        prefOwners.set(entry.resource, unit);
-        ownersMap.set(entry.resource, unit);
-        appliedPrefs.push(entry.resource);
-      }
-      for (const entry of actions) {
-        actionOwners.set(entry.resource, unit);
-        ownersMap.set(entry.resource, unit);
-        appliedActions.push(entry.resource);
-      }
-      if (gate !== undefined) gateOwner = unit;
-      if (provision !== undefined) provisionOwner = unit;
-      if (context !== undefined) {
-        for (const kind of context.kinds) {
-          contextOwners.set(kind, unit);
-          renderers.set(kind, (ref) => context.render(ref));
-          appliedKinds.push(kind);
-        }
-      }
+      claimTable.apply(unit, heldClaims);
       if (result.factsOf !== undefined) {
         factsFn = result.factsOf;
         factsOfMap.set(unit, factsFn);
       }
-      if (appliedRoutes.length > 0) {
-        routesOfUnit = [...appliedRoutes];
+      const routeKeys = Object.keys(result.routes);
+      if (routeKeys.length > 0) {
+        routesOfUnit = routeKeys;
         routesOfUnitMap.set(unit, routesOfUnit);
       }
       toolDisposers = result.registerTools();
@@ -403,7 +309,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
     factsOf,
     declaredFactsOf: (unit, call) => factsOfMap.get(unit)?.(call),
     factsOfUnit,
-    ownerOf: (resource) => ownersMap.get(resource),
+    ownerOf: (resource) => claimTable.ownerOf(resource),
     gates: () =>
       [...mounted.values()].flatMap((record) => (record.gate === undefined ? [] : [record.gate])),
     declaredNotes: () => declaredNotesOf([...mounted.values()]),

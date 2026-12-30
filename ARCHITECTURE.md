@@ -883,6 +883,7 @@ core 读清单（bundles ∪ dependencies） ──► UnitManifest
 以及挂载、卸载、失败回滚、`sync` 与路由 / renderer 的增删；`mount-units` 只构建来源数据，`app/host.ts` 只交依赖并接注册表与工具面回调。
 生命周期持有每份挂载的注册 / 释放句柄，统一做冲突拒绝、表写入、写通道重绑与唯一释放路径；冲突拒绝对所有已挂单元生效，
 第二个占用同名路由 / 偏好 / 动作 / 对话引用 kind、启停闸门或机器供给的单元会被拒绝。失败回滚与卸载共用同一份清理，新增一类资源只改这一处。
+资源冲突判定与占用表归 **单元认领表（unit claims）** module（`kernel/host/unit-claims.ts`）：`claimsOf(item)` 把一台单元的路由 / 偏好 / 动作 / 对话 kind / 启停闸门 / 机器供给各变成一条认领（`{ kind, key, reject?, conflict? }` 与 `apply` / `undo`），`createClaimTable()` 持一张 `kind + key → unit` 占用表、`ownerOf(resource)` 兼容读面（只认路由 / 偏好 / 动作）与逆序 `release()`；七句冲突文案、路由命名空间拒绝与 `ownerOf` 的覆盖 / 只删自己语义不变（ADR-0306）。
 
 长任务注册表同样按插件 apply 建一份：`kernel/host/long-task-registries.ts` 在 apply 时经
 `createLongTaskRegistryPort` 建表、交给长任务宿主，并由 `ctx.effect` 在卸载时释放。表不再住在
@@ -1511,5 +1512,6 @@ pnpm run check:gates:target
 | ADR-0302 | `packages/core/src/app/layouts/market/market/module-versions-tickets.ts` | 读票的七个计数器、两张检查座位与 `allChecking`，以及 `superseded` / `land` / `release` 的先后裁决 |
 | ADR-0303 | `packages/adapter-probe/src/self-update/self-update-step-runners.ts`、`self-update-switch.ts` | 自更新 8 种步骤按 kind 查表分派，每步一个 runner（`apply(step, ctx) → StepOutcome`）；switch 一支的事务日志与恢复路径归 `self-update-switch.ts` |
 | ADR-0304 | `packages/shared/src/host/seam/handles.ts`、`facts.ts` | 子进程句柄生命周期（settled 锁存、exit / onExit / onError / kill / errorOf）与 host 的 spawn / open fact 九个字段 |
+| ADR-0306 | `packages/core/src/kernel/host/unit-claims.ts` | 单元认领表：六类资源各一条 `UnitClaim`（冲突判定与 apply / undo）、`claimTable` 的占用表与逆序释放、`ownerOf` 兼容读面 |
 | ADR-0307 | `packages/core/src/shared/hooks/runtime/capability-read-book.ts` | 能力读票本：开票与落地裁决（epoch / newestForceSeq / lastForceDone）、强读水印、同 force 同 epoch 的在飞共享与 `reset()` 归零 |
 | ADR-0305 | `packages/adapter-probe/src/preflight/preflight-step-runners.ts` | 启动体检 7 步各一条 runner（open / settle → continue / halt / deferred）与 7 键穷尽的 `PREFLIGHT_STEP_RUNNERS`；diy 在 cli 门前起跑，bridge 自愈复检与 diy 结论进延迟表 |
