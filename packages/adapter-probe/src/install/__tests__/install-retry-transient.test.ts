@@ -4,11 +4,6 @@ import { installWithRetry } from '../install-retry';
 const wording = {
   what: '工作台包',
   dropLabel: 'node_modules',
-  mismatch: '缓存对不上',
-  unresolved: '装完读不到',
-  settled: '装好了',
-  unresolvedAgain: '还是读不到',
-  failedAgain: '还是没装上',
 };
 
 function depsOf(replies: readonly { readonly ok: boolean; readonly detail?: string }[]) {
@@ -108,5 +103,37 @@ describe('刚发布完 tarball 还没铺开：重试，而不是让用户再点�
 
     expect(result.ok).toBe(false);
     expect(runs).toHaveLength(1);
+  });
+});
+
+describe('重装文案由 install-retry 自己拥有', () => {
+  it('★ 首次装完读不到、重装后读到了 → 默认文案与日志前缀都按 what / dropLabel 拼', async () => {
+    const { deps, dropped } = depsOf([{ ok: true }, { ok: true }]);
+    const logs: string[] = [];
+    let calls = 0;
+    const result = await installWithRetry(
+      { ...deps, resolves: () => (calls += 1) > 1, log: (message) => logs.push(message) },
+      'pnpm add x',
+      wording,
+    );
+
+    expect(dropped).toEqual([1]);
+    expect(result.ok).toBe(true);
+    expect(result.reinstalled).toBe(true);
+    expect(result.detail).toContain('工作台包 装了两遍：首次安装完成后仍无法读取，清掉 node_modules 重装后安装完成');
+    expect(logs).toEqual(['[dsh-workbench] 工作台包 安装重来一遍：首次安装完成后仍无法读取']);
+  });
+
+  it('★ 首次清缓存失败、重装后仍失败 → 默认文案说重新安装仍然失败', async () => {
+    const { deps } = depsOf([{ ok: true }, { ok: false, detail: 'boom' }]);
+    const result = await installWithRetry(
+      { ...deps, resolves: () => false },
+      'pnpm add x',
+      wording,
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.reinstalled).toBe(true);
+    expect(result.detail).toContain('清掉 node_modules 重装后重新安装仍然失败。原始输出：第一遍 （没有输出）；第二遍 boom');
   });
 });

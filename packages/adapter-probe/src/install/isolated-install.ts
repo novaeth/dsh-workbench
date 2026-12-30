@@ -109,11 +109,6 @@ export async function installIsolatedRuntime(
       {
         what: 'opencli',
         dropLabel: '安装未完成的 node_modules',
-        mismatch: '首次安装失败（下载缓存与现有 node_modules 不一致）',
-        unresolved: '首次安装完成后仍无法读取',
-        settled: '安装完成',
-        unresolvedAgain: '仍无法读取',
-        failedAgain: '重新安装仍然失败',
       },
     );
     if (!result.ok) {
