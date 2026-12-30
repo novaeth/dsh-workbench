@@ -32,7 +32,7 @@
     "test": "vitest run --testTimeout=20000",
     "arch": "arch-guard",
     "check:runtimes": "node ../../scripts/check-adapter-package.mjs --runtime",
-    "coverage": "vitest run --coverage --coverage.reporter=text-summary --testTimeout=20000"
+    "coverage": "vitest run --coverage --testTimeout=20000"
   },
   "devDependencies": {
     "@types/node": "^24.19.0",

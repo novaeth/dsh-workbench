@@ -1,8 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { coverageOf } from '../../scripts/vitest-coverage.mjs';
 
 export default defineConfig({
-  test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'], testTimeout: 20000 },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    testTimeout: 20000,
+    coverage: coverageOf(['src/**/*.ts', 'src/**/*.tsx']),
+  },
 
   resolve: {
     alias: [

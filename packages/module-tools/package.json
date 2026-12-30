@@ -25,7 +25,8 @@
     "arch": "arch-guard",
     "check": "pnpm run lint && pnpm run arch && pnpm run selfcheck",
     "selfcheck": "node scripts/selfcheck/index.mjs --shards",
-    "test": "vitest run --testTimeout=20000"
+    "test": "vitest run --testTimeout=20000",
+    "coverage": "vitest run --coverage --testTimeout=20000"
   },
   "dependencies": {
     "@arch-guard/core": "^0.15.0",
@@ -54,6 +55,7 @@
   },
   "devDependencies": {
     "@types/semver": "^7.8.0",
+    "@vitest/coverage-v8": "^5.0.2",
     "vitest": "^5.0.2"
   }
 }

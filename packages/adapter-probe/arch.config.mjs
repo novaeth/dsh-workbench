@@ -1,4 +1,4 @@
-import { stackArch } from '../../scripts/arch/stack.mjs';
+import { coverageMetrics, stackArch } from '../../scripts/arch/stack.mjs';
 
 export default stackArch({
   entry: ['index.ts'],
@@ -11,6 +11,7 @@ export default stackArch({
     preflight: 6,
     ports: 7,
   },
+  presets: [coverageMetrics([['src/self-update/self-update-runner.ts', '自更新子进程入口：self-update.ts 用 node 拉起 self-update-runner.js 跑步骤，vitest 进程内不会执行它。']])],
   exceptions: [
     {
       rule: 'P06',

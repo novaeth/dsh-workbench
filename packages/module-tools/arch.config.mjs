@@ -1,9 +1,22 @@
-import { stackArch } from '../../scripts/arch/stack.mjs';
+import { coverageMetrics, stackArch } from '../../scripts/arch/stack.mjs';
 import { singleSourceRules } from './arch/rules/single-source.mjs';
 
 export default stackArch({
   entry: [],
   extraRules: singleSourceRules,
+  presets: [
+    coverageMetrics([
+      [['src/build.mjs', 'src/build/css-injection.mjs'], '构建 CLI 与 CSS 注入：selfcheck 的子进程会实际构建样本模块。'],
+      [
+        ['src/checks/*.mjs', 'src/check.mjs', 'src/copy-terms.mjs', 'src/support/write-tool-probe.mjs', 'src/tooltip-length.mjs'],
+        '判据族：只在 selfcheck 子进程里端到端跑（vitest 进程内看不到）；按规则族拆出的 runner 已有单测。',
+      ],
+      [['src/contract/design.mjs', 'src/contract/migrate.mjs'], 'design / migrate CLI 壳：可单测的规则已拆到 design-docs 与 design-sync（都有单测），migrate 由 selfcheck 走。'],
+      ['src/init.mjs', '脚手架 CLI：selfcheck 子进程建样本模块时执行。'],
+      ['src/market/market-init.mjs', '市场仓库初始化 CLI：selfcheck 子进程里跑。'],
+      [['src/release/publish.mjs', 'src/release/release-publish.mjs'], '发布 CLI 与 npm pack / publish 流程（要真实 registry）：单测不跑。'],
+    ]),
+  ],
   roles: [
     { id: 'lib:index', pattern: 'src/index.mjs', layer: 40, exclusive: true },
     { id: 'lib:registry', pattern: 'src/check.mjs', layer: 30, exclusive: true },

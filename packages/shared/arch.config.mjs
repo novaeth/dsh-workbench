@@ -2,7 +2,7 @@ import { createRule } from '@arch-guard/core';
 import { designSystem, i18n, library, noneI18nKit } from '@arch-guard/core/presets';
 import { kernelRules } from './arch/rules/kernel.mjs';
 import { serviceRules } from './arch/rules/services.mjs';
-import { stackDeps } from '../../scripts/arch/stack.mjs';
+import { coverageMetrics, stackDeps } from '../../scripts/arch/stack.mjs';
 import { testsLiveInFolders } from '../../scripts/arch/rules/tests-in-folders.mjs';
 
 const entryKeepsHostOut = createRule({
@@ -66,6 +66,32 @@ export default {
       ],
     }),
     stackDeps(),
+    coverageMetrics([
+      ['src/components/**', '哑组件的展示层：shared 的单测不渲染这批组件，它们只在 core 的界面里挂载。'],
+      ['src/contract/protocol/*.ts', '协议常量与载荷表：只在类型与常量层被两侧引用，shared 没有直接断言它们的单测。'],
+      ['src/host/platform/integration/*.ts', '平台集成命令的修正建议：只在宿主平台探测路径里用到，shared 的单测没走。'],
+      ['src/host/profile/*.ts', 'profile 读取：在真实宿主 profile 上执行（适配器与 selfcheck 走），shared 没有进程内单测。'],
+      ['src/host/runtime/cli/*.ts', 'CLI 宿主桥接：只在子进程里跑，vitest 进程内不计。'],
+      [
+        ['src/host/supply/install/*.ts', 'src/host/supply/release/*.ts', 'src/host/supply/market/store-mismatch.ts'],
+        '供给安装与自更新收纳：在宿主安装、自更新子进程里走，shared 没有进程内单测。',
+      ],
+      [['src/host/unit/*.ts', 'src/host/unit/tool/host-actions.ts'], 'unit 宿主侧接口：调用方在 core 与适配器侧的测试里覆盖。'],
+      [
+        [
+          'src/api/context-ref.ts',
+          'src/client/platform/surface.ts',
+          'src/contract/readers/command.ts',
+          'src/contract/readme.ts',
+          'src/host/data/browser.ts',
+          'src/host/runtime/fs/workspace-store.ts',
+          'src/host/seam/service.ts',
+          'src/i18n/runtime-terms.ts',
+          'src/lib/optional.ts',
+        ],
+        '存量无单测：首轮接入覆盖率门禁时记为允许零覆盖；补上测试后棘轮会把抬高的覆盖锁进基线。',
+      ],
+    ]),
     i18n(noneI18nKit()),
   ],
   overrides: {

@@ -1,4 +1,4 @@
-import { deps, hygiene, library } from '@arch-guard/core/presets';
+import { deps, hygiene, library, metrics } from '@arch-guard/core/presets';
 import { testsLiveInFolders } from './rules/tests-in-folders.mjs';
 
 function softCapability(preferred, softSyntax, apiNames, hint) {
@@ -121,6 +121,21 @@ export function stackDeps() {
     allow: DEPENDENCY_ALLOWLIST,
     fingerprints: [{ capability: 'query-string', allowOwn: false }],
     capabilities: STACK_CAPABILITIES,
+  });
+}
+
+export function coverageMetrics(groups = []) {
+  const zeroAllow = groups.flatMap(([files, reason]) =>
+    (Array.isArray(files) ? files : [files]).map((file) => ({ file, reason })),
+  );
+  return metrics({
+    coverage: {
+      report: 'coverage/coverage-summary.json',
+      mustCover: ['src/**'],
+      ratchet: true,
+      baselineFile: 'arch.coverage.json',
+      zeroAllow,
+    },
   });
 }
 
