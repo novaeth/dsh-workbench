@@ -34,7 +34,8 @@ import { createMarketIndexReader } from '@/shared/api/host/market/market-index-f
 import { createMarketDocReader } from '@/shared/api/host/market/market-doc';
 import { createInstalledPackageReader } from '@/shared/api/host/module/installed-package';
 import { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
-import { managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
+import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
+import { createNpmPackumentReader } from '@/shared/api/host/market/npm-packument';
 import { createMarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import { dispatchMarket } from './model/market-routes/market-dispatch';
 import { wireMarketJournal } from './model/market-transaction/market-journal-wire';
@@ -261,7 +262,21 @@ export const panelsHost: UnitOwnedFace = {
     ctx.effect?.(() => marketLanding.start(), 'panels: 市场落地读按退避调度');
     const marketSources = createMarketSourcesStore({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
     const marketIndex = createMarketIndexReader({ root: marketRoot, runGit: git, ...(logger === undefined ? {} : { logger }) });
-    const marketDocs = createMarketDocReader({ root: marketRoot, runGit: git, ...(logger === undefined ? {} : { logger }) });
+    const marketPackuments = createNpmPackumentReader({ ...(logger === undefined ? {} : { logger }) });
+    const marketDocs = createMarketDocReader({
+      root: marketRoot,
+      runGit: git,
+      packuments: marketPackuments,
+      registryOf: (explicit, pkg) =>
+        effectiveRegistryOf({
+          explicit,
+          pkg,
+          profileDir,
+          installed: roster().modules().find((one) => one.pkg === pkg),
+          managerDefault: bundles === undefined ? async () => undefined : managerDefaultRegistryOf(bundles),
+        }),
+      ...(logger === undefined ? {} : { logger }),
+    });
     const marketInit = createMarketSourceInitializer({ root: marketRoot, store: marketSources, runGit: git });
     const discover = createMarketDiscover({
       store: marketSources,
@@ -272,6 +287,7 @@ export const panelsHost: UnitOwnedFace = {
       ...(profileDir === null ? {} : { profilePath: profileDir }),
       root: marketRoot,
       runGit: git,
+      packuments: marketPackuments,
       defaultRegistry: bundles === undefined ? async () => undefined : managerDefaultRegistryOf(bundles),
       readPrereleaseChannels,
       ...(logger === undefined ? {} : { logger }),

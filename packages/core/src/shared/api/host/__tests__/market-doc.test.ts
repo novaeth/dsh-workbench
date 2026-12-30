@@ -247,4 +247,33 @@ describe('createMarketDocReader：npm 源只有说明（readme），没有更新
       rmSync(root, { recursive: true, force: true });
     }
   });
+  it('仓库地址由 registryOf 统一解出，显式 registry 也经它过一手', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'wb-market-doc-'));
+    const urls: string[] = [];
+    const asks: { explicit: string | undefined; pkg: string }[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      return responseOf({ readme: '# 说明' });
+    }) as unknown as (url: string, init: RequestInit) => Promise<Response>;
+    try {
+      const reader = createMarketDocReader({
+        root,
+        fetchImpl,
+        registryOf: async (explicit, pkg) => {
+          asks.push({ explicit, pkg });
+          return 'https://npm.installed.test/';
+        },
+      });
+      const doc = await reader.read(
+        { id: 'npm', label: 'npm', kind: 'http', url: 'https://example.com/market.json' },
+        { name: '@demo/probe', version: '0.1.0', source: { type: 'npm', registry: 'https://npm.explicit.test/' } },
+        'readme',
+      );
+      expect(doc.ok).toBe(true);
+      expect(asks).toEqual([{ explicit: 'https://npm.explicit.test/', pkg: '@demo/probe' }]);
+      expect(urls).toEqual(['https://npm.installed.test/@demo%2fprobe']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

@@ -6,9 +6,9 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal';
 import { DISCOVER_DOC_FILES, createDiscoverDocReader, missingDocOf } from './discover-doc';
-import { messageOf } from '@dsh-workbench/shared/host-internal';
 import { sourceFilePath } from './market-source-cache';
 import { createMarketCacheBlobReader } from './market-cache-blob';
+import { createNpmPackumentReader, type NpmPackumentReader } from './npm-packument';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 
@@ -28,6 +28,8 @@ export interface MarketDocReaderOptions {
   readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
   readonly timeoutMs?: number | undefined;
   readonly maxBytes?: number | undefined;
+  readonly packuments?: NpmPackumentReader | undefined;
+  readonly registryOf?: ((explicit: string | undefined, pkg: string) => Promise<string | undefined>) | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
 }
 
@@ -39,6 +41,14 @@ export function createMarketDocReader(options: MarketDocReaderOptions): MarketDo
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const runGit = options.runGit ?? runGitProcess;
   const docs = createDiscoverDocReader(maxBytes === undefined ? {} : { maxBytes });
+  const packuments =
+    options.packuments ??
+    createNpmPackumentReader({
+      fetchImpl,
+      timeoutMs,
+      ...(options.logger === undefined ? {} : { logger: options.logger }),
+    });
+  const registryOf = options.registryOf ?? (async (explicit: string | undefined) => explicit ?? DEFAULT_NPM_REGISTRY);
 
   const blobs = createMarketCacheBlobReader({
     root: options.root,
@@ -67,35 +77,22 @@ export function createMarketDocReader(options: MarketDocReaderOptions): MarketDo
     });
   }
 
-  function readNpm(target: MarketDocTarget, kind: DiscoverDocKind): Promise<DiscoverDoc> {
-    if (kind === 'changelog') return Promise.resolve(missingDocOf(kind, target.version));
+  async function readNpm(target: MarketDocTarget, kind: DiscoverDocKind): Promise<DiscoverDoc> {
+    if (kind === 'changelog') return missingDocOf(kind, target.version);
     const source = target.source;
-    const registry = (source.type === 'npm' ? (source.registry ?? DEFAULT_NPM_REGISTRY) : DEFAULT_NPM_REGISTRY).replace(
-      /\/+$/,
-      '',
-    );
+    const registry = (
+      (await registryOf(source.type === 'npm' ? source.registry : undefined, target.name)) ?? DEFAULT_NPM_REGISTRY
+    ).replace(/\/+$/, '');
     return docs.read(kind, target.version, {
       key: `${registry}|${target.name}|${target.version}`,
       read: async () => {
-        try {
-          const response = await fetchImpl(`${registry}/${target.name.replace('/', '%2f')}`, {
-            headers: { accept: 'application/json' },
-            signal: AbortSignal.timeout(timeoutMs),
-          });
-          if (!response.ok) {
-            return { state: 'unavailable' as const, detail: `HTTP ${String(response.status)}` };
-          }
-          const document = (await response.json()) as {
-            readonly readme?: unknown;
-            readonly versions?: Readonly<Record<string, { readonly readme?: unknown }>>;
-          };
-          const text = document.versions?.[target.version]?.readme ?? document.readme;
-          if (typeof text !== 'string' || text.trim() === '') return { state: 'missing' as const };
-          return { state: 'text' as const, text };
-        } catch (error) {
-          options.logger?.warn?.(`[dsh-workbench] 读 ${target.name} 的说明失败：${messageOf(error)}`);
-          return { state: 'unavailable' as const, detail: messageOf(error) };
+        const outcome = await packuments.read(registry, target.name);
+        if (!outcome.ok) {
+          return { state: 'unavailable' as const, detail: outcome.problem.detail ?? outcome.problem.kind };
         }
+        const text = outcome.document.versions?.[target.version]?.readme ?? outcome.document.readme;
+        if (typeof text !== 'string' || text.trim() === '') return { state: 'missing' as const };
+        return { state: 'text' as const, text };
       },
     });
   }

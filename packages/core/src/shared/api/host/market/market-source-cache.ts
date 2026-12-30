@@ -22,6 +22,13 @@ export interface MarketSourcePaths {
 
 export type MarketCacheLogger = { warn?(message: string): void } | undefined;
 
+export interface MarketFetchOptions {
+  readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
+  readonly now?: (() => number) | undefined;
+  readonly timeoutMs?: number | undefined;
+  readonly logger?: { warn?(message: string): void } | undefined;
+}
+
 export function marketIndexBaseOf(root: string): string {
   return join(root, 'market-index');
 }

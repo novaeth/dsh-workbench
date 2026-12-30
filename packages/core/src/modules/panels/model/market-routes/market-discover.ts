@@ -30,10 +30,11 @@ import {
   visibleLatestVersionOf,
 } from '@dsh-workbench/shared/host-internal';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
-import type { MarketFetchOptions, MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
+import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
 import { createMarketCacheBlobReader } from '@/shared/api/host/market/market-cache-blob';
-import { sourceFilePath } from '@/shared/api/host/market/market-source-cache';
+import { sourceFilePath, type MarketFetchOptions } from '@/shared/api/host/market/market-source-cache';
+import { createNpmPackumentReader, type NpmPackumentReader } from '@/shared/api/host/market/npm-packument';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
@@ -56,6 +57,7 @@ export interface MarketDiscoverOptions extends MarketFetchOptions {
   readonly profilePath?: string | undefined;
   readonly root?: string | undefined;
   readonly runGit?: GitRunner | undefined;
+  readonly packuments?: NpmPackumentReader | undefined;
   readonly shellVersion?: string | undefined;
   readonly peerTtlMs?: number | undefined;
   readonly readPrereleaseChannels: PrereleaseChannelsOf;
@@ -105,6 +107,15 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     fetchImpl = globalThis.fetch,
   } = options;
   const peerCache = new Map<string, { readonly at: number; readonly peer?: string }>();
+  const packuments =
+    options.packuments ??
+    createNpmPackumentReader({
+      fetchImpl,
+      now,
+      timeoutMs,
+      ttlMs: peerTtlMs,
+      ...(options.logger === undefined ? {} : { logger: options.logger }),
+    });
   const blobs =
     options.root === undefined || options.runGit === undefined
       ? undefined
@@ -123,25 +134,14 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
   }
 
   async function npmPeer(registry: string, name: string, version: string): Promise<string | undefined> {
-    const key = `${registry}|${name}|${version}`;
-    const cached = peerCache.get(key);
-    if (cached !== undefined && now() - cached.at < peerTtlMs) return cached.peer;
-    try {
-      const response = await fetchImpl(`${registry.replace(/\/+$/, '')}/${name.replace('/', '%2f')}`, {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-      const document = (await response.json()) as {
-        readonly versions?: Readonly<Record<string, { readonly peerDependencies?: Readonly<Record<string, string>> }>>;
-      };
-      const peer = document.versions?.[version]?.peerDependencies?.[CORE_PEER];
-      peerCache.set(key, { at: now(), peer });
-      return peer;
-    } catch (error) {
-      options.logger?.warn?.(`[dsh-workbench] 读 ${name}@${version} 的 peer 失败：${String(error)}`);
+    const outcome = await packuments.read(registry, name);
+    if (!outcome.ok) {
+      options.logger?.warn?.(
+        `[dsh-workbench] 读 ${name}@${version} 的 peer 失败：${outcome.problem.detail ?? outcome.problem.kind}`,
+      );
       return undefined;
     }
+    return outcome.document.versions?.[version]?.peerDependencies?.[CORE_PEER];
   }
 
   async function gitPeer(source: MarketSourceConfig, version: MarketIndexVersion): Promise<string | undefined> {

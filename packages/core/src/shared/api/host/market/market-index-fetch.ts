@@ -11,11 +11,13 @@ import { assembleMarketIndex, gitUrlOk, httpUrlProblem, marketSourceKey, parseMa
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 import { createMarketCacheBlobReader, type MarketCacheBlob } from './market-cache-blob';
+
 import {
   classifyGitFailure,
   clearStaleMarketLock,
   marketIndexDirIn,
   marketSourcePathsOf,
+  type MarketFetchOptions,
 } from './market-source-cache';
 
 export interface CachedIndex {
@@ -40,13 +42,6 @@ export type IndexRead =
 export interface MarketIndexReader {
   read(source: MarketSourceConfig, options?: { readonly force?: boolean }): Promise<IndexRead>;
   cached(source: IndexSourceSpec): CachedIndex | undefined;
-}
-
-export interface MarketFetchOptions {
-  readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
-  readonly now?: (() => number) | undefined;
-  readonly timeoutMs?: number | undefined;
-  readonly logger?: { warn?(message: string): void } | undefined;
 }
 
 export interface MarketIndexReaderOptions extends MarketFetchOptions {
