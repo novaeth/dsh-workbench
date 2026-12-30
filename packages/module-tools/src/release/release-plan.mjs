@@ -10,6 +10,7 @@ import {
   authorTextOf,
   categoryOfManifest,
   labelsOfManifest,
+  sameRegistryAddress,
 } from '@dsh-workbench/shared/host-internal/supply';
 import { missingPublisherText } from '../market/market-index.mjs';
 import { changelogProblemFor } from './changelog.mjs';
@@ -85,7 +86,7 @@ function cloneOf(value) {
 }
 
 export function isPublicRegistry(registry) {
-  return PUBLIC_REGISTRIES.includes(normalizeRegistry(registry));
+  return PUBLIC_REGISTRIES.some((one) => sameRegistryAddress(registry, one));
 }
 
 export function releaseTargetOf({ asked, flags, indexPlan, registryConfigured }) {
@@ -97,10 +98,10 @@ export function releaseTargetOf({ asked, flags, indexPlan, registryConfigured })
   if (flagHas(flags, 'public')) return 'public';
   if (flagHas(flags, 'git')) return 'git';
   if (flagValue(flags, 'out') !== undefined) return 'tarball';
-  const flagged = normalizeRegistry(flagValue(flags, 'registry'));
+  const flagged = normalizeRegistry(flagValue(flags, 'registry') ?? '');
   if (flagged !== '') return isPublicRegistry(flagged) ? 'public' : 'team';
   if (indexPlan?.policy === 'artifacts-in-repo') return 'market';
-  const configured = normalizeRegistry(registryConfigured);
+  const configured = normalizeRegistry(registryConfigured ?? '');
   if (configured !== '') return isPublicRegistry(configured) ? 'public' : 'team';
   return 'tarball';
 }

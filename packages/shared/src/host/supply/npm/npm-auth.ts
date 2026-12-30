@@ -1,7 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { npmrcEntries } from './npmrc.js';
+import { npmrcEntries, npmrcUserConfigPath, npmrcValueOf } from './npmrc.js';
 import { registryAddressOf } from '../../../lib/registry-address.js';
 
 interface ScopedAuth {
@@ -10,24 +8,6 @@ interface ScopedAuth {
 }
 
 const AUTH_FIELDS: ReadonlySet<string> = new Set(['_authToken', '_auth', 'username', '_password']);
-
-function userConfigPath(): string {
-  const upper = process.env['NPM_CONFIG_USERCONFIG']?.trim() ?? '';
-  const lower = process.env['npm_config_userconfig']?.trim() ?? '';
-  if (upper !== '') return upper;
-  if (lower !== '') return lower;
-  return join(homedir(), '.npmrc');
-}
-
-function unquote(value: string): string {
-  const first = value.at(0);
-  if (value.length < 2 || (first !== '"' && first !== "'") || value.at(-1) !== first) return value;
-  return value.slice(1, -1);
-}
-
-function expandEnv(value: string): string {
-  return value.replace(/\$\{([^}]+)\}/g, (whole: string, name: string) => process.env[name] ?? whole);
-}
 
 function normalizedPrefix(prefix: string): string {
   const slash = prefix.indexOf('/', 2);
@@ -46,7 +26,7 @@ function scopedAuthOf(text: string): readonly ScopedAuth[] {
     if (fieldAt <= 2) continue;
     const field = key.slice(fieldAt + 1);
     if (!AUTH_FIELDS.has(field)) continue;
-    const value = expandEnv(unquote(entry.value));
+    const value = npmrcValueOf(entry.value);
     if (value === '') continue;
     const prefix = normalizedPrefix(key.slice(0, fieldAt));
     const fields = scopes.get(prefix) ?? new Map<string, string>();
@@ -74,7 +54,7 @@ function authorizationOf(fields: ReadonlyMap<string, string>): string | undefine
 
 function userConfigText(): string {
   try {
-    return readFileSync(userConfigPath(), 'utf8');
+    return readFileSync(npmrcUserConfigPath(), 'utf8');
   } catch {
     return '';
   }

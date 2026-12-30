@@ -1,15 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
+import {
+  normalizeRegistry,
+  npmrcHasAuth,
+  npmrcRegistryOf,
+  npmrcUserConfigPath,
+} from '@dsh-workbench/shared/host-internal/supply';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import { localPackOf } from '../support/pack-files.mjs';
-import {
-  NeedsUser,
-  ReleaseError,
-  artifactsDirOf,
-  normalizeRegistry,
-  tailOf,
-} from './release-util.mjs';
+import { NeedsUser, ReleaseError, artifactsDirOf, tailOf } from './release-util.mjs';
 import { isPublicRegistry, releaseTargetOf } from './release-plan.mjs';
 
 const TARGETS = RELEASE_TARGETS;
@@ -25,39 +25,24 @@ function findNpmrc(root) {
   }
 }
 
-function hasAuth(file) {
-  if (file === undefined) return false;
-  try {
-    return /(_authToken|_auth\s*=|always-auth)/i.test(readFileSync(file, 'utf8'));
-  } catch {
-    return false;
-  }
+function npmrcTextOf(file) {
+  if (file === undefined || !existsSync(file)) return '';
+  return readFileSync(file, 'utf8');
 }
 
-function registryInNpmrc(file, name) {
-  if (file === undefined) return '';
-  let general = '';
-  const scope = name.startsWith('@') ? name.slice(0, name.indexOf('/')) : '';
-  for (const raw of readFileSync(file, 'utf8').split('\n')) {
-    const line = raw.trim();
-    if (line === '' || line.startsWith('#') || line.startsWith(';')) continue;
-    const at = line.indexOf('=');
-    if (at === -1) continue;
-    const key = line.slice(0, at).trim();
-    const value = normalizeRegistry(line.slice(at + 1).trim());
-    if (value === '') continue;
-    if (scope !== '' && key === `${scope}:registry`) return value;
-    if (key === 'registry') general = value;
-  }
-  return general;
+function npmrcCandidateOf(root) {
+  const nearest = findNpmrc(root);
+  if (nearest !== undefined) return nearest;
+  const user = npmrcUserConfigPath();
+  return existsSync(user) ? user : undefined;
 }
 
 export function configuredRegistryOf(root, manifest) {
-  const npmrc = findNpmrc(root);
+  const npmrc = npmrcCandidateOf(root);
   return (
-    normalizeRegistry(process.env.DSH_WB_PUBLISH_REGISTRY) ||
-    normalizeRegistry(manifest.publishConfig?.registry) ||
-    registryInNpmrc(npmrc, String(manifest.name ?? ''))
+    normalizeRegistry(process.env.DSH_WB_PUBLISH_REGISTRY ?? '') ||
+    normalizeRegistry(manifest.publishConfig?.registry ?? '') ||
+    normalizeRegistry(npmrcRegistryOf(npmrcTextOf(npmrc), String(manifest.name ?? '')))
   );
 }
 
@@ -131,12 +116,13 @@ export function checkLogin(exec, info) {
 export function registryInfoOf(root, manifest, options, target, fallbackRegistry) {
   const name = String(manifest.name ?? '');
   const askedNpmrc = options.value('--npmrc');
-  const sourceNpmrc = askedNpmrc === undefined ? findNpmrc(root) : resolve(askedNpmrc);
+  const sourceNpmrc = askedNpmrc === undefined ? npmrcCandidateOf(root) : resolve(askedNpmrc);
   if (askedNpmrc !== undefined && !existsSync(sourceNpmrc)) {
     throw new ReleaseError(`--npmrc 指向的文件不存在：${sourceNpmrc}`);
   }
-  const npmrc = askedNpmrc !== undefined ? sourceNpmrc : hasAuth(sourceNpmrc) ? sourceNpmrc : undefined;
-  const flagged = normalizeRegistry(options.value('--registry'));
+  const sourceText = npmrcTextOf(sourceNpmrc);
+  const npmrc = askedNpmrc !== undefined ? sourceNpmrc : npmrcHasAuth(sourceText) ? sourceNpmrc : undefined;
+  const flagged = normalizeRegistry(options.value('--registry') ?? '');
   let registry;
   if (target === 'public') {
     registry = flagged || 'https://registry.npmjs.org/';
@@ -146,10 +132,10 @@ export function registryInfoOf(root, manifest, options, target, fallbackRegistry
   } else {
     registry =
       flagged ||
-      normalizeRegistry(process.env.DSH_WB_PUBLISH_REGISTRY) ||
-      normalizeRegistry(manifest.publishConfig?.registry) ||
-      normalizeRegistry(fallbackRegistry) ||
-      registryInNpmrc(sourceNpmrc, name);
+      normalizeRegistry(process.env.DSH_WB_PUBLISH_REGISTRY ?? '') ||
+      normalizeRegistry(manifest.publishConfig?.registry ?? '') ||
+      normalizeRegistry(fallbackRegistry ?? '') ||
+      normalizeRegistry(npmrcRegistryOf(sourceText, name));
     if (registry === '') {
       throw new NeedsUser(
         'registry',

@@ -8,6 +8,7 @@ import {
   workbenchRootOf as workbenchRootFrom,
 } from '@dsh-workbench/shared/host-internal/data';
 
+import { normalizeRegistry as normalizeRegistryAddress } from '@dsh-workbench/shared/host-internal/supply';
 import { tailOfText as tailOf } from '../support/pack-files.mjs';
 
 export class ReleaseError extends Error {
@@ -53,9 +54,7 @@ export class NeedsUser extends Error {
 export { tailOf };
 
 export function normalizeRegistry(url) {
-  const value = String(url ?? '').trim();
-  if (value === '') return '';
-  return value.endsWith('/') ? value : `${value}/`;
+  return normalizeRegistryAddress(String(url ?? ''));
 }
 
 export function dshHomeOf(home) {

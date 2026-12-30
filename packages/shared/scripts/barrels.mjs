@@ -12,7 +12,6 @@ const CHECK = process.argv.includes('--check');
 const INTERNAL = new Set([
   'lib/react.ts',
   'host/supply/npm/npm-auth.ts',
-  'host/supply/npm/npmrc.ts',
   'host/supply/npm/registry-view.ts',
   'host/data/page-probe-auth.ts',
   'host/data/page-probe-request.ts',
