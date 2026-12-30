@@ -1,5 +1,16 @@
 import { now as clockNow } from '../time.js';
 import dayjs from 'dayjs';
+import {
+  changelogBodyOf,
+  changelogHasEntry as parseHasEntry,
+  changelogLines,
+  changelogSectionBody,
+  changelogSectionRange,
+  changelogSections,
+  changelogVersion as parseVersion,
+  isChangelogHeading,
+  normalizeChangelogText as normalizeText,
+} from './changelog-parse.mjs';
 
 export const CHANGELOG_FILE = 'CHANGELOG.md';
 
@@ -28,14 +39,10 @@ const KIND_LABELS: Readonly<Record<ChangelogKind, string>> = {
   deprecated: '⚠️ 弃用',
 };
 
-const VERSION_HEADING = /^##[ \t]+\[?v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\]?[ \t]*(?:-[ \t]*.*)?$/;
-const ANY_SECTION = /^##[ \t]/;
 const SUBSECTION = /^###[ \t]/;
 
 export function changelogVersion(value: string): string {
-  return String(value ?? '')
-    .trim()
-    .replace(/^v/, '');
+  return parseVersion(value);
 }
 
 export function changelogDate(now: Date = new Date(clockNow())): string {
@@ -43,37 +50,7 @@ export function changelogDate(now: Date = new Date(clockNow())): string {
 }
 
 export function normalizeChangelogText(text: string): string {
-  return String(text ?? '').replace(/\r\n?/g, '\n');
-}
-
-function linesOf(text: string): string[] {
-  return normalizeChangelogText(text).split('\n');
-}
-
-function bodyOf(rows: readonly string[]): string {
-  return rows.join('\n').trim();
-}
-
-function sectionRange(
-  rows: readonly string[],
-  version: string,
-): { readonly start: number; readonly end: number } | undefined {
-  const wanted = changelogVersion(version);
-  for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index] ?? '';
-    if (!ANY_SECTION.test(row)) continue;
-    const match = VERSION_HEADING.exec(row);
-    if (match === null || changelogVersion(match[1] ?? '') !== wanted) continue;
-    let end = rows.length;
-    for (let next = index + 1; next < rows.length; next += 1) {
-      if (ANY_SECTION.test(rows[next] ?? '')) {
-        end = next;
-        break;
-      }
-    }
-    return { start: index, end };
-  }
-  return undefined;
+  return normalizeText(text);
 }
 
 export function changelogSkeleton(): string {
@@ -81,39 +58,18 @@ export function changelogSkeleton(): string {
 }
 
 export function parseChangelog(text: string): readonly ChangelogSection[] {
-  const rows = linesOf(text);
-  const sections: ChangelogSection[] = [];
-  let current: { readonly version: string; readonly from: number } | undefined;
-  for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index] ?? '';
-    if (!ANY_SECTION.test(row)) continue;
-    if (current !== undefined) {
-      sections.push({ version: current.version, body: bodyOf(rows.slice(current.from, index)) });
-    }
-    const match = VERSION_HEADING.exec(row);
-    current =
-      match === null
-        ? undefined
-        : { version: changelogVersion(match[1] ?? ''), from: index + 1 };
-  }
-  if (current !== undefined) {
-    sections.push({ version: current.version, body: bodyOf(rows.slice(current.from)) });
-  }
-  return sections;
+  return changelogSections(text).map((one: { readonly version: string; readonly rows: readonly string[] }) => ({
+    version: one.version,
+    body: changelogBodyOf(one.rows),
+  }));
 }
 
 export function changelogSectionOf(text: string, version: string): string | undefined {
-  const wanted = changelogVersion(version);
-  return parseChangelog(text).find((one) => one.version === wanted)?.body;
+  return changelogSectionBody(text, version);
 }
 
 export function changelogHasEntry(text: string, version: string): boolean {
-  const body = changelogSectionOf(text, version);
-  if (body === undefined) return false;
-  return body
-    .split('\n')
-    .map((one) => one.trim())
-    .some((one) => one !== '' && !one.startsWith('#') && !one.startsWith('<!--') && !/^`[^`]*`$/.test(one));
+  return parseHasEntry(text, version);
 }
 
 function bulletsOf(note: string): string[] {
@@ -155,13 +111,13 @@ function newSectionAt(rows: readonly string[]): number {
   for (let index = 0; index < rows.length; index += 1) {
     if (/^##[ \t]+\[?unreleased\]?[ \t]*$/i.test(rows[index] ?? '')) {
       for (let next = index + 1; next < rows.length; next += 1) {
-        if (ANY_SECTION.test(rows[next] ?? '')) return next;
+        if (isChangelogHeading(rows[next] ?? '')) return next;
       }
       return rows.length;
     }
   }
   for (let index = 0; index < rows.length; index += 1) {
-    if (ANY_SECTION.test(rows[index] ?? '')) return index;
+    if (isChangelogHeading(rows[index] ?? '')) return index;
   }
   return rows.length;
 }
@@ -173,8 +129,8 @@ export function appendChangelogEntry(text: string, options: ChangelogEntryOption
   if (bullets.length === 0) return normalizeChangelogText(text);
   const blocks = blockOf(options, label, bullets);
   const source = normalizeChangelogText(text).trim() === '' ? changelogSkeleton() : normalizeChangelogText(text);
-  const rows = linesOf(source);
-  const range = sectionRange(rows, options.version);
+  const rows: string[] = changelogLines(source);
+  const range = changelogSectionRange(rows, options.version);
   if (range === undefined) return `${insertBlock(rows, newSectionAt(rows), blocks).join('\n').replace(/\n+$/, '')}\n`;
   let subsection = -1;
   for (let index = range.start + 1; index < range.end; index += 1) {

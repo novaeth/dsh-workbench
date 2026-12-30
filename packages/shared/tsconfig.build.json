@@ -17,6 +17,7 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    "allowJs": true,
     "noEmit": false,
     "declaration": true,
     "outDir": "dist",
@@ -25,7 +26,8 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "types/**/*.d.ts"
+    "types/**/*.d.ts",
+    "src/**/*.mjs"
   ],
   "exclude": [
     "src/**/*.test.ts",
