@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
   assembleMarketIndex,
   collectMarketEntryFiles,
+  labelsOfManifest,
   sortMarketVersions,
 } from '@dsh-workbench/shared/host-internal/supply';
 
@@ -12,7 +13,6 @@ import {
   MarketIndexError,
   indexEntryOf,
   initializeMarketRepo,
-  labelsOfManifest,
   mergeEntryLabels,
   resolveIndexPlan,
   sanitizeManifest,

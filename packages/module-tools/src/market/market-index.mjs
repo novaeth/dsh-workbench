@@ -17,12 +17,15 @@ import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
+  authorPartsOf,
+  authorTextOf,
   claimOf,
   gitUrlOk,
   marketArtifactPath,
   marketArtifactRoot,
   marketEntryFileOf,
   marketEntryFilesOfLegacy,
+  marketEntryMetaOf,
   marketIndexDirOf,
   marketSourceKey,
   marketSourceOf,
@@ -84,35 +87,6 @@ export function sanitizeManifest(manifest) {
     if (Object.keys(deps).length === 0) delete next[field];
   }
   return next;
-}
-
-function authorParts(manifest) {
-  const author = manifest?.author;
-  const raw =
-    typeof author === 'string'
-      ? author.trim()
-      : author !== null && typeof author === 'object' && typeof author.name === 'string'
-        ? author.name.trim()
-        : '';
-  const declaredEmail =
-    author !== null && typeof author === 'object' && typeof author.email === 'string' ? author.email.trim() : '';
-  const match = /^(.*?)\s*<([^>]*)>/.exec(raw);
-  const name = (match === null ? raw : match[1]).trim();
-  const email = match === null ? declaredEmail : match[2].trim() || declaredEmail;
-  return { name, email };
-}
-
-function authorOf(manifest) {
-  const author = manifest.author;
-  if (typeof author === 'string') return author.trim();
-  if (author !== null && typeof author === 'object' && typeof author.name === 'string') return author.name.trim();
-  return '';
-}
-
-export function authorTextOf(manifest) {
-  const { name, email } = authorParts(manifest);
-  if (name === '') return '';
-  return email === '' ? name : `${name} <${email}>`;
 }
 
 export function claimProblemText(name, claim, unit) {
@@ -266,43 +240,9 @@ function replicatePush(exec, workdir, branch, base, redo) {
 }
 
 export function identityOf(manifest) {
-  const { name, email } = authorParts(manifest);
+  const { name, email } = authorPartsOf(manifest);
   if (name === '') return undefined;
   return email === '' ? { name } : { name, email };
-}
-
-function descriptionOf(manifest) {
-  const description = typeof manifest.description === 'string' ? manifest.description.trim() : '';
-  return description === '' ? undefined : { zh: description };
-}
-
-function titleOf(manifest) {
-  const title = manifest.title;
-  if (typeof title === 'string') {
-    const text = title.trim();
-    return text === '' ? undefined : { zh: text };
-  }
-  if (title === null || typeof title !== 'object' || Array.isArray(title)) return undefined;
-  const zh = typeof title.zh === 'string' ? title.zh.trim() : '';
-  const en = typeof title.en === 'string' ? title.en.trim() : '';
-  if (zh === '' && en === '') return undefined;
-  return { ...(zh === '' ? {} : { zh }), ...(en === '' ? {} : { en }) };
-}
-
-function textListOf(value) {
-  return Array.isArray(value)
-    ? [...new Set(value.flatMap((one) => (typeof one === 'string' && one.trim() !== '' ? [one.trim()] : [])))]
-    : [];
-}
-
-function recordOf(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {};
-}
-
-export function labelsOfManifest(manifest) {
-  const dsh = recordOf(recordOf(manifest).dsh);
-  const workbench = recordOf(dsh.workbench);
-  return textListOf(recordOf(workbench.market).labels);
 }
 
 export function mergeEntryLabels(entry, labels) {
@@ -312,44 +252,10 @@ export function mergeEntryLabels(entry, labels) {
   return { ...entry, metadata: { ...(entry.metadata ?? {}), labels: wanted } };
 }
 
-export function categoryOfManifest(manifest) {
-  const dsh = recordOf(recordOf(manifest).dsh);
-  const workbench = recordOf(dsh.workbench);
-  const category = recordOf(workbench.market).category;
-  return typeof category === 'string' ? category.trim() : '';
-}
-
 export function mergeEntryCategory(entry, category) {
   if (typeof category !== 'string' || category === '') return entry;
   if (entry.metadata?.category === category) return entry;
   return { ...entry, metadata: { ...(entry.metadata ?? {}), category } };
-}
-
-export function entryMetaOf(manifest) {
-  const author = authorOf(manifest);
-  const homepage = typeof manifest.homepage === 'string' ? manifest.homepage.trim() : '';
-  const keywords = textListOf(manifest.keywords);
-  const marketRecord = recordOf(manifest.dsh?.workbench?.market);
-  const category = typeof marketRecord.category === 'string' ? marketRecord.category.trim() : '';
-  const labels = labelsOfManifest(manifest);
-  const order = manifest.dsh?.workbench?.card?.order;
-  const unit = unitOf(manifest);
-  const title = titleOf(manifest);
-  const description = descriptionOf(manifest);
-  return {
-    ...(title === undefined ? {} : { title }),
-    ...(description === undefined ? {} : { description }),
-    ...(author === '' ? {} : { author }),
-    ...(homepage === '' ? {} : { homepage }),
-    metadata: {
-      workbench: true,
-      ...(unit === '' ? {} : { unit }),
-      ...(category === '' ? {} : { category }),
-      ...(labels.length === 0 ? {} : { labels }),
-      ...(keywords.length === 0 ? {} : { keywords }),
-      ...(typeof order === 'number' ? { sortKeys: { order } } : {}),
-    },
-  };
 }
 
 export function indexEntryOf(input) {
@@ -357,7 +263,7 @@ export function indexEntryOf(input) {
   return {
     name: input.manifest.name,
     ...(owner === '' ? {} : { owner }),
-    ...entryMetaOf(input.manifest),
+    ...marketEntryMetaOf(input.manifest),
     versions: [versionRecordOf(input)],
   };
 }
@@ -755,13 +661,13 @@ export function updateMarketIndex(options) {
         next = {
           name: manifest.name,
           ...(owner === '' ? {} : { owner }),
-          ...entryMetaOf(manifest),
+          ...marketEntryMetaOf(manifest),
           versions: [versionRecord],
         };
       } else {
         next = { ...current, versions: sortMarketVersions([versionRecord, ...current.versions]) };
         if (options.metadata === true) {
-          const merged = { ...next, ...entryMetaOf(manifest) };
+          const merged = { ...next, ...marketEntryMetaOf(manifest) };
           if (current.owner !== undefined) merged.owner = current.owner;
           next = merged;
         }
@@ -841,7 +747,7 @@ export function refreshMarketEntry(options) {
       throw new MarketIndexError(claimProblemText(manifest.name, claim, unit), 'market-owner');
     }
     const latest = existing.versions[0]?.version ?? '';
-    const meta = entryMetaOf(manifest);
+    const meta = marketEntryMetaOf(manifest);
     const keptLabels = Array.isArray(options.labels) && options.labels.length > 0
       ? [...options.labels]
       : (existing.metadata?.labels ?? []);

@@ -10,8 +10,8 @@ import {
   authorTextOf,
   categoryOfManifest,
   labelsOfManifest,
-  missingPublisherText,
-} from '../market/market-index.mjs';
+} from '@dsh-workbench/shared/host-internal/supply';
+import { missingPublisherText } from '../market/market-index.mjs';
 import { changelogProblemFor } from './changelog.mjs';
 import { NeedsUser, ReleaseError, normalizeRegistry } from './release-util.mjs';
 

@@ -10,6 +10,7 @@ import {
   readmeShotLines,
 } from '@dsh-workbench/shared/host-internal/base';
 import { callsProblemOf, describeRecipe, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
+import { acceptanceOfDesign } from '@dsh-workbench/shared/host-internal/supply';
 import {
   DESIGN_FILE,
   readDesignRecord,
@@ -195,13 +196,7 @@ export function readDesign(root) {
 }
 
 export function acceptanceOf(root) {
-  const design = readDesign(root);
-  const rows = asRows(design?.acceptance);
-  return {
-    total: rows.length,
-    checked: rows.filter((one) => one?.checked === true).length,
-    acceptedAt: typeof design?.acceptedAt === 'string' ? design.acceptedAt : undefined,
-  };
+  return acceptanceOfDesign(readDesign(root));
 }
 
 function skeleton(manifest = {}) {

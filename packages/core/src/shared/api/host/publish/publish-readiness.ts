@@ -11,7 +11,6 @@ import type {
   PublishSource,
   PublishSourceProblem,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { uniqueTrimmedStringsOf } from '@dsh-workbench/shared/host-internal/base';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   CHANGELOG_FILE,
@@ -25,6 +24,10 @@ import {
   publishVersionOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import {
+  acceptanceOfDesign,
+  authorTextOf,
+  categoryOfManifest,
+  labelsOfManifest,
   marketArtifactRoot,
   marketEntryLabels,
   marketSourceOf,
@@ -38,7 +41,6 @@ import { runGitProcess } from '../git/git-process';
 import { modulesIn, readDesignOfModule } from '../diy/diy-modules';
 import { readMarketSourcesConfig, type MarketSourcesConfigSnapshot } from '../market/market-sources-config';
 import { marketIndexDirIn, marketSourcePathsOf } from '../market/market-source-cache';
-import { authorOf } from '../module/package-author';
 
 const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
 
@@ -277,13 +279,7 @@ function marketDestinationOf(
 function acceptanceOf(dir: string, designOf: (dir: string) => unknown): PublishAcceptance | undefined {
   const design = designOf(dir);
   if (typeof design !== 'object' || design === null) return undefined;
-  const record = design as Record<string, unknown>;
-  const rows = Array.isArray(record['acceptance']) ? record['acceptance'] : [];
-  const checked = rows.filter(
-    (one) => typeof one === 'object' && one !== null && (one as Record<string, unknown>)['checked'] === true,
-  ).length;
-  const acceptedAt = typeof record['acceptedAt'] === 'string' ? record['acceptedAt'] : undefined;
-  return { checked, total: rows.length, ...(acceptedAt === undefined ? {} : { acceptedAt }) };
+  return acceptanceOfDesign(design);
 }
 
 function moduleManifestOf(
@@ -317,7 +313,7 @@ export function moduleFactOf(
   return {
     dir: found.dir,
     name: typeof found.record['name'] === 'string' ? found.record['name'].trim() : '',
-    author: authorOf(found.record),
+    author: authorTextOf(found.record),
   };
 }
 
@@ -331,7 +327,7 @@ function siblingAuthorOf(root: string, unit: string, deps: PublishReadinessDeps)
     try {
       const manifest: unknown = JSON.parse(raw);
       if (typeof manifest !== 'object' || manifest === null) continue;
-      const author = authorOf(manifest as Record<string, unknown>);
+      const author = authorTextOf(manifest);
       if (author !== '') authors.add(author);
     } catch {
       continue;
@@ -451,25 +447,6 @@ export function publishGapsOf(facts: PublishGapFacts): readonly PublishGap[] {
   return gaps;
 }
 
-function marketBlockOf(record: Record<string, unknown>): Record<string, unknown> | undefined {
-  const dsh = record['dsh'];
-  const workbench = dsh !== null && typeof dsh === 'object' ? (dsh as Record<string, unknown>)['workbench'] : undefined;
-  const market =
-    workbench !== null && typeof workbench === 'object'
-      ? (workbench as Record<string, unknown>)['market']
-      : undefined;
-  return market !== null && typeof market === 'object' ? (market as Record<string, unknown>) : undefined;
-}
-
-function categoryOfManifest(record: Record<string, unknown>): string {
-  const category = marketBlockOf(record)?.['category'];
-  return typeof category === 'string' ? category.trim() : '';
-}
-
-function labelsOfManifest(record: Record<string, unknown>): readonly string[] {
-  return uniqueTrimmedStringsOf(marketBlockOf(record)?.['labels']);
-}
-
 function kindOf(given: string | undefined): ChangelogKind {
   const wanted = (given ?? '').trim();
   return (CHANGELOG_KINDS as readonly string[]).includes(wanted) ? (wanted as ChangelogKind) : 'changed';
@@ -558,7 +535,7 @@ export function publishReadinessOf(
     asked: askedVersion,
   });
   const askedAuthor = (ask.author ?? '').trim();
-  const author = askedAuthor === '' ? authorOf(record) : askedAuthor;
+  const author = askedAuthor === '' ? authorTextOf(record) : askedAuthor;
   const sources = marketScope ? publishSourcesOf(snapshot) : undefined;
   const sourceProblem = marketScope ? sourceProblemOf(snapshot, askedSource) : undefined;
   const acceptance = acceptanceOf(found.dir, resolved.designOf);
