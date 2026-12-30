@@ -75,7 +75,15 @@ export async function updateCandidateOf(
         ? newest
         : probed;
   const seen: UpdateCandidateSeen = { probed, list: listed, visible, newest, candidate };
-  const latest = await policy.latestOf(seen);
-  const latestBlocked = latest === undefined ? undefined : await policy.blockedOf(latest, seen);
+  const [latest, blocked] = await Promise.all([
+    policy.latestOf(seen),
+    candidate === undefined ? undefined : policy.blockedOf(candidate, seen),
+  ]);
+  const latestBlocked =
+    latest === undefined
+      ? undefined
+      : candidate !== undefined && latest === candidate
+        ? blocked
+        : await policy.blockedOf(latest, seen);
   return { seen, latest, latestBlocked };
 }

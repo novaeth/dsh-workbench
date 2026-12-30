@@ -256,6 +256,35 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
     });
   });
 
+  it('★ 工作台自身与模块并行探源：不等模块全部探完才开始', async () => {
+    const dir = profileWith({ core: true });
+    const started: string[] = [];
+    const gates = new Map<string, (value: string | undefined) => void>();
+    const adapters = adaptersWith({
+      latestVersion: (input) => {
+        started.push(input.name);
+        return new Promise<string | undefined>((resolve) => {
+          gates.set(input.name, resolve);
+        });
+      },
+    });
+    const answer = moduleVersionFactsOf({
+      ctx: ctxOf({ dir, manager: managerOf({ resolved: 'https://registry.example/' }), adapters }),
+      seam: SEAM,
+      readPrereleaseChannels: () => [],
+      options: { force: false, check: true, scope: 'all' },
+    });
+    for (let turn = 0; turn < 20 && gates.size < 2; turn += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(started.sort()).toEqual(['@a/mod', PLUGIN_ID]);
+    for (const release of gates.values()) release(undefined);
+    const facts = await answer;
+
+    expect(facts.workbench).toMatchObject({ pkg: PLUGIN_ID, installed: '0.1.18' });
+    expect(facts.modules).toHaveLength(1);
+  });
+
   it('selfUpdate 与迁移跟随字段进入返回', async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-facts-home-'));
     temps.push(home);

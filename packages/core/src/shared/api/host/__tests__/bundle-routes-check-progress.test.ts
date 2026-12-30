@@ -225,6 +225,24 @@ describe('检查更新的逐模块进度', () => {
     expect(journal.query.journalSnapshot(1).reads).toEqual([]);
   });
 
+  it('★ journal 是晚绑定的读口：路由建好之后才提供也能记上进度', async () => {
+    const journal = createMarketJournal();
+    const holder: { reads?: ReturnType<typeof createMarketJournal>['reads'] } = {};
+    const ctx = fakeContext({
+      found: ROWS,
+      latestVersion: async () => undefined,
+    });
+    const handler = moduleVersionsHandler(ctx, seam, undefined, undefined, undefined, undefined, () => holder.reads);
+    holder.reads = journal.reads;
+
+    await handler(new URLSearchParams());
+
+    expect(journal.query.journalSnapshot(1).reads[0]).toMatchObject({
+      purpose: 'check',
+      progress: { done: 2, total: 2 },
+    });
+  });
+
   it('没有 journal 时照旧：探源完成但没有读', async () => {
     let probed = 0;
     const ctx = fakeContext({

@@ -78,20 +78,21 @@ export async function workbenchVersion(supply: SupplyPort, input: {
               registry,
               seam,
               force: input.force,
+              ...(seen.candidate === seen.probed ? { rootReady: true } : {}),
               logger: input.logger,
             }),
       blockedOf: (one, seen) => {
         const listedEntry = seen.visible.find((entry) => entry.version === one);
-        return listedEntry !== undefined
-          ? dshBlockOf(listedEntry.incompatible)
-          : judgedBlockOf(supply.env, {
-              seam,
-              name: read.pkg,
-              version: one,
-              registry,
-              force: input.force,
-              dshVersion,
-            });
+        if (listedEntry !== undefined) return dshBlockOf(listedEntry.incompatible);
+        if (!supply.modules.isNewerVersion(one, read.version)) return undefined;
+        return judgedBlockOf(supply.env, {
+          seam,
+          name: read.pkg,
+          version: one,
+          registry,
+          force: input.force,
+          dshVersion,
+        });
       },
     },
   );

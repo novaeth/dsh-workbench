@@ -81,6 +81,7 @@ export interface SupplyMissingPartsOptions {
   readonly registry: string;
   readonly version: string;
   readonly force?: boolean;
+  readonly rootReady?: boolean | undefined;
 }
 
 export interface SupplyVersionManifestOptions {

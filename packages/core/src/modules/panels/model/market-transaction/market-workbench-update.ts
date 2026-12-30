@@ -32,6 +32,7 @@ export async function resolveWorkbenchReleasePackages(
     registry: input.registry,
     version: input.version,
     force: true,
+    rootReady: true,
   });
   if (check.missing.length > 0) {
     throw new Error(

@@ -14,6 +14,7 @@ import {
 } from '../../../config/constants.js';
 import { isNewerVersion } from '../../runtime/version/version.js';
 import { parseJsonLoose } from '../../../lib/text.js';
+import { mapWithLimit } from '../../../lib/concurrency.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
 import { createRegistryView, type RegistryView, type TimedCache } from '../npm/registry-view.js';
@@ -194,6 +195,7 @@ interface MissingPartsOptions {
   readonly version: string;
   readonly force?: boolean;
   readonly cacheDir?: string | undefined;
+  readonly rootReady?: boolean | undefined;
 }
 
 interface ProbeReleaseOptions {
@@ -306,6 +308,8 @@ const HEAD_ATTEMPTS = 2;
 const HEAD_RETRY_WAIT_MS = 300;
 
 const MAX_TARBALL_PROBES = 3;
+
+const MISSING_PARTS_CONCURRENCY = 4;
 
 function verdictOf(response: Response): ReleaseProbeVerdict {
   if (response.ok || response.status === 401 || response.status === 403) return 'ready';
@@ -440,36 +444,51 @@ async function missingPartsOf(
     version: string;
     force?: boolean;
     cacheDir?: string | undefined;
+    rootReady?: boolean | undefined;
   },
 ): Promise<ReleasePartsCheck> {
-  const { seam, name, registry, version, force = false, cacheDir } = options;
+  const { seam, name, registry, version, force = false, cacheDir, rootReady = false } = options;
   const packages = new Set<string>();
   const missing = new Set<string>();
   const unconfirmed = new Set<string>();
-  const queue: string[] = [name];
-  while (queue.length > 0) {
-    const part = queue.shift() as string;
-    if (packages.has(part)) continue;
-    packages.add(part);
-    const read = await deps({ seam, name: part, version, registry, force, cacheDir });
-    if (!read.ok) {
-      (read.reason === 'absent' ? missing : unconfirmed).add(part);
-      continue;
+  const probe = async (part: string) => {
+    const call = { seam, name: part, version, registry, force, cacheDir };
+    const exists = rootReady && part === name ? Promise.resolve<ExistsEntry>({ check: 'ready' }) : ready(call);
+    const [read, entry] = await Promise.all([deps(call), exists]);
+    return { read, entry };
+  };
+  const companions =
+    name === PLUGIN_ID
+      ? WORKBENCH_RELEASE_COMPANIONS.map(async (companion) => ({
+          companion,
+          entry: await ready({ seam, name: companion, version, registry, force, cacheDir }),
+        }))
+      : [];
+  let frontier = [name];
+  while (frontier.length > 0) {
+    const fresh = frontier.filter((part) => !packages.has(part));
+    for (const part of fresh) packages.add(part);
+    const results = await mapWithLimit(fresh, MISSING_PARTS_CONCURRENCY, async (part) => {
+      return { part, ...(await probe(part)) };
+    });
+    const next: string[] = [];
+    for (const { part, read, entry } of results) {
+      if (!read.ok) {
+        (read.reason === 'absent' ? missing : unconfirmed).add(part);
+        continue;
+      }
+      if (entry.check !== 'ready') {
+        (entry.check === 'missing' ? missing : unconfirmed).add(part);
+      }
+      for (const dep of read.names) {
+        if (!packages.has(dep) && !next.includes(dep)) next.push(dep);
+      }
     }
-    for (const dep of read.names) {
-      if (!packages.has(dep)) queue.push(dep);
-    }
-    const entry = await ready({ seam, name: part, version, registry, force, cacheDir });
-    if (entry.check === 'ready') continue;
-    (entry.check === 'missing' ? missing : unconfirmed).add(part);
+    frontier = next;
   }
-  if (name === PLUGIN_ID) {
-    for (const companion of WORKBENCH_RELEASE_COMPANIONS) {
-      if (packages.has(companion)) continue;
-      const entry = await ready({ seam, name: companion, version, registry, force, cacheDir });
-      if (entry.check === 'ready') continue;
-      (entry.check === 'missing' ? missing : unconfirmed).add(companion);
-    }
+  for (const { companion, entry } of await Promise.all(companions)) {
+    if (packages.has(companion) || entry.check === 'ready') continue;
+    (entry.check === 'missing' ? missing : unconfirmed).add(companion);
   }
   return { packages: [...packages].sort(), missing: [...missing].sort(), unconfirmed: [...unconfirmed].sort() };
 }

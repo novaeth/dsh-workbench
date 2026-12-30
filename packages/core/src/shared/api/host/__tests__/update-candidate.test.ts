@@ -200,16 +200,39 @@ describe('updateCandidateOf', () => {
     expect(third.seen.candidate).toBe('1.2.0');
   });
 
-  it('latestOf 拿到 seen；回 undefined 时不问 blockedOf', async () => {
+  it('latestOf 拿到 seen 并与候选的 blockedOf 并行；回 undefined 时丢弃 blocked 结果', async () => {
     const harness = harnessOf({ probed: '1.1.0' });
     const { policy, latestOf, blockedOf } = policyOf({ latestOf: () => undefined });
     const result = await updateCandidateOf(harness.supply, askOf(harness), policy);
 
     expect(latestOf).toHaveBeenCalledTimes(1);
     expect(latestOf.mock.calls[0]?.[0]).toEqual(result.seen);
-    expect(blockedOf).not.toHaveBeenCalled();
+    expect(blockedOf).toHaveBeenCalledWith('1.1.0', result.seen);
     expect(result.latest).toBeUndefined();
     expect(result.latestBlocked).toBeUndefined();
+  });
+
+  it('没有候选时连 blockedOf 都不问', async () => {
+    const harness = harnessOf({ probed: undefined });
+    const { policy, latestOf, blockedOf } = policyOf({ latestOf: () => undefined });
+    const result = await updateCandidateOf(harness.supply, askOf(harness), policy);
+
+    expect(latestOf).toHaveBeenCalledTimes(1);
+    expect(blockedOf).not.toHaveBeenCalled();
+    expect(result.seen.candidate).toBeUndefined();
+    expect(result.latestBlocked).toBeUndefined();
+  });
+
+  it('latestOf 回的不是候选版本时另问一次 blockedOf', async () => {
+    const harness = harnessOf({ probed: '1.1.0' });
+    const block = { kind: 'incompatible' as const, requirements: {}, runtimeVersion: '0.1.0' };
+    const { policy, blockedOf } = policyOf({ latestOf: async () => '1.0.5', blockedOf: async () => block });
+    const result = await updateCandidateOf(harness.supply, askOf(harness), policy);
+
+    expect(blockedOf).toHaveBeenNthCalledWith(1, '1.1.0', result.seen);
+    expect(blockedOf).toHaveBeenNthCalledWith(2, '1.0.5', result.seen);
+    expect(result.latest).toBe('1.0.5');
+    expect(result.latestBlocked).toBe(block);
   });
 
   it('blockedOf 拿到 (latest, seen)，结果原样作为 latestBlocked', async () => {
