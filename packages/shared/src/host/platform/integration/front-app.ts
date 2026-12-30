@@ -1,5 +1,5 @@
 import type { HostOs } from '../../../contract/protocol/platform.js';
-import { quoteShellArgFor } from '../ops/shell.js';
+import { quoteShellArgFor } from '../ops/shell-text.js';
 
 export { browserAppNamesOf, isBrowserAppName } from './browser-catalog.js';
 

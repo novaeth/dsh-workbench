@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { cmdNameOf, failureSummaryOf, quoteShellArg, quoteShellArgFor, shellKindOf, tailLines } from '../shell-text.js';
-import { splitShellLine } from '../../platform/ops/shell-text.js';
+import { splitShellLine } from '../shell-text.js';
 
 function shellSees(value: string): string {
   return execFileSync('/bin/sh', ['-c', `printf '%s' ${quoteShellArg(value)}`], {

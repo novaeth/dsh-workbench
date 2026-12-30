@@ -1,5 +1,5 @@
 import type { HostOs } from '../../../contract/protocol/platform.js';
-import { quoteShellArgFor } from '../ops/shell.js';
+import { quoteShellArgFor } from '../ops/shell-text.js';
 
 export function bridgeFixOf(command: string, issues: readonly string[], platform: HostOs): string | undefined {
   const token = quoteShellArgFor(command, platform);

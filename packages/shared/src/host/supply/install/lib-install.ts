@@ -2,7 +2,7 @@ import { npmSourceOfInstall } from '../../../contract/needs.js';
 import type { BinNeed, LibNeed, SupplySource } from '../../../contract/needs.js';
 import type { HostOs } from '../../../contract/protocol/platform.js';
 import { npmRegistryOf } from '../npm/npm-registry.js';
-import { quoteShellArg } from '../../shell/shell-text.js';
+import { quoteShellArg } from '../../platform/ops/shell-text.js';
 
 export type NpmSource = Extract<SupplySource, { kind: 'npm' }>;
 

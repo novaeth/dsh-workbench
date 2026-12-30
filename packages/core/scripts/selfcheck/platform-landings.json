@@ -107,7 +107,7 @@
         "win32"
       ],
       "tests": [
-        "packages/shared/src/host/shell/__tests__/shell-text.test.ts"
+        "packages/shared/src/host/platform/ops/__tests__/shell-text.test.ts"
       ]
     },
     "host.ops.shell-render": {
@@ -116,8 +116,8 @@
         "win32"
       ],
       "tests": [
-        "packages/shared/src/host/shell/__tests__/shell-render.test.ts",
-        "packages/shared/src/host/shell/__tests__/windows-quote.test.ts"
+        "packages/shared/src/host/platform/ops/__tests__/shell-render.test.ts",
+        "packages/shared/src/host/platform/ops/__tests__/windows-quote.test.ts"
       ]
     },
     "host.integration.process": {
@@ -285,7 +285,7 @@
       "packages/core/src/modules/panels/model/__tests__/diy-record-live.test.ts"
     ],
     "shell-quote": [
-      "packages/shared/src/host/shell/__tests__/windows-quote.test.ts"
+      "packages/shared/src/host/platform/ops/__tests__/windows-quote.test.ts"
     ],
     "host-facts": [
       "packages/adapter-probe/src/install/__tests__/install.test.ts",

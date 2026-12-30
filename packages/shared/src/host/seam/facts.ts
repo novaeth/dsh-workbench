@@ -1,5 +1,5 @@
 import { now } from '../runtime/time.js';
-import { quotedArgvLine } from '../shell/shell-render.js';
+import { quotedArgvLine } from '../platform/ops/shell-render.js';
 import type { ShellResult } from '../shell/shell.js';
 import type { SeamTarget } from './exec.js';
 import type {

@@ -1,6 +1,6 @@
 import type { HostOs } from '../../../contract/protocol/platform.js';
-import type { ShellKind } from '../../shell/shell-text.js';
-import { quoteShellArgFor } from '../ops/shell.js';
+import type { ShellKind } from '../ops/shell-text.js';
+import { quoteShellArgFor } from '../ops/shell-text.js';
 
 export interface ToolLookupSpec {
   readonly line: string;

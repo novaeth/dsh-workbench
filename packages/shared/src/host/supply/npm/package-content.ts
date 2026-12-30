@@ -5,7 +5,7 @@ import { productWrite } from '../../seam/intent.js';
 import type { Seam } from '../../seam/run.js';
 import { INSTALL_TIMEOUT_MS } from '../../../config/constants.js';
 import { parseJsonLoose } from '../../../lib/text.js';
-import { quoteShellArg } from '../../shell/shell-text.js';
+import { quoteShellArg } from '../../platform/ops/shell-text.js';
 import { splitNpmSpec } from './package-kind.js';
 import { localDirOf } from '../../unit/face/local-declaration.js';
 

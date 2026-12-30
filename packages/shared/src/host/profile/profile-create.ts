@@ -3,7 +3,7 @@ import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostInside } from '../runtime/fs/inside.js';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
-import { quoteShellArgFor, shellKindOf } from '../shell/shell-text.js';
+import { quoteShellArgFor, shellKindOf } from '../platform/ops/shell-text.js';
 import type {
   ProfileCreateApplyReply,
   ProfileCreateProfile,

@@ -1,9 +1,9 @@
 import { appendFileSync, chmodSync, cpSync, lstatSync, mkdirSync, readdirSync, renameSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import writeFileAtomic from 'write-file-atomic';
-import type { ShellKind } from '../../shell/shell-text.js';
-import { shellKindOf } from '../../shell/shell-text.js';
-import { dirLinkTypeOf } from '../../shell/shell-render.js';
+import type { ShellKind } from '../../platform/ops/shell-text.js';
+import { shellKindOf } from '../../platform/ops/shell-text.js';
+import { dirLinkTypeOf } from '../../platform/ops/shell-render.js';
 
 export type WriteMode = number | 'keep';
 

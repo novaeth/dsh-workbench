@@ -14,7 +14,7 @@ import {
 } from '../../../config/constants.js';
 import { isNewerVersion } from '../../runtime/version/version.js';
 import { parseJsonLoose } from '../../../lib/text.js';
-import { quoteShellArg } from '../../shell/shell-text.js';
+import { quoteShellArg } from '../../platform/ops/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
 import { createRegistryView, type RegistryView, type TimedCache } from '../npm/registry-view.js';
 import { candidatesOf } from '../../runtime/version/version-facts.js';

@@ -1,7 +1,7 @@
 import { now as clockNow } from '../../runtime/time.js';
 import { productWrite } from '../../seam/intent.js';
 import type { Seam } from '../../seam/run.js';
-import { quoteShellArg } from '../../shell/shell-text.js';
+import { quoteShellArg } from '../../platform/ops/shell-text.js';
 
 export interface RegistryViewRequest {
   readonly seam: Seam;

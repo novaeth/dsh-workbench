@@ -6,7 +6,7 @@ import type { PluginPlanStep } from '../../../contract/plugin-source.js';
 import { hostCommandStep, PlanStepError, runPlan } from '../plan-run.js';
 import type { Seam } from '../../seam/run.js';
 import { createSeam } from '../../seam/run.js';
-import { planLineOf, planStepText } from '../../shell/shell-render.js';
+import { planLineOf, planStepText } from '../../platform/ops/shell-render.js';
 import { createFakeProcesses, createFakeShell } from '../../../testing/host-fakes.js';
 
 const ROOT = join(tmpdir(), 'dsh-wb-plan-root');

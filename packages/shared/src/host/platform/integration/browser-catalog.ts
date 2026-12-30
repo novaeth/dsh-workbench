@@ -1,7 +1,7 @@
 import { posix, win32 } from 'node:path';
 import type { DesktopBrowserId } from '../../../contract/protocol/preflight-wake.js';
 import type { HostOs } from '../../../contract/protocol/platform.js';
-import { quoteShellArgFor } from '../ops/shell.js';
+import { quoteShellArgFor } from '../ops/shell-text.js';
 
 export interface BrowserSpec {
   readonly id: DesktopBrowserId;

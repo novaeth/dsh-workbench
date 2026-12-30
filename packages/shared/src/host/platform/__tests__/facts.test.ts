@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cmdNameOf, shellKindOf } from '../../shell/shell-text.js';
+import { cmdNameOf, shellKindOf } from '../ops/shell-text.js';
 import { hostOsOf } from '../facts.js';
 
 describe('宿主机事实', () => {

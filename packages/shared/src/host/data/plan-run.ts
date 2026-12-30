@@ -7,7 +7,7 @@ import { workbenchRoot } from './data-root.js';
 import { seamProductEnv } from '../seam/env.js';
 import type { ExecIntent } from '../seam/exec.js';
 import type { Seam } from '../seam/run.js';
-import { planStepText } from '../shell/shell-render.js';
+import { planStepText } from '../platform/ops/shell-render.js';
 import { progressCategoryOf } from '../../lib/progress-category.js';
 
 export interface PlanStepProgress {
