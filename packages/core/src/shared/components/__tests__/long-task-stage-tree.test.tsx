@@ -59,7 +59,7 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   return { ...actual, writeClipboard: clipboard };
 });
 
-import { dictionaries } from '@dsh-workbench/shared';
+import { dictionaries, LongTaskNeedBlock } from '@dsh-workbench/shared';
 import type {
   LongTaskSnapshot,
   LongTaskStage,
@@ -284,26 +284,41 @@ function dotsOf(tree: unknown): Found[] {
   return findAll(tree, (node) => 'data-stage-dot' in node.props);
 }
 
-function owned(tree: unknown, stageId: string): Found[] {
-  return findAll(tree, () => true).filter((one) => ownerStageOf(one.ancestors) === stageId);
+interface NeedActionView {
+  readonly key: string;
+  readonly label: string;
+  readonly kind?: string | undefined;
+  readonly primary?: boolean | undefined;
+  readonly busy?: boolean | undefined;
+  readonly onPress: () => void;
 }
 
-function inputsOf(tree: unknown, stageId: string): Found[] {
-  return owned(tree, stageId).filter((one) => one.node.type === 'input');
+interface NeedView {
+  readonly title: string;
+  readonly hint?: string | undefined;
+  readonly actions?: readonly NeedActionView[] | undefined;
+  readonly fields?: readonly unknown[] | undefined;
+  readonly submit?:
+    | {
+        readonly label: string;
+        readonly busy?: boolean | undefined;
+        readonly onSubmit: (values: Readonly<Record<string, string>>) => void;
+      }
+    | undefined;
+  readonly failed?: string | null | undefined;
 }
 
-function formOf(tree: unknown, stageId: string): Found {
-  const form = owned(tree, stageId).find((one) => typeof one.node.props['onSubmit'] === 'function');
-  if (form === undefined) throw new Error(`${stageId} 下面没有表单`);
-  return form;
+function needBlockOf(tree: unknown, stageId: string): Found {
+  const block = findAll(
+    tree,
+    (node) => node.type === LongTaskNeedBlock && node.props['slotId'] === stageId,
+  )[0];
+  if (block === undefined) throw new Error(`${stageId} 下面没有干预块`);
+  return block;
 }
 
-function submitButtonOf(tree: unknown, stageId: string): Found {
-  const foot = owned(tree, stageId).find((one) => one.node.props['data-stage-submit'] === stageId);
-  if (foot === undefined) throw new Error(`${stageId} 下面没有提交钮`);
-  const button = findAll(foot.node, (node) => node.props['type'] === 'submit')[0];
-  if (button === undefined) throw new Error(`${stageId} 的提交钮不是 submit`);
-  return button;
+function needViewOf(tree: unknown, stageId: string): NeedView {
+  return needBlockOf(tree, stageId).node.props['intervention'] as NeedView;
 }
 
 function toggleOf(tree: unknown, stageId: string): Found {
@@ -321,18 +336,6 @@ function click(node: ElementNode): void {
   const onClick = node.props['onClick'];
   if (typeof onClick !== 'function') throw new Error('这一格没有 onClick');
   (onClick as () => void)();
-}
-
-function change(node: ElementNode, value: string): void {
-  const onChange = node.props['onChange'];
-  if (typeof onChange !== 'function') throw new Error('这一格没有 onChange');
-  (onChange as (event: unknown) => void)({ currentTarget: { value } });
-}
-
-function submit(node: ElementNode): void {
-  const onSubmit = node.props['onSubmit'];
-  if (typeof onSubmit !== 'function') throw new Error('这一格没有 onSubmit');
-  (onSubmit as (event: unknown) => void)({ preventDefault: () => undefined });
 }
 
 const TOTAL_STAGES = 12;
@@ -456,32 +459,39 @@ describe('阶段树：完成的组收起，活动路径展开', () => {
 });
 
 describe('阶段树：卡住的阶段', () => {
-  it('等待的表单就在那个阶段里，全树只有这一份表单', () => {
+  it('等待的干预块就在那个阶段里，全树只有这一块', () => {
     const view = mount({ snapshot: baseSnapshot(), t });
     const row = stageRow(view.tree, 'login');
-    const cards = findAll(row.node, (node) => node.props['data-stage-need'] === 'login');
+    const cards = findAll(
+      row.node,
+      (node) => node.type === LongTaskNeedBlock && node.props['slotId'] === 'login',
+    );
 
     expect(cards).toHaveLength(1);
-    expect(findAll(cards[0].node, (node) => typeof node.props['onSubmit'] === 'function')).toHaveLength(1);
-    expect(findAll(view.tree, (node) => typeof node.props['onSubmit'] === 'function')).toHaveLength(1);
+    expect(cards[0].node.props['variant']).toBe('card');
+    expect(cards[0].node.props['emptyHint']).toBe(zh['longTask.need.bare']);
+    const need = needViewOf(view.tree, 'login');
+    expect(need.title).toBe('需要你登录发布台');
+    expect(need.hint).toBe('登录后点「我已处理」');
+    expect(need.fields).toHaveLength(2);
+    expect(need.submit?.label).toBe('交回执');
+    expect(findAll(view.tree, (node) => node.type === LongTaskNeedBlock)).toHaveLength(1);
     expect(textOf(view.tree)).toContain('等你登录');
   });
 
-  it('★ 干预里的「打开登录页」和右边同一种按钮：outline + sm，点了才开', () => {
+  it('★ 干预里的「打开登录页」交给详情干预块，点了才开', () => {
     const onOpenUrl = vi.fn();
     const view = mount({ snapshot: baseSnapshot(), t, onOpenUrl });
-    const open = findAll(
-      view.tree,
-      (node) => textOf(node) === '打开登录页' && typeof node.props['onClick'] === 'function',
-    )[0];
+    const open = needViewOf(view.tree, 'login').actions?.find((action) => action.label === '打开登录页');
 
-    expect(open?.node.props['variant']).toBe('outline');
-    expect(open?.node.props['size']).toBe('sm');
+    expect(open?.kind).toBe('open-url');
+    expect(open?.primary).toBeUndefined();
     expect(
       findAll(view.tree, (node) => node.props['href'] === 'https://example.com/login'),
     ).toHaveLength(0);
 
-    click(need(open, '打开登录页').node);
+    if (open === undefined) throw new Error('没有打开登录页');
+    open.onPress();
     expect(onOpenUrl).toHaveBeenCalledWith('https://example.com/login');
   });
 
@@ -603,46 +613,49 @@ describe('阶段树：卡住的阶段', () => {
 });
 
 describe('阶段树：回执与重查按阶段', () => {
-  it('必填没填交不出去；填齐后 onAnswer 拿到阶段与字段值', () => {
+  it('回执提交把阶段与完整字段值交回 onAnswer', () => {
     const onAnswer = vi.fn();
     const view = mount({ snapshot: baseSnapshot(), t, onAnswer });
+    const need = needViewOf(view.tree, 'login');
 
-    submit(formOf(view.tree, 'login').node);
-    expect(onAnswer).not.toHaveBeenCalled();
-
-    const inputs = inputsOf(view.tree, 'login');
-    expect(inputs).toHaveLength(2);
-    const secret = inputs.find((one) => one.node.props['type'] === 'password');
-    expect(secret, 'secret 字段是密码框').toBeDefined();
-    expect(submitButtonOf(view.tree, 'login').node.props['disabled']).toBe(true);
-
-    change(need(inputs.find((one) => one.node.props['type'] === 'text'), '令牌输入框').node, 'tok-1');
-
-    expect(submitButtonOf(view.tree, 'login').node.props['disabled']).toBe(true);
-    change(
-      need(
-        inputsOf(view.tree, 'login').find((one) => one.node.props['type'] === 'password'),
-        '口令输入框',
-      ).node,
-      'p@ss',
-    );
-
-    expect(submitButtonOf(view.tree, 'login').node.props['disabled']).toBe(false);
-    submit(formOf(view.tree, 'login').node);
+    expect(need.submit?.busy).toBe(false);
+    need.submit?.onSubmit({ token: 'tok-1', password: 'p@ss' });
 
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(onAnswer).toHaveBeenCalledWith('login', { token: 'tok-1', password: 'p@ss' });
   });
 
+  it('不能回答的等待阶段不给提交', () => {
+    const view = mount({
+      snapshot: baseSnapshot({
+        stages: [
+          stageOf({
+            id: 'login',
+            title: '等你登录',
+            state: 'waiting',
+            answerable: false,
+            intervention: {
+              title: '需要你登录发布台',
+              fields: [{ key: 'token', label: '一次性令牌', required: true }],
+            },
+          }),
+        ],
+      }),
+      t,
+    });
+    const need = needViewOf(view.tree, 'login');
+    expect(need.fields).toHaveLength(1);
+    expect(need.submit).toBeUndefined();
+  });
+
   it('recheck 交回阶段 id', () => {
     const onRecheck = vi.fn();
     const view = mount({ snapshot: baseSnapshot(), t, onRecheck });
-    const recheck = findAll(view.tree, (node) => node.props['data-stage-recheck'] === 'login');
+    const handled = needViewOf(view.tree, 'login').actions?.filter((action) => action.label === '我已处理') ?? [];
 
-    expect(recheck).toHaveLength(1);
-    const button = findAll(recheck[0].node, (node) => typeof node.props['onClick'] === 'function')[0];
-    expect(textOf(button.node)).toBe('我已处理');
-    click(button.node);
+    expect(handled).toHaveLength(1);
+    expect(handled[0].busy).toBe(false);
+    handled[0].onPress();
 
     expect(onRecheck).toHaveBeenCalledTimes(1);
     expect(onRecheck).toHaveBeenCalledWith('login');
@@ -718,7 +731,7 @@ describe('阶段树：产物与链接的边界', () => {
     expect(textOf(view.tree)).toContain('已复制');
   });
 
-  it('★★ 裸干预（只有标题）补一句兜底：告诉人去会话里问或等它继续，卡片不至于点了没反应', () => {
+  it('★★ 裸干预（只有标题）把兜底句交给干预块：告诉人去会话里问或等它继续，卡片不至于点了没反应', () => {
     const view = mount({
       snapshot: baseSnapshot({
         stages: [
@@ -727,9 +740,14 @@ describe('阶段树：产物与链接的边界', () => {
       }),
       t,
     });
+    const block = needBlockOf(view.tree, 'gray');
+    const need = needViewOf(view.tree, 'gray');
 
-    expect(findAll(view.tree, (node) => 'data-stage-need-bare' in node.props)).toHaveLength(1);
-    expect(textOf(view.tree)).toContain('任务无法继续，请终止');
+    expect(block.node.props['emptyHint']).toBe(zh['longTask.need.bare']);
+    expect(block.node.props['emptyHint']).toContain('任务无法继续，请终止');
+    expect(need.hint).toBeUndefined();
+    expect(need.actions).toBeUndefined();
+    expect(need.fields).toBeUndefined();
   });
 
   it('★★ 超过上限先折成「还有 N 项」；点它把剩下的全列出来', () => {

@@ -15,6 +15,7 @@ export * from './components/card/frame/board-module.js';
 export * from './components/card/frame/card-view-validate.js';
 export * from './components/card/frame/use-text-marquee.js';
 export * from './components/card/long-task/LongTaskInterventionActions.js';
+export * from './components/card/long-task/LongTaskNeedBlock.js';
 export * from './components/card/long-task/LongTaskRow.js';
 export * from './components/card/long-task/long-task-stop-arm.js';
 export * from './components/feedback/EmptyIllustration.js';

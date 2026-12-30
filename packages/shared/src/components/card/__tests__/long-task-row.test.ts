@@ -6,6 +6,8 @@ const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
 const ROW = read('long-task/LongTaskRow.tsx');
+const NEED = read('long-task/LongTaskNeedBlock.tsx');
+const NEED_CSS = read('long-task/LongTaskNeedBlock.module.css');
 const ARM = read('long-task/long-task-stop-arm.ts');
 const CSS = read('long-task/LongTaskRow.css');
 const VIEW = readFileSync(
@@ -103,7 +105,10 @@ describe('长任务行：干预与停止', () => {
   it('★★ 干预块是块，不是一行；动作与回执都在块里', () => {
     expect(ROW).toContain("'wb-longTaskNeedBlock'");
     expect(ROW).toContain('interventionInline');
-    expect(ROW).toContain('InterventionForm');
+    expect(ROW).toContain('<LongTaskNeedBlock intervention={intervention} />');
+    expect(NEED).toContain('LongTaskInterventionActions');
+    expect(NEED).toContain('data-need-bare');
+    expect(NEED_CSS).toContain('.form {');
     expect(CSS).toContain('.wb-longTaskNeedBlock {');
     expect(CSS).toContain('.wb-longTaskNeedBlock {\n  margin: var(--wb-len-6) 0 0;');
     expect(CSS).toContain('background: var(--dsw-alias-bg-layer-2);');

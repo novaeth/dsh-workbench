@@ -3,6 +3,7 @@ import {
   IconRightUpOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { h } from '../../../lib/react.js';
+import type { PresentationInterventionField as LongTaskInterventionField } from '../../../contract/long-task/presentation.js';
 
 export interface LongTaskRowInterventionAction {
   readonly key: string;
@@ -12,6 +13,26 @@ export interface LongTaskRowInterventionAction {
   readonly primary?: boolean | undefined;
   readonly busy?: boolean | undefined;
   readonly onPress: () => void;
+}
+
+export interface LongTaskInterventionSubmit {
+  readonly label: string;
+  readonly busy?: boolean | undefined;
+  readonly failed?: string | null | undefined;
+  readonly onSubmit: (values: Readonly<Record<string, string>>) => void;
+}
+
+/**
+ * 人工干预节点（`needs-human`）：要人做什么、为什么、行内动作，以及动作失败时那一行。
+ * 需要人填结构化回执时给 `fields` 与 `submit`：每项一个 label + 输入框，提交把整份值交给 `submit.onSubmit`。
+ */
+export interface LongTaskRowIntervention {
+  readonly title: string;
+  readonly hint?: string | undefined;
+  readonly actions?: readonly LongTaskRowInterventionAction[] | undefined;
+  readonly fields?: readonly LongTaskInterventionField[] | undefined;
+  readonly submit?: LongTaskInterventionSubmit | undefined;
+  readonly failed?: string | null | undefined;
 }
 
 export interface LongTaskInterventionActionsProps {

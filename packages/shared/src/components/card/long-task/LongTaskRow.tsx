@@ -1,4 +1,4 @@
-import type { FormEvent, MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import {
   longTaskDot,
   longTaskIsLive,
@@ -9,16 +9,15 @@ import {
   type LongTaskSegment,
   type LongTaskTreeStatus,
 } from '../../../contract/long-task/tree.js';
-import { answerValuesOf, missingRequiredFieldsOf } from '../../../contract/long-task/presentation.js';
-import type { PresentationInterventionField as LongTaskInterventionField } from '../../../contract/long-task/presentation.js';
 import { longTaskProgressToneOf } from '../../../contract/long-task/row.js';
 import {
   LongTaskInterventionActions,
-  type LongTaskRowInterventionAction,
+  type LongTaskRowIntervention,
 } from './LongTaskInterventionActions.js';
+import { LongTaskNeedBlock } from './LongTaskNeedBlock.js';
 import { useLongTaskStopArm } from './long-task-stop-arm.js';
 import { ProgressBar, type ProgressBarTone } from '../../feedback/ProgressBar.js';
-import { Fragment, h, useState } from '../../../lib/react.js';
+import { h, useState } from '../../../lib/react.js';
 import {
   Button,
   IconChevronRightOutlineRegular,
@@ -41,26 +40,6 @@ export interface LongTaskRowStop {
   readonly busy?: boolean | undefined;
   readonly failed?: string | null | undefined;
   readonly pending?: string | undefined;
-}
-
-export interface LongTaskInterventionSubmit {
-  readonly label: string;
-  readonly busy?: boolean | undefined;
-  readonly failed?: string | null | undefined;
-  readonly onSubmit: (values: Readonly<Record<string, string>>) => void;
-}
-
-/**
- * 人工干预节点（`needs-human`）：要人做什么、为什么、行内动作，以及动作失败时那一行。
- * 需要人填结构化回执时给 `fields` 与 `submit`：每项一个 label + 输入框，提交把整份值交给 `submit.onSubmit`。
- */
-export interface LongTaskRowIntervention {
-  readonly title: string;
-  readonly hint?: string | undefined;
-  readonly actions?: readonly LongTaskRowInterventionAction[] | undefined;
-  readonly fields?: readonly LongTaskInterventionField[] | undefined;
-  readonly submit?: LongTaskInterventionSubmit | undefined;
-  readonly failed?: string | null | undefined;
 }
 
 /**
@@ -115,60 +94,6 @@ export interface LongTaskRowProps {
   readonly pending?: string | undefined;
 }
 
-interface InterventionFormProps {
-  readonly fields: readonly LongTaskInterventionField[];
-  readonly submit: LongTaskInterventionSubmit;
-}
-
-function InterventionForm({ fields, submit }: InterventionFormProps) {
-  const [values, setValues] = useState<Readonly<Record<string, string>>>({});
-  const submitBusy = submit.busy === true;
-  const requiredMissing = missingRequiredFieldsOf(fields, values).length > 0;
-  const submitFailed = submit.failed ?? '';
-
-  const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    if (submitBusy || requiredMissing) return;
-    submit.onSubmit(answerValuesOf(fields, values, 'touched'));
-  };
-
-  return (
-    <Fragment>
-      <form className="wb-longTaskForm" onSubmit={onSubmit}>
-        <div className="wb-longTaskFields">
-          {fields.map((field) => (
-            <label className="wb-longTaskField" key={field.key}>
-              <span className="wb-longTaskFieldLabel">
-                {field.label}
-                {field.required === true ? (
-                  <span className="wb-longTaskFieldRequired" aria-hidden="true">
-                    *
-                  </span>
-                ) : null}
-              </span>
-              <input
-                className="wb-longTaskFieldInput"
-                type={field.kind === 'secret' ? 'password' : 'text'}
-                autoComplete="off"
-                placeholder={field.placeholder}
-                aria-required={field.required === true}
-                value={values[field.key] ?? ''}
-                onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
-              />
-            </label>
-          ))}
-        </div>
-        <div className="wb-longTaskFormFoot">
-          <Button type="submit" size="sm" variant="primary" disabled={submitBusy || requiredMissing}>
-            {submit.label}
-          </Button>
-        </div>
-      </form>
-      {submitFailed === '' ? null : <p className="wb-longTaskNeedWhy">{submitFailed}</p>}
-    </Fragment>
-  );
-}
-
 function StopControl({
   stop,
   onFired,
@@ -216,8 +141,6 @@ function InterventionNeed({
   intervention: LongTaskRowIntervention;
   inline: boolean;
 }) {
-  const fields = intervention.fields ?? [];
-  const submit = intervention.submit;
   const actions = intervention.actions ?? [];
   if (inline) {
     return (
@@ -232,27 +155,7 @@ function InterventionNeed({
       </section>
     );
   }
-  return (
-    <section className="wb-longTaskNeed" aria-label={intervention.title}>
-      <p className="wb-longTaskNeedHead">
-        <span className="wb-longTaskNeedTitle">{intervention.title}</span>
-        {intervention.hint === undefined ? null : (
-          <span className="wb-longTaskNeedHint">{intervention.hint}</span>
-        )}
-      </p>
-      <LongTaskInterventionActions
-        actions={actions}
-        label={intervention.title}
-        className="wb-longTaskNeedActions"
-      />
-      {fields.length === 0 || submit === undefined ? null : (
-        <InterventionForm fields={fields} submit={submit} />
-      )}
-      {intervention.failed === undefined || intervention.failed === null || intervention.failed === '' ? null : (
-        <p className="wb-longTaskNeedWhy">{intervention.failed}</p>
-      )}
-    </section>
-  );
+  return <LongTaskNeedBlock intervention={intervention} />;
 }
 
 function SubAction({ label, onPress }: { label: string; onPress: () => void }) {

@@ -13,7 +13,7 @@ const read = (name: string): string =>
 const VIEW = read('SchemaLongTaskView.tsx');
 const HOOK = read('../../hooks/data/use-long-task-actions.ts');
 const STORE = read('../../hooks/data/long-task-action-store.ts');
-const TREE = read('LongTaskStageTree.tsx');
+const INTERVENTION = read('long-task-intervention.ts');
 const AT = '2026-12-01T10:00:00+08:00';
 
 interface StageSeed {
@@ -142,6 +142,7 @@ describe('「我已处理」的 intent：有等待且不要回执才发 confirm'
     expect(STORE).toContain('export function longTaskHandledIntentOf');
     expect(STORE).toContain('intent: longTaskRecheckIntentOf(row, stageId)');
     expect(HOOK).toContain("} from './long-task-action-store';");
-    expect(TREE).toContain('longTaskHandledIntentOf(stage) !== null');
+    expect(INTERVENTION).toContain('longTaskHandledIntentOf(stage) !== null');
+    expect(INTERVENTION).toContain('longTaskHandledIntentOf');
   });
 });
