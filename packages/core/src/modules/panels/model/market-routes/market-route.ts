@@ -12,9 +12,9 @@ import {
   hostCommandStep, marketSpecPackage, PlanCancelledError, PlanStepError, planStepText,
   profileBundlesOf,
   rosterOf,
-  recordPendingBuilds, refusalReason, splitNpmSpec, storeMismatchIn, WorkbenchDataError,
+  recordPendingBuilds, refusalReason, storeMismatchIn, WorkbenchDataError,
 } from '@dsh-workbench/shared/host-internal';
-import { localDirOf, type ModulePort, type SupplyPort } from '@dsh-workbench/shared/host-internal';
+import { localDirOf, type SupplyPort } from '@dsh-workbench/shared/host-internal';
 import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';
@@ -28,6 +28,9 @@ import type {
   SupplyInstallOptions,
 } from '../market-transaction/market-types';
 import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from '../market-transaction/market-install-lines';
+import { pkgNameOf, planRouteOf } from './route-plan';
+
+export { routePlanOf, type BundleRoutePlan, type ModuleRoutePlan, type PluginRoutePlan, type RefuseRoutePlan, type RoutePlan, type RoutePlanMode } from './route-plan';
 
 export interface SyncRowsSnapshot {
   readonly added: readonly string[];
@@ -219,13 +222,15 @@ export async function replaceRouted(
   options?: BundleInstallOptions,
 ): Promise<BundleInstallOutcome> {
   const { remove: _remove, ...rest } = deps;
-  if (options?.route === 'module') return installAsModule(rest, spec, options, options.pkg);
-  if (options?.route === 'bundle') return retryBundle(deps, spec, options, true);
-  const route = await probeOf(deps.supply.modules, spec, deps.seam, deps.registry);
-  if (route?.kind === 'dsh-module') {
-    return installAsModule(rest, spec, options, route.pkg ?? options?.pkg ?? pkgNameOf(spec));
-  }
-  return retryBundle({ ...deps, pkgHint: route?.pkg ?? options?.pkg }, spec, options, true);
+  const plan = await planRouteOf(
+    'replace',
+    { modules: deps.supply.modules, seam: deps.seam, registry: deps.registry },
+    spec,
+    options,
+  );
+  if (plan.kind === 'module') return installAsModule(rest, spec, options, plan.pkg);
+  const withHint = plan.kind === 'bundle' && plan.via === 'probe' ? { ...deps, pkgHint: plan.pkgHint } : deps;
+  return retryBundle(withHint, spec, options, true);
 }
 
 async function installOnce(
@@ -269,18 +274,6 @@ function withSource(
 ): ActionProgressReport | undefined {
   if (report === undefined) return undefined;
   return (progress) => report({ ...progress, source });
-}
-
-function pkgNameOf(spec: string): string {
-  return marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? spec.trim();
-}
-
-function probeOf(supply: Pick<ModulePort, 'packageRouteOf'>, spec: string, seam: Seam | undefined, registry: string | undefined) {
-  return supply.packageRouteOf({
-    spec,
-    ...(seam === undefined ? {} : { seam }),
-    ...(registry === undefined ? {} : { registry }),
-  });
 }
 
 function retryBundle(
@@ -475,35 +468,37 @@ async function installModuleRow(
 }
 
 export async function installRouted(deps: BundleInstallDeps): Promise<BundleInstallOutcome> {
-  const { spec, options, registry, seam } = deps;
-  if (options?.route === 'module') return installAsModule(deps, spec, options, options.pkg);
-  if (options?.route === 'bundle') return retryBundle(deps, spec, options, false);
-  const route = await probeOf(deps.supply.modules, spec, seam, registry);
-  if (route?.kind === 'dsh-module') {
-    return installModuleRow(deps, spec, route.pkg ?? options?.pkg ?? pkgNameOf(spec));
-  }
-  if (route === undefined || route.kind === 'dsh-bundle') {
-    return retryBundle({ ...deps, pkgHint: route?.pkg ?? options?.pkg }, spec, options, false);
-  }
-
-  const pkg = route.pkg ?? pkgNameOf(spec);
-  if (route.kind === 'neither') {
-    deps.logger?.warn?.(`[dsh-workbench] 不装 ${pkg}：${refusalReason()}`);
-    return outcomeOf(deps, pkg, {
+  const { spec, options } = deps;
+  const plan = await planRouteOf('install', { modules: deps.supply.modules, seam: deps.seam, registry: deps.registry }, spec, options);
+  if (plan.kind === 'module') return installModuleRow(deps, spec, plan.pkg);
+  if (plan.kind === 'plugin') return installPluginRouted(deps, spec, plan.pkg, plan.pluginName);
+  if (plan.kind === 'refuse') {
+    deps.logger?.warn?.(`[dsh-workbench] 不装 ${plan.pkg}：${refusalReason()}`);
+    return outcomeOf(deps, plan.pkg, {
       application: 'failed',
       stage: 'install',
       changed: false,
-      target: pkg,
+      target: plan.pkg,
       errorCode: 'not-a-module-or-plugin',
       errorDetail: refusalReason(),
     });
   }
+  const withHint = plan.via === 'probe' ? { ...deps, pkgHint: plan.pkgHint } : deps;
+  return retryBundle(withHint, spec, options, false);
+}
 
+async function installPluginRouted(
+  deps: BundleInstallDeps,
+  spec: string,
+  pkg: string,
+  pluginName: string | undefined,
+): Promise<BundleInstallOutcome> {
+  const registry = deps.registry;
   const plan = deps.supply.env.pluginInstallPlan({
     spec,
     command: deps.command,
     ...(registry === undefined ? {} : { registry }),
-    ...(route.pluginName === undefined ? {} : { pluginName: route.pluginName }),
+    ...(pluginName === undefined ? {} : { pluginName }),
   });
   if (!plan.ok) return routedFailure(deps, pkg, sourceProblemText(plan.problem, plan.env));
   deps.ledger?.intend({
@@ -525,6 +520,6 @@ export async function installRouted(deps: BundleInstallDeps): Promise<BundleInst
     deps,
     pkg,
     { application: 'applied', stage: 'install', changed: true, target: pkg },
-    { kind: 'runtime-plugin', pkg, ...(route.pluginName === undefined ? {} : { name: route.pluginName }) },
+    { kind: 'runtime-plugin', pkg, ...(pluginName === undefined ? {} : { name: pluginName }) },
   );
 }
