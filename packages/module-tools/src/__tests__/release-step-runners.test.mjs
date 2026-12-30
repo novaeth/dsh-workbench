@@ -128,6 +128,15 @@ describe('acceptanceGate', () => {
     expect(error.text).toBe('还没有 design.json。请先在真实卡片上逐条验证，再运行 design accept。');
   });
 
+  it('design.json 不是合法 JSON → NeedsUser(acceptance)，不是直接退出进程', () => {
+    const root = tempRoot();
+    writeFileSync(join(root, 'design.json'), '{ not json');
+    const error = run(root);
+    expect(error).toBeInstanceOf(NeedsUser);
+    expect(error.step).toBe('acceptance');
+    expect(error.text).toContain('design.json 不是合法 JSON');
+  });
+
   it('验收清单为空 → NeedsUser(acceptance)', () => {
     const root = tempRoot();
     writeFileSync(join(root, 'design.json'), JSON.stringify({ acceptance: [] }));

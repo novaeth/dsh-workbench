@@ -230,7 +230,7 @@ export function skillsTools() {
 }
 
 export function skillsDesign() {
-  const design = 'packages/module-tools/src/contract/design.mjs';
+  const design = 'packages/module-tools/src/contract/design-docs.mjs';
   const findings = [];
   const checks = [
     { keys: arrayValuesOf(design, 'STATE_KEYS'), files: [`${SKILL_DIR}/PANEL.md`, `${SKILL_DIR}/DESIGN.md`], label: '状态键' },

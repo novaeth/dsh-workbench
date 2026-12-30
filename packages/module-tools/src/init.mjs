@@ -1,5 +1,6 @@
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { DESIGN_FILE, applyToDeveloping, readDesign, readUserSource, renderDesign, sitesOf, writeUserReadme } from './contract/design.mjs';
+import { DESIGN_FILE } from './contract/design-record.mjs';
+import { syncDesignDocs } from './contract/design-sync.mjs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/base';
@@ -139,12 +140,7 @@ export async function init({ root, args = [] }) {
     }
   };
   walk(target);
-  const declared = readDesign(target);
-  if (declared !== undefined) {
-    applyToDeveloping(target, renderDesign(declared, sitesOf(target) ?? undefined));
-    const source = readUserSource(target);
-    if (source !== undefined) writeUserReadme(target, source);
-  }
+  if (existsSync(join(target, DESIGN_FILE))) syncDesignDocs(target);
   const tables = existsSync(join(target, DESIGN_FILE)) ? `${DESIGN_FILE} 里那份三张表` : '还没有三张表（dsh-wb-module design init 生成）';
   console.log(`${target} 已创建：${unit} 模块骨架（模板 ${which}；build / check / design / selfcheck 已接入工具）`);
   console.log(`  需求底稿位于 ${tables}；空白项用 dsh-wb-module design check 检查，readme.json 生成用户 README，design.json 生成 DEVELOPING.md`);

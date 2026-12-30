@@ -1,10 +1,10 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { DESIGN_FILE, acceptanceOf } from '../contract/design.mjs';
+import { DESIGN_FILE, readDesignRecord } from '../contract/design-record.mjs';
 import { normalizePackPath } from '../support/pack-files.mjs';
 import { CHANGELOG_FILE, changelogDate } from '@dsh-workbench/shared/host-internal/runtime';
-import { marketArtifactPath } from '@dsh-workbench/shared/host-internal/supply';
+import { acceptanceOfDesign, marketArtifactPath } from '@dsh-workbench/shared/host-internal/supply';
 import { applyChangelog, changelogProblemOf } from './changelog.mjs';
 import {
   advanceRun,
@@ -268,7 +268,13 @@ function acceptanceGateStep(step, { plan, root }) {
       target: plan.target,
     });
   }
-  const acceptance = acceptanceOf(root);
+  const record = readDesignRecord(root);
+  if (!record.ok) {
+    throw new NeedsUser('acceptance', `design.json 不是合法 JSON：${record.problem}。请修正后再发布。`, undefined, {
+      target: plan.target,
+    });
+  }
+  const acceptance = acceptanceOfDesign(record.value);
   if (acceptance.total === 0) {
     throw new NeedsUser('acceptance', '验收清单为空。请先在真实卡片上逐条验证，再运行 design accept。', undefined, {
       target: plan.target,

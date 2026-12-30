@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { DESIGN_FILE } from '../contract/design.mjs';
+import { DESIGN_FILE } from '../contract/design-record.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
 import { OptionError, parseOptions } from '../support/options.mjs';
 import { artifactFingerprintOf, readState, resumableState } from './release-journal.mjs';

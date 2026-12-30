@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execaSync } from 'execa';
 
-import { DESIGN_FILE } from '../contract/design.mjs';
+import { DESIGN_FILE } from '../contract/design-record.mjs';
 import { isWorkbenchModule, localPackOf, publishPackProblems } from '../support/pack-files.mjs';
 import { defaultExec, publishTagOf } from './release-util.mjs';
 

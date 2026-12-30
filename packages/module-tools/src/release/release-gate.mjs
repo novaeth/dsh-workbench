@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 
-import { DESIGN_FILE } from '../contract/design.mjs';
+import { DESIGN_FILE } from '../contract/design-record.mjs';
 import { isWorkbenchModule } from '../support/pack-files.mjs';
 import { canRunModuleScripts } from '../support/user-toolchain.mjs';
 import { packageManagerOf } from './pm.mjs';

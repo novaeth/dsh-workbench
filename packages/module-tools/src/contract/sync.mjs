@@ -9,7 +9,7 @@ import {
   declaredToolsProblemOf,
   declaredToolsWithoutKey,
 } from './declared-tools.mjs';
-import { readDesign } from './design.mjs';
+import { DESIGN_FILE, readDesignRecord } from './design-record.mjs';
 import {
   DATASOURCE_FILE,
   datasourceEntriesOf,
@@ -31,7 +31,9 @@ export async function sync({ root }) {
   const sites = read.manifest?.host.sites;
   const siteEntries = sitesEntriesOf(sites);
   const tools = Array.isArray(raw.tools) ? raw.tools : [];
-  const design = readDesign(root);
+  const record = readDesignRecord(root);
+  if (!record.ok) throw new Error(`${DESIGN_FILE} 不是合法 JSON：${record.problem}`);
+  const design = record.value;
   const entries = datasourceEntriesOf(design, sites);
   const sitesAt = join(root, SITES_FILE);
   if (tools.length > 0) {

@@ -1,6 +1,6 @@
 [
   {
-    "file": "packages/module-tools/src/contract/design.mjs",
+    "file": "packages/module-tools/src/contract/design-sync.mjs",
     "term": "底稿",
     "contains": "## 需求底稿"
   },
