@@ -987,6 +987,7 @@ const DOC_SKIP = new Set([
   '.doc-audit',
   'private-docs',
   '.agents',
+  '.pnpm-store',
   'src.hidden',
 ]);
 
