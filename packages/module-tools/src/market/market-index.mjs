@@ -27,7 +27,6 @@ import {
   marketEntryFilesOfLegacy,
   marketEntryMetaOf,
   marketIndexDirOf,
-  marketSourceKey,
   marketSourceOf,
   parseMarketIndexJson,
   parseMarketSources,
@@ -39,37 +38,36 @@ import {
 
 import { localPackOf, modulePackProblems, normalizePackPath, safePackPath } from '../support/pack-files.mjs';
 import { parseOptions } from '../support/options.mjs';
+import {
+  MarketIndexError,
+  assertClean,
+  currentBranch,
+  forgetIndexedVersion,
+  failureEnvelopeOf,
+  messageOf,
+  openIndexWorkspace,
+  pushIndexCommit,
+  remoteHeadOf,
+  revOf,
+  runGit,
+  shortOf,
+  syncIndexWorkspace,
+  tailOf,
+  verifyIndexPushed,
+  worktreeOf,
+} from './market-index-transaction.mjs';
+
+export { MarketIndexError };
 
 const MARKET_DIR = MARKET_INDEX_DIR;
 const LEGACY_FILE = MARKET_INDEX_PATH;
 const SAFE_PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const WORKSPACE_PREFIX = 'workspace:';
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+const ENTRY_META_KEYS = ['title', 'description', 'author', 'homepage', 'metadata'];
 const INDEX_OPTIONS = {
   values: ['--index', '--index-source', '--index-ref', '--index-path', '--index-policy'],
 };
-
-export class MarketIndexError extends Error {
-  constructor(message, step, command) {
-    super(message);
-    this.name = 'MarketIndexError';
-    this.step = step;
-    this.command = command;
-  }
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function tailOf(text) {
-  return String(text ?? '')
-    .trim()
-    .split('\n')
-    .filter((one) => one.trim() !== '')
-    .slice(-4)
-    .join(' | ');
-}
 
 function statedPolicy(value) {
   return value === 'artifacts-in-repo' || value === 'catalog-only' ? value : undefined;
@@ -129,11 +127,14 @@ function readWorktreeIndex(workdir, sourcePath) {
   throw new MarketIndexError(`${LEGACY_FILE} 不合 format 1：${detail}`, 'index-write');
 }
 
-function ensureClaimFree(workdir, dir, input) {
-  const claim = claimOf(readWorktreeIndex(workdir, dir), input);
+function assertClaimFree(claim, name, unit) {
   if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
-    throw new MarketIndexError(claimProblemText(input.name, claim, input.unit), 'market-owner');
+    throw new MarketIndexError(claimProblemText(name, claim, unit), 'market-owner');
   }
+}
+
+function ensureClaimFree(workdir, dir, input) {
+  assertClaimFree(claimOf(readWorktreeIndex(workdir, dir), input), input.name, input.unit);
 }
 
 function ensureVersionFree(workdir, dir, input) {
@@ -141,6 +142,15 @@ function ensureVersionFree(workdir, dir, input) {
   if (entry?.versions.some((one) => one.version === input.version) === true) {
     throw new MarketIndexError(`索引里已经有 ${input.name}@${input.version} —— 请更换版本号后重新发布`, 'market-owner');
   }
+}
+
+function withEntryMeta(existing, meta) {
+  const next = { ...existing };
+  for (const key of ENTRY_META_KEYS) {
+    if (Object.hasOwn(meta, key)) next[key] = meta[key];
+    else delete next[key];
+  }
+  return next;
 }
 
 function writeEntryFile(workdir, dir, entry) {
@@ -179,64 +189,6 @@ function migrateLegacyIndex(workdir, dir) {
   rmSync(legacy);
   written.push(LEGACY_FILE);
   return written;
-}
-
-function revOf(exec, workdir, ref) {
-  const result = runGit(exec, workdir, ['rev-parse', ref], { allowFailure: true });
-  return result.status === 0 ? result.stdout.trim() : '';
-}
-
-function syncWorktree(exec, workdir, branch) {
-  const fetched = runGit(exec, workdir, ['fetch', 'origin', branch], { allowFailure: true });
-  if (fetched.status !== 0) {
-    throw new MarketIndexError(
-      `无法拉取索引仓库的远端 ${branch}：${tailOf(`${fetched.stdout}\n${fetched.stderr}`)}`,
-      'git-auth',
-      `git -C ${workdir} fetch origin ${branch}`,
-    );
-  }
-  const head = revOf(exec, workdir, 'HEAD');
-  const remote = revOf(exec, workdir, `origin/${branch}`);
-  if (head === '' || remote === '' || head === remote) return;
-  const behind = runGit(exec, workdir, ['merge-base', '--is-ancestor', head, `origin/${branch}`], {
-    allowFailure: true,
-  });
-  if (behind.status !== 0) return;
-  runGit(exec, workdir, ['reset', '--hard', `origin/${branch}`], { allowFailure: true });
-}
-
-function replicatePush(exec, workdir, branch, base, redo) {
-  let last = '';
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const sha = redo();
-    const pushed = pushOf(exec, workdir, branch);
-    if (pushed.status === 0) return { ok: true, sha };
-    last = tailOf(`${pushed.stdout}\n${pushed.stderr}`);
-    const fetched = runGit(exec, workdir, ['fetch', 'origin', branch], { allowFailure: true });
-    if (fetched.status !== 0) return { ok: false, code: 'git-auth', reason: last };
-    const remote = revOf(exec, workdir, `origin/${branch}`);
-    const ancestor =
-      base === ''
-        ? true
-        : runGit(exec, workdir, ['merge-base', '--is-ancestor', base, `origin/${branch}`], {
-            allowFailure: true,
-          }).status === 0;
-    if (!ancestor) {
-      return {
-        ok: false,
-        code: 'git-market-rewritten',
-        reason: `远端 ${branch} 的历史被改写过（本地基点不在它的祖先里）—— 不会自动合并：${last}`,
-      };
-    }
-    if (remote === '' || remote === base) {
-      return { ok: false, code: 'git-market-protected', reason: last };
-    }
-    const reset = runGit(exec, workdir, ['reset', '--hard', `origin/${branch}`], { allowFailure: true });
-    if (reset.status !== 0) {
-      return { ok: false, code: 'index-write', reason: `同步远端失败：${tailOf(reset.stderr)}` };
-    }
-  }
-  return { ok: false, code: 'index-write', reason: `远端持续变化，重试 3 次仍未成功（${last}）—— 请稍后重新发布` };
 }
 
 export function identityOf(manifest) {
@@ -383,85 +335,6 @@ function planFromSources(file, options) {
     : { ...plan, sourceId: found.id };
 }
 
-function runGit(exec, cwd, argv, { allowFailure = false } = {}) {
-  return exec('git', ['-C', cwd, ...argv], { capture: true, allowFailure });
-}
-
-function currentBranch(exec, cwd) {
-  const result = runGit(exec, cwd, ['rev-parse', '--abbrev-ref', 'HEAD']);
-  const branch = result.status === 0 ? result.stdout.trim() : '';
-  if (branch === '' || branch === 'HEAD') {
-    throw new MarketIndexError('索引仓库不在一个分支上（detached HEAD）—— 请切回分支后重新发布', 'index-write');
-  }
-  return branch;
-}
-
-function worktreeOf(plan, exec, home) {
-  const source = plan.source;
-  if (source.localPath !== undefined) return source.localPath;
-  const base = join(workbenchRootOf(home), 'market-index', marketSourceKey(source));
-  const workdir = join(base, 'worktree');
-  if (existsSync(workdir)) return workdir;
-  mkdirSync(base, { recursive: true });
-  const branch = source.ref === undefined ? [] : ['--branch', source.ref];
-  const cloned = exec('git', ['clone', ...branch, source.url, workdir], { capture: true, allowFailure: true });
-  if (cloned.status !== 0) {
-    rmSync(workdir, { recursive: true, force: true });
-    throw new MarketIndexError(
-      `索引仓库无法克隆：${tailOf(`${cloned.stdout}\n${cloned.stderr}`)}`,
-      'index-write',
-      `git clone ${source.url} ${workdir}`,
-    );
-  }
-  return workdir;
-}
-
-function assertClean(exec, workdir) {
-  const status = runGit(exec, workdir, ['status', '--porcelain', '--untracked-files=all']);
-  if (status.status !== 0) throw new MarketIndexError(`无法读取索引仓库状态：${tailOf(status.stderr)}`, 'index-write');
-  const dirty = status.stdout.trim();
-  if (dirty !== '') {
-    throw new MarketIndexError(
-      `索引仓库的工作区不干净（${dirty.split('\n').slice(0, 3).join('、')}）—— 请先提交或暂存，再发布`,
-      'index-write',
-    );
-  }
-}
-
-function commitOf(exec, workdir, message, identity) {
-  const added = runGit(exec, workdir, ['add', '-A'], { allowFailure: true });
-  if (added.status !== 0) throw new MarketIndexError(`git add 失败：${tailOf(`${added.stdout}\n${added.stderr}`)}`);
-  const who = [];
-  if (identity !== undefined) {
-    who.push('-c', `user.name=${identity.name}`);
-    if (identity.email !== undefined) who.push('-c', `user.email=${identity.email}`);
-  }
-  const committed = runGit(exec, workdir, [...who, 'commit', '-m', message], { allowFailure: true });
-  const text = `${committed.stdout}\n${committed.stderr}`;
-  if (committed.status !== 0 && !/nothing to commit|no changes added|无文件要提交/i.test(text)) {
-    throw new MarketIndexError(`git commit 失败：${tailOf(text)}`);
-  }
-  const head = runGit(exec, workdir, ['rev-parse', 'HEAD']);
-  return head.status === 0 ? head.stdout.trim() : '';
-}
-
-function pushOf(exec, workdir, branch, remote = 'origin') {
-  return runGit(exec, workdir, ['push', remote, `HEAD:refs/heads/${branch}`], { allowFailure: true });
-}
-
-function shortOf(value) {
-  return typeof value === 'string' && value.length >= 7 ? value.slice(0, 7) : String(value ?? '');
-}
-
-function remoteHeadOf(exec, workdir, branch) {
-  const result = runGit(exec, workdir, ['ls-remote', 'origin', `refs/heads/${branch}`], { allowFailure: true });
-  if (result.status !== 0) {
-    throw new MarketIndexError(`无法核对远端分支 ${branch}：${tailOf(result.stderr)}`, 'index-write');
-  }
-  const line = result.stdout.trim().split('\n')[0] ?? '';
-  return line.split(/\s+/)[0] ?? '';
-}
-
 function artifactFilesOf(exec, root, manifest, provided) {
   let files;
   if (Array.isArray(provided)) {
@@ -544,53 +417,60 @@ export function marketClaim({ plan, exec, home, name, unit, publisher }) {
   });
 }
 
-export function updateMarketIndex(options) {
-  const { plan, exec, home, root, manifest, version, publish, now, resume, onStep } = options;
-  const unit = options.unit ?? unitOf(manifest);
-  const publisher = options.publisher ?? authorTextOf(manifest);
-  const entryName = `${manifest.name}@${version}`;
-  let base = { kind: 'git', url: plan.source.url, entry: entryName };
-  let phase = 'start';
-  const report = (step) => {
-    if (typeof step.phase === 'string') phase = step.phase;
+function stepReporter(onStep, setPhase) {
+  return (step) => {
+    if (typeof step.phase === 'string') setPhase(step.phase);
     try {
       onStep?.(step);
     } catch {
       return;
     }
   };
+}
+
+function pushEntry({ exec, workdir, branch, baseSha, write, manifest, action, message, report, setPhase, failureOf }) {
+  const key = action === 'artifacts' ? 'artifactCommit' : 'indexCommit';
+  const flag = action === 'artifacts' ? 'artifactPushed' : 'indexPushed';
+  return pushIndexCommit({
+    exec,
+    workdir,
+    branch,
+    baseSha,
+    write,
+    message,
+    identity: identityOf(manifest),
+    onCommit: (sha) => report({ phase: `${action}-committed`, [key]: sha }),
+    onPushed: (sha) => report({ phase: `${action}-pushed`, [key]: sha, [flag]: true }),
+    describe: (input) => {
+      setPhase(action);
+      return failureOf(input);
+    },
+  });
+}
+
+export function updateMarketIndex(options) {
+  const { plan, exec, home, root, manifest, version, publish, now, resume, onStep } = options;
+  const unit = options.unit ?? unitOf(manifest);
+  const publisher = options.publisher ?? authorTextOf(manifest);
+  const entryName = `${manifest.name}@${version}`;
+  const claimPath = marketArtifactRoot(manifest.name);
+  let base = { kind: 'git', url: plan.source.url, entry: entryName };
+  let phase = 'start';
+  const report = stepReporter(onStep, (next) => {
+    phase = next;
+  });
   try {
-    const workdir = worktreeOf(plan, exec, home);
-    const dir = marketIndexDirOf(plan.source.path);
-    const branch = plan.source.ref ?? resume?.branch ?? currentBranch(exec, workdir);
-    base = { ...base, branch };
-    if (resume !== undefined) {
-      if (plan.source.localPath === undefined) {
-        const fetched = runGit(exec, workdir, ['fetch', 'origin', branch], { allowFailure: true });
-        if (fetched.status !== 0) {
-          throw new MarketIndexError(
-            `继续运行前无法拉取索引仓库的远端 ${branch}：${tailOf(`${fetched.stdout}\n${fetched.stderr}`)} —— 本地镜像可能落后，请先恢复网络或凭据后再 resume`,
-            'git-auth',
-            `git -C ${workdir} fetch origin ${branch}`,
-          );
-        }
-        runGit(exec, workdir, ['reset', '--hard', `origin/${branch}`], { allowFailure: true });
-        runGit(exec, workdir, ['clean', '-fd', '--', marketArtifactRoot(manifest.name), dir], {
-          allowFailure: true,
-        });
-      }
-      const file = join(workdir, dir, `${manifest.name}.json`);
-      if (existsSync(file)) {
-        const kept = JSON.parse(readFileSync(file, 'utf8'));
-        const versions = (Array.isArray(kept.versions) ? kept.versions : []).filter(
-          (one) => one?.version !== version,
-        );
-        if (versions.length === 0) rmSync(file, { force: true });
-        else writeFileSync(file, `${JSON.stringify({ ...kept, versions }, null, 2)}\n`);
-      }
-    } else {
-      assertClean(exec, workdir);
-    }
+    const { workdir, dir, branch } = openIndexWorkspace({
+      plan,
+      exec,
+      home,
+      resume,
+      resumePaths: [claimPath, marketIndexDirOf(plan.source.path)],
+      onBranch: (next) => {
+        base = { ...base, branch: next };
+      },
+    });
+    if (resume !== undefined) forgetIndexedVersion(workdir, dir, manifest.name, version);
     if (typeof resume?.indexCommit === 'string' && resume.indexCommit !== '' && resume.indexPushed === true) {
       const remote = remoteHeadOf(exec, workdir, branch);
       if (remote === resume.indexCommit) {
@@ -604,44 +484,48 @@ export function updateMarketIndex(options) {
         };
       }
     }
-    if (publisher === '') throw new MarketIndexError(missingPublisherText(), 'market-owner');
-    syncWorktree(exec, workdir, branch);
-    const baseSha = revOf(exec, workdir, 'HEAD');
-    const claimInput = {
-      name: manifest.name,
-      publisher,
-      unit,
-      version,
-      artifactPath: marketArtifactRoot(manifest.name),
-    };
+    const baseSha = syncIndexWorkspace({
+      exec,
+      workdir,
+      branch,
+      guard: () => {
+        if (publisher === '') throw new MarketIndexError(missingPublisherText(), 'market-owner');
+      },
+    });
+    const claimInput = { name: manifest.name, publisher, unit, version, artifactPath: claimPath };
     ensureClaimFree(workdir, dir, claimInput);
     ensureVersionFree(workdir, dir, claimInput);
     let source;
     let artifactPath;
-    let artifactSha = '';
-    let indexSha = '';
     if (plan.policy === 'artifacts-in-repo') {
       const artifactFiles = artifactFilesOf(exec, root, manifest, options.files);
       const sources = artifactSourcesOf(root, artifactFiles);
       report({ phase: 'artifacts' });
-      const done = replicatePush(exec, workdir, branch, baseSha, () => {
-        ensureClaimFree(workdir, dir, claimInput);
-        migrateLegacyIndex(workdir, dir);
-        artifactPath = copyArtifacts(workdir, manifest.name, manifest, sources);
-        report({ phase: 'artifacts-copied' });
-        artifactSha = commitOf(exec, workdir, `chore(release): ${entryName}`, identityOf(manifest));
-        report({ phase: 'artifacts-committed', artifactCommit: artifactSha });
-        return artifactSha;
+      const artifactSha = pushEntry({
+        exec,
+        workdir,
+        branch,
+        baseSha,
+        manifest,
+        report,
+        write: () => {
+          ensureClaimFree(workdir, dir, claimInput);
+          migrateLegacyIndex(workdir, dir);
+          artifactPath = copyArtifacts(workdir, manifest.name, manifest, sources);
+          report({ phase: 'artifacts-copied' });
+        },
+        message: `chore(release): ${entryName}`,
+        action: 'artifacts',
+        setPhase: (next) => {
+          phase = next;
+        },
+        failureOf: ({ code, reason, sha }) =>
+          new MarketIndexError(
+            `产物提交无法推送（分支保护或权限）：本地 commit ${sha}；完成合并或授予权限后请告知，以便补充索引。${reason}`,
+            code,
+            `git -C ${workdir} push origin HEAD:refs/heads/${branch}`,
+          ),
       });
-      if (!done.ok) {
-        phase = 'artifacts';
-        throw new MarketIndexError(
-          `产物提交无法推送（分支保护或权限）：本地 commit ${artifactSha}；完成合并或授予权限后请告知，以便补充索引。${done.reason}`,
-          done.code,
-          `git -C ${workdir} push origin HEAD:refs/heads/${branch}`,
-        );
-      }
-      report({ phase: 'artifacts-pushed', artifactCommit: artifactSha, artifactPushed: true });
       source = { type: 'git', url: plan.source.url, commit: artifactSha, path: artifactPath };
     } else {
       source = publishSourceOf(publish ?? {});
@@ -650,55 +534,65 @@ export function updateMarketIndex(options) {
     }
     const versionRecord = versionRecordOf({ manifest, version, source, at: now() });
     report({ phase: 'index' });
-    const indexed = replicatePush(exec, workdir, branch, baseSha, () => {
-      if (plan.policy !== 'artifacts-in-repo') migrateLegacyIndex(workdir, dir);
-      ensureClaimFree(workdir, dir, claimInput);
-      ensureVersionFree(workdir, dir, claimInput);
-      const current = readWorktreeIndex(workdir, dir).plugins.find((one) => one.name === manifest.name);
-      const owner = authorTextOf(manifest);
-      let next;
-      if (current === undefined) {
-        next = {
-          name: manifest.name,
-          ...(owner === '' ? {} : { owner }),
-          ...marketEntryMetaOf(manifest),
-          versions: [versionRecord],
-        };
-      } else {
-        next = { ...current, versions: sortMarketVersions([versionRecord, ...current.versions]) };
-        if (options.metadata === true) {
-          const merged = { ...next, ...marketEntryMetaOf(manifest) };
-          if (current.owner !== undefined) merged.owner = current.owner;
-          next = merged;
+    const indexSha = pushEntry({
+      exec,
+      workdir,
+      branch,
+      baseSha,
+      manifest,
+      report,
+      write: () => {
+        if (plan.policy !== 'artifacts-in-repo') migrateLegacyIndex(workdir, dir);
+        ensureClaimFree(workdir, dir, claimInput);
+        ensureVersionFree(workdir, dir, claimInput);
+        const current = readWorktreeIndex(workdir, dir).plugins.find((one) => one.name === manifest.name);
+        const owner = authorTextOf(manifest);
+        let next;
+        if (current === undefined) {
+          next = {
+            name: manifest.name,
+            ...(owner === '' ? {} : { owner }),
+            ...marketEntryMetaOf(manifest),
+            versions: [versionRecord],
+          };
+        } else {
+          next = { ...current, versions: sortMarketVersions([versionRecord, ...current.versions]) };
+          if (options.metadata === true) {
+            const merged = { ...next, ...marketEntryMetaOf(manifest) };
+            if (current.owner !== undefined) merged.owner = current.owner;
+            next = merged;
+          }
         }
-      }
-      next = mergeEntryLabels(next, options.labels);
-      next = mergeEntryCategory(next, options.category);
-      writeEntryFile(workdir, dir, next);
-      indexSha = commitOf(exec, workdir, `chore(market): ${entryName}`, identityOf(manifest));
-      report({ phase: 'index-committed', indexCommit: indexSha });
-      return indexSha;
+        next = mergeEntryLabels(next, options.labels);
+        next = mergeEntryCategory(next, options.category);
+        writeEntryFile(workdir, dir, next);
+      },
+      message: `chore(market): ${entryName}`,
+      action: 'index',
+      setPhase: (next) => {
+        phase = next;
+      },
+      failureOf: ({ code, reason, sha }) =>
+        new MarketIndexError(
+          code === 'git-market-protected' || code === 'git-auth'
+            ? `模块已进入仓库、索引未更新（本地 commit ${sha}）：${reason}`
+            : reason,
+          code,
+        ),
     });
-    if (!indexed.ok) {
-      phase = 'index';
-      throw new MarketIndexError(
-        indexed.code === 'git-market-protected' || indexed.code === 'git-auth'
-          ? `模块已进入仓库、索引未更新（本地 commit ${indexSha}）：${indexed.reason}`
-          : indexed.reason,
-        indexed.code,
-      );
-    }
-    report({ phase: 'index-pushed', indexCommit: indexSha, indexPushed: true });
-    const headSha = revOf(exec, workdir, 'HEAD');
-    const remoteHead = remoteHeadOf(exec, workdir, branch);
-    if (headSha === '' || remoteHead !== headSha) {
-      phase = 'remote-check';
-      throw new MarketIndexError(
-        `${plan.policy === 'artifacts-in-repo' ? '两个 commit 未能全部推送' : '索引提交未能推送'}：` +
-          `远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
-        'git-market-pushed',
-      );
-    }
+    verifyIndexPushed({
+      exec,
+      workdir,
+      branch,
+      describe: ({ headSha, remoteHead }) => {
+        phase = 'remote-check';
+        return new MarketIndexError(
+          `${plan.policy === 'artifacts-in-repo' ? '两个 commit 未能全部推送' : '索引提交未能推送'}：` +
+            `远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
+          'git-market-pushed',
+        );
+      },
+    });
     report({ phase: 'remote-checked' });
     return {
       ...base,
@@ -708,13 +602,7 @@ export function updateMarketIndex(options) {
       phase: 'done',
     };
   } catch (error) {
-    return {
-      ...base,
-      updated: false,
-      phase,
-      code: error instanceof MarketIndexError ? error.step : undefined,
-      reason: messageOf(error),
-    };
+    return failureEnvelopeOf(error, base, phase);
   }
 }
 
@@ -725,27 +613,37 @@ export function refreshMarketEntry(options) {
   let base = { kind: 'git', url: plan.source.url, entry: manifest.name };
   let phase = 'start';
   try {
-    const workdir = worktreeOf(plan, exec, home);
-    const dir = marketIndexDirOf(plan.source.path);
-    if (publisher === '') throw new MarketIndexError(missingPublisherText(), 'market-owner');
-    assertClean(exec, workdir);
-    const branch = plan.source.ref ?? currentBranch(exec, workdir);
-    base = { ...base, branch };
-    syncWorktree(exec, workdir, branch);
+    const { workdir, dir, branch } = openIndexWorkspace({
+      plan,
+      exec,
+      home,
+      onBranch: (next) => {
+        base = { ...base, branch: next };
+      },
+    });
+    const baseSha = syncIndexWorkspace({
+      exec,
+      workdir,
+      branch,
+      guard: () => {
+        if (publisher === '') throw new MarketIndexError(missingPublisherText(), 'market-owner');
+      },
+    });
     const index = readWorktreeIndex(workdir, dir);
     const existing = index.plugins.find((one) => one.name === manifest.name);
     if (existing === undefined) {
       throw new MarketIndexError(`${manifest.name} 尚未在索引中 —— 请先正常发布一个版本`, 'index-write');
     }
-    const claim = claimOf(index, {
-      name: manifest.name,
-      publisher,
+    assertClaimFree(
+      claimOf(index, {
+        name: manifest.name,
+        publisher,
+        unit,
+        artifactPath: marketArtifactRoot(manifest.name),
+      }),
+      manifest.name,
       unit,
-      artifactPath: marketArtifactRoot(manifest.name),
-    });
-    if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
-      throw new MarketIndexError(claimProblemText(manifest.name, claim, unit), 'market-owner');
-    }
+    );
     const latest = existing.versions[0]?.version ?? '';
     const meta = marketEntryMetaOf(manifest);
     const keptLabels = Array.isArray(options.labels) && options.labels.length > 0
@@ -760,47 +658,39 @@ export function refreshMarketEntry(options) {
     if (keptCategory === '') delete metadata.category;
     else metadata.category = keptCategory;
     meta.metadata = metadata;
-    const next = { ...existing };
-    for (const key of ['title', 'description', 'author', 'homepage', 'metadata']) {
-      if (Object.hasOwn(meta, key)) next[key] = meta[key];
-      else delete next[key];
-    }
-    if (isDeepStrictEqual(next, existing)) {
+    if (isDeepStrictEqual(withEntryMeta(existing, meta), existing)) {
       return { ...base, updated: false, unchanged: true, version: latest, phase: 'done' };
     }
-    const baseSha = revOf(exec, workdir, 'HEAD');
-    const done = replicatePush(exec, workdir, branch, baseSha, () => {
-      const fresh = readWorktreeIndex(workdir, dir).plugins.find((one) => one.name === manifest.name);
-      if (fresh === undefined) {
-        throw new MarketIndexError(`${manifest.name} 尚未在索引中 —— 请先正常发布一个版本`, 'index-write');
-      }
-      const updated = { ...fresh };
-      for (const key of ['title', 'description', 'author', 'homepage', 'metadata']) {
-        if (Object.hasOwn(meta, key)) updated[key] = meta[key];
-        else delete updated[key];
-      }
-      writeEntryFile(workdir, dir, updated);
-      return commitOf(exec, workdir, `chore(market): refresh ${manifest.name}`, identityOf(manifest));
+    const commit = pushIndexCommit({
+      exec,
+      workdir,
+      branch,
+      baseSha,
+      write: () => {
+        const fresh = readWorktreeIndex(workdir, dir).plugins.find((one) => one.name === manifest.name);
+        if (fresh === undefined) {
+          throw new MarketIndexError(`${manifest.name} 尚未在索引中 —— 请先正常发布一个版本`, 'index-write');
+        }
+        writeEntryFile(workdir, dir, withEntryMeta(fresh, meta));
+      },
+      message: `chore(market): refresh ${manifest.name}`,
+      identity: identityOf(manifest),
     });
-    if (!done.ok) throw new MarketIndexError(done.reason, done.code);
-    const headSha = revOf(exec, workdir, 'HEAD');
-    const remoteHead = remoteHeadOf(exec, workdir, branch);
-    if (headSha === '' || remoteHead !== headSha) {
-      phase = 'remote-check';
-      throw new MarketIndexError(
-        `索引未能推送：远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
-        'git-market-pushed',
-      );
-    }
-    return { ...base, updated: true, version: latest, commit: done.sha, phase: 'done' };
+    verifyIndexPushed({
+      exec,
+      workdir,
+      branch,
+      describe: ({ headSha, remoteHead }) => {
+        phase = 'remote-check';
+        return new MarketIndexError(
+          `索引未能推送：远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
+          'git-market-pushed',
+        );
+      },
+    });
+    return { ...base, updated: true, version: latest, commit, phase: 'done' };
   } catch (error) {
-    return {
-      ...base,
-      updated: false,
-      phase,
-      code: error instanceof MarketIndexError ? error.step : undefined,
-      reason: messageOf(error),
-    };
+    return failureEnvelopeOf(error, base, phase);
   }
 }
 
@@ -869,20 +759,36 @@ export function initializeMarketRepo(options) {
   }
   let commit;
   if (created.length > 0) {
-    const added = runGit(exec, workdir, ['add', ...created], { allowFailure: true });
-    if (added.status !== 0) throw new MarketIndexError(`git add 失败：${tailOf(added.stderr)}`, 'index-init');
-    commit = commitOf(exec, workdir, 'chore: init market index');
-    const pushed = pushOf(exec, workdir, branch);
-    if (pushed.status !== 0) {
-      throw new MarketIndexError(
-        `初始化提交无法推送：${tailOf(`${pushed.stdout}\n${pushed.stderr}`)}`,
-        'index-init',
-        `git -C ${workdir} push origin HEAD:refs/heads/${branch}`,
-      );
-    }
+    const baseSha = revOf(exec, workdir, 'HEAD');
+    commit = pushIndexCommit({
+      exec,
+      workdir,
+      branch,
+      baseSha,
+      write: () => {
+        const added = runGit(exec, workdir, ['add', ...created], { allowFailure: true });
+        if (added.status !== 0) throw new MarketIndexError(`git add 失败：${tailOf(added.stderr)}`, 'index-init');
+      },
+      message: 'chore: init market index',
+      describe: ({ code, reason }) =>
+        new MarketIndexError(
+          `初始化提交无法推送：${reason}`,
+          code,
+          `git -C ${workdir} push origin HEAD:refs/heads/${branch}`,
+        ),
+    });
+    verifyIndexPushed({
+      exec,
+      workdir,
+      branch,
+      describe: ({ headSha, remoteHead }) =>
+        new MarketIndexError(
+          `初始化提交未能推送：远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
+          'git-market-pushed',
+        ),
+    });
   } else {
-    const current = runGit(exec, workdir, ['rev-parse', 'HEAD'], { allowFailure: true });
-    commit = current.status === 0 ? current.stdout.trim() : '';
+    commit = revOf(exec, workdir, 'HEAD');
   }
   return { ok: true, url: remote, branch, commit, created, changed: created.length > 0, firstBranch: !head };
 }
