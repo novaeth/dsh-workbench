@@ -7,15 +7,6 @@ export function rowOf(seed: Partial<MarketRowSeed> & { readonly id: string }): M
     id,
     titleKey,
     state,
-    canInstall: false,
-    canUpdate: false,
-    canUninstall: false,
-    updateFix: false,
-    updateDependency: false,
-    askAgent: false,
-    installDeps: false,
-    removeViaBundle: false,
-    broken: false,
     ...rest,
   });
 }

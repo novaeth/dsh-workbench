@@ -75,14 +75,6 @@ export function pendingRowOf(input: {
     state: 'installed',
     ...(pending.pkg === undefined ? {} : { pkg: pending.pkg }),
     ...(pending.version === undefined ? {} : { version: { installed: pending.version } }),
-    canInstall: false,
-    canUpdate: false,
     canUninstall: true,
-    updateFix: false,
-    updateDependency: false,
-    askAgent: false,
-    installDeps: false,
-    removeViaBundle: false,
-    broken: false,
   });
 }

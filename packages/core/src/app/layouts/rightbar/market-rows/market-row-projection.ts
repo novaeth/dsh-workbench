@@ -269,7 +269,6 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
     askAgent,
     installDeps,
     removeViaBundle: entry?.market !== undefined,
-    broken: false,
   });
 }
 
@@ -447,7 +446,6 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
     askAgent: fields?.askAgent === true,
     installDeps: fields?.installDeps === true,
     removeViaBundle: true,
-    broken: false,
   });
 }
 

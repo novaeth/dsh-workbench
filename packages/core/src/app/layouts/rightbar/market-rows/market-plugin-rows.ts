@@ -47,14 +47,8 @@ export function installedPluginRows(
       ...(plugin.runtimeProblem === undefined ? {} : { runtimeProblem: plugin.runtimeProblem }),
       pkg: plugin.pkg,
       ...(version === undefined ? {} : { version }),
-      canInstall: false,
       canUpdate: outdated,
       canUninstall: true,
-      updateFix: false,
-      updateDependency: false,
-      askAgent: false,
-      installDeps: false,
-      removeViaBundle: false,
       broken: plugin.broken === true,
     });
   });

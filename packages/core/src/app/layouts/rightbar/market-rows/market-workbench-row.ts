@@ -24,14 +24,6 @@ function brokenRow(version: WorkbenchVersion): MarketRow {
     titleKey: WORKBENCH_TITLE_KEY,
     broken: true,
     state: 'broken',
-    canInstall: false,
-    canUpdate: false,
-    canUninstall: false,
-    updateFix: false,
-    updateDependency: false,
-    askAgent: false,
-    installDeps: false,
-    removeViaBundle: false,
     ...(version.spec === undefined ? {} : { spec: version.spec }),
     note:
       command === ''
@@ -191,15 +183,7 @@ export function workbenchRow(
     ...(progress === undefined
       ? {}
       : { selfUpdateProgress: { ...progress, ...(slow ? { slow: true as const } : {}) } }),
-    canInstall: false,
     canUpdate: !swapping && !busy && blocking === undefined && (update !== undefined || retry),
-    canUninstall: false,
-    updateFix: false,
-    updateDependency: false,
-    askAgent: false,
-    installDeps: false,
-    removeViaBundle: false,
-    broken: false,
   });
 }
 

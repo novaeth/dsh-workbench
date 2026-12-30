@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rowOf } from './row-fixture';
 import {
   checkingRow,
+  finalizeRow,
   labeledRow,
   removedRow,
   restartRequiredRow,
@@ -101,6 +102,34 @@ describe('市场行变换只消费 finalizeRow 产出的行', () => {
     expect(labeled.label).toBe('argocd');
     expect(labeled.actions).toEqual(SOURCE_ROW.actions);
     expect(unconfirmedRow(labeled)).toMatchObject({ state: 'unknown' });
+  });
+
+  it('未给的能力位按不能做兜底，构造点只写真正给的位', () => {
+    const bare = finalizeRow({ id: 'argocd', titleKey: 'argocd.title', state: 'installed' });
+    expect(bare.actions).toEqual([]);
+    expect(bare.signals).not.toContain('fixable');
+    expect(bare.signals).not.toContain('handoff-only');
+    expect(bare.signals).not.toContain('unusable');
+
+    const partial = finalizeRow({
+      id: 'argocd',
+      titleKey: 'argocd.title',
+      state: 'installed',
+      canUninstall: true,
+      askAgent: true,
+    });
+    expect(partial.actions).toEqual(['ask-agent', 'uninstall']);
+
+    const handoff = finalizeRow({
+      id: 'argocd',
+      titleKey: 'argocd.title',
+      state: 'installed',
+      stateKey: 'panels.market.notLoaded',
+      canUninstall: true,
+      askAgent: true,
+    });
+    expect(handoff.actions).toEqual(['ask-agent']);
+    expect(handoff.signals).toContain('handoff-only');
   });
 
   it('★ 外来或克隆行缺种子时是编程错误，不静默反推', () => {

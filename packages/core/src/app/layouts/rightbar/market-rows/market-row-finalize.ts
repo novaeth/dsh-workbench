@@ -11,21 +11,45 @@ import type {
 
 export type MarketRowSeed = Omit<MarketRow, 'actions' | 'signals' | 'kind'> & {
   readonly kind?: MarketRowKind;
-  readonly canInstall: boolean;
-  readonly canUpdate: boolean;
-  readonly canUninstall: boolean;
-  readonly updateFix: boolean;
-  readonly updateDependency: boolean;
-  readonly askAgent: boolean;
-  readonly installDeps: boolean;
-  readonly removeViaBundle: boolean;
-  readonly broken: boolean;
+  readonly canInstall?: boolean;
+  readonly canUpdate?: boolean;
+  readonly canUninstall?: boolean;
+  readonly updateFix?: boolean;
+  readonly updateDependency?: boolean;
+  readonly askAgent?: boolean;
+  readonly installDeps?: boolean;
+  readonly removeViaBundle?: boolean;
+  readonly broken?: boolean;
   readonly confirmRetry?: boolean;
 };
 
+const ZERO_FLAGS = {
+  canInstall: false,
+  canUpdate: false,
+  canUninstall: false,
+  updateFix: false,
+  updateDependency: false,
+  askAgent: false,
+  installDeps: false,
+  removeViaBundle: false,
+  broken: false,
+} as const;
+
+type SeedFlag = keyof typeof ZERO_FLAGS;
+type ResolvedRowSeed = MarketRowSeed & Readonly<Record<SeedFlag, boolean>>;
+
+function resolveSeed(seed: MarketRowSeed): ResolvedRowSeed {
+  const flags: Record<SeedFlag, boolean> = { ...ZERO_FLAGS };
+  for (const flag of Object.keys(ZERO_FLAGS) as SeedFlag[]) {
+    const value = seed[flag];
+    if (value !== undefined) flags[flag] = value;
+  }
+  return { ...seed, ...flags };
+}
+
 const SEEDS = new WeakMap<MarketRow, MarketRowSeed>();
 
-function actionsOf(seed: MarketRowSeed): MarketRowAction[] {
+function actionsOf(seed: ResolvedRowSeed): MarketRowAction[] {
   const kind = seed.kind ?? 'module';
   if (kind === 'workbench') {
     if (seed.followUp !== undefined && seed.state === 'pending-followup') {
@@ -63,7 +87,7 @@ function actionsOf(seed: MarketRowSeed): MarketRowAction[] {
   ];
 }
 
-function signalsOf(seed: MarketRowSeed): MarketRowSignal[] {
+function signalsOf(seed: ResolvedRowSeed): MarketRowSignal[] {
   const kind = seed.kind ?? 'module';
   const signals: MarketRowSignal[] = [];
   const unusable =
@@ -115,6 +139,7 @@ function signalsOf(seed: MarketRowSeed): MarketRowSignal[] {
 }
 
 export function finalizeRow(seed: MarketRowSeed): MarketRow {
+  const resolved = resolveSeed(seed);
   const {
     canInstall: _canInstall,
     canUpdate: _canUpdate,
@@ -127,14 +152,14 @@ export function finalizeRow(seed: MarketRowSeed): MarketRow {
     broken: _broken,
     confirmRetry: _confirmRetry,
     ...fields
-  } = seed;
+  } = resolved;
   const row: MarketRow = {
     ...fields,
-    kind: seed.kind ?? 'module',
-    actions: actionsOf(seed),
-    signals: signalsOf(seed),
+    kind: resolved.kind ?? 'module',
+    actions: actionsOf(resolved),
+    signals: signalsOf(resolved),
   };
-  SEEDS.set(row, seed);
+  SEEDS.set(row, resolved);
   return row;
 }
 

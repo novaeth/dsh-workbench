@@ -48,15 +48,8 @@ export function refusalRows(
         stateKey: 'panels.market.notLoaded',
         note: { key: 'panels.market.moduleRefused', params: {} },
         ...(refusal.pkg === undefined ? {} : { pkg: refusal.pkg }),
-        canInstall: false,
-        canUpdate: false,
         canUninstall: true,
-        updateFix: false,
-        updateDependency: false,
         askAgent: true,
-        installDeps: false,
-        removeViaBundle: false,
-        broken: false,
       }),
     );
   }
