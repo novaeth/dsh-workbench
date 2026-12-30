@@ -13,7 +13,7 @@ import type { HumanWaitOptions, HumanWaitPort, HumanWaitResult } from '../../../
 import { HumanWaitTimeoutError } from '../../../contract/long-task/wait.js';
 import { createLongTaskTreeRegistry } from '../long-task-tree.js';
 import { TreeEngine } from '../long-task-tree/engine.js';
-import { abortError, findNode } from '../long-task-tree/types.js';
+import { abortError } from '../long-task-tree/types.js';
 
 type Stages = LongTaskTreeDefinition<unknown>['stages'];
 
@@ -90,19 +90,13 @@ function timelineOf(start = '2026-12-01T02:00:00.000Z'): Timeline {
 
 class ProbeTree<S> extends TreeEngine<S> {
   probeAt(id: string, stageId: string): string | Promise<string> {
-    const run = this.runs.get(id);
-    const node = run === undefined ? undefined : findNode(run.stages, stageId);
-    if (run === undefined || node === undefined) return 'unknown';
-    return this.probeWait(run, node);
+    const result = this.probe(id, stageId);
+    if (result === null) return 'unknown';
+    return result as string | Promise<string>;
   }
 
   confirmAt(id: string, stageId: string): boolean {
-    const run = this.runs.get(id);
-    const node = run === undefined ? undefined : findNode(run.stages, stageId);
-    const handler = node?.handlers?.confirm;
-    if (handler === undefined) return false;
-    handler();
-    return true;
+    return this.confirm(id, stageId);
   }
 }
 

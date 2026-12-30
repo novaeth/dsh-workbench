@@ -8,6 +8,7 @@ import type {
   LongTaskStageEvent,
   LongTaskStageSpec,
   LongTaskStageState,
+  LongTaskTreeChange,
   LongTaskTreeDefinition,
   LongTaskTreeStatus,
 } from '../../../contract/long-task/tree.js';
@@ -136,6 +137,14 @@ export interface TreeRun<S> {
   stopping: boolean;
   settled: boolean;
   readonly waitStats: TreeWaitStats;
+}
+
+export interface TreeHost<S> {
+  readonly now: () => string;
+  readonly clock: () => number;
+  readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+  changed(run: TreeRun<S>, node: TreeNode): void;
+  notify(run: TreeRun<S>, kind: LongTaskTreeChange['kind'], stageId?: string, by?: string): void;
 }
 
 export function abortError(): Error {
