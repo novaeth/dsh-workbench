@@ -3,8 +3,6 @@ import {
   longTaskDot,
   longTaskIsLive,
   longTaskProgressIsValid,
-  longTaskStopPress,
-  longTaskStopStage,
   type LongTaskProgress,
   type LongTaskSegment,
   type LongTaskTreeStatus,
@@ -15,7 +13,7 @@ import {
   type LongTaskRowIntervention,
 } from './LongTaskInterventionActions.js';
 import { LongTaskNeedBlock } from './LongTaskNeedBlock.js';
-import { useLongTaskStopArm } from './long-task-stop-arm.js';
+import { longTaskStopAriaLabel, useLongTaskStopControl } from './long-task-stop-arm.js';
 import { ProgressBar, type ProgressBarTone } from '../../feedback/ProgressBar.js';
 import { h, useState } from '../../../lib/react.js';
 import {
@@ -101,33 +99,27 @@ function StopControl({
   stop: LongTaskRowStop;
   onFired: () => void;
 }) {
-  const { armed, arm, disarm } = useLongTaskStopArm();
-  const busy = stop.busy === true;
-
-  const onPress = (): void => {
-    const press = longTaskStopPress(longTaskStopStage({ armed, busy }));
-    if (press === 'ignore') return;
-    if (press === 'arm') {
-      arm();
-      return;
-    }
-    disarm();
-    onFired();
-    stop.onStop();
-  };
+  const control = useLongTaskStopControl({
+    busy: stop.busy === true,
+    onStop: () => {
+      onFired();
+      stop.onStop();
+    },
+  });
 
   return (
     <button
       type="button"
-      className={`wb-longTaskStop${armed ? ' wb-longTaskStopArmed' : ''}`}
-      data-stop-state={longTaskStopStage({ armed, busy })}
-      aria-label={armed ? stop.armedLabel ?? stop.askLabel : stop.label}
-      disabled={busy}
-      onClick={onPress}
-      onBlur={disarm}
+      {...control.bind}
+      className={`wb-longTaskStop${control.armed ? ' wb-longTaskStopArmed' : ''}`}
+      aria-label={longTaskStopAriaLabel({
+        armed: control.armed,
+        label: stop.label,
+        armedLabel: stop.armedLabel ?? stop.askLabel,
+      })}
     >
       <IconStopFillRegular size={12} />
-      {armed ? (
+      {control.armed ? (
         <span className="wb-longTaskStopLabel">{stop.askLabel}</span>
       ) : null}
     </button>

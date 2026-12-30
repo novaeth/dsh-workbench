@@ -9,7 +9,8 @@ import {
   longTaskProgressIsValid,
   longTaskSegmentsOf,
   longTaskStateKeyOf,
-  useLongTaskStopArm,
+  longTaskStopAriaLabel,
+  useLongTaskStopControl,
   type ProgressBarTone,
 } from '@dsh-workbench/shared';
 import {
@@ -33,19 +34,22 @@ export interface LongTaskDetailProps {
 }
 
 export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetry }: LongTaskDetailProps) {
-  const stopArm = useLongTaskStopArm();
   const live = longTaskIsLive(row.status);
   const headline = row.headline === undefined || row.headline.trim() === '' ? row.target : row.headline;
   const elapsed = elapsedOf(row, live, dayjs().valueOf());
   const duration = elapsed === null ? null : fullDurationText(t, elapsed);
   const stopping = actions.stopping === row.id;
+  const stopControl = useLongTaskStopControl({
+    busy: stopping,
+    onStop: () => actions.stop(row),
+  });
   const canStop = live && row.stoppable && row.status !== 'stopping';
   const segments = longTaskSegmentsOf(row.snapshot);
   const progress = longTaskProgressIsValid(row.progress)
     ? t('longTask.progress.text', { done: row.progress.done, total: row.progress.total })
     : null;
   const progressTone: ProgressBarTone = longTaskProgressToneOf(row.status);
-  const stopLabel = stopArm.armed
+  const stopLabel = stopControl.armed
     ? t('longTask.stopConfirm')
     : stopping
       ? t('longTask.stopPending')
@@ -79,18 +83,12 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
                 variant: 'outline',
                 className: styles.stop,
                 icon: h(IconStopFillRegular, { size: 12 }),
-                disabled: stopping,
-                'aria-label': stopArm.armed
-                  ? t('longTask.stopArmed')
-                  : t('longTask.stop', { label: headline }),
-                onClick: () => {
-                  if (!stopArm.armed) {
-                    stopArm.arm();
-                    return;
-                  }
-                  stopArm.disarm();
-                  actions.stop(row);
-                },
+                ...stopControl.bind,
+                'aria-label': longTaskStopAriaLabel({
+                  armed: stopControl.armed,
+                  label: t('longTask.stop', { label: headline }),
+                  armedLabel: t('longTask.stopArmed'),
+                }),
               },
               stopLabel,
             )

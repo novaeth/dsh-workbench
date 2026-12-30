@@ -119,8 +119,9 @@ describe('长任务行：干预与停止', () => {
     expect(ROW).toContain('<span className="wb-longTaskStopSlot">');
     expect(ROW).toContain('stop === undefined ? null : <StopControl');
     expect(ROW.match(/<StopControl/g)).toHaveLength(1);
-    expect(ROW).toContain('longTaskStopPress(longTaskStopStage({ armed, busy }))');
-    expect(ROW).toContain('useLongTaskStopArm()');
+    expect(ROW).toContain('useLongTaskStopControl(');
+    expect(ROW).toContain('{...control.bind}');
+    expect(ROW).not.toContain('useLongTaskStopArm()');
     expect(ARM).toContain('LONG_TASK_STOP_ARM_MS');
     expect(CSS).toContain('.wb-longTaskStop {');
     expect(CSS).toContain('.wb-longTaskStopSlot {');
