@@ -187,7 +187,7 @@ export function counts() {
   ]) {
     findings.push(...countMismatch(file, /([一二两三四五六七八九十\d]+)\s*(?:条)?判据/g, checks, '判据数'));
   }
-  const snapshots = arrayLengthOf('packages/module-tools/src/checks/cards.mjs', 'SNAPSHOTS');
+  const snapshots = arrayLengthOf('packages/module-tools/src/checks/cards-runners.mjs', 'SNAPSHOTS');
   findings.push(...countMismatch('packages/module-tools/README.md', /([一二两三四五六七八九十\d]+)态 × zh\/en/g, snapshots, '卡片态数'));
   for (const file of [`${SKILL_DIR}/REVIEW.md`, `${SKILL_DIR}/PANEL.md`]) {
     findings.push(...countMismatch(file, /([一二两三四五六七八九十\d]+)种外壳侧输入/g, snapshots, '外壳侧输入数'));

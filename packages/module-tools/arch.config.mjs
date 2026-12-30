@@ -22,6 +22,13 @@ export default stackArch({
       glob: 'src/support/client-face.mjs',
       reason: '这条判据的夹具就是一个本地工作台地址，用来验证卡片取数；它不是可发布的默认值。',
     },
+    {
+      rule: 'S27',
+      glob: 'src/checks/*.mjs',
+      reason:
+        'checks 按一份判据一个文件平铺，runner 与判据命名成对（contracts / style / cards）并排住：' +
+        '拆子目录会把判据入口与它按规则族拆出的 runner 分到两处，导入路径也跟着碎；等同类 runner 再多一组再按域分组。',
+    },
   ],
   overrides: {
     include: ['src/**', 'bin/**'],
