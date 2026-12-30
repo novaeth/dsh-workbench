@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   changelogBodyOf,
+  changelogDateOf,
   changelogHasContent,
   changelogHasEntry,
   changelogHeadingVersion,
@@ -42,6 +43,12 @@ describe('标题语法矩阵', () => {
     expect(isChangelogHeading('## 未发布')).toBe(true);
     expect(isChangelogHeading('### 分类')).toBe(false);
     expect(changelogVersion(' v1.2.3 ')).toBe('1.2.3');
+  });
+});
+
+describe('changelogDateOf', () => {
+  it('按本地日历输出 YYYY-MM-DD', () => {
+    expect(changelogDateOf(new Date(2026, 0, 2, 12, 0, 0))).toBe('2026-01-02');
   });
 });
 

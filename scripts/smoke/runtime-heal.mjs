@@ -3,6 +3,7 @@ import semver from 'semver';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SHELL_KIND, createRealShell, createReporter, loadHost } from './harness.mjs';
 
@@ -273,7 +274,7 @@ async function bundleRowRound(sharedHost) {
   check('★ 清单那一行被摘掉 → 同一步补回（不靠人再手改一遍）', first.repaired === true && first.selected === true);
   check(
     '★ 补在末尾：别的组合包顺序一个不动',
-    JSON.stringify(first.bundles) === JSON.stringify(['@deepseek-ai/dsh-base', BUNDLE]),
+    isDeepStrictEqual(first.bundles, ['@deepseek-ai/dsh-base', BUNDLE]),
     first.bundles.join(' / '),
   );
 

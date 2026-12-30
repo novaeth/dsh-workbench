@@ -1,6 +1,7 @@
 import { execa } from 'execa';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const IS_WIN = process.platform === 'win32';
@@ -31,7 +32,7 @@ export function createReporter() {
     if (pass) ok(name, detail);
     else bad(name, detail);
   };
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const same = (a, b) => isDeepStrictEqual(a, b);
   const finish = () => {
     if (failures.length > 0) {
       process.stdout.write(`\n${String(failures.length)} 项没过：\n${failures.map((one) => `- ${one}`).join('\n')}\n`);

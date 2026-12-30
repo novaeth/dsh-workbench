@@ -13,6 +13,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { createReporter } from './harness.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -36,6 +37,7 @@ function realMarkerStamps() {
 
 const beforeReal = realMarkerStamps();
 const WORK = mkdtempSync(join(tmpdir(), 'dsh-self-update-links-'));
+const BOOT_OFFSET_MS = 1000;
 const HOME = join(WORK, 'dsh-home');
 const BIN = join(WORK, 'bin');
 const SHIM_LOG = join(BIN, 'pnpm-log.jsonl');
@@ -215,7 +217,7 @@ clearInstallCalls();
 const superseded = join(paths.versionsDir, NEWER);
 writeFileSync(
   probe.selfUpdateBootFile(),
-  `${JSON.stringify({ version: NEWER, at: new Date(Date.now() + 1000).toISOString(), pid: process.pid })}\n`,
+  `${JSON.stringify({ version: NEWER, at: new Date(Date.now() + BOOT_OFFSET_MS).toISOString(), pid: process.pid })}\n`,
 );
 await update(NEWER, BAD, { bootWindowMs: 30_000 });
 check('④ 起来了但不是新版 → 不自动回滚，链接留在装好的那一版', linkedTo(BAD), `现在指到 ${realpathSync(join(PROFILE_DIR, 'node_modules', CORE))}`);
@@ -230,7 +232,7 @@ check('④ 那一版目录还在', existsSync(superseded));
 
 check(
   '⑤ 整段跑完没碰过真实数据根（这是踩过两次的那个坑）',
-  JSON.stringify(realMarkerStamps()) === JSON.stringify(beforeReal),
+  isDeepStrictEqual(realMarkerStamps(), beforeReal),
   realMarkerStamps().join(' / '),
 );
 

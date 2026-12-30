@@ -1,8 +1,14 @@
+import dayjs from 'dayjs';
+
 const VERSION_HEADING = /^##[ \t]+\[?v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\]?[ \t]*(?:-[ \t]*.*)?$/;
 const ANY_SECTION = /^##[ \t]/;
 
 export function normalizeChangelogText(text) {
   return String(text ?? '').replace(/\r\n?/g, '\n');
+}
+
+export function changelogDateOf(value = new Date()) {
+  return dayjs(value).format('YYYY-MM-DD');
 }
 
 export function changelogVersion(value) {

@@ -8,6 +8,7 @@ const PLUGIN_ID = '@dsh-workbench/module-project-overview';
 const UNIT_ID = 'project-overview';
 const RUN_TOOL = `${UNIT_ID}_run`;
 const ADD_TOOL = `${UNIT_ID}_add_note`;
+const FLOW_WAIT_MS = 5000;
 const RUN_RESOURCE = `${UNIT_ID}-run`;
 const moduleDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const failures = [];
@@ -258,7 +259,7 @@ const started = startAction?.handle({ path: moduleDir });
 check('起一趟流程拿得到 runId', started?.ok === true && typeof started?.runId === 'string', JSON.stringify(started));
 const treeRuns = longTaskHost.host.runs();
 let snapshot = started?.runId === undefined ? null : treeRuns.snapshot(started.runId);
-const deadline = Date.now() + 5000;
+const deadline = Date.now() + FLOW_WAIT_MS;
 while (snapshot !== null && snapshot.status === 'running' && Date.now() < deadline) {
   await new Promise((resolve) => {
     setTimeout(resolve, 20);

@@ -1,6 +1,7 @@
 import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { execa } from 'execa';
 import { reconcileWorkbenchLinks } from '../../packages/shared/dist/host-internal/supply.js';
 import { pruneVersions } from '../../packages/adapter-probe/dist/self-update/self-update-prune.js';
@@ -265,7 +266,7 @@ const pruned = pruneVersions({ versionsDir: LEGACY_VERSIONS, profilesDir: join(R
 check('prune 保留指针指着的版本', existsSync(join(LEGACY_VERSIONS, '1.2.0')), JSON.stringify(pruned));
 check('prune 清掉没人参考文献的版本', !existsSync(join(LEGACY_VERSIONS, '1.0.0')) || !existsSync(join(LEGACY_VERSIONS, '1.1.0')), JSON.stringify(pruned));
 
-check('全程没碰真实 ~/.dsh', JSON.stringify(stamps(REAL)) === JSON.stringify(REAL_BEFORE), REAL);
+check('全程没碰真实 ~/.dsh', isDeepStrictEqual(stamps(REAL), REAL_BEFORE), REAL);
 
 if (process.env.WB_POINTER_SPIKE_KEEP === '1') {
   say(`保留现场：${WORK}`);

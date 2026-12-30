@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { join } from 'node:path';
 import { ADAPTER_IMPL_PACKAGES } from '../../../scripts/arch/adapter-packages.mjs';
 import { adapterImportFindingsOf } from '../../../scripts/arch/adapter-imports.mjs';
@@ -44,7 +45,7 @@ for (const finding of adapterImportFindingsOf()) {
 
 const metaNames = Object.keys(meta.dependencies ?? {}).filter((one) => one.startsWith('@dsh-workbench/adapter-')).sort();
 const expectedNames = ADAPTER_IMPL_PACKAGES.map((one) => `@dsh-workbench/${one}`).sort();
-if (JSON.stringify(metaNames) !== JSON.stringify(expectedNames)) problems.push(`adapters-default 依赖不是四个实现包：${metaNames.join(', ')}`);
+if (!isDeepStrictEqual(metaNames, expectedNames)) problems.push(`adapters-default 依赖不是四个实现包：${metaNames.join(', ')}`);
 
 if (problems.length > 0) {
   console.error(`✖ 默认适配器包图不对：\n  ${problems.join('\n  ')}`);

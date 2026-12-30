@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseFlags } from './lib/flags.mjs';
 import { FORMAT_FROM, atLeast, formatProblemsOf } from './changelog-format.mjs';
 import {
+  changelogDateOf,
   changelogHasContent,
   changelogSectionRows,
   changelogSections,
@@ -46,13 +47,6 @@ function manifestVersion() {
   } catch {
     return '';
   }
-}
-
-function today() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return String(now.getFullYear()) + '-' + month + '-' + day;
 }
 
 function textOf(file) {
@@ -135,7 +129,7 @@ function presence(file, version) {
     console.error('');
     console.error('  ## v' + version);
     console.error('');
-    console.error('  \x60' + today() + '\x60');
+    console.error('  \x60' + changelogDateOf() + '\x60');
     console.error('');
     console.error('  一句话');
     console.error('');
