@@ -24,20 +24,16 @@ import {
   marketInstallTarget,
   marketSourceOf,
   mapWithLimit,
-  noWrite,
   prereleaseChannelOf,
   runningVersionOf,
   sourceCapabilitiesOf,
   visibleLatestVersionOf,
-  type Seam,
 } from '@dsh-workbench/shared/host-internal';
+import type { GitRunner } from '@/shared/api/host/git/git-process';
 import type { MarketFetchOptions, MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
-import {
-  gitShowCommandOf,
-  marketSourcePathsOf,
-  sourceFilePath,
-} from '@/shared/api/host/market/market-source-cache';
+import { createMarketCacheBlobReader } from '@/shared/api/host/market/market-cache-blob';
+import { sourceFilePath } from '@/shared/api/host/market/market-source-cache';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
@@ -59,7 +55,7 @@ export interface MarketDiscoverOptions extends MarketFetchOptions {
   readonly defaultRegistry: () => Promise<string | undefined>;
   readonly profilePath?: string | undefined;
   readonly root?: string | undefined;
-  readonly seam?: Seam | undefined;
+  readonly runGit?: GitRunner | undefined;
   readonly shellVersion?: string | undefined;
   readonly peerTtlMs?: number | undefined;
   readonly readPrereleaseChannels: PrereleaseChannelsOf;
@@ -109,6 +105,15 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     fetchImpl = globalThis.fetch,
   } = options;
   const peerCache = new Map<string, { readonly at: number; readonly peer?: string }>();
+  const blobs =
+    options.root === undefined || options.runGit === undefined
+      ? undefined
+      : createMarketCacheBlobReader({
+          root: options.root,
+          runGit: options.runGit,
+          timeoutMs,
+          ...(options.logger === undefined ? {} : { logger: options.logger }),
+        });
 
   function compatOf(peer: string | undefined): DiscoverCompat {
     if (peer === undefined || peer.trim() === '') return 'ok';
@@ -143,21 +148,20 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     const git = version.source;
     if (git.type !== 'git') return undefined;
     if (normalizedRepo(git.url) !== normalizedRepo(source.url)) return undefined;
-    if (options.seam === undefined) return undefined;
+    if (blobs === undefined) return undefined;
     const key = `${git.commit}|${git.path ?? ''}`;
     const cached = peerCache.get(key);
     if (cached !== undefined && now() - cached.at < peerTtlMs) return cached.peer;
-    const repo = marketSourcePathsOf(options.root ?? '', source).repo;
     const file = sourceFilePath(git.path, 'package.json');
+    const blob = await blobs.read(source, git.commit, file);
+    if (blob.state === 'unavailable') {
+      options.logger?.warn?.(
+        `[dsh-workbench] 读 git 条目的 package.json 失败：${blob.problem.detail ?? blob.problem.kind}`,
+      );
+    }
+    if (blob.state !== 'text') return undefined;
     try {
-      const result = await options.seam.run({
-        command: gitShowCommandOf(repo, git.commit, file),
-        intent: noWrite(),
-        retry: 'safe',
-        timeoutMs,
-      });
-      if (result.exitCode !== 0) throw new Error(result.stderr.trim());
-      const manifest = JSON.parse(result.stdout) as {
+      const manifest = JSON.parse(blob.text) as {
         readonly peerDependencies?: Readonly<Record<string, string>>;
       };
       const peer = manifest.peerDependencies?.[CORE_PEER];

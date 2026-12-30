@@ -2,14 +2,12 @@ import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
+import type { GitRunner } from '@/shared/api/host/git/git-process';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import { createMarketDiscover, installTargetOf } from '../model/market-routes/market-discover';
-import type { Seam } from '@dsh-workbench/shared/host-internal';
-import { fakeSeamOf } from './seam-fake';
 
 const SOURCE: MarketSourceConfig = {
   id: 'team',
@@ -49,7 +47,7 @@ function setup(options: {
   readonly selected?: string | null;
   readonly read?: MarketIndexReader['read'];
   readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
-  readonly seam?: Seam | undefined;
+  readonly runGit?: GitRunner | undefined;
   readonly repoDir?: string | undefined;
   readonly docs?: MarketDocReader | undefined;
   readonly prereleaseChannels?: readonly string[] | undefined;
@@ -80,7 +78,7 @@ function setup(options: {
     modules: () => options.installed ?? [],
     defaultRegistry: async () => 'https://npm.company.com/',
     shellVersion: '0.3.11',
-    ...(options.seam === undefined ? {} : { seam: options.seam }),
+    ...(options.runGit === undefined ? {} : { runGit: options.runGit }),
     ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
     readPrereleaseChannels: () => options.prereleaseChannels ?? [],
     now: () => 1000,
@@ -239,33 +237,26 @@ describe('发现域', () => {
 });
 
 describe('git 条的 peer 从缓存仓库读', () => {
-  it('同一仓库的 commit 里读出 peer', async () => {
+  it('同一仓库的 commit 里读出 peer，并按 commit + 路径缓存', async () => {
     const repoDir = mkdtempSync(join(tmpdir(), 'wb-discover-repo-'));
     mkdirSync(join(repoDir, 'repo.git'), { recursive: true });
-    const shell = {
-      resolve(request: { command: string }) {
-        return { command: request.command };
-      },
-      async execute(spec: { command: string }) {
-        const stdout = spec.command.includes('package.json')
-          ? JSON.stringify({ peerDependencies: { '@dsh-workbench/core': '^0.3.0' } })
-          : '';
-        return {
-          async result() {
-            return {
-              exitCode: 0,
-              timedOut: false,
-              aborted: false,
-              stdout: { text: stdout, truncated: false },
-              stderr: { text: '', truncated: false },
-            };
-          },
-        };
-      },
-    } as unknown as DshShell;
-    const discover = setup({ index: indexOf([entry('@a/x', '0.1.0')]), seam: fakeSeamOf(shell), repoDir });
+    const calls: string[][] = [];
+    const runGit: GitRunner = async (args) => {
+      calls.push([...args]);
+      const stdout =
+        args[0] === 'show' ? JSON.stringify({ peerDependencies: { '@dsh-workbench/core': '^0.3.0' } }) : '';
+      return { exitCode: 0, stdout, stderr: '', timedOut: false };
+    };
+    const discover = setup({ index: indexOf([entry('@a/x', '0.1.0')]), runGit, repoDir });
     const payload = await discover.snapshot();
-    expect(payload.entries[0]?.versions[0]?.compat).toBe('ok');
+    const row = payload.entries[0]?.versions[0];
+    expect(row?.compat).toBe('ok');
+    expect(row?.peer).toBe('^0.3.0');
+    await discover.snapshot();
+    expect(calls.filter((args) => args[0] === 'show')).toHaveLength(1);
+    expect(calls.some((args) => args[0] === 'show' && args[1] === `${'a'.repeat(40)}:packages/x/package.json`)).toBe(
+      true,
+    );
     rmSync(repoDir, { recursive: true, force: true });
   });
 });

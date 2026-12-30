@@ -7,7 +7,8 @@ import type {
 import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal';
 import { DISCOVER_DOC_FILES, createDiscoverDocReader, missingDocOf } from './discover-doc';
 import { messageOf } from '@dsh-workbench/shared/host-internal';
-import { marketSourcePathsOf, missingGitText, sourceFilePath } from './market-source-cache';
+import { sourceFilePath } from './market-source-cache';
+import { createMarketCacheBlobReader } from './market-cache-blob';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 
@@ -39,6 +40,14 @@ export function createMarketDocReader(options: MarketDocReaderOptions): MarketDo
   const runGit = options.runGit ?? runGitProcess;
   const docs = createDiscoverDocReader(maxBytes === undefined ? {} : { maxBytes });
 
+  const blobs = createMarketCacheBlobReader({
+    root: options.root,
+    runGit,
+    timeoutMs,
+    maxBytes,
+    ...(options.logger === undefined ? {} : { logger: options.logger }),
+  });
+
   function readGit(
     source: MarketSourceConfig,
     target: MarketDocTarget,
@@ -47,32 +56,13 @@ export function createMarketDocReader(options: MarketDocReaderOptions): MarketDo
     const git = target.source;
     if (git.type !== 'git') return Promise.resolve(missingDocOf(kind, target.version));
     const file = sourceFilePath(git.path, DISCOVER_DOC_FILES[kind]);
-    const repo = marketSourcePathsOf(options.root, source).repo;
     return docs.read(kind, target.version, {
       key: `${git.commit}|${git.path ?? ''}`,
       read: async () => {
-        const show = () => runGit(['show', `${git.commit}:${file}`], { cwd: repo, timeoutMs, maxBytes });
-        const hasCommit = async (): Promise<boolean> => {
-          const checked = await runGit(['cat-file', '-e', `${git.commit}^{commit}`], { cwd: repo, timeoutMs });
-          return checked.exitCode === 0;
-        };
-        try {
-          let result = await show();
-          if (result.exitCode !== 0 && !(await hasCommit())) {
-            const fetched = await runGit(['fetch', '--depth', '1', 'origin', git.commit], { cwd: repo, timeoutMs });
-            if (fetched.exitCode === 0) result = await show();
-          }
-          if (result.exitCode !== 0) {
-            const text = result.stderr.trim();
-            return missingGitText(text)
-              ? { state: 'missing' as const }
-              : { state: 'unavailable' as const, detail: text };
-          }
-          return { state: 'text' as const, text: result.stdout };
-        } catch (error) {
-          options.logger?.warn?.(`[dsh-workbench] 读 ${file} 失败：${messageOf(error)}`);
-          return { state: 'unavailable' as const, detail: messageOf(error) };
-        }
+        const blob = await blobs.read(source, git.commit, file);
+        if (blob.state === 'text') return { state: 'text' as const, text: blob.text };
+        if (blob.state === 'missing') return { state: 'missing' as const };
+        return { state: 'unavailable' as const, detail: blob.problem.detail ?? blob.problem.kind };
       },
     });
   }

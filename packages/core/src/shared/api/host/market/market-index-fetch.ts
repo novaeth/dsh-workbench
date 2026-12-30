@@ -10,6 +10,7 @@ import { MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/marke
 import { assembleMarketIndex, gitUrlOk, httpUrlProblem, marketSourceKey, parseMarketIndexJson, writeJsonFileAsync, writeTextFileAsync, messageOf } from '@dsh-workbench/shared/host-internal';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
+import { createMarketCacheBlobReader, type MarketCacheBlob } from './market-cache-blob';
 import {
   classifyGitFailure,
   clearStaleMarketLock,
@@ -100,6 +101,18 @@ function httpProblemOf(url: string): DiscoverProblem | undefined {
   return bad === undefined ? undefined : { kind: 'http-url', detail: bad };
 }
 
+function formatFailureOf(
+  problems: readonly { readonly detail: string }[],
+): { readonly ok: false; readonly problem: DiscoverProblem } {
+  return { ok: false, problem: { kind: 'format', detail: problems.map((one) => one.detail).join('；') } };
+}
+
+function blobFailureOf(blob: Exclude<MarketCacheBlob, { readonly state: 'text' }>): { readonly ok: false; readonly problem: DiscoverProblem } {
+  return blob.state === 'missing'
+    ? { ok: false, problem: { kind: 'git-file', detail: blob.detail } }
+    : { ok: false, problem: blob.problem };
+}
+
 function gitProblemOf(source: MarketSourceConfig): DiscoverProblem | undefined {
   if (!gitUrlOk(source.url)) {
     return { kind: 'git-network', detail: 'git 地址不合格（只收 https / ssh / scp 形式，且不能带凭据）' };
@@ -115,6 +128,14 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const runGit = options.runGit ?? runGitProcess;
   const inFlight = new Map<string, Promise<IndexRead>>();
+  const blobs = createMarketCacheBlobReader({
+    root: options.root,
+    runGit,
+    timeoutMs,
+    maxBytes,
+    now,
+    ...(options.logger === undefined ? {} : { logger: options.logger }),
+  });
 
   async function readHttp(source: MarketSourceConfig): Promise<IndexRead> {
     const bad = httpProblemOf(source.url);
@@ -144,10 +165,7 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
     }
     const parsed = parseMarketIndexJson(text);
     if (!parsed.ok) {
-      return {
-        ok: false,
-        problem: { kind: 'format', detail: parsed.problems.map((one) => one.detail).join('；') },
-      };
+      return formatFailureOf(parsed.problems);
     }
     const fetchedAt = now();
     const paths = marketSourcePathsOf(options.root, source);
@@ -273,16 +291,13 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
       return { ok: true, index, fetchedAt, commit };
     };
     const readLegacy = async (file: string): Promise<IndexRead | undefined> => {
-      const shown = await run(['show', `${commit}:${file}`], repo);
-      if (!shown.ok) return undefined;
-      const parsed = parseMarketIndexJson(shown.stdout);
+      const shown = await blobs.read(source, commit, file);
+      if (shown.state !== 'text') return undefined;
+      const parsed = parseMarketIndexJson(shown.text);
       if (!parsed.ok) {
-        return {
-          ok: false,
-          problem: { kind: 'format', detail: parsed.problems.map((one) => one.detail).join('；') },
-        };
+        return formatFailureOf(parsed.problems);
       }
-      return finish(parsed.index, shown.stdout);
+      return finish(parsed.index, shown.text);
     };
     if (legacy !== undefined) {
       const outcome = await readLegacy(path);
@@ -296,22 +311,19 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
         for (;;) {
           const next = queue.shift();
           if (next === undefined || failed !== undefined) return;
-          const shown = await run(['show', `${commit}:${next.file}`], repo);
-          if (!shown.ok) {
-            failed = shown;
+          const shown = await blobs.read(source, commit, next.file);
+          if (shown.state !== 'text') {
+            failed = blobFailureOf(shown);
             return;
           }
-          parts.push({ path: next.file, text: shown.stdout });
+          parts.push({ path: next.file, text: shown.text });
         }
       };
       await Promise.all(Array.from({ length: Math.min(6, entries.length) }, () => worker()));
       if (failed !== undefined) return failed;
       const assembled = assembleMarketIndex(parts);
       if (!assembled.ok) {
-        return {
-          ok: false,
-          problem: { kind: 'format', detail: assembled.problems.map((one) => one.detail).join('；') },
-        };
+        return formatFailureOf(assembled.problems);
       }
       return finish(assembled.index, `${JSON.stringify(assembled.index, null, 2)}\n`);
     }

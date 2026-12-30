@@ -271,8 +271,8 @@ export const panelsHost: UnitOwnedFace = {
       modules: () => roster().modules(),
       ...(profileDir === null ? {} : { profilePath: profileDir }),
       root: marketRoot,
+      runGit: git,
       defaultRegistry: bundles === undefined ? async () => undefined : managerDefaultRegistryOf(bundles),
-      seam,
       readPrereleaseChannels,
       ...(logger === undefined ? {} : { logger }),
     });

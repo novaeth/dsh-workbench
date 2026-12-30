@@ -5,7 +5,7 @@ import type {
   IndexSourceSpec,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { hostInside, marketIndexDirOf, marketSourceKey, quoteShellArg } from '@dsh-workbench/shared/host-internal';
+import { hostInside, marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal';
 import { withoutAskpassNoise } from '../git/git-exec.js';
 
 export const MARKET_SANDBOX_DETAIL = '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录';
@@ -50,10 +50,6 @@ export function marketSourcePathsOf(root: string, source: IndexSourceSpec): Mark
 export function sourceFilePath(gitPath: string | undefined, name: string): string {
   const directory = (gitPath ?? '').replace(/^\/+|\/+$/g, '');
   return directory === '' ? name : `${directory}/${name}`;
-}
-
-export function gitShowCommandOf(repo: string, commit: string, file: string): string {
-  return `git -C ${quoteShellArg(repo)} show ${commit}:${quoteShellArg(file)}`;
 }
 
 export function tailOfStderr(text: string): string {

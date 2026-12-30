@@ -9,7 +9,6 @@ import {
   classifyGitFailure,
   clearStaleMarketLock,
   forgetMarketSourceCache,
-  gitShowCommandOf,
   marketIndexBaseOf,
   marketIndexDirIn,
   marketSourcePathsOf,
@@ -75,16 +74,7 @@ describe('marketSourcePathsOf', () => {
   });
 });
 
-describe('git 命令、stderr 与失败分类', () => {
-  it('git show 指向缓存仓库的指定文件', () => {
-    const command = gitShowCommandOf('/tmp/wb/cache.git', 'HEAD', 'market.json');
-
-    expect(command).toContain('git -C');
-    expect(command).toContain('/tmp/wb/cache.git');
-    expect(command).toContain('show HEAD:');
-    expect(command).toContain('market.json');
-  });
-
+describe('stderr 与失败分类', () => {
   it('stderr 尾巴保留最后三行非空内容', () => {
     expect(tailOfStderr('one\ntwo\n\nthree\nfour\n')).toBe('two three four');
   });
