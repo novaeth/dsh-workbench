@@ -1,8 +1,8 @@
-import { recordOf, texts } from '../../contract/guards.js';
+import { recordOf } from '../../contract/guards.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJsonFile } from '../runtime/fs/fs-write.js';
-import { rosterOf } from '../supply/install/installed-module.js';
+import { profileManifestOf } from './profile-inventory.js';
 
 export const WORKBENCH_BUNDLE = '@dsh-workbench/core';
 
@@ -18,15 +18,14 @@ export interface ProfileBundleCheck {
 }
 
 export function profileBundlesOf(profileDir: string): readonly string[] {
-  const manifest = rosterOf(profileDir).manifest;
-  return texts(recordOf(recordOf(manifest?.dsh).profile).bundles);
+  const read = profileManifestOf(profileDir);
+  return read.ok ? read.manifest.bundles : [];
 }
-
 
 export function ensureProfileBundle(profileDir: string, bundle: string = WORKBENCH_BUNDLE): ProfileBundleCheck {
   const path = join(profileDir, 'package.json');
-  const manifest = rosterOf(profileDir).manifest;
-  if (manifest === undefined || Array.isArray(manifest)) {
+  const read = profileManifestOf(profileDir);
+  if (!read.ok) {
     return {
       path,
       bundle,
@@ -36,13 +35,14 @@ export function ensureProfileBundle(profileDir: string, bundle: string = WORKBEN
       refusal: existsSync(path) ? 'broken-manifest' : 'no-manifest',
     };
   }
-  const dsh = recordOf(manifest.dsh);
-  const profile = recordOf(dsh.profile);
-  const bundles = texts(profile.bundles);
+  const manifest = read.manifest.raw;
+  const bundles = read.manifest.bundles;
   if (bundles.includes(bundle)) return { path, bundle, bundles, selected: true, repaired: false };
-  if (typeof recordOf(manifest.dependencies)[bundle] !== 'string') {
+  if (read.manifest.dependencies[bundle] === undefined) {
     return { path, bundle, bundles, selected: false, repaired: false, refusal: 'dependency-missing' };
   }
+  const dsh = recordOf(manifest.dsh);
+  const profile = recordOf(dsh.profile);
   const after = [...bundles, bundle];
   writeJsonFile(path, { ...manifest, dsh: { ...dsh, profile: { ...profile, bundles: after } } });
   return { path, bundle, bundles: after, selected: true, repaired: true };

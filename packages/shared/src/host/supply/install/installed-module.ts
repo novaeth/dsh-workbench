@@ -9,6 +9,7 @@ import { dshRequirementRecordOf, dshRequirementsOf, dshUnsatisfiedOf } from '../
 import { hostInside } from '../../runtime/fs/inside.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { isGenerationPointerSpec } from '../release/generation-pointer.js';
+import { profileManifestOf } from '../../profile/profile-inventory.js';
 import { packageSourceOf } from './installed-sources.js';
 import { userRegistryOf } from './user-registries.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
@@ -285,7 +286,8 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
   const manifestNow = (): Readonly<Record<string, unknown>> | undefined => {
     if (!manifestRead) {
       manifestRead = true;
-      manifest = profileDir === null ? undefined : readManifestAt(path.join(profileDir, 'package.json')).manifest;
+      const read = profileDir === null ? undefined : profileManifestOf(profileDir);
+      manifest = read?.ok === true ? read.manifest.raw : undefined;
     }
     return manifest;
   };

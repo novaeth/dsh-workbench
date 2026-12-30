@@ -1,5 +1,5 @@
 import { text, messageOf } from '../../contract/guards.js';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
 import type {
@@ -13,6 +13,7 @@ import { CONFIG_SYNC_RESOURCE } from '../../contract/protocol/config-sync.js';
 import { writePatchFile } from '../patch/patch.js';
 import { readPatchDocument, type PatchBlock } from '../patch/patch-document.js';
 import { preferredProfileSource } from '../../lib/profile-source.js';
+import { profileManifestOf, profileNamesOf } from './profile-inventory.js';
 
 const COMMENT_LINE = /^[ \t]*#/;
 const ISOLATION_IDS = new Set([
@@ -98,32 +99,9 @@ export function configSyncHandler(deps: ConfigSyncDeps): RouteHandler<ConfigSync
   return (search) => ({ ok: true, ...configSyncSnapshot(deps, search.get('source') ?? undefined) });
 }
 
-function profileDependencies(dir: string): ReadonlySet<string> {
-  try {
-    const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
-      dependencies?: Record<string, unknown>;
-    };
-    return new Set(Object.keys(manifest.dependencies ?? {}));
-  } catch {
-    return new Set();
-  }
-}
-
-function profileNames(profilesDir: string): readonly string[] {
-  try {
-    return readdirSync(profilesDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
-      .map((entry) => entry.name)
-      .filter((name) => existsSync(join(profilesDir, name, 'package.json')))
-      .sort((a, b) => a.localeCompare(b));
-  } catch {
-    return [];
-  }
-}
-
 export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): ConfigSyncSnapshot {
   const profilesDir = join(deps.home, 'profiles');
-  const names = profileNames(profilesDir);
+  const names = profileNamesOf(profilesDir);
   const others = names.filter((name) => name !== deps.self);
   const base = {
     self: deps.self,
@@ -192,7 +170,8 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
       unreadablePath: join(deps.profileDir, 'cordis.patch.yml'),
     };
   }
-  const declared = profileDependencies(sourceDir);
+  const sourceManifest = profileManifestOf(sourceDir);
+  const declared = new Set(sourceManifest.ok ? Object.keys(sourceManifest.manifest.dependencies) : []);
   const modulesDir = join(deps.profileDir, 'node_modules');
   const sourceBlocks = read.blocks
     .filter(syncable)
@@ -220,7 +199,7 @@ export async function configSyncApply(
     return { ok: false, text: '没说清从哪个 profile 同步哪几行' };
   }
   const profilesDir = join(deps.home, 'profiles');
-  if (!profileNames(profilesDir).includes(source)) return { ok: false, text: `没有这个 profile：${source}` };
+  if (!profileNamesOf(profilesDir).includes(source)) return { ok: false, text: `没有这个 profile：${source}` };
   if (source === deps.self) return { ok: false, text: '来源不能是工作台自己' };
   const sourceDir = join(profilesDir, source);
   const read = readPatchBlocks(join(sourceDir, 'cordis.patch.yml'));

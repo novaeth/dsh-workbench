@@ -1,5 +1,5 @@
-import { text, messageOf } from '../../contract/guards.js';
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { text } from '../../contract/guards.js';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostInside } from '../runtime/fs/inside.js';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
@@ -11,6 +11,7 @@ import type {
   ProfileCreateSnapshot,
 } from '../../contract/protocol/profile-create.js';
 import { PROFILE_CREATE_RESOURCE } from '../../contract/protocol/profile-create.js';
+import { profileManifestOf, profileNamesOf } from './profile-inventory.js';
 
 const PROFILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const BUNDLE = '@dsh-workbench/core';
@@ -23,20 +24,8 @@ export interface ProfileCreateDeps {
   readonly runSetup?: ((env: Readonly<Record<string, string>>) => Promise<{ ok: boolean; log: string }>) | undefined;
 }
 
-function profileNames(profilesDir: string): readonly string[] {
-  try {
-    return readdirSync(profilesDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
-      .map((entry) => entry.name)
-      .filter((name) => existsSync(join(profilesDir, name, 'package.json')))
-      .sort((a, b) => a.localeCompare(b));
-  } catch {
-    return [];
-  }
-}
-
 export function profileCreateSnapshot(deps: ProfileCreateDeps): ProfileCreateSnapshot {
-  const profiles: ProfileCreateProfile[] = profileNames(join(deps.home, 'profiles')).map((name) => ({
+  const profiles: ProfileCreateProfile[] = profileNamesOf(join(deps.home, 'profiles')).map((name) => ({
     name,
     current: name === deps.self,
     readable: true,
@@ -69,7 +58,7 @@ export async function profileCreateApply(
   if (source === '') return { ok: false, text: '先选一个来源 profile' };
   if (source === profile) return { ok: false, text: '来源不能是新工作台自己' };
   const profilesDir = join(deps.home, 'profiles');
-  if (!profileNames(profilesDir).includes(source)) return { ok: false, text: `没有这个 profile：${source}` };
+  if (!profileNamesOf(profilesDir).includes(source)) return { ok: false, text: `没有这个 profile：${source}` };
   if (existsSync(join(profilesDir, profile))) return { ok: false, text: `已经有一个叫 ${profile} 的 profile` };
   const targetHome = join(deps.home, profile);
   if (existsSync(targetHome)) return { ok: false, text: `运行时目录已经存在：${targetHome}` };
@@ -98,18 +87,14 @@ export async function profileCreateApply(
     cleanup();
     return { ok: false, text: `创建失败：${result.log.trim().slice(-1200) || 'setup 没给出原因'}` };
   }
-  try {
-    const manifest = JSON.parse(readFileSync(join(profilesDir, profile, 'package.json'), 'utf8')) as {
-      dsh?: { profile?: { bundles?: unknown } };
-    };
-    const bundles = manifest.dsh?.profile?.bundles;
-    if (!Array.isArray(bundles) || !bundles.includes(BUNDLE)) {
-      cleanup();
-      return { ok: false, text: 'profile 建好了，但工作台 bundle 没被选中；先运行一次 setup 修好它' };
-    }
-  } catch (error) {
+  const manifest = profileManifestOf(join(profilesDir, profile));
+  if (!manifest.ok) {
     cleanup();
-    return { ok: false, text: `工作台配置已创建，但无法读取清单：${messageOf(error)}` };
+    return { ok: false, text: `工作台配置已创建，但无法读取清单：${manifest.problem}` };
+  }
+  if (!manifest.manifest.bundles.includes(BUNDLE)) {
+    cleanup();
+    return { ok: false, text: 'profile 建好了，但工作台 bundle 没被选中；先运行一次 setup 修好它' };
   }
   const copied = Object.entries(flags)
     .filter(([, on]) => on)

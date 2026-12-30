@@ -1,0 +1,52 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { asRecord, messageOf, recordOf, texts } from '../../contract/guards.js';
+
+export interface ProfileManifest {
+  readonly raw: Readonly<Record<string, unknown>>;
+  readonly dependencies: Readonly<Record<string, string>>;
+  readonly bundles: readonly string[];
+}
+
+export type ProfileManifestRead =
+  | { readonly ok: true; readonly manifest: ProfileManifest }
+  | { readonly ok: false; readonly problem: string };
+
+export function profileNamesOf(profilesDir: string): readonly string[] {
+  try {
+    return readdirSync(profilesDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .map((entry) => entry.name)
+      .filter((name) => existsSync(join(profilesDir, name, 'package.json')))
+      .sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
+  }
+}
+
+function dependenciesOf(raw: Readonly<Record<string, unknown>>): Readonly<Record<string, string>> {
+  const dependencies: Record<string, string> = {};
+  for (const [name, spec] of Object.entries(recordOf(raw.dependencies))) {
+    if (typeof spec === 'string') dependencies[name] = spec;
+  }
+  return dependencies;
+}
+
+export function profileManifestOf(profileDir: string): ProfileManifestRead {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8'));
+  } catch (error) {
+    return { ok: false, problem: messageOf(error) };
+  }
+  const raw = asRecord(parsed);
+  if (raw === undefined) return { ok: false, problem: 'package.json 不是一份对象' };
+  return {
+    ok: true,
+    manifest: {
+      raw,
+      dependencies: dependenciesOf(raw),
+      bundles: texts(recordOf(recordOf(raw.dsh).profile).bundles),
+    },
+  };
+}

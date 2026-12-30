@@ -129,6 +129,7 @@ export * from './host/profile/pnpm-command.js';
 export * from './host/profile/pnpm-on-path.js';
 export * from './host/profile/profile-bundles.js';
 export * from './host/profile/profile-create.js';
+export * from './host/profile/profile-inventory.js';
 export * from './host/profile/profile-port.js';
 export * from './host/profile/profile-registries.js';
 export * from './host/runtime/boot-record.js';
