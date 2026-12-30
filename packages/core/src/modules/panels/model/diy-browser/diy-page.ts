@@ -1,11 +1,12 @@
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
 import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal';
 import { DIY_DEBUG_SERVICE, sessionIdOf } from '@dsh-workbench/shared/host-internal';
-import type { DebugState, DebugStore } from '@dsh-workbench/shared/host-internal';
+import type { DebugState } from '@dsh-workbench/shared/host-internal';
 import { boardFactOf, boardSituation, type BoardFactState, type BoardProbe, type BoardSituation } from '@dsh-workbench/shared/host-internal';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { hostSurface } from '@dsh-workbench/shared/host-internal';
 import { recordOf } from '@dsh-workbench/shared/host-internal';
+import { portOf } from '@/kernel/host/host-ports';
 import { asText, unitsOf, workspaceOf } from '../diy/diy-context';
 import { readyPageOf, wireOf, type Wire, type WorkbenchPage } from './diy-browser';
 
@@ -147,7 +148,7 @@ export async function pageAt(
   }
   const wire = wireOf(ctx);
   if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法操作浏览器');
-  const store = ctx.get(DIY_DEBUG_SERVICE) as DebugStore | undefined;
+  const store = portOf(ctx, DIY_DEBUG_SERVICE);
   const held = store?.live(Date.now()) ?? null;
   const sessionId = sessionIdOf(exec);
   if (options.requirePact !== false) {

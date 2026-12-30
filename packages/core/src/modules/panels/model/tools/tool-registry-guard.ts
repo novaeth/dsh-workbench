@@ -1,4 +1,5 @@
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal';
+import { portOf } from '@/kernel/host/host-ports';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf } from '@/kernel/host/tool-output-budget';
 import type { PanelsToolDescriptor } from './tool-descriptor';
 
@@ -8,7 +9,7 @@ export function toolRegistryOf(ctx: DshHostContext, skip: string): DshToolRegist
     ctx.logger?.info?.(`[dsh-workbench] 没有 tools 服务，${skip}`);
     return undefined;
   }
-  const names = toolNameLedgerOf(ctx.get(TOOL_NAMES_SERVICE));
+  const names = toolNameLedgerOf(portOf(ctx, TOOL_NAMES_SERVICE));
   if (names === undefined) return tools;
   return {
     register(definition) {

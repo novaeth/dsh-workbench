@@ -5,7 +5,8 @@ import type {
   WorkbenchModuleModelsSnapshot,
 } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { WORKBENCH_MODULE_MODELS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
-import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from '../workbench/workbench-settings';
+import { portOf } from '@/kernel/host/host-ports';
+import { WORKBENCH_SETTINGS_SERVICE } from '../workbench/workbench-settings';
 
 interface ProviderRow {
   readonly id: string;
@@ -37,7 +38,7 @@ function choiceOf(
 }
 
 export function moduleModelOf(ctx: DshHostContext): WorkbenchModelChoice | undefined {
-  const store = ctx.get(WORKBENCH_SETTINGS_SERVICE) as unknown as WorkbenchSettingsStore | undefined;
+  const store = portOf(ctx, WORKBENCH_SETTINGS_SERVICE);
   return store?.read().moduleModel ?? undefined;
 }
 

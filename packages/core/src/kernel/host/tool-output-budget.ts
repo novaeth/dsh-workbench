@@ -12,6 +12,12 @@ export interface ToolNameLedger {
   readonly size: number;
 }
 
+declare module '@/kernel/host/host-ports' {
+  interface HostPorts {
+    [TOOL_NAMES_SERVICE]: ToolNameLedger;
+  }
+}
+
 export interface SpillRef {
   readonly locator: string;
   readonly retrievalHint: string;

@@ -3,6 +3,7 @@ import { PLUGIN_ID, wroteNow } from '@dsh-workbench/shared/host-internal';
 import { TOOL_NAMES_SERVICE, createToolNameLedger, type ToolNameLedger } from '@/kernel/host/tool-output-budget';
 import { boundToolOutput } from '@/shared/api/host/tool/tool-output-policy';
 import { asArgs } from '@/shared/api/host/host/host-args';
+import { providePort } from '@/kernel/host/host-ports';
 
 export interface ToolResultEffectDeps {
   readonly toolNames: ToolNameLedger;
@@ -14,7 +15,7 @@ export interface ToolResultEffectDeps {
 
 export function provideToolNames(ctx: DshHostContext): ToolNameLedger {
   const names = createToolNameLedger();
-  ctx.provide(TOOL_NAMES_SERVICE, names);
+  providePort(ctx, TOOL_NAMES_SERVICE, names);
   return names;
 }
 

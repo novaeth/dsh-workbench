@@ -9,6 +9,12 @@ export interface UnitHealth {
   declaredOf(unit: string): boolean;
 }
 
+declare module '@/kernel/host/host-ports' {
+  interface HostPorts {
+    [UNIT_HEALTH_SERVICE]: UnitHealth;
+  }
+}
+
 export interface UnitHealthDeps {
   readonly failureOf: (unit: string) => string | undefined;
   readonly units: {

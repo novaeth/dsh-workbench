@@ -13,7 +13,8 @@ import {
   visibleLatestVersionOf,
   visibleVersionsOf,
 } from '@dsh-workbench/shared/host-internal';
-import { UNIT_HEALTH_SERVICE, type UnitHealth } from '@/kernel/host/unit-health';
+import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
+import { portOf } from '@/kernel/host/host-ports';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import type {
   ModuleVersion,
@@ -94,7 +95,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
     return empty;
   }
   const found = roster.modules();
-  const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
+  const health = portOf(ctx, UNIT_HEALTH_SERVICE);
   const refusals = new Map<string, readonly string[]>(
     (health?.refusals() ?? [])
       .filter((one) => one.unit !== '')

@@ -13,6 +13,7 @@ import type {
 import { PRERELEASE_CHANNELS } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { WORKBENCH_SETTINGS_RESOURCE, WORKBENCH_SETTINGS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
+import { providePort } from '@/kernel/host/host-ports';
 
 export { WORKBENCH_SETTINGS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 
@@ -30,6 +31,12 @@ export interface WorkbenchSettingsStore {
   read(): WorkbenchSettings;
   apply(payload: unknown): WorkbenchSettingsApplied;
   watch(listener: (settings: WorkbenchSettings) => void): () => void;
+}
+
+declare module '@/kernel/host/host-ports' {
+  interface HostPorts {
+    [WORKBENCH_SETTINGS_SERVICE]: WorkbenchSettingsStore;
+  }
 }
 
 function booleanOf(value: unknown): boolean | undefined {
@@ -168,7 +175,7 @@ export function mountWorkbenchSettings(options: {
   readonly root: string;
 }): WorkbenchSettingsStore {
   const store = createWorkbenchSettingsStore({ root: options.root });
-  options.ctx.provide(WORKBENCH_SETTINGS_SERVICE, store);
+  providePort(options.ctx, WORKBENCH_SETTINGS_SERVICE, store);
   options.routes[WORKBENCH_SETTINGS_ROUTE] = () => ({ ok: true, settings: store.read() });
   return store;
 }

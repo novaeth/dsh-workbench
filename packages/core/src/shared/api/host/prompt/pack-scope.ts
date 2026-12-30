@@ -3,9 +3,9 @@ import {
   MCP_TOOLS_SERVICE,
   TOOLBOX_SERVICE,
   type McpToolsPort,
-  type ToolboxPort,
   type ToolScopeContext,
 } from '@dsh-workbench/shared/host-internal';
+import { portOf, providePort } from '@/kernel/host/host-ports';
 import { createMcpPacks, type McpPacks } from './mcp-packs';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';
 
@@ -28,7 +28,7 @@ export interface McpScope {
 }
 
 function openMatcher(ctx: DshHostContext, context: ToolScopeContext): (pack: string) => boolean {
-  const box = ctx.get(TOOLBOX_SERVICE) as ToolboxPort | undefined;
+  const box = portOf(ctx, TOOLBOX_SERVICE);
   if (box === undefined) return () => true;
   const open = box.packsOf(context.session, context.preset);
   return (pack) => open.has(pack);
@@ -47,7 +47,7 @@ export function createMcpScope(options: {
   const enabled = (): boolean => settings.read().mcpOnDemand;
   const packs = createMcpPacks();
   const port: McpToolsPort = { servers: () => (enabled() ? packs.servers() : []) };
-  ctx.provide(MCP_TOOLS_SERVICE, port);
+  providePort(ctx, MCP_TOOLS_SERVICE, port);
   ctx.effect(() => settings.watch(() => reapply()), 'dsh-workbench: MCP 按需加载开关一变就重算工具面');
   const refresh = (context?: ToolScopeContext): void => {
     packs.observeNames(registeredToolNames(ctx, context?.scope));

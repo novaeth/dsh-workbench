@@ -1,4 +1,5 @@
 import { homedir } from 'node:os';
+import { providePort } from '@/kernel/host/host-ports';
 import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host-internal';
 import {
   WORKBENCH_SEAM,
@@ -29,7 +30,7 @@ export function provideWorkbenchSeam(ctx: DshHostContext): Seam | undefined {
       return { mode: seamModeOf(resolved.mode), workspaceRoot: resolved.workspaceRoot };
     },
   });
-  ctx.provide(WORKBENCH_SEAM, seam);
+  providePort(ctx, WORKBENCH_SEAM, seam);
   ctx.logger?.info?.(`[dsh-workbench] 执行缝：产品域 ${runtimeRoot}`);
   return seam;
 }

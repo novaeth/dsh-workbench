@@ -59,7 +59,6 @@ import { registerWorkbenchPriority } from '@/shared/api/host/workbench/workbench
 import { registerWorkbenchEnvironment } from '@/shared/api/host/workbench/workbench-environment';
 import { createValueHandoff } from '@dsh-workbench/shared/host-internal';
 import { MARKET_JOURNAL_SERVICE, PANELS_SERVICE, PLUGIN_ID, UNITS_SERVICE } from '@dsh-workbench/shared/host-internal';
-import type { MarketJournal } from '@/shared/api/host/market/market-journal';
 import { asArgs, warn } from '../shared/api/host/host/host-args';
 import { createApprovalGate } from '@/shared/api/host/tool/approval-gate';
 import { registerBootThemeGuard } from '@/shared/api/host/host/boot-theme-guard';
@@ -68,9 +67,9 @@ import { createFlowAgentGateway, FLOW_CHILD_HIDDEN_TOOLS, flowChildHiddenNames }
 import { notifyLongTaskTreeChange } from '@/shared/api/host/unit/long-task-notice';
 import { installToolResultEffects, provideToolNames } from '@/shared/api/host/tool/tool-result-effects';
 import { diyFlowPromptHost, workbenchStateHost } from '@/modules/panels';
+import { portOf, providePort } from '@/kernel/host/host-ports';
 import { mountPluginTools } from './units/host-plugin-tools';
 export const name = 'dsh-workbench';
-interface ReleasedLookup { isReleased(id: string): boolean }
 export const inject = ['webServer'];
 export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Promise<void> {
   const reinstallDeadline = await waitOutReinstall((message) => warn(ctx, message));
@@ -96,7 +95,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   } else if (loaded.failure !== 'not-configured') {
     ctx.logger?.warn?.(`[dsh-workbench] 适配器集合没生效（${loaded.failure}）：${loaded.detail}；先用默认集合`);
   }
-  ctx.provide(WORKBENCH_ADAPTERS, adapters);
+  providePort(ctx, WORKBENCH_ADAPTERS, adapters);
   const adapterProblems = adapterContractProblems(adapters, ctx);
   for (const problem of adapterProblems) warn(ctx, `[dsh-workbench] 适配器契约：${problem}`);
   ctx.effect(() => () => adapters.data.dispose?.(), `${PLUGIN_ID}: 卸载时停掉数据侧的空闲回收`);
@@ -112,7 +111,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     runtimes: runtimeHealth,
     running: runningVersionOf(import.meta.url),
     profile: adapters.profile,
-    journal: () => (ctx.get(MARKET_JOURNAL_SERVICE) as MarketJournal | undefined)?.reads,
+    journal: () => portOf(ctx, MARKET_JOURNAL_SERVICE)?.reads,
     diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
     runGit,
   });
@@ -172,8 +171,8 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     workbenchVersion: runningVersionOf(import.meta.url),
     logger: ctx.logger,
   });
-  ctx.provide(UNITS_SERVICE, units);
-  ctx.provide(PANEL_STATE_SERVICE, panelState);
+  providePort(ctx, UNITS_SERVICE, units);
+  providePort(ctx, PANEL_STATE_SERVICE, panelState);
   assembleHostUnits(units);
   mountBuildPush({ ctx, units, apply: applyProfile, profileDir });
   const liveManifests = (): readonly UnitManifest[] => units.manifests();
@@ -182,8 +181,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const probeInput = (manifest: UnitManifest): NeedProbeInput => ({ unit: manifest.id,
     needs: needsOf(manifest),
   });
-  const releasedOf = (unit: string): boolean =>
-    (ctx.get(PANELS_SERVICE) as ReleasedLookup | undefined)?.isReleased(unit) ?? false;
+  const releasedOf = (unit: string): boolean => portOf(ctx, PANELS_SERVICE)?.isReleased(unit) ?? false;
   const probeOne = createUnitProbe({
     ...(seam === undefined ? {} : { seam }),
     runtimeCommands,
@@ -276,7 +274,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     failureOf: (unit) => lifecycle.failureOf(unit)?.reason,
     units,
   });
-  ctx.provide(UNIT_HEALTH_SERVICE, health);
+  providePort(ctx, UNIT_HEALTH_SERVICE, health);
   routes[UNIT_MANIFESTS_ROUTE] = () => ({
     ok: true,
     manifests: units.manifests(),

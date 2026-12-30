@@ -1,9 +1,10 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
-import type { AdapterSet, BrowserBridgePort, BrowserCaptureRow, RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal';
+import type { BrowserBridgePort, BrowserCaptureRow, RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal';
 import { WORKBENCH_ADAPTERS, browserBridgeOfAdapter } from '@dsh-workbench/shared/host-internal';
+import { portOf } from '@/kernel/host/host-ports';
 
 export function surfaceOf(ctx: DshHostContext): RuntimeCommandSurface | undefined {
-  const adapters = ctx.get(WORKBENCH_ADAPTERS, false) as AdapterSet | undefined;
+  const adapters = portOf(ctx, WORKBENCH_ADAPTERS, false);
   return adapters?.runtime.commandSurface?.(ctx);
 }
 
@@ -26,6 +27,6 @@ export function browserRowsOf(ctx: DshHostContext): ((text: string) => readonly 
 }
 
 export function browserBridgeOf(ctx: DshHostContext): BrowserBridgePort | undefined {
-  const adapters = ctx.get(WORKBENCH_ADAPTERS, false) as AdapterSet | undefined;
+  const adapters = portOf(ctx, WORKBENCH_ADAPTERS, false);
   return adapters === undefined ? undefined : browserBridgeOfAdapter(adapters, ctx);
 }

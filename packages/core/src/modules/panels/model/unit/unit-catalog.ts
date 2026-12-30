@@ -1,6 +1,7 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
 import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal';
+import { portOf } from '@/kernel/host/host-ports';
 import type { UnitSkillDeps } from './unit-skills';
 
 export function unitCatalogWiring(
@@ -14,10 +15,8 @@ export function unitCatalogWiring(
       emit?.('plugin-manager/changed', { reason: 'bundle' });
     },
     subscribeUnits: (listener) => {
-      const units = ctx.get(UNITS_SERVICE) as
-        | { subscribe?: (listener: () => void) => () => void }
-        | undefined;
-      return units?.subscribe?.(listener) ?? (() => {});
+      const units = portOf(ctx, UNITS_SERVICE);
+      return units?.subscribe(listener) ?? (() => {});
     },
   };
 }

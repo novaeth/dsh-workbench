@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { activityOutcomeOf, now, optionalOf, targetKindOf } from '@dsh-workbench/shared/host-internal';
+import { MARKET_JOURNAL_SERVICE, activityOutcomeOf, now, optionalOf, targetKindOf } from '@dsh-workbench/shared/host-internal';
 import type {
   ActivityEntry,
   ActivityFailureCode,
@@ -653,6 +653,12 @@ export interface MarketJournal {
   readonly reads: MarketReadsFace;
   readonly store: MarketStoreFace;
   readonly landing: MarketLandingFace;
+}
+
+declare module '@/kernel/host/host-ports' {
+  interface HostPorts {
+    [MARKET_JOURNAL_SERVICE]: MarketJournal;
+  }
 }
 
 export function createMarketJournal(): MarketJournal {

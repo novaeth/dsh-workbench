@@ -32,12 +32,9 @@ import {
 } from './definitions';
 import type { PlanBaseline } from './definitions';
 import type { DiyFlowRuns } from './runs';
+import { portOf } from '@/kernel/host/host-ports';
 import { textOutput } from '../tools/tool-output';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-
-interface PackPort {
-  packsOf(session: string | null, preset: string | null): ReadonlySet<string>;
-}
 
 export const PROGRESS_OUTPUT = textOutput({
   step: { type: 'string' },
@@ -55,7 +52,7 @@ export function packNoteOf(ctx: DshHostContext, exec: DshToolRunContext, step: s
   if (session === null) return '';
   const context = toolScopeContextOf(exec.agent, (handle) => presetOfSession(ctx, handle));
   if (context === null) return '';
-  const port = ctx.get(TOOLBOX_SERVICE) as PackPort | undefined;
+  const port = portOf(ctx, TOOLBOX_SERVICE);
   if (port === undefined) return '';
   const open = port.packsOf(session, context.preset);
   const missing = flowPacksOf(step).filter((pack) => !open.has(pack));

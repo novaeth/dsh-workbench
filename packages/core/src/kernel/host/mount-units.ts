@@ -30,6 +30,7 @@ import type { DataReader } from '@dsh-workbench/shared/host-internal';
 import type { HostUnit } from './unit-registry';
 import { unitReadiness, type UnitReadiness } from './unit-readiness';
 import { withRunsRoute } from './unit-runs';
+import { portOf } from '@/kernel/host/host-ports';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf, type ToolNameLedger } from './tool-output-budget';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal';
 
@@ -225,7 +226,7 @@ export function mountUnits(
       ...(deps.drafts === undefined ? {} : { drafts: deps.drafts }),
     });
     const tools = deps.ctx.get('tools');
-    const toolNames = toolNameLedgerOf(deps.ctx.get(TOOL_NAMES_SERVICE));
+    const toolNames = toolNameLedgerOf(portOf(deps.ctx, TOOL_NAMES_SERVICE));
     const toolJournal: Array<() => void> = [];
     const declaredNotes = new Set<string>();
     const parsesAt: { current: ParseTable | undefined } = { current: undefined };

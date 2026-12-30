@@ -3,6 +3,7 @@ import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy
 import { createHeldNotices, hostHeldNotices, type HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { createWaitNoticers, type WaitNoticers } from '@/shared/api/host/unit/long-task-notice';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal';
+import { providePort } from '@/kernel/host/host-ports';
 import { createGatePassStore, type GatePassStore } from './diy/diy-gate';
 import { createRecordSession, type RecordSession } from './diy-record/diy-record-tab';
 
@@ -15,6 +16,12 @@ export interface WorkbenchState {
   readonly held: HeldNotices;
   readonly noticers: WaitNoticers;
   dispose(): void;
+}
+
+declare module '@/kernel/host/host-ports' {
+  interface HostPorts {
+    [WORKBENCH_STATE]: WorkbenchState;
+  }
 }
 
 export interface WorkbenchStateOptions {
@@ -72,7 +79,7 @@ export function mountWorkbenchState(
   options: WorkbenchStateOptions = {},
 ): WorkbenchState {
   const state = createWorkbenchState(options);
-  ctx.provide(WORKBENCH_STATE, state);
+  providePort(ctx, WORKBENCH_STATE, state);
   ctx.effect(() => () => state.dispose(), 'dsh-workbench: 卸载时收起插件实例状态');
   return state;
 }

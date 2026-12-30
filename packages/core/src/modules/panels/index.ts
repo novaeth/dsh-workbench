@@ -1,7 +1,8 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host-internal';
 import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, isShippedApplication, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host-internal';
-import type { InstalledRoster, McpToolsPort, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
+import type { InstalledRoster, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host-internal';
+import { portOf, providePort } from '@/kernel/host/host-ports';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal';
@@ -82,7 +83,7 @@ import { registerUnitSkills } from './model/unit/unit-skills';
 import { registerPanelsToolSurface } from './model/tools/tool-surface';
 import { unitSkillsDepsOf } from './model/unit/unit-catalog';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
-import { createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE, type WorkbenchState } from './model/runtime-state';
+import { createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE } from './model/runtime-state';
 
 export const workbenchStateHost = { mount: mountWorkbenchState };
 export const diyFlowPromptHost = { register: registerDiyFlowPrompt };
@@ -91,7 +92,7 @@ export const panelsHost: UnitOwnedFace = {
   manifest: panelsUnit,
   mount({ ctx: moduleCtx, logger, manifests, ownedUnits, installable, probe, store, values, bumpFacts, longTasks, longTaskRuns }) {
     const ctx = moduleCtx as unknown as DshHostContext;
-    const providedState = ctx.get(WORKBENCH_STATE) as WorkbenchState | undefined;
+    const providedState = portOf(ctx, WORKBENCH_STATE);
     const diyState = providedState ?? createWorkbenchState({ ...(logger === undefined ? {} : { logger }) });
     if (providedState === undefined) {
       ctx.effect?.(() => () => diyState.dispose(), 'panels: 卸载时收起 DIY 运行时状态');
@@ -114,7 +115,7 @@ export const panelsHost: UnitOwnedFace = {
       plugins: () => pluginPanelRefs(ledger),
       logger,
     });
-    ctx.provide(PANELS_SERVICE, panels);
+    providePort(ctx, PANELS_SERVICE, panels);
     const visibleUnits = (workspace: string | null): ReadonlySet<string> =>
       visibleUnitsOf({
         manifests: manifests(),
@@ -130,7 +131,7 @@ export const panelsHost: UnitOwnedFace = {
     const toolbox = createToolbox({
       manifests,
       visibleUnits,
-      mcp: () => (ctx.get(MCP_TOOLS_SERVICE) as McpToolsPort | undefined)?.servers() ?? [],
+      mcp: () => portOf(ctx, MCP_TOOLS_SERVICE)?.servers() ?? [],
       flowDenied: (context) => {
         if (context.preset !== DIY_PRESET_ID || context.session === null) return [];
         const step = diyRuns.stepOf(context.session);
@@ -140,7 +141,7 @@ export const panelsHost: UnitOwnedFace = {
     const toolboxPort: ToolboxPort = {
       packsOf: (session, preset) => toolbox.packsOf(session, preset),
     };
-    ctx.provide(TOOLBOX_SERVICE, toolboxPort);
+    providePort(ctx, TOOLBOX_SERVICE, toolboxPort);
     const offAutoPacks = diyRuns.subscribe((session) => {
         const step = diyRuns.stepOf(session);
         if (step === null) {
@@ -166,7 +167,7 @@ export const panelsHost: UnitOwnedFace = {
       ],
     });
     const debug = withObserverCleanup(createDebugStore(), (workspace) => stopObservers(ctx, workspace, diyState.live), logger);
-    ctx.provide(DIY_DEBUG_SERVICE, debug);
+    providePort(ctx, DIY_DEBUG_SERVICE, debug);
     const base = createRecordStore();
     const record: RecordStore = {
       ...base,
@@ -182,7 +183,7 @@ export const panelsHost: UnitOwnedFace = {
         });
       },
     };
-    ctx.provide(DIY_RECORD_SERVICE, record);
+    providePort(ctx, DIY_RECORD_SERVICE, record);
 
     const profileDir = supply.modules.profileDirOf(ctx);
     const installedPackages = createInstalledPackageReader({

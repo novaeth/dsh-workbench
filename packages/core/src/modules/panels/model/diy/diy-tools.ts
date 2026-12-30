@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal';
-import type { PanelStateStore } from '@dsh-workbench/shared/host-internal';
 import { isFailedApplication, PANEL_STATE_SERVICE, UNITS_SERVICE, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host-internal';
 import type { LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host-internal';
 import { gateStateOf } from './diy-gate';
 import type { DiyState } from '../runtime-state';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
-import type { UnitRegistry } from '@/kernel/host/unit-registry';
-import { UNIT_HEALTH_SERVICE, type UnitHealth } from '@/kernel/host/unit-health';
+import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
+import { portOf } from '@/kernel/host/host-ports';
 import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon/diy-recon';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
@@ -113,8 +112,8 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const { ctx, panels } = runtime;
       const { root, units } = await unitsAt(ctx, exec);
-      const registry = ctx.get(UNITS_SERVICE) as UnitRegistry | undefined;
-      const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
+      const registry = portOf(ctx, UNITS_SERVICE);
+      const health = portOf(ctx, UNIT_HEALTH_SERVICE);
       const panelEntries = panelEntriesOf(panels, root);
       const wanted = asText(recordOf(raw)['unit']);
       const picked = wanted === '' ? units : units.filter((one) => one.unit === wanted);
@@ -185,9 +184,9 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       const { ctx, panels } = runtime;
       const { root } = await workspaceOf(ctx, exec);
       const { installed, units } = unitsOf(ctx, root);
-      const panelState = ctx.get(PANEL_STATE_SERVICE) as PanelStateStore | undefined;
-      const registry = ctx.get(UNITS_SERVICE) as UnitRegistry | undefined;
-      const health = ctx.get(UNIT_HEALTH_SERVICE) as UnitHealth | undefined;
+      const panelState = portOf(ctx, PANEL_STATE_SERVICE);
+      const registry = portOf(ctx, UNITS_SERVICE);
+      const health = portOf(ctx, UNIT_HEALTH_SERVICE);
       const panelEntries = panelEntriesOf(panels, root);
       const snapshot = panelState?.snapshot(root) ?? { workspace: root, at: 0, units: [] };
       const wanted = asText(recordOf(raw)['unit']);
@@ -287,8 +286,8 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       return { kind: 'allow' };
     },
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
-      const { ctx, panels } = runtime;
-      const { root, units } = await unitsAt(ctx, exec);
+      const { panels } = runtime;
+      const { root, units } = await unitsAt(runtime.ctx, exec);
       const found = unitAmong(units, raw);
       if (!found.installed) {
         throw new Error(
@@ -311,9 +310,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
     parse: requiredTextParse(DIY_INSTALL_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
-    approval() {
-      return { kind: 'allow' };
-    },
+    approval: () => ({ kind: 'allow' }),
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const { ctx, market, panels, installRuns } = runtime;
       const { root } = await workspaceOf(ctx, exec);

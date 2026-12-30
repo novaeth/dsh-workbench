@@ -1,3 +1,4 @@
+import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal';
 import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host-internal';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import {
@@ -49,6 +50,12 @@ export interface PanelsService {
   reset(workspace: string | null, target?: BoardTarget): PanelEntry[];
   follow(workspace: string | null, id?: string): PanelEntry[];
   changedBy(): ReadonlyMap<string, number>;
+}
+
+declare module '@/kernel/host/host-ports' {
+  interface HostPorts {
+    [PANELS_SERVICE]: PanelsService;
+  }
 }
 
 export function createPanelsService(options: {
