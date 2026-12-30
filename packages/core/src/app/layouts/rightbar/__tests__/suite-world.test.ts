@@ -104,6 +104,19 @@ describe('createSuiteWorld', () => {
     expect(world.current.workspace?.workspaceId).toBe('w1');
   });
 
+  it('★ 提供了已算好的上下文就直接用，不再从快照重算', () => {
+    const world = createSuiteWorld({
+      workspaces,
+      sessions,
+      manifests: [],
+      units: null,
+      capabilities: null,
+      context: { sessionId: null, workspace: null, root: null },
+    });
+
+    expect(world.current).toEqual({ sessionId: null, workspace: null });
+  });
+
   it('★ 没有当前会话时，取最近活动的工作区，不是第一个', () => {
     const empty = createSuiteWorld({
       workspaces,

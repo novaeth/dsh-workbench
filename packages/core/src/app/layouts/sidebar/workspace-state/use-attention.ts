@@ -1,32 +1,25 @@
 import { useMemo } from 'react';
-import type { EnvironmentView, SessionStatusSnapshot, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import type { SessionStatusSnapshot, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 
 import { attentionOf, longTaskPresenceOf, type Attention, type LongTaskPresence } from '@/modules/sessions';
 import { useShellLongTasks } from '@/shared/hooks/data/use-shell-long-tasks';
-import { currentContextOf } from '@/app/layouts/current-context';
 
 export interface SidebarAttentionInput {
   readonly items: readonly WorkspaceView[];
   readonly sessions: SessionsSnapshot;
-  readonly environments: readonly EnvironmentView[];
+  readonly current: WorkspaceView | null;
   readonly statusById: SessionStatusSnapshot;
   readonly archived: readonly string[];
 }
 
 export interface SidebarAttentionState {
-  readonly current: WorkspaceView | null;
   readonly archivedIds: ReadonlySet<string>;
   readonly attention: Attention;
 }
 
 export function useSidebarAttention(input: SidebarAttentionInput): SidebarAttentionState {
-  const { items, sessions, environments, statusById, archived } = input;
+  const { items, sessions, current, statusById, archived } = input;
   const archivedIds = useMemo(() => new Set(archived), [archived]);
-  const current = currentContextOf({
-    workspaces: items,
-    sessions,
-    environments,
-  }).workspace;
   const attention = useMemo(
     () =>
       attentionOf({
@@ -39,7 +32,7 @@ export function useSidebarAttention(input: SidebarAttentionInput): SidebarAttent
     [items, sessions, statusById, archivedIds, current],
   );
 
-  return { current, archivedIds, attention };
+  return { archivedIds, attention };
 }
 
 export function useLongTaskPresence(): LongTaskPresence {

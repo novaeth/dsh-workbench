@@ -12,7 +12,7 @@ import type {
   Translate,
   WorkspaceSnapshot,
 } from '@dsh-workbench/shared';
-import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
+import { useCurrentContext } from '@/app/layouts/current-context';
 import {
   UNGROUPED_GROUP_ID,
   UNGROUPED_LABEL_KEY,
@@ -65,17 +65,17 @@ function useSidebarState(props: SidebarProps) {
   const sessions = props.useSessions((state) => state);
   const statusById = props.useSessionStatus((state) => state);
   const environments = props.useEnvironments((state) => state);
-  const board = useBoardWorkspace(
-    { items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds, phase: workspacePhase },
-    sessions,
-    environments,
+  const workspaces = useMemo(
+    () => ({ items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds, phase: workspacePhase }),
+    [items, archived, pinnedIds, workspacePhase],
   );
+  const context = useCurrentContext({ workspaces, sessions, environments });
   const [panelEntries, hasPanelActions] = usePanelEntries(sidebar);
   const longTasks = useLongTaskPresence();
-  const { current, archivedIds: archivedSet, attention } = useSidebarAttention({
+  const { archivedIds: archivedSet, attention } = useSidebarAttention({
     items,
     sessions,
-    environments,
+    current: context.workspace,
     statusById,
     archived,
   });
@@ -103,11 +103,11 @@ function useSidebarState(props: SidebarProps) {
   });
   return {
     session: {
-      canCreateSession, newShortcut, searchShortcut, toggleShortcut, search, recentSeats, recency, current,
+      canCreateSession, newShortcut, searchShortcut, toggleShortcut, search, recentSeats, recency, current: context.workspace,
       pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
     },
     shell: {
-      items, archived, pinnedIds, activePanelId, sessions, statusById, environments, board,
+      items, archived, pinnedIds, activePanelId, sessions, statusById, environments, context,
       panelEntries, hasPanelActions, longTasks, archivedSet, attention,
       displayUngrouped, ungroupedWorkspace, listWorkspaces, hasUngrouped,
       switcherLoading: pendingRead,
@@ -123,7 +123,7 @@ export function Sidebar(props: SidebarProps) {
     pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
   } = session;
   const {
-    items, archived, pinnedIds, activePanelId, sessions, statusById, environments, board,
+    items, archived, pinnedIds, activePanelId, sessions, statusById, environments, context,
     panelEntries, hasPanelActions, longTasks, archivedSet, attention,
     displayUngrouped, ungroupedWorkspace, listWorkspaces, hasUngrouped,
     switcherLoading,
@@ -131,7 +131,7 @@ export function Sidebar(props: SidebarProps) {
   const wide = !collapsed;
 
   return (
-    <div className={cx('wb-root', collapsed && 'wb-collapsed')} data-wb-where={board.path ?? undefined}>
+    <div className={cx('wb-root', collapsed && 'wb-collapsed')} data-wb-where={context.root ?? undefined}>
       <SidebarHeader
         collapsed={collapsed}
         wide={wide}

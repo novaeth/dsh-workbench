@@ -23,7 +23,7 @@ import {
   type RightbarPersistence,
   type RightbarState,
 } from './shell/store';
-import { useBoardWorkspace as boardWorkspaceOf } from './shell/use-panels';
+import { currentContextViewOf, type CurrentContextView } from '@/app/layouts/current-context';
 import {
   createPanelActiveSource,
   createRightbarTrack,
@@ -91,7 +91,7 @@ export interface RightbarBoardScene {
   readonly refreshPanel: () => void;
   readonly retryBoardRead: () => void;
   readonly capabilities: CapabilityMap | null;
-  readonly board: ReturnType<typeof boardWorkspaceOf>;
+  readonly board: CurrentContextView;
 }
 
 export interface RightbarScene {
@@ -134,7 +134,7 @@ export function rightbarWiringOf(input: RightbarWiringInput): RightbarScene {
     refreshPanel();
     reloadManifests();
   };
-  const board = boardWorkspaceOf(workspaces, sessions, environments);
+  const board = currentContextViewOf({ workspaces, sessions, environments });
   return {
     header: {
       trail: state.trail,

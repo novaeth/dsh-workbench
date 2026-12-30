@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { EnvironmentView, SessionId, SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { currentContextOf } from '../current-context';
+import type { EnvironmentView, SessionId, SessionSummary, SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { currentContextOf, currentContextViewOf } from '../current-context';
 
 function workspace(
   id: string,
@@ -197,5 +197,50 @@ describe('currentContextOf', () => {
 
     expect(inside.root).toBe('/w/b/extra');
     expect(outside.root).toBe('/elsewhere/work');
+  });
+});
+
+describe('currentContextViewOf', () => {
+  function ready(items: readonly WorkspaceView[], phase?: WorkspaceSnapshot['phase']): WorkspaceSnapshot {
+    return {
+      items,
+      archivedSessionIds: [],
+      pinnedSessionIds: [],
+      ...(phase === undefined ? {} : { phase }),
+    };
+  }
+
+  it('★ 待定快照字段清空、pending 为真、noProject 不成立', () => {
+    const view = currentContextViewOf({
+      workspaces: ready([A, B], 'pending'),
+      sessions: snapshot([summary('sb', { retainedBy: { mainView: 1 } })]),
+      environments,
+    });
+
+    expect(view).toEqual({ sessionId: null, workspace: null, root: null, noProject: false, pending: true });
+  });
+
+  it('★ 就绪快照与解析同结果：孤儿会话无项目无根', () => {
+    const view = currentContextViewOf({
+      workspaces: ready([A, B], 'ready'),
+      sessions: snapshot([summary('orphan', { retainedBy: { mainView: 1 } })]),
+      environments,
+    });
+
+    expect(view).toEqual({ sessionId: 'orphan', workspace: null, root: null, noProject: true, pending: false });
+  });
+
+  it('★ 就绪快照：工作区与目录根照解析，noProject 为假', () => {
+    const view = currentContextViewOf({
+      workspaces: ready([A, B], 'ready'),
+      sessions: snapshot([summary('sb', { retainedBy: { mainView: 1 } })]),
+      environments,
+    });
+
+    expect(view.sessionId).toBe('sb');
+    expect(view.workspace?.workspaceId).toBe('wb');
+    expect(view.root).toBe('/w/b');
+    expect(view.noProject).toBe(false);
+    expect(view.pending).toBe(false);
   });
 });

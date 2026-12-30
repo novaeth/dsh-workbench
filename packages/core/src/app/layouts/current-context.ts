@@ -1,4 +1,5 @@
-import type { EnvironmentView, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { useMemo } from 'react';
+import type { EnvironmentView, SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import {
   currentRowSessionId,
   currentSessionId,
@@ -18,6 +19,17 @@ export interface CurrentContext {
   readonly sessionId: string | null;
   readonly workspace: WorkspaceView | null;
   readonly root: string | null;
+}
+
+export interface CurrentContextSnapshotInput {
+  readonly workspaces: WorkspaceSnapshot;
+  readonly sessions: SessionsSnapshot;
+  readonly environments: readonly EnvironmentView[];
+}
+
+export interface CurrentContextView extends CurrentContext {
+  readonly noProject: boolean;
+  readonly pending: boolean;
 }
 
 export function currentContextOf(input: CurrentContextInput): CurrentContext {
@@ -44,4 +56,25 @@ export function currentContextOf(input: CurrentContextInput): CurrentContext {
     workspace: selected,
     root: selected === null ? null : root({ kind: 'workspace', workspace: selected }),
   };
+}
+
+export function currentContextViewOf(input: CurrentContextSnapshotInput): CurrentContextView {
+  const { workspaces, sessions, environments } = input;
+  if (workspaces.phase === 'pending' || sessions.phase === 'pending') {
+    return { sessionId: null, workspace: null, root: null, noProject: false, pending: true };
+  }
+  const context = currentContextOf({ workspaces: workspaces.items, sessions, environments });
+  return {
+    ...context,
+    noProject: context.sessionId !== null && context.workspace === null && context.root === null,
+    pending: false,
+  };
+}
+
+export function useCurrentContext(input: CurrentContextSnapshotInput): CurrentContextView {
+  const { workspaces, sessions, environments } = input;
+  return useMemo(
+    () => currentContextViewOf({ workspaces, sessions, environments }),
+    [workspaces, sessions, environments],
+  );
 }

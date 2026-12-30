@@ -306,7 +306,7 @@ export function Rightbar(props: RightbarProps) {
     capabilities,
     board,
   } = scene.board;
-  const boardWorkspace = board.path;
+  const boardWorkspace = board.root;
   const noProject = board.noProject;
   const pending = board.pending;
   const panelRead = useEnabledUnitsState(panelToken, boardWorkspace, !noProject && !pending);
@@ -337,6 +337,7 @@ export function Rightbar(props: RightbarProps) {
     manifests,
     units: enabledUnits,
     capabilities,
+    context: board,
   });
   const [summaries, setSummaries] = useState<Record<string, ModuleSummary>>({});
   const onSummary = useCallback((id: string, next: ModuleSummary) => {

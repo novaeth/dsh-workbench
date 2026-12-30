@@ -74,7 +74,7 @@ function fixture() {
       refreshPanel: vi.fn(),
       retryBoardRead: vi.fn(),
       capabilities: null,
-      board: { workspace: null, path: null, noProject: true, pending: false },
+      board: { sessionId: null, workspace: null, root: null, noProject: true, pending: false },
     },
   };
   const useWiring = vi.fn((_slots: unknown) => wiring);

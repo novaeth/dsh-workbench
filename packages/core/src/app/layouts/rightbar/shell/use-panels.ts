@@ -9,8 +9,6 @@ import {
 } from '@dsh-workbench/shared/contract/protocol/panels';
 
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
-import type { EnvironmentView, SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { currentContextOf } from '@/app/layouts/current-context';
 import {
   createPanelBoardStore,
   type PanelBoardRead,
@@ -51,30 +49,4 @@ export function useEnabledUnits(
   workspace: string | null,
 ): PanelBoardView | null {
   return useEnabledUnitsState(refreshToken, workspace).board;
-}
-
-export function useBoardWorkspace(
-  workspaces: WorkspaceSnapshot,
-  sessions: SessionsSnapshot,
-  environments: readonly EnvironmentView[] = [],
-): {
-  readonly workspace: WorkspaceView | null;
-  readonly path: string | null;
-  readonly noProject: boolean;
-  readonly pending: boolean;
-} {
-  if (workspaces.phase === 'pending' || sessions.phase === 'pending') {
-    return { workspace: null, path: null, noProject: false, pending: true };
-  }
-  const context = currentContextOf({
-    workspaces: workspaces.items,
-    sessions,
-    environments,
-  });
-  return {
-    workspace: context.workspace,
-    path: context.root,
-    noProject: context.sessionId !== null && context.workspace === null && context.root === null,
-    pending: false,
-  };
 }

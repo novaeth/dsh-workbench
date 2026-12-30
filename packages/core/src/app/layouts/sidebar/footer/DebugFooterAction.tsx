@@ -16,7 +16,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { useDiyDebugAct, useDiyDebugState } from '@/shared/hooks/unit/use-diy-debug';
 import { boardProbe, subscribeBoardProbe } from '@/app/layouts/rightbar/board/board-fact';
-import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
+import { useCurrentContext } from '@/app/layouts/current-context';
 import { FooterAction } from './FooterAction';
 import footer from './FooterAction.module.css';
 import styles from './DebugFooterAction.module.css';
@@ -87,12 +87,12 @@ export function DebugFooterAction({ wide, t, useWorkspaces, useWorkbenchWorkspac
   const workspaces = (useWorkbenchWorkspaces ?? useWorkspaces)?.((snapshot) => snapshot) ?? EMPTY_WORKSPACES;
   const sessions = useSessions?.((snapshot) => snapshot) ?? EMPTY_SESSIONS;
   const environments = useEnvironments?.((snapshot) => snapshot) ?? EMPTY_ENVIRONMENTS;
-  const here = useBoardWorkspace(workspaces, sessions, environments);
+  const here = useCurrentContext({ workspaces, sessions, environments });
   const [armed, setArmed] = useState(false);
 
   if (state === null) return null;
   const workspacePath = state.workspacePath === undefined || state.workspacePath === '' ? null : state.workspacePath;
-  const full: BoardProbe = { ...probe, where: here.path ?? '' };
+  const full: BoardProbe = { ...probe, where: here.root ?? '' };
   const situation = boardSituation(full, workspacePath);
   const trouble: DebugTrouble =
     situation === 'off-workspace' || situation === 'other-board'
