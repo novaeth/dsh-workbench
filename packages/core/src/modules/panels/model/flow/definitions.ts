@@ -15,6 +15,7 @@ import {
   DIY_STEP_TOOL,
 } from '../../unit';
 import { stepGuidanceOf } from './step-guidance';
+import { readmeSectionOf } from './readme-sections';
 
 export interface DiyFlow extends Omit<FlowDefinition, 'steps'> {
   readonly steps: readonly FlowNodeStep[];
@@ -74,20 +75,6 @@ const schemaOf = (
 const isBuild = { $in: [{ $ref: 'in.destination' }, ['board', 'headless']] } as const;
 
 type PlanSectionKey = (typeof README_SECTION_KEYS)[number];
-
-export const SECTION_LABELS: Readonly<Record<PlanSectionKey, string>> = {
-  see: '你会看到什么',
-  do: '你能做什么',
-  agent: 'agent 能做什么',
-  data: '数据从哪来',
-};
-
-export const HEADLESS_LABELS: Readonly<Record<PlanSectionKey, string>> = {
-  see: '输出',
-  do: '触发',
-  agent: '批准',
-  data: '数据',
-};
 
 const PLAN_SECTION_HINTS: Readonly<Record<PlanSectionKey, string>> = {
   see: '看板：用户一眼能看到什么；无看板：输出是什么。',
@@ -370,12 +357,6 @@ export function deniedAtStep(step: FlowNodeStep): ReadonlySet<string> {
   return new Set(step.tools?.deny ?? []);
 }
 
-function baselineItems(value: unknown): string[] | null {
-  if (!Array.isArray(value) || value.length === 0) return null;
-  if (value.some((one) => typeof one !== 'string' || one.trim() === '')) return null;
-  return value.map((one) => one.trim());
-}
-
 function baselineShots(value: unknown): ReadmeShot[] | null {
   if (value === undefined) return [];
   if (!Array.isArray(value)) return null;
@@ -414,9 +395,9 @@ export function planBaselineOf(
   const record = plan as Record<string, unknown>;
   const sections: Record<string, string[]> = {};
   for (const key of README_SECTION_KEYS) {
-    const items = baselineItems(record[key]);
-    if (items === null) return undefined;
-    sections[key] = items;
+    const parsed = readmeSectionOf(record[key]);
+    if (!parsed.ok) return undefined;
+    sections[key] = [...parsed.items];
   }
   const shots = baselineShots(record['shots']);
   const approval = baselineApproval(record['approval']);

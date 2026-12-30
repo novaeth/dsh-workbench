@@ -20,16 +20,15 @@ import { DIY_STEP_TOOL } from '../../unit';
 import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
 import {
   flowFor,
-  HEADLESS_LABELS,
   nextStepTextOf,
   planBaselineOf,
   positionOf,
-  SECTION_LABELS,
   STEP_SPECS,
   stepSpecOf,
   titleOf,
   visibleStepsOf,
 } from './definitions';
+import { readmeDifferenceOf, readmeLabelsOf, readmeSectionItemsOf } from './readme-sections';
 import type { PlanBaseline } from './definitions';
 import type { DiyFlowRuns } from './runs';
 import { portOf } from '@/kernel/host/host-ports';
@@ -105,30 +104,6 @@ function destinationOf(input: Readonly<Record<string, unknown>>): string | null 
 
 export type DiyModuleDirectoryOf = (unit: string, exec: DshToolRunContext) => Promise<string | null>;
 
-function normalizedText(value: unknown): string | null {
-  if (typeof value === 'string') return value.replace(/\s+/gu, ' ').trim();
-  if (typeof value !== 'object' || value === null) return null;
-  const text = (value as { text?: unknown }).text;
-  return typeof text === 'string' ? text.replace(/\s+/gu, ' ').trim() : null;
-}
-
-function readmeItems(value: unknown): string[] | null {
-  if (!Array.isArray(value)) return null;
-  const items = value.map(normalizedText);
-  if (items.some((one) => one === null || one === '')) return null;
-  return (items as string[]).sort();
-}
-
-function firstDifference(expected: readonly string[], actual: readonly string[]): string | null {
-  const remaining = [...actual];
-  for (const item of expected) {
-    const at = remaining.indexOf(item);
-    if (at === -1) return `缺少「${item}」`;
-    remaining.splice(at, 1);
-  }
-  return remaining.length === 0 ? null : `多出「${remaining[0] ?? ''}」`;
-}
-
 function unitOf(values: Readonly<Record<string, unknown>>): string {
   for (const step of ['build', 'install']) {
     const value = values[step];
@@ -169,10 +144,10 @@ async function checkLedgerBaseline(
     throw new Error(`读不到模块「${unit}」的 ${README_SOURCE_FILE}；先补齐模块说明，再提交设计记录。`);
   }
   const destination = destinationOf(runs.inputOf(session));
-  const labels = destination === 'headless' ? HEADLESS_LABELS : SECTION_LABELS;
+  const labels = readmeLabelsOf(destination);
   if (destination === 'tweak') {
     for (const key of README_SECTION_KEYS) {
-      const actual = readmeItems(readme[key]);
+      const actual = readmeSectionItemsOf(readme[key]);
       if (actual === null || actual.length === 0) {
         throw new Error(`模块说明的「${labels[key]}」读不到或为空；先补齐这一段，再提交设计记录。`);
       }
@@ -180,11 +155,11 @@ async function checkLedgerBaseline(
     return '改模块按变化验收：方案是变更条目，模块说明不要求逐字一致。';
   }
   for (const key of README_SECTION_KEYS) {
-    const actual = readmeItems(readme[key]);
+    const actual = readmeSectionItemsOf(readme[key]);
     if (actual === null) throw new Error(`模块说明的「${labels[key]}」读不到；先补齐这一段，再提交设计记录。`);
-    const expected = baseline[key].map(normalizedText);
-    if (expected.some((one) => one === null)) return '本次没有方案基线可比对。';
-    const difference = firstDifference((expected as string[]).sort(), actual);
+    const expected = readmeSectionItemsOf(baseline[key]);
+    if (expected === null) return '本次没有方案基线可比对。';
+    const difference = readmeDifferenceOf(expected, actual);
     if (difference !== null) {
       throw new Error(
         `方案与模块说明不一致：「${labels[key]}」${difference}。` +

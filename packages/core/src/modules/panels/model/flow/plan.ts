@@ -15,16 +15,15 @@ import { recordOf } from '@dsh-workbench/shared/host-internal';
 import { argsOf, askOf, pair } from '../approval/approval';
 import type { PanelsToolDescriptor, PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
 import {
-  HEADLESS_LABELS,
   nextStepTextOf,
   PLAN_DRAFT_PROPERTIES,
   planBaselineOf,
   positionOf,
-  SECTION_LABELS,
   stepSpecOf,
   titleOf,
   type PlanApproval,
 } from './definitions';
+import { readmeLabelsOf, readmeSectionOf } from './readme-sections';
 import { PROGRESS_OUTPUT, packNoteOf } from './step-tool';
 import { stepGuidanceOf } from './step-guidance';
 import type { DiyFlowRuns } from './runs';
@@ -129,20 +128,17 @@ function validatedSections(
   record: Record<string, unknown>,
   destination: Destination,
 ): PlanSections {
-  const labels = destination === 'headless' ? HEADLESS_LABELS : SECTION_LABELS;
+  const labels = readmeLabelsOf(destination);
   const out = {} as PlanSections;
   for (const key of README_SECTION_KEYS) {
-    const raw = record[key];
     const label = labels[key];
-    if (!Array.isArray(raw)) throw new Error(`invalid plan: 缺少 ${key}（${label}）`);
-    const items = raw.map((one, at) => {
-      if (typeof one !== 'string' || one.trim() === '') {
-        throw new Error(`invalid plan: ${key}[${at}] 是空字符串；删除该项或写入一句`);
-      }
-      return one.trim();
-    });
-    if (items.length === 0) throw new Error(`invalid plan: ${key} 至少要写一条（${label}）`);
-    out[key] = items;
+    const parsed = readmeSectionOf(record[key]);
+    if (!parsed.ok) {
+      if (parsed.kind === 'missing') throw new Error(`invalid plan: 缺少 ${key}（${label}）`);
+      if (parsed.kind === 'empty') throw new Error(`invalid plan: ${key} 至少要写一条（${label}）`);
+      throw new Error(`invalid plan: ${key}[${parsed.at}] 是空字符串；删除该项或写入一句`);
+    }
+    out[key] = [...parsed.items];
   }
   return out;
 }
