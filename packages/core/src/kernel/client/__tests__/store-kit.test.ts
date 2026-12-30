@@ -4,6 +4,7 @@ import {
   bindIntents,
   cancelTimer,
   createListeners,
+  createSharedStore,
   createSnapshotChannel,
   createStore,
   createTimerSlot,
@@ -165,5 +166,100 @@ describe('createSnapshotChannel', () => {
     channel.publish();
     expect(hits).toBe(1);
     expect(channel.snapshot().nested.value).toBe(3);
+  });
+});
+
+describe('createSharedStore', () => {
+  it('第一个订阅者启动、最后一个退订停止并把值归位', () => {
+    let starts = 0;
+    let stops = 0;
+    const store = createSharedStore({
+      initial: 1,
+      start: () => {
+        starts += 1;
+      },
+      stop: () => {
+        stops += 1;
+      },
+    });
+    const offA = store.subscribe(() => {});
+    const offB = store.subscribe(() => {});
+    expect(starts).toBe(1);
+    expect(stops).toBe(0);
+    store.set(2);
+    expect(store.get()).toBe(2);
+    offA();
+    expect(stops).toBe(0);
+    offB();
+    expect(stops).toBe(1);
+    expect(store.get()).toBe(1);
+    offB();
+    expect(stops).toBe(1);
+  });
+
+  it('start 抛错时撤销这次订阅，下一次订阅还能再启动', () => {
+    let fail = true;
+    let starts = 0;
+    let stops = 0;
+    const store = createSharedStore({
+      initial: 0,
+      start: () => {
+        starts += 1;
+        if (fail) throw new Error('boom');
+      },
+      stop: () => {
+        stops += 1;
+      },
+    });
+    expect(() => store.subscribe(() => {})).toThrow('boom');
+    expect(starts).toBe(1);
+    expect(stops).toBe(0);
+    fail = false;
+    const off = store.subscribe(() => {});
+    expect(starts).toBe(2);
+    off();
+    expect(stops).toBe(1);
+  });
+
+  it('set 按 Object.is 去重；变了才通知', () => {
+    const initial = { n: 1 };
+    const store = createSharedStore({ initial, start: () => {}, stop: () => {} });
+    const seen: number[] = [];
+    const off = store.subscribe(() => seen.push(store.get().n));
+    store.set(initial);
+    expect(seen).toEqual([]);
+    store.set({ n: 2 });
+    expect(seen).toEqual([2]);
+    expect(store.get()).toEqual({ n: 2 });
+    off();
+  });
+
+  it('reset 停掉在跑的订阅、清监听并把值归位', () => {
+    let starts = 0;
+    let stops = 0;
+    const initial = { n: 1 };
+    const store = createSharedStore({
+      initial,
+      start: () => {
+        starts += 1;
+      },
+      stop: () => {
+        stops += 1;
+      },
+    });
+    let hits = 0;
+    const off = store.subscribe(() => {
+      hits += 1;
+    });
+    store.set({ n: 2 });
+    expect(hits).toBe(1);
+    store.reset();
+    expect(starts).toBe(1);
+    expect(stops).toBe(1);
+    expect(store.get()).toBe(initial);
+    store.set({ n: 3 });
+    expect(hits).toBe(1);
+    off();
+    expect(stops).toBe(1);
   });
 });

@@ -4,24 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const cells = vi.hoisted(() => ({
   values: [] as unknown[],
   deps: [] as (readonly unknown[] | undefined)[],
+  refs: [] as Array<{ current: unknown }>,
   pending: [] as (() => void)[],
   cursor: 0,
 }));
 
-vi.mock('react', () => ({
-  useState: (initial: unknown) => {
-    const at = cells.cursor;
-    cells.cursor += 1;
-    if (!(at in cells.values)) {
-      cells.values[at] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
-    }
-    const set = (next: unknown): void => {
-      cells.values[at] =
-        typeof next === 'function' ? (next as (previous: unknown) => unknown)(cells.values[at]) : next;
-    };
-    return [cells.values[at], set];
-  },
-  useEffect: (effect: () => void, deps?: readonly unknown[]) => {
+vi.mock('react', () => {
+  const useEffect = (effect: () => void, deps?: readonly unknown[]) => {
     const at = cells.cursor;
     cells.cursor += 1;
     const previous = cells.deps[at];
@@ -32,8 +21,33 @@ vi.mock('react', () => ({
       deps.some((dep, index) => !Object.is(dep, previous[index]));
     cells.deps[at] = deps;
     if (changed) cells.pending.push(effect);
-  },
-}));
+  };
+  return {
+    useState: (initial: unknown) => {
+      const at = cells.cursor;
+      cells.cursor += 1;
+      if (!(at in cells.values)) {
+        cells.values[at] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
+      }
+      const set = (next: unknown): void => {
+        cells.values[at] =
+          typeof next === 'function' ? (next as (previous: unknown) => unknown)(cells.values[at]) : next;
+      };
+      return [cells.values[at], set];
+    },
+    useRef: (initial: unknown) => {
+      const at = cells.cursor;
+      cells.cursor += 1;
+      if (cells.refs[at] === undefined) cells.refs[at] = { current: initial };
+      return cells.refs[at];
+    },
+    useSyncExternalStore: (subscribe: (listener: () => void) => () => void, getSnapshot: () => unknown) => {
+      useEffect(() => subscribe(() => {}), [subscribe]);
+      return getSnapshot();
+    },
+    useEffect,
+  };
+});
 
 const reads = vi.hoisted(() => {
   const calls: { resolve: (value: unknown) => void; reject: (error: unknown) => void }[] = [];
@@ -109,6 +123,7 @@ function errorEnvelope(): unknown {
 function mount(): void {
   cells.values = [];
   cells.deps = [];
+  cells.refs = [];
   cells.pending = [];
   cells.cursor = 0;
   useRuntimeCapabilities();

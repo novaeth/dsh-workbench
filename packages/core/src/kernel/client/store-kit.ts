@@ -170,3 +170,66 @@ export function bindIntents<S extends object, I extends object, K extends keyof 
   for (const key of intents) bound[key] = session[key];
   return bound as S & Pick<I, K>;
 }
+export interface SharedStoreOptions<S> {
+  readonly initial: S;
+  readonly start: () => void;
+  readonly stop: () => void;
+}
+
+export interface SharedStore<S> {
+  subscribe(listener: () => void): () => void;
+  get(): S;
+  set(next: S): void;
+  reset(): void;
+}
+
+export function createSharedStore<S>(options: SharedStoreOptions<S>): SharedStore<S> {
+  let value = options.initial;
+  let watchers = 0;
+  const listeners = createListeners();
+  const reset = (): void => {
+    try {
+      if (watchers > 0) options.stop();
+    } finally {
+      value = options.initial;
+      watchers = 0;
+      listeners.clear();
+    }
+  };
+  return {
+    subscribe: (listener) => {
+      const stopListening = listeners.subscribe(listener);
+      watchers += 1;
+      if (watchers === 1) {
+        try {
+          options.start();
+        } catch (error) {
+          watchers -= 1;
+          stopListening();
+          throw error;
+        }
+      }
+      let open = true;
+      return () => {
+        if (!open) return;
+        open = false;
+        stopListening();
+        if (watchers === 0) return;
+        watchers -= 1;
+        if (watchers !== 0) return;
+        try {
+          options.stop();
+        } finally {
+          value = options.initial;
+        }
+      };
+    },
+    get: () => value,
+    set: (next) => {
+      if (Object.is(value, next)) return;
+      value = next;
+      listeners.notify();
+    },
+    reset,
+  };
+}

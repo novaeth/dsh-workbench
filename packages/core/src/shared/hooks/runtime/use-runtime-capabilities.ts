@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type {
   HostSurface,
   RuntimeCapabilities,
@@ -7,96 +7,84 @@ import type {
 } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '../data/runtime-queries';
 import { createRetrySchedule } from '../data/retry-schedule';
-import { createListeners } from '@/kernel/client/store-kit';
+import { createSharedStore } from '@/kernel/client/store-kit';
+import { useSharedSelector } from './use-shared-store';
 
-let value: RuntimeCapabilities | undefined;
-let profile: RuntimeProfile | undefined;
-let surface: HostSurface | undefined;
-let runtimes: Readonly<Record<string, RuntimeStatus>> | undefined;
-let started = false;
+interface RuntimeCapabilitiesState {
+  readonly capabilities: RuntimeCapabilities | undefined;
+  readonly profile: RuntimeProfile | undefined;
+  readonly surface: HostSurface | undefined;
+  readonly runtimes: Readonly<Record<string, RuntimeStatus>> | undefined;
+}
+
+const EMPTY_STATE: RuntimeCapabilitiesState = {
+  capabilities: undefined,
+  profile: undefined,
+  surface: undefined,
+  runtimes: undefined,
+};
 
 const HEALTH_RETRY_MS = 2_000;
 
-const listeners = createListeners();
-let watchers = 0;
-
-function subscribe(listener: () => void): () => void {
-  watchers += 1;
-  const stopListening = listeners.subscribe(listener);
-  let open = true;
-  return () => {
-    if (!open) return;
-    open = false;
-    stopListening();
-    watchers -= 1;
-  };
-}
+let started = false;
+let active = false;
+let epoch = 0;
 
 const healthRetry = createRetrySchedule([HEALTH_RETRY_MS, HEALTH_RETRY_MS], () => {
-  if (started || value !== undefined) return;
-  load();
+  retryAfterBackoff();
 });
 
-function publish(
-  next: RuntimeCapabilities | undefined,
-  nextProfile?: RuntimeProfile | undefined,
-  nextSurface?: HostSurface | undefined,
-  nextRuntimes?: Readonly<Record<string, RuntimeStatus>> | undefined,
-): void {
-  value = next;
-  profile = nextProfile;
-  surface = nextSurface;
-  runtimes = nextRuntimes;
-  listeners.notify();
+const runtimeStore = createSharedStore<RuntimeCapabilitiesState>({
+  initial: EMPTY_STATE,
+  start: () => {
+    active = true;
+    kick();
+  },
+  stop: () => {
+    active = false;
+    started = false;
+    epoch += 1;
+    healthRetry.reset();
+  },
+});
+
+function retryAfterBackoff(): void {
+  if (started || runtimeStore.get().capabilities !== undefined) return;
+  load();
 }
 
-export function pluginMarketOf(capabilities: RuntimeCapabilities | undefined): boolean {
-  return capabilities?.pluginMarket !== false;
-}
-
-export function runtimeCapabilitiesValue(): RuntimeCapabilities | undefined {
-  return value;
-}
-
-export function runtimeProfileValue(): RuntimeProfile | undefined {
-  return profile;
-}
-
-export function hostSurfaceValue(): HostSurface | undefined {
-  return surface;
-}
-
-export function runtimeStatusesValue(): Readonly<Record<string, RuntimeStatus>> | undefined {
-  return runtimes;
-}
-
-export function resetRuntimeCapabilities(): void {
-  healthRetry.reset();
-  value = undefined;
-  profile = undefined;
-  surface = undefined;
-  runtimes = undefined;
-  started = false;
-  listeners.clear();
-  watchers = 0;
+function kick(): void {
+  if (started || runtimeStore.get().capabilities !== undefined) return;
+  load();
 }
 
 function retryLater(): void {
-  if (watchers === 0) return;
+  if (!active) return;
   healthRetry.schedule();
 }
 
 function failed(): void {
   started = false;
-  publish(undefined);
+  runtimeStore.set(EMPTY_STATE);
   retryLater();
+}
+
+function publish(
+  capabilities: RuntimeCapabilities,
+  profile: RuntimeProfile | undefined,
+  surface: HostSurface | undefined,
+  runtimes: Readonly<Record<string, RuntimeStatus>> | undefined,
+): void {
+  runtimeStore.set({ capabilities, profile, surface, runtimes });
 }
 
 function load(): void {
   started = true;
   healthRetry.clear();
+  const mine = (epoch += 1);
   void readRuntimeCapabilities().then(
     (answer) => {
+      if (mine !== epoch || !active) return;
       if (!answer.ok) {
         failed();
         return;
@@ -109,37 +97,56 @@ function load(): void {
         answer.runtimes ?? undefined,
       );
     },
-    () => failed(),
+    () => {
+      if (mine !== epoch || !active) return;
+      failed();
+    },
   );
 }
 
-function useRuntimeValue<T>(read: () => T): T {
-  const [current, setCurrent] = useState<T>(read);
+export function pluginMarketOf(capabilities: RuntimeCapabilities | undefined): boolean {
+  return capabilities?.pluginMarket !== false;
+}
 
+export function runtimeCapabilitiesValue(): RuntimeCapabilities | undefined {
+  return runtimeStore.get().capabilities;
+}
+
+export function runtimeProfileValue(): RuntimeProfile | undefined {
+  return runtimeStore.get().profile;
+}
+
+export function hostSurfaceValue(): HostSurface | undefined {
+  return runtimeStore.get().surface;
+}
+
+export function runtimeStatusesValue(): Readonly<Record<string, RuntimeStatus>> | undefined {
+  return runtimeStore.get().runtimes;
+}
+
+export function resetRuntimeCapabilities(): void {
+  healthRetry.reset();
+  started = false;
+  active = false;
+  epoch += 1;
+  runtimeStore.reset();
+}
+
+function useRuntimeView<T>(pick: (state: RuntimeCapabilitiesState) => T): T {
   useEffect(() => {
-    let alive = true;
-    const listener = (): void => {
-      if (alive) setCurrent(read());
-    };
-    const stopListening = subscribe(listener);
-    if (value === undefined && !started) load();
-    return () => {
-      alive = false;
-      stopListening();
-    };
-  }, [read]);
-
-  return current;
+    kick();
+  }, []);
+  return useSharedSelector(runtimeStore, pick);
 }
 
 export function useRuntimeCapabilities(): RuntimeCapabilities | undefined {
-  return useRuntimeValue(runtimeCapabilitiesValue);
+  return useRuntimeView((state) => state.capabilities);
 }
 
 export function useHostSurface(): HostSurface | undefined {
-  return useRuntimeValue(hostSurfaceValue);
+  return useRuntimeView((state) => state.surface);
 }
 
 export function useRuntimeStatuses(): Readonly<Record<string, RuntimeStatus>> | undefined {
-  return useRuntimeValue(runtimeStatusesValue);
+  return useRuntimeView((state) => state.runtimes);
 }

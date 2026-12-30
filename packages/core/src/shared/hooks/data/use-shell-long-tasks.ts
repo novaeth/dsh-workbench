@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import { longTaskIsLive, longTaskPollMs, type FactTransportMode } from '@dsh-workbench/shared';
 
 import {
@@ -9,7 +8,8 @@ import {
 import { requestResource } from './use-api-resource';
 import { factTransportMode, subscribeFactTransportMode } from './fact-transport';
 import { subscribeFactRevision } from './use-facts';
-import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
+import { armTimer, cancelTimer, createSharedStore, createTimerSlot } from '@/kernel/client/store-kit';
+import { useSharedValue } from '../runtime/use-shared-store';
 
 const SSE_HEARTBEAT_MS = 30_000;
 
@@ -40,25 +40,35 @@ export function lastShellLongTaskRow(unit: string, id: string): ShellLongTaskRow
   return REMEMBERED.get(rememberedKey(unit, id))?.row;
 }
 
-let state: ShellLongTasksState = { rows: [], ready: false, failed: false, at: null };
+const INITIAL: ShellLongTasksState = { rows: [], ready: false, failed: false, at: null };
+
 let stopFacts: (() => void) | null = null;
 let stopMode: (() => void) | null = null;
 let stopVisibility: (() => void) | null = null;
 const timer = createTimerSlot();
 let mode: FactTransportMode | null = null;
 let seq = 0;
+let active = false;
 
-const listeners = createListeners();
-let watchers = 0;
+const tasksStore = createSharedStore<ShellLongTasksState>({
+  initial: INITIAL,
+  start: () => {
+    active = true;
+    begin();
+  },
+  stop: () => {
+    active = false;
+    halt();
+  },
+});
 
 function publish(next: ShellLongTasksState): void {
-  state = next;
   remember(next.rows);
-  listeners.notify();
+  tasksStore.set(next);
 }
 
 function setReadFailure(): void {
-  publish({ ...state, ready: true, failed: true });
+  publish({ ...tasksStore.get(), ready: true, failed: true });
 }
 
 function read(): void {
@@ -87,7 +97,7 @@ function hidden(): boolean {
 function every(): number {
   return mode === 'sse'
     ? SSE_HEARTBEAT_MS
-    : longTaskPollMs(state.rows.some((row) => longTaskIsLive(row.status)));
+    : longTaskPollMs(tasksStore.get().rows.some((row) => longTaskIsLive(row.status)));
 }
 
 function clearTimer(): void {
@@ -96,12 +106,12 @@ function clearTimer(): void {
 
 function schedule(): void {
   clearTimer();
-  if (watchers === 0 || hidden()) return;
+  if (!active || hidden()) return;
   armTimer(timer, (fire, ms) => setTimeout(fire, ms), every(), tick);
 }
 
 function tick(): void {
-  if (watchers === 0 || hidden()) return;
+  if (!active || hidden()) return;
   read();
   schedule();
 }
@@ -120,7 +130,7 @@ function watchVisibility(): void {
   stopVisibility = () => document.removeEventListener('visibilitychange', onChange);
 }
 
-function start(): void {
+function begin(): void {
   mode = factTransportMode();
   stopMode = subscribeFactTransportMode((next) => {
     mode = next;
@@ -132,7 +142,7 @@ function start(): void {
   schedule();
 }
 
-function stop(): void {
+function halt(): void {
   clearTimer();
   stopFacts?.();
   stopMode?.();
@@ -143,38 +153,16 @@ function stop(): void {
   mode = null;
 }
 
-function subscribe(listener: () => void): () => void {
-  watchers += 1;
-  const stopListening = listeners.subscribe(listener);
-  if (watchers === 1) start();
-  let open = true;
-  return () => {
-    if (!open) return;
-    open = false;
-    stopListening();
-    watchers -= 1;
-    if (watchers === 0) stop();
-  };
-}
-
-function snapshot(): readonly ShellLongTaskRow[] {
-  return state.rows;
-}
-
-function stateSnapshot(): ShellLongTasksState {
-  return state;
-}
-
 export function useShellLongTasks(): readonly ShellLongTaskRow[] {
-  return useSyncExternalStore(subscribe, snapshot);
+  return useSharedValue(tasksStore).rows;
 }
 
 export function useShellLongTasksState(): ShellLongTasksState {
-  return useSyncExternalStore(subscribe, stateSnapshot);
+  return useSharedValue(tasksStore);
 }
 
 export function retryShellLongTasks(): void {
-  if (watchers === 0) return;
+  if (!active) return;
   read();
   schedule();
 }
