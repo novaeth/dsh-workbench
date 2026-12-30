@@ -199,16 +199,16 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     const route = target?.route ?? preset?.route;
     const pkg = target?.pkg ?? preset?.pkg;
     const id = deps.newRequestId();
-    latestRequestId = id;
-    requestId = id;
-    failure = null;
     const name = preset?.name ?? currentPreview?.name;
     const t = deps.translate();
     const startedTask = deps.ledger.begin(
       installTaskInputOf({ requestId: id, spec: wanted, name, registry: targetRegistry, route, pkg, t }),
     );
-    publish();
     if (!startedTask) return;
+    latestRequestId = id;
+    requestId = id;
+    failure = null;
+    publish();
     void deps.write({
       action: 'install-bundle',
       spec: wanted,

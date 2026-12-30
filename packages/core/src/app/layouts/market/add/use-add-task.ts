@@ -1,15 +1,36 @@
-import { useEffect, useSyncExternalStore } from 'react';
-import type { Translate } from '@dsh-workbench/shared';
 import {
-  marketAddTask,
-  subscribeMarketAddTask,
-  viewMarketAddTask,
-  type MarketAddTask,
-} from '../../rightbar/market-state/market-add-task';
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import type { Translate } from '@dsh-workbench/shared';
+import type { MarketAddTask, MarketAddTaskModule } from '../../rightbar/market-state/market-add-task';
 import { marketWriteResultOf } from '../market-write-result';
 
+const AddTaskContext = createContext<MarketAddTaskModule | null>(null);
+
+export function AddTaskProvider({
+  add,
+  children,
+}: {
+  readonly add: MarketAddTaskModule;
+  readonly children?: ReactNode;
+}) {
+  return createElement(AddTaskContext.Provider, { value: add }, children);
+}
+
+export function useAddTaskModule(): MarketAddTaskModule {
+  const add = useContext(AddTaskContext);
+  if (add === null) throw new Error('市场加任务模块未挂载');
+  return add;
+}
+
 export function useAddTask(): MarketAddTask | null {
-  return useSyncExternalStore(subscribeMarketAddTask, marketAddTask);
+  const add = useAddTaskModule();
+  return useSyncExternalStore(add.subscribe, add.current);
 }
 
 export interface AddTaskEntry {
@@ -40,13 +61,14 @@ export function useAddTaskEntry(input: {
   readonly busy: boolean;
   readonly dialogOpen: boolean;
 }): AddTaskEntry {
+  const add = useAddTaskModule();
   const task = useAddTask();
   const requestId = task?.requestId ?? null;
   const { dialogOpen } = input;
   useEffect(() => {
-    viewMarketAddTask(dialogOpen ? requestId : null);
-    return () => viewMarketAddTask(null);
-  }, [dialogOpen, requestId]);
+    add.view(dialogOpen ? requestId : null);
+    return () => add.view(null);
+  }, [add, dialogOpen, requestId]);
   return {
     task,
     label: input.t(task === null ? 'panels.market.add.open' : 'panels.market.add.viewTask'),

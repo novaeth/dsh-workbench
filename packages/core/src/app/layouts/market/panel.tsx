@@ -27,7 +27,8 @@ import { MarketEntryGlyph } from './market/MarketEntryGlyph';
 import { useMarketPanelScroll } from './market/use-market-panel-scroll';
 import { AddModuleDialog } from './add/AddModuleDialog';
 import type { AddModulePreset } from './add/use-add-module';
-import { useAddTaskEntry } from './add/use-add-task';
+import { AddTaskProvider, useAddTaskEntry } from './add/use-add-task';
+import type { MarketAddTaskModule } from '../rightbar/market-state/market-add-task';
 import { useRuntimeSidebarEdition } from '@/app/layouts/sidebar/edition';
 import styles from './MarketPage.module.css';
 
@@ -161,12 +162,14 @@ export function MarketPanel({
   manifestReads,
   titleOf,
   buildModule,
+  add,
 }: {
   t: Translate;
   units: ClientUnitRegistry;
   manifestReads: UnitManifests;
   titleOf: TitleResolve;
   buildModule: (prompt?: string) => void;
+  add: MarketAddTaskModule;
 }) {
   const { toasts, notify, done } = useMarketToasts();
   const read = useMarketRead(units, manifestReads, t, titleOf);
@@ -232,64 +235,66 @@ export function MarketPanel({
   });
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
   return (
-    <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'} data-window-drag>
-      {detailOpen ? null : (
-        <MarketHeader
-          t={t}
-          idPrefix={MARKET_PANEL_ID}
-          tab={tab}
-          busy={headerBusy}
-          checking={check.checking}
-          readStale={versionsStale}
-          {...(check.progress === undefined ? {} : { checkProgress: check.progress })}
-          onTab={setTab}
-          onReload={recheck}
-          onAdd={openAddModule}
-          addLabel={addEntry.label}
-          {...(addEntry.status === undefined ? {} : { addStatus: addEntry.status })}
-          addDisabled={addEntry.disabled}
-        />
-      )}
-      <div
-        id={`${MARKET_PANEL_ID}-panel-installed`}
-        ref={installedPanel}
-        role="tabpanel"
-        className={styles.marketPanel}
-        data-window-drag-exclude
-        hidden={tab !== 'installed'}
-        onScroll={trackInstalledScroll}
-      >
-        <MarketSceneView state={marketView} />
-        <AddModuleDialog
-          t={t}
-          open={adding !== null}
-          {...(adding === null || adding.spec === '' ? {} : { preset: adding })}
-          onClose={() => setAdding(null)}
-          onInstalled={(kind) => {
-            reload({ force: true });
-            if (kind === 'removed') notify(t('panels.market.toastModuleRemoved'));
-          }}
-        />
+    <AddTaskProvider add={add}>
+      <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'} data-window-drag>
+        {detailOpen ? null : (
+          <MarketHeader
+            t={t}
+            idPrefix={MARKET_PANEL_ID}
+            tab={tab}
+            busy={headerBusy}
+            checking={check.checking}
+            readStale={versionsStale}
+            {...(check.progress === undefined ? {} : { checkProgress: check.progress })}
+            onTab={setTab}
+            onReload={recheck}
+            onAdd={openAddModule}
+            addLabel={addEntry.label}
+            {...(addEntry.status === undefined ? {} : { addStatus: addEntry.status })}
+            addDisabled={addEntry.disabled}
+          />
+        )}
+        <div
+          id={`${MARKET_PANEL_ID}-panel-installed`}
+          ref={installedPanel}
+          role="tabpanel"
+          className={styles.marketPanel}
+          data-window-drag-exclude
+          hidden={tab !== 'installed'}
+          onScroll={trackInstalledScroll}
+        >
+          <MarketSceneView state={marketView} />
+          <AddModuleDialog
+            t={t}
+            open={adding !== null}
+            {...(adding === null || adding.spec === '' ? {} : { preset: adding })}
+            onClose={() => setAdding(null)}
+            onInstalled={(kind) => {
+              reload({ force: true });
+              if (kind === 'removed') notify(t('panels.market.toastModuleRemoved'));
+            }}
+          />
+        </div>
+        <div
+          id={`${MARKET_PANEL_ID}-panel-discover`}
+          ref={discoverPanel}
+          role="tabpanel"
+          className={styles.marketPanel}
+          data-window-drag-exclude
+          hidden={tab !== 'discover'}
+          onScroll={trackDiscoverScroll}
+        >
+          <DiscoverPanel
+            t={t}
+            active={tab === 'discover'}
+            onShowInstalled={() => setTab('installed')}
+            onAddModule={setAdding}
+            onDetailChange={setDiscoverDetailOpen}
+          />
+        </div>
+        <MarketToast toasts={toasts} onDone={done} />
       </div>
-      <div
-        id={`${MARKET_PANEL_ID}-panel-discover`}
-        ref={discoverPanel}
-        role="tabpanel"
-        className={styles.marketPanel}
-        data-window-drag-exclude
-        hidden={tab !== 'discover'}
-        onScroll={trackDiscoverScroll}
-      >
-        <DiscoverPanel
-          t={t}
-          active={tab === 'discover'}
-          onShowInstalled={() => setTab('installed')}
-          onAddModule={setAdding}
-          onDetailChange={setDiscoverDetailOpen}
-        />
-      </div>
-      <MarketToast toasts={toasts} onDone={done} />
-    </div>
+    </AddTaskProvider>
   );
 }
 

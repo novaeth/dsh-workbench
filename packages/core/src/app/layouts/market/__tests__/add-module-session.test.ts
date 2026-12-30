@@ -480,7 +480,7 @@ describe('add-module session：安装、台账与回调', () => {
     expect(session.snapshot().phase).toBe('inspecting');
   });
 
-  it('ledger.begin 为 false 时不发写请求', async () => {
+  it('ledger.begin 为 false 时什么都不发、快照也不动', async () => {
     const h = addModuleHarness({
       readInspection: () => Promise.resolve(accept(ACCEPTED)),
       ledger: { begin: () => false },
@@ -492,7 +492,7 @@ describe('add-module session：安装、台账与回调', () => {
     h.clock.advance(500);
     session.install();
     expect(h.writes).toHaveLength(0);
-    expect(session.snapshot().requestId).toBe('req-1');
+    expect(session.snapshot().requestId).toBeNull();
   });
 
   it('宿主失败把 message / detail / installFailure / pendingBuilds 写进任务台账', async () => {

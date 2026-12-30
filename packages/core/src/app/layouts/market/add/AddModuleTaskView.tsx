@@ -15,7 +15,7 @@ import { addModuleFlowViewOf, type AddModuleFlowView } from './add-module-flow';
 import { AddModuleResultActions } from './AddModuleResultActions';
 import { AddModuleWarning } from './AddModuleWarning';
 import { pushMarketToast } from '../../rightbar/market-state/market-action-runtime';
-import { clearMarketAddTask, type MarketAddTask } from '../../rightbar/market-state/market-add-task';
+import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
 
 function targetOf(task: MarketAddTask): AddModuleInstallTarget {
   return {
@@ -142,15 +142,17 @@ export function AddModuleTaskModal({
   t,
   task,
   state,
+  onClear,
   onClose,
 }: {
   readonly t: Translate;
   readonly task: MarketAddTask;
   readonly state: AddModuleState;
+  readonly onClear: () => void;
   readonly onClose: () => void;
 }) {
   const closeTask = (): void => {
-    clearMarketAddTask();
+    onClear();
     onClose();
   };
   const close =
@@ -168,13 +170,13 @@ export function AddModuleTaskModal({
       : closeTask;
   const retryTask = (): void => {
     const target = targetOf(task);
-    clearMarketAddTask();
+    onClear();
     state.install([], target);
   };
   const approveTask = (): void => {
     const target = targetOf(task);
     const approved = flowOf(task).builds;
-    clearMarketAddTask();
+    onClear();
     state.install(approved, target);
   };
   const retryTaskDeps = (): void => {
@@ -186,7 +188,7 @@ export function AddModuleTaskModal({
   };
   const reopenWizard = (): void => {
     state.setSpec(task.spec);
-    clearMarketAddTask();
+    onClear();
     state.edit();
   };
   return (

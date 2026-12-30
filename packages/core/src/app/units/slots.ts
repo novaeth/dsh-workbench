@@ -56,7 +56,7 @@ import {
   marketTitleResolver,
 } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market/market-auto-check';
-import { startMarketActionRuntime } from '@/app/layouts/rightbar/market-state/market-action-runtime';
+import { createMarketActionBoot } from '@/app/layouts/rightbar/market-state/market-action-runtime';
 import { adoptRightbarWidth } from '@/app/layouts/rightbar/shell/rightbar-width';
 import { createPanelColumnRuntime } from '@/app/layouts/rightbar/runtime/panel-column-runtime';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
@@ -250,6 +250,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
   registerLongTaskSeat('sidebar.session.row.leading', LongTaskDot);
   registerLongTaskSeat('sidebar.session.row.hover', LongTaskHover);
 
+  const marketAction = createMarketActionBoot(ctx.locale.bind(LOCALE_NS));
   attemptEntry('market-panel', () => {
     const t = ctx.locale.bind(LOCALE_NS);
     const titleOf = marketTitleResolver(ctx);
@@ -265,7 +266,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
       ctx,
       seatOf('main', { key: MARKET_PANEL_ID }),
       {
-        inject: () => ({ units, manifestReads, titleOf, buildModule }),
+        inject: () => ({ units, manifestReads, titleOf, buildModule, add: marketAction.add }),
       },
       MarketPanel,
     );
@@ -274,10 +275,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
     ctx.effect(() => startMarketAutoCheck(), 'dsh-workbench: market auto check');
   });
   attemptEntry('market-action-runtime', () => {
-    ctx.effect(
-      () => startMarketActionRuntime(ctx.locale.bind(LOCALE_NS)),
-      'dsh-workbench: market action runtime',
-    );
+    ctx.effect(() => marketAction.start(), 'dsh-workbench: market action runtime');
   });
   attemptEntry('footer-actions', () => {
     const debug = clientSurface().capabilities.debugFooter;

@@ -11,7 +11,7 @@ import { actionToastOf, addTaskTextsOf } from './market-action-text';
 import { adoptableAddOf, adoptableActionsOf } from './market-action-adoption';
 import { rowIdOfEntry } from './market-target';
 import { pushMarketToast } from './market-action-toast';
-import { activateMarketAddTask, createMarketAddTask, type MarketAddTaskModule } from './market-add-task';
+import { createMarketAddTask, type MarketAddTaskModule } from './market-add-task';
 
 export { actionToastOf, addTaskTextsOf };
 export { adoptableAddOf, adoptableActionsOf };
@@ -276,7 +276,12 @@ export function releaseMarketActionRecords(requestIds: readonly string[]): void 
   active?.release(requestIds);
 }
 
-export function startMarketActionRuntime(t?: Translate): () => void {
+export interface MarketActionBoot {
+  readonly add: MarketAddTaskModule;
+  start(): () => void;
+}
+
+export function createMarketActionBoot(t?: Translate): MarketActionBoot {
   const refresh = (): void => {
     factChannel.refresh(MARKET_FACT);
     factChannel.refresh(MARKET_JOURNAL_FACT);
@@ -304,56 +309,59 @@ export function startMarketActionRuntime(t?: Translate): () => void {
     add,
   });
   runtime = created;
-  active = created;
-  const releaseAdd = activateMarketAddTask(add);
-  const adoption = new AbortController();
-  void fetchMarketJournal(adoption.signal)
-    .then((response) => {
-      if (!response.ok) return;
-      const snapshot = response as unknown as MarketJournalSnapshot;
-      const seed = adoptableAddOf(snapshot);
-      const addTexts = seed === null || t === undefined ? undefined : addTaskTextsOf(seed, t);
-      const adopted =
-        seed !== null &&
-        add.adopt({ ...seed, ...(addTexts === undefined ? {} : { texts: addTexts }) });
-      const actions = adoptableActionsOf(
-        snapshot,
-        adopted && seed !== null ? new Set([seed.requestId]) : new Set(),
-      );
-      if (marketTransientFacts().pending === null) {
-        for (const action of actions) {
-          created.begin(
-            [{ requestId: action.requestId, target: action.target, action: action.action }],
-            t === undefined ? undefined : actionToastOf(action, t),
+  return {
+    add,
+    start() {
+      active = created;
+      const adoption = new AbortController();
+      void fetchMarketJournal(adoption.signal)
+        .then((response) => {
+          if (!response.ok) return;
+          const snapshot = response as unknown as MarketJournalSnapshot;
+          const seed = adoptableAddOf(snapshot);
+          const addTexts = seed === null || t === undefined ? undefined : addTaskTextsOf(seed, t);
+          const adopted =
+            seed !== null &&
+            add.adopt({ ...seed, ...(addTexts === undefined ? {} : { texts: addTexts }) });
+          const actions = adoptableActionsOf(
+            snapshot,
+            adopted && seed !== null ? new Set([seed.requestId]) : new Set(),
           );
-        }
-        const latest = actions[actions.length - 1];
-        if (latest !== undefined) {
-          setMarketPending({
-            id: rowIdOfEntry(latest),
-            action: latest.action,
-            since: latest.since,
-            requestId: latest.requestId,
-            ...(latest.label === undefined ? {} : { label: latest.label }),
-            ...(latest.pkg === undefined ? {} : { pkg: latest.pkg }),
-          });
-        }
-      }
-      if (adopted || actions.length > 0) void created.reconcile();
-    })
-    .catch(() => {
-      created.notifyFactChanged();
-    });
-  const offFacts = [
-    subscribeFactRevision(MARKET_FACT, () => created.notifyFactChanged()),
-    subscribeFactRevision(MARKET_JOURNAL_FACT, () => created.notifyFactChanged()),
-  ];
-  void created.reconcile();
-  return () => {
-    adoption.abort();
-    for (const off of offFacts) off();
-    created.dispose();
-    releaseAdd();
-    if (active === created) active = null;
+          if (marketTransientFacts().pending === null) {
+            for (const action of actions) {
+              created.begin(
+                [{ requestId: action.requestId, target: action.target, action: action.action }],
+                t === undefined ? undefined : actionToastOf(action, t),
+              );
+            }
+            const latest = actions[actions.length - 1];
+            if (latest !== undefined) {
+              setMarketPending({
+                id: rowIdOfEntry(latest),
+                action: latest.action,
+                since: latest.since,
+                requestId: latest.requestId,
+                ...(latest.label === undefined ? {} : { label: latest.label }),
+                ...(latest.pkg === undefined ? {} : { pkg: latest.pkg }),
+              });
+            }
+          }
+          if (adopted || actions.length > 0) void created.reconcile();
+        })
+        .catch(() => {
+          created.notifyFactChanged();
+        });
+      const offFacts = [
+        subscribeFactRevision(MARKET_FACT, () => created.notifyFactChanged()),
+        subscribeFactRevision(MARKET_JOURNAL_FACT, () => created.notifyFactChanged()),
+      ];
+      void created.reconcile();
+      return () => {
+        adoption.abort();
+        for (const off of offFacts) off();
+        created.dispose();
+        if (active === created) active = null;
+      };
+    },
   };
 }

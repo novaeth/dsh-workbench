@@ -4,7 +4,7 @@ import { AddModuleModal } from './AddModuleShell';
 import { AddModuleTaskModal } from './AddModuleTaskView';
 import { AddModuleWizardBody, AddModuleWizardFooter } from './AddModuleWizard';
 import { useAddModule, type AddModulePreset } from './use-add-module';
-import { useAddTask } from './use-add-task';
+import { useAddTask, useAddTaskModule } from './use-add-task';
 
 export interface AddModuleDialogProps {
   readonly t: Translate;
@@ -33,6 +33,7 @@ function AddModuleContent({
     inspectFailedText: t('panels.market.checkFailed'),
     ...(preset === undefined ? {} : { preset }),
   });
+  const add = useAddTaskModule();
   const task = useAddTask();
   if (
     task !== null &&
@@ -43,6 +44,7 @@ function AddModuleContent({
         t={t}
         task={task}
         state={state}
+        onClear={add.clear}
         onClose={onClose}
       />
     );

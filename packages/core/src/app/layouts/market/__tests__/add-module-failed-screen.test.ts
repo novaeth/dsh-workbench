@@ -30,7 +30,10 @@ vi.mock('../add/use-add-module', () => ({
   useAddModule: () => holder.state,
 }));
 
-vi.mock('../add/use-add-task', () => ({ useAddTask: () => holder.task }));
+vi.mock('../add/use-add-task', () => ({
+  useAddTask: () => holder.task,
+  useAddTaskModule: () => ({ clear: () => undefined }),
+}));
 
 vi.mock('../../rightbar/hooks/use-market-snapshot', () => ({
   useMarketJournal: () => ({ phase: 'loading' }),
@@ -132,7 +135,7 @@ function taskModalBody(input: {
   readonly state: AddModuleState;
 }): string {
   const modal = invoke(
-    AddModuleTaskModal({ t, task: input.task, state: input.state, onClose: () => undefined }),
+    AddModuleTaskModal({ t, task: input.task, state: input.state, onClear: () => undefined, onClose: () => undefined }),
   ) as unknown as { props: { readonly children?: unknown } };
   return texts(modal.props.children).join('|');
 }
@@ -191,7 +194,7 @@ describe('添加模块：安装任务弹窗不显示输入引导语', () => {
   it('★ 安装任务弹窗没有输入提示，输入弹窗保留输入提示', () => {
     const task = taskOfMock(mockOf('installing')) as MarketAddTask;
     const taskDialog = invoke(
-      AddModuleTaskModal({ t, task, state: stateOf('installing'), onClose: () => undefined }),
+      AddModuleTaskModal({ t, task, state: stateOf('installing'), onClear: () => undefined, onClose: () => undefined }),
     ) as unknown as { props: Record<string, unknown> };
     expect(taskDialog.props['description']).toBeUndefined();
 
@@ -224,7 +227,7 @@ describe('添加模块：安装中可以切到后台', () => {
       late: null,
     } as unknown as MarketAddTask;
     const state = { cancelling: false, cancelInstall } as unknown as AddModuleState;
-    const modal = invoke(AddModuleTaskModal({ t, task, state, onClose })) as unknown as {
+    const modal = invoke(AddModuleTaskModal({ t, task, state, onClear: () => undefined, onClose })) as unknown as {
       props: { readonly onClose: () => void; readonly footer?: unknown };
     };
 
@@ -343,7 +346,7 @@ describe('添加模块：取消安装失败留在任务视图里', () => {
   it('★ 取消失败原因出现在安装中任务视图，任务仍停在安装中', () => {
     const state = { cancelling: false, cancelInstall: () => undefined } as unknown as AddModuleState;
     const modal = invoke(
-      AddModuleTaskModal({ t, task, state, onClose: () => undefined }),
+      AddModuleTaskModal({ t, task, state, onClear: () => undefined, onClose: () => undefined }),
     ) as unknown as { readonly props: { readonly children?: unknown } };
     const body = renderToStaticMarkup(createElement('div', null, modal.props.children as ReactElement));
 
@@ -355,7 +358,7 @@ describe('添加模块：取消安装失败留在任务视图里', () => {
     const cancelInstall = vi.fn();
     const state = { cancelling: false, cancelInstall } as unknown as AddModuleState;
     const modal = invoke(
-      AddModuleTaskModal({ t, task, state, onClose: () => undefined }),
+      AddModuleTaskModal({ t, task, state, onClear: () => undefined, onClose: () => undefined }),
     ) as unknown as { readonly props: { readonly footer?: unknown } };
     const cancel = buttonsOf(modal.props.footer).find(
       (one) => one.label === zh['panels.market.add.cancel'],
@@ -384,7 +387,7 @@ describe('添加模块：移除失败留在任务视图里', () => {
       late: null,
     } as unknown as MarketAddTask;
     const modal = invoke(
-      AddModuleTaskModal({ t, task, state, onClose: () => undefined }),
+      AddModuleTaskModal({ t, task, state, onClear: () => undefined, onClose: () => undefined }),
     ) as unknown as { readonly props: { readonly children?: unknown; readonly footer?: unknown } };
     const body = texts(modal.props.children).join('|');
 

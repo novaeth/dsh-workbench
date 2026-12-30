@@ -4,21 +4,12 @@ import { readBundleInspection, readBundleRegistries } from '@/shared/hooks/data/
 import { dropCapabilityConclusion } from '@/shared/hooks/runtime/capability-store';
 import { postWrite } from '@/shared/hooks/runtime/use-host-write';
 import {
-  beginMarketAddTask,
-  failMarketAddTask,
-  marketAddTask,
-  marketAddTaskModule,
-  markMarketAddTaskUnresponsive,
-  setMarketAddTaskActionFailure,
-  settleMarketAddTask,
-  subscribeMarketAddTask,
-} from '../../rightbar/market-state/market-add-task';
-import {
   readRegistryPrefs,
   writeRegistryChoice,
   writeRegistryCustom,
 } from './add-module-registry-prefs';
 import { createAddModuleSession } from './add-module-session';
+import { useAddTaskModule } from './use-add-task';
 import type {
   AddModuleClock,
   AddModulePreset,
@@ -70,6 +61,7 @@ const ADD_MODULE_INTENTS = [
 ] as const;
 
 export function useAddModule(options: UseAddModuleOptions): AddModuleState {
+  const add = useAddTaskModule();
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;
@@ -89,14 +81,14 @@ export function useAddModule(options: UseAddModuleOptions): AddModuleState {
         writeCustom: writeRegistryCustom,
       },
       ledger: {
-        begin: beginMarketAddTask,
-        settle: settleMarketAddTask,
-        fail: failMarketAddTask,
-        actionFailure: setMarketAddTaskActionFailure,
-        recoverSupply: (requestId, supply) => marketAddTaskModule()?.recoverSupply(requestId, supply),
-        unresponsive: markMarketAddTaskUnresponsive,
-        current: marketAddTask,
-        subscribe: subscribeMarketAddTask,
+        begin: add.begin,
+        settle: add.settle,
+        fail: add.fail,
+        actionFailure: add.actionFailure,
+        recoverSupply: add.recoverSupply,
+        unresponsive: add.markUnresponsive,
+        current: add.current,
+        subscribe: add.subscribe,
       },
       get onInstalled() {
         return (kind?: 'installed' | 'removed') => latest.current.onInstalled(kind);

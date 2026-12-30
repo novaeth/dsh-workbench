@@ -8,7 +8,6 @@ import {
 import {
   newAddTask,
   type MarketAddTask,
-  type MarketAddTaskInput,
   type MarketAddTaskLedger,
   type MarketAddTaskOutcome,
   type MarketAddTaskSeed,
@@ -220,53 +219,4 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       setAddTask(null);
     },
   };
-}
-
-let activeAddTask: MarketAddTaskModule | null = null;
-
-export function activateMarketAddTask(add: MarketAddTaskModule): () => void {
-  activeAddTask = add;
-  return () => {
-    if (activeAddTask === add) activeAddTask = null;
-  };
-}
-
-export function marketAddTask(): MarketAddTask | null {
-  return activeAddTask?.current() ?? null;
-}
-
-export function subscribeMarketAddTask(listener: () => void): () => void {
-  return activeAddTask?.subscribe(listener) ?? ((): void => undefined);
-}
-
-export function beginMarketAddTask(input: MarketAddTaskInput): boolean {
-  return activeAddTask?.begin(input) ?? false;
-}
-
-export function settleMarketAddTask(requestId: string, outcome: MarketAddTaskOutcome): void {
-  activeAddTask?.settle(requestId, outcome);
-}
-
-export function failMarketAddTask(requestId: string, failure: MarketAddTaskFailure): void {
-  activeAddTask?.fail(requestId, failure);
-}
-
-export function setMarketAddTaskActionFailure(requestId: string, failure: MarketAddTaskFailure | null): void {
-  activeAddTask?.actionFailure(requestId, failure);
-}
-
-export function markMarketAddTaskUnresponsive(requestId: string): void {
-  activeAddTask?.markUnresponsive(requestId);
-}
-
-export function marketAddTaskModule(): MarketAddTaskModule | null {
-  return activeAddTask;
-}
-
-export function clearMarketAddTask(): void {
-  activeAddTask?.clear();
-}
-
-export function viewMarketAddTask(requestId: string | null): void {
-  activeAddTask?.view(requestId);
 }

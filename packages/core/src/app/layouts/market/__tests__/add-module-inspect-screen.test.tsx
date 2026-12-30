@@ -24,7 +24,10 @@ vi.mock('../add/use-add-module', () => ({
   },
 }));
 
-vi.mock('../add/use-add-task', () => ({ useAddTask: () => null }));
+vi.mock('../add/use-add-task', () => ({
+  useAddTask: () => null,
+  useAddTaskModule: () => ({ clear: () => undefined }),
+}));
 
 interface ComponentElement {
   readonly type: (props: Record<string, unknown>) => unknown;
