@@ -286,11 +286,17 @@ export const checks = [
     run(_ctx, report) {
 
       const page = read(pkg('src/modules/panels/model/diy-browser/diy-page.ts'));
+      const gateSource = read(pkg('src/modules/panels/model/diy-browser/diy-page-gate.ts'));
       const pre = page.slice(
-        page.indexOf('const held = store?.live'),
+        page.indexOf('const facts ='),
         page.indexOf('const handshake = await readyPageOf'),
       );
-      const gate = page.includes('requirePact !== false') && pre.includes('held === null') && pre.includes('debugMissingPactText');
+      const gate =
+        gateSource.includes('requirePact !== false') &&
+        gateSource.includes('held === null') &&
+        gateSource.includes('missingPactText') &&
+        pre.includes('pageGateOf(facts)') &&
+        pre.includes('before.verdict');
       const door = pkg('src/modules/panels/model/diy-browser/diy-debug-tools.ts');
       const bypass = walk(pkg('src/modules/panels/model'))
         .filter((one) => !one.endsWith('.test.ts'))

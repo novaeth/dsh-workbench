@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import type { WorkbenchPage } from '../diy-browser/diy-browser';
-import { boardStateOf, debugOffBoardText, pageAt } from '../diy-browser/diy-page';
+import { boardStateOf, pageAt } from '../diy-browser/diy-page';
+import { pageGateOf, type PageGateFacts } from '../diy-browser/diy-page-gate';
 import {
   DIY_CLICK_TOOL,
   DIY_DEBUG_START_TOOL,
@@ -122,18 +124,45 @@ describe('板事实：那一屏画着哪块板', () => {
       name: 'demo',
       startedAt: 0,
       at: 0,
-    } as Parameters<typeof debugOffBoardText>[0];
+    } as DebugState;
+    const handshake = {
+      ok: true,
+      bound: false,
+      page: page({ ok: true, url: 'http://127.0.0.1:3081/', title: '工作台', where: '', board: rig.WORKSHOP(), open: true, shown: true }),
+      reason: '',
+    };
+    const facts = (situation: NonNullable<PageGateFacts['situation']>) =>
+      pageGateOf({
+        options: {},
+        pageDebug: true,
+        bridge: true,
+        held,
+        sessionId: 's1',
+        unit: 'demo',
+        pool: ['demo'],
+        title: '工坊',
+        handshake,
+        board: 'other',
+        situation,
+      });
+    const textOf = (situation: NonNullable<PageGateFacts['situation']>): string => {
+      const result = facts(situation);
+      expect(result.verdict).toBe('refuse');
+      if (result.verdict !== 'refuse') throw new Error('expected refuse');
+      expect(result.code).toBe('off-board');
+      return result.text;
+    };
 
-    expect(debugOffBoardText(held, 'off-workspace')).toContain('不在「工坊」');
-    expect(debugOffBoardText(held, 'off-workspace')).toContain('切回「工坊」');
-    expect(debugOffBoardText(held, 'panel-closed')).toContain('工作台看板未显示在页面上');
-    expect(debugOffBoardText(held, 'panel-closed')).toContain('把「工作台看板」切回');
-    expect(debugOffBoardText(held, 'other-board')).toContain('显示的不是「工坊」的面板');
+    expect(textOf('off-workspace')).toContain('不在「工坊」');
+    expect(textOf('off-workspace')).toContain('切回「工坊」');
+    expect(textOf('panel-closed')).toContain('工作台看板未显示在页面上');
+    expect(textOf('panel-closed')).toContain('把「工作台看板」切回');
+    expect(textOf('other-board')).toContain('显示的不是「工坊」的面板');
 
     for (const one of ['off-workspace', 'panel-closed', 'other-board'] as const) {
-      expect(debugOffBoardText(held, one)).toContain('进行中');
-      expect(debugOffBoardText(held, one)).toContain('workbench_diy_debug_pause');
-      expect(debugOffBoardText(held, one)).not.toContain('已自动落 paused');
+      expect(textOf(one)).toContain('进行中');
+      expect(textOf(one)).toContain('workbench_diy_debug_pause');
+      expect(textOf(one)).not.toContain('已自动落 paused');
     }
   });
 
