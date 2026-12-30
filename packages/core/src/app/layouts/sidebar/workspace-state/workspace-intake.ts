@@ -11,15 +11,21 @@ export interface WorkspaceIntakeInput {
   readonly longTasks: LongTaskPresence;
   readonly ungroupedWorkspace: WorkspaceView;
   readonly closeSearch: () => void;
-  readonly createWorkspace: (path: string) => Promise<{ workspaceId?: string } | undefined>;
+  readonly createWorkspace: WorkspaceCreate;
   readonly pickDirectory: () => Promise<string | null>;
   readonly openSession: (sessionId: string) => void;
   readonly startSession: (workspaceId?: string) => void;
 }
 
+export type WorkspaceCreate = (
+  path: string,
+  options?: { readonly acceptInstallationDirectory?: boolean },
+) => Promise<{ workspaceId?: string } | undefined>;
+
 export interface WorkspaceIntakeSnapshot {
   readonly stage: 'idle' | 'picking' | 'creating';
   readonly createFailed: boolean;
+  readonly installationPrompt: string | null;
 }
 
 export interface WorkspaceIntake {
@@ -28,7 +34,16 @@ export interface WorkspaceIntake {
   pickProject(workspaceId: string): void;
   adoptWorkspace(path: string): Promise<boolean>;
   addProject(): void;
+  acceptInstallationDirectory(): void;
+  chooseAnotherDirectory(): void;
+  cancelInstallationDirectory(): void;
   dispose(): void;
+}
+
+function isInstallationDirectoryFailure(error: unknown): boolean {
+  if (!(error instanceof Error) || error.name !== 'WorkspaceCreateError') return false;
+  const rpcError = (error as Error & { rpcError?: { code?: unknown } }).rpcError;
+  return rpcError?.code === 'workspace/installation-directory';
 }
 
 function firstSessionIdOf(
@@ -42,9 +57,10 @@ function firstSessionIdOf(
 }
 
 export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): WorkspaceIntake {
-  let snapshot: WorkspaceIntakeSnapshot = { stage: 'idle', createFailed: false };
+  let snapshot: WorkspaceIntakeSnapshot = { stage: 'idle', createFailed: false, installationPrompt: null };
   let operation = 0;
   let disposed = false;
+  let promptDecision: ((decision: 'accept' | 'choose-again' | 'cancel') => void) | null = null;
   const listeners = createListeners();
 
   const publish = (next: WorkspaceIntakeSnapshot): void => {
@@ -56,7 +72,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
   const begin = (stage: WorkspaceIntakeSnapshot['stage']): number | null => {
     if (disposed || snapshot.stage !== 'idle') return null;
     operation += 1;
-    publish({ stage, createFailed: false });
+    publish({ stage, createFailed: false, installationPrompt: null });
     return operation;
   };
 
@@ -87,39 +103,65 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
     else input.openSession(picked);
   };
 
-  const createAt = async (token: number, path: string, onCreated: (workspaceId: string) => void): Promise<boolean> => {
+  const createAt = async (
+    token: number,
+    path: string,
+    onCreated: (workspaceId: string) => void,
+    accepted = false,
+  ): Promise<boolean> => {
     if (!current(token)) return false;
-    publish({ stage: 'creating', createFailed: false });
+    publish({ stage: 'creating', createFailed: false, installationPrompt: null });
     try {
-      const view = await read().createWorkspace(path);
+      const view = await read().createWorkspace(
+        path,
+        accepted ? { acceptInstallationDirectory: true } : undefined,
+      );
       if (!current(token)) return false;
       if (view?.workspaceId === undefined) {
-        publish({ stage: 'creating', createFailed: true });
+        publish({ stage: 'creating', createFailed: true, installationPrompt: null });
         return false;
       }
       onCreated(view.workspaceId);
       return true;
     } catch (error) {
+      if (current(token) && isInstallationDirectoryFailure(error)) {
+        publish({ stage: 'creating', createFailed: false, installationPrompt: path });
+        const decision = await new Promise<'accept' | 'choose-again' | 'cancel'>((resolve) => {
+          promptDecision = resolve;
+        });
+        if (!current(token)) return false;
+        promptDecision = null;
+        publish({ stage: 'creating', createFailed: false, installationPrompt: null });
+        if (decision === 'accept') return await createAt(token, path, onCreated, true);
+        if (decision === 'choose-again') {
+          publish({ stage: 'picking', createFailed: false, installationPrompt: null });
+          return await pickAndCreate(token, onCreated);
+        }
+        publish({ stage: 'idle', createFailed: false, installationPrompt: null });
+        return false;
+      }
       console.warn('[dsh-workbench] 工作区添加失败', error);
-      if (current(token)) publish({ stage: 'creating', createFailed: true });
+      if (current(token)) publish({ stage: 'creating', createFailed: true, installationPrompt: null });
       return false;
     } finally {
-      if (current(token)) publish({ stage: 'idle', createFailed: snapshot.createFailed });
+      if (current(token)) publish({ stage: 'idle', createFailed: snapshot.createFailed, installationPrompt: null });
     }
   };
 
-  const pickAndAdd = async (token: number): Promise<void> => {
+  const pickAndCreate = async (token: number, onCreated: (workspaceId: string) => void): Promise<boolean> => {
     try {
+      if (!current(token)) return false;
       const path = await read().pickDirectory();
-      if (!current(token)) return;
+      if (!current(token)) return false;
       if (path === null || path === '') {
-        publish({ stage: 'idle', createFailed: false });
-        return;
+        publish({ stage: 'idle', createFailed: false, installationPrompt: null });
+        return false;
       }
-      await createAt(token, path, pickProject);
+      return await createAt(token, path, onCreated);
     } catch (error) {
       console.warn('[dsh-workbench] 目录选择失败', error);
-      if (current(token)) publish({ stage: 'idle', createFailed: false });
+      if (current(token)) publish({ stage: 'idle', createFailed: false, installationPrompt: null });
+      return false;
     }
   };
 
@@ -135,12 +177,23 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
     },
     addProject() {
       const token = begin('picking');
-      if (token !== null) void pickAndAdd(token);
+      if (token !== null) void pickAndCreate(token, pickProject);
+    },
+    acceptInstallationDirectory() {
+      promptDecision?.('accept');
+    },
+    chooseAnotherDirectory() {
+      promptDecision?.('choose-again');
+    },
+    cancelInstallationDirectory() {
+      promptDecision?.('cancel');
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       operation += 1;
+      promptDecision?.('cancel');
+      promptDecision = null;
       listeners.clear();
     },
   };
@@ -166,8 +219,12 @@ export function useWorkspaceIntake(input: WorkspaceIntakeInput) {
     creating: snapshot.stage === 'creating',
     busy: snapshot.stage !== 'idle',
     createFailed: snapshot.createFailed,
+    installationPrompt: snapshot.installationPrompt,
     pickProject: intake.pickProject,
     adoptWorkspace: intake.adoptWorkspace,
     addProject: intake.addProject,
+    acceptInstallationDirectory: intake.acceptInstallationDirectory,
+    chooseAnotherDirectory: intake.chooseAnotherDirectory,
+    cancelInstallationDirectory: intake.cancelInstallationDirectory,
   };
 }

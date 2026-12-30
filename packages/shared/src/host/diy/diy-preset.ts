@@ -16,8 +16,6 @@ export const DIY_PRESET_DESCRIPTION =
 /** DIY preset 在模式菜单里的排序（排在 dsh 出厂的几个模式之后）。 */
 export const DIY_PRESET_ORDER = 9;
 
-const NEVER_SOURCE_PRESET_IDS: ReadonlySet<string> = new Set(['cordis']);
-
 export function diyPresetDescriptionOf(sourceName: string): string {
   return `${DIY_PRESET_DESCRIPTION}（基于「${sourceName}」）`;
 }
@@ -185,7 +183,7 @@ export function diyPresetSourcesOf(
       name: (text(declaration.name) || null),
       description: (text(declaration.description) || null),
       order: orderOf(declaration.order),
-      usable: !NEVER_SOURCE_PRESET_IDS.has(id) && usableOf(declaration.plugins),
+      usable: usableOf(declaration.plugins),
     });
   }
   return rows.sort(sourceOrder);

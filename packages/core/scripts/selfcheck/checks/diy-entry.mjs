@@ -48,8 +48,8 @@ export const checks = [
         `接线 ${wired} · 只在空工坊建 ${workshop.includes('sessionIds.length > 0')} · 带 DIY 预设 ${workshop.includes('agentPreset: DIY_PRESET_ID')} · 有控制器才建 ${workshop.includes("'sessionController'")}`,
       );
     }),
-  check('★ DIY preset 在启动时按选中的模式派生（默认 standard，无生成物）', (_ctx, report) => {
-      const title = '★ DIY preset 在启动时按选中的模式派生（默认 standard，无生成物）';
+  check('★ DIY preset 在启动时按选中的模式派生（默认 ptc，无生成物）', (_ctx, report) => {
+      const title = '★ DIY preset 在启动时按选中的模式派生（默认 ptc，无生成物）';
       const hostEntry = read(pkg('src/app/host.ts'));
       const hostSide = read(pkg('src/shared/api/host/diy-preset/diy-preset.ts'));
       const orchestration = read(pkg('src/shared/api/host/diy-preset/diy-preset-host.ts'));

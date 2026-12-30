@@ -1,6 +1,6 @@
 # 左栏自定义模式：与官方对照账本
 
-记录工作台自定义左栏相对官方 `@deepseek-ai/dsh-client-ui-sidebar`（外壳）与 `@deepseek-ai/dsh-client-ui-workspace`（工作区浏览器、会话行、搜索、视图选项）的差异、判定和接入方式。基线是 dsh `0.4.0-alpha.2`（2026-12-26）。
+记录工作台自定义左栏相对官方 `@deepseek-ai/dsh-client-ui-sidebar`（外壳）与 `@deepseek-ai/dsh-client-ui-workspace`（工作区浏览器、会话行、搜索、视图选项）的差异、判定和接入方式。基线是 dsh `0.4.1-alpha.1`（2026-12-30）。
 
 **为什么有这份账本**：2026-12-26 升级到 `0.4.0-alpha.2` 时只按上游 upgrade guide 迁了搜索 API（`sessions.search` → `searchStream`），没发现官方 `ui-workspace` 搜索已改成流式、分层排序、高亮摘要、两行 excerpt、分页、退避重试与 rail 入口。自定义档停用的是官方外壳 `ui-sidebar`，`ui-workspace` 插件本身仍在运行（右键菜单、覆盖层对话框、行尾快捷钮和部分快捷键都来自它）；被替换的界面不会以编译或测试失败暴露差异，必须靠源码对照和这份账本。
 
@@ -43,7 +43,7 @@
 | 搜索 | 不展示工作区标签、不展示归档结果行/取消归档 | 同工作区标签恒定；无归档浏览面，取消归档是要走动作路由的写操作 |
 | 工作区 | 下拉切换器（搜索工作区、分组、工坊、未分组、attention、⋯ 菜单）替代官方内联项目树 | 产品形态 |
 | 工作区 | 没有视图选项（按工作区/树/单列表、手动/最近排序、归档筛选）与工作区拖拽排序 | 单工作区视角，无归档展示 |
-| 工作区 | 添加工作区放在下拉底部、直接系统选目录；不支持 `sidebar.workspaces.directoryFlow` 槽 | 仓内无 directoryFlow 提供方；若需要插件自定义目录选择器再评估 |
+| 工作区 | 添加工作区放在下拉底部、直接系统选目录；不支持 `sidebar.workspaces.directoryFlow` 槽 | 仓内无 directoryFlow 提供方；若需要插件自定义目录选择器再评估；安装目录内二次确认按官方对齐（见 FOLLOW） |
 | 会话列表 | 仅当前工作区/未分组；「最近」分组（默认 3 条、可折叠、加载更多） | 产品形态 |
 | 会话行 | 保留键盘聚焦（Tab + Enter/Space）与行内 ⋯ 双击/右键 | 搜索态与列表态都保留；官方搜索行只挂 onClick |
 | 外壳 | 无本地构建版本号/复制 toast；logo 点击回对话面板 | 自有品牌区；版本信息另有调试入口 |
@@ -54,7 +54,7 @@
 
 ## FOLLOW（默认对齐）
 
-| 面 | 条目 | 状态（2026-12-26） | 实现/验证 |
+| 面 | 条目 | 状态（2026-12-30） | 实现/验证 |
 |---|---|---|---|
 | 搜索 | 流式 `searchStream`：`matches` 帧边到边渲染、`done` 帧读 `available/hasMore/complete/progress` | 已对齐 | `client.tsx`、`use-session-search.ts` |
 | 搜索 | 150ms 防抖、切查询/卸载 abort 旧请求 | 已对齐 | `use-session-search.ts` |
@@ -73,6 +73,7 @@
 | 外壳 | 折叠 150ms settle 保留宽内容、焦点归还、指针离开静默滚动条、drawer/modal 层 | 未做（技术债，抽屉模式需先确认是否用） | — |
 | 外壳 | 面板 rail Tooltip | 未做（小项） | — |
 | 会话行 | 行双击重命名 | 被上游私有状态挡住 | 记 U5；不自写对话框（界面直写平台） |
+| 工作区 | 添加工作区落在安装目录内时弹确认（仍要添加 / 重新选择 / 关闭），确认后带 `acceptInstallationDirectory` 重发；重新选择重开系统目录选择 | 已对齐 | `workspace-intake.ts`、`WorkspaceInstallationDialog.tsx`、`sidebar-controller.ts`、`workspace-intake.test.ts` |
 
 ## TRIAGE（升级时提交评估）
 
@@ -89,3 +90,10 @@
 - 明确新增 OWNED：搜索态保留最近组；单工作区范围与 `archived:'exclude'`。
 - 2026-12-26 第二批小项：⋯ 改用官方 `contextMenu.button` 工厂并移除自写菜单打开链路；会话悬停卡补工作目录（原样显示）；列表空态改图标 + 文案；水印 10 确认为 OWNED。
 - 待办：见 FOLLOW 未做项；上游缺口见 U5 与 `dsh-upstream-gaps.md`。
+
+
+## 本轮落地记录（2026-12-30）
+
+- 对照 `0.4.0-alpha.2` → `0.4.1-alpha.1` 的 `src` diff：`ui-sidebar` 只改滚动条静默态挂载点（`data-sidebar-scrollbar-quiet` 由滚动容器自身持有）与 Windows 标题栏样式作用域（`windowsTitlebar` 类），slot 声明面未变，工作台自有滚动模型不接官方 scroll handoff，保持 OWNED；`ui-workspace` 新增安装目录内添加工作区确认弹窗与 `workspace/installation-directory` 错误，已在自定义添加流程 FOLLOW（见上表与 `dsh-upstream-gaps.md` U5）；`ui-sidebar-right` 只改分屏标记与样式，自动同步未变，U4 维持；`ui-plugin-manager` 只改详情页描边 `corner-shape`；`ui-conversation` 升级收件箱准入显示与输入栏布局，官方对话整体沿用，无自定义渲染面需要对齐。
+- 新增测试：`workspace-intake.test.ts` 覆盖安装目录拒绝 → 确认重发 / 重新选择 / 取消或卸载；`sidebar-controller.test.ts` 覆盖 `acceptInstallationDirectory` 透传。
+- 待办：既有 FOLLOW 未做项与 U5 私有状态缺口不变。

@@ -23,7 +23,7 @@ function snapshotOf(extra: Partial<PreflightSnapshot> = {}): PreflightSnapshot {
     steps: [],
     at: 0,
     paths: { workbenchRoot: '/tmp/wb', dshHome: '/tmp/home' },
-    hostFacts: { version: '0.3.0-rc.5', from: 'DSH_VERSION', profileDir: '/tmp/home/profiles/workbench', verified: '0.4.0-alpha.2' },
+    hostFacts: { version: '0.3.0-rc.5', from: 'DSH_VERSION', profileDir: '/tmp/home/profiles/workbench', verified: '0.4.1-alpha.1' },
     ...extra,
   };
 }
@@ -47,7 +47,7 @@ function viewOf(snapshot: PreflightSnapshot, env: Partial<GateViewEnv> = {}, tr:
   return gateViewOf(snapshot, { ...ENV, ...env }, tr);
 }
 
-const NEWER = { tier: 'newer' as const, runtime: '0.5.0', verified: '0.4.0-alpha.2' };
+const NEWER = { tier: 'newer' as const, runtime: '0.5.0', verified: '0.4.1-alpha.1' };
 const OLDER = { ...NEWER, tier: 'older' as const, runtime: '0.3.0-rc.5', command: 'npm i -g @deepseek-ai/dsh@latest' };
 
 describe('gateViewOf：门开不开 + 提示 + 重试从哪步起', () => {
@@ -65,7 +65,7 @@ describe('gateViewOf：门开不开 + 提示 + 重试从哪步起', () => {
     expect(viewOf(snapshotOf({ bridgeIssues: ['daemon-stale'] })).hint).toBe(t('env.bridge.hold.other'));
     expect(viewOf(snapshotOf({ bridgeIssues: ['profile-stale'] })).hint).toBe(t('env.bridge.hold.other'));
     expect(viewOf(snapshotOf({ bridgeIssues: ['daemon', 'extension'] })).hint).toBe(t('env.bridge.hold.other'));
-    expect(viewOf(snapshotOf({ hostGap: NEWER })).hint).toBe(t('env.hostVersion.newer.why', { host: hostLabel(), runtime: '0.5.0', verified: '0.4.0-alpha.2' }));
+    expect(viewOf(snapshotOf({ hostGap: NEWER })).hint).toBe(t('env.hostVersion.newer.why', { host: hostLabel(), runtime: '0.5.0', verified: '0.4.1-alpha.1' }));
     expect(viewOf(snapshotOf({ diyGap: { kind: 'broken-row', rows: ['a'], detail: 'x' } })).hint).toBe(t('env.diy.hold'));
     expect(viewOf({ phase: 'failed', steps: [], at: 0 }).hint).toBe(t('env.failed'));
   });
@@ -330,7 +330,7 @@ describe('gateViewOf：卡片（修复卡 / DIY / 宿主版本 / 兜底）', () 
     };
     const web = viewOf(snapshotOf({ diyGap: gap, hostGap: OLDER }));
     expect(web.cards.diy?.reason).toContain('0.3.0-rc.5');
-    expect(web.cards.diy?.reason).toContain('0.4.0-alpha.2');
+    expect(web.cards.diy?.reason).toContain('0.4.1-alpha.1');
     expect(web.cards.diy?.methods?.[0]?.steps[0]).toEqual({
       text: t('env.diy.older.step', { host: hostLabel() }),
       command: 'npm i -g @deepseek-ai/dsh@latest',
@@ -374,7 +374,7 @@ describe('gateViewOf：卡片（修复卡 / DIY / 宿主版本 / 兜底）', () 
   it('★ 宿主版本卡：网页版给升级命令，桌面版换成不带命令的一步；原因说清两版', () => {
     const web = viewOf(snapshotOf({ hostGap: OLDER, steps: [stepOf('host', { status: 'warn' })] }));
     expect(web.cards.host?.actions).toEqual(['skip']);
-    expect(web.cards.host?.reason).toBe(t('env.hostVersion.older.why', { host: hostLabel(), runtime: '0.3.0-rc.5', verified: '0.4.0-alpha.2' }));
+    expect(web.cards.host?.reason).toBe(t('env.hostVersion.older.why', { host: hostLabel(), runtime: '0.3.0-rc.5', verified: '0.4.1-alpha.1' }));
     expect(web.cards.host?.methods?.[0]?.steps[0]).toEqual({
       text: t('env.hostVersion.older.step', { host: hostLabel() }),
       command: 'npm i -g @deepseek-ai/dsh@latest',
@@ -386,7 +386,7 @@ describe('gateViewOf：卡片（修复卡 / DIY / 宿主版本 / 兜底）', () 
     expect(desktop.cards.host?.methods?.[0]?.steps[0]?.text).toBe(`升级 ${hostLabel()}，然后重启。`);
     expect(desktop.cards.host?.methods?.[0]?.steps[0]?.command).toBeUndefined();
     const newer = viewOf(snapshotOf({ hostGap: NEWER }));
-    expect(newer.cards.host?.reason).toBe(t('env.hostVersion.newer.why', { host: hostLabel(), runtime: '0.5.0', verified: '0.4.0-alpha.2' }));
+    expect(newer.cards.host?.reason).toBe(t('env.hostVersion.newer.why', { host: hostLabel(), runtime: '0.5.0', verified: '0.4.1-alpha.1' }));
     expect(newer.cards.host?.methods?.[0]?.steps[0]?.command).toBeUndefined();
   });
 });

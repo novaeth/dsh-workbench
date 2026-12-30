@@ -30,6 +30,7 @@ function harness(
     environments?: readonly EnvironmentView[];
     session?: SessionSummary | null;
     presets?: boolean;
+    pendingPresets?: boolean;
     defaultPreset?: string;
     select?: () => Promise<{ ok: boolean }>;
     contextMenus?: { notify: ReturnType<typeof vi.fn> };
@@ -88,10 +89,12 @@ function harness(
             agentPresets: {
               select,
               list: () =>
-                Promise.resolve({
-                  ok: true as const,
-                  value: { presets: [{ id: input.defaultPreset ?? 'standard', isDefault: true }] },
-                }),
+                input.pendingPresets === true
+                  ? new Promise(() => {})
+                  : Promise.resolve({
+                      ok: true as const,
+                      value: { presets: [{ id: input.defaultPreset ?? 'ptc', isDefault: true }] },
+                    }),
             },
           },
     workspaces: {
@@ -138,14 +141,20 @@ describe('工坊空白会话补 DIY 模式', () => {
     expect(select).toHaveBeenCalledTimes(1);
   });
 
-  it('★ dsh 建会话就把默认模式写进 header（standard）—— 那不算用户选过，照样补', () => {
-    const standard = harness({ session: sessionOf({ preset: 'standard' }) });
-    installWorkshopPreset(standard.ctx);
-    expect(standard.select).toHaveBeenCalledWith('s1', DIY_PRESET_ID);
+  it('★ dsh 建会话就把默认模式写进 header（ptc）—— 那不算用户选过，照样补', () => {
+    const byDefault = harness({ session: sessionOf({ preset: 'ptc' }) });
+    installWorkshopPreset(byDefault.ctx);
+    expect(byDefault.select).toHaveBeenCalledWith('s1', DIY_PRESET_ID);
+  });
+
+  it('★ 名册还没返回时按官方默认 ptc 兜底：写进 header 的 ptc 也照样补', () => {
+    const loading = harness({ session: sessionOf({ preset: 'ptc' }), pendingPresets: true });
+    installWorkshopPreset(loading.ctx);
+    expect(loading.select).toHaveBeenCalledWith('s1', DIY_PRESET_ID);
   });
 
   it('用户选了别的模式就不碰；开跑之后也不碰', () => {
-    const chosen = harness({ session: sessionOf({ preset: 'ptc' }) });
+    const chosen = harness({ session: sessionOf({ preset: 'standard' }) });
     installWorkshopPreset(chosen.ctx);
     expect(chosen.select).not.toHaveBeenCalled();
 

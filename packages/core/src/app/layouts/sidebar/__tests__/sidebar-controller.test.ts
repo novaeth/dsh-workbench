@@ -72,7 +72,7 @@ function fakeCtx(options: CtxOptions = {}) {
     toggleSidebar: vi.fn(),
     selectPanel: vi.fn(),
     deleteWorkspace: vi.fn(async () => undefined),
-    createWorkspace: vi.fn(async (input: { path: string }) => ({ workspaceId: `id:${input.path}` })),
+    createWorkspace: vi.fn(async (input: { path: string; acceptInstallationDirectory?: boolean }) => ({ workspaceId: `id:${input.path}` })),
     searchStream: vi.fn((request: unknown, signal: unknown) => ({ request, signal })),
   };
   const services: Record<string, unknown> = {
@@ -194,7 +194,9 @@ describe('侧栏控制器：动作落到官方服务', () => {
     sidebar.selectPanel(null);
     expect(calls.selectPanel.mock.calls).toEqual([['market'], [null]]);
     await expect(sidebar.createWorkspace('/x')).resolves.toEqual({ workspaceId: 'id:/x' });
-    expect(calls.createWorkspace).toHaveBeenCalledWith({ path: '/x' });
+    expect(calls.createWorkspace).toHaveBeenLastCalledWith({ path: '/x' });
+    await expect(sidebar.createWorkspace('/x', { acceptInstallationDirectory: true })).resolves.toEqual({ workspaceId: 'id:/x' });
+    expect(calls.createWorkspace).toHaveBeenLastCalledWith({ path: '/x', acceptInstallationDirectory: true });
   });
 
   it('★ 删工作区：成功给 true，抛错吞成 false 不冒泡', async () => {

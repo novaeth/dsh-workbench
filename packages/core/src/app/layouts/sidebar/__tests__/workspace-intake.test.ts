@@ -138,7 +138,7 @@ describe('Workspace 添加与打开', () => {
     intake.addProject();
     intake.addProject();
     expect(pickDirectory).toHaveBeenCalledTimes(1);
-    expect(intake.getSnapshot()).toEqual({ stage: 'picking', createFailed: false });
+    expect(intake.getSnapshot()).toEqual({ stage: 'picking', createFailed: false, installationPrompt: null });
 
     picked.resolve('/tmp/new');
     await Promise.resolve();
@@ -150,7 +150,7 @@ describe('Workspace 添加与打开', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(calls).toEqual(['close', 'new:w-new']);
-    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: false });
+    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: false, installationPrompt: null });
   });
 
   it('取消目录选择回到空闲，不创建也不报错', async () => {
@@ -160,8 +160,88 @@ describe('Workspace 添加与打开', () => {
     intake.addProject();
     picked.resolve(null);
     await Promise.resolve();
-    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: false });
+    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: false, installationPrompt: null });
     expect(createWorkspace).not.toHaveBeenCalled();
+  });
+
+  it('安装目录内被拒：弹确认，确认后带接受标志重发', async () => {
+    const createWorkspace = vi.fn()
+      .mockRejectedValueOnce(Object.assign(new Error('refused'), {
+        name: 'WorkspaceCreateError',
+        rpcError: { code: 'workspace/installation-directory', message: 'inside', details: { path: '/tmp/new' } },
+      }))
+      .mockResolvedValueOnce({ workspaceId: 'w-new' });
+    const { calls, intake } = fixture({ createWorkspace });
+    const pending = intake.adoptWorkspace('/tmp/new');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(intake.getSnapshot()).toEqual({ stage: 'creating', createFailed: false, installationPrompt: '/tmp/new' });
+    expect(createWorkspace).toHaveBeenCalledTimes(1);
+    expect(createWorkspace).toHaveBeenLastCalledWith('/tmp/new', undefined);
+    intake.acceptInstallationDirectory();
+    expect(await pending).toBe(true);
+    expect(createWorkspace).toHaveBeenCalledTimes(2);
+    expect(createWorkspace).toHaveBeenLastCalledWith('/tmp/new', { acceptInstallationDirectory: true });
+    expect(calls).toEqual(['new:w-new']);
+    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: false, installationPrompt: null });
+  });
+
+  it('安装目录确认里选重新选择：重开目录选择并用新路径创建', async () => {
+    const createWorkspace = vi.fn()
+      .mockRejectedValueOnce(Object.assign(new Error('refused'), {
+        name: 'WorkspaceCreateError',
+        rpcError: { code: 'workspace/installation-directory', message: 'inside' },
+      }))
+      .mockResolvedValueOnce({ workspaceId: 'w-other' });
+    const pickDirectory = vi.fn(async () => '/tmp/other');
+    const { calls, intake } = fixture({ createWorkspace, pickDirectory });
+    const pending = intake.adoptWorkspace('/tmp/new');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(intake.getSnapshot().installationPrompt).toBe('/tmp/new');
+    intake.chooseAnotherDirectory();
+    expect(await pending).toBe(true);
+    expect(pickDirectory).toHaveBeenCalledTimes(1);
+    expect(createWorkspace).toHaveBeenLastCalledWith('/tmp/other', undefined);
+    expect(calls).toEqual(['new:w-other']);
+    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: false, installationPrompt: null });
+  });
+
+  it('安装目录确认里取消或卸载：不创建也不打开会话', async () => {
+    const rejection = () => Object.assign(new Error('refused'), {
+      name: 'WorkspaceCreateError',
+      rpcError: { code: 'workspace/installation-directory', message: 'inside' },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const first = fixture({ createWorkspace: vi.fn().mockRejectedValueOnce(rejection()) });
+    const pendingFirst = first.intake.adoptWorkspace('/tmp/new');
+    await Promise.resolve();
+    await Promise.resolve();
+    first.intake.cancelInstallationDirectory();
+    expect(await pendingFirst).toBe(false);
+    expect(first.calls).toEqual([]);
+    expect(first.intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: false, installationPrompt: null });
+
+    const second = fixture({ createWorkspace: vi.fn().mockRejectedValueOnce(rejection()) });
+    const pendingSecond = second.intake.adoptWorkspace('/tmp/new');
+    await Promise.resolve();
+    await Promise.resolve();
+    second.intake.dispose();
+    expect(await pendingSecond).toBe(false);
+    expect(second.calls).toEqual([]);
+    warn.mockRestore();
+  });
+
+  it('其他创建失败不进安装目录确认', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const createWorkspace = vi.fn().mockRejectedValueOnce(Object.assign(new Error('other'), {
+      name: 'WorkspaceCreateError',
+      rpcError: { code: 'workspace/invalid-path', message: 'bad', details: { path: '/tmp/new' } },
+    }));
+    const { intake } = fixture({ createWorkspace });
+    expect(await intake.adoptWorkspace('/tmp/new')).toBe(false);
+    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: true, installationPrompt: null });
+    warning.mockRestore();
   });
 
   it('创建失败留在原入口，不打开会话', async () => {
@@ -172,7 +252,7 @@ describe('Workspace 添加与打开', () => {
     created.reject(new Error('failed'));
     expect(await pending).toBe(false);
     expect(calls).toEqual([]);
-    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: true });
+    expect(intake.getSnapshot()).toEqual({ stage: 'idle', createFailed: true, installationPrompt: null });
     warning.mockRestore();
   });
 

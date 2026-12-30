@@ -25,7 +25,7 @@ describe('工作台设置（本机文件）', () => {
       includePrerelease: false,
       prereleaseChannels: [],
       moduleModel: null,
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
     expect(fs.existsSync(settingsFile())).toBe(false);
   });
@@ -40,14 +40,14 @@ describe('工作台设置（本机文件）', () => {
         includePrerelease: false,
         prereleaseChannels: [],
         moduleModel: null,
-        diyPresetSource: 'standard',
+        diyPresetSource: 'ptc',
       },
     });
     expect(readFile()).toEqual({
       mcpOnDemand: true,
       includePrerelease: false,
       prereleaseChannels: [],
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
 
     const again = createWorkbenchSettingsStore({ root });
@@ -56,7 +56,7 @@ describe('工作台设置（本机文件）', () => {
       includePrerelease: false,
       prereleaseChannels: [],
       moduleModel: null,
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
   });
 
@@ -95,7 +95,7 @@ describe('工作台设置（本机文件）', () => {
         includePrerelease: false,
         prereleaseChannels: [],
         moduleModel: null,
-        diyPresetSource: 'standard',
+        diyPresetSource: 'ptc',
       },
     });
     store.apply({ mcpOnDemand: true });
@@ -106,7 +106,7 @@ describe('工作台设置（本机文件）', () => {
         includePrerelease: false,
         prereleaseChannels: [],
         moduleModel: null,
-        diyPresetSource: 'standard',
+        diyPresetSource: 'ptc',
       },
     });
   });
@@ -121,7 +121,7 @@ describe('工作台设置（本机文件）', () => {
       includePrerelease: false,
       prereleaseChannels: [],
       moduleModel: null,
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
   });
 
@@ -135,14 +135,14 @@ describe('工作台设置（本机文件）', () => {
         includePrerelease: true,
         prereleaseChannels: ['rc'],
         moduleModel: null,
-        diyPresetSource: 'standard',
+        diyPresetSource: 'ptc',
       },
     });
     expect(readFile()).toEqual({
       mcpOnDemand: false,
       includePrerelease: true,
       prereleaseChannels: ['rc'],
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
   });
 
@@ -172,7 +172,7 @@ describe('工作台设置（本机文件）', () => {
       includePrerelease: true,
       prereleaseChannels: ['rc'],
       moduleModel: null,
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
   });
 
@@ -201,7 +201,7 @@ describe('工作台设置（本机文件）', () => {
         includePrerelease: false,
         prereleaseChannels: [],
         moduleModel: { provider: 'deepseek', model: 'deepseek-chat' },
-        diyPresetSource: 'standard',
+        diyPresetSource: 'ptc',
       },
     });
     expect(readFile()).toEqual({
@@ -209,7 +209,7 @@ describe('工作台设置（本机文件）', () => {
       includePrerelease: false,
       prereleaseChannels: [],
       moduleModel: { provider: 'deepseek', model: 'deepseek-chat' },
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
 
     const again = createWorkbenchSettingsStore({ root });
@@ -225,7 +225,7 @@ describe('工作台设置（本机文件）', () => {
       mcpOnDemand: false,
       includePrerelease: false,
       prereleaseChannels: [],
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
   });
 
@@ -248,7 +248,7 @@ describe('工作台设置（本机文件）', () => {
       includePrerelease: true,
       prereleaseChannels: ['rc'],
       moduleModel: { provider: 'deepseek', model: 'deepseek-chat' },
-      diyPresetSource: 'standard',
+      diyPresetSource: 'ptc',
     });
     expect(store.apply({ mcpOnDemand: true }).settings.moduleModel).toEqual({
       provider: 'deepseek',
@@ -277,10 +277,10 @@ describe('工作台设置（本机文件）', () => {
     expect(again.read().diyPresetSource).toBe('my-mode');
   });
 
-  it('★ 文件里没有 DIY 来源时按 standard 读；只改别的设置不动它', () => {
+  it('★ 文件里没有 DIY 来源时按 ptc 读；只改别的设置不动它', () => {
     fs.writeFileSync(settingsFile(), JSON.stringify({ mcpOnDemand: false, includePrerelease: false }));
     const store = createWorkbenchSettingsStore({ root });
-    expect(store.read().diyPresetSource).toBe('standard');
+    expect(store.read().diyPresetSource).toBe('ptc');
 
     store.apply({ diyPresetSource: 'my-mode' });
     expect(store.apply({ prereleaseChannels: ['rc'] }).settings).toEqual({
@@ -299,6 +299,6 @@ describe('工作台设置（本机文件）', () => {
     expect(() => store.apply({ diyPresetSource: '  ' })).toThrow(/DIY 模式/);
     expect(() => store.apply({ diyPresetSource: 3 })).toThrow(/DIY 模式/);
     expect(fs.existsSync(settingsFile())).toBe(false);
-    expect(store.read().diyPresetSource).toBe('standard');
+    expect(store.read().diyPresetSource).toBe('ptc');
   });
 });

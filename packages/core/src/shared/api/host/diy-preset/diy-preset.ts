@@ -90,8 +90,8 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
             plugins: presetPluginsOf(document),
           },
           dir,
-          source,
-          presetSourceNameOf(source, document.name),
+          document.agentPreset,
+          presetSourceNameOf(document.agentPreset, document.name),
         ),
         source,
       };

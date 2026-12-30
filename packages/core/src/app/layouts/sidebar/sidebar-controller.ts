@@ -17,6 +17,7 @@ import type { WorkspaceSnapshotSource } from '@/shared/api/workspace-snapshot';
 import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
 import { createWorkspaceMenu, type WorkspaceMenuState } from './workspace-menu/workspace-menu';
 import { startSessionOf } from './workspace-state/start-session';
+import type { WorkspaceCreate } from './workspace-state/workspace-intake';
 
 const NO_MENU_TARGET: DshObservable<DshContextMenuTarget | null> = {
   getSnapshot: () => null,
@@ -45,7 +46,7 @@ export interface SidebarController {
   readonly markPointerInPicker: () => void;
   readonly deleteWorkspace: (workspaceId: string) => Promise<boolean>;
   readonly dismissWorkspaceDelete: () => void;
-  readonly createWorkspace: (path: string) => Promise<{ workspaceId?: string } | undefined>;
+  readonly createWorkspace: WorkspaceCreate;
   readonly pickDirectory: () => Promise<string | null>;
   readonly openSession: (sessionId: string) => void;
   readonly startSession: (workspaceId?: string) => void;
@@ -131,7 +132,9 @@ export function createSidebarController(
       }
     },
     dismissWorkspaceDelete: () => menu.dismissDelete(),
-    createWorkspace: (path) => ctx.workspaces.create({ path }),
+    createWorkspace: (path, options) => ctx.workspaces.create(
+      options?.acceptInstallationDirectory === true ? { path, acceptInstallationDirectory: true } : { path },
+    ),
     pickDirectory: () => ctx.uiWorkspace.pickDirectory(),
     openSession: (sessionId) => ctx.uiWorkspace.openSession(sessionId as SessionTarget),
     startSession: (workspaceId) => startSession(workspaceId),

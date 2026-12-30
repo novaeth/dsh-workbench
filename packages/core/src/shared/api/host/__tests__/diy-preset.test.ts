@@ -89,7 +89,7 @@ interface Port {
   setSource: (source: string) => void;
 }
 
-function portOf(source = 'standard'): Port {
+function portOf(source = 'ptc'): Port {
   let value = source;
   let listener: (() => void) | undefined;
   return {
@@ -123,7 +123,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     const off = vi.fn(async () => undefined);
     const register = vi.fn<RegisterFn>(async () => off);
     const { ctx, info } = harness(
-      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+      registryOf({ ptc: documentOf('ptc', STANDARD_PLUGINS, '智能体模式') }, register),
     );
     registerDiyPreset(ctx, portOf());
     await flush();
@@ -135,7 +135,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     };
     expect(skills.config?.customSkillDirs?.[0]).toMatch(/[\\/]skills$/);
     expect(definition.plugins.some((row) => (row as { id?: string }).id === 'tool-cordis')).toBe(true);
-    expect(definition.description).toContain('基于「标准模式」');
+    expect(definition.description).toContain('基于「智能体模式」');
     expect(info).toHaveBeenCalled();
   });
 
@@ -143,7 +143,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
     const { ctx } = harness(
       registryOf({
-        standard: documentOf('standard', STANDARD_PLUGINS, '标准模式'),
+        ptc: documentOf('ptc', STANDARD_PLUGINS, '智能体模式'),
         'my-mode': documentOf('my-mode', CUSTOM_PLUGINS),
       }, register),
     );
@@ -169,7 +169,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     const port = portOf();
     const { ctx } = harness(
       registryOf({
-        standard: documentOf('standard', STANDARD_PLUGINS, '标准模式'),
+        ptc: documentOf('ptc', STANDARD_PLUGINS, '智能体模式'),
         'my-mode': documentOf('my-mode', CUSTOM_PLUGINS),
       }, register),
     );
@@ -185,26 +185,26 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     expect(order).toEqual(['register:false', 'off', 'register:true']);
   });
 
-  it('★ 选中的模式不在名册里：改用 standard 派生并说清楚', async () => {
+  it('★ 选中的模式不在名册里：改用 ptc 派生并说清楚', async () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
     const { ctx, warn } = harness(
-      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+      registryOf({ ptc: documentOf('ptc', STANDARD_PLUGINS, '智能体模式') }, register),
     );
     registerDiyPreset(ctx, portOf('gone'));
     await flush();
     const definition = register.mock.calls[0]?.[0] as DshAgentPresetDefinition;
     expect(idsOf(definition)).not.toContain('tool-mine');
     expect(definition.description).toContain('原来源不可用');
-    expect(definition.description).toContain('基于标准模式');
-    expect(definition.description).not.toContain('（基于「标准模式」）');
+    expect(definition.description).toContain('基于智能体模式');
+    expect(definition.description).not.toContain('（基于「智能体模式」）');
     expect(String(warn.mock.calls[0]?.[0] ?? '')).toContain('gone');
   });
 
-  it('★ 选中的模式派生不了（缺锚点）：也退回 standard，不把半份预设交出去', async () => {
+  it('★ 选中的模式派生不了（缺锚点）：也退回 ptc，不把半份预设交出去', async () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
     const { ctx, warn } = harness(
       registryOf({
-        standard: documentOf('standard', STANDARD_PLUGINS, '标准模式'),
+        ptc: documentOf('ptc', STANDARD_PLUGINS, '智能体模式'),
         broken: documentOf('broken', [{ id: 'persona', name: '@deepseek-ai/dsh-persona' }]),
       }, register),
     );
@@ -216,11 +216,23 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     expect(String(warn.mock.calls[0]?.[0] ?? '')).toContain('broken');
   });
 
+  it('★ 旧 cordis 被 dsh 规范化为 standard：说明按实际声明的名字走，不写旧创造模式', async () => {
+    const register = vi.fn<RegisterFn>(async () => async () => undefined);
+    const { ctx } = harness(
+      registryOf({ cordis: documentOf('standard', STANDARD_PLUGINS) }, register),
+    );
+    registerDiyPreset(ctx, portOf('cordis'));
+    await flush();
+    const definition = register.mock.calls[0]?.[0] as DshAgentPresetDefinition;
+    expect(definition.description).toContain('基于「传统模式」');
+    expect(definition.description).not.toContain('创造模式');
+  });
+
   it('★ 卸载时把注册撤掉（不把 preset 留在名册里）', async () => {
     const off = vi.fn(async () => undefined);
     const register = vi.fn<RegisterFn>(async () => off);
     const { ctx, cleanups } = harness(
-      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+      registryOf({ ptc: documentOf('ptc', STANDARD_PLUGINS, '智能体模式') }, register),
     );
     registerDiyPreset(ctx, portOf());
     await flush();
@@ -230,7 +242,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     expect(off).toHaveBeenCalledTimes(1);
   });
 
-  it('standard 还没出现就先等（250ms 一轮），不急着注册', async () => {
+  it('ptc 还没出现就先等（250ms 一轮），不急着注册', async () => {
     vi.useFakeTimers();
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
     const { ctx, cleanups } = harness(registryOf({}, register));
@@ -244,7 +256,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
   it('★ 锚点变了又退不回去：warn 并放弃注册', async () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
     const { ctx, warn } = harness(
-      registryOf({ standard: documentOf('standard', [{ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' }]) }, register),
+      registryOf({ ptc: documentOf('ptc', [{ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' }]) }, register),
     );
     registerDiyPreset(ctx, portOf());
     await flush();
@@ -257,7 +269,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
       throw new Error('Duplicate agent preset: workbench-diy');
     });
     const { ctx, warn } = harness(
-      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+      registryOf({ ptc: documentOf('ptc', STANDARD_PLUGINS, '智能体模式') }, register),
     );
     registerDiyPreset(ctx, portOf());
     await flush();
@@ -279,7 +291,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
   it('没有 agentPresets 服务 / 老版本没有 readDocument：先等，卸载时收干净', async () => {
     vi.useFakeTimers();
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
-    const oldRegistry = registryOf({ standard: documentOf('standard', STANDARD_PLUGINS) }, register);
+    const oldRegistry = registryOf({ ptc: documentOf('ptc', STANDARD_PLUGINS) }, register);
     delete (oldRegistry as { readDocument?: unknown }).readDocument;
     const { ctx, cleanups } = harness(oldRegistry);
     expect(() => registerDiyPreset(ctx, portOf())).not.toThrow();

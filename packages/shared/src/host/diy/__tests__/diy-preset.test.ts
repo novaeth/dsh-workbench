@@ -221,13 +221,13 @@ describe('diyPresetSourcesOf（可选的来源模式）', () => {
     });
   });
 
-  it('★ 创造模式列出来但一律不可选；其余模式仍看两行锚点', () => {
+  it('★ 自定义 cordis 不再被特殊屏蔽：带齐两行锚点就能选，缺锚点仍不可用', () => {
     const rows = diyPresetSourcesOf([
       { ...standard(), id: 'cordis', order: 5 },
       { id: 'no-anchor', order: 6, plugins: [{ id: 'persona', name: '@deepseek-ai/dsh-persona' }] },
     ]);
     expect(rows.map((row) => [row.id, row.usable])).toEqual([
-      ['cordis', false],
+      ['cordis', true],
       ['no-anchor', false],
     ]);
   });
@@ -265,16 +265,18 @@ describe('diyPresetSourcesOf（可选的来源模式）', () => {
 describe('presetSourceNameOf（说明里怎么称呼来源模式）', () => {
   it('★ 自定义模式用名册里的名字；出厂模式没有名字，按 id 取', () => {
     expect(presetSourceNameOf('mine', '我的模式')).toBe('我的模式');
-    expect(presetSourceNameOf('cordis')).toBe('创造模式');
+    expect(presetSourceNameOf('ptc')).toBe('智能体模式');
+    expect(presetSourceNameOf('standard')).toBe('传统模式');
+    expect(presetSourceNameOf('cordis')).toBe('cordis');
     expect(presetSourceNameOf('unknown-mode')).toBe('unknown-mode');
   });
 
   it('说明后缀与回退描述由 preset module 拼，core 不再切字符串', () => {
-    expect(diyPresetDescriptionOf('标准模式')).toBe(`${DIY_PRESET_DESCRIPTION}（基于「标准模式」）`);
-    expect(diyPresetFallbackDescriptionOf(diyPresetDescriptionOf('标准模式'), 'standard', '原来源不可用')).toBe(
-      `${DIY_PRESET_DESCRIPTION}（基于标准模式；原来源不可用）`,
+    expect(diyPresetDescriptionOf('智能体模式')).toBe(`${DIY_PRESET_DESCRIPTION}（基于「智能体模式」）`);
+    expect(diyPresetFallbackDescriptionOf(diyPresetDescriptionOf('智能体模式'), 'ptc', '原来源不可用')).toBe(
+      `${DIY_PRESET_DESCRIPTION}（基于智能体模式；原来源不可用）`,
     );
-    expect(diyPresetFallbackDescriptionOf('自定义说明', 'standard', '原来源不可用')).toBe(
+    expect(diyPresetFallbackDescriptionOf('自定义说明', 'ptc', '原来源不可用')).toBe(
       '自定义说明（原来源不可用）',
     );
   });

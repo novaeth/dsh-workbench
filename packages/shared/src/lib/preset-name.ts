@@ -1,9 +1,8 @@
 const BUILT_IN_PRESET_NAMES: Readonly<Record<string, string>> = {
-  standard: '标准模式',
+  standard: '传统模式',
   chat: '聊天模式',
-  ptc: 'PTC 模式',
+  ptc: '智能体模式',
   minimal: '极简模式',
-  cordis: '创造模式',
 };
 
 export function presetSourceNameOf(id: string, name?: string | null): string {

@@ -29,6 +29,7 @@ import { cx } from '@dsh-workbench/shared';
 
 import { PanelList } from './panel/PanelNav';
 import { ProjectSwitcher } from './workspace/ProjectSwitcher';
+import { WorkspaceInstallationDialog } from './workspace/WorkspaceInstallationDialog';
 import { SessionList } from './session/SessionList';
 import { RecentGroup } from './recent/RecentGroup';
 import { useRecentSeats } from './recent/use-recent-seats';
@@ -88,7 +89,10 @@ function useSidebarState(props: SidebarProps) {
   const recentSeats = useRecentSeats();
   const search = useSidebarSearch(sidebar.openSession);
   const recency = useMemo(() => workspaceSortRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
-  const { creating, busy, createFailed, pickProject, adoptWorkspace, addProject } = useWorkspaceIntake({
+  const {
+    creating, busy, createFailed, installationPrompt, pickProject, adoptWorkspace, addProject,
+    acceptInstallationDirectory, chooseAnotherDirectory, cancelInstallationDirectory,
+  } = useWorkspaceIntake({
     items,
     sessions,
     statusById,
@@ -104,7 +108,8 @@ function useSidebarState(props: SidebarProps) {
   return {
     session: {
       canCreateSession, newShortcut, searchShortcut, toggleShortcut, search, recentSeats, recency, current: context.workspace,
-      pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
+      pickProject, creating, busy, createFailed, installationPrompt, adoptWorkspace, addProject,
+      acceptInstallationDirectory, chooseAnotherDirectory, cancelInstallationDirectory,
     },
     shell: {
       items, archived, pinnedIds, activePanelId, sessions, statusById, environments, context,
@@ -120,7 +125,8 @@ export function Sidebar(props: SidebarProps) {
   const { session, shell } = useSidebarState(props);
   const {
     canCreateSession, newShortcut, searchShortcut, toggleShortcut, search, recentSeats, recency, current,
-    pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
+    pickProject, creating, busy, createFailed, installationPrompt, adoptWorkspace, addProject,
+    acceptInstallationDirectory, chooseAnotherDirectory, cancelInstallationDirectory,
   } = session;
   const {
     items, archived, pinnedIds, activePanelId, sessions, statusById, environments, context,
@@ -234,6 +240,14 @@ export function Sidebar(props: SidebarProps) {
         <div className="wb-footerActions">{renderSlot('sidebar.footer.action', { wide })}</div>
         <div className="wb-settingsArea">{renderSlot('sidebar.settings', { wide })}</div>
       </div>
+      {installationPrompt !== null ? (
+        <WorkspaceInstallationDialog
+          t={t}
+          onAccept={acceptInstallationDirectory}
+          onChooseAgain={chooseAnotherDirectory}
+          onCancel={cancelInstallationDirectory}
+        />
+      ) : null}
     </div>
   );
 }

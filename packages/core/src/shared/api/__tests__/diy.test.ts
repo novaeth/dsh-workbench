@@ -136,18 +136,24 @@ describe('workshopPresetUpgrade（dsh 自己起的工坊会话补模式）', () 
     expect(workshopPresetUpgrade({ workshop: true, blank: true, preset: null })).toBe(DIY_PRESET_ID);
   });
 
-  it('★ dsh 建会话时把默认模式写进 header（standard）—— 那不算"用户选过"，照样补 DIY', () => {
-    expect(workshopPresetUpgrade({ workshop: true, blank: true, preset: 'standard' })).toBe(DIY_PRESET_ID);
+  it('★ dsh 建会话时把默认模式写进 header（ptc）—— 那不算"用户选过"，照样补 DIY', () => {
+    expect(workshopPresetUpgrade({ workshop: true, blank: true, preset: 'ptc' })).toBe(DIY_PRESET_ID);
     expect(
-      workshopPresetUpgrade({ workshop: true, blank: true, preset: 'standard', defaultPreset: 'standard' }),
+      workshopPresetUpgrade({ workshop: true, blank: true, preset: 'ptc', defaultPreset: 'ptc' }),
     ).toBe(DIY_PRESET_ID);
     expect(
       workshopPresetUpgrade({ workshop: true, blank: true, preset: 'minimal', defaultPreset: 'minimal' }),
     ).toBe(DIY_PRESET_ID);
   });
 
-  it('用户选了别的模式就不碰（宿主默认不是 standard 时，选 standard 也照此算）', () => {
-    expect(workshopPresetUpgrade({ workshop: true, blank: true, preset: 'ptc' })).toBeUndefined();
+  it('名册说默认模式不是 ptc 时，写进 header 的那个默认模式也算没选过', () => {
+    expect(
+      workshopPresetUpgrade({ workshop: true, blank: true, preset: 'standard', defaultPreset: 'standard' }),
+    ).toBe(DIY_PRESET_ID);
+  });
+
+  it('用户选了别的模式就不碰（默认 ptc 时选传统模式也照此算）', () => {
+    expect(workshopPresetUpgrade({ workshop: true, blank: true, preset: 'standard' })).toBeUndefined();
     expect(
       workshopPresetUpgrade({ workshop: true, blank: true, preset: 'standard', defaultPreset: 'ptc' }),
     ).toBeUndefined();

@@ -4,9 +4,8 @@ import type { WorkbenchDiyPresetSource } from '@dsh-workbench/shared/contract/pr
 const BUILT_IN_COPY_KEYS: Readonly<Record<string, string>> = {
   standard: 'presetStandardName',
   chat: 'presetChatName',
-  ptc: 'presetPtcName',
+  ptc: 'presetAgentName',
   minimal: 'presetMinimalName',
-  cordis: 'presetCordisName',
 };
 
 function builtInNameOf(official: Translate | undefined, id: string): string | null {
