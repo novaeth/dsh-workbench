@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { COLLOQUIAL, INTERNAL_UI, TERMINOLOGY, UI_COLLOQUIAL, matches } from './copy-terms.mjs';
 import { tooltipLengthFindings } from '../packages/module-tools/src/tooltip-length.mjs';
+import { fencedBlocksOf } from './lib/markdown-fences.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FAIL_ON_RED = process.argv.includes('--fail-on-red');
@@ -47,13 +48,9 @@ function scanValue(file, line, severity, context, mode) {
 
 function scanMarkdown(file, severity) {
   const text = readFileSync(join(ROOT, file), 'utf8');
-  let fenced = false;
+  const fenced = fencedBlocksOf(text).lineIndexes;
   text.split('\n').forEach((line, index) => {
-    if (line.trimStart().startsWith('```')) {
-      fenced = !fenced;
-      return;
-    }
-    if (fenced) return;
+    if (fenced.has(index)) return;
     scanValue(file, index + 1, severity, line, 'doc');
   });
 }

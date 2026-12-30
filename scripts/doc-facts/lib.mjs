@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fencedBlocksOf } from '../lib/markdown-fences.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -97,13 +98,10 @@ export function sectionOf(text, begin, end) {
 export function fencedAfter(text, heading) {
   const start = text.indexOf(heading);
   if (start === -1) return undefined;
-  const rest = text.slice(start);
-  const open = rest.indexOf('```');
-  if (open === -1) return undefined;
-  const bodyStart = rest.indexOf('\n', open);
-  const close = rest.indexOf('\n```', bodyStart);
-  if (bodyStart === -1 || close === -1) return undefined;
-  return { text: rest.slice(bodyStart + 1, close), line: lineOfIndex(text, start + open) };
+  const headingLine = lineOfIndex(text, start);
+  const block = fencedBlocksOf(text).blocks.find((one) => one.start + 1 > headingLine);
+  if (block === undefined) return undefined;
+  return { text: block.lines.join('\n'), line: block.start + 1 };
 }
 
 export function uniq(values) {

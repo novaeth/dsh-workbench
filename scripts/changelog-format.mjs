@@ -1,3 +1,5 @@
+import { fencedBlocksOf } from './lib/markdown-fences.mjs';
+
 export const FORMAT_FROM = [1, 1, 1];
 
 export const CATEGORIES = [
@@ -56,26 +58,13 @@ export function atLeast(version, floor) {
 }
 
 function figureScanOf(rows) {
-  const inFence = rows.map(() => false);
-  const fences = [];
-  let fence = null;
-  rows.forEach((row, index) => {
-    if (row.trim().startsWith('\x60\x60\x60')) {
-      if (fence === null) {
-        fence = { start: index, lines: [] };
-      } else {
-        fences.push({ start: fence.start, lines: fence.lines });
-        fence = null;
-      }
-      inFence[index] = true;
-      return;
-    }
-    if (fence !== null) {
-      inFence[index] = true;
-      fence.lines.push(row);
-    }
-  });
-  return { inFence, fences, unclosed: fence === null ? undefined : fence.start };
+  const scan = fencedBlocksOf(rows.join('\n'));
+  const inFence = rows.map((_, index) => scan.lineIndexes.has(index));
+  const fences = scan.blocks
+    .filter((block) => block.closed)
+    .map((block) => ({ start: block.start, lines: block.lines }));
+  const unclosed = scan.blocks.find((block) => !block.closed)?.start;
+  return { inFence, fences, unclosed };
 }
 
 function figureProblemsOf(scan, add) {
