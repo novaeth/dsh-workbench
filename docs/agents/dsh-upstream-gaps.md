@@ -16,6 +16,8 @@
 
 **Desktop fixture（2026-12-27）**：fixture 改钉官方 develop 通道的 `0.4.0-rc.1` 安装包（macOS arm64 dmg / Windows x64 exe，URL 与 ETag 已按下载响应头核准）；本机 Desktop 已装 `0.4.0-rc.1`。latest canary 与 desktop smoke 三平台待 CI 复验。
 
+**Desktop fixture（2026-12-30）**：fixture 改钉官方 develop 通道的 `0.4.1-alpha.1` 安装包（macOS arm64 dmg / Windows x64 exe，URL 与 ETag 已按下载响应头核准）；latest canary 在 Windows 10 / Windows 11 两腿通过两次，macOS arm64 腿因 hosted runner 容量未抢到未跑；desktop smoke 三平台待 CI 复验。
+
 **Desktop fixture（2026-12-25）**：本机 Desktop 已装 `0.4.0-alpha.1`；fixture 改钉官方 develop 通道的 `0.4.0-alpha.1` 安装包（`dsh-desk/bin/.../develop/...`，ETag 已核准），`compat-watch` 按 develop feed 跟版本，`latest` canary 也从同一 feed 取包。CI 真机复验通过：desktop-smoke 三平台（win10 / win11 / macos arm64）与 e2e Desktop 腿都在 0.4.0-alpha.1 上走完装工作台、装市场模块、重启、自更新与停用；适配点见 U6 与桌面探针按安装对话框判定安装结果。稳定通道仍是 `0.3.0-rc.5`，等稳定版到 0.4 再评估切回稳定通道。
 
 | 项 | 状态 | 本地补丁 |
