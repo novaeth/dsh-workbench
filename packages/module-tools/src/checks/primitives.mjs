@@ -31,8 +31,6 @@ function declares(declared, specifier) {
   return declared.has(short);
 }
 
-export const title = 'dsh 原语只从模块表获取';
-
 function primitivesFrom(modulePackages) {
   for (const pkg of modulePackages) {
     const found = installedPrimitives(pkg.dir);

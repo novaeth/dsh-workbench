@@ -15,8 +15,6 @@ import {
 
 export { HEAD_BUDGETS } from '../support/approval-plan.mjs';
 
-export const title = '模块契约';
-
 function barePackage(pkg) {
   return workspaceRootOf(pkg.dir) === pkg.dir && !existsSync(join(pkg.dir, 'node_modules'));
 }

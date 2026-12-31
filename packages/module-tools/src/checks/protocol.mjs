@@ -1,7 +1,5 @@
 import { moduleDeclarationProblemsOf } from '../support/module-manifest.mjs';
 
-export const title = '模块声明协议';
-
 export async function run(options = {}) {
   const { discoverPackages } = await import('../support/discover.mjs');
   const { scopedPackages } = await import('../support/scope.mjs');

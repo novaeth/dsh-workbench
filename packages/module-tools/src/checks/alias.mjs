@@ -6,8 +6,6 @@ import { scopedModulePackages } from '../support/scope.mjs';
 import { resultOf } from '../support/result.mjs';
 import { moduleSpecifierOf } from '../support/module-specifier.mjs';
 
-export const title = '模块不指向工作台';
-
 export async function run(options = {}) {
   const modules = scopedModulePackages(options);
   const problems = [];

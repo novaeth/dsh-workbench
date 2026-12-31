@@ -55,8 +55,6 @@ function hasPlatformPackage(manifest) {
   return names.some((name) => /(^|\/)platform-/.test(name));
 }
 
-export const title = '模块源码边界与零注释';
-
 export async function run(options = {}) {
   const modulePackages = scopedModulePackages(options);
   const problems = [];

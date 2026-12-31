@@ -7,8 +7,6 @@ import { canRunModuleScripts, userToolchainHint } from '../support/user-toolchai
 
 const SHELL = '@dsh-workbench/core';
 
-export const title = '独立构建';
-
 export function signalsOf(platform) {
   return platform === 'win32' ? ['SIGINT'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
 }

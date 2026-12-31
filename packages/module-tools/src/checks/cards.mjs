@@ -7,8 +7,6 @@ import {
   shellNotesOf,
 } from './cards-runners.mjs';
 
-export const title = '卡片渲染';
-
 function resultOf({ modulePackages, perModule, shell, schema, shellNotes }) {
   const problems = [];
   const rows = [];

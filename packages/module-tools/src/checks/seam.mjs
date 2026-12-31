@@ -4,8 +4,6 @@ import { posixRelativeOf } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { reachableFrom, sourceFactsOf } from '../support/source-facts.mjs';
 
-export const title = '模块执行缝（写入域）';
-
 const SERVICE_NAMES = ['shell', 'workbenchShell', 'seam'];
 
 function firstIdentifier(facts, name) {

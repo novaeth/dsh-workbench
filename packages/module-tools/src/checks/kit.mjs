@@ -8,8 +8,6 @@ import { shellClientPathOf, shellKitOf } from './shell-artifact.mjs';
 const SHELL = '@dsh-workbench/core';
 const KIT_SPECIFIER = '@dsh-workbench/core/client';
 
-export const title = '工作台 kit 面';
-
 function kitUsageOf(text) {
   const bindings = new Set();
   const BINDING = /(?:var|const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:__toESM\(\s*)?require\(\s*["']@dsh-workbench\/core\/client["']\s*\)/g;

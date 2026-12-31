@@ -131,7 +131,7 @@ export async function check({ only, args = [] } = {}) {
     const module = await entry.load();
     const result = await module.run({ scope: filter, context });
 
-    const title = typeof module.title === 'string' && module.title !== '' ? module.title : entry.title;
+    const title = entry.title;
     ran += 1;
     if (!STATES.includes(result.status)) {
       report(title, {

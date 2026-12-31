@@ -3,8 +3,6 @@ import { join } from 'node:path';
 import { builtinSourceForms, runGuard } from '@arch-guard/core';
 import { moduleTargets } from '../support/scope.mjs';
 
-export const title = '模块架构（分层 / 边界 / 设计系统）';
-
 const CONFIG_FILE = 'arch.config.mjs';
 
 const HOW_TO_JOIN =

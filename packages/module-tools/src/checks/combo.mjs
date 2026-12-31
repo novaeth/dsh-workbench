@@ -1,7 +1,5 @@
 import { scopedModulePackages } from '../support/scope.mjs';
 
-export const title = '工作台模块不声明 dsh.bundle';
-
 function publishableModules(options) {
   return scopedModulePackages(options).filter(
     (pkg) => pkg.manifest.dsh?.workbench?.unit !== undefined && pkg.manifest.private !== true,

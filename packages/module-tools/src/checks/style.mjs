@@ -8,8 +8,6 @@ import {
   tokensOf,
 } from './style-runners.mjs';
 
-export const title = '样式归属';
-
 function resultOf({ modules, contracts, parseProblems, tokens, rules, borrow, stale }) {
   const problems = [...tokens.problems, ...rules.problems];
   const tokenNote = tokens.note;

@@ -47,8 +47,6 @@ function configured() {
   return { markers, problems };
 }
 
-export const title = '公开包无内部标识';
-
 export async function run(options = {}) {
   const { markers: extra, problems: configProblems } = configured();
   if (configProblems.length > 0) {

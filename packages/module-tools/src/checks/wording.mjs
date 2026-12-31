@@ -17,8 +17,6 @@ function label(left, right) {
   return right === '' ? `删掉「${left}」` : `把「${left}」改成「${right}」`;
 }
 
-export const title = '模块文案';
-
 export async function run(options = {}) {
   const modules = scopedModulePackages(options);
   const problems = [];

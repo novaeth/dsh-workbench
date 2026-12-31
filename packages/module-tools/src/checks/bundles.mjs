@@ -16,8 +16,6 @@ const HOST_FORBIDDEN = [
   ['react', /require\("react"\)/],
 ];
 
-export const title = '模块产物边界';
-
 const FIXTURE_MARKERS = [
   'wbMock',
   'wbCrash',

@@ -43,9 +43,9 @@ export const checks = [
           problems.push(`CHECKS 里的 ${name} 没有对应的 src/checks/${file}`);
           continue;
         }
-        const moduleTitle = (await import(new URL(`../../../src/checks/${file}`, import.meta.url))).title;
-        if (moduleTitle !== CHECKS[name].title) {
-          problems.push(`${file} 导出的 title「${moduleTitle}」与 CHECKS 表里的「${CHECKS[name].title}」不一致`);
+        const module = await import(new URL(`../../../src/checks/${file}`, import.meta.url));
+        if ('title' in module) {
+          problems.push(`${file} 还导出 title —— 判据标题的唯一 owner 是 src/check.mjs 的 SPECS`);
         }
       }
       for (const file of checkFiles) {
@@ -56,7 +56,7 @@ export const checks = [
       }
       report(
         `${checkFiles.length - CHECK_HELPERS.size} 条判据都是"导出 run() + 三态结果"：没有 process.exit、没有 console.，` +
-          `check.mjs 三态齐全、表与 title 都对得上（另有 ${CHECK_HELPERS.size} 个取件助手住在 src/checks/ 下）`,
+          `check.mjs 三态齐全、判据模块不自带 title（唯一 owner 是 SPECS）（另有 ${CHECK_HELPERS.size} 个取件助手住在 src/checks/ 下）`,
         problems.length === 0,
         problems.join('、'),
       );

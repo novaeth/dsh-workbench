@@ -3,8 +3,6 @@ import { modulePackagesOf, skipReport } from '../support/scope.mjs';
 
 const SCRIPT = 'check:duplication';
 
-export const title = '模块重复代码';
-
 function tailOf(output) {
   return output
     .split('\n')

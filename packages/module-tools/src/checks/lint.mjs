@@ -7,8 +7,6 @@ import { moduleTargets } from '../support/scope.mjs';
 import { isOnly } from '../support/check-context.mjs';
 import { DIALECT_BLOCKS, DIALECT_IGNORES, FINGERPRINT, dialectShapeOf, isGlobalIgnoresBlock } from '../lint.mjs';
 
-export const title = '模块代码卫生（eslint）';
-
 export const CONFIG_FILE = 'eslint.config.mjs';
 
 const MAX_PROBLEMS = 40;
