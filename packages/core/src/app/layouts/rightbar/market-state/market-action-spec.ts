@@ -322,19 +322,6 @@ export function isHighlightAction(action: MarketRowAction): boolean {
   return MARKET_ACTION_SPECS[action].shape.highlight;
 }
 
-export function toastKeyOfKind(kind: ActivityKind, target: string): string | undefined {
-  if (kind === 'installing') return 'panels.market.toastInstalled';
-  if (kind === 'installing-deps') return 'panels.market.toastDepsInstalled';
-  if (kind === 'updating') {
-    return target === 'workbench:self'
-      ? 'panels.market.toastWorkbenchUpdated'
-      : 'panels.market.toastUpdated';
-  }
-  if (kind === 'updating-deps') return 'panels.market.toastDepsUpdated';
-  if (kind === 'removing') return 'panels.market.toastUninstalled';
-  return undefined;
-}
-
 export function awaitsReadBackOf(
   action: MarketRowAction,
   application: string | undefined,

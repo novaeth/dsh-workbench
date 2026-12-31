@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import type { MarketActionTargetKind } from '../market-state/market-action-spec';
 import {
@@ -14,11 +15,11 @@ import {
   progressKeyOf,
   steadyOf,
   toastKeyOf,
-  toastKeyOfKind,
   updateVerdictApplies,
   verbOf,
   verbOfAction,
 } from '../market-state/market-action-spec';
+import { actionToastOf } from '../market-state/market-action-text';
 import { rowOf as baseRowOf } from './row-fixture';
 import { updateVerdictOf } from '../market-rows/market-update-verdict';
 
@@ -350,17 +351,23 @@ describe('市场行动语义表', () => {
   });
 });
 
-describe('活动 kind → toast key', () => {
-  it('★ 每个活动 kind 的 toast key 与 workbench:self 特例都从描述表里来', () => {
-    expect(toastKeyOfKind('installing', 'unit:argocd')).toBe('panels.market.toastInstalled');
-    expect(toastKeyOfKind('installing-deps', 'unit:argocd')).toBe('panels.market.toastDepsInstalled');
-    expect(toastKeyOfKind('updating', 'unit:argocd')).toBe('panels.market.toastUpdated');
-    expect(toastKeyOfKind('updating', 'plugin:@p/x')).toBe('panels.market.toastUpdated');
-    expect(toastKeyOfKind('updating', 'workbench:self')).toBe('panels.market.toastWorkbenchUpdated');
-    expect(toastKeyOfKind('updating-deps', 'shared:lib:foo')).toBe('panels.market.toastDepsUpdated');
-    expect(toastKeyOfKind('removing', 'unit:argocd')).toBe('panels.market.toastUninstalled');
-    expect(toastKeyOfKind('migrating', 'workbench:self')).toBeUndefined();
-    expect(toastKeyOfKind('dismissing', 'followup:f1')).toBeUndefined();
+describe('活动 → toast 键', () => {
+  it('★ 活动先解析成动作，toast 键只读动作 spec 的 copy（installing-deps 走 depsInstall）', () => {
+    const t = ((key: string) => key) as never;
+    const toastOf = (kind: ActivityKind, target: string): string | undefined => {
+      const action = actionOfActivity(kind, target);
+      return action === undefined ? undefined : actionToastOf({ requestId: 'r1', target, action, kind, since: 0 }, t);
+    };
+    expect(toastOf('installing', 'unit:argocd')).toBe('panels.market.toastInstalled');
+    expect(toastOf('installing-deps', 'unit:argocd')).toBe('panels.market.toastDepsInstalled');
+    expect(toastOf('updating', 'unit:argocd')).toBe('panels.market.toastDepsUpdated');
+    expect(toastOf('updating', 'plugin:@p/x')).toBe('panels.market.toastUpdated');
+    expect(toastOf('updating', 'workbench:self')).toBe('panels.market.toastWorkbenchUpdated');
+    expect(toastOf('updating-deps', 'shared:lib:foo')).toBe('panels.market.toastDepsUpdated');
+    expect(toastOf('removing', 'unit:argocd')).toBe('panels.market.toastUninstalled');
+    expect(toastOf('removing', 'plugin:@p/x')).toBe('panels.market.toastUninstalled');
+    expect(toastOf('migrating', 'workbench:self')).toBeUndefined();
+    expect(toastOf('dismissing', 'followup:f1')).toBeUndefined();
   });
 });
 

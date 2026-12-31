@@ -571,7 +571,7 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
         { requestId: 'r2', target: 'spec:@p/widgets', action: 'update', kind: 'updating', since: 1 },
         t,
       ),
-    ).toBe('panels.market.toastUpdated:@p/widgets');
+    ).toBe('panels.market.toastDepsUpdated:@p/widgets');
     expect(
       actionToastOf(
         { requestId: 'r3', target: 'plugin:@p/x', action: 'update-plugin', kind: 'updating', since: 1 },

@@ -3,7 +3,7 @@ import { specNameOf } from '../../market/add/add-module-text';
 import type { MarketActionSeed } from './market-action-adoption';
 import type { MarketAddTaskSeed, MarketAddTaskTexts } from '../market-detail/market-add-task-types';
 import { toastTextOf } from '../market-rows/market-view-text';
-import { toastKeyOfKind } from './market-action-spec';
+import { MARKET_ACTION_SPECS } from './market-action-spec';
 import { targetBodyOf, targetKindOf } from './market-target';
 
 function actionLabelOfTarget(target: string): string {
@@ -13,13 +13,20 @@ function actionLabelOfTarget(target: string): string {
   return targetBodyOf(target);
 }
 
+function toastKeyOfSeed(seed: MarketActionSeed): string | undefined {
+  const spec = MARKET_ACTION_SPECS[seed.action];
+  const copy =
+    seed.action === 'install' && seed.kind === 'installing-deps' ? (spec.depsInstall ?? spec.copy) : spec.copy;
+  return copy.toastKey;
+}
+
 export function actionToastOf(seed: MarketActionSeed, t: Translate): string | undefined {
   return toastTextOf(
     seed.action,
     seed.label ?? actionLabelOfTarget(seed.target),
     t,
     undefined,
-    toastKeyOfKind(seed.kind, seed.target),
+    toastKeyOfSeed(seed),
   );
 }
 
