@@ -8,7 +8,8 @@ import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/a
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { appendCaptureLine, readCaptureRound, readCaptureText, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { workbenchFocusBackOf } from '@/shared/api/host/workbench/workbench-environment';
-import { captureEntriesOf, captureLineOf, segmentOf } from './diy-record-capture';
+import { captureLineOf } from './diy-record-capture';
+import { recordCaptureOf } from './diy-record-capture-source';
 import { recordPageOf } from './diy-record-page-protocol';
 import type { RecordCall } from './diy-record-page-protocol';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_READ_TOOL } from '../../unit';
@@ -116,7 +117,7 @@ async function keepHookCalls(
   const t0 = state?.t0 ?? null;
   const t1 = state?.t1 ?? null;
   if (t0 !== null && t1 !== null) {
-    const inside = segmentOf(captureEntriesOf(captured), t0, t1).inside;
+    const inside = recordCaptureOf(input.ctx).segmentOf(captured, t0, t1).inside;
     if (inside.length > 0) return false;
   }
   return appendCaptureLine(input.captureFile, captureLineOf(calls));

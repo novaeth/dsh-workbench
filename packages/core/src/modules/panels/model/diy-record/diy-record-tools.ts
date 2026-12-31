@@ -14,7 +14,7 @@ import { recordDetailToolDescriptor } from './diy-record-detail-tool';
 import { stepGuidanceOf } from '../flow/step-guidance';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { armRecordPage } from './diy-record';
-import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
+import { recordCaptureOf } from './diy-record-capture-source';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
 import {
   bodyMissingOf,
@@ -36,7 +36,6 @@ import {
 import {
   POLL_MS,
   WAIT_CAP_MS,
-  bundleOf,
   captureReadOf,
   keepCaptureOf,
   lastCaptureFileOf,
@@ -121,7 +120,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
       }
       const state = store.live(Date.now()) ?? held;
       const capture = captureReadOf(state.captureFile);
-      const bundle = bundleOf(capture, page, state, browserRowsOf(ctx));
+      const bundle = recordCaptureOf(ctx).bundleOf(capture, page, state);
       const hookCaught = page.calls.length;
       const nav = page.href !== '' && page.here !== '' && page.href !== page.here;
       const noBody = bodyMissingOf(bundle.merged);
@@ -225,7 +224,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
       const forceWhy = asText(recordOf(raw)['forceWhy']).trim();
       const page = held.phase === 'finished' ? recordPageOf(undefined) : await stopPageOf(wire, record);
       const capture = captureReadOf(held.captureFile);
-      const bundle = bundleOf(capture, page, held, browserRowsOf(ctx));
+      const bundle = recordCaptureOf(ctx).bundleOf(capture, page, held);
       const hookCaught = page.calls.length;
       const hookText = page.ok ? `页面钩子 ${String(hookCaught)} 条` : '页面钩子已随窗口关闭，无法读取条数';
       const noBody = bodyMissingOf(bundle.merged);

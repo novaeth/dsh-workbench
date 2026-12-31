@@ -24,7 +24,7 @@ function richerOf(left: CaptureEntry, right: CaptureEntry): CaptureEntry {
   };
 }
 
-export function captureEntriesOf(text: string, rows?: CaptureRows): readonly CaptureEntry[] {
+export function captureEntriesOf(text: string, rows: CaptureRows): readonly CaptureEntry[] {
   const out: CaptureEntry[] = [];
   const at = new Map<string, number>();
   const push = (one: CaptureEntry | null): void => {
@@ -39,7 +39,7 @@ export function captureEntriesOf(text: string, rows?: CaptureRows): readonly Cap
     const kept = out[found];
     if (kept !== undefined) out[found] = richerOf(kept, one);
   };
-  for (const one of rows === undefined ? [] : rows(text)) push(one);
+  for (const one of rows(text)) push(one);
   return collapseNearOf(out);
 }
 

@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import {
   SEGMENT_SLACK_MS,
   captureCallsOf,
@@ -12,6 +13,7 @@ import {
   pickOf,
   segmentOf,
 } from '../diy-record/diy-record-capture';
+import { captureSourceOf, recordCaptureOf } from '../diy-record/diy-record-capture-source';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { captureRowsOf } from '../../__tests__/test-adapters';
 import { ARM_OK, GET, POST, URL, call, entry, envelope, heldStore, line } from '../../__tests__/record-fixtures';
@@ -462,5 +464,58 @@ describe('两个来源说的是同一笔写', () => {
     expect(merged).toHaveLength(1);
     expect(merged[0]?.body).toContain('test');
     expect(merged[0]?.key).toBe('POST /env/api/publish');
+  });
+});
+
+describe('录制捕获 module：解析器随构造注入，缺解析器不静默', () => {
+  const source = captureSourceOf(captureRowsOf);
+
+  it('★★ entriesOf / segmentOf 用注入的解析器拆条目并按段窗口切', () => {
+    const text = [
+      line('POST', `${URL}/api/publish`, T0 + 100),
+      line('GET', `${URL}/api/list`, T0 - 60_000),
+    ].join('\n');
+
+    expect(source.entriesOf(text)).toHaveLength(2);
+    expect(source.segmentOf(text, T0, T1).inside.map((one) => one.url)).toEqual([`${URL}/api/publish`]);
+  });
+
+  it('★★ bundleOf：段内捕获条目与钩子调用合并成清单', () => {
+    const now = Date.now();
+    const record = heldStore(null);
+    record.started('s1', now, now);
+    const state = record.live(Date.now());
+    if (state === null) throw new Error('夹具没给出录制状态');
+    const page = {
+      ok: true,
+      code: '',
+      phase: 'finished',
+      t0: now,
+      t1: now + 10_000,
+      href: URL,
+      here: URL,
+      dropped: 0,
+      hooked: true,
+      unhooked: false,
+      shots: 0,
+      calls: [{ ...POST(), at: now + 200 }],
+      snap: null,
+    };
+    const bundle = source.bundleOf(
+      { text: line('POST', `${URL}/api/publish`, now + 100), totalLines: 1, tailLimit: 20000, truncated: false, round: '' },
+      page,
+      state,
+    );
+
+    expect(bundle.entries).toHaveLength(1);
+    expect(bundle.inside).toHaveLength(1);
+    expect(bundle.merged).toHaveLength(1);
+    expect(bundle.rows).toHaveLength(1);
+  });
+
+  it('★★ 运行时没有捕获解析器：空文本照旧空表，真文本明说报错', () => {
+    const missing = recordCaptureOf({ get: () => undefined } as unknown as DshHostContext);
+    expect(missing.entriesOf('')).toEqual([]);
+    expect(() => missing.entriesOf(line('POST', `${URL}/api/publish`, T0))).toThrow('当前运行时没有浏览器捕获解析器');
   });
 });

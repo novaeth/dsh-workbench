@@ -437,6 +437,36 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     expect(record.live(Date.now())?.t0).toBe(0);
   });
 
+  it('★★ 捕获里同一段已经落了请求 ⇒ 收尾不再把钩子那份重复追加进捕获文件', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-rec-dedupe-'));
+    const captureFile = join(dir, 'rec-demo.jsonl');
+    const t0 = Date.now() - 5000;
+    const t1 = Date.now();
+    writeCapture(captureFile, `${line('POST', `${URL}/api/publish`, t0 + 100)}\n`);
+    const record = heldStore(null, captureFile);
+    record.started('s1', t0, t0);
+    record.finished('s1', t1, t1);
+    const built = rig.harness({ record });
+    const order: string[] = [];
+    const seam = fakeSeamOf(
+      recordingShell([{ stdout: finishedPayload() }, { stdout: '{"ok":false,"code":"no-snap"}' }], order),
+    );
+
+    const out = await watchFinishStepOf({
+      live,
+      record: session,
+      ctx: built.ctx as unknown as DshHostContext,
+      wire: fakeBrowserWire(seam),
+      sessionId: 's1',
+      store: record,
+      url: URL,
+      captureFile,
+    });
+
+    expect(out).toEqual({ stop: true, delivered: false });
+    expect(readFileSync(captureFile, 'utf8').trim().split('\n')).toHaveLength(1);
+  });
+
   it('★ 已经 finished 的那一场：看护那一拍先补读页面钩子、再补快照就收工（窗口照旧留着，等收尾）', async () => {
     const record = heldStore(null);
     const at = Date.now();

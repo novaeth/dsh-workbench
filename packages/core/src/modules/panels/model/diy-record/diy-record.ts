@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import type { RecordState } from '@dsh-workbench/shared/host-internal/diy';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { isBrowserAppName } from '@dsh-workbench/shared/host-internal/platform';
@@ -20,12 +19,12 @@ import { actBrowser, type ActStep } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { RECORD_ARM_SCRIPTS, RECORD_RESET_SCRIPT } from './diy-record-scripts';
 import { recordEval, type RecordSession } from './diy-record-tab';
-import { captureCallsOf, captureEntriesOf, mergeCalls, segmentOf } from './diy-record-capture';
 import type { CaptureRows } from './diy-record-capture';
+import type { CaptureRead } from './diy-record-capture-source';
 import type { CaptureEntry } from './diy-record-capture';
-import { domainOf, listRowsOf, readDomainsOf, renderRecordDetail } from './diy-record-text';
+import { domainOf, readDomainsOf, renderRecordDetail } from './diy-record-text';
 import type { RecordCall, RecordPageRead } from './diy-record-page-protocol';
-import type { RecordDetailFacts, RecordListRow } from './diy-record-text';
+import type { RecordDetailFacts } from './diy-record-text';
 import { plainJson } from '../tools/tool-output';
 
 export const OPEN_TIMEOUT_MS = 30000;
@@ -155,14 +154,6 @@ export async function startRecordCapture(
   return live.start({ bridge: wire.bridge, session, file, rows });
 }
 
-export interface CaptureRead {
-  readonly text: string;
-  readonly totalLines: number;
-  readonly tailLimit: number;
-  readonly truncated: boolean;
-  readonly round: string;
-}
-
 export function captureLinesOf(file: string): number {
   return readCaptureLines(file);
 }
@@ -193,34 +184,6 @@ export function keepCaptureOf(file: string): boolean {
 
 export function captureLinesWithKeyOf(file: string, key: string): string {
   return readCaptureLinesWithKey(file, key);
-}
-
-export interface SegmentBundle {
-  readonly capture: CaptureRead;
-  readonly entries: readonly CaptureEntry[];
-  readonly inside: readonly CaptureEntry[];
-  readonly outside: number;
-  readonly merged: readonly RecordCall[];
-  readonly rows: readonly RecordListRow[];
-}
-
-export function bundleOf(
-  capture: CaptureRead,
-  page: RecordPageRead,
-  state: RecordState,
-  rows?: CaptureRows,
-): SegmentBundle {
-  const entries = captureEntriesOf(capture.text, rows);
-  const segment = segmentOf(entries, page.t0 ?? state.t0, page.t1 ?? state.t1);
-  const merged = mergeCalls(page.calls, captureCallsOf(segment.inside));
-  return {
-    capture,
-    entries,
-    inside: segment.inside,
-    outside: segment.outside,
-    merged,
-    rows: listRowsOf(merged, state.expect),
-  };
 }
 
 export function hookCallOf(page: RecordPageRead, key: string): RecordCall | null {

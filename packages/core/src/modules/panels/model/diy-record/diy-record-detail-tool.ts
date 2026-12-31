@@ -14,16 +14,15 @@ import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { wireOf } from '../diy-browser/diy-browser';
-import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
-import { captureEntriesOf, pickAllOf, pickOf } from './diy-record-capture';
+import { pickAllOf, pickOf } from './diy-record-capture';
+import { recordCaptureOf } from './diy-record-capture-source';
 import { recordEval, type RecordSession } from './diy-record-tab';
 import { recordPageOf, type RecordPageRead } from './diy-record-page-protocol';
 import { moveOrThrow, renderRecordDetail } from './diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL } from '../../unit';
 import {
   DETAIL_MAX_BYTES,
-  bundleOf,
   captureFileOf,
   captureLinesWithKeyOf,
   captureReadOf,
@@ -104,7 +103,7 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
       page = recordPageOf(
         (await actBrowser(wire, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record))).payload,
       );
-      const bundle = bundleOf(captureReadOf(file), page, held, browserRowsOf(ctx));
+      const bundle = recordCaptureOf(ctx).bundleOf(captureReadOf(file), page, held);
       const row = bundle.rows[index];
       if (row === undefined) {
         throw new Error(
@@ -118,7 +117,7 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
         if (only !== null) return detailOfCall(only, maxBytes);
       }
     }
-    const candidates = pickAllOf(captureEntriesOf(captureLinesWithKeyOf(file, key), browserRowsOf(ctx)), key);
+    const candidates = pickAllOf(recordCaptureOf(ctx).entriesOf(captureLinesWithKeyOf(file, key)), key);
     const fromCapture = pickOf(candidates, key, at);
     if (fromCapture !== null) {
       return detailOfEntry(fromCapture, maxBytes, candidates.length);
