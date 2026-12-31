@@ -8,8 +8,11 @@ import {
 import { param } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   answerLongTaskOf,
+  answerRefusalOf,
   recheckLongTaskOf,
+  recheckRefusalOf,
   seenLongTaskOf,
+  seenRefusalOf,
   stopLongTaskOf,
   stopVerdictOf,
 } from '@dsh-workbench/shared/host-internal/unit';
@@ -51,104 +54,21 @@ function actionOf(resource: string, handle: (payload: unknown) => unknown, redac
   return redact ? { resource, redact, handle } : { resource, handle };
 }
 
-type SharedFailureKind = 'not-found' | 'missing-stage' | 'stopping';
-
-const SHARED_FAILURE_TEXT: Readonly<Record<SharedFailureKind, string>> = {
-  'not-found': '没有这条任务，列表可能已经变化。请重新打开面板。',
-  'missing-stage': '没有这一步，树可能已经变化。',
-  stopping: '这条任务正在停止，等它结束后再试。',
-};
-
-function isSharedFailure(outcome: {
-  readonly kind: string;
-}): outcome is { readonly kind: SharedFailureKind } {
-  return outcome.kind === 'not-found' || outcome.kind === 'missing-stage' || outcome.kind === 'stopping';
-}
-
-function refusalOf(text: string): unknown {
-  return { ok: false, text };
-}
-
-type AnswerFailureKind = Exclude<
-  LongTaskAnswerOutcome['kind'],
-  'answered' | 'missing-fields' | SharedFailureKind
->;
-
-const ANSWER_FAILURE_TEXT: Readonly<Record<AnswerFailureKind, string>> = {
-  'missing-id': '没有指明要交回执哪一趟，请重试。',
-  'missing-stage-id': '没有指明要交回执哪一步，请重试。',
-  settled: '这条任务已经结束，不能再交回执。',
-  'not-waiting': '这一步不在等待，不能再交回执。',
-  'not-answerable': '这一步不能交回执，模块没有提供回执处理。',
-  'no-fields': '这一步没有回执表单。',
-  'not-answered': '回执未提交：这一步已经不在等待。',
-};
-
-type RecheckActionKind = 'missing-id' | 'missing-stage-id' | 'settled' | 'not-waiting';
-
-type RecheckFailureKind = Exclude<
-  LongTaskRecheckOutcome['kind'],
-  'confirmed' | 'probed' | 'rechecked' | SharedFailureKind | RecheckActionKind
->;
-
-const RECHECK_ACTION_TEXT: Readonly<Record<RecheckActionKind, (action: string) => string>> = {
-  'missing-id': (action) => '没有指明要' + action + '哪一趟，请重试。',
-  'missing-stage-id': (action) => '没有指明要' + action + '哪一步，请重试。',
-  settled: (action) => '这条任务已经结束，不能再' + action + '。',
-  'not-waiting': (action) => '这一步不在等待，不能再' + action + '。',
-};
-
-const RECHECK_FAILURE_TEXT: Readonly<Record<RecheckFailureKind, string>> = {
-  'probe-missing': '这一步已经不在等待，复查没有发出去。',
-  'probe-failed': '复查失败，稍后再试。',
-  'not-resumable': '这一步没有复查入口，模块没有提供复查处理。',
-  'not-rechecked': '这一步已经不在等待，复查没有发出去。',
-  'not-confirmable-no-wait': '这一步不能按「我已处理」，只能复查。',
-  'not-confirmable-fields': '这一步要先交回执才能继续，不能按「我已处理」。',
-  'not-confirmable-handler': '这一步不能按「我已处理」。',
-  'not-confirmed': '这一步已经不在等待，「我已处理」没有发出去。',
-};
-
-type SeenFailureKind = Exclude<LongTaskSeenOutcome['kind'], 'seen' | SharedFailureKind>;
-
-const SEEN_FAILURE_TEXT: Readonly<Record<SeenFailureKind, string>> = {
-  'missing-id': '没有指明要标记哪一趟，请重试。',
-  'not-settled': '这条任务还在运行，结束后才能标记为已查看。',
-};
-
-function isRecheckActionKind(kind: string): kind is RecheckActionKind {
-  return (
-    kind === 'missing-id' || kind === 'missing-stage-id' || kind === 'settled' || kind === 'not-waiting'
-  );
-}
-
 function answerResponseOf(outcome: LongTaskAnswerOutcome): unknown {
   if (outcome.kind === 'answered') return { ok: true, answered: true };
-  if (outcome.kind === 'missing-fields') {
-    return {
-      ok: false,
-      text: '回执未提交，还差必填项：' + outcome.fields.map((field) => field.label).join('、') + '。',
-    };
-  }
-  if (isSharedFailure(outcome)) return refusalOf(SHARED_FAILURE_TEXT[outcome.kind]);
-  return refusalOf(ANSWER_FAILURE_TEXT[outcome.kind]);
+  return answerRefusalOf(outcome);
 }
 
 function recheckResponseOf(outcome: LongTaskRecheckOutcome, intent: 'check' | 'confirm'): unknown {
   if (outcome.kind === 'confirmed') return { ok: true, resumed: true };
   if (outcome.kind === 'probed') return { ok: true, result: outcome.result };
   if (outcome.kind === 'rechecked') return { ok: true, result: 'unknown' };
-  if (isSharedFailure(outcome)) return refusalOf(SHARED_FAILURE_TEXT[outcome.kind]);
-  const kind = outcome.kind;
-  const action = intent === 'confirm' ? '按「我已处理」' : '复查';
-  if (isRecheckActionKind(kind)) return refusalOf(RECHECK_ACTION_TEXT[kind](action));
-  return refusalOf(RECHECK_FAILURE_TEXT[kind]);
+  return recheckRefusalOf(outcome, intent);
 }
 
 function seenResponseOf(outcome: LongTaskSeenOutcome): unknown {
   if (outcome.kind === 'seen') return { ok: true, seen: true };
-  if (isSharedFailure(outcome)) return refusalOf(SHARED_FAILURE_TEXT[outcome.kind]);
-  return refusalOf(SEEN_FAILURE_TEXT[outcome.kind]);
+  return seenRefusalOf(outcome);
 }
 
 export function withRunsRoute(

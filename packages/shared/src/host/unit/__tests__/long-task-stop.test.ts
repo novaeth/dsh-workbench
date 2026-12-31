@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { LongTaskSnapshot } from '../../../contract/long-task/tree.js';
 import type { LongTaskTreeRuns } from '../long-task-host.js';
-import { longTaskStatusWord, stopLongTaskOf, stopVerdictOf } from '../long-task-stop.js';
+import { longTaskStatusWord, stopLongTaskOf } from '../long-task-stop.js';
+import { stopVerdictOf } from '../long-task-verdict.js';
 
 function snapshotOf(over: Partial<LongTaskSnapshot> = {}): LongTaskSnapshot {
   return {

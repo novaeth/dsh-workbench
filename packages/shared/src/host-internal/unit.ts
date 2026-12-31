@@ -18,6 +18,7 @@ export * from '../host/unit/long-task-tree/engine.js';
 export * from '../host/unit/long-task-tree/stages.js';
 export * from '../host/unit/long-task-tree/types.js';
 export * from '../host/unit/long-task-tree/waiting.js';
+export * from '../host/unit/long-task-verdict.js';
 export * from '../host/unit/needs.js';
 export * from '../host/unit/release-contract.js';
 export * from '../host/unit/tool/build-push.js';
