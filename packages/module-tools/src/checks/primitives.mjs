@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { flagOf, isOnly } from '../support/check-context.mjs';
-import { moduleSourceFilesOf } from '../support/files.mjs';
+import { moduleSourceFilesOf, posixRelativeOf } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import {
   PRIMITIVES_SPECIFIER,
@@ -238,7 +238,7 @@ export async function run(options = {}) {
       const text = readFileSync(file, 'utf8');
       for (const one of sourceFactsOf(text, file).imports) {
         if (one.typeOnly || !SEED.has(one.specifier)) continue;
-        if (!used.has(one.specifier)) used.set(one.specifier, relative(pkg.dir, file));
+        if (!used.has(one.specifier)) used.set(one.specifier, posixRelativeOf(pkg.dir, file));
       }
     }
     if (used.size === 0) continue;

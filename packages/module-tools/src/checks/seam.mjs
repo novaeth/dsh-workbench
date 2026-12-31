@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { relative } from 'node:path';
 
+import { posixRelativeOf } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { reachableFrom, sourceFactsOf } from '../support/source-facts.mjs';
 
@@ -116,7 +116,7 @@ export async function run(options = {}) {
     scannedUnits += 1;
     for (const file of reachableFrom(pkg.dir, unit, hostFace)) {
       const text = readFileSync(file, 'utf8');
-      const rel = relative(pkg.dir, file);
+      const rel = posixRelativeOf(pkg.dir, file);
       const facts = sourceFactsOf(text, file);
       scanned += 1;
       problems.push(...rawSeamProblemsOf(name, rel, text, facts));

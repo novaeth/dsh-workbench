@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import postcss from 'postcss';
+import { posixRelativeOf } from '../support/files.mjs';
 
 const SHELL_FONT_TOKEN = /^--wb-font-[a-z0-9-]+$/;
 const SHELL_FONT_PX = /^\s*([0-9]+(?:\.[0-9]+)?)px\s*$/;
@@ -137,7 +138,7 @@ export function auditFontSizes({ roots, scale }) {
       } catch {
         continue;
       }
-      const rel = relative(root.dir, file);
+      const rel = posixRelativeOf(root.dir, file);
       const values = isCss ? cssFontDeclsIn(text) : lineFontDeclsIn(text);
       for (const one of values) {
         const verdict = classifyFontValue(one.value);

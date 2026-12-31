@@ -1,7 +1,8 @@
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { ESLint } from 'eslint';
+import { posixRelativeOf } from '../support/files.mjs';
 import { moduleTargets } from '../support/scope.mjs';
 import { isOnly } from '../support/check-context.mjs';
 import { DIALECT_BLOCKS, DIALECT_IGNORES, FINGERPRINT, dialectShapeOf, isGlobalIgnoresBlock } from '../lint.mjs';
@@ -35,7 +36,7 @@ function oneLine(text) {
 function lineOf(name, dir, result, message) {
   const line = message.line ?? 1;
   const column = message.column ?? 1;
-  const where = `${name}: ${relative(dir, result.filePath)}:${String(line)}:${String(column)}`;
+  const where = `${name}: ${posixRelativeOf(dir, result.filePath)}:${String(line)}:${String(column)}`;
   const rule = message.ruleId ?? '解析错误';
   return `${where} ${rule} —— ${oneLine(message.message)}`;
 }

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
+import { join } from 'node:path';
+import { moduleSourceFilesOf, posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
 import { commentViolationsOf } from '../support/comments.mjs';
 import { reachableFrom, sourceFactsOf } from '../support/source-facts.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
@@ -71,7 +71,7 @@ export async function run(options = {}) {
     const viaPlatform = hasPlatformPackage(pkg.manifest);
 
     for (const file of codeFiles(srcDir)) {
-      const rel = relative(pkg.dir, file);
+      const rel = posixRelativeOf(pkg.dir, file);
       const text = readFileSync(file, 'utf8');
       for (const line of commentViolationsOf(text, { css: file.endsWith('.css') })) {
         problems.push(
@@ -101,7 +101,7 @@ export async function run(options = {}) {
 
     for (const file of moduleSourceFilesOf(pkg.dir)) {
       scanned += 1;
-      const rel = relative(pkg.dir, file);
+      const rel = posixRelativeOf(pkg.dir, file);
       const text = readFileSync(file, 'utf8');
       const facts = sourceFactsOf(text, file);
 

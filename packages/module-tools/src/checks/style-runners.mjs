@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { DSW_PREFIX, nearestTokens, readTokens } from '@dsh-workbench/shared/host-internal/shell';
 import { lineShellRulesIn, shellRuleHitsOf } from '../build/css-shell.mjs';
-import { sourceFilesOf } from '../support/files.mjs';
+import { posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
 import { auditFontSizes, fontScaleNotes, fontScaleOf } from '../build/font-scale.mjs';
 
 const BARE_ANCHOR = /(?<![\w$])(?:h\(\s*['"]a['"]|jsx\(\s*['"]a['"]|<a(?=[\s>/]))/g;
@@ -136,7 +136,7 @@ function shortNameOf(name) {
 }
 
 function exemptionKeyOf(pkg, file) {
-  return `${shortNameOf(pkg.manifest.name)}:${relative(pkg.dir, file)}`;
+  return `${shortNameOf(pkg.manifest.name)}:${posixRelativeOf(pkg.dir, file)}`;
 }
 
 function pushHits({ set, key, hits, sink, seen, build }) {
@@ -305,7 +305,7 @@ function contractOf(moduleDir, onBroken = () => {}) {
   return new Set(
     files.flatMap((file) =>
       classNamesIn(readFileSync(file, 'utf8'), (reason) =>
-        onBroken(`${relative(process.cwd(), file) || file}：样式表解析不了（${reason}）—— 借用类这一项对这份文件没有检查`),
+        onBroken(`${posixRelativeOf(process.cwd(), file) || file}：样式表解析不了（${reason}）—— 借用类这一项对这份文件没有检查`),
       ),
     ),
   );
@@ -343,7 +343,7 @@ export function tokensOf(modules) {
       if (text === null) continue;
       text.split('\n').forEach((line, index) => {
         for (const match of line.matchAll(/var\(\s*(--(?:dsw|wb)-[a-z0-9-]+)/g)) {
-          hits.push({ pkg: pkg.manifest.name, file: relative(pkg.dir, file), line: index + 1, name: match[1] });
+          hits.push({ pkg: pkg.manifest.name, file: posixRelativeOf(pkg.dir, file), line: index + 1, name: match[1] });
         }
       });
     }
@@ -389,7 +389,7 @@ export function shellFormOf(modules, { onBroken = () => {}, exemptions = STYLE_E
       const text = readTextOf(file);
       if (text === null) continue;
       const lines = text.split('\n');
-      const rel = relative(pkg.dir, file);
+      const rel = posixRelativeOf(pkg.dir, file);
       const shellProblem = (line, offender) => {
         problems.push(
           `${pkg.manifest.name}: ${rel}:${line} 定义了工作台类的 CSS 规则 —— ` +
@@ -427,7 +427,7 @@ export function shellFormOf(modules, { onBroken = () => {}, exemptions = STYLE_E
       if (isTestSource(file)) continue;
       if (!/\.tsx?$/.test(file)) continue;
       const key = exemptionKeyOf(pkg, file);
-      const at = (hit) => `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${hit.line}`;
+      const at = (hit) => `${pkg.manifest.name}: ${posixRelativeOf(pkg.dir, file)}:${hit.line}`;
       const tail = (hit) => `${(lines[hit.line - 1] ?? '').trim().slice(0, 80)}`;
       pushHits({
         set: exemptions.anchor,
@@ -468,7 +468,7 @@ export function shellFormOf(modules, { onBroken = () => {}, exemptions = STYLE_E
         actionAreaHits.add(key);
         if (exemptions.actionArea.has(key)) return;
         actionAreas.push(
-          `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${index + 1} 手写了操作区（借了工作台的槽类 wb-formActions）—— ` +
+          `${pkg.manifest.name}: ${posixRelativeOf(pkg.dir, file)}:${index + 1} 手写了操作区（借了工作台的槽类 wb-formActions）—— ` +
             `使用 kit 的 FormActions（主操作在右、一个区一个 primary、danger 紧挨其左侧且有二次确认、` +
             '间距与窄容器换行都归它）：' +
             `${line.trim().slice(0, 80)}`,
@@ -492,7 +492,7 @@ export function shellFormOf(modules, { onBroken = () => {}, exemptions = STYLE_E
         formHits.add(key);
         if (exemptions.form.has(key)) return;
         forms.push(
-          `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${index + 1} 手写了表单的行（借了工作台的槽类 ${slot[0]}）—— ` +
+          `${pkg.manifest.name}: ${posixRelativeOf(pkg.dir, file)}:${index + 1} 手写了表单的行（借了工作台的槽类 ${slot[0]}）—— ` +
             '改用 kit 的 Form（面 → 行 → 控件：标签 + 控件这一行归 FormRow(s)，整张表单归 Form）：' +
             `${line.trim().slice(0, 80)}`,
         );
@@ -527,7 +527,7 @@ export function borrowOf(modules, contracts = new Map()) {
           if (name.endsWith('-')) continue;
           if (contract.has(name)) continue;
           borrowed.push(
-            `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${index + 1} 借用了 ${name}，契约里没有它 —— ${line.trim().slice(0, 100)}`,
+            `${pkg.manifest.name}: ${posixRelativeOf(pkg.dir, file)}:${index + 1} 借用了 ${name}，契约里没有它 —— ${line.trim().slice(0, 100)}`,
           );
         }
       });
@@ -552,8 +552,8 @@ export function borrowOf(modules, contracts = new Map()) {
         for (const use of text.matchAll(new RegExp(`\\b${bind}\\.([A-Za-z_$][\\w$]*)`, 'g'))) {
           if (names.has(use[1])) continue;
           bindings.push(
-            `${pkg.manifest.name}: ${relative(pkg.dir, file)} 用了 ${bind}.${use[1]}，` +
-              `${relative(pkg.dir, resolve(dirname(file), hit[2]))} 中没有这个类`,
+            `${pkg.manifest.name}: ${posixRelativeOf(pkg.dir, file)} 用了 ${bind}.${use[1]}，` +
+              `${posixRelativeOf(pkg.dir, resolve(dirname(file), hit[2]))} 中没有这个类`,
           );
         }
       }

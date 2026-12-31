@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -246,6 +247,21 @@ describe('probe-config', () => {
     expect(config.envPath).toBe('/bin');
   });
 
+  it('不传 argv / home 时按完整 process.argv 与 homedir 解析（真实 CLI 调用形状）', () => {
+    const original = process.argv;
+    process.argv = ['node', 'cdp-probe.mjs', '9333', 'desktop-cli.png', '--install-via-ui'];
+    try {
+      const config = parseProbeConfig({ env: {} });
+      expect(config.port).toBe('9333');
+      expect(config.shot).toBe('desktop-cli.png');
+      expect(config.prefix).toBe('desktop-cli');
+      expect(config.installViaUi).toBe(true);
+      expect(config.dshHomeDir).toBe(join(homedir(), '.dsh'));
+    } finally {
+      process.argv = original;
+    }
+  });
+
   it('缺省值与 --add-plugin 单独给出时回退 DESKTOP_SMOKE_PLUGIN', () => {
     const config = parseProbeConfig({
       argv: ['node', 'cdp-probe.mjs', '9222', 'desktop-smoke.png', '--add-plugin', '--disable-workbench'],
@@ -262,8 +278,8 @@ describe('probe-config', () => {
     expect(config.installViaUi).toBe(false);
     expect(config.outDir).toBe('/work');
     expect(config.probeLogFile).toBe(join('/work', 'desktop-smoke-probe.log'));
-    expect(config.dshHomeDir).toBe('C:/Users/me/.dsh');
-    expect(config.profilePath).toBe('C:/Users/me/.dsh/profiles/desktop');
+    expect(config.dshHomeDir).toBe(join('C:/Users/me', '.dsh'));
+    expect(config.profilePath).toBe(join('C:/Users/me', '.dsh', 'profiles', 'desktop'));
     expect(config.chromeBinary).toBe('');
     expect(config.envPath).toBe('');
   });
@@ -276,7 +292,7 @@ describe('probe-config', () => {
       home: () => '/Users/me',
     });
     expect(config.selfUpdateFlow).toBe(true);
-    expect(config.dshHomeDir).toBe('/Users/me/.dsh');
+    expect(config.dshHomeDir).toBe(join('/Users/me', '.dsh'));
     expect(config.probeLogFile).toBe('/logs/probe.log');
     expect(config.addPluginFlagged).toBe(false);
     expect(config.addPluginSpec).toBe('');

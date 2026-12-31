@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { recipeProblemOf, resolveRecipeOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
@@ -28,7 +28,7 @@ import { writeToolProbeProblems } from '../support/write-tool-probe.mjs';
 import { readDesignRecord, readsOf, writesOf } from '../contract/design-record.mjs';
 import { DEFAULT_FACES } from '../contract/faces.mjs';
 import { datasourceProblemOf } from '../contract/datasource-file.mjs';
-import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
+import { moduleSourceFilesOf, posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
 import { sitesProblemOf } from '../contract/sites-file.mjs';
 import { mountedFactsOf, sourceFactsOf } from '../support/source-facts.mjs';
 import { SEED_SHORT } from '../build/seed.mjs';
@@ -279,7 +279,7 @@ export function declarationContractOf(pkg, ctx) {
       const facts = sourceFactsOf(readFileSync(file, 'utf8'), file);
       for (const tool of dsh.workbench.tools) {
         if (facts.stringLiterals.includes(tool.name)) {
-          literals.push(`${relative(pkg.dir, file)} 里的 ${tool.name}`);
+          literals.push(`${posixRelativeOf(pkg.dir, file)} 里的 ${tool.name}`);
         }
       }
     }
@@ -437,7 +437,7 @@ export async function mountContractOf(pkg, ctx) {
             for (const literal of pluginLiteralsOf(line)) {
               if (declaredPlugins.has(literal)) continue;
               problems.push(
-                `${name}: ${relative(pkg.dir, file)}:${index + 1} 里的插件名「${literal}」不在清单的 ` +
+                `${name}: ${posixRelativeOf(pkg.dir, file)}:${index + 1} 里的插件名「${literal}」不在清单的 ` +
                   `needs（kind=extension）里（清单里是 ${[...declaredPlugins].join(' / ')}）—— 修改清单但未同步代码` +
                   '（或反之）会让工作台按错误的名称安装或探测该插件。插件名只有一个来源：' +
                   '能获取 deps.manifest 的地方应使用它；无法获取的地方至少与清单保持一致',
@@ -509,14 +509,14 @@ export function sitesContractOf(pkg, ctx) {
         usedSites.add(siteName);
         if (!Object.hasOwn(sites, siteName)) {
           problems.push(
-            `${name}: ${relative(pkg.dir, file)} 里引用了未声明的站点 ${siteName}（静态扫描）—— ` +
+            `${name}: ${posixRelativeOf(pkg.dir, file)} 里引用了未声明的站点 ${siteName}（静态扫描）—— ` +
               '在清单 dsh.workbench.host.sites 里补上，或改成已声明的站点',
           );
         }
       }
       if (facts.sites.hasLiteralOrigin) {
         warnings.push(
-          `${name}: ${relative(pkg.dir, file)} 里出现字面 origin（静态扫描）—— 模块已有站点表，建议收进 host.sites`,
+          `${name}: ${posixRelativeOf(pkg.dir, file)} 里出现字面 origin（静态扫描）—— 模块已有站点表，建议收进 host.sites`,
         );
       }
     }
@@ -916,7 +916,7 @@ export function shellIsolationOf(packages) {
       const hit = /(?:@[a-z0-9-]+\/)?dsh-workbench-module-[a-z0-9-]+/.exec(text);
       if (hit !== null) {
         problems.push(
-          `${SHELL}: ${relative(ROOT, file)} 里点名了模块包 ${hit[0]} —— ` +
+          `${SHELL}: ${posixRelativeOf(ROOT, file)} 里点名了模块包 ${hit[0]} —— ` +
             `工作台不得认识任何模块（那等于把"中央清单"搬进工作台）；模块通过服务名挂载`,
         );
       }

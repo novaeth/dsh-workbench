@@ -1,9 +1,13 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 const DEFAULT_SKIP_DIRS = ['node_modules', 'dist'];
 const DEFAULT_EXTENSIONS = /\.tsx?$/;
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
+
+export function posixRelativeOf(from, to) {
+  return relative(from, to).split(sep).join('/');
+}
 
 export function moduleSourceFilesOf(pkgDir) {
   return sourceFilesOf(join(pkgDir, 'src'), { skipDirs: ['__tests__', 'node_modules'], skipTests: true });

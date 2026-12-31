@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { sourceFilesOf } from '../support/files.mjs';
+import { join } from 'node:path';
+import { posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
 import { sourceFactsOf } from '../support/source-facts.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { resultOf } from '../support/result.mjs';
@@ -28,7 +28,7 @@ export async function run(options = {}) {
         const selfPlatform = classification.kind === 'platform' && !viaPlatform;
         if (own || selfPlatform) continue;
         problems.push(
-          `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${one.line} 用了 ${specifier} —— ` +
+          `${pkg.manifest.name}: ${posixRelativeOf(pkg.dir, file)}:${one.line} 用了 ${specifier} —— ` +
             `模块只允许引用自己的 @/modules/${unit}/*；共享代码通过包名引用，平台知识通过包名或本包的 @/platforms/* 引入（使用平台包后不得再使用）`,
         );
       }

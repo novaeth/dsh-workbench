@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { relative } from 'node:path';
 import { discoverPackages } from '../support/discover.mjs';
-import { sourceFilesOf } from '../support/files.mjs';
+import { posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
 import { scopedPackages } from '../support/scope.mjs';
 
 const MARKERS_ENV = 'DSH_WB_INTERNAL_MARKERS';
@@ -78,7 +77,7 @@ export async function run(options = {}) {
       text.split('\n').forEach((line, index) => {
         for (const [label, pattern] of markers) {
           if (pattern.test(line)) {
-            problems.push(`${pkg.manifest.name}: ${relative(pkg.dir, file)}:${index + 1} 命中${label} —— ${line.trim().slice(0, 120)}`);
+            problems.push(`${pkg.manifest.name}: ${posixRelativeOf(pkg.dir, file)}:${index + 1} 命中${label} —— ${line.trim().slice(0, 120)}`);
           }
         }
       });

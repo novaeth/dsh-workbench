@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { moduleMessagesOf } from '../support/messages.mjs';
-import { sourceFilesOf as filesIn } from '../support/files.mjs';
+import { posixRelativeOf, sourceFilesOf as filesIn } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { COLLOQUIAL, INTERNAL_UI, UI_COLLOQUIAL, matches } from '../copy-terms.mjs';
 import { tooltipLengthFindings } from '../tooltip-length.mjs';
@@ -54,7 +54,7 @@ export async function run(options = {}) {
     }
     for (const file of filesIn(join(pkg.dir, 'src'), { skipDirs: ['node_modules', '__tests__'], skipTests: true })) {
       const sourceText = readFileSync(file, 'utf8');
-      const fileName = relative(pkg.dir, file);
+      const fileName = posixRelativeOf(pkg.dir, file);
       for (const item of tooltipLengthFindings({ sourceText, fileName, zh, en: messages.en ?? {} })) {
         const unitLabel = item.lang === 'zh' ? '字' : '字符';
         problems.push(

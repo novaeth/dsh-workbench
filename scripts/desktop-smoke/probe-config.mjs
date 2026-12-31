@@ -13,10 +13,10 @@ function flagValueOf(argv, name) {
 }
 
 export function parseProbeConfig({
-  argv = process.argv.slice(2),
+  argv = process.argv,
   env = process.env,
   cwd = process.cwd(),
-  home = homedir(),
+  home = homedir,
 } = {}) {
   const port = argv[2] ?? '9222';
   const shot = argv[3] ?? 'desktop-smoke.png';
