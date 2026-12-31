@@ -36,6 +36,7 @@
     "scripts/clone-profile.mjs",
     "scripts/profile-dsh-layer.mjs",
     "scripts/profile-dsh-layer-rules.mjs",
+    "scripts/launcher-guard.mjs",
     "scripts/recover-update.mjs",
     "scripts/share-data-root.mjs",
     "scripts/seed-profile.sh",

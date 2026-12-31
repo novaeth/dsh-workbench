@@ -177,7 +177,7 @@ DSH_BIN="$(command -v dsh)"
 # pnpm 的 auto-install-peers 会把整套 dsh 拖进 profile）。所以旧 dsh 由这里兜。
 #
 # 下限只有一处真相：package.json 的 engines.dsh。这里只读它，别在这儿另写一个版本号。
-DSH_FLOOR="$(WB_MANIFEST="$REPO_DIR/package.json" node -e 'const p = require(process.env.WB_MANIFEST); const e = p.engines ?? {}; process.stdout.write(typeof e.dsh === "string" ? e.dsh : "");' 2>/dev/null || true)"
+DSH_FLOOR="$(node "$REPO_DIR/scripts/launcher-guard.mjs" floor "$REPO_DIR/package.json" 2>/dev/null || true)"
 DSH_VERSION="$(dsh --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?' | head -n 1 | sed 's/^v//' || true)"
 # 宿主自更新的兼容闸要读真实运行时版本；导出给 dsh 及其加载的工作台。
 export DSH_VERSION
@@ -185,30 +185,8 @@ export DSH_VERSION
 if [ -n "$DSH_FLOOR" ] && [ -n "$DSH_VERSION" ]; then
   # `>=X.Y.Z[-pre]` 一档：与 dsh 自己那条预检同一口径（semver + includePrerelease）。
   # 认不出的下限形状就不拦 —— 这条是给用户的诊断门，权威仍是 dsh 自己的预检。
-  DSH_FLOOR="$DSH_FLOOR" DSH_VERSION="$DSH_VERSION" node -e '
-const floor = /^>=\s*(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec((process.env.DSH_FLOOR ?? "").trim());
-const got = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec((process.env.DSH_VERSION ?? "").trim());
-if (floor === null || got === null) process.exit(0);
-const want = { nums: [+floor[1], +floor[2], +floor[3]], pre: floor[4] === undefined ? [] : floor[4].split(".") };
-const have = { nums: [+got[1], +got[2], +got[3]], pre: got[4] === undefined ? [] : got[4].split(".") };
-for (let i = 0; i < 3; i += 1) {
-  if (have.nums[i] !== want.nums[i]) process.exit(have.nums[i] > want.nums[i] ? 0 : 1);
-}
-if (have.pre.length === 0) process.exit(0);
-if (want.pre.length === 0) process.exit(1);
-for (let i = 0; i < Math.max(have.pre.length, want.pre.length); i += 1) {
-  const a = have.pre[i];
-  const b = want.pre[i];
-  if (a === undefined) process.exit(1);
-  if (b === undefined) process.exit(0);
-  const an = /^\d+$/.test(a);
-  const bn = /^\d+$/.test(b);
-  if (an && bn) { if (+a !== +b) process.exit(+a > +b ? 0 : 1); continue; }
-  if (an !== bn) process.exit(an ? 1 : 0);
-  if (a !== b) process.exit(a > b ? 0 : 1);
-}
-process.exit(0);
-' || DSH_FLOOR_GUARD=$?
+  DSH_FLOOR_GUARD=0
+  node "$REPO_DIR/scripts/launcher-guard.mjs" version-gate "$DSH_FLOOR" "$DSH_VERSION" || DSH_FLOOR_GUARD=$?
   if [ "${DSH_FLOOR_GUARD:-0}" -eq 1 ]; then
     echo "dsh-workbench: 这台机器上的 dsh 是 ${DSH_VERSION}，这份工作台要 ${DSH_FLOOR}。" >&2
     echo "  低于它时工作台要的那几个注册口（agentPresets 的注册 / 声明读取、startSession 的 agentPreset）不一定有，" >&2
@@ -248,17 +226,11 @@ profile_layer() {
 }
 
 json_field() {
-  WB_JSON_IN="$1" WB_JSON_KEY="$2" node -e '
-const value = JSON.parse(process.env.WB_JSON_IN ?? "");
-process.stdout.write(String(value[process.env.WB_JSON_KEY ?? ""] ?? ""));
-'
+  node "$REPO_DIR/scripts/launcher-guard.mjs" json-field "$1" "$2"
 }
 
 json_join() {
-  WB_JSON_IN="$1" WB_JSON_KEY="$2" node -e '
-const value = JSON.parse(process.env.WB_JSON_IN ?? "")[process.env.WB_JSON_KEY ?? ""];
-process.stdout.write(Array.isArray(value) ? value.join("、") : String(value ?? ""));
-'
+  node "$REPO_DIR/scripts/launcher-guard.mjs" json-join "$1" "$2"
 }
 
 # ── setup：建 profile + 把工作台装进去 ─────────────────────────────────────
@@ -403,19 +375,7 @@ node "$REPO_DIR/scripts/recover-update.mjs" ||
 # 依赖，于是 bundle 名单永远缺那一项。setup 为此多了一步"确保选中"
 # （`scripts/seed-profile.sh ensure-selected`），这里给的就是回到那一步的命令。
 BUNDLE_GUARD=0
-WB_PROFILE_MANIFEST="$PROFILE_DIR/package.json" WB_PKG="$PKG" node -e '
-const fs = require("node:fs");
-const manifestPath = process.env.WB_PROFILE_MANIFEST;
-let profile = {};
-try {
-  profile = (JSON.parse(fs.readFileSync(manifestPath, "utf8")).dsh || {}).profile || {};
-} catch (error) {
-  console.error("dsh-workbench: 读不了 profile 清单 " + manifestPath + "：" + error.message);
-  process.exit(2);
-}
-const bundles = Array.isArray(profile.bundles) ? profile.bundles : [];
-if (!bundles.includes(process.env.WB_PKG)) process.exit(1);
-' || BUNDLE_GUARD=$?
+node "$REPO_DIR/scripts/launcher-guard.mjs" bundles-gate "$PROFILE_DIR/package.json" "$PKG" || BUNDLE_GUARD=$?
 
 if [ "$BUNDLE_GUARD" -ne 0 ]; then
   if [ "$BUNDLE_GUARD" -eq 1 ]; then
