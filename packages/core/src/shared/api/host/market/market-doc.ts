@@ -9,6 +9,7 @@ import { DISCOVER_DOC_FILES, createDiscoverDocReader, missingDocOf } from './dis
 import { sourceFilePath } from './market-source-cache';
 import { createMarketCacheBlobReader } from './market-cache-blob';
 import { createNpmPackumentReader, type NpmPackumentReader } from './npm-packument';
+import { DEFAULT_REMOTE_TIMEOUT_MS } from './remote-read';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 
@@ -33,7 +34,7 @@ export interface MarketDocReaderOptions {
   readonly logger?: { warn?(message: string): void } | undefined;
 }
 
-const DEFAULT_TIMEOUT_MS = 15 * 1000;
+const DEFAULT_TIMEOUT_MS = DEFAULT_REMOTE_TIMEOUT_MS;
 
 export function createMarketDocReader(options: MarketDocReaderOptions): MarketDocReader {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;

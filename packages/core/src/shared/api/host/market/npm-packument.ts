@@ -1,6 +1,6 @@
 import type { DiscoverProblem } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { MarketFetchOptions } from './market-source-cache';
+import { DEFAULT_REMOTE_TIMEOUT_MS, httpRead } from './remote-read';
 
 export interface NpmPackumentVersion {
   readonly readme?: unknown;
@@ -24,7 +24,7 @@ export interface NpmPackumentReaderOptions extends MarketFetchOptions {
   readonly ttlMs?: number | undefined;
 }
 
-const DEFAULT_TIMEOUT_MS = 15 * 1000;
+const DEFAULT_TIMEOUT_MS = DEFAULT_REMOTE_TIMEOUT_MS;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
 
 export function npmPackumentUrlOf(registry: string, name: string): string {
@@ -43,31 +43,24 @@ export function createNpmPackumentReader(options: NpmPackumentReaderOptions = {}
       const key = `${registry.replace(/\/+$/, '')}|${name}`;
       const cached = cache.get(key);
       if (cached !== undefined && now() - cached.at < ttlMs) return { ok: true, document: cached.document };
-      try {
-        const response = await fetchImpl(npmPackumentUrlOf(registry, name), {
-          headers: { accept: 'application/json' },
-          signal: AbortSignal.timeout(timeoutMs),
-        });
-        if (!response.ok) {
-          return { ok: false, problem: { kind: 'http-status', detail: `HTTP ${String(response.status)}` } };
+      const read = await httpRead(npmPackumentUrlOf(registry, name), {
+        fetchImpl,
+        timeoutMs,
+        label: '读 npm 文档',
+        payload: 'json',
+      });
+      if (!read.ok) {
+        if (read.problem.kind !== 'http-status' && read.problem.kind !== 'format') {
+          options.logger?.warn?.(`[dsh-workbench] 读 ${name} 的 npm 文档失败：${read.problem.detail}`);
         }
-        const document = (await response.json()) as NpmPackument;
-        if (document === null || typeof document !== 'object') {
-          return { ok: false, problem: { kind: 'format', detail: '读到的 npm 文档不是对象' } };
-        }
-        cache.set(key, { at: now(), document });
-        return { ok: true, document };
-      } catch (error) {
-        const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-        const detail = messageOf(error);
-        options.logger?.warn?.(`[dsh-workbench] 读 ${name} 的 npm 文档失败：${detail}`);
-        return {
-          ok: false,
-          problem: timedOut
-            ? { kind: 'timeout', detail: `读 npm 文档超过 ${String(Math.round(timeoutMs / 1000))} 秒` }
-            : { kind: 'http-network', detail },
-        };
+        return read;
       }
+      const document = read.body as NpmPackument;
+      if (document === null || typeof document !== 'object') {
+        return { ok: false, problem: { kind: 'format', detail: '读到的 npm 文档不是对象' } };
+      }
+      cache.set(key, { at: now(), document });
+      return { ok: true, document };
     },
   };
 }

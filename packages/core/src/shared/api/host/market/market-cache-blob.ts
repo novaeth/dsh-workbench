@@ -1,12 +1,11 @@
 import type { DiscoverProblem, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { GitRunner, GitRunResult } from '../git/git-process.js';
 import {
   classifyGitFailure,
-  clearStaleMarketLock,
   marketSourcePathsOf,
   missingGitText,
 } from './market-source-cache';
+import { gitFetchWithLockRetry, thrownGitProblemOf } from './remote-read';
 
 export type MarketCacheBlob =
   | { readonly state: 'text'; readonly text: string }
@@ -47,10 +46,12 @@ export function createMarketCacheBlobReader(options: MarketCacheBlobOptions): Ma
 
   async function fetchCommit(repo: string, commit: string): Promise<GitRunResult> {
     const args = ['fetch', '--depth', '1', 'origin', commit];
-    const first = await options.runGit(args, { cwd: repo, timeoutMs: options.timeoutMs });
-    if (first.exitCode === 0) return first;
-    if (!clearStaleMarketLock(repo, first.stderr, at(), options.logger)) return first;
-    return options.runGit(args, { cwd: repo, timeoutMs: options.timeoutMs });
+    return gitFetchWithLockRetry<GitRunResult>({
+      fetch: () => options.runGit(args, { cwd: repo, timeoutMs: options.timeoutMs }),
+      repo,
+      now: at,
+      ...(options.logger === undefined ? {} : { logger: options.logger }),
+    });
   }
 
   return {
@@ -70,14 +71,9 @@ export function createMarketCacheBlobReader(options: MarketCacheBlobOptions): Ma
         }
         return { state: 'text', text: result.stdout };
       } catch (error) {
-        const detail = messageOf(error);
-        options.logger?.warn?.(`[dsh-workbench] 读 ${file} 失败：${detail}`);
-        return {
-          state: 'unavailable',
-          problem: /not found|no such file|ENOENT/i.test(detail)
-            ? { kind: 'git-missing', detail }
-            : { kind: 'git-network', detail },
-        };
+        const problem = thrownGitProblemOf(error);
+        options.logger?.warn?.(`[dsh-workbench] 读 ${file} 失败：${problem.detail}`);
+        return { state: 'unavailable', problem };
       }
     },
   };

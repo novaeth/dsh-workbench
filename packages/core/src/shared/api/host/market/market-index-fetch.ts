@@ -20,10 +20,10 @@ import {
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 import { createMarketCacheBlobReader, type MarketCacheBlob } from './market-cache-blob';
+import { gitFetchWithLockRetry, httpRead, thrownGitProblemOf } from './remote-read';
 
 import {
   classifyGitFailure,
-  clearStaleMarketLock,
   marketIndexDirIn,
   marketSourcePathsOf,
   type MarketFetchOptions,
@@ -144,26 +144,15 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
   async function readHttp(source: MarketSourceConfig): Promise<IndexRead> {
     const bad = httpProblemOf(source.url);
     if (bad !== undefined) return { ok: false, problem: bad };
-    let response: Response;
-    try {
-      response = await fetchImpl(source.url, {
-        redirect: 'error',
-        signal: AbortSignal.timeout(timeoutMs),
-        headers: { accept: 'application/json' },
-      });
-    } catch (error) {
-      const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-      return {
-        ok: false,
-        problem: timedOut
-          ? { kind: 'timeout', detail: `拉索引超过 ${String(Math.round(timeoutMs / 1000))} 秒` }
-          : { kind: 'http-network', detail: messageOf(error) },
-      };
-    }
-    if (!response.ok) {
-      return { ok: false, problem: { kind: 'http-status', detail: `HTTP ${String(response.status)}` } };
-    }
-    const text = await response.text();
+    const read = await httpRead(source.url, {
+      fetchImpl,
+      timeoutMs,
+      label: '拉索引',
+      redirect: 'error',
+      payload: 'text',
+    });
+    if (!read.ok) return read;
+    const text = read.body as string;
     if (Buffer.byteLength(text) > maxBytes) {
       return { ok: false, problem: { kind: 'format', detail: `索引超过 ${String(Math.round(maxBytes / 1024))} KiB` } };
     }
@@ -193,20 +182,19 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
       }
       return { ok: true, stdout: result.stdout };
     } catch (error) {
-      const text = messageOf(error);
-      if (/not found|no such file|ENOENT/i.test(text)) {
-        return { ok: false, problem: { kind: 'git-missing', detail: text } };
-      }
-      return { ok: false, problem: { kind: 'git-network', detail: text } };
+      return { ok: false, problem: thrownGitProblemOf(error) };
     }
   }
 
   async function fetchInto(repo: string, ref: string): Promise<RunResult> {
     const args = ['fetch', '--depth', '1', 'origin', ref === '' ? 'HEAD' : ref];
-    const first = await run(args, repo);
-    if (first.ok) return first;
-    if (!clearStaleMarketLock(repo, first.stderr ?? '', now(), options.logger)) return first;
-    return run(args, repo);
+    const outcome = await gitFetchWithLockRetry<RunResult>({
+      fetch: () => run(args, repo),
+      repo,
+      now,
+      ...(options.logger === undefined ? {} : { logger: options.logger }),
+    });
+    return outcome;
   }
 
   async function branchOf(repo: string): Promise<string | undefined> {
