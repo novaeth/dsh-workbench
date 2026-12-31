@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import { encodeRef, type ContextRef } from '@dsh-workbench/shared/host-internal/base';
-import { parseMarkers } from '@dsh-workbench/shared/host-internal/unit';
+import { encodeRef, scanMarkers, type ContextRef } from '@dsh-workbench/shared/host-internal/base';
 import type { ContextRenderer } from '@dsh-workbench/shared/host-internal/unit';
 
 export const CONTEXT_SOURCE_KIND = 'workbench';
@@ -20,7 +19,7 @@ export function collectContextRefs(messages: readonly ScannableMessage[]): Conte
     if (message.source?.kind !== 'user') continue;
     for (const block of message.content ?? []) {
       if (block.type !== 'text' || typeof block.text !== 'string') continue;
-      for (const ref of parseMarkers(block.text)) {
+      for (const ref of scanMarkers(block.text)) {
         const key = encodeRef(ref);
         if (seen.has(key)) continue;
         seen.add(key);

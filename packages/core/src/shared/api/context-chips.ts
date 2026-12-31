@@ -1,5 +1,5 @@
 import type { DshClientContext, DshReferenceInsert, DshSessionInput, SessionId } from '@dsh-workbench/shared';
-import { buildMarker, encodeRef, markerBody, type ContextRef } from '@dsh-workbench/shared';
+import { buildMarker, decodeLenient, encodeRef, markerBody, type ContextRef } from '@dsh-workbench/shared';
 import { createListeners } from '@/kernel/client/store-kit';
 
 /**
@@ -128,9 +128,6 @@ export function addContextChip(ref: ContextRef, label: string): ChipResult {
  * 把编好的引用串码成带 `@` 的标记文本（输入框里显示与复制到剪贴板都是这一份）；认不出的串原样加个 `@`。
  */
 export function serializeChipRef(encoded: string): string {
-  const at = encoded.indexOf(':');
-  const kind = at > 0 ? encoded.slice(0, at) : '';
-  const parts = at > 0 ? encoded.slice(at + 1).split('/').filter(Boolean) : [];
-  if (kind === '' || parts.length === 0) return `@${encoded}`;
-  return buildMarker({ kind, parts });
+  const ref = decodeLenient(encoded);
+  return ref === undefined ? `@${encoded}` : buildMarker(ref);
 }

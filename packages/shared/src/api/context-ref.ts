@@ -1,3 +1,5 @@
+import { isUnitId, UNIT_ID_SOURCE } from '../contract/unit/unit-id.js';
+
 /**
  * 引用标记的固定名字；完整标记是 @<这个名字>:<编码文本>，改它等于作废历史会话里已写下的引用。
  */
@@ -36,4 +38,52 @@ export function markerBody(encoded: string): string {
  */
 export function buildMarker(ref: ContextRef): string {
   return `@${markerBody(encodeRef(ref))}`;
+}
+
+/**
+ * 宽松解码：只按第一个冒号与 `/` 切段，丢掉空段，不检查 kind 形状。
+ * @param text 形如 kind:part/part 的已编码引用。
+ * @returns 解析出的引用；没有冒号、没有 kind 或没有分段时 undefined。
+ */
+export function decodeLenient(text: string): ContextRef | undefined {
+  const at = text.indexOf(':');
+  if (at <= 0 || at === text.length - 1) return undefined;
+  const kind = text.slice(0, at);
+  const parts = text.slice(at + 1).split('/').filter((part) => part !== '');
+  if (parts.length === 0) return undefined;
+  return { kind, parts };
+}
+
+/**
+ * 严格解码：在宽松切段之上要求 kind 是小写字母开头的单元 id 形状。
+ * @param text 形如 kind:part/part 的已编码引用。
+ * @returns 解析出的引用；形状不对时 undefined。
+ */
+export function decodeStrict(text: string): ContextRef | undefined {
+  const ref = decodeLenient(text);
+  if (ref === undefined || !isUnitId(ref.kind)) return undefined;
+  return ref;
+}
+
+const MARKER = new RegExp(`@${CONTEXT_MARKER_NAME}:(${UNIT_ID_SOURCE}:[A-Za-z0-9._~%#/-]+)`, 'g');
+const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
+
+/**
+ * 从一段对话文本里扫出所有合法的引用标记：裁掉句尾 ASCII 标点、按首次出现顺序去重。
+ * @param text 任意对话文本。
+ * @returns 扫到的引用列表；没有时为空数组。
+ */
+export function scanMarkers(text: string): ContextRef[] {
+  const seen = new Set<string>();
+  const refs: ContextRef[] = [];
+  for (const match of String(text ?? '').matchAll(MARKER)) {
+    const raw = match[1].replace(TRAILING_PUNCTUATION, '');
+    const ref = decodeStrict(raw);
+    if (ref === undefined) continue;
+    const key = encodeRef(ref);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    refs.push(ref);
+  }
+  return refs;
 }
