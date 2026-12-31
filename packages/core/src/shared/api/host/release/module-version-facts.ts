@@ -4,7 +4,7 @@ import type { DshHostContext, UnitTitle } from '@dsh-workbench/shared/host-inter
 import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
-import { declarationProblemsOf, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { declarationProblemsOf, localizedStrictOf, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import {
   corePeerBlockOf,
   corePeerOfManifest,
@@ -67,13 +67,7 @@ export function resetRefusalLog(): void {
 
 function titleOf(raw: unknown): UnitTitle | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
-  const title = (raw as Readonly<Record<string, unknown>>).title;
-  if (typeof title !== 'object' || title === null || Array.isArray(title)) return undefined;
-  const record = title as Readonly<Record<string, unknown>>;
-  const zh = typeof record.zh === 'string' ? record.zh.trim() : '';
-  const en = typeof record.en === 'string' ? record.en.trim() : '';
-  if (zh === '' || en === '') return undefined;
-  return { zh, en };
+  return localizedStrictOf((raw as Readonly<Record<string, unknown>>).title);
 }
 
 export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Promise<ModuleVersionsFacts> {

@@ -1,3 +1,4 @@
+import { localizedStrictOf } from '../../../lib/localized.js';
 import { messageOf } from '../../../contract/guards.js';
 import type { ToolDefinition, ToolOutputDefinition, ToolRunContext } from '../../../contract/unit/module-context.js';
 import type { ApprovalCall, ApprovalDetail, ApprovalFacts, ApprovalVerdict } from './tool-approval.js';
@@ -164,7 +165,7 @@ function verdictOf(spec: ToolSpec<unknown, unknown>, call: ApprovalCall): Approv
   const parsed = safeParse(spec, call.arguments);
   if (parsed.kind === 'refuse') return { kind: 'deny', reason: parsed.reason };
   const headline = resolveText(approval.headline, call);
-  if (headline === undefined || headline.zh.trim() === '' || headline.en.trim() === '') {
+  if (headline === undefined || localizedStrictOf(headline) === undefined) {
     return {
       kind: 'deny',
       reason: `${spec.name}: 这次调用的审批标题是空的，无法说清要做什么，先不要发起审批`,

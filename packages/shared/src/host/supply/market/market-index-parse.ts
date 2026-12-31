@@ -9,7 +9,6 @@ import type {
   MarketIndexProblem,
   MarketIndexSource,
   MarketIndexVersion,
-  MarketLocalizedText,
   MarketSourceConfig,
 } from '../../../contract/protocol/market-index.js';
 import { asRecord } from '../../../contract/guards.js';
@@ -17,6 +16,7 @@ import { unitIdProblemOf } from '../../../contract/unit/unit-id.js';
 import { MARKET_INDEX_DIR, MARKET_INDEX_FORMAT } from '../../../contract/protocol/market-index.js';
 import { filterMarketEntries, type MarketEntryFilterFields } from '../../../lib/market-entry-filter.js';
 import { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem } from '../../../lib/market-source-address.js';
+import { localizedOf } from '../../../lib/localized.js';
 import { isPackageName } from '../../data/spec.js';
 import { compareVersions, isValidVersion } from '../../runtime/version/version.js';
 
@@ -37,14 +37,6 @@ function asTextArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.flatMap((item) => (typeof item === 'string' && item.trim() !== '' ? [item.trim()] : []))
     : [];
-}
-
-function asLocalized(value: unknown): MarketLocalizedText | undefined {
-  const record = asRecord(value);
-  if (record === undefined) return undefined;
-  const zh = asText(record['zh']);
-  const en = asText(record['en']);
-  return zh === '' && en === '' ? undefined : { ...(zh === '' ? {} : { zh }), ...(en === '' ? {} : { en }) };
 }
 
 function problem(kind: MarketIndexProblem['kind'], detail: string, at?: string): MarketIndexProblem {
@@ -179,8 +171,8 @@ function entryOf(raw: unknown, at: string): MarketIndexEntry | MarketIndexProble
     const badIcon = iconProblem(icon);
     if (badIcon !== undefined) return badIcon;
   }
-  const title = asLocalized(record['title']);
-  const description = asLocalized(record['description']);
+  const title = localizedOf(record['title']);
+  const description = localizedOf(record['description']);
   const author = asText(record['author']);
   const owner = asText(record['owner']);
   if (owner !== '') {
@@ -234,8 +226,8 @@ export function parseMarketIndex(raw: unknown): MarketIndexParse {
     entries.push(parsed);
   }
   if (problems.length > 0) return { ok: false, problems };
-  const title = asLocalized(record['title']);
-  const description = asLocalized(record['description']);
+  const title = localizedOf(record['title']);
+  const description = localizedOf(record['description']);
   const metadata = asRecord(record['metadata']);
   return {
     ok: true,

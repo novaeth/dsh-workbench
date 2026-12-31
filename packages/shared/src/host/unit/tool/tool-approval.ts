@@ -1,3 +1,4 @@
+import { localizedStrictOf } from '../../../lib/localized.js';
 import { messageOf } from '../../../contract/guards.js';
 export {
   APPROVAL_DETAIL_LIMIT,
@@ -130,12 +131,13 @@ function compose(
   verdict: { readonly question: ApprovalDetail; readonly fallback: ApprovalDetail },
   note: string | undefined,
 ): ApprovalDetail {
+  const shown = localizedStrictOf(detail);
   const base =
-    detail === undefined || typeof detail.zh !== 'string' || detail.zh.trim() === ''
+    shown === undefined
       ? verdict.fallback
       : {
-          en: `${detail.en} — ${verdict.question.en}`,
-          zh: `${detail.zh} —— ${verdict.question.zh}`,
+          en: `${shown.en} — ${verdict.question.en}`,
+          zh: `${shown.zh} —— ${verdict.question.zh}`,
         };
   const line = note === undefined ? base : { en: `${base.en} — ${note}`, zh: `${base.zh} —— ${note}` };
   return { en: oneLine(line.en), zh: oneLine(line.zh) };
@@ -195,7 +197,7 @@ export async function approvalFor(
 
   const headline = verdict.headline;
   const displayReason =
-    headline !== undefined && headline.zh.trim() !== '' && headline.en.trim() !== ''
+    headline !== undefined && localizedStrictOf(headline) !== undefined
       ? { en: oneLine(headline.en), zh: oneLine(headline.zh) }
       : compose(facts, verdict, note);
 

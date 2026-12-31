@@ -1,3 +1,4 @@
+import { localizedOf } from '../../../lib/localized.js';
 import type {
   MarketIndexEntryMetadata,
   MarketLocalizedText,
@@ -32,20 +33,6 @@ function recordOf(value: unknown): Readonly<Record<string, unknown>> {
 function unitOf(manifest: Readonly<Record<string, unknown>>): string {
   const unit = recordOf(recordOf(manifest['dsh'])['workbench'])['unit'];
   return typeof unit === 'string' ? unit.trim() : '';
-}
-
-function titleOf(manifest: Readonly<Record<string, unknown>>): MarketLocalizedText | undefined {
-  const title = manifest['title'];
-  if (typeof title === 'string') {
-    const text = title.trim();
-    return text === '' ? undefined : { zh: text };
-  }
-  if (title === null || typeof title !== 'object' || Array.isArray(title)) return undefined;
-  const record = title as Readonly<Record<string, unknown>>;
-  const zh = typeof record['zh'] === 'string' ? record['zh'].trim() : '';
-  const en = typeof record['en'] === 'string' ? record['en'].trim() : '';
-  if (zh === '' && en === '') return undefined;
-  return { ...(zh === '' ? {} : { zh }), ...(en === '' ? {} : { en }) };
 }
 
 function descriptionOf(manifest: Readonly<Record<string, unknown>>): MarketLocalizedText | undefined {
@@ -101,7 +88,7 @@ export function marketEntryMetaOf(manifest: unknown): MarketEntryMeta {
   const labels = labelsOfManifest(record);
   const order = recordOf(workbench['card'])['order'];
   const unit = unitOf(record);
-  const title = titleOf(record);
+  const title = localizedOf(record['title'], { allowString: true });
   const description = descriptionOf(record);
   return {
     ...(title === undefined ? {} : { title }),
