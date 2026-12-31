@@ -2,7 +2,17 @@ import type { DshHostContext, DshPluginInstallRequestId, DshPluginManager } from
 import { generationMatchesInstalled, profileDirOf } from '../supply/install/installed-module.js';
 import { generationDirOf } from '../supply/install/module-root.js';
 import { reconcileWorkbenchLinks } from '../supply/install/workbench-links.js';
-import { RESTART_REASONS } from '../../contract/protocol/bundle-install.js';
+import {
+  BUNDLE_APPLICATIONS,
+  BUNDLE_CANCELLATIONS,
+  BUNDLE_CHANGE_STAGES,
+  BUNDLE_FAILURE_KINDS,
+  BUNDLE_INSPECT_PROBLEMS,
+  BUNDLE_SPEC_KINDS,
+  BUNDLE_UPDATE_STEPS,
+  BUNDLE_VERSION_PROBLEMS,
+  RESTART_REASONS,
+} from '../../contract/protocol/bundle-install.js';
 import { asRecord, texts } from '../../contract/guards.js';
 import type { BundleManager } from '../adapters/adapter-types.js';
 import type {
@@ -20,32 +30,9 @@ import type {
 
 export const PLUGIN_MANAGER_SERVICE = 'pluginManager';
 
-const APPLICATIONS = ['applied', 'restart-required', 'overridden', 'failed', 'cancelled'] as const;
-const STAGES = ['install', 'enable', 'remove'] as const;
-const PROBLEMS = [
-  'invalid-spec',
-  'already-installed',
-  'not-found',
-  'not-a-package',
-  'not-a-bundle',
-  'not-a-workbench-module',
-  'network',
-  'unknown',
-] as const;
-const SPEC_KINDS = ['registry', 'path', 'git', 'tarball'] as const;
-const FAILURE_KINDS = [
-  'pnpm-missing',
-  'timeout',
-  'not-found',
-  'no-matching-version',
-  'network',
-  'disk-full',
-  'permission',
-  'build-blocked',
-  'integrity',
-  'unknown',
-] as const;
-const CANCELLATIONS = ['cancelled', 'too-late', 'not-running'] as const;
+function recordOrNull(raw: unknown): Record<string, unknown> | null {
+  return asRecord(raw) ?? null;
+}
 
 function asText(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -75,7 +62,7 @@ function asRegistries(raw: unknown): BundleRegistries | null {
 function asPackageResult(raw: unknown) {
   const record = asRecord(raw);
   if (record === undefined) return undefined;
-  const kind = pick(FAILURE_KINDS, record.kind);
+  const kind = pick(BUNDLE_FAILURE_KINDS, record.kind);
   return {
     exitCode: typeof record.exitCode === 'number' ? record.exitCode : -1,
     output: asText(record.output),
@@ -86,10 +73,10 @@ function asPackageResult(raw: unknown) {
 }
 
 function asChange(raw: unknown): BundleChange | null {
-  const record = asRecord(raw);
-  if (record === undefined) return null;
-  const application = pick(APPLICATIONS, record.application);
-  const stage = pick(STAGES, record.stage);
+  const record = recordOrNull(raw);
+  if (record === null) return null;
+  const application = pick(BUNDLE_APPLICATIONS, record.application);
+  const stage = pick(BUNDLE_CHANGE_STAGES, record.stage);
   if (application === undefined || stage === undefined) return null;
   const error = asRecord(record.error);
   const packageResult = asPackageResult(record.packageResult);
@@ -120,10 +107,10 @@ function asChange(raw: unknown): BundleChange | null {
 
 function asInspection(raw: unknown): BundleInspection | null {
   const record = asRecord(raw);
-  if (record === undefined) return null;
+  if (!record) return null;
   const status = asText(record.status);
   if (status === 'refused') {
-    const problem = pick(PROBLEMS, record.problem) ?? 'unknown';
+    const problem = pick(BUNDLE_INSPECT_PROBLEMS, record.problem) ?? 'unknown';
     const registries = Array.isArray(record.registries)
       ? record.registries.map(asRegistry).filter((item): item is BundleRegistry => item !== undefined)
       : [];
@@ -135,7 +122,7 @@ function asInspection(raw: unknown): BundleInspection | null {
     };
   }
   if (status !== 'accepted') return null;
-  const kind = pick(SPEC_KINDS, record.kind);
+  const kind = pick(BUNDLE_SPEC_KINDS, record.kind);
   const registry = asRegistry(record.registry);
   if (kind === undefined || registry === undefined) return null;
   const name = asText(record.name);
@@ -153,9 +140,6 @@ function asInspection(raw: unknown): BundleInspection | null {
     ...(host === '' ? {} : { host }),
   };
 }
-
-const VERSION_PROBLEMS = ['not-updatable', 'not-found', 'network', 'unknown'] as const;
-const UPDATE_STEPS = ['check', 'remove', 'install'] as const;
 
 function asRequirementMap(value: unknown): Readonly<Record<string, string>> {
   const record = asRecord(value);
@@ -192,7 +176,7 @@ function asRegistryAttempt(raw: unknown): BundleRegistryAttempt | undefined {
   if (record === undefined) return undefined;
   const registry = asRegistry(record.registry);
   if (registry === undefined) return undefined;
-  const problem = pick(VERSION_PROBLEMS, record.problem);
+  const problem = pick(BUNDLE_VERSION_PROBLEMS, record.problem);
   const reason = asText(record.reason);
   return {
     registry,
@@ -238,7 +222,7 @@ function asVersionList(raw: unknown): BundleVersionList | null {
   if (status === 'refused') {
     return {
       status: 'refused',
-      problem: pick(VERSION_PROBLEMS, record.problem) ?? 'unknown',
+      problem: pick(BUNDLE_VERSION_PROBLEMS, record.problem) ?? 'unknown',
       reason: asText(record.reason),
       attempts,
     };
@@ -265,7 +249,7 @@ function asVersionList(raw: unknown): BundleVersionList | null {
 function asUpdateOutcome(raw: unknown): BundleUpdateOutcome | null {
   const record = asRecord(raw);
   if (record === undefined) return null;
-  const step = pick(UPDATE_STEPS, record.step);
+  const step = pick(BUNDLE_UPDATE_STEPS, record.step);
   const change = asChange(record.result);
   if (step === undefined || change === null) return null;
   const restore = record.restore === undefined ? null : asChange(record.restore);
@@ -335,7 +319,7 @@ export function readBundleManager(ctx: DshHostContext): BundleManager | undefine
     async cancel(requestId) {
       if (typeof face.cancelInstall !== 'function') return null;
       return pick(
-        CANCELLATIONS,
+        BUNDLE_CANCELLATIONS,
         (asRecord(await face.cancelInstall(requestId as DshPluginInstallRequestId)) ?? {}).status,
       ) ?? null;
     },

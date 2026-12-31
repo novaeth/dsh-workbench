@@ -32,19 +32,24 @@ export interface BundleRegistries {
   readonly resolved: string | null;
 }
 
-export type BundleInspectProblem =
-  | 'invalid-spec'
-  | 'already-installed'
-  | 'not-found'
-  | 'not-a-package'
-  | 'not-a-bundle'
-  | 'not-a-workbench-module'
-  | 'not-a-module-or-plugin'
-  | 'module-builtin-missing'
-  | 'network'
-  | 'unknown';
+export const BUNDLE_INSPECT_PROBLEMS = [
+  'invalid-spec',
+  'already-installed',
+  'not-found',
+  'not-a-package',
+  'not-a-bundle',
+  'not-a-workbench-module',
+  'not-a-module-or-plugin',
+  'module-builtin-missing',
+  'network',
+  'unknown',
+] as const;
 
-export type BundleSpecKind = 'registry' | 'path' | 'git' | 'tarball';
+export type BundleInspectProblem = (typeof BUNDLE_INSPECT_PROBLEMS)[number];
+
+export const BUNDLE_SPEC_KINDS = ['registry', 'path', 'git', 'tarball'] as const;
+
+export type BundleSpecKind = (typeof BUNDLE_SPEC_KINDS)[number];
 
 export interface BundleInspectionAccepted {
   readonly status: 'accepted';
@@ -87,7 +92,9 @@ export interface BundleInspectionPayload {
   readonly inspection: BundleInspection;
 }
 
-export type BundleApplication = 'applied' | 'restart-required' | 'overridden' | 'failed' | 'cancelled';
+export const BUNDLE_APPLICATIONS = ['applied', 'restart-required', 'overridden', 'failed', 'cancelled'] as const satisfies readonly string[];
+
+export type BundleApplication = (typeof BUNDLE_APPLICATIONS)[number];
 
 export const SHIPPED_APPLICATIONS = ['applied', 'restart-required', 'overridden'] as const satisfies readonly BundleApplication[];
 
@@ -175,19 +182,24 @@ export const RESTART_REASONS = [
 
 export type RestartReason = (typeof RESTART_REASONS)[number];
 
-export type BundleChangeStage = 'install' | 'enable' | 'remove';
+export const BUNDLE_CHANGE_STAGES = ['install', 'enable', 'remove'] as const;
 
-export type BundleFailureKind =
-  | 'pnpm-missing'
-  | 'timeout'
-  | 'not-found'
-  | 'no-matching-version'
-  | 'network'
-  | 'disk-full'
-  | 'permission'
-  | 'build-blocked'
-  | 'integrity'
-  | 'unknown';
+export type BundleChangeStage = (typeof BUNDLE_CHANGE_STAGES)[number];
+
+export const BUNDLE_FAILURE_KINDS = [
+  'pnpm-missing',
+  'timeout',
+  'not-found',
+  'no-matching-version',
+  'network',
+  'disk-full',
+  'permission',
+  'build-blocked',
+  'integrity',
+  'unknown',
+] as const;
+
+export type BundleFailureKind = (typeof BUNDLE_FAILURE_KINDS)[number];
 
 export interface BundlePackageResult {
   readonly exitCode: number;
@@ -228,9 +240,13 @@ export interface BundleInstallRequest {
   readonly approvedBuilds?: readonly string[];
 }
 
-export type BundleCancellation = 'cancelled' | 'too-late' | 'not-running';
+export const BUNDLE_CANCELLATIONS = ['cancelled', 'too-late', 'not-running'] as const;
 
-export type BundleVersionProblem = 'not-updatable' | 'not-found' | 'network' | 'unknown';
+export type BundleCancellation = (typeof BUNDLE_CANCELLATIONS)[number];
+
+export const BUNDLE_VERSION_PROBLEMS = ['not-updatable', 'not-found', 'network', 'unknown'] as const;
+
+export type BundleVersionProblem = (typeof BUNDLE_VERSION_PROBLEMS)[number];
 
 export interface BundleRegistryAttempt {
   readonly registry: BundleRegistry;
@@ -266,7 +282,9 @@ export interface BundleVersionListRefused {
 
 export type BundleVersionList = BundleVersionListListed | BundleVersionListRefused;
 
-export type BundleUpdateStep = 'check' | 'remove' | 'install';
+export const BUNDLE_UPDATE_STEPS = ['check', 'remove', 'install'] as const;
+
+export type BundleUpdateStep = (typeof BUNDLE_UPDATE_STEPS)[number];
 
 export interface BundleUpdateOutcome {
   readonly from: string;
