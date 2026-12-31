@@ -1,6 +1,10 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { isValidVersion } from '@dsh-workbench/shared/host-internal/runtime';
+import { exitCodeOf, summaryOf, verdictOf } from './profile-dsh-layer-rules.mjs';
+
+export { verdictOf } from './profile-dsh-layer-rules.mjs';
 
 export const SCOPE = '@deepseek-ai';
 export const RUNTIME_PACKAGE = '@deepseek-ai/dsh';
@@ -76,38 +80,6 @@ export function readRuntimeLayer(dshPackageDir) {
   return versions.size > 0 ? versions : undefined;
 }
 
-export function verdictOf(input) {
-  const runtimeVersion = String(input.runtimeVersion ?? '').trim();
-  const layer = input.layer ?? [];
-  const runtime = input.runtime;
-  const mismatches = [];
-  const unavailable = [];
-  let foreign = 0;
-  for (const entry of layer) {
-    if (runtime === undefined) continue;
-    const expected = runtime.get(entry.name);
-    if (expected === undefined) {
-      foreign += 1;
-      continue;
-    }
-    if (entry.version === runtimeVersion && expected === runtimeVersion) continue;
-    if (expected !== runtimeVersion) {
-      unavailable.push({ ...entry, runtime: expected });
-      continue;
-    }
-    mismatches.push(entry);
-  }
-  return {
-    runtimeVersion,
-    layerCount: layer.length,
-    mismatchCount: mismatches.length,
-    mismatches,
-    unavailableCount: unavailable.length,
-    unavailable,
-    foreignCount: foreign,
-  };
-}
-
 export function checkProfile(input) {
   const profileDir = String(input.profileDir ?? '');
   const manifestPath = join(profileDir, 'package.json');
@@ -136,24 +108,6 @@ function argsOf(argv) {
     index += 1;
   }
   return out;
-}
-
-function sampleOf(entries, limit = 5) {
-  return entries.slice(0, limit).map((entry) => `${entry.name}@${entry.version}`);
-}
-
-function summaryOf(verdict) {
-  return {
-    runtimeVersion: verdict.runtimeVersion,
-    runtimeKnown: verdict.runtimeKnown,
-    layerCount: verdict.layerCount,
-    mismatchCount: verdict.mismatchCount,
-    mismatchSample: sampleOf(verdict.mismatches),
-    mismatchVersions: [...new Set(verdict.mismatches.map((entry) => entry.version))].sort(),
-    unavailableCount: verdict.unavailableCount,
-    unavailableSample: sampleOf(verdict.unavailable),
-    foreignCount: verdict.foreignCount,
-  };
 }
 
 function parseOptions(argv) {
@@ -186,13 +140,20 @@ function main(argv) {
     const options = parseOptions(rest);
     const verdict = options.check();
     process.stdout.write(`${JSON.stringify(summaryOf(verdict))}\n`);
-    process.exit(verdict.mismatchCount === 0 ? 0 : 1);
+    process.exit(exitCodeOf(verdict));
   }
   throw new Error(`认不出的子命令：${String(command)}（只有 check）`);
 }
 
-try {
-  main(process.argv.slice(2));
-} catch (error) {
-  fail(error);
+function isMain() {
+  const entry = process.argv[1];
+  return entry !== undefined && import.meta.url === pathToFileURL(entry).href;
+}
+
+if (isMain()) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    fail(error);
+  }
 }

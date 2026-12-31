@@ -112,6 +112,7 @@ export const checks = [
             'scripts/clone-profile.mjs',
             'scripts/create-workbench.mjs',
             'scripts/profile-dsh-layer.mjs',
+            'scripts/profile-dsh-layer-rules.mjs',
             'scripts/share-data-root.mjs',
             'scripts/setup-generation.mjs',
             'scripts/setup-generation-lib.mjs',
