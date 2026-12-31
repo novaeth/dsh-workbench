@@ -30,6 +30,7 @@ export * from '../i18n/validate.js';
 export * from '../lib/bridge/bridge-issue-order.js';
 export * from '../lib/concurrency.js';
 export * from '../lib/git-address.js';
+export * from '../lib/git-failure.js';
 export * from '../lib/git-install-spec.js';
 export * from '../lib/install-outcome.js';
 export * from '../lib/install-spec-source.js';

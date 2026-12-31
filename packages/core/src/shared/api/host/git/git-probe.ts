@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { gitFailureKindOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { GitProbePayload, GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
@@ -8,12 +8,9 @@ import { runGitProcess } from './git-process.js';
 
 const PROBE_TIMEOUT_MS = 10 * 1000;
 
-const AUTH_TEXT =
-  /authentication failed|could not read (username|password)|permission denied|terminal prompts disabled|host key verification failed|repository not found|no such identity|access denied|unauthorized|forbidden/;
-
 export function classifyGitProbe(stderr: string, timedOut: boolean): GitProbeStatus {
-  if (timedOut) return 'unreachable';
-  return AUTH_TEXT.test(stderr.toLowerCase()) ? 'auth' : 'unreachable';
+  const kind = gitFailureKindOf(stderr, timedOut);
+  return kind === 'auth' || kind === 'denied' ? 'auth' : 'unreachable';
 }
 
 export interface GitProbeOptions {

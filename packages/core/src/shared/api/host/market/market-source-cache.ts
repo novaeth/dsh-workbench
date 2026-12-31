@@ -5,6 +5,7 @@ import type {
   IndexSourceSpec,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { gitFailureKindOf } from '@dsh-workbench/shared/host-internal/base';
 import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';
 import { marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import { withoutAskpassNoise } from '../git/git-exec.js';
@@ -68,8 +69,7 @@ export function tailOfStderr(text: string): string {
 }
 
 export function sandboxBlockedText(text: string): boolean {
-  const lower = text.toLowerCase();
-  return lower.includes('operation not permitted') || /\beperm\b/.test(lower);
+  return gitFailureKindOf(text) === 'sandbox';
 }
 
 export function missingGitText(text: string): boolean {
@@ -77,21 +77,14 @@ export function missingGitText(text: string): boolean {
 }
 
 export function classifyGitFailure(stderr: string, timedOut: boolean): DiscoverProblem {
-  if (timedOut) return { kind: 'timeout', detail: 'git 拉取超时' };
-  const text = stderr.toLowerCase();
-  if (sandboxBlockedText(text)) return { kind: 'sandbox', detail: MARKET_SANDBOX_DETAIL };
-  if (/couldn'?t find remote ref\s+["']?head/.test(text) || /could not find remote ref\s+["']?head/.test(text)) {
-    return { kind: 'git-empty', detail: '仓库还没有任何提交' };
-  }
-  if (/couldn'?t find remote ref|could not find remote ref|not found in upstream origin/.test(text)) {
-    return { kind: 'git-file', detail: '这个分支在仓库里不存在' };
-  }
-  if (text.includes('permission denied') || text.includes('authentication failed') || text.includes('could not read username')) {
-    return { kind: 'git-auth', detail: tailOfStderr(stderr) };
-  }
-  if (text.includes('does not exist') || text.includes('exists on disk, but not in')) {
-    return { kind: 'git-file', detail: tailOfStderr(stderr) };
-  }
+  const kind = gitFailureKindOf(stderr, timedOut);
+  if (kind === 'timeout') return { kind: 'timeout', detail: 'git 拉取超时' };
+  if (kind === 'sandbox') return { kind: 'sandbox', detail: MARKET_SANDBOX_DETAIL };
+  if (kind === 'missing-head') return { kind: 'git-empty', detail: '仓库还没有任何提交' };
+  if (kind === 'missing-ref') return { kind: 'git-file', detail: '这个分支在仓库里不存在' };
+  if (kind === 'auth') return { kind: 'git-auth', detail: tailOfStderr(stderr) };
+  if (kind === 'not-found') return { kind: 'git-file', detail: tailOfStderr(stderr) };
+  if (kind === 'denied') return { kind: 'git-network', detail: tailOfStderr(stderr) };
   return { kind: 'git-network', detail: tailOfStderr(stderr) };
 }
 

@@ -1,3 +1,4 @@
+import { gitFailureKindOf } from './git-failure.js';
 import type { BundleApplication, BundleChange } from '../contract/protocol/bundle-install.js';
 
 export interface InstallOutcomeInput {
@@ -14,9 +15,6 @@ export type InstallOutcome =
   | { readonly verdict: 'applied'; readonly failed: false; readonly code: string; readonly detail: string }
   | { readonly verdict: 'restart-required'; readonly failed: false; readonly code: string; readonly detail: string }
   | { readonly verdict: 'overridden'; readonly failed: false; readonly code: string; readonly detail: string };
-
-const CREDENTIAL_TEXT =
-  /authentication failed|could not read (username|password)|permission denied \(publickey\)|terminal prompts disabled|host key verification failed|repository not found|no such identity/i;
 
 interface HostCopyContext {
   readonly restartHint: string;
@@ -113,7 +111,7 @@ const FAILURE_COPY: Readonly<Record<string, InstallFailureCopy>> = {
 
 function needsCredentials(change: InstallOutcomeInput): boolean {
   const text = `${change.errorDetail ?? ''}\n${change.packageResult?.output ?? ''}`;
-  return CREDENTIAL_TEXT.test(text);
+  return gitFailureKindOf(text) === 'auth';
 }
 
 export function installCodeOf(change: InstallOutcomeInput): string {

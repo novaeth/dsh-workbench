@@ -118,6 +118,7 @@ export * from './lib/dsh-client.js';
 export * from './lib/fault-prompt.js';
 export * from './lib/form-problem.js';
 export * from './lib/git-address.js';
+export * from './lib/git-failure.js';
 export * from './lib/git-install-spec.js';
 export * from './lib/install-outcome.js';
 export * from './lib/install-spec-source.js';

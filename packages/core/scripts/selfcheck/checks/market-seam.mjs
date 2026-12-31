@@ -31,8 +31,9 @@ function seamHits() {
 function sandboxGaps() {
   const gaps = [];
   const reader = read(pkg('src/shared/api/host/market/market-source-cache.ts'));
+  const classifier = read(join(SHARED_SRC, 'lib/git-failure.ts'));
   if (!reader.includes("kind: 'sandbox'")) gaps.push('读索引没有 sandbox 结论');
-  if (!/operation not permitted/i.test(reader)) gaps.push('读索引不认 operation not permitted');
+  if (!/operation not permitted/i.test(classifier)) gaps.push('git 失败分类不认 operation not permitted');
   const contract = read(join(SHARED_SRC, 'contract/protocol/market-index.ts'));
   if (!/\|\s*'sandbox'/.test(contract)) gaps.push('契约里没有 sandbox');
   for (const lang of ['zh', 'en']) {
