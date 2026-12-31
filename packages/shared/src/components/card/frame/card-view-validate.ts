@@ -1,5 +1,15 @@
 import { isRecord } from '../../../contract/guards.js';
-import type { CardView } from './board-module.js';
+import type {
+  CardView,
+  CardViewAction,
+  CardViewActionBase,
+  CardViewRead,
+  CardViewSections,
+  CardViewSettingField,
+  CardViewSettingLoad,
+  CardViewSettingOption,
+  CardViewSettings,
+} from './board-module.js';
 
 /**
  * 跑一遍 schema 卡的运行时形状检查：空数组 = 可用；否则是给人看的原因。
@@ -12,233 +22,273 @@ export function cardViewProblemsOf(value: unknown): readonly string[] {
   return reasons;
 }
 
+type FieldCheck = (value: unknown, path: string, reasons: string[]) => void;
+type CheckTable<T> = Readonly<Record<keyof T & string, FieldCheck>>;
+
 function isText(value: unknown): value is string {
   return typeof value === 'string' && value !== '';
 }
 
-function checkPlatform(value: unknown, reasons: string[]): void {
-  if (value === undefined) return;
-  if (!isRecord(value)) {
-    reasons.push('platform 必须是对象');
-    return;
-  }
-  if (!isText(value.href)) reasons.push('platform.href 必须是非空字符串');
-  if (!isText(value.labelKey)) reasons.push('platform.labelKey 必须是非空字符串');
+function requiredText(value: unknown, path: string, reasons: string[]): void {
+  if (!isText(value)) reasons.push(`${path} 必须是非空字符串`);
 }
 
-function checkRead(value: unknown, reasons: string[]): void {
-  if (!isRecord(value)) {
-    reasons.push('read 必须是对象');
-    return;
-  }
-  if (!isText(value.route)) reasons.push('read.route 必须是非空字符串');
-  if (
-    value.query !== undefined &&
-    !isRecord(value.query) &&
-    typeof value.query !== 'function'
-  ) {
-    reasons.push('read.query 必须是对象或函数');
-  }
-  if (value.fact !== undefined && typeof value.fact !== 'string') {
-    reasons.push('read.fact 必须是字符串');
-  }
-  if (value.enabled !== undefined && typeof value.enabled !== 'function') {
-    reasons.push('read.enabled 必须是函数');
-  }
-  if (typeof value.map !== 'function') reasons.push('read.map 必须是函数');
+function optionalString(value: unknown, path: string, reasons: string[]): void {
+  if (value !== undefined && typeof value !== 'string') reasons.push(`${path} 必须是字符串`);
 }
 
-function checkSections(value: unknown, reasons: string[]): void {
-  if (value === undefined) return;
-  if (!isRecord(value)) {
-    reasons.push('sections 必须是对象');
-    return;
-  }
-  const known = new Set(['metrics', 'rows', 'activity']);
-  for (const [key, section] of Object.entries(value)) {
-    if (key === 'order') continue;
-    if (!known.has(key)) {
-      reasons.push(`不认识的 section：${key}`);
-    } else if (typeof section !== 'function') {
-      reasons.push(`sections.${key} 必须是函数`);
-    }
-  }
-  if (value.order !== undefined) {
-    if (!Array.isArray(value.order)) {
-      reasons.push('sections.order 必须是数组');
-    } else if (
-      value.order.some((name) => typeof name !== 'string' || !known.has(name))
-    ) {
-      reasons.push('sections.order 只认 metrics / rows / activity');
-    }
-  }
+function optionalFunction(value: unknown, path: string, reasons: string[]): void {
+  if (value !== undefined && typeof value !== 'function') reasons.push(`${path} 必须是函数`);
 }
 
-function checkSettings(value: unknown, reasons: string[]): void {
-  if (value === undefined) return;
-  if (!isRecord(value)) {
-    reasons.push('settings 必须是对象');
-    return;
-  }
-  if (!isText(value.gearKey)) reasons.push('settings.gearKey 必须是非空字符串');
-  if (value.labelKey !== undefined && typeof value.labelKey !== 'string') {
-    reasons.push('settings.labelKey 必须是字符串');
-  }
-  if (!isText(value.titleKey)) reasons.push('settings.titleKey 必须是非空字符串');
-  if (value.openWhen !== undefined && typeof value.openWhen !== 'function') {
-    reasons.push('settings.openWhen 必须是函数');
-  }
-  checkFields(value.fields, reasons);
-  if (typeof value.values !== 'function') reasons.push('settings.values 必须是函数');
-  checkSave(value.save, reasons);
-  checkLabels(value.labels, reasons);
+function requiredFunction(value: unknown, path: string, reasons: string[]): void {
+  if (typeof value !== 'function') reasons.push(`${path} 必须是函数`);
 }
 
-function checkFields(value: unknown, reasons: string[]): void {
+function optionalBoolean(value: unknown, path: string, reasons: string[]): void {
+  if (value !== undefined && typeof value !== 'boolean') reasons.push(`${path} 必须是布尔值`);
+}
+
+function checkWithTable<T>(
+  checks: CheckTable<T>,
+  value: unknown,
+  path: string,
+  reasons: string[],
+): value is Record<string, unknown> {
+  if (!isRecord(value)) {
+    reasons.push(`${path} 必须是对象`);
+    return false;
+  }
+  const entries = Object.entries(checks) as unknown as readonly (readonly [keyof T & string, FieldCheck])[];
+  for (const [key, check] of entries) {
+    check(value[key], `${path}.${key}`, reasons);
+  }
+  return true;
+}
+
+function eachArrayItem(
+  value: unknown,
+  path: string,
+  reasons: string[],
+  visit: (item: unknown, at: string) => void,
+): void {
   if (!Array.isArray(value)) {
-    reasons.push('settings.fields 必须是数组');
+    reasons.push(`${path} 必须是数组`);
     return;
   }
-  value.forEach((field, index) => {
-    if (!isRecord(field)) {
-      reasons.push(`settings.fields[${String(index)}] 必须是对象`);
+  value.forEach((item, index) => visit(item, `${path}[${String(index)}]`));
+}
+
+function checkQuery(value: unknown, path: string, reasons: string[]): void {
+  if (value !== undefined && !isRecord(value) && typeof value !== 'function') {
+    reasons.push(`${path} 必须是对象或函数`);
+  }
+}
+
+const PLATFORM_CHECKS: CheckTable<NonNullable<CardView['platform']>> = {
+  href: requiredText,
+  labelKey: requiredText,
+};
+
+const READ_CHECKS: CheckTable<CardViewRead<unknown>> = {
+  route: requiredText,
+  query: checkQuery,
+  fact: optionalString,
+  enabled: optionalFunction,
+  map: requiredFunction,
+};
+
+const SECTION_NAMES = ['metrics', 'rows', 'activity'] as const;
+type SectionName = (typeof SECTION_NAMES)[number];
+
+const SECTION_CHECKS: CheckTable<CardViewSections<unknown>> = {
+  order: (value, path, reasons) => {
+    if (value === undefined) return;
+    if (!Array.isArray(value)) {
+      reasons.push(`${path} 必须是数组`);
+    } else if (
+      value.some(
+        (name) => typeof name !== 'string' || !SECTION_NAMES.includes(name as SectionName),
+      )
+    ) {
+      reasons.push(`${path} 只认 metrics / rows / activity`);
+    }
+  },
+  frame: optionalBoolean,
+  metrics: optionalFunction,
+  rows: optionalFunction,
+  activity: optionalFunction,
+};
+
+const OPTION_CHECKS: CheckTable<CardViewSettingOption> = {
+  value: requiredText,
+  label: optionalString,
+  labelKey: optionalString,
+};
+
+const LOAD_CHECKS: CheckTable<CardViewSettingLoad> = {
+  route: requiredText,
+  query: checkQuery,
+  pick: requiredFunction,
+};
+
+type SelectField = Extract<CardViewSettingField<unknown>, { kind: 'select' }>;
+type TextField = Extract<CardViewSettingField<unknown>, { kind: 'text' }>;
+
+const SELECT_FIELD_CHECKS: CheckTable<SelectField> = {
+  kind: () => undefined,
+  key: requiredText,
+  labelKey: requiredText,
+  hintKey: optionalString,
+  options: (value, path, reasons) => {
+    if (value !== undefined) checkOptions(value, path, reasons);
+  },
+  optionsOf: optionalFunction,
+  load: (value, path, reasons) => {
+    if (value !== undefined) checkWithTable(LOAD_CHECKS, value, path, reasons);
+  },
+  search: optionalBoolean,
+  placeholderKey: optionalString,
+};
+
+const TEXT_FIELD_CHECKS: CheckTable<TextField> = {
+  kind: () => undefined,
+  key: requiredText,
+  labelKey: requiredText,
+  hintKey: optionalString,
+  placeholderKey: optionalString,
+};
+
+const SAVE_CHECKS: CheckTable<CardViewSettings<unknown>['save']> = {
+  route: requiredText,
+  body: requiredFunction,
+};
+
+const LABEL_CHECKS: CheckTable<CardViewSettings<unknown>['labels']> = {
+  cancelKey: requiredText,
+  saveKey: requiredText,
+  savingKey: requiredText,
+  failedKey: requiredText,
+};
+
+const SETTINGS_CHECKS: CheckTable<CardViewSettings<unknown>> = {
+  gearKey: requiredText,
+  labelKey: optionalString,
+  titleKey: requiredText,
+  fields: (value, path, reasons) => checkFields(value, path, reasons),
+  values: requiredFunction,
+  openWhen: optionalFunction,
+  save: (value, path, reasons) => checkWithTable(SAVE_CHECKS, value, path, reasons),
+  labels: (value, path, reasons) => checkWithTable(LABEL_CHECKS, value, path, reasons),
+};
+
+type OpenAction = Extract<CardViewAction, { kind: 'open-url' }>;
+type RetryAction = Extract<CardViewAction, { kind: 'retry' }>;
+type ChatAction = Extract<CardViewAction, { kind: 'chat' }>;
+
+const ACTION_BASE_CHECKS: CheckTable<
+  Pick<CardViewActionBase, 'label' | 'labelKey' | 'icon' | 'iconOnly'>
+> & { readonly kind: FieldCheck } = {
+  kind: () => undefined,
+  label: optionalString,
+  labelKey: optionalString,
+  icon: (value, path, reasons) => {
+    if (value !== undefined && value !== 'open' && value !== 'chat' && value !== 'retry') {
+      reasons.push(`${path} 只支持 open / chat / retry`);
+    }
+  },
+  iconOnly: optionalBoolean,
+};
+
+const OPEN_ACTION_CHECKS: CheckTable<OpenAction> = {
+  ...ACTION_BASE_CHECKS,
+  href: requiredText,
+};
+
+const RETRY_ACTION_CHECKS: CheckTable<RetryAction> = {
+  ...ACTION_BASE_CHECKS,
+};
+
+const CHAT_ACTION_CHECKS: CheckTable<ChatAction> = {
+  ...ACTION_BASE_CHECKS,
+  title: optionalString,
+  titleKey: optionalString,
+  chip: (value, path, reasons) => {
+    if (!isRecord(value) || !isText(value.kind) || !Array.isArray(value.parts)) {
+      reasons.push(`${path} 要有 kind 与 parts`);
       return;
     }
-    if (!isText(field.key)) reasons.push(`settings.fields[${String(index)}].key 必须是非空字符串`);
-    if (!isText(field.labelKey)) {
-      reasons.push(`settings.fields[${String(index)}].labelKey 必须是非空字符串`);
+    optionalString(value.label, `${path}.label`, reasons);
+    optionalString(value.labelKey, `${path}.labelKey`, reasons);
+  },
+};
+
+function checkOptions(value: unknown, path: string, reasons: string[]): void {
+  eachArrayItem(value, path, reasons, (option, at) => {
+    if (!checkWithTable(OPTION_CHECKS, option, at, reasons)) return;
+    if (!isText(option.labelKey) && !isText(option.label)) {
+      reasons.push(`${at} 要有 label 或 labelKey`);
     }
-    if (field.hintKey !== undefined && typeof field.hintKey !== 'string') {
-      reasons.push(`settings.fields[${String(index)}].hintKey 必须是字符串`);
+  });
+}
+
+function checkFields(value: unknown, path: string, reasons: string[]): void {
+  eachArrayItem(value, path, reasons, (field, at) => {
+    if (!isRecord(field)) {
+      reasons.push(`${at} 必须是对象`);
+      return;
     }
     if (field.kind === 'select') {
-      if (
-        field.options === undefined &&
-        field.optionsOf === undefined &&
-        field.load === undefined
-      ) {
-        reasons.push(`settings.fields[${String(index)}] 要有 options / optionsOf / load`);
-      }
-      if (field.options !== undefined) checkOptions(field.options, index, reasons);
-      if (field.optionsOf !== undefined && typeof field.optionsOf !== 'function') {
-        reasons.push(`settings.fields[${String(index)}].optionsOf 必须是函数`);
-      }
-      if (field.load !== undefined) checkLoad(field.load, index, reasons);
-      if (field.search !== undefined && typeof field.search !== 'boolean') {
-        reasons.push(`settings.fields[${String(index)}].search 必须是布尔值`);
+      checkWithTable(SELECT_FIELD_CHECKS, field, at, reasons);
+      if (field.options === undefined && field.optionsOf === undefined && field.load === undefined) {
+        reasons.push(`${at} 要有 options / optionsOf / load`);
       }
       return;
     }
     if (field.kind !== 'text') {
-      reasons.push(`settings.fields[${String(index)}].kind 只支持 select / text`);
+      reasons.push(`${at}.kind 只支持 select / text`);
       return;
     }
-    if (field.placeholderKey !== undefined && typeof field.placeholderKey !== 'string') {
-      reasons.push(`settings.fields[${String(index)}].placeholderKey 必须是字符串`);
-    }
+    checkWithTable(TEXT_FIELD_CHECKS, field, at, reasons);
   });
 }
 
-function checkOptions(value: unknown, index: number, reasons: string[]): void {
-  if (!Array.isArray(value)) {
-    reasons.push(`settings.fields[${String(index)}].options 必须是数组`);
-    return;
-  }
-  value.forEach((option, optionIndex) => {
-    if (!isRecord(option)) {
-      reasons.push(`settings.fields[${String(index)}].options[${String(optionIndex)}] 必须是对象`);
-      return;
-    }
-    if (!isText(option.value)) {
-      reasons.push(
-        `settings.fields[${String(index)}].options[${String(optionIndex)}].value 必须是非空字符串`,
-      );
-    }
-    if (!isText(option.labelKey) && !isText(option.label)) {
-      reasons.push(
-        `settings.fields[${String(index)}].options[${String(optionIndex)}] 要有 label 或 labelKey`,
-      );
-    }
-  });
+function checkRead(value: unknown, reasons: string[]): void {
+  checkWithTable(READ_CHECKS, value, 'read', reasons);
 }
 
-function checkLoad(value: unknown, index: number, reasons: string[]): void {
-  if (!isRecord(value)) {
-    reasons.push(`settings.fields[${String(index)}].load 必须是对象`);
-    return;
-  }
-  if (!isText(value.route)) {
-    reasons.push(`settings.fields[${String(index)}].load.route 必须是非空字符串`);
-  }
-  if (
-    value.query !== undefined &&
-    !isRecord(value.query) &&
-    typeof value.query !== 'function'
-  ) {
-    reasons.push(`settings.fields[${String(index)}].load.query 必须是对象或函数`);
-  }
-  if (typeof value.pick !== 'function') {
-    reasons.push(`settings.fields[${String(index)}].load.pick 必须是函数`);
-  }
-}
-
-function checkSave(value: unknown, reasons: string[]): void {
-  if (!isRecord(value)) {
-    reasons.push('settings.save 必须是对象');
-    return;
-  }
-  if (!isText(value.route)) reasons.push('settings.save.route 必须是非空字符串');
-  if (typeof value.body !== 'function') reasons.push('settings.save.body 必须是函数');
-  if (value.openWhen !== undefined && typeof value.openWhen !== 'function') {
-    reasons.push('settings.openWhen 必须是函数');
-  }
-}
-
-function checkLabels(value: unknown, reasons: string[]): void {
-  if (!isRecord(value)) {
-    reasons.push('settings.labels 必须是对象');
-    return;
-  }
-  for (const key of ['cancelKey', 'saveKey', 'savingKey', 'failedKey']) {
-    if (!isText(value[key])) reasons.push(`settings.labels.${key} 必须是非空字符串`);
+function checkSections(value: unknown, reasons: string[]): void {
+  if (value === undefined) return;
+  if (!checkWithTable(SECTION_CHECKS, value, 'sections', reasons)) return;
+  for (const key of Object.keys(value)) {
+    if (key in SECTION_CHECKS) continue;
+    reasons.push(`不认识的 section：${key}`);
   }
 }
 
 function checkActions(value: unknown, reasons: string[]): void {
   if (value === undefined) return;
-  if (!Array.isArray(value)) {
-    reasons.push('actions 必须是数组');
-    return;
-  }
-  value.forEach((action, index) => {
+  eachArrayItem(value, 'actions', reasons, (action, at) => {
     if (!isRecord(action)) {
-      reasons.push(`actions[${String(index)}] 必须是对象`);
+      reasons.push(`${at} 必须是对象`);
       return;
     }
     if (!isText(action.labelKey) && !isText(action.label)) {
-      reasons.push(`actions[${String(index)}] 要有 label 或 labelKey`);
+      reasons.push(`${at} 要有 label 或 labelKey`);
     }
     if (action.kind === 'open-url') {
-      if (!isText(action.href)) reasons.push(`actions[${String(index)}].href 必须是非空字符串`);
+      checkWithTable(OPEN_ACTION_CHECKS, action, at, reasons);
       return;
     }
     if (action.kind === 'chat') {
-      if (!isRecord(action.chip) || !isText(action.chip.kind) || !Array.isArray(action.chip.parts)) {
-        reasons.push(`actions[${String(index)}].chip 要有 kind 与 parts`);
-      }
-      if (
-        action.chip !== undefined &&
-        isRecord(action.chip) &&
-        action.chip.label !== undefined &&
-        typeof action.chip.label !== 'string'
-      ) {
-        reasons.push(`actions[${String(index)}].chip.label 必须是字符串`);
-      }
+      checkWithTable(CHAT_ACTION_CHECKS, action, at, reasons);
       return;
     }
     if (action.kind !== 'retry') {
-      reasons.push(`actions[${String(index)}].kind 只支持 open-url / retry / chat`);
+      reasons.push(`${at}.kind 只支持 open-url / retry / chat`);
+      return;
     }
+    checkWithTable(RETRY_ACTION_CHECKS, action, at, reasons);
   });
 }
 
@@ -274,7 +324,9 @@ const CARD_VIEW_CHECKS: Readonly<Record<keyof CardView, CardViewFieldCheck>> = {
   },
   meta: optionalFunctionCheck('meta', 'meta 必须是函数'),
   platform: (value, reasons) => {
-    checkPlatform(value.platform, reasons);
+    if (value.platform !== undefined) {
+      checkWithTable(PLATFORM_CHECKS, value.platform, 'platform', reasons);
+    }
   },
   platformOf: optionalFunctionCheck('platformOf', 'platformOf 必须是函数'),
   refreshMs: (value, reasons) => {
@@ -304,7 +356,11 @@ const CARD_VIEW_CHECKS: Readonly<Record<keyof CardView, CardViewFieldCheck>> = {
   },
   read: delegateCheck('read', checkRead),
   sections: delegateCheck('sections', checkSections),
-  settings: delegateCheck('settings', checkSettings),
+  settings: (value, reasons) => {
+    if (value.settings !== undefined) {
+      checkWithTable(SETTINGS_CHECKS, value.settings, 'settings', reasons);
+    }
+  },
   actions: delegateCheck('actions', checkActions),
   custom: optionalFunctionCheck('custom', 'custom 必须是函数'),
 };

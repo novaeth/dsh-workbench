@@ -171,4 +171,19 @@ describe('cardViewProblemsOf', () => {
     } as unknown;
     expect(cardViewProblemsOf(chat)).toEqual([]);
   });
+  it('sections.frame 与 select 的 placeholderKey 按类型校验', () => {
+    expect(cardViewProblemsOf({ ...view, sections: { ...view.sections, frame: true } })).toEqual([]);
+    expect(
+      cardViewProblemsOf({ ...view, sections: { ...view.sections, frame: 'yes' } } as unknown),
+    ).toContain('sections.frame 必须是布尔值');
+    expect(
+      cardViewProblemsOf({
+        ...view,
+        settings: {
+          ...view.settings,
+          fields: [{ ...view.settings!.fields[0], placeholderKey: 1 }],
+        },
+      } as unknown),
+    ).toContain('settings.fields[0].placeholderKey 必须是字符串');
+  });
 });
