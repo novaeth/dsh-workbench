@@ -37,7 +37,6 @@
     "packages/adapter-probe/src/toolchain/toolchain-probe.ts|catch|c85195be6d55": 1,
     "packages/adapter-probe/src/toolchain/toolchain.ts|catch|0a9843cd882c": 1,
     "packages/adapter-runtime/src/browser/browser-command.ts|catch|57959ecfae8c": 1,
-    "packages/adapter-runtime/src/browser/browser-find.ts|catch|90f8ab65d89a": 1,
     "packages/adapter-runtime/src/browser/front-app.ts|catch|f6a9ec893815": 1,
     "packages/adapter-runtime/src/browser/front-app.ts|dotcatch|02a1ebdba219": 2,
     "packages/adapter-runtime/src/cli/json-file.ts|catch|f6a9ec893815": 1,

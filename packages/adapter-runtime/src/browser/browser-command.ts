@@ -46,19 +46,12 @@ export interface BrowserEvalOptions {
   readonly retry?: boolean;
 }
 
-export interface BrowserFindQueryOptions {
-  readonly limit: number;
-  readonly textMax: number;
-  readonly timeoutMs: number;
-}
-
 export interface BrowserOpenOptions {
   readonly timeoutMs: number;
 }
 
 export interface BrowserSession {
   evalScript(script: string, options: BrowserEvalOptions): Promise<BrowserCommandOutcome>;
-  find(css: string, options: BrowserFindQueryOptions): Promise<BrowserCommandOutcome>;
   openPage(url: string, options: BrowserOpenOptions): Promise<BrowserCommandFailure | undefined>;
   currentUrl(): Promise<string>;
   settle(ms: number): Promise<void>;
@@ -163,18 +156,6 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
     });
   }
 
-  async function findOnce(css: string, query: BrowserFindQueryOptions): Promise<BrowserCommandOutcome> {
-    return commandAttemptOf({
-      run: () =>
-        run(
-          lineOf({ kind: 'find', css, limit: query.limit, textMax: query.textMax }),
-          query.timeoutMs,
-        ),
-      parse: opencliResultOf,
-      texts: READ_ATTEMPT_TEXTS,
-    });
-  }
-
   async function openPage(url: string, openOptions: BrowserOpenOptions): Promise<BrowserCommandFailure | undefined> {
     const outcome = await commandAttemptOf({
       run: () => run(lineOf({ kind: 'open', url }), openOptions.timeoutMs),
@@ -200,9 +181,6 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
         evalOptions.retryMs ?? BROWSER_COMMAND_RETRY_MS,
         evalOptions.retry ?? true,
       );
-    },
-    find(css, query) {
-      return retryable(() => findOnce(css, query), BROWSER_COMMAND_RETRY_MS, true);
     },
     openPage,
     currentUrl,

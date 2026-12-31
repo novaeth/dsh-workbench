@@ -484,7 +484,7 @@ interface DataError {
 
 - `http`：**只做 GET**；写走模块工具与审批。统一超时、状态码、401 → `auth` / 403 → `permission-denied`、非 JSON → `parse`。
 - `browser`：复用浏览器适配器，读会话默认与屏会话分开。
-- **浏览器命令会话（browser command）** module（`adapter-runtime/src/browser/browser-command.ts`）拥有浏览器命令的 env / 后台行 / 方言 / 超时 / seam 执行 / 取消 / 一次重试；`browserRead` 与 `browserFind` 各自保留高层打开策略，失败码与提示统一；`opencli.ts` 的插件命令面不并入（ADR-0154）。
+- **浏览器命令会话（browser command）** module（`adapter-runtime/src/browser/browser-command.ts`）拥有浏览器命令的 env / 后台行 / 方言 / 超时 / seam 执行 / 取消 / 一次重试；`browserRead` 保留高层打开策略，失败码与提示统一；DOM 查找由 `browser-bridge → browser-command-line` 的 `find` 承担，孤立原语 `browserFind` 与会话 `find` 方法已删除（ADR-0327）；`opencli.ts` 的插件命令面不并入（ADR-0154）。
 - **浏览器命令尝试（browser command attempt）** module（`adapter-runtime/src/browser/browser-command-attempt.ts`）拥有一次命令尝试的结果形状与 `ShellOutcome → 成功 / 失败` 映射（aborted、timeout、exit 69、权限页、坏输出、启动失败）；各命令只交 argv 与文案，浏览器命令会话只做执行与重试（ADR-0194）。
 - **失败事实（failure facts）** module（`adapter-runtime/src/foundation/failure-facts.ts`）拥有阻断码 → 阻断类别（委托 shared 的 `pageBlockerOf`）、阻断类别 → 固定提示文案与命令失败码 → DataError 码；opencli 命令路径、浏览器读 / 查找与命令读共用它，不再各自保留码表与提示（ADR-0252）。
  - **数据准备（data prepare）** module（`adapter-runtime/src/data/data-prepare.ts`）拥有 DataReader 入口（`request` / `submit` / `requestMany` / `plan` / `submitPlan`）的校验与准备：配方 / calls / 计划校验、origin 检查、只读 GET 限制、执行缝可用性、脚本生成（`scriptOf` / `scriptOfMany` / `scriptOfPlan`）与失败映射、写计划的幂等键 / 分页 / 每步限制，以及 `invalid-request` 错误码 / 消息 / 信封（单条 `DataFailure`、批量 `allFailure`、计划 `allSame`）；入口只保留传输、通道与执行差异（ADR-0247）。
@@ -1556,3 +1556,4 @@ pnpm run check:gates:target
 | ADR-0324 | `packages/shared/src/lib/market-entry-filter.ts` | 发现条目命中规则唯一 owner：命中文本（name / 双语标题与描述 / author / labels / keywords）、query 归一与空串不过滤、分类严格相等、标签多选 `every`；宿主 `filterMarketIndex` 与浏览器 `filterEntries` 共用，`DiscoverEntry` 透出 `metadata.keywords` |
 | ADR-0325 | `scripts/gates/target.mjs`、`scripts/gates/rules/*.mjs` | 根门禁按域拆成 7 个 rules module（common / rule-ids / workbench-graph / module-gates / doc-checks / adapter-knowledge / coverage）并配 `scripts/gates/__tests__/` 单测；`target.mjs` 只留 36 条 gate 的编排表、`selfTest()` 冒烟与 `main()` 命令行 |
 | ADR-0326 | `packages/core/scripts/selfcheck/css-hygiene-rules.mjs`、`shell-conventions-rules.mjs`、`dsh-primitives-rules.mjs` | css-hygiene 的 22 条判定拆成 3 个纯规则 module（注入样式 / 外壳样式表 / CSS Modules / 令牌账 / 写通道与卡片词汇 / 手搓按钮与图标）；`checks/css-hygiene.mjs` 只留 24 条 check 对象与 fs 收集，2 条内联负例搬进单测 |
+| ADR-0327 | `packages/adapter-runtime/src/browser/` | 删除无生产调用的 `browserFind`（297 行 + 31 条测试）及其导出面与 `.swallow-baseline.json` 条目；`browser-command.ts` 收掉只被它调用的 `BrowserSession.find` / `BrowserFindQueryOptions`；DOM 查找只留 `browser-bridge → browser-command-line` 的 `find` |

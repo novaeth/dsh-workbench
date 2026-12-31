@@ -62,7 +62,6 @@ function sessionOf(plan: Plan, overrides: SessionOverrides = {}) {
 }
 
 const FAST_EVAL = { timeoutMs: 50, retryMs: 1, retry: true } as const;
-const FAST_FIND = { limit: 50, textMax: 200, timeoutMs: 50 } as const;
 const FAST_OPEN = { timeoutMs: 50 } as const;
 const URL = 'https://example.test/wallet';
 
@@ -205,71 +204,6 @@ describe('browserSessionOf · evalScript', () => {
 
     expect(out).toMatchObject({ ok: false, code: 'aborted', pageCode: 'aborted' });
     expect(calls).toHaveLength(1);
-  });
-});
-
-describe('browserSessionOf · find', () => {
-  it('成功：命令行带 --css/--limit/--text-max/--window，回解析值', async () => {
-    const value = { entries: [{ text: 'a', tag: 'tr', nth: 0 }] };
-    const { session, calls } = sessionOf([{ stdout: JSON.stringify(value) }], { session: 'wallet' });
-    const out = await session.find('table tr', FAST_FIND);
-
-    expect(out).toEqual({ ok: true, value });
-    expect(calls[0]?.command).toContain("'/usr/bin/opencli' 'browser' '--session' 'wallet' 'find' '--css' 'table tr' '--limit' '50' '--text-max' '200' '--window' 'background'");
-    expect(calls[0]?.env).toMatchObject({ OPENCLI_WINDOW: 'background', OPENCLI_BROWSER_CONNECT_TIMEOUT: '10' });
-  });
-
-  it('cli-exec-failed 自动重试一次', async () => {
-    const { session, calls } = sessionOf((_, index) => {
-      if (index === 0) return { exitCode: 1, stderr: 'boom' };
-      return { stdout: JSON.stringify({ entries: [] }) };
-    });
-    const out = await session.find('table tr', FAST_FIND);
-
-    expect(out).toEqual({ ok: true, value: { entries: [] } });
-    expect(calls).toHaveLength(2);
-  });
-
-  it('输出不是 JSON → 失败，不是 ok 空结果', async () => {
-    const { session, calls } = sessionOf([{ stdout: 'not json' }]);
-    const out = await session.find('table tr', FAST_FIND);
-
-    expect(out).toMatchObject({ ok: false, code: 'cli-exec-failed', message: '读到的格式不对' });
-    expect(calls).toHaveLength(2);
-  });
-
-  it('exit 69 / 权限 / 超时 / 抛错 各自归类且不重试', async () => {
-    const old = sessionOf([{ exitCode: 69, stderr: 'Browser Bridge extension not connected' }]);
-    expect(await old.session.find('table tr', FAST_FIND)).toMatchObject({ ok: false, code: 'browser-not-ready' });
-    expect(old.calls).toHaveLength(1);
-
-    const denied = sessionOf([{ exitCode: 1, stderr: 'PERMISSION_DENIED: nope' }]);
-    expect(await denied.session.find('table tr', FAST_FIND)).toMatchObject({
-      ok: false,
-      code: 'permission-denied',
-      hint: '换一个有权限的账号，或让用户开权限',
-    });
-    expect(denied.calls).toHaveLength(1);
-
-    const timedOut = sessionOf([{ timedOut: true }]);
-    expect(await timedOut.session.find('table tr', FAST_FIND)).toMatchObject({ ok: false, code: 'cli-timeout' });
-    expect(timedOut.calls).toHaveLength(1);
-
-    const thrown = sessionOf([{ throws: true }]);
-    expect(await thrown.session.find('table tr', FAST_FIND)).toMatchObject({
-      ok: false,
-      code: 'cli-exec-failed',
-      hint: '确认后台服务能运行，再重试',
-    });
-    expect(thrown.calls).toHaveLength(2);
-  });
-
-  it('signal 停了 → aborted，不再发命令', async () => {
-    const controller = new AbortController();
-    controller.abort();
-    const { session, calls } = sessionOf([{ stdout: JSON.stringify({ entries: [] }) }], { signal: controller.signal });
-    expect(await session.find('table tr', FAST_FIND)).toMatchObject({ ok: false, code: 'aborted', message: '已停止' });
-    expect(calls).toHaveLength(0);
   });
 });
 

@@ -52,12 +52,10 @@ export function parsePluginLedger(raw: unknown): PluginLedgerEntry[] {
   if (typeof raw !== 'object' || raw === null) return [];
   const list = (raw as Readonly<Record<string, unknown>>)['entries'];
   if (!Array.isArray(list)) return [];
+  const parsed = list.map(entryOf).filter((entry): entry is PluginLedgerEntry => entry !== undefined);
   const entries: PluginLedgerEntry[] = [];
-  for (const item of list) {
-    const entry = entryOf(item);
-    if (entry === undefined) continue;
-    if (entries.some((known) => ledgerKeyOf(known) === ledgerKeyOf(entry))) continue;
-    entries.push(entry);
+  for (const entry of parsed) {
+    if (!entries.some((known) => ledgerKeyOf(known) === ledgerKeyOf(entry))) entries.push(entry);
   }
   return entries;
 }
