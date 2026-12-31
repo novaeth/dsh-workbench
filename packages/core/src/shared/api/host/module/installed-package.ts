@@ -1,4 +1,5 @@
 import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { isPackageName } from '@dsh-workbench/shared/host-internal/data';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { authorOf } from './package-author';
@@ -19,8 +20,6 @@ export interface InstalledPackageReader {
   info(pkg: string): InstalledPackageInfo | null;
   doc(pkg: string, version: string, kind: DiscoverDocKind): Promise<DiscoverDoc>;
 }
-
-const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
 
 interface Found {
   readonly dir: string;
@@ -51,7 +50,7 @@ function manifestOf(dir: string): Record<string, unknown> | null {
 
 function safeName(pkg: string): boolean {
   const text = pkg.trim();
-  if (text === '' || !PACKAGE_NAME.test(text)) return false;
+  if (!isPackageName(text)) return false;
   return !text.split('/').some((part) => part === '' || part === '.' || part === '..');
 }
 

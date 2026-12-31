@@ -13,7 +13,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
 
-import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
+import { isPackageName, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
@@ -61,7 +61,6 @@ export { MarketIndexError };
 
 const MARKET_DIR = MARKET_INDEX_DIR;
 const LEGACY_FILE = MARKET_INDEX_PATH;
-const SAFE_PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const WORKSPACE_PREFIX = 'workspace:';
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 const ENTRY_META_KEYS = ['title', 'description', 'author', 'homepage', 'metadata'];
@@ -373,7 +372,7 @@ function artifactSourcesOf(root, files) {
 }
 
 function copyArtifacts(workdir, name, manifest, sources) {
-  if (!SAFE_PACKAGE_NAME.test(name)) {
+  if (!isPackageName(name)) {
     throw new MarketIndexError(`包名不是合法的 npm 名称，无法作为产物路径：${JSON.stringify(name)}`, 'index-write');
   }
   const path = marketArtifactRoot(name);

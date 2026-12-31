@@ -15,9 +15,9 @@ import type {
 import { asRecord } from '../../../contract/guards.js';
 import { MARKET_INDEX_DIR, MARKET_INDEX_FORMAT } from '../../../contract/protocol/market-index.js';
 import { marketText } from '../../../lib/market-index.js';
+import { isPackageName } from '../../data/spec.js';
 import { compareVersions, isValidVersion } from '../../runtime/version/version.js';
 
-const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const GIT_COMMIT = /^[0-9a-f]{40}$/;
 const MAX_ICON_CHARS = 32 * 1024;
 
@@ -74,6 +74,11 @@ function asLocalized(value: unknown): MarketLocalizedText | undefined {
 
 function problem(kind: MarketIndexProblem['kind'], detail: string, at?: string): MarketIndexProblem {
   return { kind, detail, ...(at === undefined ? {} : { at }) };
+}
+
+function entryNameOf(record: Record<string, unknown>, at: string): string | MarketIndexProblem {
+  const name = asText(record['name']);
+  return isPackageName(name) ? name : problem('name', `不是合法 npm 包名：${JSON.stringify(name)}`, at);
 }
 
 function sourceOf(raw: unknown, at: string): MarketIndexSource | MarketIndexProblem {
@@ -191,10 +196,8 @@ function metadataOf(raw: unknown): MarketIndexEntry['metadata'] {
 function entryOf(raw: unknown, at: string): MarketIndexEntry | MarketIndexProblem {
   const record = asRecord(raw);
   if (record === undefined) return problem('plugin', '插件条目必须是对象', at);
-  const name = asText(record['name']);
-  if (name === '' || name.length > 214 || !NPM_NAME.test(name)) {
-    return problem('name', `不是合法 npm 包名：${JSON.stringify(name)}`, at);
-  }
+  const name = entryNameOf(record, at);
+  if (typeof name !== 'string') return name;
   const versions = versionsOf(record['versions'], `${at}.versions`);
   if ('kind' in versions) return versions;
   const icon = asText(record['icon']);
@@ -392,7 +395,7 @@ function indexPathBase(dir: string): string {
 }
 
 export function marketEntryPath(dir: string, name: string): string {
-  if (!NPM_NAME.test(name)) throw new Error(`不是合法包名：${JSON.stringify(name)}`);
+  if (!isPackageName(name)) throw new Error(`不是合法包名：${JSON.stringify(name)}`);
   return `${indexPathBase(dir)}/${name}.json`;
 }
 

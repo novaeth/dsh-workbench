@@ -394,6 +394,8 @@ describe('条目文件：一个包一个文件', () => {
   it('包名不合法就不给路径（防止写出目录外）', () => {
     expect(() => marketEntryPath('market', '../escape')).toThrow();
     expect(() => marketEntryPath('market', 'Bad Name')).toThrow();
+    expect(() => marketEntryPath('market', 'a'.repeat(215))).toThrow();
+    expect(marketEntryPath('market', 'foo~bar')).toBe('market/foo~bar.json');
   });
 
   it('单条文档能解析，坏文档整条拒', () => {
@@ -402,6 +404,8 @@ describe('条目文件：一个包一个文件', () => {
     if (!good.ok) return;
     expect(good.entry.name).toBe('@scope/module-x');
     expect(parseMarketEntryJson(JSON.stringify({ name: 'Bad Name', versions: [] })).ok).toBe(false);
+    expect(parseMarketEntryJson(JSON.stringify({ ...entryOf(), name: 'foo~bar' })).ok).toBe(true);
+    expect(parseMarketEntryJson(JSON.stringify({ ...entryOf(), name: 'a'.repeat(215) })).ok).toBe(false);
     expect(parseMarketEntryJson(JSON.stringify({ name: '@scope/x' })).ok).toBe(false);
     expect(parseMarketEntryJson('{oops').ok).toBe(false);
   });

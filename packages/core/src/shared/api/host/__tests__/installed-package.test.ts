@@ -175,6 +175,20 @@ describe('已安装包的元数据与文档：先从本机包目录读，读不�
     });
   });
 
+  it('★ 包名按 shared 的 npm 语法判：~ 可读，大写与超长不读', () => {
+    const root = tempRoot();
+    const profileDir = join(root, 'profile');
+    const long = 'a'.repeat(215);
+    writePackage(join(profileDir, 'node_modules', 'foo~bar'), { name: 'foo~bar', version: '1.0.0' });
+    writePackage(join(profileDir, 'node_modules', 'Foo'), { name: 'Foo', version: '1.0.0' });
+    writePackage(join(profileDir, 'node_modules', long), { name: long, version: '1.0.0' });
+    const reader = createInstalledPackageReader({ profileDir, sharedLibsDir: null });
+
+    expect(reader.info('foo~bar')).toMatchObject({ pkg: 'foo~bar', version: '1.0.0' });
+    expect(reader.info('Foo')).toBeNull();
+    expect(reader.info(long)).toBeNull();
+  });
+
   it('★ 包名带路径穿越时不往目录外读', async () => {
     const root = tempRoot();
     const profileDir = join(root, 'profile');
