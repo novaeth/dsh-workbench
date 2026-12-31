@@ -8,9 +8,11 @@ import type {
   LongTaskStageEvent,
   LongTaskStageSpec,
   LongTaskStageState,
+  LongTaskStageWait,
   LongTaskTreeChange,
   LongTaskTreeDefinition,
   LongTaskTreeStatus,
+  LongTaskWaitStats,
 } from '../../../contract/long-task/tree.js';
 import type { HumanWaitOptions, HumanWaitPort, HumanWaitResult } from '../../../contract/long-task/wait.js';
 
@@ -45,18 +47,7 @@ export interface TreeNode {
   readonly children: TreeNode[];
 }
 
-export interface WaitState {
-  mode: 'auto' | 'manual';
-  timedOut: boolean;
-  checking: boolean;
-  checks: number;
-  since: string;
-  idleSince: string;
-  degradeReason?: 'errors' | 'deadline' | 'idle' | undefined;
-  lastCheckAt?: string | undefined;
-  lastCheckResult?: 'ok' | 'no' | 'error' | undefined;
-  timeoutMs: number;
-}
+export type WaitState = { -readonly [K in keyof LongTaskStageWait]: LongTaskStageWait[K] };
 
 export interface WaitInflight {
   readonly controller: AbortController;
@@ -90,17 +81,7 @@ export interface WaitRuntime {
   inflight?: WaitInflight | undefined;
 }
 
-export interface TreeWaitStats {
-  autoEntries: number;
-  probes: number;
-  rechecks: number;
-  probeResumes: number;
-  userResumes: number;
-  answerResumes: number;
-  errorDegrades: number;
-  deadlineDegrades: number;
-  idleDegrades: number;
-}
+export type TreeWaitStats = { -readonly [K in keyof LongTaskWaitStats]: LongTaskWaitStats[K] };
 
 export function emptyWaitStats(): TreeWaitStats {
   return {
