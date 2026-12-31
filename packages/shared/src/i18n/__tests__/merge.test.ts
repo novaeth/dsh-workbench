@@ -126,6 +126,22 @@ describe('mergeMessagesSkipping', () => {
     expect(problems[0]?.reason).toMatch(/文案键冲突：board\.title 由 工作台 与 board/);
   });
 
+  it('★ 一份贡献里有一个键撞名：整份跳过，它前面的键也不留残', () => {
+    const halfClash = {
+      unit: 'issues',
+      messages: {
+        zh: { 'issues.new': '新键', 'board.title': '看板改' },
+        en: { 'issues.new': 'New key', 'board.title': 'Board!' },
+      },
+    };
+    const { dictionaries, problems } = mergeMessagesSkipping(base, [halfClash, later]);
+
+    expect(dictionaries.zh['issues.new']).toBeUndefined();
+    expect(dictionaries.zh['board.title']).toBe('看板');
+    expect(dictionaries.zh['builds.recent']).toBe('最近构建');
+    expect(problems.map((item) => item.unit)).toEqual(['issues']);
+  });
+
   it('没带文案的那份直接跳过，不算问题', () => {
     const { dictionaries, problems } = mergeMessagesSkipping(base, [{ unit: 'nothing' }]);
 
