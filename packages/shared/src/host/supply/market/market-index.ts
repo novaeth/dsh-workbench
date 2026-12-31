@@ -62,7 +62,6 @@ export {
   parseMarketIndexJson,
   parseSourceConfig,
   sortMarketVersions,
-  upsertMarketEntry,
 } from './market-index-parse.js';
 export type { SourceConfigParse } from './market-index-parse.js';
 

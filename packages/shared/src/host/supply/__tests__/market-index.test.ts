@@ -15,7 +15,6 @@ import {
   parseMarketIndex,
   parseMarketIndexJson,
   parseSourceConfig,
-  upsertMarketEntry,
 } from '../market/market-index.js';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -120,38 +119,6 @@ describe('parseMarketIndex', () => {
     expect(bad.ok).toBe(false);
     if (bad.ok) return;
     expect(bad.problems[0]?.kind).toBe('unit');
-  });
-});
-
-describe('upsertMarketEntry', () => {
-  const base: MarketIndex = {
-    format: 1,
-    plugins: [entry({ versions: [{ version: '0.1.0', source: { type: 'npm' } }] })],
-  };
-
-  it('新版本合并进去并按 SemVer 降序', () => {
-    const next = upsertMarketEntry(base, entry({ versions: [
-      { version: '0.1.2', source: { type: 'npm' } },
-      { version: '0.1.1', source: { type: 'npm' } },
-    ] }));
-    expect(next.plugins[0]?.versions.map((one) => one.version)).toEqual(['0.1.2', '0.1.1', '0.1.0']);
-  });
-
-  it('同版本覆盖，不新增第二条', () => {
-    const next = upsertMarketEntry(base, entry({ versions: [
-      { version: '0.1.0', source: { type: 'git', url: 'https://git.company.com/wb/market.git', commit: 'a'.repeat(40) } },
-    ] }));
-    expect(next.plugins[0]?.versions).toHaveLength(1);
-    expect(next.plugins[0]?.versions[0]?.source.type).toBe('git');
-  });
-
-  it('已有 owner 就翻不过来：后来的条目只加版本', () => {
-    const owned = upsertMarketEntry(
-      { format: 1, plugins: [entry({ owner: '甲 <a@example.com>' })] },
-      entry({ owner: '乙 <b@example.com>', versions: [{ version: '0.2.0', source: { type: 'npm' } }] }),
-    );
-    expect(owned.plugins[0]?.owner).toBe('甲 <a@example.com>');
-    expect(owned.plugins[0]?.versions[0]?.version).toBe('0.2.0');
   });
 });
 

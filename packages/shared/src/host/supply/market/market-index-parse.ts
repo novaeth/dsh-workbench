@@ -264,25 +264,6 @@ export function sortMarketVersions(versions: readonly MarketIndexVersion[]): Mar
   return [...versions].sort((left, right) => (compareSemver(right.version, left.version) ?? 0));
 }
 
-export function upsertMarketEntry(index: MarketIndex, entry: MarketIndexEntry): MarketIndex {
-  const found = index.plugins.findIndex((item) => item.name === entry.name);
-  if (found === -1) return { ...index, plugins: [...index.plugins, entry] };
-  const current = index.plugins[found];
-  if (current === undefined) return { ...index, plugins: [...index.plugins, entry] };
-  const merged = new Map<string, MarketIndexVersion>();
-  for (const one of current.versions) merged.set(one.version, one);
-  for (const one of entry.versions) merged.set(one.version, one);
-  const owner = current.owner ?? entry.owner;
-  const plugins = [...index.plugins];
-  plugins[found] = {
-    ...current,
-    ...entry,
-    ...(owner === undefined ? {} : { owner }),
-    versions: sortMarketVersions([...merged.values()]),
-  };
-  return { ...index, plugins };
-}
-
 export function marketEntryLabels(entry: MarketIndexEntry): readonly string[] {
   return entry.metadata?.labels ?? [];
 }
