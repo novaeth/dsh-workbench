@@ -1,4 +1,5 @@
 import { sweepProbes } from '../../../../scripts/selfcheck-sweep.mjs';
+import { planChecks } from './plan.mjs';
 import { reportAndExit } from '../../../../scripts/selfcheck-report.mjs';
 import * as host from './checks/host.mjs';
 import * as client from './checks/client.mjs';
@@ -111,17 +112,40 @@ if (selectedChecks.length === 0) {
 
 sweepProbes();
 
+const plan = planChecks(selectedChecks);
+for (const { check, missing } of plan.blocked) {
+  report(check.title, false, `缺前置：${missing.join('、')}`);
+}
+
 const ctx = {};
-for (const check of selectedChecks) {
-  try {
-    const out = check.run(ctx, report);
-    if (out !== undefined && typeof out.then === 'function') await out;
-  } catch (error) {
-    report(
-      check.title,
-      false,
-      `这条判据自己抛了（别的判据继续跑）：${error instanceof Error ? error.message : String(error)}`,
-    );
+const ran = [];
+try {
+  for (const check of plan.ordered) {
+    ran.push(check);
+    try {
+      const out = check.run(ctx, report);
+      if (out !== undefined && typeof out.then === 'function') await out;
+    } catch (error) {
+      report(
+        check.title,
+        false,
+        `这条判据自己抛了（别的判据继续跑）：${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+} finally {
+  for (const check of ran.reverse()) {
+    if (typeof check.teardown !== 'function') continue;
+    try {
+      const out = check.teardown(ctx);
+      if (out !== undefined && typeof out.then === 'function') await out;
+    } catch (error) {
+      report(
+        `${check.title} · 拆桩`,
+        false,
+        `拆桩时自己抛了：${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 }
 

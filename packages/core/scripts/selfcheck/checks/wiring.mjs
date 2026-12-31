@@ -24,6 +24,7 @@ function sharedSourceCheck(title, path, label) {
 export const checks = [
   {
     title: '★ 卡片的 ⟳ 都要能转（refreshing → wb-spinning，两个套件同一颗按钮不许长得不一样）',
+    provides: ['sources'],
     run(ctx, report) {
 
       ctx.sources = sourceIndex();
@@ -130,6 +131,7 @@ export const checks = [
   },
   {
     title: '★ 值交接只有 agent 工具能交（路由 / 服务 / hook 里 .hand( = 面板自己的读在续命那份值）',
+    needs: ['sources'],
     run(ctx, report) {
 
       const handSites = [];
@@ -152,6 +154,7 @@ export const checks = [
   },
   {
     title: '★ 忙态有下限时长（卡片刷新与添加弹窗的判定态都过 useVisibleBusy 或同一套 holdBusy 下限；取数层不许过 —— 轮询的格子会常亮）',
+    needs: ['sources'],
     run(ctx, report) {
 
       const busySites = [];
@@ -195,6 +198,7 @@ export const checks = [
   },
   {
     title: '★ 每个阻断态都把 busy 交给那颗「重试」（漏一处 = 那个套件点了没反应）',
+    needs: ['sources'],
     run(ctx, report) {
 
       const silentRetries = [];
@@ -262,6 +266,7 @@ export const checks = [
   },
   {
     title: '★ 每个套件都交"读工具惊动哪些事实"（factsOf；漏了的套件读工具永远不惊动面板）',
+    needs: ['boardUnits'],
     run(ctx, report) {
 
       const factUnits = [...ctx.boardUnits, 'panels'];

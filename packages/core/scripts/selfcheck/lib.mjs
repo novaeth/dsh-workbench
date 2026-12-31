@@ -13,8 +13,8 @@ export const SHARED_SRC = join(PKG, '../shared/src');
 
 export const pkg = (rel) => join(PKG, rel);
 
-export function check(title, run) {
-  return { title, run };
+export function check(title, run, declaration = {}) {
+  return { title, run, ...declaration };
 }
 
 export function reportFindings(report, title, findings, okText) {

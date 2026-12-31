@@ -125,6 +125,7 @@ const seedIsolationInput = () => ({
 });
 
 const declaredClassesOf = (ctx) => classNamesIn(cssRootOf(injectedCss(ctx.injectedStyles)));
+const CTX_INPUTS = new Set([injectedCssOf, moduleCssInputOf, globalClassNameInputOf, declaredClassesOf]);
 const sessionSource = () => read(pkg('src/app/layouts/market/add/add-module-session.ts'));
 
 const sharedCodeSources = () => {
@@ -173,6 +174,7 @@ const tokenLedger = () => {
 
 const outcomeCheckOf = (title, rule, input, reportName) => ({
   title,
+  needs: CTX_INPUTS.has(input) ? ['injectedStyles'] : [],
   run(ctx, report) {
     const outcome = rule(input(ctx));
     report(reportName ?? title, outcome.passed, outcome.detail);

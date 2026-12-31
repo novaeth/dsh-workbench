@@ -24,7 +24,7 @@ export const checks = [
       };
       const missingSummary = boardUnits.filter((id) => !usesSummaryMechanism(id));
       reportMissing(report, '★ 每个卡片套件都用机制上报（useUnitBoard / useCardSummary），不许手写 useEffect', missingSummary, boardUnits, ' 都在');
-    }),
+    }, { provides: ['approvingBoardUnits', 'readOnlyBoardUnits', 'boardUnits'] }),
   check('★ 审批闸门从套件取策略与明细（host.ts 接线 + approval-gate.ts 按归属套件取，没有第二份兜底）', (ctx, report) => {
 
       const { host: hostSource, gate: gateSource } = {
@@ -52,7 +52,7 @@ export const checks = [
         if (!clientSource.includes('approval:')) missing.push(`${id}/client.ts 没认领审批明细`);
       }
       reportMissing(report, '★ 每个卡片套件都交"这次会发生什么" + 那块明细（漏了弹窗只剩一句通用话）', missing, approvingBoardUnits, ' 都交了（只读套件没有审批面，不在此列）');
-    }),
+    }, { needs: ['approvingBoardUnits'] }),
   check('★ 注册期抛了：已经注册的工具要撤回（不然套件判失败、它的工具还挂着能调）', (ctx, report) => {
 
       const mountSource = read(pkg('src/kernel/host/mount-units.ts'));

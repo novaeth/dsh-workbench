@@ -126,6 +126,7 @@ export const checks = [
   {
 
     title: '★ 宿主自举的行为探针（运行时入口 / 工坊入口 / 不装依赖 / PATH）',
+    needs: ['host'],
     async run(ctx, report) {
       const fresh = mkdtempSync(join(tmpdir(), 'dsh-wb-bootstrap-'));
       const pathBefore = process.env.PATH;

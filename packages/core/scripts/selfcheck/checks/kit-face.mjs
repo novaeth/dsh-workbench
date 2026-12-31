@@ -166,9 +166,28 @@ export function guidanceViolations({ kit, refs }) {
 const CURATION_TITLE =
   '★ 策展闸：kit 面不许悄悄长大（新增成员要么被随包指引点名、要么被真实模块用过、要么显式豁免）';
 
+function kitMissing(report, title) {
+  report(title, false, 'kit 对象没拿到（上面那条先红了）');
+}
+
+function kitCheck(title, verify) {
+  return {
+    title,
+    needs: ['kit'],
+    run(ctx, report) {
+      if (ctx.kit === undefined) {
+        kitMissing(report, title);
+        return;
+      }
+      verify(ctx, report, title);
+    },
+  };
+}
+
 export const checks = [
   {
     title: CURATION_TITLE,
+    needs: ['kit'],
     run(ctx, report) {
       if (ctx.kit === undefined) {
         report(CURATION_TITLE, false, 'kit 对象没拿到（上面「客户端导出 kit」那条先红了）');
@@ -190,42 +209,25 @@ export const checks = [
       );
     },
   },
-  {
-    title: '★ 指引一致闸：随包指引里写的 kit.<桶>.<名> 必须与真实 kit 面一致',
-    run(ctx, report) {
-      const title = '★ 指引一致闸：随包指引里写的 kit.<桶>.<名> 必须与真实 kit 面一致';
-      if (ctx.kit === undefined) {
-        report(title, false, 'kit 对象没拿到（上面那条先红了）');
-        return;
-      }
-      const refs = kitRefsInGuidance();
-      const bad = guidanceViolations({ kit: ctx.kit, refs });
-
-      report(
-        title,
-        refs.length >= 5 && bad.length === 0,
-        `${refs.length} 处引用：${bad.join('；') || '都在真桶里'}`,
-      );
-    },
-  },
-  {
-    title: '★ 指引推荐表不许点名 kit 面上没有的件（KIT.md 速查表第二列）',
-    run(ctx, report) {
-      const title = '★ 指引推荐表不许点名 kit 面上没有的件（KIT.md 速查表第二列）';
-      if (ctx.kit === undefined) {
-        report(title, false, 'kit 对象没拿到（上面那条先红了）');
-        return;
-      }
-      const members = tableMembersOf(readFileSync(KIT_DOC, 'utf8'));
-      const kitNames = new Set([...kitPairsOf(ctx.kit)].map((pair) => pair.split('.')[1]));
-      const bad = tableViolations({ members, kitNames, prose: TABLE_PROSE });
-      report(
-        title,
-        members.length >= 15 && bad.length === 0,
-        `${new Set(members).size} 处推荐：${bad.join('；') || '都在 kit 面上'}`,
-      );
-    },
-  },
+  kitCheck('★ 指引一致闸：随包指引里写的 kit.<桶>.<名> 必须与真实 kit 面一致', (ctx, report, title) => {
+    const refs = kitRefsInGuidance();
+    const bad = guidanceViolations({ kit: ctx.kit, refs });
+    report(
+      title,
+      refs.length >= 5 && bad.length === 0,
+      `${refs.length} 处引用：${bad.join('；') || '都在真桶里'}`,
+    );
+  }),
+  kitCheck('★ 指引推荐表不许点名 kit 面上没有的件（KIT.md 速查表第二列）', (ctx, report, title) => {
+    const members = tableMembersOf(readFileSync(KIT_DOC, 'utf8'));
+    const kitNames = new Set([...kitPairsOf(ctx.kit)].map((pair) => pair.split('.')[1]));
+    const bad = tableViolations({ members, kitNames, prose: TABLE_PROSE });
+    report(
+      title,
+      members.length >= 15 && bad.length === 0,
+      `${new Set(members).size} 处推荐：${bad.join('；') || '都在 kit 面上'}`,
+    );
+  }),
   {
     title: '★ 两道闸自己有负例（塞没人用也没点名的成员、名单腐烂、桶写错 ⇒ 当场红）',
     run(ctx, report) {

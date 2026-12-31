@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { makeFakeDom, PKG_URL } from '../lib.mjs';
+import { createClientWindow, stubGlobals } from './client-scene.mjs';
+
+let restoreClientGlobals = () => {};
+let restoreFetchGlobals = () => {};
 
 const SEED_WORDS = new Set([
   'react',
@@ -19,35 +23,18 @@ const SEED_WORDS = new Set([
 export const checks = [
   {
     title: 'client.js 经 __ModuleLoader__.load() 注册，模块 id = 包名',
+    provides: ['boot', 'moduleMeta', 'injectedStyles', 'officialSeatOnScreen', 'fakeDom'],
     async run(ctx, report) {
-      let boot = null;
-      globalThis.window = {
-        __ModuleLoader__: {
-          load: (entry) => {
-            boot = entry;
-          },
-        },
-        localStorage: {
-          store: new Map(),
-          getItem(key) {
-            return this.store.has(key) ? this.store.get(key) : null;
-          },
-          setItem(key, value) {
-            this.store.set(key, String(value));
-          },
-          removeItem(key) {
-            this.store.delete(key);
-          },
-        },
-      };
+      const scene = createClientWindow();
 
       ctx.injectedStyles = [];
 
       ctx.officialSeatOnScreen = false;
       ctx.fakeDom = makeFakeDom(ctx.injectedStyles, () => ctx.officialSeatOnScreen);
-      globalThis.document = ctx.fakeDom;
+      restoreClientGlobals = stubGlobals({ window: scene.window, document: ctx.fakeDom });
       await import(new URL('client.js', PKG_URL).href);
 
+      const boot = scene.boot();
       const meta = typeof boot?.meta === 'function' ? boot.meta() : undefined;
       const stylesheets = Object.entries(meta?.stylesheets ?? {});
       const resolveAsset = (reference) => reference;
@@ -57,11 +44,14 @@ export const checks = [
 
       report(
         'client.js 经 __ModuleLoader__.load() 注册，模块 id = 包名',
-        boot !== null && boot?.id === '@dsh-workbench/core',
+        boot !== undefined && boot?.id === '@dsh-workbench/core',
         boot?.id,
       );
       ctx.boot = boot;
       ctx.moduleMeta = meta;
+    },
+    teardown() {
+      restoreClientGlobals();
     },
   },
   {
@@ -87,6 +77,7 @@ export const checks = [
   },
   {
     title: '★ 样式走 meta.stylesheets 交给 dsh renderer；老宿主没有这条通道时自己补一份（有就不补）',
+    needs: ['moduleMeta'],
     run(ctx, report) {
       const stylesheets = Object.entries(ctx.moduleMeta?.stylesheets ?? {});
       const text = stylesheets.map(([, descriptor]) => descriptor.text({ asset: (reference) => reference })).join('\n');
@@ -104,6 +95,21 @@ export const checks = [
   },
   {
     title: 'factory 注入跑起来必需的那几个服务（可选的走 ctx.get 探测）',
+    needs: ['boot'],
+    provides: [
+      'registrations',
+      'provided',
+      'localeNs',
+      'localeDicts',
+      'rightbarCloses',
+      'officialOpens',
+      'officialRightbar',
+      'mountOfficialSeat',
+      'clientCtx',
+      'askedModules',
+      'factoryResult',
+      'officialSeatOnScreen',
+    ],
     run(ctx, report) {
       ctx.registrations = [];
       ctx.provided = new Map();
@@ -341,6 +347,8 @@ export const checks = [
   },
   {
     title: '★ 浏览器半侧直接用 dsh 的 UI 原语（经模块表 require，包里没有第二份实现）',
+    needs: ['askedModules'],
+    provides: ['asked'],
     run(ctx, report) {
       const asked = [...new Set(ctx.askedModules)];
       ctx.asked = asked;
@@ -353,6 +361,7 @@ export const checks = [
   },
   {
     title: '★ 只向 dsh 的种子词表要东西（表外的名字在真加载器里会抛）',
+    needs: ['asked'],
     run(ctx, report) {
       report(
         '★ 只向 dsh 的种子词表要东西（表外的名字在真加载器里会抛）',
@@ -363,6 +372,8 @@ export const checks = [
   },
   {
     title: '客户端 apply 交出 workbenchUnits（注册 + 活名单两个动作；活名单里零业务模块 —— 装哪个来哪个）',
+    needs: ['clientCtx', 'factoryResult', 'provided'],
+    provides: ['HOST_UNITS', 'realFetch', 'unitsApi'],
     run(ctx, report) {
 
       const HOST_UNITS = [
@@ -374,14 +385,15 @@ export const checks = [
         },
       ];
       ctx.HOST_UNITS = HOST_UNITS;
-      const realFetch = globalThis.fetch;
-      ctx.realFetch = realFetch;
-      globalThis.fetch = async (url) => {
-        if (String(url).includes('/unit-manifests')) {
-          return { ok: true, status: 200, json: async () => ({ ok: true, manifests: HOST_UNITS }) };
-        }
-        return { ok: false, status: 404, json: async () => ({ ok: false, error: { code: 'not-found', message: '自检没桩这条路由' } }) };
-      };
+      ctx.realFetch = globalThis.fetch;
+      restoreFetchGlobals = stubGlobals({
+        fetch: async (url) => {
+          if (String(url).includes('/unit-manifests')) {
+            return { ok: true, status: 200, json: async () => ({ ok: true, manifests: HOST_UNITS }) };
+          }
+          return { ok: false, status: 404, json: async () => ({ ok: false, error: { code: 'not-found', message: '自检没桩这条路由' } }) };
+        },
+      });
 
       ctx.factoryResult.apply(ctx.clientCtx);
 
@@ -396,29 +408,37 @@ export const checks = [
         unitsApi?.manifests().map((m) => m.id).join(',') || '（空）',
       );
     },
+    teardown() {
+      restoreFetchGlobals();
+    },
   },
   {
     title: '★ 宿主没担保的 unit 不静默：不进活名单、也不上板，且点名说出来（ADR-0038 §2.2）',
+    needs: ['unitsApi'],
     run(ctx, report) {
       const { unitsApi } = ctx;
-      if (unitsApi !== undefined) {
-        const warned = [];
-        const realWarn = console.warn;
-        console.warn = (...args) => warned.push(args.join(' '));
-        const disposeGhost = unitsApi.registerUnit({ unit: 'ghost-module', card: () => null });
-        console.warn = realWarn;
-        report(
-          '★ 宿主没担保的 unit 不静默：不进活名单、也不上板，且点名说出来（ADR-0038 §2.2）',
-          unitsApi.manifests().every((m) => m.id !== 'ghost-module') &&
-            warned.some((line) => line.includes('ghost-module')),
-          warned.join(' | '),
-        );
-        disposeGhost();
+      if (unitsApi === undefined) {
+        report('★ 宿主没担保的 unit 不静默：不进活名单、也不上板，且点名说出来（ADR-0038 §2.2）', false, '宿主没交出 workbenchUnits');
+        return;
       }
+      const warned = [];
+      const realWarn = console.warn;
+      console.warn = (...args) => warned.push(args.join(' '));
+      const disposeGhost = unitsApi.registerUnit({ unit: 'ghost-module', card: () => null });
+      console.warn = realWarn;
+      report(
+        '★ 宿主没担保的 unit 不静默：不进活名单、也不上板，且点名说出来（ADR-0038 §2.2）',
+        unitsApi.manifests().every((m) => m.id !== 'ghost-module') &&
+          warned.some((line) => line.includes('ghost-module')),
+        warned.join(' | '),
+      );
+      disposeGhost();
     },
   },
   {
     title: '客户端导出 kit（模块作者唯一的入口）：四个面都在，hooks / components / api 各交出模块要用的成员',
+    needs: ['factoryResult'],
+    provides: ['kit'],
     run(ctx, report) {
 
       const kit = ctx.factoryResult.kit;
@@ -445,12 +465,14 @@ export const checks = [
   },
   {
     title: '注册了 locale 字典',
+    needs: ['localeNs'],
     run(ctx, report) {
       report('注册了 locale 字典', ctx.localeNs === 'workbench', String(ctx.localeNs));
     },
   },
   {
     title: '启动 gate 在 apply 里第一时间立起来（不等 React），并把 #root 标成 inert（背景不可点）',
+    needs: ['fakeDom'],
     run(ctx, report) {
       const { fakeDom } = ctx;
       report(

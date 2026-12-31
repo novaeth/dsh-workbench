@@ -40,7 +40,7 @@ function driftProblems(drift, extra = []) {
 }
 
 function registered(ctx, name) {
-  return (ctx.registrations ?? []).filter((entry) => entry.options?.name === name);
+  return ctx.registrations.filter((entry) => entry.options?.name === name);
 }
 
 export const checks = [
@@ -103,6 +103,7 @@ export const checks = [
   },
   {
     title: '★ 窗口左上角的重开与新建由工作台提供，官方在场时不重复渲染',
+    needs: ['registrations'],
     run(ctx, report) {
       const entries = registered(ctx, 'shell.leading');
       const entry = entries[0];
@@ -116,6 +117,7 @@ export const checks = [
   },
   {
     title: '★ 自定义档声明了新建会话行的包装层与面板尾部工厂',
+    needs: ['registrations'],
     run(ctx, report) {
       const sidebar = registered(ctx, 'sidebar').find((entry) => entry.options?.children !== undefined);
       const children = sidebar?.options?.children ?? {};

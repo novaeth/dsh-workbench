@@ -5,7 +5,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, read, pkg, SRC } from '../lib.mjs';
 
 function childrenCheck(title, test) {
-  return check(title, (ctx, report) => report(title, test(ctx.children), ctx.children.join(',')));
+  return check(title, (ctx, report) => report(title, test(ctx.children), ctx.children.join(',')), {
+    needs: ['children'],
+  });
 }
 
 function installedDshBundle(packageName) {
@@ -144,7 +146,7 @@ export const checks = [
         typeof rank === 'number' && rank < 0,
         approval === undefined ? '没注册' : `priority=${String(rank)}`,
       );
-    }),
+    }, { needs: ['registrations'], provides: ['sidebar', 'rightbar', 'corner', 'marketEntry', 'marketPage', 'heroSeat'] }),
   check('交出去的那份样式里有 .wb- 前缀 + board 那份 + 面板列（构建把 CSS 打进来了）', (ctx, report) => {
       const { injectedStyles } = ctx;
 
@@ -156,7 +158,7 @@ export const checks = [
           injectedStyles[0].textContent.includes('.wb-panelRow') &&
           injectedStyles.some((el) => el.textContent.includes('.wb-rightbar')),
       );
-    }),
+    }, { needs: ['injectedStyles'] }),
   check('注册进 sidebar 槽并拿到组件，locale 命名空间是 workbench', (ctx, report) => {
       const { sidebar } = ctx;
 
@@ -166,7 +168,7 @@ export const checks = [
           typeof sidebar?.component === 'function' &&
           sidebar?.options.locale === 'workbench',
       );
-    }),
+    }, { needs: ['sidebar'] }),
   check('★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）', (_ctx, report) => {
       const clientEntry = read(pkg('src/app/client.tsx'));
       const shell = read(pkg('src/app/units/slots.ts'));
@@ -243,7 +245,7 @@ export const checks = [
           .map((r) => `${r.options.name}${r.options.id === undefined ? '' : `#${r.options.id}`}`)
           .join('、'),
       );
-    }),
+    }, { needs: ['registrations'] }),
   check('★ 工作台任务入口跟调试那条共用 dsh 的底栏槽位（会话列表档位只切会话，不带走工作台状态行）', (ctx, report) => {
       const { registrations } = ctx;
       const footer = registrations.filter((entry) => entry.options.name === 'sidebar.footer.action');
@@ -253,7 +255,7 @@ export const checks = [
           footer.some((entry) => entry.options.id === 'workbench-debug'),
         footer.map((entry) => String(entry.options.id)).join('、'),
       );
-    }),
+    }, { needs: ['registrations'] }),
   check('市场注册了左栏入口与主区页面，且 key 同值', (ctx, report) => {
       const { marketEntry, marketPage } = ctx;
 
@@ -264,12 +266,12 @@ export const checks = [
           marketPage.options.key === marketEntry.options.id,
         String(marketPage?.options.key),
       );
-    }),
+    }, { needs: ['marketEntry', 'marketPage'] }),
   check('★ 没有注册 conversation.hero.workspace（遮蔽会做出空菜单）', (ctx, report) => {
       const { heroSeat } = ctx;
 
       report('★ 没有注册 conversation.hero.workspace（遮蔽会做出空菜单）', heroSeat === undefined);
-    }),
+    }, { needs: ['heroSeat'] }),
   check('★ 两条贴 dsh 的样式规则都在：工作区钮只在自定义档藏、官方底栏能换行', (ctx, report) => {
       const text = ctx.injectedStyles[0]?.textContent;
       const rules = ['html:has(.wb-root) button[class$=_workspace]', '[class$=_footerActions]'];
@@ -279,7 +281,7 @@ export const checks = [
         missing.length === 0,
         missing.join('、') || '两条都在',
       );
-    }),
+    }, { needs: ['injectedStyles'] }),
   check('★ 我们摸的两个 dsh 类名在已装的 dsh 里都还在（工作区钮 / 底栏；dsh 一改当场红）', (ctx, report) => {
       const probes = [
         ['dsh-client-ui-conversation', '工作区钮', /\.[-A-Za-z0-9_]+_workspace\{/],
@@ -321,7 +323,7 @@ export const checks = [
         SEATS.every((seat) => children.includes(seat)),
         SEATS.filter((seat) => !children.includes(seat)).join('、') || children.join(','),
       );
-    }),
+    }, { needs: ['sidebar'], provides: ['children'] }),
   check('★ 面板图标工厂挂在左栏里并拥有 sidebar.panellist（「更多」菜单靠它取未固定入口的图标）', (ctx, report) => {
       const factory = ctx.registrations.find((r) => r.options.name === 'sidebar.panel.icon');
       const factoryChildren = Object.keys(factory?.options.children ?? {});
@@ -334,7 +336,7 @@ export const checks = [
           ? '没注册 sidebar.panel.icon'
           : `children=${factoryChildren.join(',')} · 行里渲染=${rendered}`,
       );
-    }),
+    }, { needs: ['registrations'] }),
   childrenCheck('★ 刻意不声明 sidebar.workspaces（自带会话区因此不会挂载）', (children) => !children.includes('sidebar.workspaces')),
   childrenCheck('★ 声明了 sidebar.session.row.hover 就必须真渲染它', (children) =>
     children.includes('sidebar.session.row.hover') &&
@@ -379,7 +381,7 @@ export const checks = [
         SIDEBAR_CAPS.filter((name) => typeof controller?.[name] !== 'function').join('、') ||
           SIDEBAR_CAPS.join(','),
       );
-    }),
+    }, { needs: ['sidebar'], provides: ['injected'] }),
   check('rightbar 以 priority -1 遮蔽出厂 RightbarRoot、不声明子座位、拿到了组件', (ctx, report) => {
       const { rightbar } = ctx;
 
@@ -391,7 +393,7 @@ export const checks = [
           typeof rightbar?.component === 'function',
         `priority=${String(rightbar?.options.priority)}`,
       );
-    }),
+    }, { needs: ['rightbar'] }),
   check('rightbar inject 只交 controller，且带齐挂载动作与状态读取', (ctx, report) => {
       const { rightbar } = ctx;
       const controller = rightbar?.options.inject?.()?.rightbar;
@@ -409,14 +411,14 @@ export const checks = [
           Object.keys(rightbar?.options.inject?.() ?? {}).join(',') === 'rightbar',
         missing.join('、') || Object.keys(rightbar?.options.inject?.() ?? {}).join(','),
       );
-    }),
+    }, { needs: ['rightbar'] }),
   check('rightbar controller 交出 useRightbar 与 usePanelActive 两只 hook（主面板页看板让位）', (ctx, report) => {
       const controller = ctx.rightbar?.options.inject?.()?.rightbar;
       report(
         'rightbar controller 交出 useRightbar 与 usePanelActive 两只 hook（主面板页看板让位）',
         typeof controller?.useRightbar === 'function' && typeof controller?.usePanelActive === 'function',
       );
-    }),
+    }, { needs: ['rightbar'] }),
   check('★ 切列入口注册进对话头部右上角（与出厂 ExpandButton 同座位）', (ctx, report) => {
       const { corner } = ctx;
       report(
@@ -424,7 +426,7 @@ export const checks = [
         corner !== undefined && corner.options.priority === -1,
         String(corner?.options.priority),
       );
-    }),
+    }, { needs: ['corner'] }),
   check('★ 切列入口拿到切列动作、官方那列的开合源，以及与右栏同一份状态', (ctx, report) => {
       const { corner, rightbar } = ctx;
       const cornerFace = corner?.options.inject?.();
@@ -437,7 +439,7 @@ export const checks = [
           typeof cornerFace?.useRightbar === 'function' &&
           cornerFace?.useRightbar === controller?.useRightbar,
       );
-    }),
+    }, { needs: ['corner', 'rightbar'] }),
   check('★ 右栏开合不做动画（帧的列表 + 出厂面板内容层一起关，我们这份连 transition 都不写）', (ctx, report) => {
 
       const { injectedStyles } = ctx;
@@ -453,7 +455,7 @@ export const checks = [
         zeroSlow && scoped && noOwnMotion && staysMounted,
         `置 0=${zeroSlow} · 两个作用域=${scoped} · 面板样式无动效=${noOwnMotion} · 收起不卸载=${staysMounted}`,
       );
-    }),
+    }, { needs: ['injectedStyles'] }),
   check('★ 面板列自己带层号（推开 10 / 全屏 40，照出厂的 dock 层；对话的浮条盖不住它）', (ctx, report) => {
 
       const source = sources.rightbar();
@@ -475,7 +477,7 @@ export const checks = [
         registrations.every((r) => r.options.name !== 'main' || r.options.key === 'workbench-market'),
         registrations.filter((r) => r.options.name === 'main').map((r) => String(r.options.key)).join('、'),
       );
-    }),
+    }, { needs: ['registrations'] }),
 ];
 
 function sessionMenuItemSlot(_ctx, report) {

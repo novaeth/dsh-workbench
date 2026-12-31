@@ -15,6 +15,7 @@ const rightbarWire = (ctx) => {
 export const checks = [
   {
     title: '★ 角落入口交出 selectColumn()（那两颗钮靠它切列）',
+    needs: ['corner', 'registrations'],
     run(ctx, report) {
       const { columnState, selectColumn, registered } = rightbarWire(ctx);
       report(
@@ -26,6 +27,8 @@ export const checks = [
   },
   {
     title: '★ 点文件链接：先让位（注册真的撤下来了），不是把报错丢给用户',
+    needs: ['registrations', 'officialRightbar', 'rightbarCloses'],
+    provides: ['closesBefore'],
     run(ctx, report) {
       const { registered } = rightbarWire(ctx);
 
@@ -42,6 +45,7 @@ export const checks = [
   },
   {
     title: '★ 点文件链接：先把几何报告权交还（closeRightbar）',
+    needs: ['corner', 'registrations', 'rightbarCloses', 'closesBefore'],
     run(ctx, report) {
       const { columnState } = rightbarWire(ctx);
       report(
@@ -53,6 +57,7 @@ export const checks = [
   },
   {
     title: '★ 椅面还没挂上时那次打开先候着（不是当场抛/静默丢）',
+    needs: ['officialOpens'],
     run(ctx, report) {
       report(
         '★ 椅面还没挂上时那次打开先候着（不是当场抛/静默丢）',
@@ -63,6 +68,7 @@ export const checks = [
   },
   {
     title: '★ 左栏 inject 交出官方菜单打开口与工作区删除兜底',
+    needs: ['injected'],
     run(ctx, report) {
       const names = ['openWorkspaceMenu', 'deleteWorkspace', 'dismissWorkspaceDelete'];
       const missing = names.filter((name) => typeof ctx.injected?.sidebar?.[name] !== 'function');
@@ -71,6 +77,7 @@ export const checks = [
   },
   {
     title: '★ 椅面挂上（`mounted` 没动）之后自动展开一次（点了就该看见，不是点了没反应）',
+    needs: ['mountOfficialSeat', 'officialRightbar'],
     async run(ctx, report) {
       const seatWasMounted = ctx.officialRightbar.seatMounted;
       ctx.mountOfficialSeat();
@@ -89,6 +96,7 @@ export const checks = [
   },
   {
     title: '★ 椅面挂上之后那次打开补上了（地址原样、只补一次）',
+    needs: ['officialOpens'],
     run(ctx, report) {
       report(
         '★ 椅面挂上之后那次打开补上了（地址原样、只补一次）',
@@ -101,6 +109,7 @@ export const checks = [
   },
   {
     title: '★ 椅面已在时直接透传（不再候着）',
+    needs: ['officialOpens', 'officialRightbar'],
     run(ctx, report) {
 
       ctx.officialRightbar.openTab('browser');
@@ -115,6 +124,7 @@ export const checks = [
   },
   {
     title: '★ 切回工作台：那一列重新注册上位',
+    needs: ['corner', 'registrations'],
     run(ctx, report) {
 
       const { columnState, selectColumn, registered } = rightbarWire(ctx);
@@ -129,8 +139,17 @@ export const checks = [
   {
     title:
       '★ 宿主担保过的 unit：清单按 unit 解析，后注册的模块当场进活名单（S0 的可变注册表 + 后加载组件）',
+    needs: ['unitsApi'],
+    provides: ['disposeLate'],
     run(ctx, report) {
-      if (ctx.unitsApi === undefined) return;
+      if (ctx.unitsApi === undefined) {
+        report(
+          '★ 宿主担保过的 unit：清单按 unit 解析，后注册的模块当场进活名单（S0 的可变注册表 + 后加载组件）',
+          false,
+          '宿主没交出 workbenchUnits',
+        );
+        return;
+      }
       const lateFace = {
         unit: 'late-module',
         card: () => null,
@@ -145,8 +164,12 @@ export const checks = [
   },
   {
     title: '★ 后注册的模块，它的文案也当场并进字典（不是只有组件跟上了）',
+    needs: ['unitsApi', 'localeDicts'],
     run(ctx, report) {
-      if (ctx.unitsApi === undefined) return;
+      if (ctx.unitsApi === undefined) {
+        report('★ 后注册的模块，它的文案也当场并进字典（不是只有组件跟上了）', false, '宿主没交出 workbenchUnits');
+        return;
+      }
       report(
         '★ 后注册的模块，它的文案也当场并进字典（不是只有组件跟上了）',
         (ctx.localeDicts.at(-1)?.zh ?? {})['late-module.title'] === '后加载的',
@@ -156,17 +179,18 @@ export const checks = [
   },
   {
     title: '★ 注销之后它的文案也从字典里撤掉（不留残留文案）',
+    needs: ['unitsApi', 'disposeLate', 'localeDicts'],
     run(ctx, report) {
-      if (ctx.unitsApi !== undefined) {
-        ctx.disposeLate();
-        report(
-          '★ 注销之后它的文案也从字典里撤掉（不留残留文案）',
-          !ctx.unitsApi.manifests().some((m) => m.id === 'late-module') &&
-            (ctx.localeDicts.at(-1)?.zh ?? {})['late-module.title'] === undefined,
-        );
+      if (ctx.unitsApi === undefined) {
+        report('★ 注销之后它的文案也从字典里撤掉（不留残留文案）', false, '宿主没交出 workbenchUnits');
+        return;
       }
-
-      globalThis.fetch = ctx.realFetch;
+      ctx.disposeLate();
+      report(
+        '★ 注销之后它的文案也从字典里撤掉（不留残留文案）',
+        !ctx.unitsApi.manifests().some((m) => m.id === 'late-module') &&
+          (ctx.localeDicts.at(-1)?.zh ?? {})['late-module.title'] === undefined,
+      );
     },
   },
 ];

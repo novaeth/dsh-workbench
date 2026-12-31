@@ -22,9 +22,16 @@ async function withIsolatedHome(fn) {
   }
 }
 
+async function hitRoute(handler, method, url) {
+  const res = fakeRes();
+  await handler({ method, url }, res);
+  return res;
+}
+
 export const checks = [
   {
     title: 'dist/host/index.js 导出 apply() 且声明 inject: [webServer]',
+    provides: ['host', 'WORKBENCH_ROOT'],
     async run(ctx, report) {
 
       const host = await import(new URL('dist/host/index.js', PKG_URL).href);
@@ -39,6 +46,8 @@ export const checks = [
   },
   {
     title: '宿主 apply 交出了 workbenchUnits 服务',
+    needs: ['host'],
+    provides: ['routes', 'listeners', 'hostProvided', 'hostUnitsApi'],
     async run(ctx, report) {
       const { host } = ctx;
       const routes = [];
@@ -82,6 +91,7 @@ export const checks = [
   },
   {
     title: '★ config 指向夹具 set 时，apply 用夹具的 data',
+    needs: ['host'],
     async run(ctx, report) {
       const { host } = ctx;
       const dir = mkdtempSync(join(tmpdir(), 'wb-apply-fixture-'));
@@ -126,6 +136,7 @@ export const checks = [
   },
   {
     title: '后注册的套件当场被挂载；注销后名单里没有它、再挂也不会带上它',
+    needs: ['hostUnitsApi'],
     run(ctx, report) {
       const { hostUnitsApi } = ctx;
 
@@ -149,6 +160,7 @@ export const checks = [
   },
   {
     title: '★ 一个套件的面挂载时抛错 → 只废它自己：后面注册的套件照挂，外壳没被带走',
+    needs: ['hostUnitsApi'],
     run(ctx, report) {
       const { hostUnitsApi } = ctx;
 
@@ -181,6 +193,7 @@ export const checks = [
   },
   {
     title: 'apply() 注册了外壳自己的七条前缀路由（模块带的路由由模块自己挂）',
+    needs: ['routes'],
     run(ctx, report) {
 
       const prefixRoutes = ctx.routes.filter((r) => r.kind === 'prefix');
@@ -204,6 +217,7 @@ export const checks = [
   },
   {
     title: '★ apply() 注册了**恰好一条** exact 路由 —— 变更流（多了就是有人又开了一条通道）',
+    needs: ['routes'],
     run(ctx, report) {
       const streamRoutes = ctx.routes.filter((r) => r.kind === 'exact');
       report(
@@ -215,6 +229,8 @@ export const checks = [
   },
   {
     title: '★ 装配期不改工具表：assemble 那条监听只刷新插件命令面（收窄只在注册期 restrict）',
+    needs: ['routes', 'listeners'],
+    provides: ['route', 'prefsRoute', 'assembleListeners', 'unchanged'],
     async run(ctx, report) {
       const { routes, listeners } = ctx;
       const route = routes.find((r) => r.path === '/workbench/api');
@@ -242,6 +258,8 @@ export const checks = [
   },
   {
     title: 'GET /health 返回 200 + JSON{ok:true, pid:本进程} + 无 profileContext 时 profile 为 null（不读环境变量）',
+    needs: ['route'],
+    provides: ['health'],
     async run(ctx, report) {
       const healthRes = fakeRes();
       await ctx.route.handler({ method: 'GET', url: '/workbench/api/health' }, healthRes);
@@ -264,6 +282,8 @@ export const checks = [
   },
   {
     title: 'profile 取自 profileContext.dir 的 basename，且环境变量被污染也不受影响',
+    needs: ['host'],
+    provides: ['profileRoute', 'profileHealth'],
     async run(ctx, report) {
       const { host } = ctx;
 
@@ -296,8 +316,7 @@ export const checks = [
 
       const profileRoute = withProfile.find((r) => r.path === '/workbench/api');
       ctx.profileRoute = profileRoute;
-      const profileRes = fakeRes();
-      await profileRoute.handler({ method: 'GET', url: '/workbench/api/health' }, profileRes);
+      const profileRes = await hitRoute(profileRoute.handler, 'GET', '/workbench/api/health');
       const profileHealth = JSON.parse(profileRes.body);
       ctx.profileHealth = profileHealth;
       report(
@@ -309,10 +328,11 @@ export const checks = [
   },
   {
     title: '没有 shell 时 panels 单元仍然可用，且清单为空（外壳自带零业务模块，全是装进来的；ADR-0009）',
+    needs: ['profileRoute'],
+    provides: ['panelsBody'],
     async run(ctx, report) {
 
-      const panelsRes = fakeRes();
-      await ctx.profileRoute.handler({ method: 'GET', url: '/workbench/api/panels' }, panelsRes);
+      const panelsRes = await hitRoute(ctx.profileRoute.handler, 'GET', '/workbench/api/panels');
       const panelsBody = JSON.parse(panelsRes.body);
       ctx.panelsBody = panelsBody;
       report(
@@ -327,11 +347,10 @@ export const checks = [
   },
   {
     title: '业务投影：未知子路径 404、非 GET 405',
+    needs: ['route'],
     async run(ctx, report) {
-      const missingRes = fakeRes();
-      await ctx.route.handler({ method: 'GET', url: '/workbench/api/nope' }, missingRes);
-      const postRes = fakeRes();
-      await ctx.route.handler({ method: 'POST', url: '/workbench/api/health' }, postRes);
+      const missingRes = await hitRoute(ctx.route.handler, 'GET', '/workbench/api/nope');
+      const postRes = await hitRoute(ctx.route.handler, 'POST', '/workbench/api/health');
       report(
         '业务投影：未知子路径 404、非 GET 405',
         missingRes.statusCode === 404 && postRes.statusCode === 405,
@@ -341,6 +360,7 @@ export const checks = [
   },
   {
     title: '偏好写：只认 POST（GET 405）、只服务 panels 一个资源、拒业务类动作、坏 JSON 400',
+    needs: ['prefsRoute'],
     async run(ctx, report) {
 
       const prefsGetRes = fakeRes();
@@ -366,6 +386,8 @@ export const checks = [
   },
   {
     title: '★ 降级档（GET /changes）答的是同一份账本：修订 + 纪元 + 事实名',
+    needs: ['route'],
+    provides: ['ledger'],
     async run(ctx, report) {
 
       const ledger = async () => {
@@ -384,6 +406,8 @@ export const checks = [
   },
   {
     title: '★ 变更流首帧是对游标的同步（纪元 + 修订 + 差量）',
+    needs: ['routes'],
+    provides: ['streamRes'],
     async run(ctx, report) {
       const streamRes = fakeStreamRes();
       ctx.streamRes = streamRes;
@@ -397,6 +421,7 @@ export const checks = [
   },
   {
     title: '★ 变更流声明成 SSE 且带 no-transform（压缩中间件攒够阈值才吐 = 推送变延迟推送）',
+    needs: ['streamRes'],
     run(ctx, report) {
       const { streamRes } = ctx;
       report(

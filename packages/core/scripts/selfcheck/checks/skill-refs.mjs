@@ -70,6 +70,7 @@ export function violationsOf({ text, file, toolNames, typeNames, kitNames }) {
 export const checks = [
   {
     title: TITLE,
+    needs: ['kit'],
     run(ctx, report) {
       const toolNames = toolNamesOf(`${readFileSync(UNIT, 'utf8')}\n${readFileSync(TOOL_NAMES, 'utf8')}`);
       const typeNames = typeNamesOf();
