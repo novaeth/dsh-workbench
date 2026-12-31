@@ -48,7 +48,7 @@ import type {
   PreflightStep,
   PreflightStepId,
 } from '@dsh-workbench/shared/host-internal/supply';
-export { BRIDGE_ISSUE_ORDER, readBridgeReport } from '../runtime/bridge-report.js';
+export { readBridgeReport } from '../runtime/bridge-report.js';
 export type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
 export type {
   PreflightDiyGap,

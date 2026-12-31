@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { en, zh, type Translate } from '@dsh-workbench/shared';
+import { bridgeFixOf } from '@dsh-workbench/shared/host-internal/platform';
 import type { PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host-internal/supply';
 import { hostLabel } from '@/app/layouts/host-requirement';
 import { gateViewOf, type GateViewEnv } from '../gate-view';
@@ -294,6 +295,24 @@ describe('gateViewOf：卡片（修复卡 / DIY / 宿主版本 / 兜底）', () 
     expect(JSON.stringify(daemon.cards.bridge?.methods)).toContain('daemon stop');
     expect(profile.cards.bridge?.reason).toBe('默认浏览器账号失效');
     expect(JSON.stringify(profile.cards.bridge?.methods)).toContain('profile list');
+  });
+
+  it('★ 多问题同时在：修复卡原因与命令出自同一主诉（daemon 先于 profile）', () => {
+    const fixes = {
+      daemon: { text: { zh: '后台服务没在跑', en: 'The background service is not running' } },
+      profile: { text: { zh: '多个浏览器账号同时连着', en: 'Multiple browser profiles are connected' } },
+    };
+    const issues = ['profile', 'daemon'];
+    const view = viewOf(
+      snapshotOf({
+        bridgeIssues: issues,
+        steps: [stepOf('bridge', { status: 'warn', command: bridgeFixOf('opencli', issues, 'linux') })],
+      }),
+      { bridgeFixes: fixes },
+    );
+
+    expect(view.cards.bridge?.reason).toBe('后台服务没在跑');
+    expect(view.cards.bridge?.methods?.[0]?.steps[0]?.command).toBe("'opencli' daemon restart");
   });
 
   it('★ 认不出的桥接问题换成兜底卡：带事实、可复制提示词与完整证据；认得出的不触发', () => {

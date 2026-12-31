@@ -1,14 +1,8 @@
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { bridgeIssuesInOrder, type BridgeIssue } from '@dsh-workbench/shared/host-internal/base';
 import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
 
-export type PreflightBridgeIssue =
-  | 'daemon'
-  | 'daemon-stale'
-  | 'extension'
-  | 'extension-incompatible'
-  | 'profile'
-  | 'profile-stale'
-  | 'unknown';
+export type PreflightBridgeIssue = BridgeIssue;
 
 const EXTENSION_INCOMPATIBLE = /CLI version incompatible with extension|does not report command journal support/iu;
 
@@ -26,16 +20,6 @@ function textFactsOf(text: string): BridgeFacts {
     ...(/stale|!=/iu.test(daemonLine) ? { stale: true } : {}),
   };
 }
-
-export const BRIDGE_ISSUE_ORDER: readonly PreflightBridgeIssue[] = [
-  'profile',
-  'profile-stale',
-  'daemon-stale',
-  'daemon',
-  'extension',
-  'extension-incompatible',
-  'unknown',
-];
 
 function jsonReportOf(text: string): BridgeReport | undefined {
   const trimmed = text.trim();
@@ -78,7 +62,7 @@ function jsonReportOf(text: string): BridgeReport | undefined {
   }
   return {
     ok: false,
-    issues: BRIDGE_ISSUE_ORDER.filter((issue) => found.has(issue)),
+    issues: bridgeIssuesInOrder(found),
     detail: listed.join('\n').trim(),
     facts: factsOf(fields),
   };
@@ -138,7 +122,7 @@ export function readBridgeReport(stdout: string): BridgeReport {
 
   return {
     ok: false,
-    issues: BRIDGE_ISSUE_ORDER.filter((issue) => found.has(issue)),
+    issues: bridgeIssuesInOrder(found),
     detail: issuesSection(text),
     facts: textFactsOf(text),
   };

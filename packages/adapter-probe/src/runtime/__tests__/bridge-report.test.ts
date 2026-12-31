@@ -233,3 +233,35 @@ describe('readBridgeReport：把 JSON 里的可用事实带出来', () => {
     expect(report.facts?.stale).toBe(true);
   });
 });
+
+describe('readBridgeReport：多个问题同时出现时按共享全序排', () => {
+  it('★ JSON：daemon-stale → daemon → profile', () => {
+    const report = readBridgeReport(
+      jsonReport({
+        ...GOOD,
+        daemonRunning: false,
+        daemonStale: true,
+        profiles: [{ contextId: 'a' }, { contextId: 'b' }],
+        issues: ['Multiple Chrome profiles are connected', 'Stale daemon detected'],
+      }),
+    );
+
+    expect(report.ok).toBe(false);
+    expect(report.issues).toEqual(['daemon-stale', 'daemon', 'profile']);
+  });
+
+  it('★ 文本：profile + daemon → daemon 在前', () => {
+    const report = readBridgeReport(
+      [
+        '[FAIL] Daemon: not running',
+        '[OK] Extension: connected (v1.0.27)',
+        '',
+        'Issues:',
+        'Multiple Chrome profiles are connected',
+      ].join('\n'),
+    );
+
+    expect(report.ok).toBe(false);
+    expect(report.issues).toEqual(['daemon', 'profile']);
+  });
+});

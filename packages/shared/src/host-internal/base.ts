@@ -26,6 +26,7 @@ export * from '../contract/unit/unit-capability.js';
 export * from '../contract/unit/unit-declaration.js';
 export * from '../contract/workbench-contract.js';
 export * from '../i18n/validate.js';
+export * from '../lib/bridge/bridge-issue-order.js';
 export * from '../lib/concurrency.js';
 export * from '../lib/git-address.js';
 export * from '../lib/git-install-spec.js';

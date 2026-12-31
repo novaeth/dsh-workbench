@@ -1,4 +1,4 @@
-import { faultPromptOf, firstLineOf } from '@dsh-workbench/shared';
+import { faultPromptOf, firstLineOf, primaryBridgeIssueOf } from '@dsh-workbench/shared';
 import type {
   PromptFacts,
   PromptProblem,
@@ -16,14 +16,6 @@ import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 
 export const EXTENSIONS_URL = 'chrome://extensions';
 export const METHOD_MARKERS = ['①', '②', '③', '④', '⑤'];
-const ISSUE_ORDER = [
-  'daemon-stale',
-  'daemon',
-  'extension-incompatible',
-  'extension',
-  'profile',
-  'profile-stale',
-] as const;
 
 const FAILED_STEP_KEY = {
   install: 'env.stepFailed.install',
@@ -118,10 +110,6 @@ interface DeterministicDiyCard {
 
 type DiyCard = DeterministicDiyCard | FallbackCard;
 
-function issueOf(issues: readonly string[]): string | undefined {
-  return ISSUE_ORDER.find((one) => issues.includes(one)) ?? issues[0];
-}
-
 function failedStepText(guidance: PreflightGuidance | undefined, t: Translate): string {
   return t(FAILED_STEP_KEY[guidance ?? 'install']);
 }
@@ -156,7 +144,7 @@ function stepLabelText(step: PreflightStep, host: string, t: Translate): string 
 
 function bridgeDetailText(step: PreflightStep, snapshot: PreflightSnapshot, t: Translate): string {
   if (step.status === 'ok') return t('env.bridge.ok');
-  const issue = issueOf(snapshot.bridgeIssues ?? []);
+  const issue = primaryBridgeIssueOf(snapshot.bridgeIssues ?? []);
   if (issue === undefined) return t('env.bridge.drift');
   if (issue === 'extension-incompatible') return t('env.bridge.incompatible.short');
   if (issue === 'profile' || issue === 'profile-stale') return t('env.bridge.profile');
@@ -438,7 +426,7 @@ function bridgeFixOf(
   t: Translate,
   fixes: RuntimeProfile['bridge'] | undefined,
 ): FixCardData | undefined {
-  const issue = issueOf(snapshot.bridgeIssues ?? []);
+  const issue = primaryBridgeIssueOf(snapshot.bridgeIssues ?? []);
   if (issue === undefined || issue === 'unknown') return undefined;
   if (issue === 'extension') return extensionFixOf(snapshot, t, fixes);
   if (issue === 'extension-incompatible') return incompatibleFixOf(snapshot, t);

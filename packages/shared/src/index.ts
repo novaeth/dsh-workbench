@@ -105,6 +105,7 @@ export * from './i18n/settings.js';
 export * from './i18n/validate.js';
 export * from './i18n/zh.js';
 export * from './lib/blocker-action.js';
+export * from './lib/bridge/bridge-issue-order.js';
 export * from './lib/bundle-requirements.js';
 export * from './lib/busy.js';
 export * from './lib/client-diag.js';
