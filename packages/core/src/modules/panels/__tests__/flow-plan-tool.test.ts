@@ -5,8 +5,8 @@ import type {
   DshToolDefinition,
   DshToolRunContext,
 } from '@dsh-workbench/shared/host-internal/base';
-import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/base';
-import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES } from '../model/flow/definitions';
+import { PLAN_APPROVAL_FIELDS, README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/base';
+import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES, planBaselineOf } from '../model/flow/definitions';
 import { confirmVerdictFor, planStep } from '../model/flow/plan';
 import { createDiyFlowRuns } from '../model/flow/runs';
 import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
@@ -628,6 +628,33 @@ describe('方案基线与表现约束', () => {
       shots: [CARD, APPROVAL_SHOT],
       approval: APPROVAL,
     });
+  });
+
+  it('★ 写工具 schema 的审批四格从字段表展开', () => {
+    const approval = PLAN_DRAFT_PROPERTIES['approval'] as {
+      properties: Record<string, { description?: string }>;
+      required: readonly string[];
+    };
+    expect(Object.keys(approval.properties)).toEqual(PLAN_APPROVAL_FIELDS.map((field) => field.key));
+    expect(approval.required).toEqual(PLAN_APPROVAL_FIELDS.map((field) => field.key));
+    expect(approval.properties['impact']?.description).toBe('影响范围。');
+  });
+
+  it('★ 基线审批四格按同一字段表校验：缺格、纯空白不当成可用基线，额外键被丢掉', () => {
+    const plan = {
+      baseline: true,
+      see: ['返回低库存清单'],
+      do: ['点卡片看明细'],
+      agent: ['审批后修改阈值'],
+      data: ['库存表'],
+      shots: [],
+    };
+    expect(planBaselineOf({ plan: { ...plan, approval: APPROVAL } }, '盯库存')?.approval).toEqual(APPROVAL);
+    expect(planBaselineOf({ plan: { ...plan, approval: { ...APPROVAL, target: '' } } }, '盯库存')).toBeUndefined();
+    expect(planBaselineOf({ plan: { ...plan, approval: { ...APPROVAL, impact: '   ' } } }, '盯库存')).toBeUndefined();
+    expect(planBaselineOf({ plan: { ...plan, approval: { ...APPROVAL, extra: '忽略' } } }, '盯库存')?.approval).toEqual(
+      APPROVAL,
+    );
   });
 
   it('★★ 工具层也锁定去向，并要求显式重启', async () => {

@@ -66,6 +66,7 @@ const HOST_EXTRA = [
   './lib/registry-address.js',
   './lib/git-install-spec.js',
   './lib/install-spec-source.js',
+  './lib/plan-approval.js',
   './lib/bridge/bridge-issue-order.js',
   './api/blocker-table.js',
   './contract/unit/unit-declaration.js',

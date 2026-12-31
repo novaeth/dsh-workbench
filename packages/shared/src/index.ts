@@ -126,6 +126,7 @@ export * from './lib/market-source-capabilities.js';
 export * from './lib/market-status.js';
 export * from './lib/optional.js';
 export * from './lib/path/inside.js';
+export * from './lib/plan-approval.js';
 export * from './lib/preset-name.js';
 export * from './lib/profile-source.js';
 export * from './lib/progress-category.js';

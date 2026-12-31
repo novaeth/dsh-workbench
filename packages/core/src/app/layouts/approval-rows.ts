@@ -1,5 +1,5 @@
 import type { Need, Translate, UnitManifest, UnitToolRuntime } from '@dsh-workbench/shared';
-import { APPROVAL_NOTE_ARG, singleLineTextOf } from '@dsh-workbench/shared';
+import { APPROVAL_NOTE_ARG, PLAN_APPROVAL_FIELDS, singleLineTextOf } from '@dsh-workbench/shared';
 import {
   DIY_DEBUG_START_TOOL,
   MODULES_INSTALL_BUNDLE_TOOL,
@@ -43,9 +43,9 @@ export function planApprovalRows(
   const value = args['approval'];
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return [];
   const approval = value as Readonly<Record<string, unknown>>;
-  return (['object', 'change', 'target', 'impact'] as const).flatMap((key) => {
+  return PLAN_APPROVAL_FIELDS.flatMap(({ key, labelKey }) => {
     const text = textOf(approval, key);
-    return text === '' ? [] : [{ label: t(`approval.fact.${key}`), value: text }];
+    return text === '' ? [] : [{ label: t(labelKey), value: text }];
   });
 }
 

@@ -1,6 +1,13 @@
-import type { ReadmeShot } from '@dsh-workbench/shared/host-internal/base';
+import type { PlanApproval, ReadmeShot } from '@dsh-workbench/shared/host-internal/base';
 import type { FlowDefinition, FlowNodeStep } from '@dsh-workbench/shared/host-internal/flow';
-import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/base';
+import {
+  PLAN_APPROVAL_FIELDS,
+  README_SECTION_KEYS,
+  SHOT_KINDS,
+  planApprovalOf,
+} from '@dsh-workbench/shared/host-internal/base';
+
+export type { PlanApproval } from '@dsh-workbench/shared/host-internal/base';
 import { evalPredicate } from '@dsh-workbench/shared/host-internal/flow';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import {
@@ -34,13 +41,6 @@ export interface FlowPosition {
   readonly index: number;
   readonly total: number;
   readonly remaining: number;
-}
-
-export interface PlanApproval {
-  readonly object: string;
-  readonly change: string;
-  readonly target: string;
-  readonly impact: string;
 }
 
 export interface PlanBaseline {
@@ -101,13 +101,10 @@ export const PLAN_DRAFT_PROPERTIES: Record<string, unknown> = {
   approval: {
     type: 'object',
     description: '有写工具时必填；同时给一张 kind: "approval" 的审批屏。',
-    properties: {
-      object: { type: 'string', description: '修改项。' },
-      change: { type: 'string', description: '修改后。' },
-      target: { type: 'string', description: '目标位置。' },
-      impact: { type: 'string', description: '影响范围。' },
-    },
-    required: ['object', 'change', 'target', 'impact'],
+    properties: Object.fromEntries(
+      PLAN_APPROVAL_FIELDS.map((field) => [field.key, { type: 'string', description: field.description }]),
+    ),
+    required: PLAN_APPROVAL_FIELDS.filter((field) => field.required).map((field) => field.key),
     additionalProperties: false,
   },
   ...PLAN_SECTION_PROPERTIES,
@@ -370,12 +367,7 @@ function baselineShots(value: unknown): ReadmeShot[] | null {
 
 function baselineApproval(value: unknown): PlanApproval | null | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== 'object' || value === null) return null;
-  const record = value as Record<string, unknown>;
-  if (['object', 'change', 'target', 'impact'].some((key) => typeof record[key] !== 'string' || record[key] === '')) {
-    return null;
-  }
-  return value as PlanApproval;
+  return planApprovalOf(value);
 }
 
 export function planBaselineOf(

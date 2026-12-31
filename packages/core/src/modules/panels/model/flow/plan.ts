@@ -9,7 +9,13 @@ import type {
 import type { FlowNodeStep } from '@dsh-workbench/shared/host-internal/flow';
 import type { ApprovalCall, ApprovalVerdict, Parsed } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
-import { README_SECTION_KEYS, readmeShotKindProblem } from '@dsh-workbench/shared/host-internal/base';
+import {
+  PLAN_APPROVAL_FIELDS,
+  README_SECTION_KEYS,
+  planApprovalMissingOf,
+  planApprovalOf,
+  readmeShotKindProblem,
+} from '@dsh-workbench/shared/host-internal/base';
 import { ok, refuse, sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { DIY_PLAN_TOOL, DIY_STEP_TOOL } from '../../unit';
 import { plainJson } from '../tools/tool-output';
@@ -169,23 +175,17 @@ function validatedChanges(sections: PlanSections): void {
   if (changed === 0) throw new Error(`invalid plan: 四段全是「${UNCHANGED}」，这次没有任何改动`);
 }
 
+const APPROVAL_FIELD_NAMES = PLAN_APPROVAL_FIELDS.map((field) => field.description.replace(/。$/u, '')).join('、');
+
 function validatedApproval(value: unknown): PlanApproval | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error('invalid plan: 写工具需要审批四格：修改项、修改后、目标位置、影响范围');
+    throw new Error(`invalid plan: 写工具需要审批四格：${APPROVAL_FIELD_NAMES}`);
   }
-  const record = value as Record<string, unknown>;
-  const fields = ['object', 'change', 'target', 'impact'] as const;
-  const missing = fields.filter((key) => asText(record[key]) === '');
-  if (missing.length > 0) {
-    throw new Error(`invalid plan: 审批四格缺少 ${missing.join(' / ')}；补齐修改项、修改后、目标位置、影响范围`);
-  }
-  return {
-    object: asText(record['object']),
-    change: asText(record['change']),
-    target: asText(record['target']),
-    impact: asText(record['impact']),
-  };
+  const approval = planApprovalOf(value);
+  if (approval !== null) return approval;
+  const missing = planApprovalMissingOf(value);
+  throw new Error(`invalid plan: 审批四格缺少 ${missing.join(' / ')}；补齐${APPROVAL_FIELD_NAMES}`);
 }
 
 const APPROVAL_WORD = /审批|批准/gu;
