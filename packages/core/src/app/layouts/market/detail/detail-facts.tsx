@@ -1,15 +1,14 @@
 import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import type { MarketDetailFact } from '../../rightbar/market-detail/market-detail-facts';
 import styles from '../MarketPage.module.css';
-import { FactRows } from '../fact-rows';
+import { FactRows, type FactRowItem } from '../fact-rows';
 
 export function detailFacts({
   t,
   facts,
 }: {
   readonly t: Translate;
-  readonly facts: readonly MarketDetailFact[];
+  readonly facts: readonly FactRowItem[];
 }) {
   return (
     <div className={styles.discoverFacts}>

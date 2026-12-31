@@ -1,21 +1,10 @@
 import { installSpecSourceOf, marketInstallTarget, type RuntimeStatus, type Translate } from '@dsh-workbench/shared';
 import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketRow } from '../market-rows/market-row-types';
+import type { FactRowItem } from '../../market/fact-rows';
 import type { SharedRow } from './market-shared-rows';
 
-export interface MarketDetailFact {
-  readonly labelKey: string;
-  readonly value: string;
-  readonly code?: boolean;
-  readonly link?: boolean;
-  readonly tags?: readonly string[];
-  readonly action?: {
-    readonly labelKey: string;
-    readonly onClick: () => void;
-  };
-}
-
-export interface MarketDetailFactsOptions {
+export interface FactRowItemsOptions {
   readonly onEditRegistry?: (() => void) | undefined;
   readonly registryOverride?: string | null | undefined;
 }
@@ -51,7 +40,7 @@ export function installSourceOf(
 }
 
 function addFact(
-  facts: MarketDetailFact[],
+  facts: FactRowItem[],
   labelKey: string,
   value: string | undefined,
   code = false,
@@ -61,7 +50,7 @@ function addFact(
 }
 
 function addRegistryFact(
-  facts: MarketDetailFact[],
+  facts: FactRowItem[],
   value: string,
   onEdit: (() => void) | undefined,
 ): void {
@@ -77,7 +66,7 @@ function addRegistryFact(
 }
 
 function addManagedRegistry(
-  facts: MarketDetailFact[],
+  facts: FactRowItem[],
   t: Translate,
   registry: string,
   onEdit: (() => void) | undefined,
@@ -103,9 +92,9 @@ function httpUrlOf(value: string): string | undefined {
   }
 }
 
-function infoFactsOf(info: InstalledPackageInfo | null | undefined): MarketDetailFact[] {
+function infoFactsOf(info: InstalledPackageInfo | null | undefined): FactRowItem[] {
   if (info === null || info === undefined) return [];
-  const facts: MarketDetailFact[] = [];
+  const facts: FactRowItem[] = [];
   addFact(facts, 'panels.market.detailAuthor', info.author);
   const homepage = typeof info.homepage === 'string' ? httpUrlOf(info.homepage.trim()) : undefined;
   if (homepage !== undefined) {
@@ -136,9 +125,9 @@ export function marketDetailFacts(
   t: Translate,
   info?: InstalledPackageInfo | null,
   runtime?: MarketRuntimeFact | undefined,
-  options?: MarketDetailFactsOptions | undefined,
-): readonly MarketDetailFact[] {
-  const facts: MarketDetailFact[] = infoFactsOf(info);
+  options?: FactRowItemsOptions | undefined,
+): readonly FactRowItem[] {
+  const facts: FactRowItem[] = infoFactsOf(info);
   const source = installSourceOf(row, t, options?.registryOverride);
   const managed = row.registryManaged === true;
   const registry = (options?.registryOverride === undefined ? row.registry : options.registryOverride)?.trim() ?? '';
@@ -234,8 +223,8 @@ export function sharedDetailFacts(
   row: SharedRow,
   t: Translate,
   info?: InstalledPackageInfo | null,
-): readonly MarketDetailFact[] {
-  const facts: MarketDetailFact[] = infoFactsOf(info);
+): readonly FactRowItem[] {
+  const facts: FactRowItem[] = infoFactsOf(info);
   const source =
     row.source === undefined
       ? undefined
