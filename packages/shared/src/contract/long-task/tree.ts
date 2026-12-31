@@ -356,6 +356,16 @@ export function longTaskIsLive(status: LongTaskTreeStatus): boolean {
   return status === 'running' || status === 'stopping' || status === 'needs-human';
 }
 
+/** 这一趟停在等人（要人工处理才能往下走）。 */
+export function longTaskWaitingOf(status: LongTaskTreeStatus): boolean {
+  return status === 'needs-human';
+}
+
+/** 这一趟已经了结，不会自己再动。 */
+export function longTaskSettledOf(status: LongTaskTreeStatus): boolean {
+  return status === 'ok' || status === 'failed' || status === 'stopped';
+}
+
 /** 一条长任务在列表里的身份。 */
 export interface LongTaskRowIdentity {
   readonly unit: string;

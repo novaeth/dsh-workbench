@@ -88,16 +88,16 @@ describe('长任务：会话行仍亮，工作区行只报会话', () => {
     });
   });
 
-  it('★★ longTaskPresenceOf：needs-human / needs-login 另进 waiting 两格，running / ok 不算等人', () => {
+  it('★★ longTaskPresenceOf：needs-human 另进 waiting 两格，running / stopping / ok 不算等人', () => {
     const presence = longTaskPresenceOf([
       { workspace: '/w/wa', session: 'a1', status: 'needs-human' },
       { workspace: '/w/wa', session: 'a2', status: 'running' },
-      { workspace: '/w/wa', status: 'needs-login' },
+      { workspace: '/w/wa', status: 'stopping' },
       { workspace: '/w/wb', session: 'b1', status: 'ok' },
     ]);
 
     expect([...presence.waitingBySession]).toEqual(['a1']);
-    expect([...presence.waitingByWorkspace]).toEqual([['/w/wa', 2]]);
+    expect([...presence.waitingByWorkspace]).toEqual([['/w/wa', 1]]);
     expect([...presence.byWorkspace]).toEqual([['/w/wa', 3]]);
     expect([...presence.doneBySession]).toEqual(['b1']);
     expect([...presence.doneByWorkspace]).toEqual([['/w/wb', 1]]);

@@ -1,4 +1,6 @@
+import { longTaskSettledOf, longTaskWaitingOf } from '@dsh-workbench/shared';
 import type {
+  LongTaskTreeStatus,
   SessionStatusSnapshot,
   SessionSummary,
   SessionsSnapshot,
@@ -29,19 +31,11 @@ export interface LongTaskPresence {
   readonly doneByWorkspace: ReadonlyMap<string, number>;
 }
 
-function longTaskWaitingStatus(status: string | undefined): boolean {
-  return status === 'needs-human' || status === 'needs-login';
-}
-
-function longTaskSettledStatus(status: string | undefined): boolean {
-  return status === 'ok' || status === 'failed' || status === 'stopped';
-}
-
 export function longTaskPresenceOf(
   rows: readonly {
     readonly workspace: string;
     readonly session?: string | undefined;
-    readonly status?: string | undefined;
+    readonly status?: LongTaskTreeStatus | undefined;
     readonly seen?: boolean | undefined;
   }[],
 ): LongTaskPresence {
@@ -52,7 +46,7 @@ export function longTaskPresenceOf(
   const doneBySession = new Set<string>();
   const doneByWorkspace = new Map<string, number>();
   for (const row of rows) {
-    if (longTaskSettledStatus(row.status)) {
+    if (row.status !== undefined && longTaskSettledOf(row.status)) {
       if (row.seen === true) continue;
       if (row.session !== undefined) doneBySession.add(row.session);
       doneByWorkspace.set(row.workspace, (doneByWorkspace.get(row.workspace) ?? 0) + 1);
@@ -60,7 +54,7 @@ export function longTaskPresenceOf(
     }
     if (row.session !== undefined) bySession.add(row.session);
     byWorkspace.set(row.workspace, (byWorkspace.get(row.workspace) ?? 0) + 1);
-    if (!longTaskWaitingStatus(row.status)) continue;
+    if (row.status === undefined || !longTaskWaitingOf(row.status)) continue;
     if (row.session !== undefined) waitingBySession.add(row.session);
     waitingByWorkspace.set(row.workspace, (waitingByWorkspace.get(row.workspace) ?? 0) + 1);
   }

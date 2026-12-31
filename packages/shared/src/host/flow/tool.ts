@@ -1,6 +1,6 @@
 import { recordOf, text as textOf } from '../../contract/guards.js';
 import type { ToolDefinition, ToolRunContext } from '../../contract/unit/module-context.js';
-import { longTaskDeepestStage } from '../../contract/long-task/tree.js';
+import { longTaskCurrentStage } from '../../contract/long-task/row.js';
 import type { LongTaskSnapshot, LongTaskTreeRegistry } from '../../contract/long-task/tree.js';
 import { TEXT_OUTPUT, sessionIdOf, sessionWorkspace } from '../unit/tool/tool-kit.js';
 import type { FlowActionRegistry, FlowDefinition } from './types.js';
@@ -8,7 +8,7 @@ import type { FlowHost } from './kit.js';
 import { startFlow } from './task.js';
 
 function renderRun(flowId: string, snapshot: LongTaskSnapshot): string {
-  const current = longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'running' || stage.state === 'waiting' || stage.state === 'failed' || stage.state === 'stopped');
+  const current = longTaskCurrentStage(snapshot);
   const where = current === null ? '' : ' · ' + current.title;
   const progress = snapshot.progress.total > 0
     ? ' · ' + String(snapshot.progress.done) + '/' + String(snapshot.progress.total)
