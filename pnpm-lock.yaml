@@ -44,6 +44,9 @@ importers:
       execa:
         specifier: ^10.2.0
         version: 10.2.0
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       gh-pages:
         specifier: ^6.3.0
         version: 6.3.0

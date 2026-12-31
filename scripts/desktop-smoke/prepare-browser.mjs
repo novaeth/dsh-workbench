@@ -1,8 +1,9 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { Browser, detectBrowserPlatform, install, resolveBuildId } from '@puppeteer/browsers';
 import { execa } from 'execa';
+import { unzipSync } from 'fflate';
 
 import { FIXTURE } from './fixture.mjs';
 import { OPENCLI_PIN } from '../../packages/adapter-runtime/dist/index.js';
@@ -59,17 +60,30 @@ function treeOf(dir, depth = 2) {
   return lines.join('\n');
 }
 
-async function unzip(zip, dest) {
+function unzip(zip, dest) {
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
   log(`${zip}: ${String(statSync(zip).size)} 字节`);
-  if (process.platform === 'win32') {
-    await execa('tar', ['-xf', zip, '-C', dest]);
-  } else {
-    await execa('unzip', ['-q', zip, '-d', dest]);
+  const packed = unzipSync(readFileSync(zip), { filter: (file) => !file.name.endsWith('/') });
+  for (const [name, data] of Object.entries(packed)) {
+    const target = join(dest, name);
+    const rel = relative(dest, target);
+    if (rel.startsWith('..') || isAbsolute(rel)) throw new Error(`扩展包里有越界路径：${name}`);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, data);
   }
   const entries = readdirSync(dest);
   if (entries.length === 0) throw new Error(`${zip} 解压后目录是空的：${dest}`);
+}
+
+function manifestDirOf(dir) {
+  if (existsSync(join(dir, 'manifest.json'))) return dir;
+  for (const one of readdirSync(dir, { withFileTypes: true })) {
+    if (!one.isDirectory()) continue;
+    const found = manifestDirOf(join(dir, one.name));
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 function writeEnv(entries) {
@@ -131,18 +145,10 @@ const extensionUrl = `https://github.com/jackwener/opencli/releases/download/${t
 log(`extension: ${extensionUrl}`);
 await withRetries('下载扩展', async () => {
   await download(extensionUrl, join(temp, 'opencli-ext.zip'));
-  await unzip(join(temp, 'opencli-ext.zip'), join(temp, 'opencli-ext'));
+  unzip(join(temp, 'opencli-ext.zip'), join(temp, 'opencli-ext'));
 });
-let extensionDir = join(temp, 'opencli-ext');
-if (!existsSync(join(extensionDir, 'manifest.json'))) {
-  const nested = await execa('node', [
-    '-e',
-    `const {readdirSync}=require('node:fs');const base=process.argv[1];const walk=(dir)=>{for(const one of readdirSync(dir,{withFileTypes:true})){const next=require('node:path').join(dir,one.name);if(one.isDirectory()){const found=walk(next);if(found)return found;}else if(one.name==='manifest.json')return dir;}};console.log(walk(base))`,
-    extensionDir,
-  ]);
-  extensionDir = nested.stdout.trim();
-}
-if (!existsSync(join(extensionDir, 'manifest.json'))) throw new Error(`扩展包里没有 manifest.json：${extensionDir}`);
+const extensionDir = manifestDirOf(join(temp, 'opencli-ext'));
+if (extensionDir === undefined) throw new Error(`扩展包里没有 manifest.json：${join(temp, 'opencli-ext')}`);
 const extension = JSON.parse(readFileSync(join(extensionDir, 'manifest.json'), 'utf8'));
 log(`extension version: ${String(extension.version)} · dir: ${extensionDir}`);
 

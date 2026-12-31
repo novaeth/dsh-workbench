@@ -97,6 +97,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "execa": "^10.2.0",
+    "fflate": "^0.8.4",
     "gh-pages": "^6.3.0",
     "github-slugger": "^2.0.0",
     "globals": "^17.13.0",

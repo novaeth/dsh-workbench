@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { execa } from 'execa';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { unzipSync } from 'fflate';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -37,7 +37,12 @@ async function main() {
   const zip = local === '' ? join(work, 'ext.zip') : local;
   if (local === '') {
     out(`下载 ${lock.upstream}`);
-    await execa('curl', ['-sSL', '-o', zip, lock.upstream], { stdio: 'inherit' });
+    const response = await fetch(lock.upstream, { redirect: 'follow' });
+    if (!response.ok) {
+      out(`下载失败：${lock.upstream} -> ${String(response.status)}`);
+      return 1;
+    }
+    writeFileSync(zip, Buffer.from(await response.arrayBuffer()));
   } else {
     out(`用本地包 ${zip}`);
   }
@@ -47,11 +52,22 @@ async function main() {
     return 1;
   }
   out(`sha256 对得上：${actual}`);
-  await execa('unzip', ['-q', zip, '-d', join(work, 'out')], { stdio: 'inherit' });
+  const packed = Object.entries(unzipSync(readFileSync(zip), { filter: (file) => !file.name.endsWith('/') }));
+  for (const [name] of packed) {
+    const rel = relative(VENDOR, join(VENDOR, name));
+    if (rel.startsWith('..') || isAbsolute(rel)) {
+      out(`包里有个越界路径：${name}`);
+      return 1;
+    }
+  }
   const license = existsSync(join(VENDOR, KEEP)) ? readFileSync(join(VENDOR, KEEP)) : undefined;
   rmSync(VENDOR, { recursive: true, force: true });
   mkdirSync(VENDOR, { recursive: true });
-  cpSync(join(work, 'out'), VENDOR, { recursive: true });
+  for (const [name, data] of packed) {
+    const target = join(VENDOR, name);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, data);
+  }
   if (license !== undefined) writeFileSync(join(VENDOR, KEEP), license);
   const manifest = JSON.parse(readFileSync(join(VENDOR, 'manifest.json'), 'utf8'));
   const files = Object.fromEntries(filesUnder(VENDOR).map((rel) => [rel, digestOf(join(VENDOR, rel))]));
