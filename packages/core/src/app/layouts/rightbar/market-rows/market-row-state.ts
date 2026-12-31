@@ -1,5 +1,13 @@
 import type { Translate } from '@dsh-workbench/shared';
 
+export type SharedState =
+  | 'checking'
+  | 'installed'
+  | 'outdated'
+  | 'unsatisfied'
+  | 'missing'
+  | 'unchecked';
+
 export type MarketState =
   | 'checking'
   | 'installed'
@@ -28,9 +36,13 @@ export type MarketRowToken =
   | 'moduleOutdated'
   | 'depsHaveUpdate'
   | 'pluginBrokenShort'
-  | 'pendingRestartState';
+  | 'pendingRestartState'
+  | 'sharedOk'
+  | 'sharedOutdated'
+  | 'sharedUnsatisfied'
+  | 'sharedMissing';
 
-export const MARKET_STATE_KEY: Readonly<Record<MarketRowToken, string>> = {
+const CORE_STATE_KEY: Readonly<Record<Exclude<MarketRowToken, `shared${string}`>, string>> = {
   checking: 'panels.market.checking',
   installed: 'panels.market.installed',
   inactive: 'panels.market.notActive',
@@ -57,6 +69,27 @@ export const MARKET_STATE_KEY: Readonly<Record<MarketRowToken, string>> = {
   pluginBrokenShort: 'panels.market.pluginBrokenShort',
   pendingRestartState: 'panels.market.pendingRestartState',
 };
+
+export const MARKET_STATE_KEY: Readonly<Record<MarketRowToken, string>> = {
+  ...CORE_STATE_KEY,
+  sharedOk: 'panels.market.sharedOk',
+  sharedOutdated: 'panels.market.sharedOutdated',
+  sharedUnsatisfied: 'panels.market.sharedUnsatisfied',
+  sharedMissing: 'panels.market.sharedMissing',
+};
+
+const SHARED_STATE_TOKEN: Readonly<Record<SharedState, MarketRowToken>> = {
+  checking: 'checking',
+  installed: 'sharedOk',
+  outdated: 'sharedOutdated',
+  unsatisfied: 'sharedUnsatisfied',
+  missing: 'sharedMissing',
+  unchecked: 'unchecked',
+};
+
+export function sharedStateTextOf(state: SharedState, t: Translate): string {
+  return t(MARKET_STATE_KEY[SHARED_STATE_TOKEN[state]]);
+}
 
 export function stateTextOf(
   row: { readonly state: MarketState; readonly stateToken?: MarketRowToken | undefined },

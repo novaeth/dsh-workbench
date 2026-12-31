@@ -34,6 +34,7 @@ export * from '../lib/install-spec-source.js';
 export * from '../lib/market-activity-outcome.js';
 export * from '../lib/market-shared-target.js';
 export * from '../lib/market-source-capabilities.js';
+export * from '../lib/market-status.js';
 export * from '../lib/optional.js';
 export * from '../lib/plan-approval.js';
 export * from '../lib/progress-category.js';

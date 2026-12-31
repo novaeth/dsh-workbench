@@ -30,11 +30,17 @@ export function levelOfState(state: MarketState, installedOnDisk = false): Marke
   return 'unknown';
 }
 
+const SHARED_STATE_LOOK: Readonly<Record<SharedState, MarketState>> = {
+  checking: 'unknown',
+  installed: 'installed',
+  outdated: 'inactive',
+  unsatisfied: 'inactive',
+  missing: 'missing',
+  unchecked: 'unknown',
+};
+
 export function levelOfShared(state: SharedState): MarketLevel {
-  if (state === 'installed') return 'usable';
-  if (state === 'outdated' || state === 'unsatisfied') return 'attention';
-  if (state === 'missing') return 'absent';
-  return 'unknown';
+  return levelOfState(SHARED_STATE_LOOK[state]);
 }
 
 const LEVEL_LOOK: Readonly<Record<MarketLevel, { readonly dot: MarketDot; readonly tone: MarketTone }>> = {

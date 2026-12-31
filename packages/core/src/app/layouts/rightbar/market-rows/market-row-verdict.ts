@@ -1,5 +1,6 @@
 import type {
   CapabilityPayload,
+  MarketDecision,
   MarketLevel,
   SupplySource,
   UnitManifest,
@@ -105,33 +106,61 @@ function envNameOf(source: SupplySource | undefined): string {
 function stateOf(
   facts: MarketRowVerdictFacts,
   input: { readonly versionOutdated: boolean; readonly depsOnly: boolean },
+  decision: MarketDecision | undefined,
 ): MarketState {
   if (facts.incompatible !== undefined) return 'blocked';
   if (facts.refused.length > 0) return 'unusable';
   if (!facts.capabilityRead) return 'checking';
   const capability = facts.capability;
   if (capability?.released === true) return 'missing';
-  if (capability !== undefined) {
-    if (capability.status === 'failed') return 'broken';
-    if (capability.status === 'unsupported') return 'unsupported';
-    if (capability.status === 'missing') return 'missing';
-    if (capability.status === 'outdated') {
-      if (depOnlyOutdated(capability)) return input.depsOnly ? 'installed' : 'outdated';
-      return 'needs-update';
+  if (capability === undefined) {
+    if (
+      facts.onDisk &&
+      (input.versionOutdated ||
+        (facts.manifest !== undefined && supplyNeedsOf(facts.manifest).length === 0))
+    ) {
+      return 'installed';
     }
-    if (capability.status === 'unchecked') {
-      return facts.manifest === undefined && facts.onDisk ? 'unknown' : 'unchecked';
+    return 'unknown';
+  }
+  if (decision !== undefined) {
+    switch (decision.status) {
+      case 'mount-failed':
+        return 'broken';
+      case 'unavailable':
+        if (capability.status === 'unsupported') return 'unsupported';
+        if (capability.status === 'outdated') return 'needs-update';
+        return 'missing';
+      case 'absent':
+      case 'deps-mismatch':
+        return 'missing';
+      case 'update-available':
+        return capability.status === 'outdated' ? 'outdated' : 'installed';
+      case 'checking':
+        return capability.status === 'unchecked' && !(facts.manifest === undefined && facts.onDisk)
+          ? 'unchecked'
+          : 'unknown';
+      case 'installed':
+      case 'deps-newer':
+      case 'not-loaded':
+      case 'removed':
+      case 'restart-pending':
+      case 'migration-pending':
+      case 'cannot-tell':
+        return 'installed';
     }
-    return 'installed';
   }
-  if (
-    facts.onDisk &&
-    (input.versionOutdated ||
-      (facts.manifest !== undefined && supplyNeedsOf(facts.manifest).length === 0))
-  ) {
-    return 'installed';
+  if (capability.status === 'failed') return 'broken';
+  if (capability.status === 'unsupported') return 'unsupported';
+  if (capability.status === 'missing') return 'missing';
+  if (capability.status === 'outdated') {
+    if (depOnlyOutdated(capability)) return input.depsOnly ? 'installed' : 'outdated';
+    return 'needs-update';
   }
-  return 'unknown';
+  if (capability.status === 'unchecked') {
+    return facts.manifest === undefined && facts.onDisk ? 'unknown' : 'unchecked';
+  }
+  return 'installed';
 }
 
 function noteOf(
@@ -302,7 +331,7 @@ export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
   const moduleUpdate = rules.moduleUpdate;
   const depsOnly =
     moduleUpdate === undefined && capability !== undefined && depOnlyOutdated(capability);
-  const state = stateOf(facts, { versionOutdated, depsOnly });
+  const state = stateOf(facts, { versionOutdated, depsOnly }, decision);
   const level: MarketLevel | undefined =
     drift !== undefined
       ? drift.level

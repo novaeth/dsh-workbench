@@ -3,7 +3,8 @@ import { toneOfShared } from '../market-rows/market-level';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketFailure, MarketRowAction } from '../market-rows/market-row-types';
-import { SHARED_STATE_KEY, sharedActions, type SharedRow } from '../market-rows/market-rows';
+import { sharedActions, type SharedRow } from '../market-rows/market-rows';
+import { sharedStateTextOf } from '../market-rows/market-row-state';
 import { packageIcon, sharedRowKind } from '../market-rows/market-row-icon';
 import { MarketRowFailure } from '../market-sections/market-section';
 import { marketApprovalOf, marketFailureSeatOf } from '../failure/market-failure-seat';
@@ -99,7 +100,7 @@ export function SharedDetail({
       ...(version === undefined ? {} : { version }),
       state:
         row.state === 'installed' ? undefined : (
-          <Tag tone={toneOfShared(row.state)}>{t(SHARED_STATE_KEY[row.state])}</Tag>
+          <Tag tone={toneOfShared(row.state)}>{sharedStateTextOf(row.state, t)}</Tag>
         ),
       ...(terminal === undefined ? {} : { terminal }),
     }),

@@ -40,8 +40,8 @@ export type {
   ModuleUpdate,
 } from './market-row-types';
 export type { SharedRow, SharedState } from '../market-detail/market-shared-rows';
-export { SHARED_DOT, SHARED_STATE_KEY, sharedActions, sharedRows } from '../market-detail/market-shared-rows';
-export { MARKET_STATE_KEY, stateTextOf, type MarketRowToken } from './market-row-state';
+export { SHARED_DOT, sharedActions, sharedRows } from '../market-detail/market-shared-rows';
+export { MARKET_STATE_KEY, sharedStateTextOf, stateTextOf, type MarketRowToken } from './market-row-state';
 export type { MarketDot };
 
 const MARKET_STATES: readonly MarketState[] = [

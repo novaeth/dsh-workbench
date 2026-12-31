@@ -5,15 +5,7 @@ import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol
 import type { ActivityFailureCode, ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { FailureCardExtras, FailureCardModel } from '../failure/failure-card-text';
 import type { MarketRowToken, MarketState } from './market-row-state';
-export type { MarketState } from './market-row-state';
-
-export type SharedState =
-  | 'checking'
-  | 'installed'
-  | 'outdated'
-  | 'unsatisfied'
-  | 'missing'
-  | 'unchecked';
+export type { MarketState, SharedState } from './market-row-state';
 
 export interface InstalledWorkbenchModule {
   readonly unit: string;

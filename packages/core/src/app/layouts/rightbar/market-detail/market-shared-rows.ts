@@ -7,19 +7,16 @@ import type { MarketRowAction, SharedState } from '../market-rows/market-row-typ
 export type { SharedState };
 
 
-export const SHARED_STATE_KEY: Readonly<Record<SharedState, string>> = {
-  checking: 'panels.market.checking',
-  installed: 'panels.market.sharedOk',
-  outdated: 'panels.market.sharedOutdated',
-  unsatisfied: 'panels.market.sharedUnsatisfied',
-  missing: 'panels.market.sharedMissing',
-  unchecked: 'panels.market.unchecked',
-};
+const SHARED_STATES: readonly SharedState[] = [
+  'checking',
+  'installed',
+  'outdated',
+  'unsatisfied',
+  'missing',
+  'unchecked',
+];
 
-export const SHARED_DOT: Readonly<Record<SharedState, MarketDot>> = dotTable(
-  Object.keys(SHARED_STATE_KEY) as SharedState[],
-  dotOfShared,
-);
+export const SHARED_DOT: Readonly<Record<SharedState, MarketDot>> = dotTable(SHARED_STATES, dotOfShared);
 export interface SharedSource {
   readonly kind: 'npm' | 'git' | 'local' | 'builtin';
   readonly text: string;

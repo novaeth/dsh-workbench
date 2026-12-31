@@ -2,7 +2,8 @@ import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
-import { SHARED_DOT, SHARED_STATE_KEY, type SharedState } from '../market-detail/market-shared-rows';
+import { SHARED_DOT, type SharedState } from '../market-detail/market-shared-rows';
+import { sharedStateTextOf } from '../market-rows/market-row-state';
 import { packageIcon, type PackageKind } from '../market-rows/market-row-icon';
 import styles from '../../market/MarketPage.module.css';
 
@@ -65,7 +66,7 @@ export function DependencyLine({
             <StateDot state={SHARED_DOT[state]} size={9} />
           )}
           <span className={styles.marketStateText}>
-            {stateText ?? t(SHARED_STATE_KEY[state])}
+            {stateText ?? sharedStateTextOf(state, t)}
           </span>
           {note === undefined ? null : (
             <>

@@ -1,7 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
 import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
-import { depOnlyOutdated, text } from '@dsh-workbench/shared/host-internal/base';
+import { depOnlyOutdated, marketStatus, text } from '@dsh-workbench/shared/host-internal/base';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
@@ -73,37 +73,38 @@ function supplyNamesOf(entry: MarketEntry): readonly string[] {
 }
 
 export function stateOf(entry: MarketEntry): string {
-  switch (entry.capability.status) {
-    case 'ok':
-      return '已安装，可用';
-    case 'missing':
+  const decision = marketStatus({ unit: entry.unit, capability: entry.capability });
+  switch (decision.status) {
+    case 'installed':
+      return entry.capability.status === 'degraded'
+        ? `可选依赖未安装（${entry.capability.detail}）`
+        : '已安装，可用';
+    case 'deps-newer':
+      return `已安装，可用（依赖有新版本：${entry.capability.detail ?? ''}）`;
+    case 'unavailable':
+      return entry.capability.status === 'outdated'
+        ? `已安装，版本较旧（${entry.capability.detail}）`
+        : `需要更新的工作台（${entry.capability.detail}）`;
+    case 'absent':
       return '未安装';
-    case 'outdated':
-      return depOnlyOutdated(entry.capability)
-        ? `已安装，可用（依赖有新版本：${entry.capability.detail ?? ''}）`
-        : `已安装，版本较旧（${entry.capability.detail}）`;
-    case 'degraded':
-      return `可选依赖未安装（${entry.capability.detail}）`;
-    case 'unsupported':
-      return `需要更新的工作台（${entry.capability.detail}）`;
     default:
+      if (entry.capability.status === 'outdated' && depOnlyOutdated(entry.capability)) {
+        return `已安装，可用（依赖有新版本：${entry.capability.detail ?? ''}）`;
+      }
       return `无法探测：${entry.capability.detail}`;
   }
 }
 
+const DEPENDENCY_STATE_TEXT: Readonly<Record<SharedDependency['status'], string>> = {
+  ok: '已就绪',
+  outdated: '有新版本',
+  unsatisfied: '版本不符',
+  missing: '未安装',
+  unchecked: '无法探测',
+};
+
 export function stateOfDependency(dep: SharedDependency): string {
-  switch (dep.status) {
-    case 'ok':
-      return '已就绪';
-    case 'outdated':
-      return '有新版本';
-    case 'unsatisfied':
-      return '版本不符';
-    case 'missing':
-      return '未安装';
-    default:
-      return '无法探测';
-  }
+  return DEPENDENCY_STATE_TEXT[dep.status] ?? '无法探测';
 }
 
 function versionArrow(installed: string | undefined, latest: string | undefined): string {
