@@ -7,17 +7,16 @@ import type {
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host-internal/base';
-import type { DiyPresetDeclaration } from '@dsh-workbench/shared/host-internal/diy';
 import {
   diyPresetFallbackDescriptionOf,
   diyPresetFrom,
-  diyPresetSourcesOf,
   presetPluginsOf,
+  presetRosterOf,
   presetSourceNameOf,
 } from '@dsh-workbench/shared/host-internal/diy';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
-import { offeredPresetIdsOf } from './diy-preset-sources';
-import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
+import { warnDiyPresetProblem } from './diy-preset-sources';
+import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
 const RETRY_MS = 250;
 const DEADLINE_MS = 15_000;
@@ -108,44 +107,9 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     registry: DshAgentPresetRegistry,
     skip: ReadonlySet<string>,
   ): Promise<string[]> {
-    let rows;
-    try {
-      rows = await registry.list();
-    } catch (error) {
-      ctx.logger?.warn?.(`[dsh-workbench] 读模式声明名册失败：${String(error)}`);
-      return [];
-    }
-    const offered = await offeredPresetIdsOf(ctx, registry);
-    const declarations: DiyPresetDeclaration[] = [];
-    for (const row of rows) {
-      const id = row?.id;
-      if (
-        typeof id !== 'string' ||
-        id === '' ||
-        id === DIY_PRESET_ID ||
-        skip.has(id) ||
-        row.broken !== undefined ||
-        (offered !== undefined && !offered.has(id))
-      ) {
-        continue;
-      }
-      try {
-        const document = await registry.readDocument(id);
-        declarations.push({
-          id,
-          name: row.name,
-          description: row.description,
-          order: row.order,
-          plugins: presetPluginsOf(document),
-        });
-      } catch (error) {
-        ctx.logger?.warn?.(`[dsh-workbench] 读模式「${id}」声明失败：${String(error)}`);
-        continue;
-      }
-    }
-    return diyPresetSourcesOf(declarations)
-      .filter((source) => source.usable)
-      .map((source) => source.id);
+    const roster = await presetRosterOf(registry, { useOffered: true, skip });
+    for (const problem of roster.problems) warnDiyPresetProblem(ctx, problem, 'alternate');
+    return roster.ok ? [...roster.usableIds] : [];
   }
 
   async function definitionFor(registry: DshAgentPresetRegistry, source: string): Promise<Derived> {

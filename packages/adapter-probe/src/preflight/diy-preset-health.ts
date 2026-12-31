@@ -4,8 +4,7 @@ import type {
   DshAgentPresetRow,
   DshHostContext,
 } from '@dsh-workbench/shared/host-internal/base';
-import type { DiyPresetDeclaration } from '@dsh-workbench/shared/host-internal/diy';
-import { diyPresetSourcesOf, presetPluginsOf } from '@dsh-workbench/shared/host-internal/diy';
+import { presetRosterOf } from '@dsh-workbench/shared/host-internal/diy';
 import { DIY_PRESET_ID } from '@dsh-workbench/shared/contract/protocol/diy';
 
 export const DIY_UPGRADE_COMMAND = 'npm i -g @deepseek-ai/dsh@latest';
@@ -41,30 +40,19 @@ async function noUsableBaseOf(
   registry: DshAgentPresetRegistry,
   logger?: { warn?(message: string): void },
 ): Promise<boolean | undefined> {
-  if (typeof registry.remoteExportList !== 'function') return undefined;
-  try {
-    const roster = await registry.remoteExportList();
-    const declarations: DiyPresetDeclaration[] = [];
-    for (const row of roster.presets) {
-      if (row.broken !== undefined || row.id === DIY_PRESET_ID) continue;
-      try {
-        const document = await registry.readDocument(row.id);
-        declarations.push({
-          id: row.id,
-          name: row.name,
-          description: row.description,
-          plugins: presetPluginsOf(document),
-        });
-      } catch (error) {
-        logger?.warn?.(`[dsh-workbench] 启动检查读模式「${row.id}」声明失败：${String(error)}`);
-        continue;
-      }
+  const roster = await presetRosterOf(registry, { source: 'offered' });
+  for (const problem of roster.problems) {
+    if (problem.kind === 'missing' && problem.stage === 'offered') continue;
+    if (problem.stage === 'offered') {
+      logger?.warn?.(`[dsh-workbench] 启动检查读官方可派模式名册失败：${problem.detail}`);
+      continue;
     }
-    return !diyPresetSourcesOf(declarations).some((source) => source.usable);
-  } catch (error) {
-    logger?.warn?.(`[dsh-workbench] 启动检查读官方可派模式名册失败：${String(error)}`);
-    return undefined;
+    if (problem.stage === 'read') {
+      logger?.warn?.(`[dsh-workbench] 启动检查读模式「${problem.id ?? ''}」声明失败：${problem.detail}`);
+    }
   }
+  if (!roster.ok) return undefined;
+  return roster.usableIds.length === 0;
 }
 
 export function createDiyPresetProbe(

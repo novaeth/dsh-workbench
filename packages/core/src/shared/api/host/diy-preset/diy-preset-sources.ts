@@ -1,71 +1,49 @@
 import type {
   DshAgentPresetRegistry,
-  DshAgentPresetRow,
   DshHostContext,
 } from '@dsh-workbench/shared/host-internal/base';
-import type { DiyPresetDeclaration } from '@dsh-workbench/shared/host-internal/diy';
+import type { PresetRosterProblem } from '@dsh-workbench/shared/host-internal/diy';
+import { presetRosterOf } from '@dsh-workbench/shared/host-internal/diy';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
-import { diyPresetSourcesOf, presetPluginsOf } from '@dsh-workbench/shared/host-internal/diy';
 import type { WorkbenchDiyPresetsSnapshot } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { WORKBENCH_DIY_PRESETS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 
-function brokenIdsOf(rows: readonly { readonly id: string; readonly broken?: string | undefined }[]): Set<string> {
-  const broken = new Set<string>();
-  for (const row of rows) {
-    if (typeof row.broken === 'string' && row.broken.trim() !== '') broken.add(row.id);
+export function warnDiyPresetProblem(
+  ctx: Pick<DshHostContext, 'logger'>,
+  problem: PresetRosterProblem,
+  scope: 'snapshot' | 'alternate',
+): void {
+  if (problem.kind === 'missing' && problem.stage === 'offered') return;
+  const detail = problem.detail;
+  if (problem.stage === 'list') {
+    const text = scope === 'alternate' ? '读模式声明名册失败' : '读 dsh 的模式列表失败';
+    ctx.logger?.warn?.(`[dsh-workbench] ${text}：${detail}`);
+    return;
   }
-  return broken;
-}
-
-async function declarationOf(
-  ctx: DshHostContext,
-  registry: DshAgentPresetRegistry,
-  row: DshAgentPresetRow,
-): Promise<DiyPresetDeclaration> {
-  const base = { id: row.id, name: row.name, description: row.description, order: row.order };
-  try {
-    return { ...base, plugins: presetPluginsOf(await registry.readDocument(row.id)) };
-  } catch (error) {
-    ctx.logger?.warn?.(`[dsh-workbench] 读「${row.id}」的模式声明失败：${String(error)}`);
-    return base;
+  if (problem.stage === 'offered') {
+    ctx.logger?.warn?.(`[dsh-workbench] 读官方可派模式名册失败：${detail}`);
+    return;
   }
-}
-
-export async function offeredPresetIdsOf(
-  ctx: DshHostContext,
-  registry: DshAgentPresetRegistry,
-): Promise<ReadonlySet<string> | undefined> {
-  if (typeof registry.remoteExportList !== 'function') return undefined;
-  try {
-    const roster = await registry.remoteExportList();
-    return new Set(roster.presets.map((row) => row.id));
-  } catch (error) {
-    ctx.logger?.warn?.(`[dsh-workbench] 读官方可派模式名册失败：${String(error)}`);
-    return undefined;
-  }
+  const text =
+    scope === 'alternate'
+      ? `读模式「${problem.id ?? ''}」声明失败`
+      : `读「${problem.id ?? ''}」的模式声明失败`;
+  ctx.logger?.warn?.(`[dsh-workbench] ${text}：${detail}`);
 }
 
 export async function diyPresetSourcesSnapshotOf(ctx: DshHostContext): Promise<WorkbenchDiyPresetsSnapshot> {
   const registry = ctx.get('agentPresets') as DshAgentPresetRegistry | undefined;
   if (typeof registry?.readDocument !== 'function') return { ready: false, sources: [] };
-  let rows: readonly DshAgentPresetRow[];
-  try {
-    rows = await registry.list();
-  } catch (error) {
-    ctx.logger?.warn?.(`[dsh-workbench] 读 dsh 的模式列表失败：${String(error)}`);
-    return { ready: false, sources: [] };
-  }
-  const offered = await offeredPresetIdsOf(ctx, registry);
-  const declarations: DiyPresetDeclaration[] = [];
-  for (const row of rows) declarations.push(await declarationOf(ctx, registry, row));
-  const broken = brokenIdsOf(rows);
+  const roster = await presetRosterOf(registry, { useOffered: true, includeIneligible: true });
+  for (const problem of roster.problems) warnDiyPresetProblem(ctx, problem, 'snapshot');
+  if (!roster.ok) return { ready: false, sources: [] };
   return {
     ready: true,
-    sources: diyPresetSourcesOf(declarations).map((source) => ({
+    sources: roster.sources.map((source) => ({
       id: source.id,
       name: source.name,
       description: source.description,
-      usable: source.usable && !broken.has(source.id) && (offered === undefined || offered.has(source.id)),
+      usable: source.usable,
     })),
   };
 }
