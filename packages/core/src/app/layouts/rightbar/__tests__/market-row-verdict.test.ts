@@ -7,35 +7,22 @@ import {
   manifestOf,
   needStateOf,
 } from '@dsh-workbench/shared/testing';
-import { rowVerdictOf, type MarketRowVerdictFacts } from '../market-rows/market-row-verdict';
+import {
+  catalogFactsOf,
+  installedFactsOf,
+  type MarketRowVerdictFacts,
+} from '../market-rows/market-row-facts';
+import { rowVerdictOf } from '../market-rows/market-row-verdict';
 
 function facts(overrides: Partial<MarketRowVerdictFacts> = {}): MarketRowVerdictFacts {
   return {
-    id: 'unit',
-    manifest: manifestOf({ id: 'unit', needs: [] }),
-    capability: undefined,
-    capabilityRead: true,
-    refused: [],
-    incompatible: undefined,
-    installed: '1.0.0',
-    latest: undefined,
-    declared: undefined,
-    blocked: undefined,
-    installedBlocked: undefined,
-    latestUnavailable: undefined,
-    local: false,
-    onDisk: true,
-    spec: undefined,
-    registry: undefined,
-    registryManaged: undefined,
-    pkg: '@a/unit',
-    market: undefined,
-    versions: undefined,
-    drifted: false,
-    driftPkg: '@a/unit',
-    updatePkg: '@a/unit',
-    held: new Set(),
-    removeViaBundle: true,
+    ...installedFactsOf({
+      module: { unit: 'unit', pkg: '@a/unit', installed: '1.0.0' },
+      manifest: manifestOf({ id: 'unit', needs: [] }),
+      capability: undefined,
+      capabilityRead: true,
+      refused: [],
+    }),
     ...overrides,
   };
 }
@@ -227,5 +214,101 @@ describe('市场行裁决：不兼容、拒绝与备注提示优先级', () => {
     );
     expect(needsProbe.state).toBe('unknown');
     expect(needsProbe.hint).toEqual({ key: 'panels.market.uncheckedHint' });
+  });
+});
+
+describe('市场行裁决事实的两个来源构造器', () => {
+  it('★ 模块清单来源：本地 / 盘上 / 漂移 / 包名回落 / 经 bundle 卸载都在构造器里派生', () => {
+    const facts = catalogFactsOf({
+      manifest: manifestOf({ id: 'unit', needs: [] }),
+      capability: undefined,
+      capabilityRead: true,
+      entry: {
+        installed: '1.0.0',
+        declared: '1.0.1',
+        local: true,
+        market: { pkg: '@b/unit' } as never,
+      } as never,
+      held: new Set(['unit']),
+    });
+
+    expect(facts).toMatchObject({
+      local: true,
+      onDisk: true,
+      drifted: true,
+      driftPkg: '@b/unit',
+      updatePkg: undefined,
+      removeViaBundle: true,
+      held: new Set(['unit']),
+    });
+    expect(catalogFactsOf({
+      manifest: manifestOf({ id: 'unit', needs: [] }),
+      capability: undefined,
+      capabilityRead: false,
+      entry: undefined,
+      held: new Set(),
+    })).toMatchObject({ local: false, onDisk: false, drifted: false, removeViaBundle: false });
+  });
+
+  it('★ 已安装来源：本地不收新版与声明版本；有新版本时不再算漂移，旧版不兼容让位', () => {
+    const local = installedFactsOf({
+      module: {
+        unit: 'unit',
+        pkg: '@a/unit',
+        installed: '1.0.0',
+        local: true,
+        latest: '2.0.0',
+        declared: '1.0.1',
+        latestBlocked: { kind: 'needs-workbench' },
+      },
+      manifest: undefined,
+      capability: undefined,
+      capabilityRead: true,
+      refused: [],
+    });
+    expect(local).toMatchObject({
+      local: true,
+      latest: undefined,
+      declared: undefined,
+      blocked: undefined,
+      drifted: false,
+    });
+
+    const outdated = installedFactsOf({
+      module: {
+        unit: 'unit',
+        pkg: '@a/unit',
+        installed: '1.0.0',
+        latest: '2.0.0',
+        declared: '1.0.1',
+        latestBlocked: { kind: 'needs-workbench' },
+      },
+      manifest: undefined,
+      capability: undefined,
+      capabilityRead: true,
+      refused: [],
+    });
+    expect(outdated).toMatchObject({
+      latest: '2.0.0',
+      declared: '1.0.1',
+      blocked: { kind: 'needs-workbench' },
+      drifted: false,
+      removeViaBundle: true,
+    });
+
+    const drifted = installedFactsOf({
+      module: { unit: 'unit', pkg: '@a/unit', installed: '1.0.0', declared: '1.0.1' },
+      manifest: undefined,
+      capability: undefined,
+      capabilityRead: false,
+      refused: ['坏了'],
+    });
+    expect(drifted).toMatchObject({
+      capabilityRead: false,
+      refused: ['坏了'],
+      drifted: true,
+      latest: undefined,
+      blocked: undefined,
+    });
   });
 });

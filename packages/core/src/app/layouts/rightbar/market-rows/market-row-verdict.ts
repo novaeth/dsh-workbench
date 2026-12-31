@@ -12,9 +12,10 @@ import {
   requirementsText,
   supplyNeedsOf,
 } from '@dsh-workbench/shared';
-import type { LatestUnavailable, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostLabel } from '../../host-requirement';
+import type { LatestUnavailable } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketRowToken } from './market-row-state';
+import type { MarketRowVerdictFacts } from './market-row-facts';
 import { levelOfState } from './market-level';
 import { decisionFieldsOf } from './market-row-finalize';
 import { rowRulesOf } from './market-row-rules';
@@ -26,34 +27,6 @@ import type {
   ModuleUpdate,
 } from './market-row-types';
 import { updateBlockHintOf } from './market-update-verdict';
-
-export interface MarketRowVerdictFacts {
-  readonly id: string;
-  readonly manifest: UnitManifest | undefined;
-  readonly capability: CapabilityPayload | undefined;
-  readonly capabilityRead: boolean;
-  readonly refused: readonly string[];
-  readonly incompatible: ModuleUpdateBlock | undefined;
-  readonly installed: string | undefined;
-  readonly latest: string | undefined;
-  readonly declared: string | undefined;
-  readonly blocked: ModuleUpdateBlock | undefined;
-  readonly installedBlocked: ModuleUpdateBlock | undefined;
-  readonly latestUnavailable: LatestUnavailable | undefined;
-  readonly local: boolean;
-  readonly onDisk: boolean;
-  readonly spec: string | undefined;
-  readonly registry: string | undefined;
-  readonly registryManaged: boolean | undefined;
-  readonly pkg: string | undefined;
-  readonly market: ModuleUpdate['market'] | undefined;
-  readonly versions: ModuleUpdate['versions'] | undefined;
-  readonly drifted: boolean;
-  readonly driftPkg: string | undefined;
-  readonly updatePkg: string | undefined;
-  readonly held: ReadonlySet<string>;
-  readonly removeViaBundle: boolean;
-}
 
 export interface MarketRowVerdict {
   readonly state: MarketState;

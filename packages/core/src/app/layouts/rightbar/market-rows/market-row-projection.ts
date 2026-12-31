@@ -1,6 +1,7 @@
 import type { CapabilityPayload, UnitManifest } from '@dsh-workbench/shared';
 import { moduleSourceFields } from './market-source-fields';
 import { finalizeRow, type MarketRowSeed } from './market-row-finalize';
+import { catalogFactsOf, installedFactsOf } from './market-row-facts';
 import { rowVerdictOf, type MarketRowVerdict } from './market-row-verdict';
 import type {
   InstalledWorkbenchModule,
@@ -55,35 +56,15 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
   const capability = input.capabilities?.[manifest.id];
   const entry = input.entry;
   if (capability?.released === true && entry !== undefined) return undefined;
-  const local = entry?.local === true;
-  const verdict = rowVerdictOf({
-    id: manifest.id,
+  const facts = catalogFactsOf({
     manifest,
     capability,
     capabilityRead: input.capabilities !== null,
-    refused: [],
-    incompatible: undefined,
-    installed: entry?.installed,
-    latest: entry?.latest,
-    declared: entry?.declared,
-    blocked: entry?.blocked,
-    installedBlocked: entry?.installedBlocked,
-    latestUnavailable: undefined,
-    local,
-    onDisk: entry !== undefined,
-    spec: entry?.spec,
-    registry: entry?.registry,
-    registryManaged: entry?.registryManaged,
-    pkg: entry?.pkg,
-    market: entry?.market,
-    versions: entry?.versions,
-    drifted: entry?.declared !== undefined && entry.declared !== entry.installed,
-    driftPkg: entry?.pkg ?? entry?.market?.pkg,
-    updatePkg: entry?.pkg,
+    entry,
     held: input.held,
-    removeViaBundle: entry?.market !== undefined,
   });
-  const rowPkg = entry?.pkg ?? entry?.market?.pkg;
+  const verdict = rowVerdictOf(facts);
+  const rowPkg = facts.driftPkg;
   return finalizeRow({
     id: manifest.id,
     kind: 'module',
@@ -99,7 +80,7 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
       registry: entry?.registry,
       registryManaged: entry?.registryManaged,
     }),
-    ...(local ? { local: true } : {}),
+    ...(facts.local ? { local: true } : {}),
     defaultShown: input.defaults.has(manifest.id),
     defaultKind: manifest.card === null ? 'background' : 'panel',
     defaultChanged: input.changed[manifest.id] ?? 0,
@@ -111,39 +92,17 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
   const manifest = input.manifest;
   const capability = input.capability;
   if (capability?.released === true) return undefined;
-  const latest = module.local === true ? undefined : module.latest;
-  const outdated = latest !== undefined && latest !== module.installed;
-  const declared = module.local === true ? undefined : module.declared;
-  const drifted = !outdated && declared !== undefined && declared !== module.installed;
-  const titleKey = manifest?.titleKey;
-  const remembered = titleKey === undefined ? input.fallbackLabel : undefined;
-  const verdict = rowVerdictOf({
-    id: module.unit,
+  const facts = installedFactsOf({
+    module,
     manifest,
     capability,
     capabilityRead: input.capabilityRead !== false,
     refused: input.refused,
-    incompatible: module.incompatible,
-    installed: module.installed,
-    latest,
-    declared,
-    blocked: outdated ? module.latestBlocked : undefined,
-    installedBlocked: module.installedBlocked,
-    latestUnavailable: module.latestUnavailable,
-    local: module.local === true,
-    onDisk: true,
-    spec: module.spec,
-    registry: module.registry,
-    registryManaged: module.registryManaged,
-    pkg: module.pkg,
-    market: module.market,
-    versions: module.versions,
-    drifted,
-    driftPkg: module.pkg,
-    updatePkg: module.pkg,
-    held: new Set(),
-    removeViaBundle: true,
   });
+  const latest = facts.latest;
+  const verdict = rowVerdictOf(facts);
+  const titleKey = manifest?.titleKey;
+  const remembered = titleKey === undefined ? input.fallbackLabel : undefined;
   return finalizeRow({
     id: module.unit,
     kind: 'module',
