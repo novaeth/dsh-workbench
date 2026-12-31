@@ -1546,3 +1546,4 @@ pnpm run check:gates:target
 | ADR-0319 | `packages/core/src/app/layouts/market/market/market-task-glow-geometry.ts` | 任务光效几何：`GLOW` 常量、`glowBeadSpecs` 尾珠排布与不透明度拟合、`buildGlowTrack` 圆角周长与圆弧 keyframes、`remapGlowDistance` 8 段重映射；DOM 控制器只留接线 |
 | ADR-0320 | `packages/core/scripts/profile-dsh-layer-rules.mjs` | 启动器层对账纯规则：`verdictOf` 三档归类（mismatch / unavailable / foreign，runtime 未知跳过）、`summaryOf` 汇总与 `exitCodeOf`；`profile-dsh-layer.mjs` 只留 fs 读取与 CLI 接线，import 不执行 main |
 | ADR-0321 | `packages/core/scripts/selfcheck/platform-ci-rules.mjs` | 平台差异判据纯规则：平台调用点 AST 扫描、workflow 迷你解析、登记表与冒烟核对；`checks/platform-ci.mjs` 只留 fs 读取与 report，内联负例搬进单测，成功 / 失败文案去掉「判据负例也过」 |
+| ADR-0322 | `packages/adapter-probe/src/probe/probe-units.ts` | 删掉 probe 的 `runtime-list` 两层纯转发：`probe-units.ts` 直接消费 `@dsh-workbench/adapter-supply` 的 `readPluginSites`，在 `runtimeProbes` 里折算 `{ list: sites }` / `{ failure }`；`!needsPlugins` 返回 `{}` |

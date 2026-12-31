@@ -1,4 +1,5 @@
 import { libsBinDirOf, opencliCatalogOf, opencliRuntimePathsOf } from '@dsh-workbench/adapter-runtime';
+import { readPluginSites } from '@dsh-workbench/adapter-supply';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
 import { join } from 'node:path';
@@ -33,7 +34,6 @@ import type {
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { SupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
-import { runtimeList, type RuntimeProbe } from './runtime-list.js';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 import { nodePlatformOf, type ProbeContext } from './probe-context.js';
 import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
@@ -42,6 +42,11 @@ export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/s
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
 const KNOWN_RUNTIMES: readonly string[] = ['opencli'];
+
+interface RuntimeProbe {
+  readonly list?: readonly unknown[] | undefined;
+  readonly failure?: string | undefined;
+}
 
 interface BinProbe {
   readonly found: boolean;
@@ -218,7 +223,12 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
       const needsPlugins = extensionNeeds.some(
         (need) => need.runtime === runtime && conflictOf(index, need) === undefined,
       );
-      lists.set(runtime, await runtimeList({ seam, command, needsPlugins, platform }));
+      if (!needsPlugins) {
+        lists.set(runtime, {});
+        return;
+      }
+      const listed = await readPluginSites({ seam, command, platform });
+      lists.set(runtime, listed.ok ? { list: listed.sites } : { failure: listed.failure });
     }),
   );
   const libProbes = probeLibs({ needs: libNeeds, seam, force, index, context, instance });
