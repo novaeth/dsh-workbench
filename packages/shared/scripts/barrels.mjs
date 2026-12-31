@@ -53,6 +53,7 @@ const HOST_EXTRA = [
   './lib/text.js',
   './lib/loose-json.js',
   './lib/git-failure.js',
+  './lib/plan-approval-shape.js',
   './lib/optional.js',
   './lib/market-shared-target.js',
   './lib/install-outcome.js',

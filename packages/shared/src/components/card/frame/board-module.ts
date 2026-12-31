@@ -3,6 +3,7 @@ import type { SessionsSnapshot, Translate, WorkspaceSnapshot, WorkspaceView } fr
 import type { UnitManifest } from '../../../contract/unit.js';
 import type { CapabilityPayload } from '../../../contract/workbench-contract.js';
 import type { Dictionaries } from '../../../i18n/index.js';
+import type { ApprovalPlanFacts, ApprovalPlanLines } from '../../../lib/plan-approval-shape.js';
 
 /**
  * 面板要跳去的一格：只用 `kind` 说去哪，具体负载由各 unit 自己约定。
@@ -341,7 +342,7 @@ export interface ApprovalInput {
 /**
  * 一条可以分多行的审批值：单字符串是一行，字符串数组由外壳按行排版。
  */
-export type ApprovalLines = string | readonly string[];
+export type ApprovalLines = ApprovalPlanLines;
 
 /**
  * 审批详情里的一行附加事实：标签与值都由模块给。
@@ -359,24 +360,9 @@ export interface ApprovalPlanExtra {
 
 /**
  * 模块审批详情的四行数据：对象、修改后、目标位置、影响范围，外加可选的领域标签、附加行与警告。
+ * 四行事实的形状与顺序由 `APPROVAL_PLAN_FIELD_SHAPES` 派生。
  */
-export interface ApprovalPlanData {
-  /**
-   * 修改项：这次改的是哪个对象。
-   */
-  readonly object: string;
-  /**
-   * 修改后：改成什么；多条事实用字符串数组，最多 6 行。
-   */
-  readonly change: ApprovalLines;
-  /**
-   * 目标位置：这次改在哪里。
-   */
-  readonly target: string;
-  /**
-   * 影响范围：还会波及什么；多条事实用字符串数组，最多 6 行。
-   */
-  readonly impact: ApprovalLines;
+export interface ApprovalPlanData extends ApprovalPlanFacts {
   /**
    * 对象标签，默认「修改项」。
    */

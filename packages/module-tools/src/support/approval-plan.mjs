@@ -4,6 +4,11 @@ import {
   APPROVAL_HEADLINE_TITLE_LIMIT,
   APPROVAL_QUESTION_LIMIT,
 } from '@dsh-workbench/shared/host-internal/unit';
+import {
+  APPROVAL_PLAN_FIELD_SHAPES,
+  APPROVAL_PLAN_LINES_MAX,
+  isApprovalPlanPlaceholder,
+} from '@dsh-workbench/shared/host-internal/base';
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -16,18 +21,7 @@ export const HEAD_BUDGETS = {
   headline: APPROVAL_HEADLINE_TITLE_LIMIT,
 };
 
-export const APPROVAL_PLAN_LINES_MAX = 6;
-
 const EN_RATIO = 3;
-
-const PLAN_FIELDS = [
-  ['object', '修改项', false],
-  ['change', '修改后', true],
-  ['target', '目标位置', false],
-  ['impact', '影响范围', true],
-];
-
-const PLAN_BAD = /undefined|NaN|\[object Object\]/;
 
 function isPlanLines(value) {
   return typeof value === 'string' || (Array.isArray(value) && value.every((one) => typeof one === 'string'));
@@ -77,7 +71,7 @@ function planValueProblems(name, toolName, label, value, many, missing) {
       );
       continue;
     }
-    if (PLAN_BAD.test(line) || /^(待填|TODO|TBD)$/i.test(line)) {
+    if (isApprovalPlanPlaceholder(line)) {
       problems.push(
         `${name}: 写工具 ${toolName} 的 approval.plan 的「${label}」是占位或调试值：「${line}」—— ` +
           '审批屏上不能出现待填、undefined、NaN 或 [object Object]',
@@ -101,7 +95,7 @@ function planProblemsOf(name, toolName, plan) {
     ];
   }
   const problems = [];
-  for (const [field, label, many] of PLAN_FIELDS) {
+  for (const { key: field, label, many } of APPROVAL_PLAN_FIELD_SHAPES) {
     problems.push(
       ...planValueProblems(
         name,
@@ -200,7 +194,7 @@ function headlineFloorProblemsOf(name, toolName, verdict) {
           '标题应是一句具体陈述，问题交给「拒绝 / 允许一次」两个按钮',
       );
     }
-    if (PLAN_BAD.test(value) || /^(待填|TODO|TBD)$/i.test(value)) {
+    if (isApprovalPlanPlaceholder(value)) {
       problems.push(
         `${name}: 写工具 ${toolName} 的 headline（${label}）是占位或调试值：「${value}」`,
       );

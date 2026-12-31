@@ -1,3 +1,4 @@
+import { APPROVAL_PLAN_FIELD_SHAPES } from '../../../lib/plan-approval-shape.js';
 import { messageOf } from '../../../contract/guards.js';
 import type { Translate } from '../../../lib/dsh-client.js';
 import type { ApprovalInput, ApprovalPlanData, UnitClientFace } from '../frame/board-module.js';
@@ -74,12 +75,10 @@ function reasonOf(error: unknown): string {
 }
 
 function planRowsOf(plan: ApprovalPlanData, t: Translate): readonly ApprovalPlanRow[] {
-  const rows: ApprovalPlanRow[] = [
-    { label: plan.objectLabel ?? t('approval.fact.object'), value: plan.object },
-    { label: t('approval.fact.change'), value: plan.change },
-    { label: t('approval.fact.target'), value: plan.target },
-    { label: t('approval.fact.impact'), value: plan.impact },
-  ];
+  const rows: ApprovalPlanRow[] = APPROVAL_PLAN_FIELD_SHAPES.map((field) => ({
+    label: field.key === 'object' ? (plan.objectLabel ?? t(field.labelKey)) : t(field.labelKey),
+    value: plan[field.key],
+  }));
   return plan.extra === undefined ? rows : [...rows, ...plan.extra];
 }
 
