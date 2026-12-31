@@ -16,6 +16,8 @@ import {
   type PublishPreviewOf,
 } from './publish-request';
 import { DIY_PUBLISH_TOOL } from '../../unit';
+import type { PublishPreflightAsk } from '../tools/tool-descriptor';
+export type { PublishPreflightAsk };
 import { releaseCliResultOf, releaseCliTailOf, type ReleaseCliNeeds } from './release-cli-result';
 
 export const PREFLIGHT_TIMEOUT_MS = 5 * 60 * 1000;
@@ -38,13 +40,6 @@ export interface PublishPreflightDeps {
   readonly previewOf: PublishPreviewOf;
   readonly inferredAuthorOf: PublishAuthorHint;
   readonly gateSwitch?: () => GateCredentialSwitch;
-}
-
-export interface PublishPreflightAsk {
-  readonly workspace?: string | undefined;
-  readonly session?: string | undefined;
-  readonly unit: string;
-  readonly arguments?: unknown;
 }
 
 export type PublishPreflight = (ask: PublishPreflightAsk) => Promise<string | undefined>;

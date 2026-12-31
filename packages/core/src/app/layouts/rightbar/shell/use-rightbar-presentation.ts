@@ -1,10 +1,7 @@
 import { useLayoutEffect } from 'react';
+import type { RightbarTrackPresentation } from '../runtime/rightbar-track';
 
-export interface RightbarTrackPresentation {
-  readonly shown: boolean;
-  readonly track: boolean;
-  readonly fullscreen: boolean;
-}
+export type { RightbarTrackPresentation } from '../runtime/rightbar-track';
 
 export function useRightbarPresentation(
   apply: (presentation: RightbarTrackPresentation) => void,

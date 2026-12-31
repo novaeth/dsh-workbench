@@ -10,19 +10,19 @@ import type {
 } from '@dsh-workbench/shared/host-internal/unit';
 import type { MarketSourceConfig, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 
+export interface PublishPreflightAsk {
+  readonly workspace?: string | undefined;
+  readonly session?: string | undefined;
+  readonly unit: string;
+  readonly arguments?: unknown;
+}
+
 export interface PublishPreviewAsk {
   readonly workspace?: string | undefined;
   readonly session?: string | undefined;
   readonly unit: string;
   readonly author?: string | undefined;
   readonly source?: string | undefined;
-}
-
-export interface PublishPreflightAsk {
-  readonly workspace?: string | undefined;
-  readonly session?: string | undefined;
-  readonly unit: string;
-  readonly arguments?: unknown;
 }
 
 export type PublishApprovalPreview = PublishPreview;

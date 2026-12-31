@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
 import { UNITS_SERVICE, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
 import { corePeerVerdictOf } from '@dsh-workbench/shared/host-internal/runtime';
+import type { UnitDeclarationSource } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host-internal/unit';
 
 export interface UnitRefusal {
@@ -20,13 +21,6 @@ export interface HostUnit {
   manifest: UnitManifest;
   readonly face: UnitModuleFace;
   readonly source: UnitSource;
-}
-
-export interface UnitDeclarationSource {
-  readonly pkg: string;
-  readonly declaration: unknown;
-  readonly description?: string;
-  readonly corePeer?: string;
 }
 
 export type UnitApplyState = 'applied' | 'pending' | 'unavailable';
