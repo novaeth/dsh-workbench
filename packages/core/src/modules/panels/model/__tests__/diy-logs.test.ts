@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { LOGS_ARM_SCRIPT, LOGS_READ_SCRIPT, LOGS_STOP_SCRIPT, logsReadOf, renderLogs } from '../diy/diy-logs';
+import {
+  LOGS_ARM_SCRIPT,
+  LOGS_READ_DESCRIPTION,
+  LOGS_READ_SCRIPT,
+  LOGS_STOP_DESCRIPTION,
+  LOGS_STOP_SCRIPT,
+  LOGS_WATCH_DESCRIPTION,
+  logsReadOf,
+  renderLogs,
+} from '../diy/diy-page-script-protocol';
+import { logToolDescriptors } from '../diy/diy-logs';
 import { DIY_LOGS_READ_TOOL, DIY_LOGS_STOP_TOOL, DIY_LOGS_WATCH_TOOL } from '../../unit';
 
 const rig = createDiyRig();
@@ -67,6 +77,16 @@ describe('读出来怎么说（没装钩子 ≠ 没有报错）', () => {
     expect(read.lines).toEqual([{ level: 'warn', text: '[demo] 慢', at: 1 }]);
     expect(read.seen).toBe(4);
     expect(logsReadOf(undefined).ok).toBe(false);
+  });
+});
+
+describe('日志工具描述走协议文案', () => {
+  it('三把工具的描述与协议常量同源', () => {
+    expect(logToolDescriptors.map((one) => one.description)).toEqual([
+      LOGS_WATCH_DESCRIPTION,
+      LOGS_READ_DESCRIPTION,
+      LOGS_STOP_DESCRIPTION,
+    ]);
   });
 });
 

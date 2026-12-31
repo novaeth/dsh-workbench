@@ -7,7 +7,7 @@ import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { actBrowser, SWEEP_TIMEOUT_MS } from './diy-browser-act';
 import { wireOf } from './diy-browser';
 import { liveCaptureOf, stopLiveCapture, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
-import { LOGS_STOP_SCRIPT } from '../diy/diy-logs';
+import { LOGS_STOP_SCRIPT, logsStopReadOf } from '../diy/diy-page-script-protocol';
 
 export interface ObserverCleanup {
   readonly net: boolean;
@@ -34,7 +34,7 @@ export async function stopObservers(
       Promise.resolve(stopLiveCapture(live, file)),
       actBrowser(wire, session, { op: { kind: 'eval', script: LOGS_STOP_SCRIPT } }, SWEEP_TIMEOUT_MS),
     ]);
-    return { net: stopped || !liveCaptureOf(live, file), logs: typeof step.payload?.['unhooked'] === 'number' };
+    return { net: stopped || !liveCaptureOf(live, file), logs: logsStopReadOf(step.payload).unhooked !== null };
   } catch (error) {
     ctx.logger?.warn?.(`结束阶段没能停下观察：${messageOf(error)}`);
     return { net: false, logs: false };

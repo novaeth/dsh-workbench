@@ -10,7 +10,7 @@ import type {
   BrowserWindowMode,
 } from '@dsh-workbench/shared/host-internal/adapters';
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
-import { PAGE_PROBE } from '../diy/diy-scripts';
+import { PAGE_PROBE, pageProbeReadOf } from '../diy/diy-page-script-protocol';
 import { evalPayloadOf } from '../diy/diy-eval';
 
 export const LOOK_TIMEOUT_MS = 30000;
@@ -150,17 +150,16 @@ export async function workbenchPageOf(
   session: string,
 ): Promise<WorkbenchPage> {
   const step = await runBrowserStep(wire, session, { op: { kind: 'eval', script: evalPayloadOf(PAGE_PROBE) } });
-  const parsed = step.payload;
+  const parsed = pageProbeReadOf(step.payload);
   if (parsed === undefined) return { ok: false, url: '', title: '', where: '', board: '', open: null, shown: false };
-  const raw = parsed['open'];
   return {
-    ok: textOf(parsed['plugin']) === PLUGIN_ID,
-    url: textOf(parsed['url']),
-    title: textOf(parsed['title']),
-    where: textOf(parsed['where']),
-    board: textOf(parsed['board']),
-    open: typeof raw === 'boolean' ? raw : null,
-    shown: parsed['shown'] === true,
+    ok: parsed.plugin === PLUGIN_ID,
+    url: parsed.url,
+    title: parsed.title,
+    where: parsed.where,
+    board: parsed.board,
+    open: parsed.open,
+    shown: parsed.shown,
   };
 }
 
