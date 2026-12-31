@@ -4,6 +4,7 @@ import { bridgeFixOf } from '@dsh-workbench/shared/host-internal/platform';
 import type { PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host-internal/supply';
 import { hostLabel } from '@/app/layouts/host-requirement';
 import { gateViewOf, type GateViewEnv } from '../gate-view';
+import { STEP_PRESENTATION } from '../step-presentation';
 
 function translatorOf(dict: Readonly<Record<string, string>>): Translate {
   return (key, params) => {
@@ -104,6 +105,22 @@ describe('gateViewOf：门开不开 + 提示 + 重试从哪步起', () => {
 });
 
 describe('gateViewOf：步骤行（label / detail / log / mark）', () => {
+  it('呈现表覆盖全部 7 步，每步都有 label 与 detail', () => {
+    expect(Object.keys(STEP_PRESENTATION).sort()).toEqual([
+      'bridge',
+      'cli',
+      'diy',
+      'host',
+      'runtime',
+      'toolchain',
+      'warm',
+    ]);
+    for (const row of Object.values(STEP_PRESENTATION)) {
+      expect(typeof row.label).toBe('function');
+      expect(typeof row.detail).toBe('function');
+    }
+  });
+
   it('★ 行名说的是这件东西，不写「安装」；运行中只说清这一步在做什么', () => {
     const view = viewOf(
       snapshotOf({

@@ -13,17 +13,10 @@ import type {
   PreflightStepId,
 } from '@dsh-workbench/shared/host-internal/supply';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
+import { stepDetailText, stepLabelText } from './step-presentation';
 
 export const EXTENSIONS_URL = 'chrome://extensions';
 export const METHOD_MARKERS = ['①', '②', '③', '④', '⑤'];
-
-const FAILED_STEP_KEY = {
-  install: 'env.stepFailed.install',
-  path: 'env.stepFailed.path',
-  shell: 'env.stepFailed.shell',
-  host: 'env.stepFailed.host',
-  retry: 'env.stepFailed.retry',
-} as const;
 
 export type FixAction = 'retry' | 'skip' | 'wake' | 'agent';
 
@@ -110,10 +103,6 @@ interface DeterministicDiyCard {
 
 type DiyCard = DeterministicDiyCard | FallbackCard;
 
-function failedStepText(guidance: PreflightGuidance | undefined, t: Translate): string {
-  return t(FAILED_STEP_KEY[guidance ?? 'install']);
-}
-
 function guidanceTextOf(
   guidance: PreflightGuidance | undefined,
   t: Translate,
@@ -129,60 +118,6 @@ function guidanceTextOf(
 function hostVersionWhyText(gap: PreflightHostGap, host: string, t: Translate): string {
   const params = { host, runtime: gap.runtime, verified: gap.verified };
   return gap.tier === 'older' ? t('env.hostVersion.older.why', params) : t('env.hostVersion.newer.why', params);
-}
-
-function stepLabelText(step: PreflightStep, host: string, t: Translate): string {
-  const id: PreflightStepId = step.id;
-  if (id === 'toolchain') return t('env.step.toolchain');
-  if (id === 'runtime') return step.label ?? t('env.step.adapter');
-  if (id === 'cli') return t('env.step.runtime');
-  if (id === 'warm') return t('env.step.warm');
-  if (id === 'diy') return t('env.step.diy');
-  if (id === 'host') return t('env.step.hostVersion', { host });
-  return t('env.step.bridge');
-}
-
-function bridgeDetailText(step: PreflightStep, snapshot: PreflightSnapshot, t: Translate): string {
-  if (step.status === 'ok') return t('env.bridge.ok');
-  const issue = primaryBridgeIssueOf(snapshot.bridgeIssues ?? []);
-  if (issue === undefined) return t('env.bridge.drift');
-  if (issue === 'extension-incompatible') return t('env.bridge.incompatible.short');
-  if (issue === 'profile' || issue === 'profile-stale') return t('env.bridge.profile');
-  if (issue === 'daemon-stale') return t('env.bridge.daemonStale');
-  if (issue === 'daemon') return t('env.bridge.daemon');
-  if (issue === 'extension') return t('env.bridge.short');
-  return t('env.bridge.notReady');
-}
-
-function cliRunningText(step: PreflightStep, t: Translate): string {
-  if (step.task === 'install') return t('env.runtime.installing');
-  if (step.task === 'update') return t('env.runtime.updating');
-  return t('env.runtime.checking');
-}
-
-function stepDetailText(step: PreflightStep, snapshot: PreflightSnapshot, t: Translate): string {
-  if (
-    step.status === 'failed' &&
-    step.id === 'bridge' &&
-    (snapshot.bridgeIssues ?? []).includes('extension-incompatible')
-  ) {
-    return t('env.bridge.incompatible.short');
-  }
-  if (step.status === 'failed') return failedStepText(snapshot.guidance, t);
-  if (step.status === 'pending') return '';
-  if (step.status === 'running') return step.id === 'cli' ? cliRunningText(step, t) : '';
-  if (step.id === 'toolchain') return step.status === 'ok' ? t('env.toolchain.ok') : t('env.toolchain.warn');
-  if (step.id === 'cli') return step.status === 'ok' ? t('env.runtime.ok') : t('env.runtime.warn');
-  if (step.id === 'bridge') return bridgeDetailText(step, snapshot, t);
-  if (step.id === 'diy') return step.status === 'ok' ? t('env.diy.ok') : t('env.diy.short');
-  if (step.id === 'host') {
-    if (step.status === 'ok') return t('env.runtime.ok');
-    return snapshot.hostGap?.tier === 'older' ? t('env.hostVersion.older') : t('env.hostVersion.newer');
-  }
-  if (step.id === 'warm') {
-    return step.status === 'ok' ? t('env.warm.done', { n: step.detail ?? '0' }) : t('env.warm.short');
-  }
-  return '';
 }
 
 function gateHintOf(snapshot: PreflightSnapshot, host: string, t: Translate): string {
