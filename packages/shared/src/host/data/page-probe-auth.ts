@@ -1,5 +1,10 @@
 import type { AuthLoss, RecipeAuth } from '../../contract/readers/data.js';
 import { authLossScriptLines } from '../git/auth-loss.js';
+import { PAGE_CODE, PAGE_HTTP_CODE_PREFIX, pageFailureScript } from './page-probe-protocol.js';
+
+function failOf(codeExpr: string, messageExpr: string): string {
+  return pageFailureScript(codeExpr, messageExpr);
+}
 
 export function quote(value: string): string {
   return JSON.stringify(value);
@@ -32,20 +37,20 @@ export function tokenLines(auth: RecipeAuth, origin: string): string[] {
       '    return hit === undefined ? "" : decodeURIComponent(hit.slice(name.length + 1));',
       '  };',
       `  const token = cookie(${quote(source.name)});`,
-      '  if (token === "") return { ok: false, code: "auth-failed", message: "页面里没有这个 cookie" };',
+      `  if (token === "") return ${failOf(quote(PAGE_CODE.authFailed), quote('页面里没有这个 cookie'))};`,
     ];
   }
   if (source.kind === 'meta') {
     return [
       `  const meta = document.querySelector(${quote(`meta[name="${source.name}"]`)});`,
       '  const token = meta === null ? "" : (meta.getAttribute("content") || "");',
-      '  if (token === "") return { ok: false, code: "auth-failed", message: "页面里没有这个 meta" };',
+      `  if (token === "") return ${failOf(quote(PAGE_CODE.authFailed), quote('页面里没有这个 meta'))};`,
     ];
   }
   if (source.kind === 'global') {
     return [
       `  const token = pick(globalThis, ${quote(source.path)});`,
-      '  if (typeof token !== "string" || token === "") return { ok: false, code: "auth-failed", message: "页面里没有这个全局变量" };',
+      `  if (typeof token !== "string" || token === "") return ${failOf(quote(PAGE_CODE.authFailed), quote('页面里没有这个全局变量'))};`,
     ];
   }
   if (source.kind === 'storage') {
@@ -56,7 +61,7 @@ export function tokenLines(auth: RecipeAuth, origin: string): string[] {
       '  let parsed = raw;',
       '  try { parsed = raw === null ? null : JSON.parse(raw); } catch (error) { parsed = raw; }',
       path === '' ? '  const token = parsed;' : `  const token = pick(parsed, ${quote(path)});`,
-      '  if (typeof token !== "string" || token === "") return { ok: false, code: "auth-failed", message: "页面里没有这个 token" };',
+      `  if (typeof token !== "string" || token === "") return ${failOf(quote(PAGE_CODE.authFailed), quote('页面里没有这个 token'))};`,
     ];
   }
   if (source.kind === 'endpoint') {
@@ -68,18 +73,18 @@ export function tokenLines(auth: RecipeAuth, origin: string): string[] {
       '  try {',
       `    pre = await fetch(${quote(endpointUrl)}, { method: ${quote(method)}, credentials: "include", headers: { "content-type": "application/json" }${hasBody ? `, body: ${encodedBody(source.body)}` : ''} });`,
       '  } catch (error) {',
-      '    return { ok: false, code: "fetch-failed", message: String(error) };',
+      `    return ${failOf(quote(PAGE_CODE.fetchFailed), 'String(error)')};`,
       '  }',
-      '  if (pre.status === 401) return { ok: false, code: "not-logged-in", message: "HTTP 401" };',
+      `  if (pre.status === 401) return ${failOf(quote(PAGE_CODE.notLoggedIn), quote('HTTP 401'))};`,
       '  const preText = await pre.text();',
-      '  if (pre.status === 403) return { ok: false, code: "forbidden", message: "HTTP 403" + (preText === "" ? "" : " " + preText.slice(0, 200)) };',
-      '  if (!pre.ok) return { ok: false, code: "http-" + pre.status, message: "HTTP " + pre.status + (preText === "" ? "" : " " + preText.slice(0, 200)) };',
+      `  if (pre.status === 403) return ${failOf(quote(PAGE_CODE.forbidden), '"HTTP 403" + (preText === "" ? "" : " " + preText.slice(0, 200))')};`,
+      `  if (!pre.ok) return ${failOf(`${quote(PAGE_HTTP_CODE_PREFIX)} + pre.status`, '"HTTP " + pre.status + (preText === "" ? "" : " " + preText.slice(0, 200))')};`,
       '  let preJson;',
       '  try { preJson = JSON.parse(preText); } catch (error) {',
-      '    return { ok: false, code: "shape", message: "换登录态时返回的不是 JSON" };',
+      `    return ${failOf(quote(PAGE_CODE.shape), quote('换登录态时返回的不是 JSON'))};`,
       '  }',
       `  const token = pick(preJson, ${quote(source.path)});`,
-      '  if (typeof token !== "string" || token === "") return { ok: false, code: "auth-failed", message: "换登录态时没拿到 token" };',
+      `  if (typeof token !== "string" || token === "") return ${failOf(quote(PAGE_CODE.authFailed), quote('换登录态时没拿到 token'))};`,
     ];
   }
   return [];
@@ -98,32 +103,32 @@ export function runtimeLines(authLoss: AuthLoss | undefined): string[] {
     '  };',
     '  const readResponse = async (res, spec) => {',
     '    const status = res.status;',
-    '    if (status === 401) return { ok: false, code: "not-logged-in", message: "HTTP 401" };',
+    `    if (status === 401) return ${failOf(quote(PAGE_CODE.notLoggedIn), quote('HTTP 401'))};`,
     '    if (status === 403) {',
     '      let body = "";',
     '      try { body = await res.text(); } catch (error) { body = ""; }',
     '      let json = null;',
     '      try { json = JSON.parse(body); } catch (error) { json = null; }',
     '      const lost = json === null ? null : authLostOf(json);',
-    '      if (lost !== null) return { ok: false, code: "not-logged-in", message: lost };',
-    '      return { ok: false, code: "forbidden", message: "HTTP 403" + (body === "" ? "" : " " + body.slice(0, 200)) };',
+    `      if (lost !== null) return ${failOf(quote(PAGE_CODE.notLoggedIn), 'lost')};`,
+    `      return ${failOf(quote(PAGE_CODE.forbidden), '"HTTP 403" + (body === "" ? "" : " " + body.slice(0, 200))')};`,
     '    }',
-    '    if (res.redirected && String(res.url).indexOf("/login") >= 0) return { ok: false, code: "not-logged-in", message: "跳到了登录页" };',
+    `    if (res.redirected && String(res.url).indexOf("/login") >= 0) return ${failOf(quote(PAGE_CODE.notLoggedIn), quote('跳到了登录页'))};`,
     '    if (!res.ok) {',
     '      let body = "";',
     '      try { body = await res.text(); } catch (error) { body = ""; }',
-    '      return { ok: false, code: "http-" + status, message: "HTTP " + status + (body === "" ? "" : " " + body.slice(0, 200)) };',
+      `      return ${failOf(`${quote(PAGE_HTTP_CODE_PREFIX)} + status`, '"HTTP " + status + (body === "" ? "" : " " + body.slice(0, 200))')};`,
     '    }',
     '    if (spec.kind === "bytes") {',
     '      const blob = await res.blob();',
-    '      if (blob.size > spec.maxBytes) return { ok: false, code: "too-large", message: "响应超过 " + spec.maxBytes + " 字节" };',
+      `      if (blob.size > spec.maxBytes) return ${failOf(quote(PAGE_CODE.tooLarge), '"响应超过 " + spec.maxBytes + " 字节"')};`,
     '      const buffer = new Uint8Array(await blob.arrayBuffer());',
     '      let binary = "";',
     '      for (let at = 0; at < buffer.length; at += 8192) binary += String.fromCharCode.apply(null, buffer.subarray(at, at + 8192));',
     '      return { ok: true, kind: "bytes", value: { base64: btoa(binary), size: blob.size, contentType: blob.type || "" }, raw: null };',
     '    }',
     '    const text = await res.text();',
-    '    if (sizeOf(text) > spec.maxBytes) return { ok: false, code: "too-large", message: "响应超过 " + spec.maxBytes + " 字节" };',
+    `    if (sizeOf(text) > spec.maxBytes) return ${failOf(quote(PAGE_CODE.tooLarge), '"响应超过 " + spec.maxBytes + " 字节"')};`,
     '    if (spec.kind === "text") return { ok: true, kind: "text", value: text, raw: text };',
     '    if (spec.kind === "html") {',
     '      const doc = new DOMParser().parseFromString(text, "text/html");',
@@ -142,13 +147,13 @@ export function runtimeLines(authLoss: AuthLoss | undefined): string[] {
     '    if (text.trim() === "") return { ok: true, kind: "json", value: null, raw: null };',
     '    let json;',
     '    try { json = JSON.parse(text); } catch (error) {',
-    '      return { ok: false, code: "shape", message: "返回的不是 JSON（可能跳到登录页了）" };',
+      `      return ${failOf(quote(PAGE_CODE.shape), quote('返回的不是 JSON（可能跳到登录页了）'))};`,
     '    }',
     '    const lost = authLostOf(json);',
-    '    if (lost !== null) return { ok: false, code: "not-logged-in", message: lost };',
+    `    if (lost !== null) return ${failOf(quote(PAGE_CODE.notLoggedIn), 'lost')};`,
     '    if (spec.path === undefined) return { ok: true, kind: "json", value: json, raw: json };',
     '    const value = pick(json, spec.path);',
-    '    if (value === undefined) return { ok: false, code: "path-missing", message: "返回里没有 " + spec.path + " 这一格" };',
+    `    if (value === undefined) return ${failOf(quote(PAGE_CODE.pathMissing), '"返回里没有 " + spec.path + " 这一格"')};`,
     '    return { ok: true, kind: "json", value: value, raw: json };',
     '  };',
     '  const probe = async (spec) => {',
@@ -164,7 +169,7 @@ export function runtimeLines(authLoss: AuthLoss | undefined): string[] {
     '      res = await fetch(spec.url, init);',
     '    } catch (error) {',
     '      const timeout = spec.timeout === true && error !== null && typeof error === "object" && error.name === "TimeoutError";',
-    '      return { ok: false, code: timeout ? "timeout" : "fetch-failed", message: String(error) };',
+      `      return ${failOf(`timeout ? ${quote(PAGE_CODE.timeout)} : ${quote(PAGE_CODE.fetchFailed)}`, 'String(error)')};`,
     '    }',
     '    const readSpec = Object.assign({}, spec, spec.response || {});',
     '    return readResponse(res, readSpec);',

@@ -1,14 +1,13 @@
 import type { AuthLoss, PlanStep, RecipeAuth, RequestPlan } from '../../contract/readers/data.js';
 import {
   DEFAULT_LOOP,
-  DEFAULT_TIMEOUT_MS,
-  MAX_STEPS,
   type ManyPageRequest,
   type ManyPageShared,
   type PageProbeRequest,
   type PageResponseSpec,
 } from './page-probe-types.js';
 import { authOf, literal, needsToken, quote } from './page-probe-auth.js';
+import { PAGE_CODE, PAGE_LIMITS, PAGE_REF_SOURCE, pageFailureScript, pageSuccessScript } from './page-probe-protocol.js';
 import { placeInjectionLines, scriptFrame, urlTokenHelperLines } from './script-frame.js';
 import { asRecord as recordOf, text as textOf } from '../../contract/guards.js';
 import { planResponseLiteralOf, responseSpecLiteralOf, responseSpecOf } from './page-probe-response.js';
@@ -104,9 +103,9 @@ export function singlePageScriptOf(request: PageProbeRequest): string {
   lines.push(
     `  const got = await probe({ method: ${quote(spec.method)}, url: url, headers: headers, contentType: ${quote(spec.contentType)}${hasBody ? ', body: body' : ''}, response: ${response} });`,
   );
-  lines.push('  if (!got.ok) return { ok: false, code: got.code, message: got.message };');
-  lines.push('  if (got.kind === "text") return { ok: true, text: got.value };');
-  lines.push('  return { ok: true, data: got.value };');
+  lines.push(`  if (!got.ok) return ${pageFailureScript('got.code', 'got.message')};`);
+  lines.push(`  if (got.kind === "text") return ${pageSuccessScript('text', 'got.value')};`);
+  lines.push(`  return ${pageSuccessScript('data', 'got.value')};`);
   return scriptFrame({ origin: spec.origin, auth, authLoss: spec.authLoss, headers: spec.headers }, lines);
 }
 
@@ -131,7 +130,7 @@ export function manyPageScriptOf(requests: readonly ManyPageRequest[], shared: M
         ? 'headers'
         : `Object.assign({}, headers, ${literal(one.headers)})`;
     lines.push(
-      `    probe({ method: "GET", url: withToken(${quote(url)}), headers: ${headersArg}, contentType: "json", response: ${responseLiteral} }).then((result) => { results[${quote(one.name)}] = result.ok ? (result.kind === "text" ? { ok: true, text: result.value } : { ok: true, data: result.value }) : { ok: false, code: result.code, message: result.message }; }),`,
+      `    probe({ method: "GET", url: withToken(${quote(url)}), headers: ${headersArg}, contentType: "json", response: ${responseLiteral} }).then((result) => { results[${quote(one.name)}] = result.ok ? (result.kind === "text" ? ${pageSuccessScript('text', 'result.value')} : ${pageSuccessScript('data', 'result.value')}) : ${pageFailureScript('result.code', 'result.message')}; }),`,
     );
   }
   lines.push('  ]);');
@@ -174,14 +173,14 @@ export function planPageScriptOf(
     throw new Error('这份计划还没解析站点：缺少 origin（只写 site 的计划要先经宿主解析）');
   }
   const origin = new URL(originText).origin;
-  const timeoutMs = plan.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const timeoutMs = plan.timeoutMs ?? PAGE_LIMITS.defaultTimeoutMs;
   const steps = plan.steps.map(stepLiteral).join(',\n');
   const lines = [
     `  const clock = () => new Date().getTime();
   const subst = (value, done, vars) => {
     if (typeof value === "string") {
       let missing = null;
-      const text = value.replace(/\\{\\{\\s*([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*)\\s*\\}\\}/g, (all, path) => {
+      const text = value.replace(new RegExp(${quote(PAGE_REF_SOURCE)}, "g"), (all, path) => {
         const got = pick(Object.assign({}, done, vars), path);
         if (got === undefined || got === null) { if (missing === null) missing = path; return all; }
         if (typeof got === "object") { if (missing === null) missing = path + "（对象）"; return all; }
@@ -221,7 +220,7 @@ export function planPageScriptOf(
     steps,
     '  ];',
     '  if (steps.length === 0) return { ok: true, steps: {} };',
-    `  if (steps.length > ${String(MAX_STEPS)}) return { ok: false, code: "too-many-steps", message: "一次最多 ${String(MAX_STEPS)} 步" };`,
+    `  if (steps.length > ${String(PAGE_LIMITS.maxSteps)}) return ${pageFailureScript(quote(PAGE_CODE.tooManySteps), `"一次最多 ${String(PAGE_LIMITS.maxSteps)} 步"`)};`,
     `  const deadline = clock() + ${String(timeoutMs)} - 500;`,
     `  const done = {};
   const results = {};
@@ -230,13 +229,13 @@ export function planPageScriptOf(
   };
   const runOnce = async (step, vars) => {
     const substituted = subst({ path: step.path, query: step.query, headers: step.headers, body: step.body }, done, vars);
-    if (substituted.missing !== null) return { ok: false, code: "ref-missing", message: "引用取不到：" + substituted.missing };
+    if (substituted.missing !== null) return ${pageFailureScript(quote(PAGE_CODE.refMissing), '"引用取不到：" + substituted.missing')};
     const request = substituted.value;
     const raw = String(request.path).trim();
     const url = new URL(raw, location.origin);
     for (const key of Object.keys(request.query || {})) url.searchParams.set(key, String(request.query[key]));
     const left = deadline - clock();
-    if (left <= 0) return { ok: false, code: "timeout", message: "读超时" };
+    if (left <= 0) return ${pageFailureScript(quote(PAGE_CODE.timeout), '"读超时"')};
     const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(Math.max(1, left)) : undefined;
     const headers = Object.assign({}, request.headers || {});
     const body = bodyOf(request.body, step.contentType);
@@ -245,7 +244,7 @@ export function planPageScriptOf(
       got = await probe({ method: step.method, url: url.toString(), headers: headers, body: body, contentType: step.contentType, response: step.response, signal: signal, timeout: true });
     } catch (error) {
       const timeout = error !== null && typeof error === "object" && error.name === "TimeoutError";
-      got = { ok: false, code: timeout ? "timeout" : "parse", message: String(error) };
+      got = ${pageFailureScript(`timeout ? ${quote(PAGE_CODE.timeout)} : ${quote(PAGE_CODE.parse)}`, 'String(error)')};
     }
     if (!got.ok) return got;
     return { ok: true, value: got.value, raw: got.raw };
@@ -258,12 +257,12 @@ export function planPageScriptOf(
       results[step.name] = { ok: true, value: hit.value, elapsedMs: 0 };
       continue;
     }
-    if (clock() >= deadline) { fail(step.name, "timeout", "读超时", started); break; }
+    if (clock() >= deadline) { fail(step.name, ${quote(PAGE_CODE.timeout)}, "读超时", started); break; }
     if (step.while !== undefined) {
       const out = [];
       let broken = false;
       for (let page = 1; page <= step.while.max; page += 1) {
-        if (clock() >= deadline) { fail(step.name, "timeout", "读超时", started); broken = true; break; }
+        if (clock() >= deadline) { fail(step.name, ${quote(PAGE_CODE.timeout)}, "读超时", started); broken = true; break; }
         const got = await runOnce(step, { page: page, index: page - 1 });
         if (!got.ok) { fail(step.name, got.code, got.message, started); broken = true; break; }
         out.push(got.value);
@@ -273,7 +272,7 @@ export function planPageScriptOf(
           break;
         }
         if (page === step.while.max) {
-          fail(step.name, "too-many-iterations", "循环 " + step.while.max + " 次还没到终止条件", started);
+          fail(step.name, ${quote(PAGE_CODE.tooManyIterations)}, "循环 " + step.while.max + " 次还没到终止条件", started);
           broken = true;
         }
       }`,
@@ -282,10 +281,10 @@ export function planPageScriptOf(
     }
     if (step.repeat !== undefined) {
       const over = subst(step.repeat.over, done, {});
-      if (over.missing !== null) { fail(step.name, "ref-missing", "引用取不到：" + over.missing, started); break; }
+      if (over.missing !== null) { fail(step.name, ${quote(PAGE_CODE.refMissing)}, "引用取不到：" + over.missing, started); break; }
       const items = itemsOf(over.value, step.repeat.max);
-      if (items === null) { fail(step.name, "repeat-invalid", "repeat.over 要是数字区间（如 1..12）", started); break; }
-      if (items.length > step.repeat.max) { fail(step.name, "too-many-iterations", "repeat 超过 " + step.repeat.max + " 项", started); break; }
+      if (items === null) { fail(step.name, ${quote(PAGE_CODE.repeatInvalid)}, "repeat.over 要是数字区间（如 1..12）", started); break; }
+      if (items.length > step.repeat.max) { fail(step.name, ${quote(PAGE_CODE.tooManyIterations)}, "repeat 超过 " + step.repeat.max + " 项", started); break; }
       const out = [];
       let broken = false;
       for (let index = 0; index < items.length; index += 1) {
@@ -293,7 +292,7 @@ export function planPageScriptOf(
         vars[step.repeat.as] = items[index];
         vars.index = index;
         vars.page = index + 1;
-        if (clock() >= deadline) { fail(step.name, "timeout", "读超时", started); broken = true; break; }
+        if (clock() >= deadline) { fail(step.name, ${quote(PAGE_CODE.timeout)}, "读超时", started); broken = true; break; }
         const got = await runOnce(step, vars);
         if (!got.ok) { fail(step.name, got.code, got.message, started); broken = true; break; }
         out.push(got.value);

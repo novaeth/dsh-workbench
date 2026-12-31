@@ -1,17 +1,21 @@
 import type { DataError, PlanResults, PlanStepResult, RequestPlan } from '../../contract/readers/data.js';
 import { pageErrorOf, readPageAnswer } from './page-answer.js';
+import { PAGE_CODE, PAGE_FIELD } from './page-probe-protocol.js';
 
 function stepError(one: Record<string, unknown>, loginUrl: string | undefined): DataError {
-  const answer = readPageAnswer(one, { defaultPageCode: 'shape' });
+  const answer = readPageAnswer(one, { defaultPageCode: PAGE_CODE.shape });
+  const rawMessage = one[PAGE_FIELD.message];
   const error = pageErrorOf(answer, {
     ...(loginUrl === undefined ? {} : { loginUrl }),
-    defaultMessage: typeof one['message'] === 'string' ? one['message'] : '这一步没读成',
+    defaultMessage: typeof rawMessage === 'string' ? rawMessage : '这一步没读成',
   });
-  return typeof one['code'] === 'string' && one['code'] === '' ? { ...error, pageCode: '' } : error;
+  const rawCode = one[PAGE_FIELD.code];
+  return typeof rawCode === 'string' && rawCode === '' ? { ...error, pageCode: '' } : error;
 }
 
 function elapsedOf(one: Record<string, unknown>): { readonly elapsedMs?: number } {
-  return typeof one['elapsedMs'] === 'number' ? { elapsedMs: one['elapsedMs'] } : {};
+  const rawElapsed = one[PAGE_FIELD.elapsedMs];
+  return typeof rawElapsed === 'number' ? { elapsedMs: rawElapsed } : {};
 }
 
 export function planResultsOf(
@@ -21,18 +25,18 @@ export function planResultsOf(
 ): PlanResults {
   const raw = (value ?? {}) as Record<string, unknown>;
   const out: Record<string, PlanStepResult<unknown>> = Object.create(null) as Record<string, PlanStepResult<unknown>>;
-  if (raw['ok'] === false) {
+  if (raw[PAGE_FIELD.ok] === false) {
     const one = stepError(raw, options.loginUrl);
     for (const name of names) out[name] = { ok: false, error: one, ...elapsedOf(raw) };
     return out;
   }
-  const steps = (raw['steps'] ?? {}) as Record<string, Record<string, unknown>>;
+  const steps = (raw[PAGE_FIELD.steps] ?? {}) as Record<string, Record<string, unknown>>;
   for (const [name, one] of Object.entries(steps)) {
     out[name] =
-      one['ok'] === true
+      one[PAGE_FIELD.ok] === true
         ? {
             ok: true,
-            data: one['value'],
+            data: one[PAGE_FIELD.value],
             ...elapsedOf(one),
           }
         : { ok: false, error: stepError(one, options.loginUrl), ...elapsedOf(one) };

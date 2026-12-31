@@ -1,4 +1,5 @@
 import type { AuthLoss, RecipeAuth } from '../../contract/readers/data.js';
+import { PAGE_LIMITS, PAGE_REF } from './page-probe-protocol.js';
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 export const CONTENT_TYPES = ['json', 'form'];
@@ -11,12 +12,12 @@ export const CREDENTIAL_HEADERS = [
   'x-xsrf-token',
 ];
 export const IDENT = /^[A-Za-z][A-Za-z0-9_]*$/;
-export const REF = /\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\s*\}\}/g;
+export const REF = PAGE_REF;
 
 export const DEFAULT_MAX_BYTES = 2_000_000;
 export const MAX_MAX_BYTES = 8_000_000;
 export const MAX_CALLS = 8;
-export const MAX_STEPS = 32;
+export const MAX_STEPS = PAGE_LIMITS.maxSteps;
 export const DEFAULT_LOOP = 20;
 export const MAX_LOOP = 50;
 export {

@@ -5,6 +5,7 @@ export * from '../host/data/data-plan.js';
 export * from '../host/data/data-root.js';
 export * from '../host/data/page-answer.js';
 export * from '../host/data/page-code.js';
+export * from '../host/data/page-probe-protocol.js';
 export * from '../host/data/payload.js';
 export * from '../host/data/plan-results.js';
 export * from '../host/data/plan-run.js';

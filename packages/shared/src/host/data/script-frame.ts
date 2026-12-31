@@ -1,5 +1,6 @@
 import type { AuthLoss, CredentialPlace, RecipeAuth } from '../../contract/readers/data.js';
 import { authOf, literal, needsToken, quote, runtimeLines, tokenLines } from './page-probe-auth.js';
+import { PAGE_CODE, pageRefusalScript } from './page-probe-protocol.js';
 
 export interface ScriptFrame {
   readonly origin: string;
@@ -37,7 +38,7 @@ export function scriptFrame(frame: ScriptFrame, bodyLines: readonly string[]): s
   const auth = authOf(frame.auth);
   const lines: string[] = [
     '(async () => {',
-    `  if (location.origin !== ${quote(frame.origin)}) return { ok: false, code: "not-on-site" };`,
+    `  if (location.origin !== ${quote(frame.origin)}) return ${pageRefusalScript(quote(PAGE_CODE.notOnSite))};`,
     ...runtimeLines(frame.authLoss),
     ...tokenLines(auth, frame.origin),
   ];

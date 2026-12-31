@@ -1,6 +1,7 @@
 import type { DataError, DataErrorCode } from '../../contract/readers/data.js';
+import { PAGE_CODE_RULES, pageCodeRuleOf } from './page-probe-protocol.js';
 
-const AUTH_CODES: readonly string[] = [
+const AUTH_SUFFIXES: readonly string[] = [
   'NOT_LOGGED_IN',
   'NOT_LOGIN',
   'AUTH_FAILED',
@@ -10,11 +11,15 @@ const AUTH_CODES: readonly string[] = [
   'TOKEN_EXPIRED',
 ];
 
-const PERMISSION_CODES: readonly string[] = ['FORBIDDEN', 'PERMISSION_DENIED', 'NO_PERMISSION', 'EACCES'];
+const PERMISSION_SUFFIXES: readonly string[] = ['FORBIDDEN', 'PERMISSION_DENIED', 'NO_PERMISSION', 'EACCES'];
 
-const INVALID_REQUEST_CODES: readonly string[] = ['TOO_MANY_STEPS', 'TOO_MANY_ITERATIONS', 'REPEAT_INVALID'];
+const INVALID_REQUEST_CODES: readonly string[] = PAGE_CODE_RULES.filter((rule) => rule.dataCode === 'invalid-request').map(
+  (rule) => rule.code.toUpperCase().replace(/-/g, '_'),
+);
 
-const PARSE_CODES: readonly string[] = ['PARSE', 'SHAPE', 'PATH_MISSING', 'TOO_LARGE', 'REF_MISSING'];
+const PARSE_CODES: readonly string[] = PAGE_CODE_RULES.filter((rule) => rule.dataCode === 'parse').map((rule) =>
+  rule.code.toUpperCase().replace(/-/g, '_'),
+);
 
 function normalizedOf(pageCode: string): string {
   return pageCode.trim().toUpperCase().replace(/-/g, '_');
@@ -26,17 +31,21 @@ function matches(codes: readonly string[], normalized: string): boolean {
 
 
 export function pageBlockerOf(pageCode: string): 'auth-required' | 'permission-denied' | undefined {
+  const rule = pageCodeRuleOf(pageCode);
+  if (rule !== undefined) return rule.blocker;
   const normalized = normalizedOf(pageCode);
   if (normalized === '') return undefined;
-  if (matches(PERMISSION_CODES, normalized)) return 'permission-denied';
-  if (matches(AUTH_CODES, normalized) || normalized.includes('UNAUTH')) return 'auth-required';
+  if (matches(PERMISSION_SUFFIXES, normalized)) return 'permission-denied';
+  if (matches(AUTH_SUFFIXES, normalized) || normalized.includes('UNAUTH')) return 'auth-required';
   return undefined;
 }
 
 
 export function isPermissionPageCode(pageCode: string): boolean {
+  const rule = pageCodeRuleOf(pageCode);
+  if (rule !== undefined) return rule.blocker === 'permission-denied';
   const normalized = normalizedOf(pageCode);
-  return PERMISSION_CODES.some((one) => normalized.includes(one));
+  return PERMISSION_SUFFIXES.some((one) => normalized.includes(one));
 }
 
 function statusOf(pageCode: string): number | undefined {
@@ -46,6 +55,8 @@ function statusOf(pageCode: string): number | undefined {
 
 
 export function dataCodeOfPage(pageCode: string): DataErrorCode {
+  const rule = pageCodeRuleOf(pageCode);
+  if (rule !== undefined) return rule.dataCode;
   const normalized = normalizedOf(pageCode);
   const blocker = pageBlockerOf(pageCode);
   if (blocker === 'auth-required') return 'auth';

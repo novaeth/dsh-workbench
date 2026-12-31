@@ -1,9 +1,7 @@
 import type { DataError } from '../../contract/readers/data.js';
 import { asRecord } from '../../contract/guards.js';
 import { pageFailureOf } from './page-code.js';
-
-const DEFAULT_SUCCESS_KEYS: readonly string[] = ['data', 'text', 'value'];
-
+import { PAGE_FIELD, PAGE_SUCCESS_KEYS } from './page-probe-protocol.js';
 
 export type PageAnswer =
   | { readonly ok: true; readonly data: unknown }
@@ -30,16 +28,17 @@ export function readPageAnswer(
   const record = asRecord(value);
   const defaultPageCode = options.defaultPageCode ?? '';
   if (record === undefined) return { ok: false, pageCode: defaultPageCode };
-  if (record['ok'] === true) {
-    const keys = options.successKeys ?? DEFAULT_SUCCESS_KEYS;
+  if (record[PAGE_FIELD.ok] === true) {
+    const keys = options.successKeys ?? PAGE_SUCCESS_KEYS;
     for (const key of keys) {
       if (Object.hasOwn(record, key)) return { ok: true, data: record[key] };
     }
     return { ok: false, pageCode: defaultPageCode };
   }
-  const pageCode = typeof record['code'] === 'string' ? record['code'] : defaultPageCode;
-  const message = nonEmptyOf(record['message']);
-  const hint = options.includeHint === false ? undefined : nonEmptyOf(record['hint']);
+  const rawCode = record[PAGE_FIELD.code];
+  const pageCode = typeof rawCode === 'string' ? rawCode : defaultPageCode;
+  const message = nonEmptyOf(record[PAGE_FIELD.message]);
+  const hint = options.includeHint === false ? undefined : nonEmptyOf(record[PAGE_FIELD.hint]);
   return {
     ok: false,
     pageCode,
