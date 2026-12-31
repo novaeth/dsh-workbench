@@ -361,7 +361,7 @@
     "scripts/desktop-smoke/self-update-version-tree.mjs|catch|f6a9ec893815": 1,
     "scripts/doc-facts/extra-checks.mjs|catch|383afd283d2d": 1,
     "scripts/doc-facts/facts.mjs|catch|f6a9ec893815": 1,
-    "scripts/gates/target.mjs|catch|ebe275b11117": 2,
+    "scripts/gates/rules/doc-checks.mjs|catch|ebe275b11117": 2,
     "scripts/release.mjs|catch|424dd6150052": 1,
     "scripts/release.mjs|catch|ebe275b11117": 1,
     "scripts/release.mjs|catch|f62d82297143": 1,

@@ -1449,6 +1449,8 @@ pnpm run check:gates:target
 | `ARCH-IDs` | 自定义规则 ID 跨方言唯一 |
 | `DOC-1..3` | ARCHITECTURE roles、CHECKS 元数据、文档链接 |
 
+根门禁（target）的规则判定住在 `scripts/gates/rules/` 的 7 个 rules module：`common.mjs`（finding / pass / fail / verdictOf / inProbe / tempImportTest / graphProbeOf / isSharedHostSpec / withGate）、`rule-ids.mjs`（`ARCH-IDs`）、`workbench-graph.mjs`（层序、kernel、组合根、shared 与 adapter 边界的 15 条 `WB-*` / `SH-*`）、`module-gates.mjs`（`MOD-*` 与 `TEST-1`）、`doc-checks.mjs`（`SK-2` / `SK-3` / `DOC-1..3` / `CHAIN-1` 与并入策略）、`adapter-knowledge.mjs`（`WB-A2` / `WB-A3`）、`coverage.mjs`（`COV-1`），单测住 `scripts/gates/__tests__/`；`scripts/gates/target.mjs` 只留 36 条 gate 的编排表、`selfTest()` 冒烟与 `main()` CLI，rules module 之间只允许 `workbench-graph.mjs → module-gates.mjs` 一条单向依赖（ADR-0325）。
+
 同一棵树不许有别的进程同时读 `packages/core/src`：`check:standalone` 会把它改名成 `src.hidden`，`pnpm run dev` 的 watcher 会同时写产物；`coverage` 会重写 `packages/core/coverage/`。发版前先停 dev。
 
 ## 11. 文档
@@ -1551,3 +1553,4 @@ pnpm run check:gates:target
 | ADR-0322 | `packages/adapter-probe/src/probe/probe-units.ts` | 删掉 probe 的 `runtime-list` 两层纯转发：`probe-units.ts` 直接消费 `@dsh-workbench/adapter-supply` 的 `readPluginSites`，在 `runtimeProbes` 里折算 `{ list: sites }` / `{ failure }`；`!needsPlugins` 返回 `{}` |
 | ADR-0323 | `packages/shared/src/lib/market-source-address.ts` | 索引源地址规则唯一 owner：grammar（收 http / https / ssh / git+ssh / scp，拒 git:// 与 query / fragment）、凭据判定、kind 与 label 推导、同源比较（git 形态按 host + path，http 索引按归一 URL）、`GIT_URL_PROBLEM`；浏览器对话框、保存校验、抓取、`build-approval` 与 `gitTransportCandidates(url, preferred)` 共用 |
 | ADR-0324 | `packages/shared/src/lib/market-entry-filter.ts` | 发现条目命中规则唯一 owner：命中文本（name / 双语标题与描述 / author / labels / keywords）、query 归一与空串不过滤、分类严格相等、标签多选 `every`；宿主 `filterMarketIndex` 与浏览器 `filterEntries` 共用，`DiscoverEntry` 透出 `metadata.keywords` |
+| ADR-0325 | `scripts/gates/target.mjs`、`scripts/gates/rules/*.mjs` | 根门禁按域拆成 7 个 rules module（common / rule-ids / workbench-graph / module-gates / doc-checks / adapter-knowledge / coverage）并配 `scripts/gates/__tests__/` 单测；`target.mjs` 只留 36 条 gate 的编排表、`selfTest()` 冒烟与 `main()` 命令行 |

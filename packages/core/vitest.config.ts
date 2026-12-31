@@ -20,7 +20,13 @@ export default defineConfig({
   test: {
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/__tests__/**/*.test.mjs', '../../scripts/desktop-smoke/__tests__/**/*.test.mjs'],
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'scripts/__tests__/**/*.test.mjs',
+      '../../scripts/desktop-smoke/__tests__/**/*.test.mjs',
+      '../../scripts/gates/__tests__/**/*.test.mjs',
+    ],
 
     testTimeout: 20000,
     coverage: {
