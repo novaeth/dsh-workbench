@@ -1,7 +1,7 @@
 import { messageOf } from '../../contract/guards.js';
 import { randomUUID } from 'node:crypto';
 import type { PluginPlanStep } from '../../contract/plugin-source.js';
-import type { ProgressAction, ProgressCategory, ProgressStage } from '../../contract/protocol/market-activity.js';
+import type { ProgressAction, ProgressCategory, ProgressStage, ProgressStep } from '../../contract/protocol/market-activity.js';
 import { copyDirInto, ensureDir, linkDir, removePath } from '../runtime/fs/fs-write.js';
 import { workbenchRoot } from './data-root.js';
 import { seamProductEnv } from '../seam/env.js';
@@ -10,15 +10,7 @@ import type { Seam } from '../seam/run.js';
 import { planStepText } from '../platform/ops/shell-render.js';
 import { progressCategoryOf } from '../../lib/progress-category.js';
 
-export interface PlanStepProgress {
-  readonly planId: string;
-  readonly done: number;
-  readonly total: number;
-  readonly stage: ProgressStage;
-  readonly category?: ProgressCategory;
-  readonly action?: ProgressAction;
-  readonly source?: string;
-}
+export type PlanStepProgress = ProgressStep;
 
 export interface PlanRunDeps {
   readonly seam: Seam;

@@ -183,6 +183,10 @@ export interface ProgressReport {
   readonly at: number;
 }
 
+export type ProgressStep = Omit<ProgressReport, 'kind' | 'at' | 'site' | 'part' | 'stage'> & {
+  readonly stage: ProgressStage;
+};
+
 interface ReadBase {
   readonly readId: string;
   readonly requestId?: string;

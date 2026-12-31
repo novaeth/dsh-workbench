@@ -263,7 +263,7 @@ describe('runPlan', () => {
 describe('安装计划按步上报真实进度', () => {
   it('★ 每步开始报 done=index、完成后报 done=index+1，stage 按步骤类型映射', async () => {
     const { seam } = seamWith([{}, {}]);
-    const seen: { done: number; total: number; stage: string; action?: string }[] = [];
+    const seen: { done: number; total: number; stage: string | undefined; action?: string }[] = [];
     const dir = join(SCRATCH, 'progress');
     const copy = join(SCRATCH, 'progress-copy');
     const link = join(SCRATCH, 'progress-link');

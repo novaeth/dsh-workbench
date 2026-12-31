@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEntry, ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { createActivityLedger } from '@/shared/api/host/market/market-journal-activity';
+import { createActivityLedger, traceOfProgress } from '@/shared/api/host/market/market-journal-activity';
 import { createJournalPersistence } from '@/shared/api/host/market/market-journal-persist';
 import { createLandingBook } from '@/shared/api/host/market/market-landing-book';
 import { createReadTracker } from '@/shared/api/host/market/market-journal-reads';
@@ -154,5 +154,47 @@ describe('journal 按记录类别拆开：账本 / 读跟踪 / 重启各自可�
     persistence.clearUnreadable();
     expect(persistence.unreadable()).toBeUndefined();
     expect(bumps).toBe(3);
+  });
+
+  it('traceOfProgress：一份进度样本投成进度轨迹，kind / part / category 不进轨迹，retry* 与reset 一并带上', () => {
+    const trace = traceOfProgress(
+      'r1',
+      { target: 'unit:a', kind: 'installing' },
+      {
+        kind: 'steps',
+        done: 2,
+        total: 5,
+        stage: 'execute',
+        part: 'modules',
+        category: 'install',
+        action: 'install-deps',
+        planId: 'plan-a',
+        source: 'install',
+        site: 'stack',
+        retryReason: 'store-mismatch',
+        retryDetail: 'leftover',
+        retryCommand: 'pnpm add x',
+        at: 42,
+      },
+      true,
+    );
+    expect(trace).toEqual({
+      type: 'progress',
+      requestId: 'r1',
+      target: 'unit:a',
+      kind: 'installing',
+      planId: 'plan-a',
+      done: 2,
+      total: 5,
+      stage: 'execute',
+      action: 'install-deps',
+      source: 'install',
+      site: 'stack',
+      retryReason: 'store-mismatch',
+      retryDetail: 'leftover',
+      retryCommand: 'pnpm add x',
+      at: 42,
+      reset: true,
+    });
   });
 });

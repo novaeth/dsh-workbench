@@ -1,18 +1,7 @@
 import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
-import type { ProgressAction, ProgressCategory, ProgressStage } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { ProgressStep } from '@dsh-workbench/shared/contract/protocol/market-activity';
 
-export interface ActionProgress {
-  readonly planId?: string;
-  readonly done: number;
-  readonly total: number;
-  readonly stage: ProgressStage;
-  readonly category?: ProgressCategory;
-  readonly action?: ProgressAction;
-  readonly source?: string;
-  readonly retryReason?: string;
-  readonly retryDetail?: string;
-  readonly retryCommand?: string;
-}
+export type ActionProgress = ProgressStep;
 
 export type ActionProgressReport = (progress: ActionProgress) => void;
 

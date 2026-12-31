@@ -81,6 +81,32 @@ export function shownActivity(activity: readonly ActivityEntry[]): readonly Acti
   return activity.map((entry) => (TERMINAL_STATUSES.has(entry.status) ? stripProgress(entry) : entry));
 }
 
+export function traceOfProgress(
+  requestId: string,
+  entry: Pick<ActivityEntry, 'target' | 'kind'>,
+  progress: ProgressReport,
+  reset: boolean,
+): JournalTrace {
+  return {
+    type: 'progress',
+    requestId,
+    target: entry.target,
+    kind: entry.kind,
+    ...optionalOf('planId', progress.planId),
+    done: progress.done,
+    total: progress.total,
+    ...optionalOf('stage', progress.stage),
+    ...optionalOf('action', progress.action),
+    ...optionalOf('source', progress.source),
+    ...optionalOf('site', progress.site),
+    ...optionalOf('retryReason', progress.retryReason),
+    ...optionalOf('retryDetail', progress.retryDetail),
+    ...optionalOf('retryCommand', progress.retryCommand),
+    at: progress.at,
+    reset,
+  };
+}
+
 function legacyOutcomeOf(entry: ActivityEntry): ActivityOutcome | undefined {
   return activityOutcomeOf({
     target: entry.target,
@@ -309,24 +335,7 @@ export function createActivityLedger(deps: ActivityLedgerDeps): ActivityLedger {
       const previous = [...progressTraces].reverse().find((one) => one.requestId === requestId);
       const reset =
         previous !== undefined && previous.done !== undefined && progress.done < previous.done;
-      recordTrace({
-        type: 'progress',
-        requestId,
-        target: entry.target,
-        kind: entry.kind,
-        ...optionalOf('planId', progress.planId),
-        done: progress.done,
-        total: progress.total,
-        ...optionalOf('stage', progress.stage),
-        ...optionalOf('action', progress.action),
-        ...optionalOf('source', progress.source),
-        ...optionalOf('site', progress.site),
-        ...(progress.retryReason === undefined ? {} : { retryReason: progress.retryReason }),
-        ...(progress.retryDetail === undefined ? {} : { retryDetail: progress.retryDetail }),
-        ...(progress.retryCommand === undefined ? {} : { retryCommand: progress.retryCommand }),
-        at: progress.at,
-        reset,
-      });
+      recordTrace(traceOfProgress(requestId, entry, progress, reset));
       activity = activity.map((one) => (one.requestId === requestId ? { ...one, progress } : one));
       deps.bump('progress');
     },

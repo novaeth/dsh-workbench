@@ -8,6 +8,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/base';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import type { ProgressReport, ProgressStep } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
@@ -30,28 +31,19 @@ function failureFactsIn(value: unknown): FailureFacts | undefined {
 }
 
 
-function maybeOf<T>(key: string, value: T | undefined): Record<string, T> {
-  return value === undefined ? {} : { [key]: value };
-}
-
-function progressPayload(
-  progress: Parameters<ActionProgressReport>[0],
+export function progressReportOf(
+  step: ProgressStep,
   source: string,
   site: string | undefined,
-) {
+  at: number,
+): ProgressReport {
   return {
-    kind: 'steps' as const,
-    done: progress.done,
-    total: progress.total,
-    stage: progress.stage,
-    category: progressCategoryOf(progress, 'prepare'),
-    ...maybeOf('action', progress.action),
-    ...maybeOf('planId', progress.planId),
-    source: progress.source ?? source,
-    ...maybeOf('site', site),
-    ...maybeOf('retryReason', progress.retryReason),
-    ...maybeOf('retryDetail', progress.retryDetail),
-    ...maybeOf('retryCommand', progress.retryCommand),
+    ...step,
+    kind: 'steps',
+    category: progressCategoryOf(step, 'prepare'),
+    source: step.source ?? source,
+    ...(site === undefined ? {} : { site }),
+    at,
   };
 }
 function versionsOf(result: unknown): { readonly version?: string; readonly beforeVersion?: string } {
@@ -137,7 +129,7 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
   const startedAt = Date.now();
   const report: ActionProgressReport = (progress) => {
     const site = new Error().stack?.split('\n').slice(2, 5).join(' | ');
-    journal.activityProgress(requestId, { ...progressPayload(progress, context.method, site), at: now() });
+    journal.activityProgress(requestId, progressReportOf(progress, context.method, site, now()));
   };
   const callOptions = { ...options, report } as O;
   let journalTarget = intent.target;

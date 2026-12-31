@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketService } from '../market-routes/market';
 import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
-import { withMarketJournal } from '../market-transaction/market-journal-write';
+import { progressReportOf, withMarketJournal } from '../market-transaction/market-journal-write';
 import type { ActionProgressReport } from '../market-transaction/market-types';
 import { marketLandedOf } from '../market-transaction/market-landing';
 import { marketWriteIntentOf } from '../market-write/intent';
@@ -433,5 +433,41 @@ describe('市场动作的真实进度', () => {
     expect(snapshot.activity[0]?.status).toBe('succeeded');
     expect(snapshot.activity[0]?.progress).toBeUndefined();
     expect(journal.store.serialize()).not.toContain('"progress"');
+  });
+});
+
+describe('进度投影 progressReportOf', () => {
+  it('★ 一份 ProgressStep 样本投成 kind=steps 的进度报告：派生 category、补 source / site / at，retry* 原样带上', () => {
+    expect(
+      progressReportOf(
+        {
+          done: 2,
+          total: 5,
+          stage: 'execute',
+          action: 'install-deps',
+          planId: 'plan-a',
+          retryReason: 'store-mismatch',
+          retryDetail: 'leftover',
+          retryCommand: 'pnpm add x',
+        },
+        'install',
+        'stack',
+        42,
+      ),
+    ).toEqual({
+      kind: 'steps',
+      done: 2,
+      total: 5,
+      stage: 'execute',
+      category: 'install',
+      action: 'install-deps',
+      planId: 'plan-a',
+      source: 'install',
+      site: 'stack',
+      retryReason: 'store-mismatch',
+      retryDetail: 'leftover',
+      retryCommand: 'pnpm add x',
+      at: 42,
+    });
   });
 });
