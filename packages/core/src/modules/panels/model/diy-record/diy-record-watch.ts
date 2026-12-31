@@ -3,6 +3,7 @@ import { type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { type RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { actBrowser } from '../diy-browser/diy-browser-act';
+import { tabsOf } from '../diy-browser/browser-result';
 import type { Wire } from '../diy-browser/diy-browser';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
@@ -69,14 +70,12 @@ async function stopCaptureQuiet(input: WatchFinishDeps): Promise<boolean> {
   }
 }
 
-async function recordTabCount(input: WatchFinishDeps): Promise<number> {
+async function recordTabCount(input: WatchFinishDeps): Promise<number | undefined> {
   try {
     const step = await actBrowser(input.wire, BROWSER_RECORD_SESSION, { op: { kind: 'tabs' } });
-    const box = step.payload;
-    const rows = Array.isArray(box) ? box : Array.isArray(box?.['data']) ? box['data'] : undefined;
-    return rows === undefined ? -1 : rows.length;
+    return tabsOf(step)?.length;
   } catch {
-    return -1;
+    return undefined;
   }
 }
 

@@ -3,7 +3,8 @@ import { plainLine } from '../diy-browser/diy-browser';
 import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { actBrowser } from '../diy-browser/diy-browser-act';
-import { bindCurrentTab, jsonOf, payloadOf, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser/diy-browser';
+import { bindCurrentTab, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser/diy-browser';
+import { jsonOf, payloadOf } from '../diy-browser/browser-result';
 import { cardSelectorOf } from '../diy/diy-scripts';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
@@ -183,18 +184,12 @@ describe('抠 JSON 与那一页的握手', () => {
 });
 
 describe('运行时输出怎么读：由命令面决定，外壳只负责托着', () => {
-  const read = (raw: string): unknown => {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null) return parsed;
-    const box = parsed as Record<string, unknown>;
-    if (typeof box['ok'] !== 'boolean') return parsed;
-    return typeof box['data'] === 'string' ? JSON.parse(box['data']) : box['data'];
-  };
-
-  it('★★ 没有读法就按裸 JSON 读（1.x 的集合）；给了读法就用它拆', () => {
+  it('★★ 裸字符串按 JSON 读；桥已经拆开信封时读 value', () => {
     expect(payloadOf(JSON.stringify({ href: 'u' }))).toMatchObject({ href: 'u' });
     expect(payloadOf(JSON.stringify({ ok: true, data: { href: 'u' } }))).toMatchObject({ ok: true });
-    expect(payloadOf(JSON.stringify({ ok: true, data: { href: 'u' } }), read)).toMatchObject({ href: 'u' });
+    expect(
+      payloadOf({ stdout: JSON.stringify({ ok: true, data: { href: 'u' } }), value: { href: 'u' } }),
+    ).toMatchObject({ href: 'u' });
   });
 
   it('★★ 桥已经把信封拆开了（2.x 的 data 里才有 url / title）', async () => {

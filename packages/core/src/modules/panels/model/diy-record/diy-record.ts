@@ -17,6 +17,7 @@ import { workbenchFocusBackOf } from '@/shared/api/host/workbench/workbench-envi
 
 import { actBrowser, type ActStep } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
+import { tabsOf } from '../diy-browser/browser-result';
 import { RECORD_ARM_SCRIPTS, RECORD_RESET_SCRIPT } from './diy-record-scripts';
 import { recordEval, type RecordSession } from './diy-record-tab';
 import type { CaptureRows } from './diy-record-capture';
@@ -271,31 +272,18 @@ export function detailOfCall(call: RecordCall, maxBytes: number): Record<string,
   return detailOfRow(rowOf(shape), DETAIL_WHERE_HOOK, 'hook', maxBytes, 0);
 }
 
-function blanksOf(pages: readonly Record<string, unknown>[] | null, keep: string): readonly string[] {
-  if (pages === null) return [];
+function blanksOf(pages: readonly Record<string, unknown>[] | undefined, keep: string): readonly string[] {
+  if (pages === undefined) return [];
   return pages
     .filter((one) => typeof one['url'] === 'string' && (one['url'] === '' || one['url'] === 'about:blank'))
     .map((one) => (typeof one['page'] === 'string' ? one['page'] : ''))
     .filter((one) => one !== '' && one !== keep);
 }
 
-function tabsOf(raw: string): readonly Record<string, unknown>[] | null {
-  const start = raw.indexOf('[');
-  const end = raw.lastIndexOf(']');
-  if (start === -1 || end <= start) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw.slice(start, end + 1));
-    if (!Array.isArray(parsed)) return null;
-    return parsed.filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null);
-  } catch {
-    return null;
-  }
-}
-
 async function sweepBlanksOf(wire: Wire | undefined, session: string): Promise<void> {
   const listed = await actBrowser(wire, session, { op: { kind: 'tabs' } });
-  const pages = tabsOf(listed.stdout);
-  if (pages === null) return;
+  const pages = tabsOf(listed);
+  if (pages === undefined) return;
   for (const one of blanksOf(pages, '')) {
     await actBrowser(wire, session, { op: { kind: 'close-tab', tab: one } });
   }
@@ -321,10 +309,10 @@ export async function closeRecordTab(
   tab?: string,
 ): Promise<boolean> {
   const listed = await actBrowser(wire, session, { op: { kind: 'tabs' } });
-  const pages = tabsOf(listed.stdout);
-  if (pages !== null && pages.length === 0) return true;
+  const pages = tabsOf(listed);
+  if (pages !== undefined && pages.length === 0) return true;
   const named = tab !== undefined && tab !== '' ? tab : '';
-  const known = named !== '' && pages !== null && pages.some((one) => one['page'] === named) ? named : '';
+  const known = named !== '' && pages !== undefined && pages.some((one) => one['page'] === named) ? named : '';
   const exact = pages?.find((one) => typeof one['url'] === 'string' && one['url'] === url);
   const found = exact === undefined ? '' : typeof exact['page'] === 'string' ? exact['page'] : '';
   const page = known !== '' ? known : found;

@@ -1,4 +1,5 @@
 import { actBrowser, actErrorOf } from '../diy-browser/diy-browser-act';
+import { tabsOf } from '../diy-browser/browser-result';
 import { recordEval, type RecordSession } from './diy-record-tab';
 import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import type { Wire } from '../diy-browser/diy-browser';
@@ -125,25 +126,10 @@ export async function openRecordPage(input: OpenRecordInput): Promise<{
 async function tabIdAtOf(input: OpenRecordInput, url: string): Promise<string | undefined> {
   const step = await actBrowser(input.wire, input.session, { op: { kind: 'tabs' } });
   if (!step.ok) return undefined;
-  const rows = Array.isArray(step.payload) ? step.payload : undefined;
-  const list = rows === undefined ? asRowsOf(step.stdout) : rows;
-  const hit = list.find((one) => samePageOf(textIn(one['url']), url));
+  const list = tabsOf(step);
+  const hit = list?.find((one) => samePageOf(textIn(one['url']), url));
   const tab = hit === undefined ? undefined : textIn(hit['page']);
   return tab === '' ? undefined : tab;
-}
-
-function asRowsOf(raw: string): ReadonlyArray<Record<string, unknown>> {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    const rows = Array.isArray(parsed)
-      ? parsed
-      : parsed !== null && typeof parsed === 'object' && Array.isArray((parsed as Record<string, unknown>)['data'])
-        ? ((parsed as Record<string, unknown>)['data'] as unknown[])
-        : [];
-    return rows.filter((one): one is Record<string, unknown> => one !== null && typeof one === 'object');
-  } catch {
-    return [];
-  }
 }
 
 function textIn(value: unknown): string {

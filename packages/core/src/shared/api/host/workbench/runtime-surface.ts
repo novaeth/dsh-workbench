@@ -19,10 +19,6 @@ function surfaceReaderOf<T>(
   return read === undefined ? undefined : (text: string) => read.call(surface, text);
 }
 
-export function browserReadOf(ctx: DshHostContext): ((stdout: string) => unknown) | undefined {
-  return surfaceReaderOf<unknown>(ctx, (surface) => surface.commandResult);
-}
-
 export function browserRowsOf(ctx: DshHostContext): ((text: string) => readonly BrowserCaptureRow[]) | undefined {
   return surfaceReaderOf<readonly BrowserCaptureRow[]>(ctx, (surface) => surface.browserCapture);
 }

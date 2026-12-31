@@ -4,7 +4,7 @@ import {
   type ReleaseOutcome,
   type ReleaseResumeState,
 } from '@dsh-workbench/shared/contract/protocol/release-outcome';
-import { jsonOf } from '../diy-browser/diy-browser';
+import { jsonOf } from '../diy-browser/browser-result';
 
 export interface ReleaseCliShellResult {
   readonly exitCode: number | null;

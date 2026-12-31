@@ -14,7 +14,7 @@ import type { BuildToolDeps } from './diy-build';
 import { runUnitCli, tailOf, unitToolOf } from './diy-build';
 import { plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
-import { jsonOf } from '../diy-browser/diy-browser';
+import { jsonOf } from '../diy-browser/browser-result';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { DIY_GATE_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';

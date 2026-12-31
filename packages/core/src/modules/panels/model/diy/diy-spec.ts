@@ -8,7 +8,7 @@ import { asNumber } from '../tools/tool-params';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
-import { jsonOf } from '../diy-browser/diy-browser';
+import { jsonOf } from '../diy-browser/browser-result';
 import { DIY_SPEC_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 

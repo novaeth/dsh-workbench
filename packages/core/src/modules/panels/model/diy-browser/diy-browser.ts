@@ -12,6 +12,7 @@ import type {
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { PAGE_PROBE, pageProbeReadOf } from '../diy/diy-page-script-protocol';
 import { evalPayloadOf } from '../diy/diy-eval';
+import { payloadOf } from './browser-result';
 
 export const LOOK_TIMEOUT_MS = 30000;
 
@@ -28,20 +29,6 @@ export function plainLine(command: string, argv: readonly string[]): string {
   return [command, ...argv].map(quoteShellArg).join(' ');
 }
 
-export function jsonOf(raw: string): Record<string, unknown> | undefined {
-  const start = raw.indexOf('{');
-  const end = raw.lastIndexOf('}');
-  if (start === -1 || end <= start) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(raw.slice(start, end + 1));
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export type WireRead = (stdout: string) => unknown;
-
 export interface Wire {
   readonly bridge?: BrowserBridgePort | undefined;
 }
@@ -51,27 +38,8 @@ export function wireOf(ctx: DshHostContext): Wire {
   return bridge === undefined ? {} : { bridge };
 }
 
-export function payloadOf(raw: string, read?: WireRead): Record<string, unknown> | undefined {
-  const text = raw.trim();
-  if (text === '') return undefined;
-  let value: unknown;
-  try {
-    value = read?.(text);
-  } catch {
-    value = undefined;
-  }
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) return value as Record<string, unknown>;
-  return jsonOf(text);
-}
-
 function withPayload(result: BrowserBridgeResult): BrowserStep {
-  const value = result.value;
-  const payload =
-    typeof value === 'object' && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : typeof value === 'string'
-        ? jsonOf(value)
-        : jsonOf(result.stdout);
+  const payload = payloadOf(result);
   return payload === undefined ? { ...result } : { ...result, payload };
 }
 
