@@ -13,85 +13,135 @@ import {
   PREFLIGHT_STEP_RUNNERS,
   preflightEarlyStartsOf,
   type PreflightRunFacts,
-  type PreflightRunnerContext,
+  type PreflightRunnerCore,
+  type PreflightStepInputs,
   type PreflightStepOutcome,
   type PreflightStepSeat,
   type PreflightStepTurn,
 } from '../preflight-step-runners.js';
 import { preflightStepOrder } from '../preflight-step-registry.js';
 
-interface HarnessOptions extends Partial<PreflightRunnerContext> {
+type HarnessOptions<K extends PreflightStepId> = {
   readonly skipped?: readonly PreflightStepId[];
   readonly previousSteps?: Partial<Record<PreflightStepId, PreflightStep>>;
+} & Partial<Pick<PreflightStepInputs[K], Exclude<keyof PreflightStepInputs[K], keyof PreflightRunnerCore>>>;
+
+interface HarnessState {
+  readonly core: PreflightRunnerCore;
+  readonly facts: PreflightRunFacts;
+  readonly patches: Array<{ id: PreflightStepId; patch: Partial<PreflightStep> }>;
+  readonly logs: Array<{ id: PreflightStepId; text: string }>;
+  readonly drops: PreflightStepId[];
+  readonly phases: string[];
+  readonly execCalls: Array<{ stepId: PreflightStepId; commandLine: string; retry: string | undefined; env: Readonly<Record<string, string>> | undefined }>;
 }
 
-function harness(options: HarnessOptions = {}) {
+function defaultInputOf<K extends PreflightStepId>(
+  id: K,
+  state: HarnessState,
+  previousSteps: Partial<Record<PreflightStepId, PreflightStep>>,
+): PreflightStepInputs[K] {
+  const { core, execCalls } = state;
+  const input = (() => {
+    switch (id) {
+      case 'toolchain':
+        return { ...core, probeToolchain: undefined };
+      case 'runtime':
+        return { ...core, runtimeCheck: undefined };
+      case 'host':
+        return { ...core, probeHost: undefined };
+      case 'cli':
+        return {
+          ...core,
+          withConsole: true,
+          installCommand: 'npm i -g opencli',
+          installed: undefined,
+          installedNote: undefined,
+          installedProblem: undefined,
+          probeVersion: async () => verdictOf(),
+          installOpencli: async () => ({ ok: true, detail: '' }),
+        };
+      case 'bridge':
+        return {
+          ...core,
+          withBridge: true,
+          extension: undefined,
+          desktopBrowser: undefined,
+          previous: (one: PreflightStepId) => previousSteps[one],
+          bridgeIssues: () => [],
+          probeBridge: async () => bridgeOf(),
+          warmReads: () => [],
+        };
+      case 'diy':
+        return { ...core, probeDiy: undefined, logger: undefined };
+      case 'warm':
+        return {
+          ...core,
+          withBridge: true,
+          command: 'opencli',
+          platform: 'darwin',
+          warmReads: () => [],
+          exec: async (stepId: PreflightStepId, commandLine: string, _timeoutMs: number, retry?: string, env?: Readonly<Record<string, string>>) => {
+            execCalls.push({ stepId, commandLine, retry, env });
+            return { kind: 'ok', stdout: '{}' };
+          },
+        };
+      default:
+        return core;
+    }
+  })();
+  return input as unknown as PreflightStepInputs[K];
+}
+
+function harness<K extends PreflightStepId>(
+  id: K,
+  options: HarnessOptions<K> = {} as HarnessOptions<K>,
+  shared?: HarnessState,
+) {
   const { skipped = [], previousSteps = {}, ...rest } = options;
-  const patches: Array<{ id: PreflightStepId; patch: Partial<PreflightStep> }> = [];
-  const logs: Array<{ id: PreflightStepId; text: string }> = [];
-  const drops: PreflightStepId[] = [];
-  const phases: string[] = [];
-  const execCalls: Array<{ stepId: PreflightStepId; commandLine: string; retry: string | undefined; env: Readonly<Record<string, string>> | undefined }> = [];
-  const facts: PreflightRunFacts = {};
-  const skipSet = new Set(skipped);
-  const sink = {
-    steps: [] as readonly PreflightStep[],
-    patch: (id: PreflightStepId, patch: Partial<PreflightStep>) => {
-      patches.push({ id, patch });
-    },
-    drop: (id: PreflightStepId) => {
-      drops.push(id);
-    },
-  };
-  const seatOf = (id: PreflightStepId): PreflightStepSeat => ({
-    patch: (patch) => {
-      patches.push({ id, patch });
-    },
-    drop: () => {
-      drops.push(id);
-    },
-    log: (text) => {
-      logs.push({ id, text });
-    },
-  });
-  const ctx: PreflightRunnerContext = {
-    command: 'opencli',
-    commandToken: "'opencli'",
-    platform: 'darwin',
-    withConsole: true,
-    withBridge: true,
-    installCommand: 'npm i -g opencli',
-    logger: undefined,
-    extension: undefined,
-    extensionDir: undefined,
-    desktopBrowser: undefined,
-    probeToolchain: undefined,
-    probeHost: undefined,
-    probeDiy: undefined,
-    runtimeCheck: undefined,
-    installed: undefined,
-    installedNote: undefined,
-    installedProblem: undefined,
-    facts,
-    sink,
-    skipped: (id) => skipSet.has(id),
-    previous: (id) => previousSteps[id],
-    bridgeIssues: () => [],
-    setPhase: (phase) => {
-      phases.push(phase);
-    },
-    seat: seatOf,
-    exec: async (stepId, commandLine, _timeoutMs, retry, env) => {
-      execCalls.push({ stepId, commandLine, retry, env });
-      return { kind: 'ok', stdout: '{}' };
-    },
-    probeVersion: async () => verdictOf(),
-    installOpencli: async () => ({ ok: true, detail: '' }),
-    probeBridge: async () => ({ ok: true, detail: '', issues: [] }),
-    warmReads: () => [],
-    ...rest,
-  };
-  return { ctx, facts, patches, logs, drops, phases, execCalls };
+  let state = shared;
+  if (state === undefined) {
+    const patches: HarnessState['patches'] = [];
+    const logs: HarnessState['logs'] = [];
+    const drops: PreflightStepId[] = [];
+    const phases: string[] = [];
+    const execCalls: HarnessState['execCalls'] = [];
+    const facts: PreflightRunFacts = {};
+    const skipSet = new Set(skipped);
+    const sink = {
+      steps: [] as readonly PreflightStep[],
+      patch: (stepId: PreflightStepId, patch: Partial<PreflightStep>) => {
+        patches.push({ id: stepId, patch });
+      },
+      drop: (stepId: PreflightStepId) => {
+        drops.push(stepId);
+      },
+    };
+    const seatOf = (stepId: PreflightStepId): PreflightStepSeat => ({
+      patch: (patch) => {
+        patches.push({ id: stepId, patch });
+      },
+      drop: () => {
+        drops.push(stepId);
+      },
+      log: (text) => {
+        logs.push({ id: stepId, text });
+      },
+    });
+    const core: PreflightRunnerCore = {
+      facts,
+      sink,
+      skipped: (stepId) => skipSet.has(stepId),
+      setPhase: (phase) => {
+        phases.push(phase);
+      },
+      seat: seatOf,
+    };
+    state = { core, facts, patches, logs, drops, phases, execCalls };
+  }
+  const defaults = defaultInputOf(id, state, previousSteps);
+  const ctx = { ...defaults, ...rest } as unknown as PreflightStepInputs[K];
+  return { ...state, ctx };
 }
 
 function verdictOf(extra: Partial<OpencliVersionVerdict> = {}): OpencliVersionVerdict {
@@ -110,7 +160,11 @@ function diyOf(extra: Partial<DiyPresetVerdict> = {}): DiyPresetVerdict {
   return { ok: true, detail: '3 个预设可用', rows: [], ...extra };
 }
 
-async function turnOf(id: PreflightStepId, ctx: PreflightRunnerContext, opened?: unknown): Promise<PreflightStepTurn> {
+async function turnOf<K extends PreflightStepId>(
+  id: K,
+  ctx: PreflightStepInputs[K],
+  opened?: unknown,
+): Promise<PreflightStepTurn> {
   return await PREFLIGHT_STEP_RUNNERS[id].settle(ctx, opened);
 }
 
@@ -134,7 +188,7 @@ describe('runner 表：7 个步骤各有一条，与走查顺序同集合', () =
 
 describe('toolchain runner', () => {
   it('没配置也不该跑 → 直接 continue，不碰 steps', async () => {
-    const h = harness();
+    const h = harness('toolchain');
     const turn = await turnOf('toolchain', h.ctx);
     expect(turn).toEqual({ kind: 'continue' });
     expect(h.patches).toEqual([]);
@@ -143,7 +197,7 @@ describe('toolchain runner', () => {
 
   it('被跳过 → 不调 probe', async () => {
     const probeToolchain = vi.fn(async () => toolchainOf());
-    const h = harness({ probeToolchain, skipped: ['toolchain'] });
+    const h = harness('toolchain', { probeToolchain, skipped: ['toolchain'] });
     expect(await turnOf('toolchain', h.ctx)).toEqual({ kind: 'continue' });
     expect(probeToolchain).not.toHaveBeenCalled();
     expect(h.patches).toEqual([]);
@@ -151,7 +205,7 @@ describe('toolchain runner', () => {
 
   it('通过且缺 pnpm → 先 running 后 ok，日志里多一句警告，结果槽记下报告', async () => {
     const report = toolchainOf({ pnpmProblem: true, detail: 'node 22' });
-    const h = harness({ probeToolchain: async () => report });
+    const h = harness('toolchain', { probeToolchain: async () => report });
     expect(await turnOf('toolchain', h.ctx)).toEqual({ kind: 'continue' });
     expect(h.patches).toEqual([
       { id: 'toolchain', patch: { status: 'running', action: 'node --version · npm --version · pnpm --version' } },
@@ -165,7 +219,7 @@ describe('toolchain runner', () => {
   });
 
   it('诊断行逐条落日志', async () => {
-    const h = harness({ probeToolchain: async () => toolchainOf({ diagnostics: ['找不到 node', 'PATH=…'] }) });
+    const h = harness('toolchain', { probeToolchain: async () => toolchainOf({ diagnostics: ['找不到 node', 'PATH=…'] }) });
     await turnOf('toolchain', h.ctx);
     expect(h.logs.map((one) => one.text)).toEqual([
       'node 22 · npm 10 · pnpm 9',
@@ -175,17 +229,17 @@ describe('toolchain runner', () => {
   });
 
   it('探测卡住 → halt 去 host', async () => {
-    const h = harness({ probeToolchain: async () => toolchainOf({ ok: false, stalled: true, detail: '没返回' }) });
+    const h = harness('toolchain', { probeToolchain: async () => toolchainOf({ ok: false, stalled: true, detail: '没返回' }) });
     expect(await turnOf('toolchain', h.ctx)).toEqual({ kind: 'halt', failure: 'host', error: '没返回', guidance: 'host' });
   });
 
   it('宿主坏了 → halt 去 host', async () => {
-    const h = harness({ probeToolchain: async () => toolchainOf({ ok: false, hostBroken: true, detail: '宿主拒绝' }) });
+    const h = harness('toolchain', { probeToolchain: async () => toolchainOf({ ok: false, hostBroken: true, detail: '宿主拒绝' }) });
     expect(await turnOf('toolchain', h.ctx)).toEqual({ kind: 'halt', failure: 'host', error: '宿主拒绝', guidance: 'host' });
   });
 
   it('只是缺东西 → halt 去 install', async () => {
-    const h = harness({ probeToolchain: async () => toolchainOf({ ok: false, detail: '没找到 node 与 pnpm' }) });
+    const h = harness('toolchain', { probeToolchain: async () => toolchainOf({ ok: false, detail: '没找到 node 与 pnpm' }) });
     expect(await turnOf('toolchain', h.ctx)).toEqual({
       kind: 'halt',
       failure: 'missing',
@@ -195,7 +249,7 @@ describe('toolchain runner', () => {
   });
 
   it('probe 抛错 → 当成工具链探测未能启动，halt 去 install', async () => {
-    const h = harness({ probeToolchain: async () => Promise.reject(new Error('炸了')) });
+    const h = harness('toolchain', { probeToolchain: async () => Promise.reject(new Error('炸了')) });
     expect(await turnOf('toolchain', h.ctx)).toEqual({
       kind: 'halt',
       failure: 'missing',
@@ -211,7 +265,7 @@ describe('toolchain runner', () => {
 
 describe('runtime runner', () => {
   it('通过 → 落 ok', async () => {
-    const h = harness({ runtimeCheck: async () => ({ ok: true, detail: 'dsh 0.9.1' }) });
+    const h = harness('runtime', { runtimeCheck: async () => ({ ok: true, detail: 'dsh 0.9.1' }) });
     expect(await turnOf('runtime', h.ctx)).toEqual({ kind: 'continue' });
     expect(h.logs).toEqual([
       { id: 'runtime', text: '> 检查运行环境' },
@@ -224,7 +278,7 @@ describe('runtime runner', () => {
   });
 
   it('不通过 → halt 去 install', async () => {
-    const h = harness({ runtimeCheck: async () => ({ ok: false, detail: 'dsh 太旧' }) });
+    const h = harness('runtime', { runtimeCheck: async () => ({ ok: false, detail: 'dsh 太旧' }) });
     expect(await turnOf('runtime', h.ctx)).toEqual({
       kind: 'halt',
       failure: 'missing',
@@ -234,7 +288,7 @@ describe('runtime runner', () => {
   });
 
   it('runtimeCheck 抛错 → 把报错当 detail 再 halt', async () => {
-    const h = harness({ runtimeCheck: async () => Promise.reject(new Error('读不到版本')) });
+    const h = harness('runtime', { runtimeCheck: async () => Promise.reject(new Error('读不到版本')) });
     expect(await turnOf('runtime', h.ctx)).toEqual({
       kind: 'halt',
       failure: 'missing',
@@ -245,7 +299,7 @@ describe('runtime runner', () => {
 
   it('被跳过 → 不调 runtimeCheck', async () => {
     const runtimeCheck = vi.fn(async () => ({ ok: true, detail: '' }));
-    const h = harness({ runtimeCheck, skipped: ['runtime'] });
+    const h = harness('runtime', { runtimeCheck, skipped: ['runtime'] });
     expect(await turnOf('runtime', h.ctx)).toEqual({ kind: 'continue' });
     expect(runtimeCheck).not.toHaveBeenCalled();
   });
@@ -253,7 +307,7 @@ describe('runtime runner', () => {
 
 describe('host runner', () => {
   it('没有 standing → drop 掉 host 步', async () => {
-    const h = harness();
+    const h = harness('host');
     expect(await turnOf('host', h.ctx)).toEqual({ kind: 'continue' });
     expect(h.drops).toEqual(['host']);
     expect(h.facts.host).toEqual({});
@@ -267,7 +321,7 @@ describe('host runner', () => {
       command: 'dsh upgrade',
       facts: { version: '0.8.0' },
     };
-    const h = harness({ probeHost: () => standing });
+    const h = harness('host', { probeHost: () => standing });
     expect(await turnOf('host', h.ctx)).toEqual({ kind: 'continue' });
     expect(h.patches).toEqual([
       { id: 'host', patch: { status: 'warn', detail: 'dsh 0.8.0', command: 'dsh upgrade' } },
@@ -276,7 +330,7 @@ describe('host runner', () => {
   });
 
   it('被跳过也照常落座', async () => {
-    const h = harness({ probeHost: () => ({ tier: 'ok', facts: { version: '0.9.1' } }), skipped: ['host'] });
+    const h = harness('host', { probeHost: () => ({ tier: 'ok', facts: { version: '0.9.1' } }), skipped: ['host'] });
     await turnOf('host', h.ctx);
     expect(h.facts.host).toEqual({ facts: { version: '0.9.1' } });
   });
@@ -284,13 +338,13 @@ describe('host runner', () => {
 
 describe('cli runner', () => {
   it('没有控制台或跳过 → 不动', async () => {
-    const a = harness({ withConsole: false, skipped: ['cli'] });
+    const a = harness('cli', { withConsole: false, skipped: ['cli'] });
     expect(await turnOf('cli', a.ctx)).toEqual({ kind: 'continue' });
     expect(a.patches).toEqual([]);
   });
 
   it('版本合格 → running(check) → 探测前日志 → ok', async () => {
-    const h = harness({
+    const h = harness('cli', {
       installed: () => true,
       installedNote: () => '1.8.8',
       probeVersion: async () => verdictOf({ detail: '2.0.2' }),
@@ -304,7 +358,7 @@ describe('cli runner', () => {
   });
 
   it('不在磁盘上 → 探测前日志带上问题描述', async () => {
-    const h = harness({
+    const h = harness('cli', {
       installed: () => false,
       installedProblem: () => '没找到',
       probeVersion: async () => verdictOf(),
@@ -314,7 +368,7 @@ describe('cli runner', () => {
   });
 
   it('版本要装且装失败 → halt 由 cliRepair 给分类，phase 走过 installing', async () => {
-    const h = harness({
+    const h = harness('cli', {
       probeVersion: async () => verdictOf({ ok: false, missing: true, detail: 'opencli: not found' }),
       installOpencli: async () => ({ ok: false, detail: 'npm 下载失败' }),
     });
@@ -328,7 +382,7 @@ describe('cli runner', () => {
   });
 
   it('版本方案给 host 指引 → halt 一律去 host', async () => {
-    const h = harness({
+    const h = harness('cli', {
       probeVersion: async () => verdictOf({ ok: false, stalled: true, detail: '没返回' }),
     });
     expect(await turnOf('cli', h.ctx)).toEqual({ kind: 'halt', failure: 'host', error: '没返回', guidance: 'host' });
@@ -337,21 +391,21 @@ describe('cli runner', () => {
 
 describe('bridge runner', () => {
   it('open 写 running；跳过时不 open', async () => {
-    const h = harness();
+    const h = harness('bridge');
     PREFLIGHT_STEP_RUNNERS.bridge.open?.(h.ctx);
     expect(h.patches).toEqual([{ id: 'bridge', patch: { status: 'running', action: '检查浏览器通道' } }]);
     expect(PREFLIGHT_STEP_RUNNERS.bridge.openBefore).toBeUndefined();
   });
 
   it('卡住 → 落 failed 再 halt 去 host', async () => {
-    const h = harness({ probeBridge: async () => bridgeOf({ ok: false, detail: '没返回', issues: ['unknown'], stalled: true }) });
+    const h = harness('bridge', { probeBridge: async () => bridgeOf({ ok: false, detail: '没返回', issues: ['unknown'], stalled: true }) });
     expect(await turnOf('bridge', h.ctx)).toEqual({ kind: 'halt', failure: 'host', error: '没返回', guidance: 'host' });
     expect(h.patches).toEqual([{ id: 'bridge', patch: { status: 'failed', detail: '没返回', action: undefined } }]);
   });
 
   it('通过且没有偏差 → ok，extensionIncompatible 为 false', async () => {
     const bridge = bridgeOf({ command: undefined });
-    const h = harness({ probeBridge: async () => bridge });
+    const h = harness('bridge', { probeBridge: async () => bridge });
     expect(await turnOf('bridge', h.ctx)).toEqual({ kind: 'continue' });
     expect(h.patches).toEqual([{ id: 'bridge', patch: { status: 'ok', detail: '桥接通了', action: undefined } }]);
     expect(h.facts.bridge).toBe(bridge);
@@ -359,7 +413,7 @@ describe('bridge runner', () => {
   });
 
   it('扩展版本落后 → warn，detail 把偏差拼在后头', async () => {
-    const h = harness({
+    const h = harness('bridge', {
       extension: { dir: '/ext', version: '2.0.0' },
       probeBridge: async () => bridgeOf({ facts: { extension: '1.0.0' } }),
     });
@@ -373,7 +427,7 @@ describe('bridge runner', () => {
   });
 
   it('扩展不兼容 → failed 而不是 warn', async () => {
-    const h = harness({ probeBridge: async () => bridgeOf({ ok: false, detail: '扩展太老', issues: ['extension-incompatible'] }) });
+    const h = harness('bridge', { probeBridge: async () => bridgeOf({ ok: false, detail: '扩展太老', issues: ['extension-incompatible'] }) });
     await turnOf('bridge', h.ctx);
     expect(h.patches).toEqual([{ id: 'bridge', patch: { status: 'failed', detail: '扩展太老', action: undefined } }]);
     expect(h.facts.extensionIncompatible).toBe(true);
@@ -383,7 +437,7 @@ describe('bridge runner', () => {
     const first = bridgeOf({ ok: false, detail: 'daemon 不在', issues: ['daemon'], command: 'opencli daemon start' });
     const again = bridgeOf({ ok: true, detail: '桥接通了', command: undefined });
     const probeBridge = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(again);
-    const h = harness({ probeBridge, warmReads: () => [['demo', 'issues']] });
+    const h = harness('bridge', { probeBridge, warmReads: () => [['demo', 'issues']] });
     const turn = await turnOf('bridge', h.ctx);
     expect(turn.kind).toBe('deferred');
     expect(h.patches).toEqual([]);
@@ -395,7 +449,7 @@ describe('bridge runner', () => {
   });
 
   it('通道不通且不能预热 → 直接 warn，并交出修法命令', async () => {
-    const h = harness({
+    const h = harness('bridge', {
       probeBridge: async () => bridgeOf({ ok: false, detail: '扩展没开', issues: ['extension'], command: 'opencli doctor --fix' }),
     });
     expect(await turnOf('bridge', h.ctx)).toEqual({ kind: 'continue' });
@@ -409,7 +463,7 @@ describe('bridge runner', () => {
 
   it('跳过时沿用上一份快照拼结论，不再探测', async () => {
     const probeBridge = vi.fn(async () => bridgeOf());
-    const h = harness({
+    const h = harness('bridge', {
       probeBridge,
       skipped: ['bridge'],
       previousSteps: { bridge: { id: 'bridge', status: 'ok', detail: '上次通了' } },
@@ -421,7 +475,7 @@ describe('bridge runner', () => {
 
   it('没过桥接能力 → 当通过，不动', async () => {
     const probeBridge = vi.fn(async () => bridgeOf());
-    const h = harness({ probeBridge, withBridge: false });
+    const h = harness('bridge', { probeBridge, withBridge: false });
     expect(await turnOf('bridge', h.ctx)).toEqual({ kind: 'continue' });
     expect(probeBridge).not.toHaveBeenCalled();
     expect(h.facts.bridge?.ok).toBe(true);
@@ -430,20 +484,20 @@ describe('bridge runner', () => {
 
 describe('diy runner', () => {
   it('open 起探并写 running；没配置则什么都不做', async () => {
-    const h = harness();
+    const h = harness('diy');
     expect(PREFLIGHT_STEP_RUNNERS.diy.open?.(h.ctx)).toBeUndefined();
     expect(h.patches).toEqual([]);
   });
 
   it('没起过或跳过 → 不排进延迟表', async () => {
-    const h = harness({ probeDiy: async () => undefined });
+    const h = harness('diy', { probeDiy: async () => undefined });
     expect(await turnOf('diy', h.ctx, undefined)).toEqual({ kind: 'continue' });
-    const skipped = harness({ probeDiy: async () => undefined, skipped: ['diy'] });
+    const skipped = harness('diy', { probeDiy: async () => undefined, skipped: ['diy'] });
     expect(await turnOf('diy', skipped.ctx, Promise.resolve(diyOf()))).toEqual({ kind: 'continue' });
   });
 
   it('起探写 running，结论排进延迟表', async () => {
-    const h = harness({ probeDiy: async () => diyOf() });
+    const h = harness('diy', { probeDiy: async () => diyOf() });
     const opened = PREFLIGHT_STEP_RUNNERS.diy.open?.(h.ctx);
     expect(h.patches).toEqual([{ id: 'diy', patch: { status: 'running' } }]);
     const turn = await turnOf('diy', h.ctx, opened);
@@ -452,7 +506,7 @@ describe('diy runner', () => {
   });
 
   it('deferred 落定：没有结论 → drop 掉 diy 步', async () => {
-    const h = harness({ probeDiy: async () => undefined });
+    const h = harness('diy', { probeDiy: async () => undefined });
     const opened = PREFLIGHT_STEP_RUNNERS.diy.open?.(h.ctx);
     const turn = await turnOf('diy', h.ctx, opened);
     expect(await deferredOf(turn)()).toEqual({ kind: 'continue' });
@@ -461,7 +515,7 @@ describe('diy runner', () => {
   });
 
   it('deferred 落定：通过 → 落 ok', async () => {
-    const h = harness({ probeDiy: async () => diyOf({ detail: '3 个预设可用' }) });
+    const h = harness('diy', { probeDiy: async () => diyOf({ detail: '3 个预设可用' }) });
     const opened = PREFLIGHT_STEP_RUNNERS.diy.open?.(h.ctx);
     const turn = await turnOf('diy', h.ctx, opened);
     expect(await deferredOf(turn)()).toEqual({ kind: 'continue' });
@@ -472,11 +526,15 @@ describe('diy runner', () => {
   });
 
   it('宿主 dsh 旧 → gap 归为 older-dsh 并带上升级命令', async () => {
-    const h = harness({
-      probeDiy: async () => diyOf({ ok: false, rows: ['a'], detail: '预设缺字段' }),
+    const hostHarness = harness('host', {
       probeHost: () => ({ tier: 'older', runtime: 'dsh 0.8.0', verified: '0.9.1' }),
     });
-    await turnOf('host', h.ctx);
+    await turnOf('host', hostHarness.ctx);
+    const h = harness(
+      'diy',
+      { probeDiy: async () => diyOf({ ok: false, rows: ['a'], detail: '预设缺字段' }) },
+      hostHarness,
+    );
     const opened = PREFLIGHT_STEP_RUNNERS.diy.open?.(h.ctx);
     const turn = await turnOf('diy', h.ctx, opened);
     await deferredOf(turn)();
@@ -487,19 +545,19 @@ describe('diy runner', () => {
 
 describe('warm runner', () => {
   it('没过桥接能力或没有声明要预热 → 不动', async () => {
-    const h = harness({ withBridge: false, warmReads: () => [['demo', 'issues']] });
+    const h = harness('warm', { withBridge: false, warmReads: () => [['demo', 'issues']] });
     expect(await turnOf('warm', h.ctx)).toEqual({ kind: 'continue' });
-    const noReads = harness({ warmReads: () => [] });
+    const noReads = harness('warm', { warmReads: () => [] });
     expect(await turnOf('warm', noReads.ctx)).toEqual({ kind: 'continue' });
     expect(h.patches).toEqual([]);
   });
 
   it('桥接通不了且不是能预热的毛病 → 落 warn，不碰桥接座', async () => {
-    const h = harness({
-      warmReads: () => [['demo', 'issues']],
+    const bridge = harness('bridge', {
       probeBridge: async () => bridgeOf({ ok: false, detail: '扩展太老', issues: ['extension-incompatible'] }),
     });
-    await turnOf('bridge', h.ctx, undefined);
+    await turnOf('bridge', bridge.ctx, undefined);
+    const h = harness('warm', { warmReads: () => [['demo', 'issues']] }, bridge);
     h.patches.length = 0;
     expect(await turnOf('warm', h.ctx)).toEqual({ kind: 'continue' });
     expect(h.patches).toEqual([{ id: 'warm', patch: { status: 'warn', detail: '' } }]);
@@ -511,7 +569,7 @@ describe('warm runner', () => {
       ['demo', 'issues'],
       ['inventory', 'enterprises'],
     ];
-    const h = harness({ warmReads: reads });
+    const h = harness('warm', { warmReads: reads });
     expect(await turnOf('warm', h.ctx)).toEqual({ kind: 'continue' });
     expect(h.patches).toEqual([
       { id: 'warm', patch: { status: 'running', action: '预热浏览器站点' } },
@@ -529,12 +587,16 @@ describe('warm runner', () => {
       ['demo', 'issues'],
       ['inventory', 'enterprises', '--pageSize', '1'],
     ];
-    const h = harness({ warmReads: reads });
     let index = 0;
-    h.ctx.exec = async () => {
-      index += 1;
-      return index === 2 ? { kind: 'nonzero', detail: '权限不够' } : { kind: 'ok', stdout: '{}' };
-    };
+    const h = harness('warm', {
+      warmReads: reads,
+      exec: async () => {
+        index += 1;
+        return index === 2
+          ? { kind: 'nonzero', detail: '权限不够' }
+          : { kind: 'ok', stdout: '{}' };
+      },
+    });
     await turnOf('warm', h.ctx);
     expect(h.patches[1]).toEqual({
       id: 'warm',
@@ -543,10 +605,11 @@ describe('warm runner', () => {
   });
 
   it('warm 不写桥接座', async () => {
-    const h = harness({ warmReads: () => [['demo', 'issues']] });
-    await turnOf('bridge', h.ctx, undefined);
-    const bridgePatchCount = h.patches.filter((one) => one.id === 'bridge').length;
+    const bridge = harness('bridge');
+    await turnOf('bridge', bridge.ctx, undefined);
+    const bridgePatchCount = bridge.patches.filter((one) => one.id === 'bridge').length;
+    const h = harness('warm', { warmReads: () => [['demo', 'issues']] }, bridge);
     await turnOf('warm', h.ctx);
-    expect(h.patches.filter((one) => one.id === 'bridge')).toHaveLength(bridgePatchCount);
+    expect(bridge.patches.filter((one) => one.id === 'bridge')).toHaveLength(bridgePatchCount);
   });
 });

@@ -34,31 +34,56 @@ export interface PreflightRunFacts {
   diy?: PreflightDiyGap | undefined;
 }
 
-export interface PreflightRunnerContext {
-  readonly command: string;
-  readonly commandToken: string;
-  readonly platform: NodeJS.Platform | undefined;
-  readonly withConsole: boolean;
-  readonly withBridge: boolean;
-  readonly installCommand: string;
-  readonly logger: { warn?(message: string): void } | undefined;
-  readonly extension: ExtensionTarget | undefined;
-  readonly extensionDir: string | undefined;
-  readonly desktopBrowser: DesktopBrowser | undefined;
+export interface PreflightRunnerCore {
+  readonly facts: PreflightRunFacts;
+  readonly sink: StepSink;
+  seat(id: PreflightStepId): PreflightStepSeat;
+  skipped(id: PreflightStepId): boolean;
+  setPhase(phase: 'checking' | 'installing'): void;
+}
+
+export interface PreflightToolchainInput extends PreflightRunnerCore {
   readonly probeToolchain: (() => Promise<ToolchainReport>) | undefined;
-  readonly probeHost: (() => PreflightHostStanding | undefined) | undefined;
-  readonly probeDiy: (() => Promise<DiyPresetVerdict | undefined>) | undefined;
+}
+
+export interface PreflightRuntimeInput extends PreflightRunnerCore {
   readonly runtimeCheck: (() => Promise<{ ok: boolean; detail: string }>) | undefined;
+}
+
+export interface PreflightHostInput extends PreflightRunnerCore {
+  readonly probeHost: (() => PreflightHostStanding | undefined) | undefined;
+}
+
+export interface PreflightCliInput extends PreflightRunnerCore {
+  readonly withConsole: boolean;
+  readonly installCommand: string;
   readonly installed: (() => boolean) | undefined;
   readonly installedNote: (() => string | undefined) | undefined;
   readonly installedProblem: (() => string | undefined) | undefined;
-  readonly facts: PreflightRunFacts;
-  readonly sink: StepSink;
-  skipped(id: PreflightStepId): boolean;
-  previous(id: PreflightStepId): PreflightStep | undefined;
-  bridgeIssues(): readonly PreflightBridgeIssue[];
-  setPhase(phase: 'checking' | 'installing'): void;
-  seat(id: PreflightStepId): PreflightStepSeat;
+  readonly probeVersion: () => Promise<OpencliVersionVerdict>;
+  readonly installOpencli: () => Promise<{ ok: boolean; detail: string }>;
+}
+
+export interface PreflightBridgeInput extends PreflightRunnerCore {
+  readonly withBridge: boolean;
+  readonly extension: ExtensionTarget | undefined;
+  readonly desktopBrowser: DesktopBrowser | undefined;
+  readonly previous: (id: PreflightStepId) => PreflightStep | undefined;
+  readonly bridgeIssues: () => readonly PreflightBridgeIssue[];
+  readonly probeBridge: () => Promise<BridgeVerdict>;
+  readonly warmReads: () => readonly (readonly string[])[];
+}
+
+export interface PreflightDiyInput extends PreflightRunnerCore {
+  readonly probeDiy: (() => Promise<DiyPresetVerdict | undefined>) | undefined;
+  readonly logger: { warn?(message: string): void } | undefined;
+}
+
+export interface PreflightWarmInput extends PreflightRunnerCore {
+  readonly withBridge: boolean;
+  readonly command: string;
+  readonly platform: NodeJS.Platform | undefined;
+  readonly warmReads: () => readonly (readonly string[])[];
   exec(
     stepId: PreflightStepId,
     commandLine: string,
@@ -66,10 +91,16 @@ export interface PreflightRunnerContext {
     retry?: 'safe' | 'never',
     env?: Readonly<Record<string, string>>,
   ): Promise<BridgeExec>;
-  probeVersion(): Promise<OpencliVersionVerdict>;
-  installOpencli(): Promise<{ ok: boolean; detail: string }>;
-  probeBridge(): Promise<BridgeVerdict>;
-  warmReads(): readonly (readonly string[])[];
+}
+
+export interface PreflightStepInputs {
+  readonly toolchain: PreflightToolchainInput;
+  readonly runtime: PreflightRuntimeInput;
+  readonly host: PreflightHostInput;
+  readonly cli: PreflightCliInput;
+  readonly bridge: PreflightBridgeInput;
+  readonly diy: PreflightDiyInput;
+  readonly warm: PreflightWarmInput;
 }
 
 export type PreflightStepOutcome =
@@ -85,11 +116,15 @@ export type PreflightStepTurn =
   | PreflightStepOutcome
   | { readonly kind: 'deferred'; readonly settle: () => Promise<PreflightStepOutcome> };
 
-export interface PreflightStepRunner {
+export interface PreflightStepRunner<I extends PreflightRunnerCore> {
   readonly openBefore?: PreflightStepId | undefined;
-  open?(ctx: PreflightRunnerContext): unknown;
-  settle(ctx: PreflightRunnerContext, opened: unknown): PreflightStepTurn | Promise<PreflightStepTurn>;
+  open?(input: I): unknown;
+  settle(input: I, opened: unknown): PreflightStepTurn | Promise<PreflightStepTurn>;
 }
+
+export type PreflightStepRunnerMap = {
+  readonly [K in PreflightStepId]: PreflightStepRunner<PreflightStepInputs[K]>;
+};
 
 const CONTINUE: PreflightStepOutcome = { kind: 'continue' };
 
@@ -97,7 +132,7 @@ function halt(failure: PreflightFailure, error: string, guidance: PreflightGuida
   return { kind: 'halt', failure, error, guidance };
 }
 
-const toolchainRunner: PreflightStepRunner = {
+const toolchainRunner: PreflightStepRunner<PreflightToolchainInput> = {
   async settle(ctx) {
     if (ctx.skipped('toolchain') || ctx.probeToolchain === undefined) return CONTINUE;
     const seat = ctx.seat('toolchain');
@@ -129,7 +164,7 @@ const toolchainRunner: PreflightStepRunner = {
   },
 };
 
-const runtimeRunner: PreflightStepRunner = {
+const runtimeRunner: PreflightStepRunner<PreflightRuntimeInput> = {
   async settle(ctx) {
     if (ctx.skipped('runtime') || ctx.runtimeCheck === undefined) return CONTINUE;
     const seat = ctx.seat('runtime');
@@ -146,14 +181,14 @@ const runtimeRunner: PreflightStepRunner = {
   },
 };
 
-const hostRunner: PreflightStepRunner = {
+const hostRunner: PreflightStepRunner<PreflightHostInput> = {
   settle(ctx) {
     ctx.facts.host = settleHostStep(ctx.probeHost?.(), ctx.sink);
     return CONTINUE;
   },
 };
 
-const cliRunner: PreflightStepRunner = {
+const cliRunner: PreflightStepRunner<PreflightCliInput> = {
   async settle(ctx) {
     if (ctx.skipped('cli') || !ctx.withConsole) return CONTINUE;
     const seat = ctx.seat('cli');
@@ -189,7 +224,7 @@ const cliRunner: PreflightStepRunner = {
   },
 };
 
-const bridgeRunner: PreflightStepRunner = {
+const bridgeRunner: PreflightStepRunner<PreflightBridgeInput> = {
   open(ctx) {
     ctx.seat('bridge').patch({ status: 'running', action: '检查浏览器通道' });
   },
@@ -242,7 +277,7 @@ const bridgeRunner: PreflightStepRunner = {
   },
 };
 
-const diyRunner: PreflightStepRunner = {
+const diyRunner: PreflightStepRunner<PreflightDiyInput> = {
   openBefore: 'cli',
   open(ctx) {
     if (ctx.probeDiy === undefined) return undefined;
@@ -269,7 +304,7 @@ const diyRunner: PreflightStepRunner = {
   },
 };
 
-const warmRunner: PreflightStepRunner = {
+const warmRunner: PreflightStepRunner<PreflightWarmInput> = {
   async settle(ctx) {
     if (!ctx.withBridge) return CONTINUE;
     const reads = ctx.warmReads();
@@ -296,7 +331,7 @@ const warmRunner: PreflightStepRunner = {
   },
 };
 
-export const PREFLIGHT_STEP_RUNNERS: Record<PreflightStepId, PreflightStepRunner> = {
+export const PREFLIGHT_STEP_RUNNERS: PreflightStepRunnerMap = {
   toolchain: toolchainRunner,
   runtime: runtimeRunner,
   host: hostRunner,

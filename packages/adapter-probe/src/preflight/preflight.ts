@@ -21,10 +21,12 @@ import type { DiyPresetVerdict } from './diy-preset-health.js';
 import {
   PREFLIGHT_STEP_RUNNERS,
   preflightEarlyStartsOf,
-  type PreflightRunnerContext,
+  type PreflightRunnerCore,
   type PreflightRunFacts,
+  type PreflightStepInputs,
   type PreflightStepOutcome,
   type PreflightStepSeat,
+  type PreflightStepTurn,
 } from './preflight-step-runners.js';
 import { patchPreflightStep, preflightSkipOf, preflightStepsOf, preflightStepOrder, type PreflightStepPresence } from './preflight-step-registry.js';
 import { opencliInstallCommand } from '../install/install.js';
@@ -62,6 +64,23 @@ export type {
 export interface Preflight {
   run(options?: { hard?: boolean; only?: PreflightStepId }): Promise<PreflightSnapshot>;
   snapshot(): PreflightSnapshot;
+}
+
+function openStepOf<K extends PreflightStepId>(
+  id: K,
+  inputs: PreflightStepInputs,
+  opened: Map<PreflightStepId, unknown>,
+): void {
+  const runner = PREFLIGHT_STEP_RUNNERS[id];
+  if (runner.open !== undefined) opened.set(id, runner.open(inputs[id]));
+}
+
+async function settleStepOf<K extends PreflightStepId>(
+  id: K,
+  inputs: PreflightStepInputs,
+  opened: unknown,
+): Promise<PreflightStepTurn> {
+  return await PREFLIGHT_STEP_RUNNERS[id].settle(inputs[id], opened);
 }
 
 export function opencliInstallCommandDefault(): string {
@@ -300,38 +319,41 @@ const stepSink = {
     });
 
     const facts: PreflightRunFacts = {};
-    const ctx: PreflightRunnerContext = {
-      command,
-      commandToken,
-      platform,
-      withConsole,
-      withBridge,
-      installCommand,
-      logger,
-      extension,
-      extensionDir: options.extensionDir,
-      desktopBrowser: options.desktopBrowser,
-      probeToolchain: options.probeToolchain,
-      probeHost: options.probeHost,
-      probeDiy: options.probeDiy,
-      runtimeCheck: options.runtimeCheck,
-      installed: options.installed,
-      installedNote: options.installedNote,
-      installedProblem: options.installedProblem,
+    const core: PreflightRunnerCore = {
       facts,
       sink: stepSink,
       skipped: skip,
-      previous: (id) => previous.get(id),
-      bridgeIssues: () => (current.bridgeIssues ?? []) as readonly PreflightBridgeIssue[],
       setPhase: (phase) => {
         set({ phase });
       },
       seat: seatOf,
-      exec,
-      probeVersion,
-      installOpencli,
-      probeBridge,
-      warmReads,
+    };
+    const inputs: PreflightStepInputs = {
+      toolchain: { ...core, probeToolchain: options.probeToolchain },
+      runtime: { ...core, runtimeCheck: options.runtimeCheck },
+      host: { ...core, probeHost: options.probeHost },
+      cli: {
+        ...core,
+        withConsole,
+        installCommand,
+        installed: options.installed,
+        installedNote: options.installedNote,
+        installedProblem: options.installedProblem,
+        probeVersion,
+        installOpencli,
+      },
+      bridge: {
+        ...core,
+        withBridge,
+        extension,
+        desktopBrowser: options.desktopBrowser,
+        previous: (id) => previous.get(id),
+        bridgeIssues: () => (current.bridgeIssues ?? []) as readonly PreflightBridgeIssue[],
+        probeBridge,
+        warmReads,
+      },
+      diy: { ...core, probeDiy: options.probeDiy, logger },
+      warm: { ...core, withBridge, command, platform, warmReads, exec },
     };
 
     const fail = (outcome: Extract<PreflightStepOutcome, { kind: 'halt' }>): PreflightSnapshot =>
@@ -340,15 +362,10 @@ const stepSink = {
     const deferred: Array<() => Promise<PreflightStepOutcome>> = [];
     for (const id of preflightStepOrder()) {
       for (const early of preflightEarlyStartsOf(id)) {
-        if (!skip(early) && !opened.has(early)) {
-          opened.set(early, PREFLIGHT_STEP_RUNNERS[early].open?.(ctx));
-        }
+        if (!skip(early) && !opened.has(early)) openStepOf(early, inputs, opened);
       }
-      const runner = PREFLIGHT_STEP_RUNNERS[id];
-      if (!skip(id) && !opened.has(id) && runner.open !== undefined) {
-        opened.set(id, runner.open(ctx));
-      }
-      const turn = await runner.settle(ctx, opened.get(id));
+      if (!skip(id) && !opened.has(id)) openStepOf(id, inputs, opened);
+      const turn = await settleStepOf(id, inputs, opened.get(id));
       if (turn.kind === 'halt') return fail(turn);
       if (turn.kind === 'deferred') deferred.push(turn.settle);
     }
