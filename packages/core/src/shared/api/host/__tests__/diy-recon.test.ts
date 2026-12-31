@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { domainOfUrl } from '@dsh-workbench/shared';
 import {
-  hostOf,
   keywordsOf,
   manifestCommandsOf,
   nextOf,
@@ -157,8 +157,8 @@ describe('读那份自带目录', () => {
 
 describe('认词', () => {
   it('域名从 URL 里取，去掉 www；关键词自带大小写无关', () => {
-    expect(hostOf('https://www.bilibili.com/video/BV1')).toBe('bilibili.com');
-    expect(hostOf('arxiv.org')).toBe('');
+    expect(domainOfUrl('https://www.bilibili.com/video/BV1')).toBe('bilibili.com');
+    expect(domainOfUrl('arxiv.org')).toBe('');
     expect(keywordsOf('BiliBili', 'https://www.arxiv.org/list')).toEqual(['bilibili', 'arxiv.org']);
     expect(keywordsOf('', '')).toEqual([]);
   });

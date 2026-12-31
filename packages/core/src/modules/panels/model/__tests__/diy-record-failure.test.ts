@@ -14,7 +14,8 @@ import { armProbe, captureFixture, GET, POST, heldStore, line } from '../../__te
 import { foreignDomainText, releaseQuietly } from '../diy-record/diy-record';
 import { watchFinishStepOf } from '../diy-record/diy-record-watch';
 import { RECORD_ARM_SCRIPT } from '../diy-record/diy-record-scripts';
-import { domainOf, readDomainsOf, type RecordListRow } from '../diy-record/diy-record-text';
+import { domainOfUrl } from '@dsh-workbench/shared';
+import { readDomainsOf, type RecordListRow } from '../diy-record/diy-record-text';
 import { DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
 
 const writeCapture = (path: string, text: string): void => {
@@ -248,8 +249,8 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
 
   it('★★ 没说过读源的模块（还没有 design.json）不拒：交给审批屏上的那一行给他看', () => {
     expect(foreignDomainText(undefined, 'https://anywhere.example.com/x')).toBe('');
-    expect(domainOf('https://www.Inventory.example.com/a/b')).toBe('inventory.example.com');
-    expect(domainOf('不是 url')).toBe('');
+    expect(domainOfUrl('https://www.Inventory.example.com/a/b')).toBe('inventory.example.com');
+    expect(domainOfUrl('不是 url')).toBe('');
     expect(readDomainsOf({ reads: [{ read: 'curl https://a.example.com/x' }, { read: 'https://b.example.com/y' }] })).toEqual([
       'a.example.com',
       'b.example.com',

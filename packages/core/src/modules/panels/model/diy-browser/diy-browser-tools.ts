@@ -11,7 +11,8 @@ import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { asNumber } from '../tools/tool-params';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
-import { hostOf, LOOK_TIMEOUT_MS, payloadOf, runBrowserStep, wireOf, type Wire } from './diy-browser';
+import { hostOfUrl } from '@dsh-workbench/shared/host-internal/base';
+import { LOOK_TIMEOUT_MS, payloadOf, runBrowserStep, wireOf, type Wire } from './diy-browser';
 import { createRecordSession, type RecordSession } from '../diy-record/diy-record-tab';
 import { clipNote, clipOf, defaultShotPath, deviceClipRect } from './diy-browser-clip';
 import { ensureDirOf } from '@/shared/api/host/diy/diy-artifacts';
@@ -202,8 +203,8 @@ async function onSiteOnce(wire: Wire | undefined, site: string): Promise<boolean
     { op: { kind: 'url' } },
     LOOK_TIMEOUT_MS,
   );
-  const want = hostOf(site);
-  if (want === '' || hostOf(step.stdout.trim()) === want) return false;
+  const want = hostOfUrl(site);
+  if (want === '' || hostOfUrl(step.stdout.trim()) === want) return false;
   await runBrowserStep(
     wire,
     BROWSER_READ_SESSION,
@@ -252,7 +253,7 @@ async function runReadTool(
   const timeoutMs = requested !== undefined && requested > 0 ? requested : DEFAULT_TIMEOUT_MS;
   const args = stringsOf(raw['args']);
   const retained = record.retained();
-  const onRetained = retained !== null && retained.site !== '' && hostOf(retained.site) === hostOf(site);
+  const onRetained = retained !== null && retained.site !== '' && hostOfUrl(retained.site) === hostOfUrl(site);
   const session = onRetained ? BROWSER_RECORD_SESSION : BROWSER_READ_SESSION;
   const tab = onRetained && retained !== null ? retained.tab : undefined;
   const opened = onRetained ? false : await onSiteOnce(wire, site);

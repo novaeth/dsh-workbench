@@ -1,3 +1,4 @@
+import { domainOfUrl } from '@dsh-workbench/shared/host-internal/base';
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import type { RecordCall } from './diy-record-page-protocol';
 import type {
@@ -354,15 +355,6 @@ export function moveOrThrow(move: RecordMove, held: RecordState | null): RecordS
   throw new Error(recordRefusalText(move.code, held ?? undefined));
 }
 
-export function domainOf(url: string): string {
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    return host.startsWith('www.') ? host.slice(4) : host;
-  } catch {
-    return '';
-  }
-}
-
 export function readDomainsOf(design: unknown): readonly string[] {
   const root = recordOf(design);
   const many = root['reads'];
@@ -373,7 +365,7 @@ export function readDomainsOf(design: unknown): readonly string[] {
     const read = recordOf(row)['read'];
     if (typeof read !== 'string') continue;
     for (const match of read.matchAll(/https?:\/\/[^\s"'`)\\]+/g)) {
-      const domain = domainOf(match[0]);
+      const domain = domainOfUrl(match[0]);
       if (domain !== '') found.add(domain);
     }
   }

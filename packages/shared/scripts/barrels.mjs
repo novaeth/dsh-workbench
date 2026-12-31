@@ -64,6 +64,7 @@ const HOST_EXTRA = [
   './lib/workspace/board-fact.js',
   './lib/concurrency.js',
   './lib/sidebar-contract.js',
+  './lib/site-host.js',
   './lib/git-address.js',
   './lib/registry-address.js',
   './lib/git-install-spec.js',

@@ -1,3 +1,4 @@
+import { domainOfUrl } from '@dsh-workbench/shared/host-internal/base';
 import { text } from '@dsh-workbench/shared/host-internal/base';
 export interface ReconArg {
   readonly name: string;
@@ -139,21 +140,11 @@ export function pluginCommandsOf(files: readonly string[]): readonly string[] {
     .sort();
 }
 
-export function hostOf(url: string): string {
-  const trimmed = url.trim();
-  if (trimmed === '') return '';
-  try {
-    return new URL(trimmed).hostname.toLowerCase().replace(/^www\./, '');
-  } catch {
-    return '';
-  }
-}
-
 export function keywordsOf(keyword: string, url: string): readonly string[] {
   const words = new Set<string>();
   const trimmed = keyword.trim().toLowerCase();
   if (trimmed !== '') words.add(trimmed);
-  const host = hostOf(url);
+  const host = domainOfUrl(url);
   if (host !== '') words.add(host);
   return [...words];
 }

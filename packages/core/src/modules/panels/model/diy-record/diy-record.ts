@@ -22,7 +22,8 @@ import { recordEval, type RecordSession } from './diy-record-tab';
 import type { CaptureRows } from './diy-record-capture';
 import type { CaptureRead } from './diy-record-capture-source';
 import type { CaptureEntry } from './diy-record-capture';
-import { domainOf, readDomainsOf, renderRecordDetail } from './diy-record-text';
+import { domainOfUrl } from '@dsh-workbench/shared/host-internal/base';
+import { readDomainsOf, renderRecordDetail } from './diy-record-text';
 import type { RecordCall, RecordPageRead } from './diy-record-page-protocol';
 import type { RecordDetailFacts } from './diy-record-text';
 import { plainJson } from '../tools/tool-output';
@@ -127,7 +128,7 @@ export function waitOf(value: unknown): number {
 export function foreignDomainText(design: unknown, url: string): string {
   const known = readDomainsOf(design);
   if (known.length === 0) return '';
-  const domain = domainOf(url);
+  const domain = domainOfUrl(url);
   if (domain === '' || known.includes(domain)) return '';
   return (
     `该页面（${domain}）与本模块已探明的数据来源（${known.join(' / ')}）不在同一个域。` +

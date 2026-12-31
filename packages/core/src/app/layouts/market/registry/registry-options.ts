@@ -1,5 +1,5 @@
 import type { Translate } from '@dsh-workbench/shared';
-import { registryAddressOf } from '@dsh-workbench/shared';
+import { hostOfUrl, registryAddressOf } from '@dsh-workbench/shared';
 import type { BundleRegistries } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { RegistryOption } from './registry-choice';
 
@@ -9,10 +9,6 @@ export {
   registryChoiceFrom,
   registryOfChoice as registryOf,
 } from './registry-choice';
-
-export function hostOf(url: string): string {
-  return URL.canParse(url) ? new URL(url).host : url;
-}
 
 const OFFICIAL_NPM_HOST = 'registry.npmjs.org';
 
@@ -54,7 +50,8 @@ export function registryOptions(registries: BundleRegistries | null): readonly R
       });
       continue;
     }
-    const host = hostOf(url);
+    const bare = hostOfUrl(url);
+    const host = bare === '' ? url : bare;
     const nameKey = registryNameKey(host);
     offered.push({
       choice: entry === null ? { kind: 'default', value: '' } : { kind: 'url', value: entry },

@@ -137,6 +137,7 @@ export * from './lib/progress-category.js';
 export * from './lib/react-types.js';
 export * from './lib/registry-address.js';
 export * from './lib/sidebar-contract.js';
+export * from './lib/site-host.js';
 export * from './lib/text.js';
 export * from './lib/ui.js';
 export * from './lib/workspace/board-fact.js';
