@@ -6,3 +6,4 @@ export * from './opencli-version.js';
 export * from './opencli-runtime.js';
 export * from './opencli.js';
 export * from './opencli-wire.js';
+export * from './opencli-failure.js';

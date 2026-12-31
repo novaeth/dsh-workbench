@@ -2,15 +2,14 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { OPENCLI_MAX_CONCURRENT, OPENCLI_TIMEOUT_MS } from '../foundation/opencli-identity.js';
 import { parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
-import { opencliErrorOf, opencliResultOf } from './opencli-wire.js';
+import { opencliResultOf } from './opencli-wire.js';
 import { quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
-import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host-internal/runtime';
-import { OPENCLI_CONNECT_ENV, OPENCLI_EXIT_SERVICE_UNAVAIL, OPENCLI_WINDOW_ENV } from './opencli-window.js';
+import { OPENCLI_CONNECT_ENV, OPENCLI_WINDOW_ENV } from './opencli-window.js';
+import { opencliFailureOf, type OpencliFailure } from './opencli-failure.js';
 import { SeamError, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { Opencli, OpencliResult, OpencliSession } from './opencli-types.js';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
-import { blockerOfCode } from '../foundation/failure-facts.js';
 
 const SITE_SESSION_ARGS = ['--site-session', 'persistent'] as const;
 
@@ -27,6 +26,39 @@ export function opencliCommandLine(
     '-f',
     'json',
   ].join(' ');
+}
+
+function workbenchErrorOf(failure: OpencliFailure, timeoutMs: number): WorkbenchDataError {
+  switch (failure.kind) {
+    case 'aborted':
+      return new WorkbenchDataError('aborted', '已停止');
+    case 'timeout':
+      return new WorkbenchDataError('cli-timeout', `opencli 超过 ${Math.round(timeoutMs / 1000)} 秒没有返回`, {
+        hint: 'opencli 的本地 daemon 没回应（或浏览器扩展没连上），重试一次通常可以恢复。',
+      });
+    case 'browser-not-ready':
+      return new WorkbenchDataError('browser-not-ready', failure.message, {
+        detail: failure.detail,
+        hint: failure.hint,
+      });
+    case 'blocked':
+      return new WorkbenchDataError(failure.blocker, failure.message, {
+        detail: failure.detail,
+        ...(failure.hint === undefined ? {} : { hint: failure.hint }),
+        ...(failure.helpUrl === undefined ? {} : { helpUrl: failure.helpUrl }),
+      });
+    case 'command-failed':
+      return new WorkbenchDataError('cli-command-failed', `${failure.code}：${failure.message}`, {
+        detail: failure.detail,
+        ...(failure.hint === undefined ? {} : { hint: failure.hint }),
+      });
+    case 'unclassified':
+      return new WorkbenchDataError(
+        'cli-unclassified',
+        `opencli 这条命令未成功（退出码 ${failure.exitCode}），而且没有结构化错误码`,
+        { detail: failure.detail, hint: failure.hint },
+      );
+  }
 }
 
 export function createOpencli(options: {
@@ -96,54 +128,16 @@ export function createOpencli(options: {
       });
     }
 
-    if (result.timedOut) {
-      throw new WorkbenchDataError(
-        'cli-timeout',
-        `opencli 超过 ${Math.round(timeoutMs / 1000)} 秒没有返回`,
-        { hint: 'opencli 的本地 daemon 没回应（或浏览器扩展没连上），重试一次通常可以恢复。' },
-      );
-    }
-
-    if (result.exitCode !== 0) {
-      const envelope =
-        opencliErrorOf(result.stderr) ??
-        opencliErrorOf(result.stdout) ??
-        parseCliErrorEnvelope(result.stderr) ??
-        parseCliErrorEnvelope(result.stdout);
-      const detail =
-        envelope !== undefined && 'detail' in envelope && typeof envelope.detail === 'string' && envelope.detail !== ''
-          ? envelope.detail
-          : tailLines(result.stderr || result.stdout, 6);
-
-      if (result.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
-        throw new WorkbenchDataError('browser-not-ready', '浏览器还没连上', {
-          detail,
-          hint: '确认浏览器已打开、扩展已启用，然后重试',
-        });
-      }
-
-      const url = envelope === undefined ? undefined : helpUrlOf(envelope);
-      const blocked = envelope === undefined ? undefined : blockerOfCode(envelope.code);
-      if (envelope !== undefined && blocked !== undefined) {
-        throw new WorkbenchDataError(blocked, envelope.message, {
-          detail,
-          ...(envelope.help === undefined ? {} : { hint: envelope.help }),
-          ...(url === undefined ? {} : { helpUrl: url }),
-        });
-      }
-      if (envelope !== undefined) {
-        throw new WorkbenchDataError('cli-command-failed', `${envelope.code}：${envelope.message}`, {
-          detail,
-          ...(envelope.help === undefined ? {} : { hint: envelope.help }),
-        });
-      }
-      throw new WorkbenchDataError(
-        'cli-unclassified',
-        `opencli 这条命令未成功（退出码 ${result.exitCode}），而且没有结构化错误码`,
-        {
-          detail,
-    hint: '通常是插件里没有这条命令（版本旧就会缺），也可能是命令自己失败了：先确认命令存在，再更新插件重试。',
-        },
+    if (result.timedOut || result.aborted || result.exitCode !== 0) {
+      throw workbenchErrorOf(
+        opencliFailureOf({
+          exitCode: result.exitCode,
+          stdout: result.stdout,
+          stderr: result.stderr,
+          timedOut: result.timedOut,
+          aborted: result.aborted,
+        }),
+        timeoutMs,
       );
     }
 

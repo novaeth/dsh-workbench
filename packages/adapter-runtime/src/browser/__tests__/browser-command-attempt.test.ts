@@ -92,6 +92,24 @@ describe('commandAttemptOf', () => {
     expect(out).toMatchObject({ ok: false, code: 'cli-exec-failed', message: '失败' });
   });
 
+  it('★ stderr 是结构化信封 → 按信封归类（AUTH_REQUIRED 不再折成普通命令失败）', async () => {
+    const envelope = JSON.stringify({
+      ok: false,
+      error: { code: 'AUTH_REQUIRED', message: '需要重新登录', help: '先登录 https://example.test/login' },
+    });
+    const out = await attempt(
+      { kind: 'failed', detail: 'd', stdout: 'o', stderr: envelope, exitCode: 1 },
+      undefined,
+    );
+    expect(out).toMatchObject({
+      ok: false,
+      code: 'auth-required',
+      message: '需要重新登录',
+      hint: '先登录 https://example.test/login',
+      helpUrl: 'https://example.test/login',
+    });
+  });
+
   it('parse 回 undefined：坏输出失败', async () => {
     const out = await attempt(
       { kind: 'ok', stdout: 'line1\nline2\nline3\nline4\nline5', stderr: 'e' },

@@ -1,12 +1,12 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
-import { OPENCLI_EXIT_SERVICE_UNAVAIL } from '../cli/index.js';
-import { isPermissionPageCode } from './page-value.js';
+import { opencliFailureOf } from '../cli/opencli-failure.js';
 
 export type BrowserCommandFailureCode =
   | 'aborted'
   | 'cli-timeout'
   | 'browser-not-ready'
+  | 'auth-required'
   | 'permission-denied'
   | 'cli-exec-failed';
 
@@ -77,40 +77,53 @@ function errorText(error: unknown): string {
   return messageOf(error);
 }
 
-function forbiddenOf(stderr: string): boolean {
-  return isPermissionPageCode(stderr);
-}
-
 function helpUrlOf(texts: BrowserCommandAttemptTexts): { readonly helpUrl?: string } {
   return texts.helpUrl === undefined ? {} : { helpUrl: texts.helpUrl };
+}
+
+export function retryableFailureOf(failure: BrowserCommandFailure): boolean {
+  return failure.code === 'cli-exec-failed';
 }
 
 function failedOutcomeOf(
   attempt: Extract<ShellOutcome, { readonly kind: 'failed' }>,
   texts: BrowserCommandAttemptTexts,
 ): BrowserCommandFailure {
-  if (attempt.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
-    return failureOf({
-      code: 'browser-not-ready',
-      message: '浏览器还没连上',
-      hint: '确认浏览器已打开、扩展已启用，然后重试',
-      detail: attempt.detail,
-      stdout: attempt.stdout,
-      stderr: attempt.stderr,
-      exitCode: attempt.exitCode,
-    });
+  const failure = opencliFailureOf({
+    exitCode: attempt.exitCode,
+    stdout: attempt.stdout,
+    stderr: attempt.stderr,
+    detail: attempt.detail,
+  });
+  const fields = {
+    detail: failure.detail,
+    stdout: attempt.stdout,
+    stderr: attempt.stderr,
+    exitCode: attempt.exitCode,
+  };
+  if (failure.kind === 'aborted') return abortedCommandFailure();
+  if (failure.kind === 'browser-not-ready') {
+    return failureOf({ code: 'browser-not-ready', message: failure.message, hint: failure.hint, ...fields });
   }
-  const denied = texts.permissionDenied;
-  if (denied !== undefined && forbiddenOf(attempt.stderr)) {
+  if (failure.kind === 'blocked') {
+    const denied = texts.permissionDenied;
+    if (failure.source === 'stderr' && denied === undefined) {
+      return failureOf({
+        code: 'cli-exec-failed',
+        message: texts.failed.message,
+        hint: texts.failed.hint,
+        ...helpUrlOf(texts),
+        ...fields,
+      });
+    }
+    const copy = failure.blocker === 'permission-denied' && denied !== undefined ? denied : { message: failure.message, hint: failure.hint };
+    const url = failure.helpUrl ?? texts.helpUrl;
     return failureOf({
-      code: 'permission-denied',
-      message: denied.message,
-      hint: denied.hint,
-      ...helpUrlOf(texts),
-      detail: attempt.detail,
-      stdout: attempt.stdout,
-      stderr: attempt.stderr,
-      exitCode: attempt.exitCode,
+      code: failure.blocker,
+      message: copy.message,
+      ...(copy.hint === undefined ? {} : { hint: copy.hint }),
+      ...(url === undefined ? {} : { helpUrl: url }),
+      ...fields,
     });
   }
   return failureOf({
@@ -118,10 +131,7 @@ function failedOutcomeOf(
     message: texts.failed.message,
     hint: texts.failed.hint,
     ...helpUrlOf(texts),
-    detail: attempt.detail,
-    stdout: attempt.stdout,
-    stderr: attempt.stderr,
-    exitCode: attempt.exitCode,
+    ...fields,
   });
 }
 

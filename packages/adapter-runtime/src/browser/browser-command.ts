@@ -9,6 +9,7 @@ import { opencliResultOf } from '../cli/opencli-wire.js';
 import {
   abortedCommandFailure,
   commandAttemptOf,
+  retryableFailureOf,
   type BrowserCommandAttemptTexts,
   type BrowserCommandFailure,
   type BrowserCommandOutcome,
@@ -142,7 +143,7 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
     retry: boolean,
   ): Promise<BrowserCommandOutcome> {
     const first = await work();
-    if (first.ok || first.code === 'aborted' || first.code !== 'cli-exec-failed' || !retry) return first;
+    if (first.ok || !retry || !retryableFailureOf(first)) return first;
     await sleep(retryMs, signal);
     if (signal?.aborted === true) return abortedCommandFailure();
     return work();
