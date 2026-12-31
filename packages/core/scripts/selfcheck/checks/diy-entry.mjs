@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
-import { appHostSource, check, PKG, pkg, read, REPO } from '../lib.mjs';
+import { appHostSource, check, PKG, pkg, read, REPO, slotsSource } from '../lib.mjs';
 import { documentedInterfaces } from '../public-types.mjs';
 
 const skillFile = (name) => read(pkg(`skills/workbench-module-diy/${name}`));
@@ -90,7 +90,7 @@ export const checks = [
       const injectClose = injectAt < 0 ? -1 : entryLines.findIndex((line, index) => index > injectAt && line.trim() === '];');
       const injectEnd = injectAt < 0 ? -1 : injectClose < 0 ? injectAt : injectClose;
       const outsideInject = (index) => injectAt < 0 || index < injectAt || index > injectEnd;
-      const shellLines = read(pkg('src/app/units/slots.ts')).split('\n');
+      const shellLines = slotsSource().split('\n');
       const shellStartsAt = shellLines.findIndex((line) => line.includes('const startSessionIn = '));
       const startsFile = read(pkg('src/app/layouts/sidebar/workspace-state/start-session.ts'));
       const presetSites = read(pkg('src/shared/api/diy.ts'))
@@ -111,7 +111,7 @@ export const checks = [
       );
     }),
   check('★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）', (_ctx, report) => {
-      const entryLines = read(pkg('src/app/units/slots.ts')).split('\n');
+      const entryLines = slotsSource().split('\n');
       const implAt = entryLines.findIndex((line) => line.includes('const buildModule = '));
       const implBody = implAt < 0 ? '' : entryLines.slice(implAt, implAt + 12).join('\n');
       const controller = read(pkg('src/app/layouts/sidebar/sidebar-controller.ts'));
@@ -218,7 +218,7 @@ export const checks = [
   check('★ 换名字只在客户端有一条一次性迁移（只认我们自己起过的名字）', (_ctx, report) => {
       report(
         '★ 换名字只在客户端有一条一次性迁移（只认我们自己起过的名字）',
-        read(pkg('src/app/units/slots.ts')).includes('WORKSHOP_PAST_TITLES.includes(title)'),
+        slotsSource().includes('WORKSHOP_PAST_TITLES.includes(title)'),
       );
     }),
   check('★ 声明了验过的 dsh 下限（旧一代没有现场派生的注册口，DIY 整个不显示）', (_ctx, report) => {

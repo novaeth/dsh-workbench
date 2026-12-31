@@ -24,6 +24,17 @@ export function appHostSource() {
   return parts.join('\n');
 }
 
+export function slotsSource() {
+  const dir = pkg('src/app/units');
+  const parts = [read(pkg('src/app/units/slots.ts'))];
+  for (const name of readdirSync(dir).sort()) {
+    if (name.startsWith('slots-') && name.endsWith('.ts') && !name.endsWith('.test.ts')) {
+      parts.push(read(join(dir, name)));
+    }
+  }
+  return parts.join('\n');
+}
+
 export function check(title, run, declaration = {}) {
   return { title, run, ...declaration };
 }

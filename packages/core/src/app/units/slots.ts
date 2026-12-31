@@ -1,8 +1,6 @@
-import { messageOf } from '@dsh-workbench/shared';
 import { createElement } from 'react';
 import type {
   DshClientContext,
-  MainPanelId,
   MessagesContribution,
   UnitClientApi,
   UnitClientFace,
@@ -10,7 +8,6 @@ import type {
 } from '@dsh-workbench/shared';
 import {
   LOCALE_NS,
-  SIDEBAR_CHILD_SLOTS,
   UNITS_SERVICE,
   dictionaries,
   mergeMessagesSkipping,
@@ -18,65 +15,21 @@ import {
 import { createClientUnitRegistry } from '@/kernel/client/registry';
 import { currentSessionId } from '@/modules/sessions';
 import { SchemaCard } from '@/shared/components/SchemaCard';
-import { clientSurface } from '@/shared/api/platform/client';
 import { createWorkspaceSnapshotAdapter } from '@/shared/api/workspace-snapshot';
-import { installContextChips } from '@/shared/api/context-chips';
-import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE } from '@/shared/api/diy';
 import { findWorkshop } from '@/shared/api/workshop-state';
-import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
 import { setWriteSessionSource } from '@/shared/hooks/runtime/write-session';
-import { attemptEntry, guardedEffect, reportEntryFailure } from '@/shared/hooks/runtime/entry-report';
+import { attemptEntry, guardedEffect } from '@/shared/hooks/runtime/entry-report';
 import { assembleClientUnits } from '@/app/units';
 import { createUnitManifestsReader } from '@/app/units/manifests';
 import { unitTitlesOf } from '@/app/units/unit-titles';
-import { createSidebarEditionBoot } from '@/app/layouts/sidebar/sidebar-edition-boot';
-import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
-import { createSidebarController } from '@/app/layouts/sidebar/sidebar-controller';
 import { startSessionOf } from '@/app/layouts/sidebar/workspace-state/start-session';
-import { PanelIcon } from '@/app/layouts/sidebar/panel/PanelIcon';
-import { PanelTrailing } from '@/app/layouts/sidebar/panel/PanelTrailing';
-import { LongTaskDot } from '@/app/layouts/sidebar/footer/LongTaskDot';
-import { LongTaskHover } from '@/app/layouts/sidebar/footer/LongTaskHover';
-import { LongTaskFooterAction } from '@/app/layouts/sidebar/footer/LongTaskFooterAction';
-import { DebugFooterAction } from '@/app/layouts/sidebar/footer/DebugFooterAction';
-import {
-  DEBUG_FOOTER_ID,
-  LONG_TASK_FOOTER_ID,
-} from '@/app/layouts/sidebar/footer/footer-actions';
-import { installWorkshopPreset } from '@/app/layouts/sidebar/workshop-preset';
-import { longTaskWorkspaceOpener } from '@/app/layouts/sidebar/workspace-state/long-task-workspace';
-import { WorkbenchSettingsIcon } from '@/app/layouts/workbench-settings/rows/WorkbenchSettingsIcon';
-import { WorkbenchSettingsSection } from '@/app/layouts/workbench-settings/rows/WorkbenchSettingsSection';
-import { LeadingControls } from '@/app/layouts/shell/LeadingControls';
-import {
-  MARKET_PANEL_ID,
-  MarketPanel,
-  makeMarketEntryIcon,
-  marketTitleResolver,
-} from '@/app/layouts/market/panel';
-import { startMarketAutoCheck } from '@/app/layouts/market/market/market-auto-check';
-import { createMarketActionBoot } from '@/app/layouts/rightbar/market-state/market-action-runtime';
-import { adoptRightbarWidth } from '@/app/layouts/rightbar/shell/rightbar-width';
-import { createPanelColumnRuntime } from '@/app/layouts/rightbar/runtime/panel-column-runtime';
-import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
-import { shellApprovalRenderer, WorkbenchApprovalDetail } from '@/app/layouts/approval-detail';
-import { currentSessionIdOf, currentWorkspacePathOf } from '@/app/layouts/approval-workspace';
-import { FlowProgress } from '@/app/layouts/flow/FlowProgress';
-import { dockSessionId } from '@/app/layouts/flow/dock-session';
-import { mountClientTeardown } from '@/app/layouts/client-teardown';
-import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate';
-import { releaseGate } from '@/app/layouts/env-gate/gate-release';
-import {
-  mountSeat,
-  seatOf,
-  type ClientSeatSpec,
-  type ClientSlotName,
-} from './seat-table';
+import { assembleSidebarSeats } from './slots-sidebar';
+import { assembleMarketSeats } from './slots-market';
+import { assembleWorkbenchSeats } from './slots-workbench';
+import { assembleGateSeats } from './slots-gate';
 
 export { CLIENT_SEATS, type ClientSeatSpec, type ClientSlotName } from './seat-table';
-
-const AGENT_PRESET_LOCALE_NS = 'settings.agentPreset';
 
 function messagesOf(units: readonly UnitClientFace[]): MessagesContribution[] {
   return units.map((face) => ({
@@ -126,7 +79,6 @@ export function assembleClientSlots(ctx: DshClientContext): void {
     };
   }, 'dsh-workbench: environments hook');
   setWriteSessionSource(sessionNow);
-  attemptEntry('context-chips', () => installContextChips(ctx, { currentSessionId: sessionNow }));
   ctx.effect(() => guardedEffect('dictionaries', () => {
     let disposeDictionary: (() => void) | undefined;
     const publish = (): void => {
@@ -166,197 +118,11 @@ export function assembleClientSlots(ctx: DshClientContext): void {
       ctx.get('contextMenus')?.notify(ctx.locale.bind(LOCALE_NS)('project.workshop.notMain'), false);
       return;
     }
-    startSessionIn(workshop.workspace.workspaceId, prompt);
+    startSessionIn(workshop.workspace.workspaceId as WorkspaceId, prompt);
   };
 
-  attemptEntry('rightbar-width', () => adoptRightbarWidth());
-  const rightbarSeat = seatOf('rightbar');
-  const panelColumn = createPanelColumnRuntime({
-    ctx,
-    units,
-    manifestReads,
-    buildModule,
-    reloadManifests: () => manifestReads.refresh(),
-    openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
-    openWorkspace: longTaskWorkspaceOpener(ctx, workspaceSnapshots),
-    seat: { name: rightbarSeat.slot, priority: rightbarSeat.priority ?? 0 },
-  });
-  mountClientTeardown(ctx, panelColumn);
-  attemptEntry('rightbar-column', () => panelColumn.start());
-
-  let ownSidebarRegistered = false;
-
-  const registerOwnSidebar = (): void => {
-    if (ownSidebarRegistered) return;
-    ownSidebarRegistered = true;
-    const sidebar = createSidebarController(ctx, workspaceSnapshots);
-    const iconSeat = seatOf('sidebar.panel.icon');
-    const trailingSeat = seatOf('sidebar.panel.trailing');
-    mountSeat(
-      ctx,
-      seatOf('sidebar'),
-      {
-        children: SIDEBAR_CHILD_SLOTS,
-        inject: () => ({ sidebar }),
-      },
-      Sidebar,
-      [
-        {
-          options: {
-            name: iconSeat.slot,
-            scope: 'root',
-            children: { 'sidebar.panellist': { kind: 'list', scope: 'root' } },
-          },
-          component: PanelIcon,
-        },
-        {
-          options: {
-            name: trailingSeat.slot,
-            scope: 'root',
-            inline: true,
-            children: { 'sidebar.panellist.trailing': { kind: 'list', scope: 'root', inline: true } },
-          },
-          component: PanelTrailing,
-        },
-      ],
-    );
-  };
-  attemptEntry('sidebar', () => createSidebarEditionBoot({ ctx, register: registerOwnSidebar }).start());
-
-  attemptEntry('shell-leading', () => {
-    const seat = seatOf('shell.leading');
-    const startSession = (): void => {
-      startSessionIn(undefined);
-    };
-    ctx.effect(
-      () => mountSeat(
-        ctx,
-        seat,
-        { inject: () => ({ toggleSidebar: () => ctx.layout.toggleSidebar(), startSession }) },
-        LeadingControls,
-      ),
-      'dsh-workbench: 窗口左上角的重开与新建',
-    );
-  });
-
-  const registerLongTaskSeat = (slot: ClientSlotName, component: unknown): void => {
-    mountSeat(
-      ctx,
-      seatOf(slot, { id: 'long-task' }),
-      { inject: () => ({ t: ctx.locale.bind(LOCALE_NS) }) },
-      component,
-    );
-  };
-  registerLongTaskSeat('sidebar.session.row.leading', LongTaskDot);
-  registerLongTaskSeat('sidebar.session.row.hover', LongTaskHover);
-
-  const marketAction = createMarketActionBoot(ctx.locale.bind(LOCALE_NS));
-  attemptEntry('market-panel', () => {
-    const t = ctx.locale.bind(LOCALE_NS);
-    const titleOf = marketTitleResolver(ctx);
-    mountSeat(
-      ctx,
-      seatOf('sidebar.panellist', { id: MARKET_PANEL_ID }),
-      {
-        label: () => t('panels.tab.market'),
-      },
-      makeMarketEntryIcon(units, manifestReads, t, titleOf),
-    );
-    mountSeat(
-      ctx,
-      seatOf('main', { key: MARKET_PANEL_ID }),
-      {
-        inject: () => ({ units, manifestReads, titleOf, buildModule, add: marketAction.add }),
-      },
-      MarketPanel,
-    );
-  });
-  attemptEntry('market-auto-check', () => {
-    ctx.effect(() => startMarketAutoCheck(), 'dsh-workbench: market auto check');
-  });
-  attemptEntry('market-action-runtime', () => {
-    ctx.effect(() => marketAction.start(), 'dsh-workbench: market action runtime');
-  });
-  attemptEntry('footer-actions', () => {
-    const debug = clientSurface().capabilities.debugFooter;
-    mountSeat(ctx, seatOf('sidebar.footer.action', { id: LONG_TASK_FOOTER_ID }), {}, LongTaskFooterAction);
-    if (debug) mountSeat(ctx, seatOf('sidebar.footer.action', { id: DEBUG_FOOTER_ID }), {}, DebugFooterAction);
-  });
-  attemptEntry('workbench-settings', () => {
-    mountSeat(
-      ctx,
-      seatOf('settings.section'),
-      {
-        label: () => ctx.locale.bind(LOCALE_NS)('workbenchSettings.nav'),
-        inject: () => ({
-          t: ctx.locale.bind(LOCALE_NS),
-          official: ctx.locale.bind(AGENT_PRESET_LOCALE_NS),
-        }),
-      },
-      WorkbenchSettingsSection,
-    );
-    mountSeat(ctx, seatOf('settings.section.icon'), {}, WorkbenchSettingsIcon);
-  });
-  ctx.effect(() => {
-    const workshop = workshopOf()?.workspace;
-    if (workshop === undefined) return () => undefined;
-    const title = workspaceSnapshots.workspaces.getSnapshot().items.find((item) => item.workspaceId === workshop.workspaceId)?.title;
-    if (title !== undefined && WORKSHOP_PAST_TITLES.includes(title) && title !== WORKSHOP_TITLE) {
-      void ctx.workspaces.rename(workshop.workspaceId as WorkspaceId, WORKSHOP_TITLE).catch((error: unknown) => {
-        ctx.logger?.warn?.(
-          `[dsh-workbench] 工坊那一行的旧名字没换成「${WORKSHOP_TITLE}」：${messageOf(error)}`,
-        );
-      });
-    }
-    return () => undefined;
-  }, 'dsh-workbench: 工坊那一行的旧名字换成新名字');
-
-  ctx.effect(
-    () => guardedEffect('workshop-preset', () => installWorkshopPreset(ctx, workspaceSnapshots)),
-    'dsh-workbench: dsh 自己起的工坊空白会话补上 DIY 模式',
-  );
-
-  attemptEntry('env-gate', () => {
-    let gate: BootGate | undefined;
-    try {
-      gate = createBootGate(ctx, { onReleased: () => releaseGate(ctx.layout) });
-    } catch (error) {
-      openDataReadGate();
-      reportEntryFailure('env-gate', error);
-    }
-    if (gate === undefined) return;
-    ctx.effect(() => () => gate.close(), 'dsh-workbench: env gate');
-  });
-
-  const approvalSeat = seatOf('conversation.approval.detail');
-  const inputDockSeat = seatOf('conversation.input.dock');
-  const headerCornerSeat = seatOf('conversation.session.header.corner');
-  const approvalDetailInject = () => ({
-    t: ctx.locale.bind(LOCALE_NS),
-    units: units.all(),
-    renderShell: shellApprovalRenderer(
-      () => manifestReads.snapshot().manifests,
-      () => currentWorkspacePathOf(ctx, workspaceSnapshots),
-      () => currentSessionIdOf(ctx, workspaceSnapshots),
-    ),
-  });
-  const inputDockInject = (session: unknown) => ({
-    t: ctx.locale.bind(LOCALE_NS),
-    flowSessionId: dockSessionId(session),
-  });
-  const headerCornerInject = () => ({
-    selectColumn: panelColumn.selectColumn,
-    dshColumn: panelColumn.dshColumn,
-    useRightbar: panelColumn.controller.useRightbar,
-  });
-  const injectSeat = (
-    spec: ClientSeatSpec,
-    component: unknown,
-    inject: (session: unknown) => Record<string, unknown>,
-  ): void => {
-    mountSeat(ctx, spec, { inject }, component);
-  };
-  injectSeat(approvalSeat, WorkbenchApprovalDetail, approvalDetailInject);
-  injectSeat(inputDockSeat, FlowProgress, inputDockInject);
-  injectSeat(headerCornerSeat, ColumnSwitch, headerCornerInject);
+  assembleSidebarSeats({ ctx, workspaceSnapshots, startSessionIn, workshopOf });
+  assembleMarketSeats({ ctx, units, manifestReads, workspaceSnapshots, buildModule });
+  assembleWorkbenchSeats({ ctx, sessionNow });
+  assembleGateSeats({ ctx });
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CLIENT_SEATS, assembleClientSlots } from '../slots';
+import { assembleMarketSeats } from '../slots-market';
+import { assembleSidebarSeats } from '../slots-sidebar';
+import { assembleWorkbenchSeats } from '../slots-workbench';
+import { assembleGateSeats } from '../slots-gate';
+import { createClientUnitRegistry } from '@/kernel/client/registry';
+import type { UnitManifests } from '@/kernel/client/unit-manifests';
+import { createWorkspaceSnapshotAdapter } from '@/shared/api/workspace-snapshot';
 
 interface RegisteredSeat {
   readonly name: string;
@@ -17,6 +24,7 @@ function harness() {
   const injected: string[] = [];
   const registered: RegisteredSeat[] = [];
   const factories: string[] = [];
+  const effects: string[] = [];
   const noop = (): void => undefined;
   const unsubscribe = (): (() => void) => () => undefined;
   const contextMenus = {
@@ -27,7 +35,8 @@ function harness() {
   const services: Record<string, unknown> = { contextMenus };
   const ctx = {
     provide: () => () => undefined,
-    effect: (fn: () => unknown) => {
+    effect: (fn: () => unknown, label?: string) => {
+      if (label !== undefined) effects.push(label);
       const cleanup = fn();
       return typeof cleanup === 'function' ? cleanup : () => undefined;
     },
@@ -84,7 +93,7 @@ function harness() {
     conversation: {},
     shortcuts: { catalog: { getSnapshot: () => [], subscribe: unsubscribe } },
   } as unknown as Parameters<typeof assembleClientSlots>[0];
-  return { ctx, injected, registered, factories };
+  return { ctx, injected, registered, factories, effects };
 }
 
 function findSeat(registered: readonly RegisteredSeat[], name: string, id?: string): RegisteredSeat {
@@ -201,5 +210,94 @@ describe('装配入口：座位都经同一个入口按表注册', () => {
     expect(findSeat(registered, 'conversation.input.dock', 'workbench-flow').inject).toBeTypeOf('function');
     expect(findSeat(registered, 'conversation.session.header.corner').inject).toBeTypeOf('function');
     expect(factories).toEqual([]);
+  });
+});
+
+function fakeManifests(): UnitManifests {
+  return {
+    snapshot: () => ({ manifests: [], installable: null, settled: true, problem: null }),
+    subscribe: () => () => undefined,
+    refresh: () => undefined,
+  };
+}
+
+describe('按域子装配：每个域可单独构造并产出自己的产物', () => {
+  it('assembleMarketSeats：建面板列、注册市场与对话列座位、启动市场动作运行时', () => {
+    const { ctx, injected, registered, effects } = harness();
+    const manifestReads = fakeManifests();
+    const units = createClientUnitRegistry({ manifests: manifestReads });
+    const workspaceSnapshots = createWorkspaceSnapshotAdapter({
+      workspaces: ctx.workspaces.list,
+      environments: ctx.workspaces.environments,
+      read: async () => undefined,
+    });
+    const seats = assembleMarketSeats({
+      ctx,
+      units,
+      manifestReads,
+      workspaceSnapshots,
+      buildModule: () => undefined,
+    });
+    expect(seats.panelColumn.start).toBeTypeOf('function');
+    expect(seats.marketAction.start).toBeTypeOf('function');
+    for (const slot of [
+      'rightbar',
+      'sidebar.panellist',
+      'main',
+      'conversation.approval.detail',
+      'conversation.input.dock',
+      'conversation.session.header.corner',
+    ]) {
+      expect(injected, slot).toContain(slot);
+    }
+    expect(findSeat(registered, 'main')).toMatchObject({ key: 'workbench-market' });
+    expect(effects).toContain('dsh-workbench: market auto check');
+    expect(effects).toContain('dsh-workbench: market action runtime');
+    workspaceSnapshots.dispose();
+  });
+
+  it('assembleSidebarSeats：注册侧栏与左上角座位，挂上标题与预设两个 effect', () => {
+    const { ctx, injected, registered, effects } = harness();
+    const workspaceSnapshots = createWorkspaceSnapshotAdapter({
+      workspaces: ctx.workspaces.list,
+      environments: ctx.workspaces.environments,
+      read: async () => undefined,
+    });
+    let started = 0;
+    assembleSidebarSeats({
+      ctx,
+      workspaceSnapshots,
+      startSessionIn: () => {
+        started += 1;
+      },
+      workshopOf: () => null,
+    });
+    for (const slot of ['shell.leading', 'sidebar.session.row.leading', 'sidebar.session.row.hover']) {
+      expect(injected, slot).toContain(slot);
+    }
+    const leading = findSeat(registered, 'shell.leading');
+    const inject = leading.inject as () => { readonly startSession: () => void };
+    inject().startSession();
+    expect(started).toBe(1);
+    expect(effects).toContain('dsh-workbench: 工坊那一行的旧名字换成新名字');
+    expect(effects).toContain('dsh-workbench: dsh 自己起的工坊空白会话补上 DIY 模式');
+    workspaceSnapshots.dispose();
+  });
+
+  it('assembleWorkbenchSeats：装引用源、底部动作与工作台设置座位', () => {
+    const { ctx, injected, registered, effects } = harness();
+    assembleWorkbenchSeats({ ctx, sessionNow: () => undefined });
+    expect(injected).toContain('sidebar.footer.action');
+    expect(injected).toContain('settings.section');
+    expect(injected).toContain('settings.section.icon');
+    expect(findSeat(registered, 'sidebar.footer.action', 'workbench-long-task')).toMatchObject({ order: 5 });
+    expect(findSeat(registered, 'settings.section', 'workbench-settings')).toMatchObject({ order: 40 });
+    expect(effects).toContain('dsh-workbench: 对话引用源卸载后复位');
+  });
+
+  it('assembleGateSeats：启动体检门建成后挂上清理 effect', () => {
+    const { ctx, effects } = harness();
+    assembleGateSeats({ ctx });
+    expect(effects).toContain('dsh-workbench: env gate');
   });
 });

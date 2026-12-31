@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { check, read, pkg, SRC } from '../lib.mjs';
+import { check, read, pkg, slotsSource, SRC } from '../lib.mjs';
 
 function childrenCheck(title, test) {
   return check(title, (ctx, report) => report(title, test(ctx.children), ctx.children.join(',')), {
@@ -171,7 +171,7 @@ export const checks = [
     }, { needs: ['sidebar'] }),
   check('★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）', (_ctx, report) => {
       const clientEntry = read(pkg('src/app/client.tsx'));
-      const shell = read(pkg('src/app/units/slots.ts'));
+      const shell = slotsSource();
       const controller = read(pkg('src/app/layouts/sidebar/sidebar-controller.ts'));
       const sessionRow = read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx'));
       const rides = shell.includes('createSidebarController(ctx, workspaceSnapshots)') &&

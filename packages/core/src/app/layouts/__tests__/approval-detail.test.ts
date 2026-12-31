@@ -503,7 +503,13 @@ describe('插件命令的审批详情座：从清单与参数把"跑哪条命令
 
 describe('座位的查找顺序：模块自己的 renderer → 外壳那张表 → 参数里的 command → 空', () => {
   const DETAIL = code(read('../../../../shared/src/components/card/approval/ApprovalDetail.tsx'));
-  const SLOTS = code(read('../units/slots.ts'));
+  const SLOTS = [
+    '../units/slots.ts',
+    '../units/slots-market.ts',
+    '../units/slots-sidebar.ts',
+    '../units/slots-workbench.ts',
+    '../units/slots-gate.ts',
+  ].map((file) => code(read(file))).join('\n');
   const PANELS_INDEX = code(read('../../modules/panels/index.ts'));
 
   it('★ 模块优先、外壳其次、command 最后（顺序反了就把模块自己的话盖掉）', () => {
