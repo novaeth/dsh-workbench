@@ -16,6 +16,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/supply';
 import type { DiagHost } from '@dsh-workbench/shared/host-internal/runtime';
 import { runSelfUpdateSteps, selfUpdateJournalPath } from './self-update-run.js';
+import { signalRecoveryOf } from './self-update-signal.js';
 import { reinstallProfileWhenIdle } from './self-update-reinstall.js';
 import { selfUpdateBootFile, selfUpdatePaths, selfUpdateUpFile } from './self-update-plan.js';
 import type { SelfUpdateSteps } from './self-update-steps.js';
@@ -56,37 +57,6 @@ function recoverJournal(plan: SelfUpdateSteps): ReturnType<typeof recoverUpdateJ
   });
 }
 
-function recoverOnSignal(plan: SelfUpdateSteps, signal: string): void {
-  const recovered = recoverJournal(plan);
-  if (recovered.kind === 'none') {
-    report(`收到 ${signal}，没有换版日志要处理`);
-    return;
-  }
-  if (recovered.kind === 'cleared') {
-    report(
-      recovered.dirty === true
-        ? `收到 ${signal}，换版已经提交（日志下次再清）`
-        : `收到 ${signal}，换版已经提交，日志清掉了`,
-    );
-    try {
-      writeSelfUpdateMarker(
-        plan.markerPath,
-        { kind: 'committed', version: recovered.to, at: new Date().toISOString() },
-        plan.marker,
-      );
-    } catch (error) {
-      report(`状态文件没写成：${String(error)}`);
-    }
-    return;
-  }
-  if (recovered.kind === 'restored') {
-    report(`收到 ${signal}，已经回到 ${recovered.from}`);
-    return;
-  }
-  report(`收到 ${signal}，现场没能自动恢复：${recovered.detail}`);
-  report(`救法：${plan.rescue}`);
-}
-
 async function main(): Promise<number> {
   const planFile = process.argv[2];
   if (planFile === undefined) {
@@ -119,7 +89,11 @@ async function main(): Promise<number> {
   const onSignal = (signal: NodeJS.Signals): void => {
     report(`收到 ${signal}`);
     try {
-      recoverOnSignal(plan, signal);
+      signalRecoveryOf(plan, signal, {
+        recoverJournal,
+        writeMarker: (target, marker) => writeSelfUpdateMarker(target.markerPath, marker, target.marker),
+        report,
+      });
     } catch (error) {
       report(`结束处理没完成：${String(error)}`);
     }
