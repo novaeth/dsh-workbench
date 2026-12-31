@@ -3,18 +3,9 @@ import { join } from 'node:path';
 import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 
-export class MarketIndexError extends Error {
-  constructor(message, step, command) {
-    super(message);
-    this.name = 'MarketIndexError';
-    this.step = step;
-    this.command = command;
-  }
-}
+import { MarketIndexError } from './market-index-rules.mjs';
 
-export function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
-}
+export { MarketIndexError, failureEnvelopeOf, messageOf, shortOf } from './market-index-rules.mjs';
 
 export function tailOf(text) {
   return String(text ?? '')
@@ -23,10 +14,6 @@ export function tailOf(text) {
     .filter((one) => one.trim() !== '')
     .slice(-4)
     .join(' | ');
-}
-
-export function shortOf(value) {
-  return typeof value === 'string' && value.length >= 7 ? value.slice(0, 7) : String(value ?? '');
 }
 
 export function runGit(exec, cwd, argv, { allowFailure = false } = {}) {
@@ -227,12 +214,3 @@ export function verifyIndexPushed({ exec, workdir, branch, describe }) {
   return headSha;
 }
 
-export function failureEnvelopeOf(error, base, phase) {
-  return {
-    ...base,
-    updated: false,
-    phase,
-    code: error instanceof MarketIndexError ? error.step : undefined,
-    reason: messageOf(error),
-  };
-}

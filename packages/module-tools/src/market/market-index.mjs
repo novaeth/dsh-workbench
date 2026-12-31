@@ -17,7 +17,6 @@ import { isPackageName, workbenchRootOf } from '@dsh-workbench/shared/host-inter
 import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
-  authorPartsOf,
   authorTextOf,
   claimOf,
   gitUrlOk,
@@ -25,32 +24,46 @@ import {
   marketArtifactRoot,
   marketEntryFileOf,
   marketEntryFilesOfLegacy,
-  marketEntryMetaOf,
   marketIndexDirOf,
-  marketSourceOf,
   parseMarketIndexJson,
   parseMarketSources,
-  publishDestinationOf,
-  publishableSourcesOf,
   readPublishedMarket,
-  sortMarketVersions,
 } from '@dsh-workbench/shared/host-internal/supply';
+
+import {
+  INDEX_UNCONFIGURED_MESSAGE,
+  MarketIndexError,
+  artifactPushErrorOf,
+  claimProblemText,
+  failureEnvelopeOf,
+  identityOf,
+  indexPlanFromArgument,
+  indexPlanFromSources,
+  indexPushErrorOf,
+  initPushErrorOf,
+  messageOf,
+  missingPublisherText,
+  publishSourceOf,
+  pushVerifyErrorOf,
+  refreshMetaOf,
+  sanitizeManifest,
+  unitOf,
+  upsertIndexEntry,
+  versionRecordOf,
+  withEntryMeta,
+} from './market-index-rules.mjs';
 
 import { localPackOf, modulePackProblems, normalizePackPath, safePackPath } from '../support/pack-files.mjs';
 import { parseOptions } from '../support/options.mjs';
 import {
-  MarketIndexError,
   assertClean,
   currentBranch,
   forgetIndexedVersion,
-  failureEnvelopeOf,
-  messageOf,
   openIndexWorkspace,
   pushIndexCommit,
   remoteHeadOf,
   revOf,
   runGit,
-  shortOf,
   syncIndexWorkspace,
   tailOf,
   verifyIndexPushed,
@@ -58,62 +71,22 @@ import {
 } from './market-index-transaction.mjs';
 
 export { MarketIndexError };
+export {
+  claimProblemText,
+  identityOf,
+  indexEntryOf,
+  mergeEntryCategory,
+  mergeEntryLabels,
+  missingPublisherText,
+  sanitizeManifest,
+  versionRecordOf,
+} from './market-index-rules.mjs';
 
 const MARKET_DIR = MARKET_INDEX_DIR;
 const LEGACY_FILE = MARKET_INDEX_PATH;
-const WORKSPACE_PREFIX = 'workspace:';
-const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
-const ENTRY_META_KEYS = ['title', 'description', 'author', 'homepage', 'metadata'];
 const INDEX_OPTIONS = {
   values: ['--index', '--index-source', '--index-ref', '--index-path', '--index-policy'],
 };
-
-function statedPolicy(value) {
-  return value === 'artifacts-in-repo' || value === 'catalog-only' ? value : undefined;
-}
-
-export function sanitizeManifest(manifest) {
-  const next = globalThis.structuredClone(manifest);
-  delete next.scripts;
-  for (const field of DEP_FIELDS) {
-    const deps = next[field];
-    if (deps === null || typeof deps !== 'object' || Array.isArray(deps)) continue;
-    for (const [name, spec] of Object.entries(deps)) {
-      if (typeof spec === 'string' && spec.trim().startsWith(WORKSPACE_PREFIX)) delete deps[name];
-    }
-    if (Object.keys(deps).length === 0) delete next[field];
-  }
-  return next;
-}
-
-export function claimProblemText(name, claim, unit) {
-  if (claim.state === 'unit-taken') {
-    return (
-      `市场里 ${claim.entry} 已经用了模块标识 ${unit} —— 两个模块不能共用一个标识，安装在一起会冲突。` +
-      '请为该模块更换一个 unit（dsh.workbench.unit）后重新发布；该条目如果已经废弃，请索引维护者删除或更换它的 unit。'
-    );
-  }
-  if (claim.state === 'path-taken') {
-    return (
-      `市场仓库里的 ${marketArtifactRoot(name)} 已被 ${claim.entry} 占用 —— 一个包名对应的产物路径只能由一个条目使用。` +
-      '请更换包名后重新发布；该条目如果已经废弃，请索引维护者先处理。'
-    );
-  }
-  return (
-    `市场里 ${name} 已经有主了（${claim.owner ?? '未署名'}），同一个名称不能再由其他人发布。` +
-    '如需发布，请更换为带团队 scope 的包名；如果你是原作者（仅更换机器或署名），请用 author 参数带上原署名重新发布（CLI 为 --author）；' +
-    '确实需要接手，请索引维护者将该条目的 owner 改为你。'
-  );
-}
-
-export function missingPublisherText() {
-  return '市场里一个名字要有主人：请给 package.json 补上 author，或用 author 参数传入署名（CLI 为 --author），再发布。';
-}
-
-function unitOf(manifest) {
-  const unit = manifest?.dsh?.workbench?.unit;
-  return typeof unit === 'string' ? unit.trim() : '';
-}
 
 function readWorktreeIndex(workdir, sourcePath) {
   const published = readPublishedMarket({ worktree: workdir, sourcePath });
@@ -141,15 +114,6 @@ function ensureVersionFree(workdir, dir, input) {
   if (entry?.versions.some((one) => one.version === input.version) === true) {
     throw new MarketIndexError(`索引里已经有 ${input.name}@${input.version} —— 请更换版本号后重新发布`, 'market-owner');
   }
-}
-
-function withEntryMeta(existing, meta) {
-  const next = { ...existing };
-  for (const key of ENTRY_META_KEYS) {
-    if (Object.hasOwn(meta, key)) next[key] = meta[key];
-    else delete next[key];
-  }
-  return next;
 }
 
 function writeEntryFile(workdir, dir, entry) {
@@ -190,45 +154,6 @@ function migrateLegacyIndex(workdir, dir) {
   return written;
 }
 
-export function identityOf(manifest) {
-  const { name, email } = authorPartsOf(manifest);
-  if (name === '') return undefined;
-  return email === '' ? { name } : { name, email };
-}
-
-export function mergeEntryLabels(entry, labels) {
-  if (!Array.isArray(labels) || labels.length === 0) return entry;
-  const wanted = [...labels];
-  if (isDeepStrictEqual(entry.metadata?.labels ?? [], wanted)) return entry;
-  return { ...entry, metadata: { ...(entry.metadata ?? {}), labels: wanted } };
-}
-
-export function mergeEntryCategory(entry, category) {
-  if (typeof category !== 'string' || category === '') return entry;
-  if (entry.metadata?.category === category) return entry;
-  return { ...entry, metadata: { ...(entry.metadata ?? {}), category } };
-}
-
-export function indexEntryOf(input) {
-  const owner = authorTextOf(input.manifest);
-  return {
-    name: input.manifest.name,
-    ...(owner === '' ? {} : { owner }),
-    ...marketEntryMetaOf(input.manifest),
-    versions: [versionRecordOf(input)],
-  };
-}
-
-export function versionRecordOf(input) {
-  const dsh = input.manifest.engines?.dsh;
-  return {
-    version: input.version,
-    publishTimestamp: Math.floor(input.at / 1000),
-    source: input.source,
-    ...(typeof dsh === 'string' && dsh.trim() !== '' ? { engines: { dsh: dsh.trim() } } : {}),
-  };
-}
-
 function readSources(file) {
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'));
@@ -238,45 +163,38 @@ function readSources(file) {
   }
 }
 
-function planOf(raw, options, fallbackPolicy, origin) {
-  if (raw === null || typeof raw !== 'object') return undefined;
-  if (raw.kind !== 'git') return undefined;
-  const url = typeof raw.url === 'string' ? raw.url.trim() : '';
-  const localPath = typeof raw.localPath === 'string' && raw.localPath.trim() !== '' ? resolve(raw.localPath.trim()) : '';
-  if (url === '' && localPath === '') return undefined;
-  if (url !== '' && !gitUrlOk(url)) return undefined;
-  const ref = (options.value('--index-ref') ?? (typeof raw.ref === 'string' ? raw.ref : '')).trim();
-  const path = (options.value('--index-path') ?? (typeof raw.path === 'string' ? raw.path : '')).trim();
-  const fromArgument = statedPolicy(options.value('--index-policy'));
-  const fromSource = statedPolicy(raw.policy);
-  return {
-    source: {
-      kind: 'git',
-      url,
-      ...(ref === '' ? {} : { ref }),
-      ...(path === '' ? {} : { path }),
-      ...(localPath === '' ? {} : { localPath }),
-    },
-    policy: fromArgument ?? fromSource ?? fallbackPolicy,
-    policyStated: fromArgument !== undefined || fromSource !== undefined,
-    origin,
-  };
-}
-
 export function resolveIndexPlan({ args = [], options, home, exec }) {
   const parsed = options ?? parseOptions(args, INDEX_OPTIONS);
   const asked = (parsed.value('--index') ?? 'auto').trim();
   if (asked === 'none') return undefined;
-  const plan =
-    asked !== 'auto' && asked !== ''
-      ? planFromArgument(asked, parsed, exec)
-      : planFromSources(join(workbenchRootOf(home), 'market-index', 'sources.json'), parsed);
+  const cli = {
+    indexRef: parsed.value('--index-ref'),
+    indexPath: parsed.value('--index-path'),
+    indexPolicy: parsed.value('--index-policy'),
+    indexSource: parsed.value('--index-source'),
+  };
+  let result;
+  if (asked !== 'auto' && asked !== '') {
+    const resolvedPath = resolve(asked);
+    const isDirectory = existsSync(resolvedPath);
+    let remoteUrl = '';
+    if (isDirectory) {
+      const remote = exec('git', ['-C', resolvedPath, 'remote', 'get-url', 'origin'], {
+        capture: true,
+        allowFailure: true,
+      });
+      remoteUrl = remote.status === 0 ? remote.stdout.trim() : '';
+    }
+    result = indexPlanFromArgument({ asked, resolvedPath, isDirectory, remoteUrl, cli });
+  } else {
+    const payload = readSources(join(workbenchRootOf(home), 'market-index', 'sources.json'));
+    result = indexPlanFromSources(payload, cli);
+  }
+  if (!result.ok) throw new MarketIndexError(result.message, result.code);
+  const plan = result.plan;
   if (plan === undefined) {
     if (asked === 'auto' || asked === '') return undefined;
-    throw new MarketIndexError(
-      `这台机器尚未配置可写的 git 模块来源。请提供一个可推送的 git 仓库（或它在本机的 clone 路径），将其配置为模块来源并创建一份 ${MARKET_DIR}/。`,
-      'index-write',
-    );
+    throw new MarketIndexError(INDEX_UNCONFIGURED_MESSAGE, 'index-write');
   }
   if (plan.source.url === '' && plan.source.localPath !== undefined) {
     const remote = exec('git', ['-C', plan.source.localPath, 'remote', 'get-url', 'origin'], {
@@ -290,48 +208,6 @@ export function resolveIndexPlan({ args = [], options, home, exec }) {
     plan.source.url = url;
   }
   return plan;
-}
-
-function planFromArgument(asked, options, exec) {
-  const asDir = resolve(asked);
-  if (existsSync(asDir)) {
-    const remote = exec('git', ['-C', asDir, 'remote', 'get-url', 'origin'], { capture: true, allowFailure: true });
-    const url = remote.status === 0 ? remote.stdout.trim() : '';
-    const plan = planOf({ kind: 'git', url, localPath: asDir }, options, 'artifacts-in-repo', 'argument');
-    if (plan === undefined) {
-      throw new MarketIndexError(`--index 指向的目录不是 git 仓库或没有 origin：${asDir}`, 'index-write');
-    }
-    return plan;
-  }
-  if (!gitUrlOk(asked)) {
-    throw new MarketIndexError(`--index 仅接受 none / 目录 / git 地址（收到「${asked}」）`, 'index-write');
-  }
-  return planOf({ kind: 'git', url: asked }, options, 'catalog-only', 'argument');
-}
-
-function planFromSources(file, options) {
-  const payload = readSources(file);
-  const asked = (options.value('--index-source') ?? '').trim();
-  const found = publishDestinationOf(payload, asked);
-  if (found === undefined && asked !== '') {
-    const matched = marketSourceOf(payload, asked);
-    if (matched === undefined) {
-      const known = payload.sources.map((one) => one.id).join('、') || '（空）';
-      throw new MarketIndexError(`没有这个模块来源：${asked}。现有的：${known}`, 'index-write');
-    }
-    throw new MarketIndexError(`模块来源 ${asked} 是 http 地址，只能读取，不能作为发布目的地`, 'index-write');
-  }
-  if (found === undefined && asked === '') {
-    const publishable = publishableSourcesOf(payload);
-    if (publishable.length > 1) {
-      const ids = publishable.map((one) => one.id).join('、');
-      throw new MarketIndexError(`有多个可发布的模块来源（${ids}）—— 请用 --index-source 指定发布到哪一个`, 'index-write');
-    }
-  }
-  const plan = planOf(found ?? null, options, 'catalog-only', 'sources');
-  return plan === undefined || found === undefined || typeof found.id !== 'string'
-    ? plan
-    : { ...plan, sourceId: found.id };
 }
 
 function artifactFilesOf(exec, root, manifest, provided) {
@@ -387,23 +263,6 @@ function copyArtifacts(workdir, name, manifest, sources) {
   }
   writeFileSync(join(dest, 'package.json'), `${JSON.stringify(sanitizeManifest(manifest), null, 2)}\n`);
   return path;
-}
-
-function publishSourceOf(publish) {
-  if (publish.git !== undefined) {
-    return {
-      type: 'git',
-      url: publish.git.url,
-      commit: publish.git.commit,
-      ...(publish.git.path === undefined || publish.git.path === '' || publish.git.path === '.'
-        ? {}
-        : { path: publish.git.path }),
-    };
-  }
-  if (publish.registry !== undefined && publish.registry !== '') {
-    return { type: 'npm', registry: publish.registry };
-  }
-  return undefined;
 }
 
 export function marketClaim({ plan, exec, home, name, unit, publisher }) {
@@ -519,11 +378,7 @@ export function updateMarketIndex(options) {
           phase = next;
         },
         failureOf: ({ code, reason, sha }) =>
-          new MarketIndexError(
-            `产物提交无法推送（分支保护或权限）：本地 commit ${sha}；完成合并或授予权限后请告知，以便补充索引。${reason}`,
-            code,
-            `git -C ${workdir} push origin HEAD:refs/heads/${branch}`,
-          ),
+          artifactPushErrorOf({ workdir, branch, code, reason, sha }),
       });
       source = { type: 'git', url: plan.source.url, commit: artifactSha, path: artifactPath };
     } else {
@@ -545,25 +400,14 @@ export function updateMarketIndex(options) {
         ensureClaimFree(workdir, dir, claimInput);
         ensureVersionFree(workdir, dir, claimInput);
         const current = readWorktreeIndex(workdir, dir).plugins.find((one) => one.name === manifest.name);
-        const owner = authorTextOf(manifest);
-        let next;
-        if (current === undefined) {
-          next = {
-            name: manifest.name,
-            ...(owner === '' ? {} : { owner }),
-            ...marketEntryMetaOf(manifest),
-            versions: [versionRecord],
-          };
-        } else {
-          next = { ...current, versions: sortMarketVersions([versionRecord, ...current.versions]) };
-          if (options.metadata === true) {
-            const merged = { ...next, ...marketEntryMetaOf(manifest) };
-            if (current.owner !== undefined) merged.owner = current.owner;
-            next = merged;
-          }
-        }
-        next = mergeEntryLabels(next, options.labels);
-        next = mergeEntryCategory(next, options.category);
+        const next = upsertIndexEntry({
+          current,
+          manifest,
+          versionRecord,
+          metadata: options.metadata === true,
+          labels: options.labels,
+          category: options.category,
+        });
         writeEntryFile(workdir, dir, next);
       },
       message: `chore(market): ${entryName}`,
@@ -571,13 +415,7 @@ export function updateMarketIndex(options) {
       setPhase: (next) => {
         phase = next;
       },
-      failureOf: ({ code, reason, sha }) =>
-        new MarketIndexError(
-          code === 'git-market-protected' || code === 'git-auth'
-            ? `模块已进入仓库、索引未更新（本地 commit ${sha}）：${reason}`
-            : reason,
-          code,
-        ),
+      failureOf: ({ code, reason, sha }) => indexPushErrorOf({ code, reason, sha }),
     });
     verifyIndexPushed({
       exec,
@@ -585,11 +423,7 @@ export function updateMarketIndex(options) {
       branch,
       describe: ({ headSha, remoteHead }) => {
         phase = 'remote-check';
-        return new MarketIndexError(
-          `${plan.policy === 'artifacts-in-repo' ? '两个 commit 未能全部推送' : '索引提交未能推送'}：` +
-            `远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
-          'git-market-pushed',
-        );
+        return pushVerifyErrorOf({ action: 'update', policy: plan.policy, branch, remoteHead, headSha });
       },
     });
     report({ phase: 'remote-checked' });
@@ -644,19 +478,7 @@ export function refreshMarketEntry(options) {
       unit,
     );
     const latest = existing.versions[0]?.version ?? '';
-    const meta = marketEntryMetaOf(manifest);
-    const keptLabels = Array.isArray(options.labels) && options.labels.length > 0
-      ? [...options.labels]
-      : (existing.metadata?.labels ?? []);
-    const keptCategory = typeof options.category === 'string' && options.category !== ''
-      ? options.category
-      : (existing.metadata?.category ?? '');
-    const metadata = { ...(meta.metadata ?? {}) };
-    if (keptLabels.length === 0) delete metadata.labels;
-    else metadata.labels = keptLabels;
-    if (keptCategory === '') delete metadata.category;
-    else metadata.category = keptCategory;
-    meta.metadata = metadata;
+    const meta = refreshMetaOf({ existing, manifest, labels: options.labels, category: options.category });
     if (isDeepStrictEqual(withEntryMeta(existing, meta), existing)) {
       return { ...base, updated: false, unchanged: true, version: latest, phase: 'done' };
     }
@@ -681,10 +503,7 @@ export function refreshMarketEntry(options) {
       branch,
       describe: ({ headSha, remoteHead }) => {
         phase = 'remote-check';
-        return new MarketIndexError(
-          `索引未能推送：远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
-          'git-market-pushed',
-        );
+        return pushVerifyErrorOf({ action: 'refresh', branch, remoteHead, headSha });
       },
     });
     return { ...base, updated: true, version: latest, commit, phase: 'done' };
@@ -769,22 +588,14 @@ export function initializeMarketRepo(options) {
         if (added.status !== 0) throw new MarketIndexError(`git add 失败：${tailOf(added.stderr)}`, 'index-init');
       },
       message: 'chore: init market index',
-      describe: ({ code, reason }) =>
-        new MarketIndexError(
-          `初始化提交无法推送：${reason}`,
-          code,
-          `git -C ${workdir} push origin HEAD:refs/heads/${branch}`,
-        ),
+      describe: ({ code, reason }) => initPushErrorOf({ workdir, branch, code, reason }),
     });
     verifyIndexPushed({
       exec,
       workdir,
       branch,
       describe: ({ headSha, remoteHead }) =>
-        new MarketIndexError(
-          `初始化提交未能推送：远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
-          'git-market-pushed',
-        ),
+        pushVerifyErrorOf({ action: 'init', branch, remoteHead, headSha }),
     });
   } else {
     commit = revOf(exec, workdir, 'HEAD');
