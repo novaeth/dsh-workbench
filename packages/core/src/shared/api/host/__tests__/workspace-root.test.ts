@@ -425,3 +425,17 @@ describe('registeredWorkspacePathOf（同步版：审批与预览要的那一格
     expect(registeredWorkspacePathOf(ctxFor(listRegistry(workspace)), `${root}/`)).toBe(root);
   });
 });
+
+describe('同步与异步走同一套工作区根规则', () => {
+  it('★ 符号链接下的目录：两条入口给出同一个登记根', async () => {
+    const root = tempRoot();
+    const link = join(root, 'link');
+    symlinkSync(root, link);
+    const item = multiWorkspace('w1', '符号链接', [root, join(root, 'extra')]);
+    const registry = multiRegistry([item]);
+    const cwd = join(link, 'pkg');
+
+    expect(await sessionWorkspaceOf(ctxFor(registry), cwd)).toEqual({ root, title: '符号链接' });
+    expect(registeredWorkspacePathOf(ctxFor(registry), cwd)).toBe(root);
+  });
+});

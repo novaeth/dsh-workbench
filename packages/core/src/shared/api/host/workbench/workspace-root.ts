@@ -20,6 +20,19 @@ export interface SessionWorkspace {
   readonly title: string;
 }
 
+interface WorkspaceRootView {
+  session(sessionId: string | null | undefined): DshWorkspaceRecord | undefined;
+  at(dir: string): DshWorkspaceRecord | undefined;
+  records(): readonly DshWorkspaceRecord[] | null;
+  foldersOf(record: DshWorkspaceRecord): readonly string[];
+  mainOf(record: DshWorkspaceRecord): string | null;
+}
+
+interface WorkspaceRootRequest {
+  readonly workspace: string | null | undefined;
+  readonly sessionId?: string | null | undefined;
+}
+
 type RegisteredSessionId = Parameters<DshWorkspaceRegistry['resolveBySession']>[0];
 
 interface EnvironmentFolders {
@@ -128,13 +141,12 @@ function rootForCwd(folders: readonly string[], cwd: string): string {
 }
 
 function sessionHitOf(
-  ctx: DshHostContext,
-  registry: DshWorkspaceRegistry,
+  view: WorkspaceRootView,
   record: DshWorkspaceRecord,
   workspace: string | null | undefined,
 ): SessionWorkspace | null {
-  const folders = foldersOfRecord(ctx, registry, record);
-  const mainDirectory = mainDirectoryOf(registry, record);
+  const folders = view.foldersOf(record);
+  const mainDirectory = view.mainOf(record);
   const main = folders[0] ?? (mainDirectory === null ? '' : canonicalOf(mainDirectory));
   const root = rootForCwd(folders, typeof workspace === 'string' ? workspace : '') || main;
   return root === '' ? null : { root, title: record.title };
@@ -149,26 +161,50 @@ function recordsOf(ctx: DshHostContext, registry: DshWorkspaceRegistry): readonl
   }
 }
 
-function folderHitOf(
-  ctx: DshHostContext,
-  registry: DshWorkspaceRegistry,
-  workspace: string | null | undefined,
-): SessionWorkspace | null {
+function folderHitOf(view: WorkspaceRootView, workspace: string | null | undefined): SessionWorkspace | null {
   const trimmed = typeof workspace === 'string' ? workspace.trim() : '';
   if (trimmed === '') return null;
-  const records = recordsOf(ctx, registry);
+  const records = view.records();
   if (records === null) return null;
   const candidates = [trimmed];
   const canonical = canonicalOf(trimmed);
   if (canonical !== trimmed) candidates.push(canonical);
   for (const record of records) {
-    const folders = foldersOfRecord(ctx, registry, record);
+    const folders = view.foldersOf(record);
     for (const candidate of candidates) {
       const matched = folderContainingPath(folders, candidate);
       if (matched !== null) return { root: matched, title: record.title };
     }
   }
   return null;
+}
+
+function workspaceRootOf(view: WorkspaceRootView, request: WorkspaceRootRequest): SessionWorkspace | null {
+  const bySession = view.session(request.sessionId);
+  if (bySession !== undefined) return sessionHitOf(view, bySession, request.workspace);
+  for (const dir of parentsOf(request.workspace)) {
+    const hit = view.at(dir);
+    if (hit === undefined) continue;
+    const main = view.mainOf(hit);
+    if (main !== null) return { root: canonicalOf(main), title: hit.title };
+  }
+  return folderHitOf(view, request.workspace);
+}
+
+function rootViewOf(
+  ctx: DshHostContext,
+  registry: DshWorkspaceRegistry,
+  session: WorkspaceRootView['session'],
+  at: WorkspaceRootView['at'],
+  records: WorkspaceRootView['records'],
+): WorkspaceRootView {
+  return {
+    session,
+    at,
+    records,
+    foldersOf: (record) => foldersOfRecord(ctx, registry, record),
+    mainOf: (record) => mainDirectoryOf(registry, record),
+  };
 }
 
 export async function sessionWorkspaceOf(
@@ -178,15 +214,24 @@ export async function sessionWorkspaceOf(
 ): Promise<SessionWorkspace | null> {
   const registry = ctx.get('workspaceRegistry');
   if (registry === undefined) return null;
-  const bySession = resolveSession(ctx, registry, sessionId);
-  if (bySession !== undefined) return sessionHitOf(ctx, registry, bySession, workspace);
-  for (const dir of parentsOf(workspace)) {
-    const hit = await resolveAt(registry, dir);
-    if (hit === undefined) continue;
-    const main = mainDirectoryOf(registry, hit);
-    if (main !== null) return { root: canonicalOf(main), title: hit.title };
+  const sessionRecord = resolveSession(ctx, registry, sessionId);
+  const hits = new Map<string, DshWorkspaceRecord>();
+  if (sessionRecord === undefined) {
+    for (const dir of parentsOf(workspace)) {
+      const hit = await resolveAt(registry, dir);
+      if (hit === undefined) continue;
+      hits.set(dir, hit);
+      if (mainDirectoryOf(registry, hit) !== null) break;
+    }
   }
-  return folderHitOf(ctx, registry, workspace);
+  const view = rootViewOf(
+    ctx,
+    registry,
+    () => sessionRecord,
+    (dir) => hits.get(dir),
+    () => recordsOf(ctx, registry),
+  );
+  return workspaceRootOf(view, { workspace, sessionId });
 }
 
 export async function effectiveWorkspaceOf(
@@ -198,25 +243,6 @@ export async function effectiveWorkspaceOf(
   if (cwd !== null) return (await sessionWorkspaceOf(ctx, cwd, sessionId))?.root ?? cwd;
   if (sessionId === undefined) return null;
   return (await sessionWorkspaceOf(ctx, null, sessionId))?.root ?? null;
-}
-
-function knownPathsOf(ctx: DshHostContext, registry: DshWorkspaceRegistry): ReadonlySet<string> | null {
-  let records: readonly DshWorkspaceRecord[];
-  try {
-    records = registry.list();
-  } catch (error) {
-    warnOf(ctx, '读取工作区主目录登记失败', error);
-    return null;
-  }
-  const known = new Set<string>();
-  for (const one of records) {
-    try {
-      known.add(canonicalOf(registry.environments.mainDirectory(one.defaultEnvironmentId)));
-    } catch (error) {
-      warnOf(ctx, `读取工作区 ${String(one.id)} 主目录失败`, error);
-    }
-  }
-  return known;
 }
 
 export function workspaceFolderPathsOf(ctx: DshHostContext): WorkspaceFolderPathsPayload {
@@ -244,18 +270,34 @@ export function registeredWorkspacePathOf(
 ): string | null {
   const registry = ctx.get('workspaceRegistry');
   if (registry === undefined) return null;
-  const bySession = resolveSession(ctx, registry, sessionId);
-  if (bySession !== undefined) {
-    return sessionHitOf(ctx, registry, bySession, workspace)?.root ?? null;
-  }
-  const dirs = parentsOf(workspace);
-  if (dirs.length === 0) return null;
-  const known = knownPathsOf(ctx, registry);
-  if (known === null) return null;
-  for (const dir of dirs) {
-    if (known.has(dir)) return dir;
+  let loadedRecords: readonly DshWorkspaceRecord[] | null | undefined;
+  const records = (): readonly DshWorkspaceRecord[] | null => {
+    if (loadedRecords === undefined) loadedRecords = recordsOf(ctx, registry);
+    return loadedRecords;
+  };
+  let byMain: Map<string, DshWorkspaceRecord> | null = null;
+  const at = (dir: string): DshWorkspaceRecord | undefined => {
+    if (byMain === null) {
+      byMain = new Map();
+      const list = records();
+      if (list !== null) {
+        for (const record of list) {
+          const main = mainDirectoryOf(registry, record);
+          if (main !== null) byMain.set(canonicalOf(main), record);
+        }
+      }
+    }
+    const direct = byMain.get(dir);
+    if (direct !== undefined) return direct;
     const canonical = canonicalOf(dir);
-    if (known.has(canonical)) return canonical;
-  }
-  return folderHitOf(ctx, registry, workspace)?.root ?? null;
+    return canonical === dir ? undefined : byMain.get(canonical);
+  };
+  const view = rootViewOf(
+    ctx,
+    registry,
+    () => resolveSession(ctx, registry, sessionId),
+    at,
+    records,
+  );
+  return workspaceRootOf(view, { workspace, sessionId })?.root ?? null;
 }
