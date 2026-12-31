@@ -38,6 +38,7 @@ import { marketSections } from '../market-sections/market-sections';
 import { originTargetOf, rowIdOfEntry, targetIdOfRow, targetKindOf } from '../market-state/market-target';
 import { badgeOfRows } from '../display/market-display-helpers';
 import { targetDisplayOf } from './market-target-display';
+import { newestActivityOf } from './market-latest-activity';
 
 export type { MarketViewSnapshot };
 
@@ -125,21 +126,6 @@ function readsOf(
   return reads.filter((read) => read.scope.mode === 'all' || read.scope.targets.some((one) => wanted.has(one)));
 }
 
-function latestActivitiesOf(activity: readonly ActivityEntry[]): Map<string, ActivityEntry> {
-  const latest = new Map<string, ActivityEntry>();
-  for (const entry of activity) {
-    const current = latest.get(entry.target);
-    if (
-      current === undefined ||
-      entry.startedAt > current.startedAt ||
-      (entry.startedAt === current.startedAt && entry.requestId > current.requestId)
-    ) {
-      latest.set(entry.target, entry);
-    }
-  }
-  return latest;
-}
-
 function targetDisplaysOf(
   snapshot: MarketSnapshot,
   clientFacts: ClientFacts,
@@ -217,7 +203,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
   const readState = input.readState;
   const problems = problemsOf(readState?.problems);
   const depsUnknownOf = (id: string): boolean => capabilityUnknownOf(readState?.capabilities, id);
-  const latest = latestActivitiesOf(snapshot.activity);
+  const latest = newestActivityOf(snapshot.activity, (entry) => entry.target);
   const { progress, terminal, terminalAt } = targetDisplaysOf(snapshot, clientFacts, rows, latest);
   const checkProgress = checkPartsOf(snapshot.reads, snapshot.serverNow);
   const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal).filter(

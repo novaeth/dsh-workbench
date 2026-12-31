@@ -1,6 +1,7 @@
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { CapabilityPayload } from '@dsh-workbench/shared/contract/workbench-contract';
 import type { MarketRowAction } from '../market-rows/market-row-types';
+import { newestActivityOf } from '../market-rows/market-latest-activity';
 import { targetKindOf } from '../market-state/market-target';
 
 const DEP_KINDS: ReadonlySet<string> = new Set(['installing-deps', 'updating-deps']);
@@ -36,18 +37,7 @@ export function failureEntriesOf(
   rowIdOf: (entry: ActivityEntry) => string,
   capabilities: Readonly<Record<string, CapabilityPayload>> | null,
 ): ActivityEntry[] {
-  const newest = new Map<string, ActivityEntry>();
-  for (const entry of latest.values()) {
-    const id = rowIdOf(entry);
-    const current = newest.get(id);
-    if (
-      current === undefined ||
-      entry.startedAt > current.startedAt ||
-      (entry.startedAt === current.startedAt && entry.requestId > current.requestId)
-    ) {
-      newest.set(id, entry);
-    }
-  }
+  const newest = newestActivityOf(latest.values(), rowIdOf);
   return [...newest.values()].filter((entry) => {
     if (entry.status !== 'failed' && entry.status !== 'overridden') return false;
     if (!DEP_KINDS.has(entry.kind)) return true;
