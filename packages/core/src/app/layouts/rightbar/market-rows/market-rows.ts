@@ -10,7 +10,6 @@ export type { InstalledWorkbenchModule, LatestCheckSummary } from './market-inst
 
 import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
-  MARKET_STATE_KEY,
   dotOfLevel,
   dotOfState,
   dotTable,
@@ -42,13 +41,28 @@ export type {
 } from './market-row-types';
 export type { SharedRow, SharedState } from '../market-detail/market-shared-rows';
 export { SHARED_DOT, SHARED_STATE_KEY, sharedActions, sharedRows } from '../market-detail/market-shared-rows';
-export { MARKET_STATE_KEY } from './market-level';
+export { MARKET_STATE_KEY, stateTextOf, type MarketRowToken } from './market-row-state';
 export type { MarketDot };
 
-export const MARKET_DOT: Readonly<Record<MarketState, MarketDot>> = dotTable(
-  Object.keys(MARKET_STATE_KEY) as MarketState[],
-  dotOfState,
-);
+const MARKET_STATES: readonly MarketState[] = [
+  'checking',
+  'installed',
+  'inactive',
+  'unusable',
+  'broken',
+  'unsupported',
+  'outdated',
+  'needs-update',
+  'older-on-disk',
+  'pending-restart',
+  'pending-followup',
+  'missing',
+  'unchecked',
+  'unknown',
+  'blocked',
+];
+
+export const MARKET_DOT: Readonly<Record<MarketState, MarketDot>> = dotTable(MARKET_STATES, dotOfState);
 
 export type ModuleUpdateMap = Readonly<Record<string, ModuleUpdate>>;
 

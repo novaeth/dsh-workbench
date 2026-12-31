@@ -56,7 +56,7 @@ describe('市场行只有一份来源', () => {
     });
     expect(scene.installedList.find((row) => row.id === 'zd')).toMatchObject({
       state: 'unusable',
-      stateKey: 'panels.market.notLoaded',
+      stateToken: 'notLoaded',
     });
     expect(
       deriveMarketDisplay({ snapshot: emptyMarketSnapshot(), facts: client, rows: [...scene.rows, ...scene.installedList] }).badge,

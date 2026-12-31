@@ -80,7 +80,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
 
   it('★ 被拒绝加载（未加载）也在行里 → 红「模块异常」', () => {
     expect(
-      badgeOf([row('zd', { state: 'unusable', stateKey: 'panels.market.notLoaded', askAgent: true })]),
+      badgeOf([row('zd', { state: 'unusable', stateToken: 'notLoaded', askAgent: true })]),
     ).toMatchObject({ labelKey: 'panels.market.hasProblem', tone: 'danger' });
   });
 
@@ -144,7 +144,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
     expect(badgeOf([row('a', { state: 'outdated' })])).toMatchObject({
       labelKey: 'panels.market.hasNew',
     });
-    expect(badgeOf([row('a', { state: 'missing', stateKey: 'panels.market.removed' })])).toBeNull();
+    expect(badgeOf([row('a', { state: 'missing', stateToken: 'removed' })])).toBeNull();
   });
 
   it('★ 待重启 + 旧数据待迁移并存 → 「重启后生效」优先（重启后生效压过旧数据待迁移）', () => {
@@ -162,7 +162,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
 
   it('★ 待重启压过需重装：只显示第一个命中的提醒', () => {
     const workbench = row('workbench:self', { kind: 'workbench', state: 'pending-restart' });
-    const mismatch = row('a', { stateKey: 'panels.market.pluginVersionMismatch' });
+    const mismatch = row('a', { stateToken: 'pluginVersionMismatch' });
 
     expect(badgeOf([mismatch, workbench])).toMatchObject({
       labelKey: 'panels.market.pendingRestart',

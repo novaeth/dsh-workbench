@@ -35,7 +35,7 @@ export function installedPluginRows(
       titleKey: plugin.pkg,
       label: name,
       state: outdated ? 'outdated' : plugin.broken === true ? 'broken' : 'installed',
-      ...(plugin.broken === true ? { stateKey: 'panels.market.pluginBrokenShort' } : {}),
+      ...(plugin.broken === true ? { stateToken: 'pluginBrokenShort' } : {}),
       ...(plugin.local === true ? { local: true } : {}),
       ...(plugin.installed !== undefined && plugin.local !== true ? { registryManaged: true } : {}),
       defaultShown: defaults.has(id),

@@ -1,6 +1,7 @@
 import type { CapabilityPayload, MarketDecision } from '@dsh-workbench/shared';
+import type { MarketRowToken } from './market-row-state';
 import { hostLabel } from '../../host-requirement';
-import { MARKET_STATE_KEY, noticeKeyOf } from './market-level';
+import { noticeKeyOf } from './market-level';
 import type {
   MarketRow,
   MarketRowAction,
@@ -59,7 +60,7 @@ function actionsOf(seed: ResolvedRowSeed): MarketRowAction[] {
     }
     return seed.canUpdate ? ['update-workbench'] : [];
   }
-  const handoffOnly = seed.askAgent && seed.stateKey === 'panels.market.notLoaded';
+  const handoffOnly = seed.askAgent && seed.stateToken === 'notLoaded';
   if (kind === 'plugin') {
     return [
       ...(seed.canUpdate ? (['update-plugin'] as const) : []),
@@ -102,7 +103,7 @@ function signalsOf(seed: ResolvedRowSeed): MarketRowSignal[] {
     (seed.problem !== undefined && seed.problem.kind !== 'self-update');
   if (unusable) signals.push('unusable');
   if (seed.updateFix) signals.push('fixable');
-  if (seed.stateKey === 'panels.market.pluginVersionMismatch') signals.push('needs-reinstall');
+  if (seed.stateToken === 'pluginVersionMismatch') signals.push('needs-reinstall');
   if (
     seed.state === 'older-on-disk' ||
     seed.noticeKey === 'panels.market.notice.needsWorkbench' ||
@@ -115,22 +116,22 @@ function signalsOf(seed: ResolvedRowSeed): MarketRowSignal[] {
   if (seed.state === 'unchecked' || seed.state === 'unknown') signals.push('unchecked');
   if (
     seed.state === 'outdated' ||
-    seed.stateKey === 'panels.market.moduleOutdated' ||
+    seed.stateToken === 'moduleOutdated' ||
     (seed.state === 'installed' && seed.updateFix)
   ) {
     signals.push('has-new');
   }
-  if (seed.stateKey === 'panels.market.removed') signals.push('removed');
-  if (seed.askAgent && seed.stateKey === 'panels.market.notLoaded') signals.push('handoff-only');
+  if (seed.stateToken === 'removed') signals.push('removed');
+  if (seed.askAgent && seed.stateToken === 'notLoaded') signals.push('handoff-only');
   if (
-    seed.stateKey !== 'panels.market.removed' &&
+    seed.stateToken !== 'removed' &&
     (seed.local === true || seed.version?.installed !== undefined)
   ) {
     signals.push('deps-install');
   }
   if (
     seed.problem?.kind === 'drift' ||
-    seed.stateKey === 'panels.market.pluginVersionMismatch' ||
+    seed.stateToken === 'pluginVersionMismatch' ||
     seed.state === 'broken' ||
     seed.state === 'unusable'
   ) {
@@ -187,7 +188,7 @@ export function checkingRow(row: MarketRow): MarketRow {
   return finalizeRow({
     ...seed,
     state: 'checking',
-    stateKey: MARKET_STATE_KEY.checking,
+    stateToken: 'checking',
     hint: undefined,
     note: undefined,
   });
@@ -199,7 +200,7 @@ export function restartRequiredRow(row: MarketRow): MarketRow {
     ...rest,
     state: 'inactive',
     level: 'attention',
-    stateKey: MARKET_STATE_KEY.inactive,
+    stateToken: 'inactive',
     canUpdate: false,
     updateDependency: false,
     dependencyIds: [],
@@ -208,11 +209,11 @@ export function restartRequiredRow(row: MarketRow): MarketRow {
 
 export function removedRow(row: MarketRow): MarketRow {
   const { level: _level, ...rest } = seedFor(row);
-  return finalizeRow({ ...rest, state: 'missing', stateKey: 'panels.market.removed' });
+  return finalizeRow({ ...rest, state: 'missing', stateToken: 'removed' });
 }
 
 export function unconfirmedRow(row: MarketRow): MarketRow {
-  const { stateKey: _stateKey, note: _note, level: _level, ...rest } = seedFor(row);
+  const { stateToken: _stateToken, note: _note, level: _level, ...rest } = seedFor(row);
   return finalizeRow({ ...rest, state: 'unknown', confirmRetry: true });
 }
 
@@ -225,9 +226,9 @@ function noticeParamsOf(
     : decision.noticeParams;
 }
 
-function displayKeyOf(decision: MarketDecision | undefined): string | undefined {
-  if (decision?.status === 'update-available') return 'panels.market.moduleOutdated';
-  if (decision?.status === 'deps-newer') return 'panels.market.depsHaveUpdate';
+function displayTokenOf(decision: MarketDecision | undefined): MarketRowToken | undefined {
+  if (decision?.status === 'update-available') return 'moduleOutdated';
+  if (decision?.status === 'deps-newer') return 'depsHaveUpdate';
   return undefined;
 }
 
@@ -249,7 +250,7 @@ export function decisionFieldsOf(
   return {
     noticeKey: noticeKeyOf(decision),
     noticeParams: noticeParamsOf(decision),
-    displayKey: displayKeyOf(decision),
+    displayToken: displayTokenOf(decision),
     updateDependency,
     dependencyIds: updateDependency ? dependencyIdsOf(capability) : [],
     updateFix: decision.fix.action === 'update' || decision.fix.action === 'update-dep',

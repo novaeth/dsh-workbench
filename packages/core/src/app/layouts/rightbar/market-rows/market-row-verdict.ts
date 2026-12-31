@@ -13,6 +13,7 @@ import {
 } from '@dsh-workbench/shared';
 import type { LatestUnavailable, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostLabel } from '../../host-requirement';
+import type { MarketRowToken } from './market-row-state';
 import { levelOfState } from './market-level';
 import { decisionFieldsOf } from './market-row-finalize';
 import { rowRulesOf } from './market-row-rules';
@@ -55,7 +56,7 @@ export interface MarketRowVerdictFacts {
 
 export interface MarketRowVerdict {
   readonly state: MarketState;
-  readonly stateKey: string | undefined;
+  readonly stateToken: MarketRowToken | undefined;
   readonly level: MarketLevel | undefined;
   readonly note: MarketNote | undefined;
   readonly hint: MarketHint | undefined;
@@ -279,7 +280,7 @@ export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
           pkg: facts.pkg,
         });
   const fields = decision === undefined ? undefined : decisionFieldsOf(decision, capability);
-  const displayKey = fields?.displayKey;
+  const displayToken = fields?.displayToken;
   const updateFix =
     facts.incompatible !== undefined
       ? versionOutdated && facts.blocked === undefined
@@ -312,21 +313,21 @@ export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
     (need) =>
       need.provision === 'not-declared' && (need.kind === 'extension' || need.kind === 'lib'),
   );
-  const stateKey =
+  const stateToken: MarketRowToken | undefined =
     capability?.status === 'failed'
-      ? 'panels.market.startupFailed'
+      ? 'startupFailed'
       : drift !== undefined
-        ? drift.stateKey
+        ? drift.stateToken
         : capability?.released === true
-          ? 'panels.market.removed'
-          : facts.incompatible === undefined && displayKey !== undefined
-            ? displayKey
+          ? 'removed'
+          : facts.incompatible === undefined && displayToken !== undefined
+            ? displayToken
             : state === 'missing' && !facts.onDisk
               ? provisionReady === false && undeclared !== undefined
-                ? 'panels.market.cannotInstall'
-                : 'panels.market.notInstalled'
+                ? 'cannotInstall'
+                : 'notInstalled'
               : facts.refused.length > 0
-                ? 'panels.market.notLoaded'
+                ? 'notLoaded'
                 : undefined;
   const capabilityNote = moduleUpdate === undefined ? noteOf(state, capability, manifest) : undefined;
   const note: MarketNote | undefined =
@@ -383,7 +384,7 @@ export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
         (provisionReady || reAdopt);
   return {
     state,
-    stateKey,
+    stateToken,
     level,
     note,
     hint,

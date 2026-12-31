@@ -108,7 +108,7 @@ describe('marketRows', () => {
 
     expect(row).toMatchObject({
       state: 'installed',
-      stateKey: 'panels.market.moduleOutdated',
+      stateToken: 'moduleOutdated',
       level: 'attention',
       noticeKey: 'panels.market.notice.needsWorkbench',
       hint: { key: 'panels.market.updateNeedsWorkbench' },
@@ -131,7 +131,7 @@ describe('marketRows', () => {
 
     expect(row?.state).toBe('missing');
     expect(row?.actions).toEqual(['install']);
-    expect(row?.stateKey).toBe('panels.market.notInstalled');
+    expect(row?.stateToken).toBe('notInstalled');
     expect(row?.note).toBeUndefined();
   });
 
@@ -231,7 +231,7 @@ describe('marketRows', () => {
     });
 
     const undeclared = marketRows([unit('issues')], missing({ provision: 'not-declared' }))[0];
-    expect(undeclared?.stateKey).toBe('panels.market.cannotInstall');
+    expect(undeclared?.stateToken).toBe('cannotInstall');
     expect(undeclared?.note).toEqual({
       key: 'panels.market.noSourceNeed',
       params: { need: 'demo' },
@@ -346,7 +346,7 @@ describe('版本不一致（配置声明的版本与装上的不同）', () => {
       issues: { installed: '1.1.10', declared: '1.1.12', pkg: '@acme/issues' },
     })[0];
 
-    expect(row?.stateKey).toBe('panels.market.pluginVersionMismatch');
+    expect(row?.stateToken).toBe('pluginVersionMismatch');
     expect(row?.level).toBe('attention');
     expect(row?.reinstall).toBe('@acme/issues@1.1.12');
     expect(row?.problem).toBeUndefined();

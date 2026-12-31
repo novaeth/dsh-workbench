@@ -136,7 +136,7 @@ export function workbenchRow(
     titleKey: WORKBENCH_TITLE_KEY,
     state: rowState,
     ...(rowState === 'installed' ? {} : { level }),
-    ...(older ? { stateKey: 'panels.market.pendingRestartState' } : {}),
+    ...(older ? { stateToken: 'pendingRestartState' } : {}),
     ...(older
       ? { noticeKey: 'panels.market.notice.restartRollback', noticeParams: { version: version.installed } }
       : blockedNotice === undefined

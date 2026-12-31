@@ -3,24 +3,6 @@ import { MARKET_NOTICE_KEY } from '@dsh-workbench/shared';
 import type { MarketState } from './market-row-types';
 import type { SharedState } from './market-row-types';
 
-export const MARKET_STATE_KEY: Readonly<Record<MarketState, string>> = {
-  checking: 'panels.market.checking',
-  installed: 'panels.market.installed',
-  inactive: 'panels.market.notActive',
-  unusable: 'panels.market.notUsable',
-  broken: 'panels.market.broken',
-  unsupported: 'panels.market.notUsable',
-  outdated: 'panels.market.moduleOutdated',
-  'needs-update': 'panels.market.needsUpdate',
-  'older-on-disk': 'panels.market.olderOnDisk',
-  'pending-restart': 'panels.market.pendingRestart',
-  'pending-followup': 'panels.market.pendingFollowUp',
-  missing: 'panels.market.missing',
-  unchecked: 'panels.market.unchecked',
-  unknown: 'panels.market.unchecked',
-  blocked: 'panels.market.dshIncompatible',
-};
-
 export type MarketDot = 'ongoing' | 'done' | 'warning' | 'idle' | 'error';
 
 export type MarketTone = 'neutral' | 'success' | 'warning' | 'danger';

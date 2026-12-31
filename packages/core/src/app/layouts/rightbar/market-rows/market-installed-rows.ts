@@ -45,7 +45,7 @@ export function refusalRows(
         kind: 'module',
         titleKey: refusal.unit,
         state: 'unusable',
-        stateKey: 'panels.market.notLoaded',
+        stateToken: 'notLoaded',
         note: { key: 'panels.market.moduleRefused', params: {} },
         ...(refusal.pkg === undefined ? {} : { pkg: refusal.pkg }),
         canUninstall: true,

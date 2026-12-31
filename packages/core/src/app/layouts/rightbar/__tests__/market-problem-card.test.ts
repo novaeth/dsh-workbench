@@ -141,7 +141,7 @@ describe('行数据带上问题与状态词', () => {
     );
 
     expect(startup?.problem).toEqual({ kind: 'startup', detail: 'boom' });
-    expect(startup?.stateKey).toBe('panels.market.startupFailed');
+    expect(startup?.stateToken).toBe('startupFailed');
   });
 
   it('★ 配置记录的版本与实际安装不一致：行只写状态词与副注，不再画问题卡', () => {
@@ -152,7 +152,7 @@ describe('行数据带上问题与状态词', () => {
     );
 
     expect(drift?.problem).toBeUndefined();
-    expect(drift?.stateKey).toBe('panels.market.pluginVersionMismatch');
+    expect(drift?.stateToken).toBe('pluginVersionMismatch');
     expect(drift?.note?.key).toBe('panels.market.configDriftedNote');
   });
 

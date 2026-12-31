@@ -20,7 +20,7 @@ export interface MarketRowFacts {
 
 export interface MarketRowDrift {
   readonly note: MarketNote;
-  readonly stateKey: 'panels.market.pluginVersionMismatch';
+  readonly stateToken: 'pluginVersionMismatch';
   readonly level: 'attention';
   readonly reinstall?: string | undefined;
 }
@@ -40,7 +40,7 @@ function driftOf(facts: MarketRowFacts): MarketRowDrift | undefined {
       params: { declared: facts.declared, installed: facts.installed ?? '' },
       tone: 'alert',
     },
-    stateKey: 'panels.market.pluginVersionMismatch',
+    stateToken: 'pluginVersionMismatch',
     level: 'attention',
     ...(facts.pkg === undefined ? {} : { reinstall: `${facts.pkg}@${facts.declared}` }),
   };

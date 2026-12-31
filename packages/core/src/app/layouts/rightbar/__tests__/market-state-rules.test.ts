@@ -219,7 +219,7 @@ describe('为什么该更新：一句话 + 底下说清缘由', () => {
     )[0];
 
     expect(row?.state).toBe('installed');
-    expect(row?.stateKey).toBe('panels.market.moduleOutdated');
+    expect(row?.stateToken).toBe('moduleOutdated');
     expect(row?.noticeKey).toBeUndefined();
     expect(row?.note).toBeUndefined();
     expect(row?.version).toEqual({ installed: '0.1.2', latest: '0.2.0' });

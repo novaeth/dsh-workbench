@@ -4,7 +4,7 @@ import { Spinner } from '@dsh-workbench/shared';
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display';
-import { MARKET_STATE_KEY, marketDotOf } from '../market-rows/market-rows';
+import { marketDotOf, stateTextOf } from '../market-rows/market-rows';
 import { problemCardCarriesNote } from '../failure/market-problem-card';
 import { terminalTextOf } from '../market-state/market-terminal';
 import styles from '../../market/MarketPage.module.css';
@@ -44,7 +44,7 @@ export function MarketLineStatus({
     snapshotLoading === true && (row.state === 'missing' || row.signals.includes('removed'));
   if (quiet || busy || holdRemoved) return null;
   if (running && row.kind !== 'workbench') return null;
-  const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
+  const stateText = stateTextOf(row, t);
   const terminalText = terminalTextOf(stateText, terminal, t);
   const hiddenNote = problemCardCarriesNote(row.problem);
   const noteText =

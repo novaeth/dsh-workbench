@@ -4,6 +4,8 @@ import type { InstallFailure, MarketBlockedSource, MarketLevel, UnitTitle } from
 import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { ActivityFailureCode, ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { FailureCardExtras, FailureCardModel } from '../failure/failure-card-text';
+import type { MarketRowToken, MarketState } from './market-row-state';
+export type { MarketState } from './market-row-state';
 
 export type SharedState =
   | 'checking'
@@ -74,23 +76,6 @@ export type MarketRowAction =
   | 'migrate-workbench'
   | 'dismiss-followup'
   | 'ask-agent';
-
-export type MarketState =
-  | 'checking'
-  | 'installed'
-  | 'inactive'
-  | 'unusable'
-  | 'broken'
-  | 'unsupported'
-  | 'outdated'
-  | 'needs-update'
-  | 'older-on-disk'
-  | 'pending-restart'
-  | 'pending-followup'
-  | 'missing'
-  | 'unchecked'
-  | 'unknown'
-  | 'blocked';
 
 export interface MarketNote {
   readonly key:
@@ -188,7 +173,7 @@ export interface MarketRow {
   readonly titleKey: string;
   readonly label?: string;
   readonly state: MarketState;
-  readonly stateKey?: string;
+  readonly stateToken?: MarketRowToken | undefined;
   readonly level?: MarketLevel;
   readonly noticeKey?: string;
   readonly noticeParams?: Readonly<Record<string, string>>;

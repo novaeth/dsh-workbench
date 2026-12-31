@@ -372,7 +372,7 @@ describe('标签、进度与 toast 特例', () => {
 
   it('★ install-version 在漂移 / 坏 / 不可用时说「重新安装」，verb 仍是 update-version', () => {
     const drift = rowOf({ problem: { kind: 'drift', declared: '2.0.0', installed: '1.0.0' } });
-    const mismatch = rowOf({ stateKey: 'panels.market.pluginVersionMismatch' });
+    const mismatch = rowOf({ stateToken: 'pluginVersionMismatch' });
     const broken = rowOf({ state: 'broken' });
     const unusable = rowOf({ state: 'unusable' });
     for (const row of [drift, mismatch, broken, unusable]) {

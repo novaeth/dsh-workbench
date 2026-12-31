@@ -175,7 +175,7 @@ describe('projectMarketRow', () => {
 
     expect(row).toMatchObject({
       state: 'installed',
-      stateKey: 'panels.market.moduleOutdated',
+      stateToken: 'moduleOutdated',
       actions: ['update-bundle', 'uninstall'],
       signals: expect.arrayContaining(['fixable', 'has-new']),
       moduleUpdate: { installed: '1.0.0', latest: '2.0.0', pkg: '@a/issues' },

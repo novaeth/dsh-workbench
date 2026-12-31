@@ -24,13 +24,13 @@ describe('市场行变换只消费 finalizeRow 产出的行', () => {
 
     expect(checking).toMatchObject({
       state: 'checking',
-      stateKey: 'panels.market.checking',
+      stateToken: 'checking',
       hint: undefined,
       note: undefined,
     });
 
     const removed = removedRow(checking);
-    expect(removed).toMatchObject({ state: 'missing', stateKey: 'panels.market.removed' });
+    expect(removed).toMatchObject({ state: 'missing', stateToken: 'removed' });
     expect(removed.signals).toContain('removed');
   });
 
@@ -57,7 +57,7 @@ describe('市场行变换只消费 finalizeRow 产出的行', () => {
     expect(next).toMatchObject({
       state: 'inactive',
       level: 'attention',
-      stateKey: 'panels.market.notActive',
+      stateToken: 'inactive',
       actions: ['uninstall'],
       dependencyIds: [],
     });
@@ -71,19 +71,19 @@ describe('市场行变换只消费 finalizeRow 产出的行', () => {
       id: 'argocd',
       titleKey: 'argocd.title',
       state: 'unknown',
-      stateKey: 'panels.market.checking',
+      stateToken: 'checking',
       level: 'attention',
       note: { key: 'panels.market.needEnv', params: {} },
     });
 
     const removed = removedRow(row);
-    expect(removed).toMatchObject({ state: 'missing', stateKey: 'panels.market.removed' });
+    expect(removed).toMatchObject({ state: 'missing', stateToken: 'removed' });
     expect(removed.level).toBeUndefined();
     expect(removed.signals).toContain('removed');
 
     const unconfirmed = unconfirmedRow(row);
     expect(unconfirmed).toMatchObject({ state: 'unknown' });
-    expect(unconfirmed.stateKey).toBeUndefined();
+    expect(unconfirmed.stateToken).toBeUndefined();
     expect(unconfirmed.note).toBeUndefined();
     expect(unconfirmed.level).toBeUndefined();
     expect(unconfirmed.signals).toContain('retry');
@@ -124,7 +124,7 @@ describe('市场行变换只消费 finalizeRow 产出的行', () => {
       id: 'argocd',
       titleKey: 'argocd.title',
       state: 'installed',
-      stateKey: 'panels.market.notLoaded',
+      stateToken: 'notLoaded',
       canUninstall: true,
       askAgent: true,
     });

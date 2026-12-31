@@ -55,7 +55,7 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
     expect(byId.get('delivery')).toMatchObject({ state: 'inactive', actions: ['uninstall'] });
     expect(byId.get('inventory')).toMatchObject({
       state: 'checking',
-      stateKey: 'panels.market.checking',
+      stateToken: 'checking',
     });
     expect(byId.get('gadget')).toMatchObject({
       state: 'installed',

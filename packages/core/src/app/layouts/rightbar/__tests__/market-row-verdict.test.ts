@@ -52,7 +52,7 @@ describe('市场行裁决：一条能力优先链服务两种来源', () => {
       facts({ capability: capabilityOf('unit', [], { status: 'failed', detail: '启动炸了' }) }),
     );
     expect(failed.state).toBe('broken');
-    expect(failed.stateKey).toBe('panels.market.startupFailed');
+    expect(failed.stateToken).toBe('startupFailed');
     expect(failed.problem).toEqual({ kind: 'startup', detail: '启动炸了' });
   });
 
@@ -67,7 +67,7 @@ describe('市场行裁决：一条能力优先链服务两种来源', () => {
       }),
     );
     expect(depOnly.state).toBe('installed');
-    expect(depOnly.stateKey).toBe('panels.market.depsHaveUpdate');
+    expect(depOnly.stateToken).toBe('depsHaveUpdate');
     expect(depOnly.canUpdate).toBe(true);
 
     const needsUpdate = rowVerdictOf(
@@ -159,7 +159,7 @@ describe('市场行裁决：不兼容、拒绝与备注提示优先级', () => {
     );
     expect(blocked.state).toBe('blocked');
     expect(blocked.level).toBe('unusable');
-    expect(blocked.stateKey).toBeUndefined();
+    expect(blocked.stateToken).toBeUndefined();
     expect(blocked.rowHint).toMatchObject({ key: 'panels.market.dshIncompatibleHost' });
     expect(blocked.note?.key).toBe('panels.market.dshIncompatibleNote');
     expect(blocked.hint).toMatchObject({
@@ -189,7 +189,7 @@ describe('市场行裁决：不兼容、拒绝与备注提示优先级', () => {
   it('★ 拒绝压过能力结论；能力备注在有更新时让位，没更新时照给', () => {
     const refused = rowVerdictOf(facts({ refused: ['声明坏了'], manifest: undefined }));
     expect(refused.state).toBe('unusable');
-    expect(refused.stateKey).toBe('panels.market.notLoaded');
+    expect(refused.stateToken).toBe('notLoaded');
     expect(refused.note).toEqual({ key: 'panels.market.moduleRefused', params: {} });
 
     const capability = capabilityOf(

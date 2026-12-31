@@ -831,7 +831,7 @@ describe('market activity slice', () => {
     });
     const display = deriveMarketDisplay({ snapshot: run({ activity: [write('succeeded', 0)] }), facts: client(0), rows: [row] });
     expect(display.marketRows[0]?.state).toBe('checking');
-    expect(display.marketRows[0]?.stateKey).toBe('panels.market.checking');
+    expect(display.marketRows[0]?.stateToken).toBe('checking');
   });
 
   it('★ 自更新已经落地（待重启 / 已确认）→ 那条「正在更新…」当场收掉，别和「重启后生效」并排挂着', () => {
@@ -990,7 +990,7 @@ describe('spec 上的安装挂回模块行', () => {
 
     expect(display.terminal.get('unit:argocd')).toBe('removed');
     expect(display.marketRows[0]?.state).toBe('missing');
-    expect(display.marketRows[0]?.stateKey).toBe('panels.market.removed');
+    expect(display.marketRows[0]?.stateToken).toBe('removed');
   });
 
   it('★ 卸载成功但旧版本还在行上：带已装版本的行直接消失，不闪「已卸载」', () => {

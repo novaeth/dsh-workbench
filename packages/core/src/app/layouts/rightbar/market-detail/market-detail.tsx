@@ -2,7 +2,7 @@ import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
-import { MARKET_STATE_KEY, marketRowTitle, marketToneOf } from '../market-rows/market-rows';
+import { marketRowTitle, marketToneOf, stateTextOf } from '../market-rows/market-rows';
 import { marketRowKind, packageIcon } from '../market-rows/market-row-icon';
 import type { Pending } from '../market-rows/market-pending-rows';
 import { terminalTextOf } from '../market-state/market-terminal';
@@ -102,7 +102,7 @@ export function MarketDetail({
     ...(registryOverride === undefined ? {} : { registryOverride }),
   });
   const version = row.version?.installed;
-  const stateText = row.state === 'installed' ? undefined : t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
+  const stateText = row.state === 'installed' ? undefined : stateTextOf(row, t);
   const terminalText = terminalTextOf(stateText, terminal, t);
   const hiddenNote = problemCardCarriesNote(row.problem);
   const noteText = row.note === undefined || hiddenNote ? null : t(row.note.key, row.note.params);
@@ -135,7 +135,7 @@ export function MarketDetail({
       ...(version === undefined ? {} : { version }),
       state:
         row.state === 'installed' ? undefined : (
-          <Tag tone={marketToneOf(row)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
+          <Tag tone={marketToneOf(row)}>{stateTextOf(row, t)}</Tag>
         ),
       ...(terminalText === undefined ? {} : { terminal }),
       mark: row['local'],

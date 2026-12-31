@@ -110,7 +110,7 @@ describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · �
     const needsUpdate = detailOf({
       ...ROW,
       state: 'needs-update',
-      stateKey: 'panels.market.needsUpdate',
+      stateToken: 'needs-update',
       level: 'attention',
     });
     expect(toneOfTag(needsUpdate, 'panels.market.needsUpdate')).toBe('warning');

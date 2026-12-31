@@ -19,7 +19,7 @@ describe('rowRulesOf', () => {
     expect(rowRulesOf(facts({}))).toEqual({ drifted: false, canUpdate: false });
   });
 
-  it('★ 漂移四件套：note / stateKey / level / reinstall 一起给', () => {
+  it('★ 漂移四件套：note / stateToken / level / reinstall 一起给', () => {
     const rules = rowRulesOf(
       facts({ declared: '0.9.0', drifted: true, pkg: '@a/kit', updateOffered: false }),
     );
@@ -30,7 +30,7 @@ describe('rowRulesOf', () => {
         params: { declared: '0.9.0', installed: '1.0.0' },
         tone: 'alert',
       },
-      stateKey: 'panels.market.pluginVersionMismatch',
+      stateToken: 'pluginVersionMismatch',
       level: 'attention',
       reinstall: '@a/kit@0.9.0',
     });
@@ -40,7 +40,7 @@ describe('rowRulesOf', () => {
     const rules = rowRulesOf(facts({ declared: '0.9.0', drifted: true, updateOffered: true }));
     expect(rules.drift).toBeDefined();
     expect(rules.drift?.reinstall).toBeUndefined();
-    expect(rules.drift?.stateKey).toBe('panels.market.pluginVersionMismatch');
+    expect(rules.drift?.stateToken).toBe('pluginVersionMismatch');
     expect(rules.canUpdate).toBe(true);
   });
 
