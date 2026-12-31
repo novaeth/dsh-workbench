@@ -9,6 +9,11 @@ import {
 } from '@dsh-workbench/shared/host-internal/data';
 
 import { normalizeRegistry as normalizeRegistryAddress } from '@dsh-workbench/shared/host-internal/supply';
+import {
+  RELEASE_EXIT_RESUMABLE,
+  needsUserFieldsOf,
+  resumableOutcomeOf,
+} from '@dsh-workbench/shared/contract/protocol/release-outcome';
 import { tailOfText as tailOf } from '../support/pack-files.mjs';
 
 export class ReleaseError extends Error {
@@ -21,13 +26,13 @@ export class ReleaseError extends Error {
 
 export class ResumableError extends ReleaseError {
   constructor(message, resume) {
-    super(message, 4);
+    super(message, RELEASE_EXIT_RESUMABLE);
     this.name = 'ResumableError';
     this.resume = resume;
   }
 
   toJSON() {
-    return { ok: false, resumable: true, text: this.message, resume: this.resume };
+    return resumableOutcomeOf(this.message, this.resume);
   }
 }
 
@@ -42,12 +47,7 @@ export class NeedsUser extends Error {
   }
 
   toJSON() {
-    return {
-      step: this.step,
-      text: this.text,
-      ...(this.command === undefined ? {} : { command: this.command }),
-      ...this.extra,
-    };
+    return needsUserFieldsOf(this.step, this.text, this.command, this.extra);
   }
 }
 

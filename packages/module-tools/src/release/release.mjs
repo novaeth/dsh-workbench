@@ -10,6 +10,11 @@ import { authorChangeOf } from './release-changelog.mjs';
 import { CHANGELOG_KINDS } from '@dsh-workbench/shared/host-internal/runtime';
 import { RELEASE_CONTRACT } from '@dsh-workbench/shared/host-internal/unit';
 import { readChangelogText } from './changelog.mjs';
+import {
+  RELEASE_EXIT_NEEDS_USER,
+  RELEASE_EXIT_RESUMABLE,
+  needsUserOutcomeOf,
+} from '@dsh-workbench/shared/contract/protocol/release-outcome';
 import { prepareCleanBuild } from './clean.mjs';
 import { NeedsUser, ReleaseError, ResumableError, defaultExec, dshHomeOf } from './release-util.mjs';
 import { TARGETS, configuredRegistryOf, licenseOf, repositoryOf, targetInfoOf } from './release-target.mjs';
@@ -376,11 +381,11 @@ export async function release({ root, args = [] }) {
   } catch (error) {
     if (error instanceof NeedsUser) {
       if (options.has('--json')) {
-        process.stdout.write(`${JSON.stringify({ ok: false, target: error.extra.target, needsUser: error.toJSON() })}\n`);
+        process.stdout.write(`${JSON.stringify(needsUserOutcomeOf(error.toJSON(), error.extra.target))}\n`);
       } else {
         console.error(error.text);
       }
-      process.exit(3);
+      process.exit(RELEASE_EXIT_NEEDS_USER);
     }
     if (error instanceof ResumableError) {
       if (options.has('--json')) {
@@ -389,7 +394,7 @@ export async function release({ root, args = [] }) {
         console.error(`✖ ${error.message}`);
         console.error('  该中断可以继续：添加 --resume 再次运行。');
       }
-      process.exit(4);
+      process.exit(RELEASE_EXIT_RESUMABLE);
     }
     if (error instanceof ReleaseError) {
       console.error(`✖ ${error.message}`);
