@@ -23,6 +23,34 @@ function clisDirOf(root: string): string {
   return join(root, 'home', '.opencli', 'clis');
 }
 
+function expectedPaths(root: string, platform: NodeJS.Platform) {
+  const toolchainDir = join(root, 'toolchain');
+  const toolchainNodeModules = join(toolchainDir, 'node_modules');
+  const toolchainPackageDir = join(toolchainNodeModules, ...OPENCLI_NPM_PACKAGE.split('/'));
+  const binDir = join(root, 'bin');
+  const pluginsDir = join(root, 'plugins-npm');
+  return {
+    root,
+    home: join(root, 'home'),
+    pluginsDir,
+    vendorPrefix: pluginsDir,
+    vendorPluginsDir: join(pluginsDir, 'node_modules'),
+    libsPrefix: join(root, 'libs'),
+    libsBinDir: join(root, 'libs', 'node_modules', '.bin'),
+    npmCacheDir: join(root, 'npm-cache'),
+    pnpmStoreDir: join(root, 'pnpm-store'),
+    binDir,
+    bin: join(binDir, platform === 'win32' ? 'opencli.cmd' : 'opencli'),
+    toolchainDir,
+    toolchainNodeModules,
+    toolchainPackageDir,
+    catalogPath: join(toolchainPackageDir, 'cli-manifest.json'),
+    sitesDir: join(root, 'home', '.opencli', 'clis'),
+    sessionStateDir: join(root, 'state', 'sessions'),
+    gitPluginsDir: join(root, 'plugins-git'),
+  };
+}
+
 function makeSite(
   root: string,
   entry: string,
@@ -56,30 +84,23 @@ afterEach(() => {
 });
 
 describe('opencliRuntimePathsOf', () => {
-  it('指定 root 时落点全从它推出来，catalog 在工具链包里', () => {
-    const root = join(tempDir(), 'opencli');
-    const paths = opencliRuntimePathsOf({ root });
-    const toolchainDir = join(root, 'toolchain', 'node_modules', ...OPENCLI_NPM_PACKAGE.split('/'));
-    expect(paths).toEqual({
-      root,
-      home: join(root, 'home'),
-      toolchainDir,
-      catalogPath: join(toolchainDir, 'cli-manifest.json'),
-      sitesDir: join(root, 'home', '.opencli', 'clis'),
-    });
-  });
+  const rows = [
+    { name: 'root 覆盖 × posix', override: true, platform: 'linux' as NodeJS.Platform },
+    { name: 'root 覆盖 × win32', override: true, platform: 'win32' as NodeJS.Platform },
+    { name: '默认 root × posix', override: false, platform: 'linux' as NodeJS.Platform },
+    { name: '默认 root × win32', override: false, platform: 'win32' as NodeJS.Platform },
+  ];
 
-  it('默认落点走 runtimeLayoutOf(opencli)', () => {
+  it.each(rows)('$name：所有路径从同一个 root 推出', ({ override, platform }) => {
     const workbench = join(tempDir(), 'wb');
     vi.stubEnv('DSH_WORKBENCH_HOME', workbench);
-    const paths = opencliRuntimePathsOf();
-    const root = join(workbench, 'opencli');
-    expect(paths.root).toBe(root);
-    expect(paths.home).toBe(join(root, 'home'));
-    expect(paths.sitesDir).toBe(join(root, 'home', '.opencli', 'clis'));
-    expect(paths.catalogPath).toBe(
-      join(root, 'toolchain', 'node_modules', ...OPENCLI_NPM_PACKAGE.split('/'), 'cli-manifest.json'),
-    );
+    const root = override ? join(tempDir(), 'custom-opencli') : join(workbench, 'opencli');
+    const paths = opencliRuntimePathsOf(override ? { root, platform } : { platform });
+    const expected = expectedPaths(root, platform);
+    const { siteDirOf, gitPluginDirOf, ...rest } = paths;
+    expect(rest).toEqual(expected);
+    expect(siteDirOf('zhihu')).toBe(join(expected.sitesDir, 'zhihu'));
+    expect(gitPluginDirOf('zhihu')).toBe(join(expected.gitPluginsDir, 'zhihu'));
   });
 
   it('★★ catalog 路径被 OPENCLI_CATALOG_ENV 覆盖（去空白；空串仍走默认）', () => {
@@ -90,7 +111,7 @@ describe('opencliRuntimePathsOf', () => {
     ).toBe(custom);
     expect(
       opencliRuntimePathsOf({ root, env: { [OPENCLI_CATALOG_ENV]: '   ' } }).catalogPath,
-    ).toBe(join(root, 'toolchain', 'node_modules', ...OPENCLI_NPM_PACKAGE.split('/'), 'cli-manifest.json'));
+    ).toBe(expectedPaths(root, 'linux').catalogPath);
   });
 });
 
@@ -98,14 +119,7 @@ describe('opencliCatalogPathOf', () => {
   it('env 覆盖优先，空串退回隔离工具链里的清单', () => {
     const workbench = join(tempDir(), 'wb');
     vi.stubEnv('DSH_WORKBENCH_HOME', workbench);
-    const fallback = join(
-      workbench,
-      'opencli',
-      'toolchain',
-      'node_modules',
-      ...OPENCLI_NPM_PACKAGE.split('/'),
-      'cli-manifest.json',
-    );
+    const fallback = expectedPaths(join(workbench, 'opencli'), 'linux').catalogPath;
     expect(opencliCatalogPathOf()).toBe(fallback);
     expect(opencliCatalogPathOf({ [OPENCLI_CATALOG_ENV]: '' })).toBe(fallback);
     expect(opencliCatalogPathOf({ [OPENCLI_CATALOG_ENV]: ' /tmp/other.json ' })).toBe('/tmp/other.json');

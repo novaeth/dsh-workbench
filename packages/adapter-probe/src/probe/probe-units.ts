@@ -1,4 +1,4 @@
-import { libsBinDirOf, opencliCatalogOf, opencliRuntimePathsOf } from '@dsh-workbench/adapter-runtime';
+import { opencliCatalogOf, opencliRuntimePathsOf } from '@dsh-workbench/adapter-runtime';
 import { readPluginSites } from '@dsh-workbench/adapter-supply';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
@@ -189,8 +189,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
   const root = workbenchRootOf(undefined, env);
   const probeEnv: NodeJS.ProcessEnv = { ...env };
   const seedPaths = runtimeSeedPaths(root, nodePlatformOf(platform));
-  const libsBin = libsBinDirOf(root);
-  for (const dir of [seedPaths.opencliBinDir, libsBin, seedPaths.entryDir]) prependPath(dir, probeEnv);
+  for (const dir of [seedPaths.opencliBinDir, seedPaths.opencliLibsBin, seedPaths.entryDir]) prependPath(dir, probeEnv);
   const managedDirs = options.managedBinDirs ?? managedBinDirsOf(root, nodePlatformOf(platform));
   const binRoot = options.binRoot ?? join(root, 'bin');
   const recordOf = (name: string): string | undefined => {
@@ -252,7 +251,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
     latestProbes,
   ]);
   const builtin = opencliCatalogOf(
-    opencliRuntimePathsOf({ root: join(root, 'opencli'), env: { ...env } }).catalogPath,
+    opencliRuntimePathsOf({ root: seedPaths.opencliRoot, env: { ...env } }).catalogPath,
   ).commands;
 
   const statesOfUnit = (unit: NeedProbeInput): NeedState[] =>

@@ -1,5 +1,4 @@
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { runtimeSeedPaths } from './runtime-seed.js';
 import { localNpmBin, localNpmCommand, toolchainBinDir } from './toolchain.js';
 
@@ -13,7 +12,7 @@ export function managedBinDirsOf(
   return [
     paths.entryDir,
     paths.opencliBinDir,
-    join(paths.opencliLibs, 'node_modules', '.bin'),
+    paths.opencliLibsBin,
     toolchainBinDir(root),
     ...(npmDir === undefined ? [] : [npmDir]),
   ];

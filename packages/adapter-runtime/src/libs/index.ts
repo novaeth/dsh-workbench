@@ -6,9 +6,8 @@ import { join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { LibNeed } from '@dsh-workbench/shared/host-internal/base';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
-import { runtimeLayoutOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { libInstallCommand, type NpmSource } from '../foundation/install.js';
-import { OPENCLI_RUNTIME_ID } from '../foundation/paths.js';
+import { opencliRuntimePathsOf } from '../foundation/opencli-command-face.js';
 import type { LibReader } from '@dsh-workbench/shared/host-internal/base';
 
 export interface LibReaderOptions {
@@ -17,8 +16,8 @@ export interface LibReaderOptions {
 }
 
 function rootsOf(): readonly string[] {
-  const layout = runtimeLayoutOf(OPENCLI_RUNTIME_ID);
-  return [join(layout.libsPrefix, 'node_modules'), join(layout.root, 'toolchain', 'node_modules')];
+  const paths = opencliRuntimePathsOf();
+  return [join(paths.libsPrefix, 'node_modules'), paths.toolchainNodeModules];
 }
 
 function entryProblem(entry: string): string | null {

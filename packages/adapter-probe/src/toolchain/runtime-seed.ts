@@ -20,7 +20,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmOnPath } from '@dsh-workbench/shared/host-internal/profile';
 import { majorOf, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
-import { workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workshop';
+import { workshopPathsOf, workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workshop';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   desktopNodeExecutable,
@@ -40,6 +40,8 @@ interface RuntimeSeedCorePaths {
   readonly opencliBin: string;
   readonly opencliHome: string;
   readonly opencliLibs: string;
+  readonly opencliLibsBin: string;
+  readonly opencliToolchainDir: string;
 }
 
 export type RuntimeSeedPaths = RuntimeSeedCorePaths & {
@@ -61,21 +63,21 @@ export function opencliBinName(platform?: NodeJS.Platform): string {
 }
 
 export function runtimeSeedPaths(root: string, platform?: NodeJS.Platform): RuntimeSeedPaths {
-  const opencli = opencliRuntimePathsOf({ root: join(root, 'opencli') });
-  const opencliRoot = opencli.root;
-  const opencliBinDir = join(opencliRoot, 'bin');
-  const workshop = join(root, 'diy');
+  const opencli = opencliRuntimePathsOf({ root: join(root, 'opencli'), platform });
+  const workshop = workshopPathsOf({ DSH_WORKBENCH_HOME: root });
   return {
     root,
-    entryDir: join(root, 'bin'),
-    opencliRoot,
-    opencliBinDir,
-    opencliBin: join(opencliBinDir, opencliBinName(platform)),
+    entryDir: workshop.entryDir,
+    opencliRoot: opencli.root,
+    opencliBinDir: opencli.binDir,
+    opencliBin: opencli.bin,
     opencliHome: opencli.home,
-    opencliLibs: join(opencliRoot, 'libs'),
-    workshop,
-    workshopPackages: join(workshop, 'packages'),
-    workshopManifest: join(workshop, 'package.json'),
+    opencliLibs: opencli.libsPrefix,
+    opencliLibsBin: opencli.libsBinDir,
+    opencliToolchainDir: opencli.toolchainDir,
+    workshop: workshop.diy,
+    workshopPackages: workshop.packages,
+    workshopManifest: workshop.manifest,
   };
 }
 
@@ -251,13 +253,13 @@ export function seedRuntimeFiles(options: RuntimeSeedOptions): readonly string[]
     for (const dir of [paths.entryDir, paths.opencliBinDir, paths.opencliHome, paths.opencliLibs, paths.workshopPackages]) {
       mkdirSync(dir, { recursive: true });
     }
-    const manifest = join(paths.opencliRoot, 'toolchain', 'package.json');
-    mkdirSync(dirname(manifest), { recursive: true });
+    const manifest = join(paths.opencliToolchainDir, 'package.json');
+    mkdirSync(paths.opencliToolchainDir, { recursive: true });
     if (readText(manifest) !== toolchainManifestOf()) {
       writeTextFile(manifest, toolchainManifestOf());
       done.push(manifest);
     }
-    const npmrc = join(paths.opencliRoot, 'toolchain', '.npmrc');
+    const npmrc = join(paths.opencliToolchainDir, '.npmrc');
     if (readText(npmrc) !== toolchainNpmrcOf()) {
       writeTextFile(npmrc, toolchainNpmrcOf());
       done.push(npmrc);

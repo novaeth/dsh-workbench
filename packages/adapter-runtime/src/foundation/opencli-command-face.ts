@@ -1,6 +1,12 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { readJsonObject, runtimeLayoutOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { cmdNameOf } from '@dsh-workbench/shared/host-internal/platform';
+import {
+  readJsonObject,
+  runtimeLayoutAtOf,
+  runtimeLayoutOf,
+  type RuntimeLayout,
+} from '@dsh-workbench/shared/host-internal/runtime';
 import { builtinCommandsOf } from '@dsh-workbench/shared/host-internal/supply';
 import { OPENCLI_CATALOG_ENV, OPENCLI_NPM_PACKAGE } from './opencli-identity.js';
 
@@ -9,14 +15,26 @@ export const OPENCLI_MANIFEST_FILE = 'opencli-plugin.json';
 export interface OpencliPathOptions {
   readonly root?: string | undefined;
   readonly env?: NodeJS.ProcessEnv | undefined;
+  readonly platform?: NodeJS.Platform | undefined;
 }
 
-export interface OpencliRuntimePaths {
+export interface OpencliRuntimePaths extends RuntimeLayout {
   readonly root: string;
   readonly home: string;
+  readonly pluginsDir: string;
+  readonly libsPrefix: string;
+  readonly libsBinDir: string;
+  readonly binDir: string;
+  readonly bin: string;
   readonly toolchainDir: string;
+  readonly toolchainNodeModules: string;
+  readonly toolchainPackageDir: string;
   readonly catalogPath: string;
   readonly sitesDir: string;
+  readonly siteDirOf: (site: string) => string;
+  readonly sessionStateDir: string;
+  readonly gitPluginsDir: string;
+  readonly gitPluginDirOf: (site: string) => string;
 }
 
 export interface OpencliCatalog {
@@ -39,27 +57,37 @@ function rootOf(given: string | undefined, fallback: string): string {
   return given === undefined || given.trim() === '' ? fallback : given;
 }
 
-function toolchainDirOf(root: string): string {
-  return join(root, 'toolchain', 'node_modules', ...OPENCLI_NPM_PACKAGE.split('/'));
-}
-
-function catalogPathOf(env: NodeJS.ProcessEnv, toolchainDir: string): string {
+function catalogPathOf(env: NodeJS.ProcessEnv, toolchainPackageDir: string): string {
   const override = nonEmpty(env[OPENCLI_CATALOG_ENV]);
-  return override ?? join(toolchainDir, 'cli-manifest.json');
+  return override ?? join(toolchainPackageDir, 'cli-manifest.json');
 }
 
 export function opencliRuntimePathsOf(options: OpencliPathOptions = {}): OpencliRuntimePaths {
-  const layout = runtimeLayoutOf('opencli');
-  const root = rootOf(options.root, layout.root);
-  const home = join(root, 'home');
-  const toolchainDir = toolchainDirOf(root);
-  const env = options.env ?? process.env;
+  const root = rootOf(options.root, runtimeLayoutOf('opencli').root);
+  const layout = runtimeLayoutAtOf(root);
+  const home = layout.home;
+  const sitesDir = join(home, '.opencli', 'clis');
+  const gitPluginsDir = join(root, 'plugins-git');
+  const binDir = join(root, 'bin');
+  const toolchainDir = join(root, 'toolchain');
+  const toolchainNodeModules = join(toolchainDir, 'node_modules');
+  const toolchainPackageDir = join(toolchainNodeModules, ...OPENCLI_NPM_PACKAGE.split('/'));
   return {
+    ...layout,
     root,
     home,
+    pluginsDir: layout.vendorPrefix,
+    binDir,
+    bin: join(binDir, cmdNameOf('opencli', options.platform)),
     toolchainDir,
-    catalogPath: catalogPathOf(env, toolchainDir),
-    sitesDir: join(home, '.opencli', 'clis'),
+    toolchainNodeModules,
+    toolchainPackageDir,
+    catalogPath: catalogPathOf(options.env ?? process.env, toolchainPackageDir),
+    sitesDir,
+    siteDirOf: (site) => join(sitesDir, site),
+    sessionStateDir: join(root, 'state', 'sessions'),
+    gitPluginsDir,
+    gitPluginDirOf: (site) => join(gitPluginsDir, site),
   };
 }
 
@@ -85,12 +113,13 @@ function textOf(value: unknown): string | undefined {
 }
 
 export function opencliInstalledSitesOf(options: OpencliPathOptions = {}): readonly OpencliUserSite[] {
-  const sitesDir = opencliRuntimePathsOf(options).sitesDir;
+  const paths = opencliRuntimePathsOf(options);
+  const sitesDir = paths.sitesDir;
   if (!existsSync(sitesDir)) return [];
   const sites: OpencliUserSite[] = [];
   for (const entry of readdirSync(sitesDir)) {
     if (entry.startsWith('.')) continue;
-    const dir = join(sitesDir, entry);
+    const dir = paths.siteDirOf(entry);
     if (!(statSync(dir, { throwIfNoEntry: false })?.isDirectory() ?? false)) continue;
     const manifest = readJsonObject(join(dir, OPENCLI_MANIFEST_FILE));
     const name = textOf(manifest?.['name']) ?? entry;

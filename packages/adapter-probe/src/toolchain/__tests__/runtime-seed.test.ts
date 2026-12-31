@@ -14,7 +14,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { workshopPathsOf } from '@dsh-workbench/shared/host-internal/workshop';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
+import { opencliRuntimePathsOf } from '@dsh-workbench/adapter-runtime';
 import { isInstalledCopy, opencliWrapperScript, packageRootOf, prependPath, runDetached, runtimeSeedPaths, runtimeSeedRootOf, seedRuntimeFiles, seedWorkbenchToolchain, workshopSeedPlan } from '../../index.js';
 
 
@@ -41,20 +43,30 @@ afterEach(() => {
 });
 
 describePosix('runtimeSeedPaths', () => {
-  it('全部落点都从工作台根推出来（与启动器那份一致）', () => {
+  it('opencli 落点与 workshop 目录都来自各自 owner', () => {
     const root = '/dsh/workbench';
     const paths = runtimeSeedPaths(root);
-    expect(paths.entryDir).toBe('/dsh/workbench/bin');
-    expect(paths.opencliRoot).toBe('/dsh/workbench/opencli');
-    expect(paths.opencliBin).toBe('/dsh/workbench/opencli/bin/opencli');
-    expect(paths.opencliHome).toBe('/dsh/workbench/opencli/home');
-    expect(paths.opencliLibs).toBe('/dsh/workbench/opencli/libs');
-    expect(paths.workshopPackages).toBe('/dsh/workbench/diy/packages');
-    expect(paths.workshopManifest).toBe('/dsh/workbench/diy/package.json');
+    const opencli = opencliRuntimePathsOf({ root: join(root, 'opencli') });
+    const workshop = workshopPathsOf({ DSH_WORKBENCH_HOME: root });
+    expect(paths.entryDir).toBe(workshop.entryDir);
+    expect(paths.opencliRoot).toBe(opencli.root);
+    expect(paths.opencliBinDir).toBe(opencli.binDir);
+    expect(paths.opencliBin).toBe(opencli.bin);
+    expect(paths.opencliHome).toBe(opencli.home);
+    expect(paths.opencliLibs).toBe(opencli.libsPrefix);
+    expect(paths.opencliLibsBin).toBe(opencli.libsBinDir);
+    expect(paths.opencliToolchainDir).toBe(opencli.toolchainDir);
+    expect(paths.workshop).toBe(workshop.diy);
+    expect(paths.workshopPackages).toBe(workshop.packages);
+    expect(paths.workshopManifest).toBe(workshop.manifest);
   });
 
   it('★ Windows 的启动器落点是 opencli.cmd', () => {
-    expect(runtimeSeedPaths('/dsh/workbench', 'win32').opencliBin).toBe('/dsh/workbench/opencli/bin/opencli.cmd');
+    const paths = runtimeSeedPaths('/dsh/workbench', 'win32');
+    expect(paths.opencliBin).toBe(
+      opencliRuntimePathsOf({ root: join('/dsh/workbench', 'opencli'), platform: 'win32' }).bin,
+    );
+    expect(paths.opencliBin.endsWith('opencli.cmd')).toBe(true);
   });
 });
 
@@ -288,7 +300,7 @@ describePosix('seedRuntimeFiles', () => {
     const pkg = fakePackageRoot(root);
     const workbench = join(root, '.dsh', 'workbench');
     const paths = runtimeSeedPaths(workbench);
-    const stale = join(paths.opencliRoot, 'toolchain');
+    const stale = paths.opencliToolchainDir;
     mkdirSync(stale, { recursive: true });
     writeFileSync(join(stale, 'package.json'), '{"dependencies":{"opencli-workflow":"^1.1.23"}}', 'utf8');
     writeFileSync(join(stale, 'pnpm-workspace.yaml'), 'allowBuilds: {}\n', 'utf8');
@@ -296,7 +308,7 @@ describePosix('seedRuntimeFiles', () => {
     const done = seedRuntimeFiles({ root: workbench, home: join(root, '.dsh'), packageRoot: pkg });
 
     expect(done).toContain(paths.opencliBin);
-    expect(done).toContain(join(paths.opencliRoot, 'toolchain', 'package.json'));
+    expect(done).toContain(join(paths.opencliToolchainDir, 'package.json'));
     expect(existsSync(paths.entryDir)).toBe(true);
     expect(existsSync(paths.opencliHome)).toBe(true);
     expect(existsSync(paths.opencliLibs)).toBe(true);
@@ -305,7 +317,7 @@ describePosix('seedRuntimeFiles', () => {
     expect(existsSync(join(stale, 'pnpm-workspace.yaml'))).toBe(true);
     expect(readFileSync(join(stale, 'pnpm-workspace.yaml'), 'utf8')).toBe('allowBuilds: {}\n');
     expect(readFileSync(join(stale, '.npmrc'), 'utf8')).toBe('@jackwener:registry=https://registry.npmjs.org/\n');
-    expect(JSON.parse(readFileSync(join(paths.opencliRoot, 'toolchain', 'package.json'), 'utf8'))).toEqual({
+    expect(JSON.parse(readFileSync(join(paths.opencliToolchainDir, 'package.json'), 'utf8'))).toEqual({
       name: 'dsh-workbench-toolchain',
       private: true,
       dependencies: { '@jackwener/opencli': expect.any(String) },
@@ -327,7 +339,7 @@ describePosix('seedRuntimeFiles', () => {
     });
 
     expect(done).toContain(paths.opencliBin);
-    expect(done).toContain(join(paths.opencliRoot, 'toolchain', 'package.json'));
+    expect(done).toContain(join(paths.opencliToolchainDir, 'package.json'));
     expect(paths.opencliBin.endsWith('opencli.cmd')).toBe(true);
     expect(readFileSync(paths.opencliBin, 'utf8').startsWith('@echo off\r\n')).toBe(true);
   });

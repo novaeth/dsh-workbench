@@ -447,7 +447,7 @@ cli ← browser ← data
 
 `browser` 不依赖 `data`；`data` 不反向依赖 cli 之外的业务。
 
-opencli 的运行时路径、`cli-manifest.json` catalog 与用户 site 命令面由 adapter-runtime 的 **opencli 命令面（opencli-command-face）** module（`foundation/opencli-command-face.ts`）拥有；adapter-supply 与 adapter-probe 经 adapter-runtime 的公开导出消费；module-tools 的判据保留自己的开发期静态读取（ADR-0207）。
+opencli 的运行时路径、`cli-manifest.json` catalog 与用户 site 命令面由 adapter-runtime 的 **opencli 命令面（opencli-command-face）** module（`foundation/opencli-command-face.ts`）拥有；adapter-supply 与 adapter-probe 经 adapter-runtime 的公开导出消费；module-tools 的判据保留自己的开发期静态读取（ADR-0207）。`opencliRuntimePathsOf()` 是 opencli 运行时目录的唯一 owner：在 `runtimeLayoutAtOf(root)` 之上返回 root / home / pluginsDir / libs / bin / binDir / toolchainDir / toolchainNodeModules / toolchainPackageDir / catalogPath / sitesDir / siteDirOf / sessionStateDir / gitPluginsDir，`foundation/paths.ts` 的 getter 只转发，`runtime-seed`、`probe-units`、`opencli-status`、`libs` 不再各自 `join` opencli 子目录；`runtimeSeedPaths` 的 workshop 目录改问 `workshopPathsOf`（ADR-0336）。
 
 **opencli 版本判定（opencli version）** module（`adapter-runtime/src/cli/opencli-version.ts`）拥有 `--version` 文本解析与版本 + pin + 支持区间的判定（`pin | in-range | out-of-range | unknown`）；`opencli-status`、version-probe 与安装后自检共用这一份，probe 对 `unknown` 的放行与自检要求 pin 仍是两条显式规则（ADR-0253）。
 
@@ -1573,3 +1573,4 @@ pnpm run check:gates:target
 | ADR-0333 | `scripts/swallow-rules.mjs`、`scripts/check-swallow.mjs` | 吞错门禁判定拆成纯 rules module（词表 / `observableIn` / `literalLike` / `failureShape` / `bucketOf` 六桶 / `swallowSiteOf` / `keyOf` / `surplus`），`check-swallow.mjs` 只留源码遍历、基线读写与 CLI；新增 `packages/core/scripts/__tests__/swallow-rules.test.mjs` 用合成 AST 覆盖各桶、词表与基线 diff |
 | ADR-0334 | `packages/core/scripts/selfcheck/platform-scan-rules.mjs` | platform 判据的 11 条纯扫描规则搬出 `checks/platform.mjs`：`argsOf` / `symlinkCalls` / `linkTypeProblems` / `pathRefs` / `pathSplitProblems` / `pathWriteProblems` 与各判据 findings 及白名单跳过；check 只留 fs 收集、四张白名单表与 report，三处内联负例搬进 `platform-scan-rules.test.mjs` |
 | ADR-0335 | `packages/shared/src/lib/market-source-address.ts`、`packages/core/src/modules/panels/model/market-routes/market-discover.ts` | 发现页 `gitPeer` 删掉本地 `normalizedRepo`，改用 `sameSourceUrl` 认仓库同源；`sourceKeyOf` 先剥 `git+` 再判 `isGitForm`，补齐 `git+https` ↔ `https` 同源矩阵；`plugin-source` 的 `gitSiteNameOf` 改从 `gitAddressOf` 的 path 末段起名 |
+| ADR-0336 | `packages/adapter-runtime/src/foundation/opencli-command-face.ts`、`packages/adapter-runtime/src/foundation/paths.ts` | opencli 运行时目录唯一 owner：`opencliRuntimePathsOf()` 在 `runtimeLayoutAtOf(root)` 之上返回 bin / toolchain / sites / session / plugins-git 全貌，root 可覆盖；`foundation/paths.ts` getter 变转发；`runtime-seed` / `probe-units` / `opencli-status` / `libs` 不再手拼；workshop 路径改问 `workshopPathsOf` |

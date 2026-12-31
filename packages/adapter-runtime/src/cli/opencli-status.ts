@@ -4,11 +4,11 @@ import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { cmdNameOf } from '@dsh-workbench/shared/host-internal/platform';
 import {
   checkVersionRange,
-  runtimeLayoutOf,
   runtimePinOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, OPENCLI_SUPPORTED_RANGE } from '../foundation/opencli-identity.js';
-import { OPENCLI_NPM_PACKAGE, OPENCLI_RUNTIME_ID, isolatedRoot } from '../foundation/paths.js';
+import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
+import { opencliRuntimePathsOf } from '../foundation/opencli-command-face.js';
 import { channelAdapterSiteDir } from '../data/channel-plugin.js';
 import { jsonAt, textOf } from './json-file.js';
 import { opencliUsableVerdictOf } from './opencli-version.js';
@@ -36,7 +36,7 @@ function binName(platform?: NodeJS.Platform): string {
 }
 
 export function isolatedOpencliPathOf(_ctx: HostContextLike = NO_CONTEXT): string | null {
-  return join(runtimeLayoutOf(OPENCLI_RUNTIME_ID).root, 'bin', binName());
+  return opencliRuntimePathsOf().bin;
 }
 
 export function opencliCommandOf(ctx: HostContextLike = NO_CONTEXT): OpencliResolution {
@@ -48,7 +48,7 @@ export function opencliCommandOf(ctx: HostContextLike = NO_CONTEXT): OpencliReso
 }
 
 export function toolchainDir(): string {
-  return join(isolatedRoot(), 'toolchain');
+  return opencliRuntimePathsOf().toolchainDir;
 }
 
 export function opencliPackageDir(projectDir: string): string {
