@@ -3,11 +3,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execa } from 'execa';
 import { PWSH_PREAMBLE, SHELL_KIND, createRealShell, createReporter, loadHost } from './harness.mjs';
+import {
+  appendVerdict,
+  argvRoundTripVerdict,
+  callOperatorVerdict,
+  pwshArgvRoundTripVerdict,
+  spacedPathVerdict,
+  timeoutVerdict,
+} from './decisions/platform-shell.mjs';
 
 const host = await loadHost();
 const KIND = SHELL_KIND;
 const WORK = mkdtempSync(join(tmpdir(), 'dsh-platform-smoke-'));
-const { bad, check, finish, same } = createReporter();
+const { bad, check, finish } = createReporter();
 
 const realShell = createRealShell(host);
 
@@ -45,42 +53,26 @@ async function rendererRoundTrip() {
       intent: host.productWrite(),
       timeoutMs: 20000,
     });
-    if (out.exitCode !== 0) {
-      bad(`argv 往返 ${shown}`, `退出码 ${String(out.exitCode)}，stderr=${out.stderr.slice(0, 200)}`);
-      continue;
-    }
-    let got;
-    try {
-      got = JSON.parse(out.stdout.trim());
-    } catch {
-      bad(`argv 往返 ${shown}`, `stdout 不是 JSON：${out.stdout.slice(0, 120)}`);
-      continue;
-    }
-    check(`argv 往返 ${shown}`, same(got, args), same(got, args) ? '' : `回来的是 ${JSON.stringify(got)}`);
+    const verdict = argvRoundTripVerdict({ args, exitCode: out.exitCode, stdout: out.stdout, stderr: out.stderr });
+    if (verdict.bad) bad(`argv 往返 ${shown}`, verdict.detail);
+    else check(`argv 往返 ${shown}`, verdict.ok, verdict.detail);
   }
 }
 
 function rendererCallOperator() {
   const quoted = "'C:/a b/tool' 'x y'";
-  check(
-    'pwsh 的行以引号开头时补 &',
-    host.callOperatorOf('pwsh', quoted) === `& ${quoted}` && host.callOperatorOf('pwsh', 'node x') === 'node x',
-  );
-  check(
-    'bash 的行不加 &',
-    host.callOperatorOf('bash', quoted) === quoted,
-  );
-  const invocation = host.invocationOf('pwsh', quoted);
-  check(
-    'pwsh 的启动参数由渲染层给',
-    invocation.file === 'pwsh' &&
-      same(invocation.args.slice(0, 3), ['-NoProfile', '-NonInteractive', '-Command']) &&
-      invocation.args[3].startsWith("& '"),
-    JSON.stringify(invocation.args),
-  );
-  check('渲染出来的行以 pwsh 开头', host.quotedLineOf(invocation).startsWith(`'pwsh'`));
-  const bash = host.invocationOf('bash', 'echo hi');
-  check('bash 的启动参数是 -c', bash.file === 'bash' && same(bash.args, ['-c', 'echo hi']));
+  const pwshInvocation = host.invocationOf('pwsh', quoted);
+  const bashInvocation = host.invocationOf('bash', 'echo hi');
+  for (const item of callOperatorVerdict({
+    pwshQuoted: host.callOperatorOf('pwsh', quoted),
+    pwshPlain: host.callOperatorOf('pwsh', 'node x'),
+    bashQuoted: host.callOperatorOf('bash', quoted),
+    pwshInvocation,
+    pwshQuotedLine: host.quotedLineOf(pwshInvocation),
+    bashInvocation,
+  })) {
+    check(item.name, item.ok, item.detail ?? '');
+  }
 }
 
 async function pwshRoundTrip() {
@@ -103,14 +95,15 @@ async function pwshRoundTrip() {
       stripFinalNewline: false,
       maxBuffer: 8 * 1024 * 1024,
     });
-    let got;
-    try {
-      got = JSON.parse(done.stdout.trim());
-    } catch {
-      bad(`win32 引号往返 ${shown}`, `退出码 ${String(done.exitCode)}；行=${rendered}；stderr=${String(done.stderr).slice(0, 200)}`);
-      continue;
-    }
-    check(`win32 引号往返 ${shown}`, same(got, args), same(got, args) ? '' : `回来的是 ${JSON.stringify(got)}`);
+    const verdict = pwshArgvRoundTripVerdict({
+      args,
+      exitCode: done.exitCode,
+      stdout: done.stdout,
+      stderr: done.stderr,
+      rendered,
+    });
+    if (verdict.bad) bad(`win32 引号往返 ${shown}`, verdict.detail);
+    else check(`win32 引号往返 ${shown}`, verdict.ok, verdict.detail);
   }
 }
 
@@ -130,7 +123,8 @@ async function spacedPath() {
   } catch {
     got = [];
   }
-  check('带空格的路径当参数', out.exitCode === 0 && same(got, ['a b', "c'd"]), out.stderr.slice(0, 200));
+  const verdict = spacedPathVerdict({ exitCode: out.exitCode, got, stderr: out.stderr });
+  check(verdict.name, verdict.ok, verdict.detail);
 }
 
 async function timeoutKill() {
@@ -141,7 +135,8 @@ async function timeoutKill() {
     timeoutMs: 900,
   });
   const spent = Date.now() - started;
-  check('超时会被收掉', out.timedOut === true && spent < 8000, `timedOut=${String(out.timedOut)}，用了 ${String(spent)}ms`);
+  const verdict = timeoutVerdict({ timedOut: out.timedOut, spent });
+  check(verdict.name, verdict.ok, verdict.detail);
 }
 
 function appendAndRead() {
@@ -150,13 +145,7 @@ function appendAndRead() {
   host.appendTextFile(file, '{"entries":[{"url":"https://a.test/接口"}]}\n');
   host.appendTextFile(file, '{"entries":[{"url":"https://a.test/b"}]}\n');
   const text = readFileSync(file, 'utf8');
-  check(
-    '追加写：两次都在、换行与中文都对',
-    text === '{"entries":[{"url":"https://a.test/接口"}]}\n{"entries":[{"url":"https://a.test/b"}]}\n',
-    JSON.stringify(text),
-  );
-  const tail = text.split('\n').filter((one) => one !== '').slice(-1);
-  check('读回最后一行', tail.length === 1 && tail[0].includes('/b'), JSON.stringify(tail));
+  for (const item of appendVerdict({ text })) check(item.name, item.ok, item.detail);
 }
 
 try {

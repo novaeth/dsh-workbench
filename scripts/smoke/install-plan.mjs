@@ -13,11 +13,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { IS_WIN, SHELL_KIND, createRealShell, createReporter, loadHost } from './harness.mjs';
+import { installPlanVerdict, legacyLineVerdict } from './decisions/install-plan.mjs';
 
 const host = await loadHost();
 const KIND = SHELL_KIND;
 const WORK = mkdtempSync(join(tmpdir(), 'dsh-install-plan-'));
-const { check, finish, same } = createReporter();
+const { check, finish } = createReporter();
 const commands = [];
 
 const BIN = join(WORK, 'bin');
@@ -125,23 +126,8 @@ async function planRoundTrip() {
   } catch (cause) {
     error = cause;
   }
-  const detail = error === undefined ? '' : `${error.name}: ${error.message}`;
-  check('整条计划在当前平台（真 shell）跑完', error === undefined, detail);
-
   const log = rows();
   const install = log.find((row) => row.tool === 'pnpm' && row.argv?.[0] === 'install');
-  check('run 把 argv 原样交给子进程（假 pnpm）', same(install?.argv, ['install', '--prefix', TARGET]), JSON.stringify(install?.argv));
-
-  check(
-    '假 pnpm 的 install 真的在 --prefix 落过盘（remove 之前）',
-    witnesses[1]?.marker === true,
-    JSON.stringify(witnesses[1]),
-  );
-  check(
-    'remove 清掉了它、mkdir 又把目录立起来了（copy 之前）',
-    witnesses[3]?.marker === false && witnesses[3]?.dir === true,
-    JSON.stringify(witnesses[3]),
-  );
 
   let copied;
   let nested;
@@ -151,7 +137,6 @@ async function planRoundTrip() {
   } catch (cause) {
     copied = `读不到：${String(cause)}`;
   }
-  check('copy 把渠道内容倒进目标', copied === CHANNEL_JS && nested === 'deep\n', JSON.stringify(copied));
 
   let viaLink;
   let linked = false;
@@ -163,22 +148,32 @@ async function planRoundTrip() {
   } catch (cause) {
     viaLink = `读不到：${String(cause)}`;
   }
-  check('link 能读回目标内容', viaLink === CHANNEL_JS, JSON.stringify(viaLink));
-  check('link 是链接且指向目标（win32 上是 junction）', linked && points, `linked=${String(linked)} points=${String(points)}`);
 
   const failed = log.find((row) => row.failed === true);
   const openclis = log.filter((row) => row.tool === 'opencli');
   const opencli = openclis.find((row) => row.argv?.[0] === 'list');
-  check(
-    'optional 的失败 run 真失败了，也没把后面的步骤停下',
-    error === undefined && failed !== undefined && log.indexOf(failed) < log.indexOf(opencli),
-    JSON.stringify(failed),
-  );
-
-  check('带 env 的 run 把 NPM_CONFIG_REGISTRY 交给子进程', opencli?.registry === REGISTRY, JSON.stringify(opencli?.registry));
-  check('带 env 的 run argv 里没有 registry', same(opencli?.argv, ['list', '--catalog', '-f', 'json']), JSON.stringify(opencli?.argv));
   const leaked = commands.filter((line) => line.includes('NPM_CONFIG_REGISTRY='));
-  check('命令行里搜不到 NPM_CONFIG_REGISTRY=', leaked.length === 0, leaked.join(' · '));
+  for (const item of installPlanVerdict({
+    error,
+    target: TARGET,
+    channelJs: CHANNEL_JS,
+    registry: REGISTRY,
+    witnesses,
+    installArgv: install?.argv,
+    copied,
+    nested,
+    viaLink,
+    linked,
+    points,
+    failed,
+    failedFound: failed !== undefined,
+    failedBeforeOpencli: failed !== undefined && opencli !== undefined && log.indexOf(failed) < log.indexOf(opencli),
+    opencliArgv: opencli?.argv,
+    opencliRegistry: opencli?.registry,
+    leaked,
+  })) {
+    check(item.name, item.ok, item.detail);
+  }
 }
 
 async function legacyLineOnWindows() {
@@ -197,16 +192,14 @@ async function legacyLineOnWindows() {
   } catch (cause) {
     stderr = String(cause);
   }
-  check(
-    '旧写法（rm -rf && mkdir -p && ln -s）经 pwsh 必然非零退出',
-    exitCode !== null && exitCode !== 0,
-    `退出码 ${String(exitCode)}；stderr=${String(stderr).trim().slice(0, 200)}`,
-  );
-  check(
-    '旧写法一个文件都没装出来（链接没落地）',
-    !existsSync(legacyTarget),
-    `legacyTarget=${legacyTarget}`,
-  );
+  for (const item of legacyLineVerdict({
+    exitCode,
+    stderr,
+    legacyExists: existsSync(legacyTarget),
+    legacyTarget,
+  })) {
+    check(item.name, item.ok, item.detail);
+  }
 }
 
 try {

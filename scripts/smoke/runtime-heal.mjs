@@ -3,13 +3,25 @@ import semver from 'semver';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SHELL_KIND, createRealShell, createReporter, loadHost } from './harness.mjs';
+import {
+  bundleRowVerdict,
+  danglingVerdict,
+  packedVerdict,
+  preflightVerdict,
+  productHealVerdict,
+  reachabilityVerdict,
+  seededVerdict,
+  storePinVerdict,
+} from './decisions/runtime-heal.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const WORK = mkdtempSync(join(tmpdir(), 'dsh-runtime-heal-'));
 const { check, finish } = createReporter();
+const apply = (checks) => {
+  for (const item of checks) check(item.name, item.ok, item.detail ?? '');
+};
 const FIXTURE = '@jackwener/opencli';
 const FIXTURE_VERSION = '1.0.0';
 const FIXTURE_TGZ = join(WORK, 'jackwener-opencli-1.0.0.tgz');
@@ -61,22 +73,16 @@ async function storePinRound(runtime) {
   const recorded = join(WORK, 'recorded-store');
   recordStore(toolchain, recorded);
   const command = runtime.isolatedInstallCommand();
-  check(
-    '★ 安装命令不再手写 --store-dir（store 归执行缝 env）',
-    storeArgOf(command) === '',
-    `--store-dir=${storeArgOf(command)}`,
-  );
-  check(
-    '安装命令的 --dir 指向隔离 toolchain（带引号的整体）',
-    dirArgOf(command) === runtime.toolchainDir(),
-    `--dir=${dirArgOf(command)}`,
-  );
   const foreign = join(WORK, 'npm-cache');
   recordStore(toolchain, foreign);
-  check(
-    '★ 既有 node_modules 记着别的 store 也不抄进命令（记录不是配置来源）',
-    storeArgOf(runtime.isolatedInstallCommand()) === '',
-    `--store-dir=${storeArgOf(runtime.isolatedInstallCommand())}`,
+  const afterForeign = runtime.isolatedInstallCommand();
+  apply(
+    storePinVerdict({
+      commandStore: storeArgOf(command),
+      commandDir: dirArgOf(command),
+      expectedDir: runtime.toolchainDir(),
+      afterForeignStore: storeArgOf(afterForeign),
+    }),
   );
 }
 
@@ -86,19 +92,13 @@ async function danglingRound(runtime) {
   const opencli = runtime.toolchainOpencliDir();
   mkdirSync(join(opencli, '..'), { recursive: true });
   symlinkSync(join(WORK, 'not-installed'), opencli, 'junction');
-  check(
-    '★ 断链不算「装好了」（体检判据看得见）',
-    existsSync(opencli) === false && existsSync(join(opencli, 'package.json')) === false,
-    `existsSync(link)=${existsSync(opencli)}`,
-  );
+  const linkExists = existsSync(opencli);
+  const linkPkgExists = existsSync(join(opencli, 'package.json'));
   rmSync(opencli, { recursive: true, force: true });
   mkdirSync(opencli, { recursive: true });
   writeFileSync(join(opencli, 'package.json'), '{}\n', 'utf8');
-  check(
-    '真装上了就算「装好了」',
-    existsSync(join(opencli, 'package.json')) === true,
-    `existsSync=${existsSync(join(opencli, 'package.json'))}`,
-  );
+  const realPkgExists = existsSync(join(opencli, 'package.json')) === true;
+  apply(danglingVerdict({ linkExists, linkPkgExists, realPkgExists }));
 }
 
 function pinPnpmForWork() {
@@ -118,11 +118,7 @@ async function reachabilityRound() {
   const raw = String(version.stdout).trim();
   const major = semver.valid(raw) === null ? Number.NaN : semver.major(raw);
   process.stdout.write(`pnpm=${String(version.stdout).trim()} · platform=${process.platform}\n`);
-  check(
-    'pnpm 主版本是 10（跨 store 的语义按 10 断言；漂版本要显式看见）',
-    major === 10,
-    `实测主版本 ${String(major)}`,
-  );
+  apply(reachabilityVerdict({ major }));
   return major === 10;
 }
 
@@ -135,8 +131,9 @@ async function packFixture() {
     'utf8',
   );
   const packed = await pnpm(['pack', '--pack-destination', WORK], { cwd: dir });
-  check('本地 tarball 打得出来（整条 smoke 不碰网络）', existsSync(FIXTURE_TGZ), `exit=${String(packed.exitCode)}`);
-  return existsSync(FIXTURE_TGZ);
+  const exists = existsSync(FIXTURE_TGZ);
+  apply(packedVerdict({ exists, exitCode: packed.exitCode }));
+  return exists;
 }
 
 async function productHealRound(runtime, probe, sharedHost) {
@@ -147,10 +144,11 @@ async function productHealRound(runtime, probe, sharedHost) {
   const storeA = join(WORK, 'heal-store-a');
   const storeB = join(WORK, 'heal-store-b');
   const seeded = await pnpm(['add', '--dir', toolchain, FIXTURE_TGZ, '--store-dir', storeA], { cwd: WORK });
-  check(
-    '先在同一个 toolchain 里用 store A 装出记录（模拟升级现场）',
-    seeded.exitCode === 0 && existsSync(join(toolchain, 'node_modules', '.modules.yaml')),
-    `exit=${String(seeded.exitCode)}`,
+  apply(
+    seededVerdict({
+      exitCode: seeded.exitCode,
+      modulesExists: existsSync(join(toolchain, 'node_modules', '.modules.yaml')),
+    }),
   );
 
   const run = await realRun();
@@ -214,26 +212,18 @@ async function productHealRound(runtime, probe, sharedHost) {
     process.stdout.write(`  旁支 ${entry}: ${readdirSync(inner).sort().join(', ')}\n`);
   }
 
-  check(
-    '★ 就地升级不会被旧 store 卡住：装到暂存目录再换进来，真 pnpm 跑通',
-    outcome.ok === true && attempts === 1 && details[0] !== undefined && !details[0].includes('ERR_PNPM_UNEXPECTED_STORE'),
-    `ok=${String(outcome.ok)} · 尝试=${String(attempts)} · 首遍首行=${details[0]?.split('\n')[0]?.slice(0, 60)}`,
-  );
-  check(
-    '★ 旧的 live 树没被就地覆盖：留了一份 prev 在旁边',
-    prevSiblings() >= 1,
-    `prev 个数=${String(prevSiblings())}`,
-  );
-  check(
-    '换进来的是新 store 装的那份：node_modules 记录里 storeDir 已经是 store B',
-    samePath(storeAfter(), storeB),
-    `记录里的 store=${storeAfter()} · 期望以它开头=${storeB}`,
-  );
-  check(
-    '重装后那份 opencli 真的在点名的位置',
-    existsSync(join(runtime.toolchainOpencliDir(), 'package.json')),
-    `toolchainOpencliDir=${runtime.toolchainOpencliDir()}`,
-  );
+  const storeAfterValue = storeAfter();
+  const firstFacts = {
+    ok: outcome.ok,
+    attempts,
+    firstDetail: details[0],
+    prevCount: prevSiblings(),
+    storeAfter: storeAfterValue,
+    storeB,
+    storeMatches: samePath(storeAfterValue, storeB),
+    opencliPkgExists: existsSync(join(runtime.toolchainOpencliDir(), 'package.json')),
+    toolchainOpencliDir: runtime.toolchainOpencliDir(),
+  };
 
   let failFirst = true;
   let retried = 0;
@@ -249,10 +239,13 @@ async function productHealRound(runtime, probe, sharedHost) {
     },
   });
 
-  check(
-    '★ 第一遍没装上就清一次再装（同一条命令，第二遍真 pnpm 装好）',
-    retryOutcome.ok === true && retryOutcome.reinstalled === true && retried === 2,
-    `ok=${String(retryOutcome.ok)} · reinstalled=${String(retryOutcome.reinstalled)} · 尝试=${String(retried)}`,
+  apply(
+    productHealVerdict({
+      ...firstFacts,
+      retryOk: retryOutcome.ok,
+      retryReinstalled: retryOutcome.reinstalled,
+      retried,
+    }),
   );
 }
 
@@ -271,33 +264,32 @@ async function bundleRowRound(sharedHost) {
 
   const file = profileWithBundles(profileDir, only(['@deepseek-ai/dsh-base']));
   const first = sharedHost.ensureProfileBundle(profileDir);
-  check('★ 清单那一行被摘掉 → 同一步补回（不靠人再手改一遍）', first.repaired === true && first.selected === true);
-  check(
-    '★ 补在末尾：别的组合包顺序一个不动',
-    isDeepStrictEqual(first.bundles, ['@deepseek-ai/dsh-base', BUNDLE]),
-    first.bundles.join(' / '),
-  );
-
   const after = readFileSync(file, 'utf8');
   const second = sharedHost.ensureProfileBundle(profileDir);
-  check('★ 补回是幂等的：第二次一个字节都不写', second.repaired === false && readFileSync(file, 'utf8') === after);
+  const afterSame = readFileSync(file, 'utf8') === after;
 
   profileWithBundles(profileDir, { name: 'workbench', private: true, type: 'module', dependencies: {}, dsh: { profile: { bundles: [] } } });
   const before = readFileSync(file, 'utf8');
   const refused = sharedHost.ensureProfileBundle(profileDir);
-  check(
-    '★ 依赖没装就不硬塞：说清原因，一个字节都不写（人话交给调用点）',
-    refused.refusal === 'dependency-missing' && readFileSync(file, 'utf8') === before,
-    String(refused.refusal),
-  );
+  const refusedSame = readFileSync(file, 'utf8') === before;
 
   writeFileSync(file, '{ 不是 JSON\n', 'utf8');
   const broken = readFileSync(file, 'utf8');
   const unreadable = sharedHost.ensureProfileBundle(profileDir);
-  check(
-    '★ 清单读不了 → 说清 broken-manifest，同样不写',
-    unreadable.refusal === 'broken-manifest' && readFileSync(file, 'utf8') === broken,
-    String(unreadable.refusal),
+  const unreadableSame = readFileSync(file, 'utf8') === broken;
+  apply(
+    bundleRowVerdict({
+      bundle: BUNDLE,
+      firstRepaired: first.repaired,
+      firstSelected: first.selected,
+      firstBundles: first.bundles,
+      secondRepaired: second.repaired,
+      afterSame,
+      refused: refused.refusal,
+      refusedSame,
+      unreadable: unreadable.refusal,
+      unreadableSame,
+    }),
   );
 }
 
@@ -323,7 +315,7 @@ async function packAndHeal(runtime, probe, sharedHost) {
   if (!(await packFixture())) return;
   if (!(await reachabilityRound())) return;
   const preflight = await installPreflight();
-  check('pnpm 能把本地包安装到新 store（自愈场景的前置条件，最多两次）', preflight.ok, preflight.note);
+  apply(preflightVerdict({ ok: preflight.ok, note: preflight.note }));
   if (!preflight.ok) return;
   await productHealRound(runtime, probe, sharedHost);
 }
