@@ -34,6 +34,26 @@ describe('事实驱动 store 的重试', () => {
     off();
   });
 
+  it('不给上限时按间隔一直重试，退订即停', async () => {
+    let calls = 0;
+    const { store } = createFactBackedStore({
+      subscribeFact: () => () => undefined,
+      refresh: async () => {
+        calls += 1;
+        return false;
+      },
+      getSnapshot: () => null,
+      retry: { retryMs: 1500 },
+    });
+    const off = store.subscribe(() => undefined);
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(4500);
+    expect(calls).toBe(4);
+    off();
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(calls).toBe(4);
+  });
+
   it('成功清掉失败计数；之后失败可重新用满预算', async () => {
     const results = [false, true, false, false];
     let calls = 0;

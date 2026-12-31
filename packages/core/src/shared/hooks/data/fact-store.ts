@@ -8,7 +8,7 @@ export interface FactBackedStore<T> {
 }
 
 export interface FactBackedStoreRetry {
-  readonly maxAttempts: number;
+  readonly maxAttempts?: number | undefined;
   readonly retryMs: number;
 }
 
@@ -36,10 +36,13 @@ export function createFactBackedStore<T>(options: FactBackedStoreOptions<T>): Fa
     retry === undefined
       ? null
       : createRetrySchedule(
-          Array.from({ length: Math.max(0, retry.maxAttempts - 1) }, () => retry.retryMs),
+          retry.maxAttempts === undefined
+            ? [retry.retryMs]
+            : Array.from({ length: Math.max(0, retry.maxAttempts - 1) }, () => retry.retryMs),
           () => {
             if (running) void run();
           },
+          { repeat: retry.maxAttempts === undefined },
         );
   const notify = (): void => {
     listeners.notify();

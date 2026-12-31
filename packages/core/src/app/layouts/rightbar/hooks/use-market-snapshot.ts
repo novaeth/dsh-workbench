@@ -3,12 +3,11 @@ import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract
 import type { MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { fetchMarketJournal } from '@/shared/hooks/data/market-queries';
 import { useFactInvalidate } from '@/shared/hooks/data/use-facts';
-import { createFactBackedStore, type FactBackedStore } from '@/shared/hooks/data/fact-store';
+import type { FactBackedStore } from '@/shared/hooks/data/fact-store';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
-import { errorStateOf } from '@/shared/hooks/data/resource-view';
-import { createLatestRead } from '@/shared/hooks/data/read-request';
+import { createResourceStore } from '@/shared/hooks/data/resource-store';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
-import { createMarketSnapshotStore } from './market-snapshot-store';
+import { createMarketSnapshotStore, MARKET_READ_POLICY } from './market-snapshot-store';
 
 export { marketSessionStartedAt } from './market-snapshot-store';
 
@@ -37,33 +36,11 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
 }
 
 function createMarketJournalClientStore(): FactBackedStore<ResourceState<MarketJournalSnapshot>> {
-  let state: ResourceState<MarketJournalSnapshot> = { phase: 'loading' };
-  let notify: () => void = () => {};
-  const latest = createLatestRead<MarketJournalSnapshot>();
-  const refresh = async (): Promise<boolean | void> => {
-    const outcome = await latest.run(fetchMarketJournal);
-    if (outcome.kind === 'ok') {
-      state = { phase: 'ready', value: outcome.value, at: Date.now() };
-      notify();
-      return true;
-    }
-    if (outcome.kind === 'error') {
-      state = errorStateOf(state, outcome.error);
-      notify();
-      return false;
-    }
-    return undefined;
-  };
-  const { store, notify: publish } = createFactBackedStore({
+  return createResourceStore<MarketJournalSnapshot>({
+    read: fetchMarketJournal,
     subscribeFact: (listener) => subscribeFactRevision(MARKET_JOURNAL_FACT, listener),
-    refresh,
-    getSnapshot: () => state,
-    onStop: () => {
-      latest.cancel();
-    },
+    ...MARKET_READ_POLICY,
   });
-  notify = publish;
-  return store;
 }
 
 export function useMarketJournal(refreshToken: number): ResourceState<MarketJournalSnapshot> {

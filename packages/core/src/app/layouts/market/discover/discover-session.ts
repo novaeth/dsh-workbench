@@ -173,7 +173,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
 
   const loadSources = async (): Promise<void> => {
     const outcome = await latestSources.run(() => deps.readSources());
-    if (outcome.kind === 'aborted') return;
+    if (outcome.kind === 'aborted' || outcome.kind === 'empty') return;
     if (outcome.kind === 'error') {
       failure = deps.translate()('panels.discover.unreadable');
       publish();
@@ -196,7 +196,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     if (!wasLoading) startSlowTimer();
     publish();
     const outcome = await latestLoad.run(() => deps.readDiscover({ force }));
-    if (outcome.kind === 'aborted') return;
+    if (outcome.kind === 'aborted' || outcome.kind === 'empty') return;
     loading = false;
     slow = false;
     cancelTimer(slowTimer, deps.timers.clearTimeout);

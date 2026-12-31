@@ -1,8 +1,9 @@
+import type { ApiResponse, RecentSeatRow } from '@dsh-workbench/shared';
 import { sameSeatOrder, sameSeatRows } from '@/modules/sessions';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
-import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
+import { createResourceStore } from '@/shared/hooks/data/resource-store';
+import type { ResourceState } from '@/shared/hooks/data/resource-view';
 import { readRecentSeats } from '@/shared/hooks/runtime/recent-seats';
-import type { RecentSeatRow } from '@dsh-workbench/shared';
 import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 
 export interface RecentSeatsClientState {
@@ -28,63 +29,39 @@ const READ_RETRY_MS = 2000;
 const EMPTY_STATE: RecentSeatsClientState = { order: [], rows: {}, epoch: null, loaded: false };
 
 export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): RecentSeatsClientStore {
-  let state = EMPTY_STATE;
-  let latest = 0;
-  let started = false;
-  let retry: ReturnType<typeof setTimeout> | null = null;
-
-  const clearRetry = (): void => {
-    if (retry === null) return;
-    clearTimeout(retry);
-    retry = null;
-  };
-
-  const applySnapshot = (answer: RecentSeatsSnapshot): void => {
-    if (
-      state.loaded &&
-      state.epoch === answer.epoch &&
-      sameSeatOrder(state.order, answer.order) &&
-      sameSeatRows(state.rows, answer.rows)
-    ) return;
-    state = { order: answer.order, rows: answer.rows, epoch: answer.epoch, loaded: true };
-    notify();
-  };
-
-  const refresh = async (): Promise<void> => {
-    const ticket = ++latest;
-    const answer = await deps.read();
-    if (ticket !== latest) return;
-    if (answer === undefined) {
-      if (started && retry === null) {
-        retry = setTimeout(() => {
-          retry = null;
-          if (started) void refresh();
-        }, READ_RETRY_MS);
-      }
-      return;
-    }
-    clearRetry();
-    applySnapshot(answer);
-  };
-
-  const { store, notify } = createFactBackedStore({
+  const resource = createResourceStore<RecentSeatsSnapshot>({
+    read: async (): Promise<ApiResponse<RecentSeatsSnapshot> | undefined> => {
+      const answer = await deps.read();
+      return answer === undefined ? undefined : { ok: true, ...answer };
+    },
     subscribeFact: deps.subscribeFact,
-    refresh,
-    getSnapshot: () => state,
-    onStart: () => {
-      started = true;
-    },
-    onStop: () => {
-      started = false;
-      clearRetry();
-    },
+    retry: { retryMs: READ_RETRY_MS },
+    loading: false,
+    queue: false,
+    sameValue: (previous, next) =>
+      previous.epoch === next.epoch &&
+      sameSeatOrder(previous.order, next.order) &&
+      sameSeatRows(previous.rows, next.rows),
   });
+  let lastResource: ResourceState<RecentSeatsSnapshot> | undefined;
+  let lastClient: RecentSeatsClientState = EMPTY_STATE;
+
+  const clientSnapshot = (): RecentSeatsClientState => {
+    const current = resource.getSnapshot();
+    if (current === lastResource) return lastClient;
+    lastResource = current;
+    const value = current.value;
+    lastClient = value === undefined
+      ? EMPTY_STATE
+      : { order: value.order, rows: value.rows, epoch: value.epoch, loaded: true };
+    return lastClient;
+  };
 
   return {
-    subscribe: store.subscribe,
-    getSnapshot: store.getSnapshot,
-    orderSnapshot: () => state.order,
-    refresh,
+    subscribe: resource.subscribe,
+    getSnapshot: clientSnapshot,
+    orderSnapshot: () => clientSnapshot().order,
+    refresh: () => resource.refresh(),
   };
 }
 

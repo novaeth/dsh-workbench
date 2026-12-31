@@ -4,6 +4,7 @@ import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
 export type ReadOutcome<T> =
   | { readonly kind: 'ok'; readonly value: T }
   | { readonly kind: 'error'; readonly error: ApiError }
+  | { readonly kind: 'empty' }
   | { readonly kind: 'aborted'; readonly timedOut: boolean; readonly message: string };
 
 export interface LatestReadOptions {
@@ -12,7 +13,7 @@ export interface LatestReadOptions {
 
 export interface LatestRead<T> {
   readonly busy: boolean;
-  run(read: (signal: AbortSignal) => Promise<ApiResponse<T>>): Promise<ReadOutcome<T>>;
+  run(read: (signal: AbortSignal) => Promise<ApiResponse<T> | undefined>): Promise<ReadOutcome<T>>;
   cancel(): void;
 }
 
@@ -49,6 +50,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
       try {
         const response = await read(current.signal);
         if (id !== ticket) return { kind: 'aborted', timedOut: false, message: '' };
+        if (response === undefined) return { kind: 'empty' };
         if (response.ok) return { kind: 'ok', value: response as unknown as T };
         return { kind: 'error', error: response.error };
       } catch (error) {

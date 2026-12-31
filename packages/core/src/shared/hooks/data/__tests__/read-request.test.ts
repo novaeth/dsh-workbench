@@ -29,6 +29,13 @@ describe('createLatestRead', () => {
     expect(await read.run(async () => ({ ok: false as const, error }))).toEqual({ kind: 'error', error });
   });
 
+  it('★ 读回调交回 undefined 记为 empty，不碰错误分支', async () => {
+    const read = createLatestRead<Payload>();
+
+    expect(await read.run(async () => undefined)).toEqual({ kind: 'empty' });
+    expect(read.busy).toBe(false);
+  });
+
   it('★ 抛错归为 network', async () => {
     const read = createLatestRead<Payload>();
 

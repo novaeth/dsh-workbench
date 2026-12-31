@@ -166,7 +166,7 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
     loading = true;
     publish();
     void latest.run((signal) => deps.read(source, signal)).then((outcome) => {
-      if (disposed || outcome.kind === 'aborted') return;
+      if (disposed || outcome.kind === 'aborted' || outcome.kind === 'empty') return;
       loading = false;
       if (outcome.kind === 'ok') {
         value = outcome.value;

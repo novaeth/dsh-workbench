@@ -173,6 +173,13 @@ export default {
     ],
     exceptions: [
       {
+        rule: 'S27',
+        glob: 'src/shared/hooks/data/**',
+        reason:
+          '共享数据读取层是一组按角色平铺的小模块（事实通道、读取守卫、重试排程、资源 store、查询口与配套 hook）；' +
+          '它们共用同一份 ResourceState / FactBackedStore 契约，拆子目录会把读、缓存与订阅的同一份 seam 切到两处，等出现独立子域再分。',
+      },
+      {
         rule: 'D18',
         glob: 'src/app/layouts/rightbar/shell/ModulesPage.module.css',
         reason:
