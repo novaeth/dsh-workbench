@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createWorkbenchSettingsStore, mountWorkbenchSettings } from '../workbench/workbench-settings';
+import {
+  WORKBENCH_SETTING_FIELDS,
+  createWorkbenchSettingsStore,
+  mountWorkbenchSettings,
+} from '../workbench/workbench-settings';
 
 let root = '';
 beforeEach(() => {
@@ -290,6 +294,21 @@ describe('工作台设置（本机文件）', () => {
       moduleModel: null,
       diyPresetSource: 'my-mode',
     });
+  });
+
+  it('字段表覆盖全部非派生设置格，每格都能读 / 写回 / 认同一值', () => {
+    const samples: Record<keyof typeof WORKBENCH_SETTING_FIELDS, unknown> = {
+      moduleModel: { provider: 'deepseek', model: 'deepseek-chat' },
+      mcpOnDemand: true,
+      prereleaseChannels: ['rc', 'beta'],
+      diyPresetSource: 'my-mode',
+    };
+    expect(Object.keys(WORKBENCH_SETTING_FIELDS).sort()).toEqual(Object.keys(samples).sort());
+    for (const [key, sample] of Object.entries(samples)) {
+      const field = WORKBENCH_SETTING_FIELDS[key as keyof typeof WORKBENCH_SETTING_FIELDS];
+      expect(field.same(field.read(field.toStored(sample)), sample)).toBe(true);
+      expect(field.same(sample, field.resolve({}, sample))).toBe(true);
+    }
   });
 
   it('diyPresetSource 不是非空字符串就当场拒，文件一个字节都不动', () => {
