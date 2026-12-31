@@ -198,11 +198,13 @@ export const checks = [
     }),
   check('★ 会话行的右键 / Shift+F10 走同一把共享菜单（行上铺 dsh 标准道具 useContextMenu 的 getTriggerProps）', (_ctx, report) => {
       const sessionRow = read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx'));
+      const chrome = read(pkg('src/app/layouts/sidebar/session/SessionRowChrome.tsx'));
       const sidebar = read(pkg('src/app/layouts/sidebar/Sidebar.tsx'));
-      const bound = sessionRow.includes('...menuTrigger.getTriggerProps(') &&
-        sessionRow.includes('const menuTrigger = useContextMenu()');
+      const bound = sessionRow.includes('menuTrigger.getTriggerProps(') &&
+        sessionRow.includes('const menuTrigger = useContextMenu()') &&
+        chrome.includes('{...triggerProps}');
       const threaded = sidebar.includes('useContextMenu: DshUseContextMenu');
-      const inert = /\bonContextMenu=/.test(sessionRow);
+      const inert = /\bonContextMenu=/.test(sessionRow) || /\bonContextMenu=/.test(chrome);
       const why = [
         inert && '行上自己写了 onContextMenu —— 右键那一条该归 dsh 的手势绑定',
         !threaded && 'SidebarProps 没声明 useContextMenu（标准道具传不下去）',
@@ -340,7 +342,7 @@ export const checks = [
   childrenCheck('★ 刻意不声明 sidebar.workspaces（自带会话区因此不会挂载）', (children) => !children.includes('sidebar.workspaces')),
   childrenCheck('★ 声明了 sidebar.session.row.hover 就必须真渲染它', (children) =>
     children.includes('sidebar.session.row.hover') &&
-    read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx')).includes("renderSlot('sidebar.session.row.hover'"),
+    read(pkg('src/app/layouts/sidebar/session/SessionRowChrome.tsx')).includes("renderSlot('sidebar.session.row.hover'"),
   ),
   childrenCheck('★ 声明了 sidebar.session.row.trailing 就必须真渲染它', (children) =>
     children.includes('sidebar.session.row.trailing') &&

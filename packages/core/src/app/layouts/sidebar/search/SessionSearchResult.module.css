@@ -30,16 +30,6 @@
   min-width: 0;
 }
 
-.leading {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--wb-len-16);
-  height: var(--wb-len-20);
-  color: var(--dsw-alias-label-tertiary);
-}
-
 .title {
   flex: 0 1 auto;
   min-width: 0;

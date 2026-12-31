@@ -7,6 +7,7 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 
 const CSS = read('../../../shared/styles/sidebar-app.css');
 const ROW_CSS = read('session/SessionRow.module.css');
+const CHROME_CSS = read('session/SessionRowChrome.module.css');
 
 function ruleOf(source: string, selector: string): string {
   const start = source.indexOf(`${selector} {`);
@@ -15,20 +16,20 @@ function ruleOf(source: string, selector: string): string {
 
 describe('会话行的样式跟 dsh 官方那一行一致', () => {
   it('★ 槽位尺寸与 dsh 官方 Rows.module.css 里那条 slot 一致（16×20，行高 32）', () => {
-    const slot = ruleOf(ROW_CSS, '.leading');
+    const slot = ruleOf(CHROME_CSS, '.leading');
 
     expect(slot).toMatch(/width:\s*var\(--wb-len-16\)/);
     expect(slot).toMatch(/height:\s*var\(--wb-len-20\)/);
   });
 
   it('★ 悬停卡里的文字颜色走静态中性色', () => {
-    expect(ruleOf(ROW_CSS, '.hoverTitle')).toContain('--dsw-static-neutral-bluish-00');
-    expect(ruleOf(ROW_CSS, '.hoverTime')).toContain('--dsw-static-neutral-bluish-300');
-    expect(ruleOf(ROW_CSS, '.hoverStatus')).toContain('--dsw-static-neutral-bluish-400');
+    expect(ruleOf(CHROME_CSS, '.hoverTitle')).toContain('--dsw-static-neutral-bluish-00');
+    expect(ruleOf(CHROME_CSS, '.hoverTime')).toContain('--dsw-static-neutral-bluish-300');
+    expect(ruleOf(CHROME_CSS, '.hoverStatus')).toContain('--dsw-static-neutral-bluish-400');
   });
 
   it('★ 悬停卡的工作目录长路径可折行', () => {
-    expect(ruleOf(ROW_CSS, '.hoverPath')).toContain('word-break: break-all');
+    expect(ruleOf(CHROME_CSS, '.hoverPath')).toContain('word-break: break-all');
   });
 
   it('★ 置顶针用说明文字色', () => {

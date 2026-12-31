@@ -1,13 +1,3 @@
-.leading {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--wb-len-16);
-  height: var(--wb-len-20);
-  color: var(--dsw-alias-label-tertiary);
-}
-
 .pin {
   flex: none;
   display: inline-flex;
@@ -109,41 +99,6 @@
   .row.menuOpen .title {
     text-overflow: clip;
   }
-}
-
-.hover {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wb-len-8);
-}
-
-.hoverTitle {
-  color: var(--dsw-static-neutral-bluish-00);
-  font-size: var(--dsw-font-s-14-font-size);
-  line-height: var(--wb-line-20);
-  overflow-wrap: break-word;
-}
-
-.hoverPath {
-  color: var(--dsw-static-neutral-bluish-300);
-  font-size: var(--dsw-font-xxs-12-font-size);
-  line-height: var(--wb-line-16);
-  word-break: break-all;
-}
-
-.hoverTime {
-  color: var(--dsw-static-neutral-bluish-300);
-  font-size: var(--dsw-font-xxs-12-font-size);
-  line-height: var(--wb-line-16);
-}
-
-.hoverStatus {
-  display: flex;
-  align-items: center;
-  gap: var(--wb-len-8);
-  color: var(--dsw-static-neutral-bluish-400);
-  font-size: var(--dsw-font-xxs-12-font-size);
-  line-height: var(--wb-line-20);
 }
 
 .time {
