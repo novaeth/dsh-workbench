@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { searchTermsOf, sessionSearchHits } from '@/modules/sessions';
 import { markedSegments, queryRanges, snippetSegments } from '../search/search-mark';
 
 function textOf(segments: readonly { readonly text: string }[]): string {
@@ -10,21 +12,55 @@ function markedOf(segments: readonly { readonly text: string; readonly marked: b
 }
 
 describe('search-mark', () => {
-  it('★ queryRanges：忽略大小写、忽略引号、合并重叠/相邻区间', () => {
-    expect(queryRanges('Alpha 方案 alpha', 'alpha')).toEqual([
+  it('★ queryRanges：忽略大小写、合并重叠/相邻区间', () => {
+    expect(queryRanges('Alpha 方案 alpha', searchTermsOf('alpha'))).toEqual([
       { start: 0, end: 5 },
       { start: 9, end: 14 },
     ]);
-    expect(queryRanges('foobar', 'foo bar')).toEqual([{ start: 0, end: 6 }]);
-    expect(queryRanges('foobar', '"foo"')).toEqual([{ start: 0, end: 3 }]);
-    expect(queryRanges('İ', 'i')).toEqual([]);
-    expect(queryRanges('abc', '   ')).toEqual([]);
+    expect(queryRanges('foobar', searchTermsOf('foo bar'))).toEqual([{ start: 0, end: 6 }]);
+    expect(queryRanges('foobar', searchTermsOf('"foo"'))).toEqual([{ start: 0, end: 3 }]);
+    expect(queryRanges('İ', searchTermsOf('i'))).toEqual([]);
+    expect(queryRanges('abc', searchTermsOf('   '))).toEqual([]);
   });
 
   it('★ markedSegments：把命中切成普通/标记片段', () => {
-    const segments = markedSegments('Alpha beta', 'beta');
+    const segments = markedSegments('Alpha beta', searchTermsOf('beta'));
     expect(textOf(segments)).toBe('Alpha beta');
     expect(markedOf(segments)).toEqual(['beta']);
+  });
+
+  it('★ 对偶行为锁：标题命中 ⇔ 标题高亮至少一个区间', () => {
+    const rows = ['Alpha 方案', 'Beta 复盘', 'foo bar'].map((displayTitle, index) => ({
+      id: `row-${index}`,
+      displayTitle,
+      blank: false,
+      running: false,
+      updatedAt: index + 1,
+      retainedBy: {},
+    })) as unknown as SessionSummary[];
+    const list = {
+      byId: Object.fromEntries(rows.map((row) => [row.id, row])),
+      projectionsBySession: {},
+    } as unknown as SessionsSnapshot;
+    const workspaces = [
+      {
+        workspaceId: 'w1',
+        path: '/w1',
+        title: 'w',
+        sessionIds: rows.map((row) => row.id),
+        createdAt: '',
+        updatedAt: '',
+      },
+    ] as unknown as WorkspaceView[];
+    for (const query of ['alpha', '"beta"', 'foo bar', 'beta 复盘', 'gamma', '  ']) {
+      for (const row of rows) {
+        const hit = sessionSearchHits({ workspaces, list, archivedIds: new Set(), query }).hits.some(
+          (item) => item.row.id === row.id,
+        );
+        const marked = queryRanges(row.displayTitle, searchTermsOf(query)).length > 0;
+        expect(marked).toBe(hit);
+      }
+    }
   });
 
   it('★ snippetSegments：保留命中高亮，越界区间跳过', () => {

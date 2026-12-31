@@ -22,11 +22,11 @@ interface TextRange {
   readonly end: number;
 }
 
-export function queryRanges(text: string, query: string): readonly SearchHighlightSpan[] {
+export function queryRanges(text: string, terms: readonly string[]): readonly SearchHighlightSpan[] {
   const lower = text.toLowerCase();
   if (lower.length !== text.length) return [];
   const found: TextRange[] = [];
-  for (const term of query.replaceAll('"', ' ').toLowerCase().split(/\s+/u)) {
+  for (const term of terms) {
     if (term === '') continue;
     for (let at = lower.indexOf(term); at !== -1; at = lower.indexOf(term, at + 1)) {
       found.push({ start: at, end: at + term.length });
@@ -146,6 +146,6 @@ export function snippetSegments(
 }
 
 
-export function markedSegments(text: string, query: string): readonly MarkSegment[] {
-  return splitMarked(text, queryRanges(text, query));
+export function markedSegments(text: string, terms: readonly string[]): readonly MarkSegment[] {
+  return splitMarked(text, queryRanges(text, terms));
 }

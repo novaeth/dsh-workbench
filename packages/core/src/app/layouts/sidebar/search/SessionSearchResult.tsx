@@ -2,7 +2,7 @@ import { Fragment, createElement as h } from 'react';
 import type { RenderSlot, SessionId, Translate } from '@dsh-workbench/shared';
 import { cx } from '@dsh-workbench/shared';
 import { HoverCard, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
-import { sessionStatuses, type SessionNode, type SessionSearchHit } from '@/modules/sessions';
+import { searchTermsOf, sessionStatuses, type SessionNode, type SessionSearchHit } from '@/modules/sessions';
 import { markedSegments, snippetSegments, type MarkSegment } from './search-mark';
 import { SessionHoverContent } from '../session/SessionRow';
 import styles from './SessionSearchResult.module.css';
@@ -44,7 +44,7 @@ export function SessionSearchResult({
 }: SessionSearchResultProps): JSX.Element {
   const statuses = sessionStatuses(node, t);
   const primary = statuses[0];
-  const titleSegments = markedSegments(hit.title, query);
+  const titleSegments = markedSegments(hit.title, searchTermsOf(query));
   const excerpt =
     hit.field === 'title' || hit.snippet === undefined || hit.snippet === ''
       ? undefined
