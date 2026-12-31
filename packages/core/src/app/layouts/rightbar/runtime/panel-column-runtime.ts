@@ -5,7 +5,8 @@ import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { openBootLongTaskDetail, setLongTaskNavigation, type LongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import { Rightbar } from '../shell/Rightbar';
-import type { RightbarColumn, RightbarPersistence } from '../shell/store';
+import type { RightbarColumn } from '../shell/store';
+import type { LocalSnapshotPersistence } from '@/shared/hooks/runtime/browser-prefs';
 import { createRightbarController, type RightbarController } from '../rightbar-controller';
 import { createDshBorrow } from './dsh-borrow';
 import { createDshColumnSource, type DshColumnSource } from './dsh-column-source';
@@ -18,7 +19,7 @@ export interface PanelColumnRuntimeOptions {
   readonly reloadManifests: () => void;
   readonly openMarket: () => void;
   readonly openWorkspace: LongTaskNavigation['openWorkspace'];
-  readonly persistence?: RightbarPersistence;
+  readonly persistence?: LocalSnapshotPersistence;
   readonly seat?: { readonly name: string; readonly priority: number } | undefined;
 }
 

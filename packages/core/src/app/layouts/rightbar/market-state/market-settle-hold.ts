@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { readText, writeText, type Translate } from '@dsh-workbench/shared';
+import type { Translate } from '@dsh-workbench/shared';
+import { rawKey } from '@/shared/hooks/runtime/browser-prefs';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 import type { MarketFailure } from '../market-rows/market-row-types';
@@ -9,6 +10,7 @@ import type { Pending } from '../market-rows/market-pending-rows';
 import { releaseMarketActionRecords } from './market-action-runtime';
 
 const TOLD_KEY = 'dsh-workbench.market.selfUpdate.told';
+const toldKey = rawKey(TOLD_KEY);
 
 export const SELF_UPDATE_BUSY_POLL_MS = 3_000;
 
@@ -24,7 +26,7 @@ export function useSelfUpdateTold(
   update: WorkbenchSelfUpdate | null | undefined,
   mark = false,
 ): string | undefined {
-  const [seen] = useState<string | undefined>(() => readText(TOLD_KEY) ?? undefined);
+  const [seen] = useState<string | undefined>(() => toldKey.read() ?? undefined);
   const marked = useRef<string | undefined>(seen);
   useEffect(() => {
     if (!mark) return;
@@ -32,7 +34,7 @@ export function useSelfUpdateTold(
     if (at === undefined || at === '') return;
     if (marked.current !== undefined && at <= marked.current) return;
     marked.current = at;
-    writeText(TOLD_KEY, at);
+    toldKey.write(at);
   }, [mark, update?.at]);
   return seen;
 }

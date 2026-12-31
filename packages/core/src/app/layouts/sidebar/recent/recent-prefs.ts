@@ -1,10 +1,9 @@
-import {
-  STORAGE_KEY_RECENT_COLLAPSED,
-  STORAGE_KEY_RECENT_LIMIT,
-  readText,
-  writeText,
-} from '@dsh-workbench/shared';
+import { STORAGE_KEY_RECENT_COLLAPSED, STORAGE_KEY_RECENT_LIMIT } from '@dsh-workbench/shared';
 import { createStore } from '@/kernel/client/store-kit';
+import {
+  rawKey,
+  type LocalSnapshotPersistence,
+} from '@/shared/hooks/runtime/browser-prefs';
 
 export const RECENT_LIMIT_DEFAULT = 3;
 export const RECENT_LIMIT_MIN = 1;
@@ -13,11 +12,6 @@ export const RECENT_LIMIT_MAX = 20;
 export interface RecentPrefs {
   readonly limit: number;
   readonly collapsed: boolean;
-}
-
-export interface RecentPrefsPersistence {
-  read(key: string): string | null;
-  write(key: string, value: string | null): void;
 }
 
 export function recentLimitOf(text: string | null): number {
@@ -42,11 +36,13 @@ export interface RecentPrefsStore {
 }
 
 export function createRecentPrefsStore(
-  persistence: RecentPrefsPersistence = { read: readText, write: writeText },
+  persistence?: LocalSnapshotPersistence,
 ): RecentPrefsStore {
+  const limit = rawKey(STORAGE_KEY_RECENT_LIMIT, persistence);
+  const collapsed = rawKey(STORAGE_KEY_RECENT_COLLAPSED, persistence);
   const store = createStore<RecentPrefs>({
-    limit: recentLimitOf(persistence.read(STORAGE_KEY_RECENT_LIMIT)),
-    collapsed: persistence.read(STORAGE_KEY_RECENT_COLLAPSED) === '1',
+    limit: recentLimitOf(limit.read()),
+    collapsed: collapsed.read() === '1',
   });
   return {
     getSnapshot: () => store.snapshot(),
@@ -55,13 +51,13 @@ export function createRecentPrefsStore(
       const next = clampRecentLimit(value);
       const snapshot = store.snapshot();
       if (next === snapshot.limit) return;
-      persistence.write(STORAGE_KEY_RECENT_LIMIT, String(next));
+      limit.write(String(next));
       store.set({ ...snapshot, limit: next });
     },
     setCollapsed(value) {
       const snapshot = store.snapshot();
       if (value === snapshot.collapsed) return;
-      persistence.write(STORAGE_KEY_RECENT_COLLAPSED, value ? '1' : null);
+      collapsed.write(value ? '1' : null);
       store.set({ ...snapshot, collapsed: value });
     },
   };

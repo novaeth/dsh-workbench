@@ -3,19 +3,14 @@ import { STORAGE_KEY_RIGHTBAR, type DshClientContext } from '@dsh-workbench/shar
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import { openLongTaskDetailOf, setLongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
-import type { RightbarPersistence } from '../shell/store';
+import type { LocalSnapshotPersistence } from '@/shared/hooks/runtime/browser-prefs';
 import { createPanelColumnRuntime, type PanelColumnRuntimeOptions } from '../runtime/panel-column-runtime';
 
 function memoryPersistence() {
   const data = new Map<string, string>();
-  const persistence: RightbarPersistence = {
-    readFlag: (key, fallback) => {
-      const value = data.get(key);
-      return value === undefined ? fallback : value === 'true';
-    },
-    writeFlag: (key, value) => data.set(key, String(value)),
-    readText: (key) => data.get(key) ?? null,
-    writeText: (key, value) => {
+  const persistence: LocalSnapshotPersistence = {
+    read: (key) => data.get(key) ?? null,
+    write: (key, value) => {
       if (value === null) data.delete(key);
       else data.set(key, value);
     },
@@ -23,7 +18,7 @@ function memoryPersistence() {
   return { data, persistence };
 }
 
-function fixture(options: { persistence?: RightbarPersistence; official?: Record<string, unknown> } = {}) {
+function fixture(options: { persistence?: LocalSnapshotPersistence; official?: Record<string, unknown> } = {}) {
   const closeRightbar = vi.fn();
   const openRightbar = vi.fn();
   const selectPanel = vi.fn();

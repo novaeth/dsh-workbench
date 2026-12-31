@@ -17,12 +17,8 @@ import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 import { selectorHookOf } from '@/shared/hooks/runtime/selector-hook';
 import type { StepTitleKeyOf } from './board/Breadcrumbs';
 import { seedRightbarWidth } from './shell/rightbar-width';
-import {
-  createRightbarStore,
-  type RightbarPersistence,
-  type RightbarState,
-  type RightbarStore,
-} from './shell/store';
+import { createRightbarStore, type RightbarState, type RightbarStore } from './shell/store';
+import type { LocalSnapshotPersistence } from '@/shared/hooks/runtime/browser-prefs';
 import { currentContextViewOf, type CurrentContextView } from '@/app/layouts/current-context';
 import {
   createPanelActiveSource,
@@ -98,7 +94,7 @@ export interface RightbarControllerOptions {
   readonly buildModule: (prompt?: string) => void;
   readonly reloadManifests: () => void;
   readonly openMarket: () => void;
-  readonly persistence?: RightbarPersistence | undefined;
+  readonly persistence?: LocalSnapshotPersistence | undefined;
 }
 
 function selectAll<T>(value: T): T {

@@ -1,31 +1,21 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { STORAGE_KEY_RIGHTBAR, STORAGE_KEY_RIGHTBAR_COLUMN } from '@dsh-workbench/shared';
 import {
   createRightbarStore,
   pressedColumns,
-  readFlag,
-  writeFlag,
   RIGHTBAR_DEFAULT_COLUMN,
   RIGHTBAR_DEFAULT_EXPANDED,
-  type RightbarPersistence,
   type RightbarState,
 } from '../shell/store';
+import type { LocalSnapshotPersistence } from '@/shared/hooks/runtime/browser-prefs';
 
 function memoryPersistence(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
-  const writes: Array<[string, string]> = [];
-  const persistence: RightbarPersistence = {
-    readFlag: (key, fallback) => {
-      const raw = data.get(key);
-      if (raw === undefined) return fallback;
-      return raw === 'true';
-    },
-    writeFlag: (key, value) => {
-      writes.push([key, String(value)]);
-      data.set(key, String(value));
-    },
-    readText: (key) => data.get(key) ?? null,
-    writeText: (key, value) => {
+  const writes: Array<[string, string | null]> = [];
+  const persistence: LocalSnapshotPersistence = {
+    read: (key) => data.get(key) ?? null,
+    write: (key, value) => {
+      writes.push([key, value]);
       if (value === null) data.delete(key);
       else data.set(key, value);
     },
@@ -182,7 +172,10 @@ describe('createRightbarStore', () => {
 
     store.setColumn('workbench');
     expect(store.getSnapshot().column).toBe('workbench');
-    expect(writes).toEqual([]);
+    expect(writes).toEqual([
+      [STORAGE_KEY_RIGHTBAR_COLUMN, 'dsh'],
+      [STORAGE_KEY_RIGHTBAR_COLUMN, 'workbench'],
+    ]);
     expect(notified).toBe(2);
   });
 
@@ -293,45 +286,5 @@ describe('pressedColumns', () => {
   it('没占着右栏的那一列不看它自己的开合（不亮）', () => {
     expect(pressedColumns(state('workbench', true), true).dsh).toBe(false);
     expect(pressedColumns(state('dsh', true), true).workbench).toBe(false);
-  });
-});
-
-describe('布尔开关（localStorage 那一层）', () => {
-  const fakeWindow = () => {
-    const data = new Map<string, string>();
-    vi.stubGlobal('window', {
-      localStorage: {
-        getItem: (key: string) => data.get(key) ?? null,
-        setItem: (key: string, value: string) => data.set(key, value),
-        removeItem: (key: string) => data.delete(key),
-      },
-    });
-    return data;
-  };
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('没存过时读回默认值', () => {
-    fakeWindow();
-    expect(readFlag('missing', true)).toBe(true);
-    expect(readFlag('missing', false)).toBe(false);
-  });
-
-  it('按字面量往返', () => {
-    fakeWindow();
-    writeFlag('on', true);
-    writeFlag('off', false);
-    expect(readFlag('on', false)).toBe(true);
-    expect(readFlag('off', true)).toBe(false);
-  });
-
-  it('只有字面量 "true" 算真：脏数据不因为"非空"就把开关打开', () => {
-    fakeWindow();
-    writeFlag('weird', true);
-    window.localStorage.setItem('weird', 'yes');
-    expect(readFlag('weird', true)).toBe(false);
-    expect(readFlag('never', true)).toBe(true);
   });
 });
