@@ -40,6 +40,7 @@ export * from '../host/supply/release/generation-pointer.js';
 export * from '../host/supply/release/release-probe.js';
 export * from '../host/supply/release/self-update-marker.js';
 export * from '../host/supply/release/self-update-packages.js';
+export * from '../host/supply/release/snapshot-restore.js';
 export * from '../host/supply/release/update-journal-manifest.js';
 export * from '../host/supply/release/update-journal-types.js';
 export * from '../host/supply/release/update-journal.js';

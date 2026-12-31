@@ -1,7 +1,7 @@
 import { messageOf } from '../../../contract/guards.js';
 import { lstatSync, readlinkSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { linkDir, removePath } from '../../runtime/fs/fs-write.js';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { pointerEntryOf, relinkTo, restoreEntry } from './snapshot-restore.js';
 
 export const GENERATION_POINTER_DIR = '.dsh-workbench';
 export const GENERATION_POINTER_NAME = 'current';
@@ -25,20 +25,6 @@ export function isGenerationPointerSpec(spec: string): boolean {
 }
 
 
-export function generationLinkTarget(path: string, target: string): string {
-  return process.platform === 'win32' ? target : relative(dirname(path), target);
-}
-
-
-export function relinkTo(path: string, target: string): void {
-  const info = lstatSync(path, { throwIfNoEntry: false });
-  if (info !== undefined && info.isSymbolicLink() && resolve(dirname(path), readlinkSync(path)) === resolve(target)) {
-    return;
-  }
-  linkDir(generationLinkTarget(path, target), path);
-}
-
-
 export function generationPointerTarget(profileDir: string): string | undefined {
   try {
     const link = generationPointerPath(profileDir);
@@ -59,7 +45,13 @@ export function writeGenerationPointer(profileDir: string, versionDir: string): 
     relinkTo(pointer, versionDir);
   } catch (error) {
     try {
-      restorePointer(pointer, current);
+      restoreEntry(
+        pointerEntryOf(
+          current === undefined
+            ? { path: pointer, kind: 'missing' }
+            : { path: pointer, kind: 'symlink', target: current },
+        ),
+      );
     } catch (healError) {
       throw new Error(`旧指针也没接回去：${messageOf(healError)}；换指针失败：${messageOf(error)}`, {
         cause: healError,
@@ -67,14 +59,6 @@ export function writeGenerationPointer(profileDir: string, versionDir: string): 
     }
     throw error;
   }
-}
-
-function restorePointer(pointer: string, target: string | undefined): void {
-  if (target === undefined) {
-    removePath(pointer);
-    return;
-  }
-  relinkTo(pointer, target);
 }
 
 

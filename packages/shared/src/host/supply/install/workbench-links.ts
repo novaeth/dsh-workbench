@@ -3,12 +3,12 @@ import { existsSync, lstatSync, readdirSync, readlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { linkDir, removePath, writeTextFile } from '../../runtime/fs/fs-write.js';
 import {
-  generationLinkTarget,
   generationPointerPackagePath,
   generationPointerSpec,
   generationPointerTarget,
   writeGenerationPointer,
 } from '../release/generation-pointer.js';
+import { generationLinkTarget } from '../release/snapshot-restore.js';
 import { isManagedLinkSpec, isUpdatableRegistrySpec } from './installed-module.js';
 import {
   LOCK_FILES,

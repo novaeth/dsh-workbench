@@ -5,9 +5,9 @@ import { removePath, writeJsonFile, writeTextFile } from '../../runtime/fs/fs-wr
 import {
   generationPointerPath,
   generationPointerTarget,
-  relinkTo,
   writeGenerationPointer,
 } from '../release/generation-pointer.js';
+import { relinkTo } from '../release/snapshot-restore.js';
 
 export const LOCK_FILES = ['pnpm-lock.yaml', join('node_modules', '.pnpm', 'lock.yaml')];
 

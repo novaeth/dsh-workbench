@@ -1,15 +1,22 @@
 import { messageOf } from '../../../contract/guards.js';
 import { existsSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
-import { copyDirInto, linkDir, removePath, writeJsonFile, writeTextFile } from '../../runtime/fs/fs-write.js';
+import { join, relative, sep } from 'node:path';
+import { linkDir, writeJsonFile, writeTextFile } from '../../runtime/fs/fs-write.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import {
-  generationLinkTarget,
   generationPointerPackagePath,
   generationPointerSpec,
-  relinkTo,
   writeGenerationPointer,
 } from './generation-pointer.js';
+import {
+  carryEntryOf,
+  forwardProblemOf,
+  generationLinkTarget,
+  linkEntryOf,
+  pointerEntryOf,
+  restoreEntry,
+  type LinkFn,
+} from './snapshot-restore.js';
 import type { UpdateJournalRecord } from './update-journal-types.js';
 
 
@@ -43,21 +50,21 @@ export function restoreManifest(record: ManifestRecord): void {
   writeJsonFile(record.manifestPath, { ...current, dependencies }, { fsync: true });
 }
 
-export type LinkFn = (target: string, path: string) => void;
-
 
 export function rollForward(
   record: ManifestRecord,
   link: LinkFn = linkDir,
 ): { readonly ok: boolean; readonly detail: string } {
   const failures: string[] = [];
-  if (record.pointer !== undefined && record.pointer.kind !== 'symlink' && record.pointer.kind !== 'missing') {
-    return { ok: false, detail: '换新版的指针现场不是链接，不敢覆盖' };
+  if (record.pointer !== undefined) {
+    const problem = forwardProblemOf(pointerEntryOf(record.pointer));
+    if (problem !== undefined) return { ok: false, detail: problem };
   }
   const planned: { readonly link: UpdateJournalRecord['links'][number]; readonly target: string }[] = [];
   for (const link of record.links) {
-    if (link.kind === 'other') {
-      failures.push(`${link.pkg}：现场那条既不是链接也不是目录`);
+    const problem = forwardProblemOf(linkEntryOf(record, link));
+    if (problem !== undefined) {
+      failures.push(problem);
       continue;
     }
     const target = join(record.versionDir, 'node_modules', link.pkg);
@@ -113,43 +120,14 @@ export function rollForward(
 function revertPointer(record: ManifestRecord): void {
   const pointer = record.pointer;
   if (pointer === undefined) return;
-  try {
-    if (pointer.kind === 'symlink' && pointer.target !== undefined) {
-      relinkTo(pointer.path, resolve(dirname(pointer.path), pointer.target));
-      return;
-    }
-    if (pointer.kind === 'missing') removePath(pointer.path);
-  } catch {}
+  restoreEntry(pointerEntryOf(pointer), { onError: () => {} });
 }
 
 function revertLink(record: ManifestRecord, link: UpdateJournalRecord['links'][number], apply: LinkFn): void {
-  try {
-    if (link.kind === 'symlink' && link.target !== undefined) {
-      apply(linkTargetOf(link), link.path);
-      return;
-    }
-    if (link.kind === 'missing') {
-      removePath(link.path);
-      return;
-    }
-    if (link.kind !== 'dir') return;
-    const carried = record.carry.find((item) => item.from === link.path);
-    if (carried !== undefined && existsSync(carried.to)) {
-      copyDirInto(carried.to, link.path);
-      return;
-    }
-    if (record.to === record.from) {
-      const target = join(record.versionDir, 'node_modules', link.pkg);
-      if (existsSync(target)) apply(generationLinkTarget(link.path, target), link.path);
-    }
-  } catch {
-    // 尽力而为：退不回去就保留日志，下次启动还会再试
-  }
-}
-
-function linkTargetOf(link: UpdateJournalRecord['links'][number]): string {
-  if (link.target === undefined) throw new Error('快照里没有原来指向哪');
-  return generationLinkTarget(link.path, resolve(dirname(link.path), link.target));
+  restoreEntry(linkEntryOf(record, link), { link: apply, onError: () => {} });
+  if (link.kind !== 'dir') return;
+  const carried = record.carry.find((item) => item.from === link.path);
+  if (carried !== undefined) restoreEntry(carryEntryOf(carried), { link: apply, onError: () => {} });
 }
 
 function linkSpecOf(profileDir: string, target: string): string {

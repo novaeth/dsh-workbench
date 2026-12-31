@@ -20,13 +20,14 @@
         ]
       }
     },
-    "host.supply.generation-pointer": {
-      "path": "packages/shared/src/host/supply/release/generation-pointer.ts",
+    "host.supply.snapshot-restore": {
+      "path": "packages/shared/src/host/supply/release/snapshot-restore.ts",
       "platforms": [
         "win32"
       ],
       "tests": {
         "win32": [
+          "packages/shared/src/host/supply/__tests__/snapshot-restore.test.ts",
           "packages/shared/src/host/supply/__tests__/generation-pointer.test.ts"
         ]
       }
@@ -275,6 +276,7 @@
       "packages/adapter-probe/src/self-update/version/__tests__/version-switch.test.ts",
       "packages/adapter-probe/src/self-update/version/__tests__/version-migrate.test.ts",
       "packages/shared/src/host/supply/__tests__/generation-pointer.test.ts",
+      "packages/shared/src/host/supply/__tests__/snapshot-restore.test.ts",
       "packages/shared/src/host/supply/__tests__/workbench-links.test.ts",
       "packages/adapter-probe/src/self-update/version/__tests__/version-links.test.ts",
       "packages/core/src/shared/api/host/__tests__/setup-generation.test.ts",

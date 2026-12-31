@@ -1,12 +1,12 @@
 import { asRecord, messageOf, text } from '../../../contract/guards.js';
-import { existsSync, lstatSync, unlinkSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, unlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import dayjs from 'dayjs';
 import { readBootRecord } from '../../runtime/boot-record.js';
-import { ensureDir, moveDir, removePath, writeJsonFile } from '../../runtime/fs/fs-write.js';
+import { writeJsonFile } from '../../runtime/fs/fs-write.js';
 import { acquireUpdateLease, updateLeaseActive, type UpdateLeaseHandle } from '../../runtime/lease.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
-import { relinkTo } from './generation-pointer.js';
+import { carryEntryOf, entryIntact, linkEntryOf, pointerEntryOf, restoreEntry } from './snapshot-restore.js';
 import { clearReinstallRecord, readReinstallRecord, reinstallRecordFile } from '../install/reinstall-record.js';
 import { restoreManifest, rollForward } from './update-journal-manifest.js';
 import { readSelfUpdateMarkerFile, writeSelfUpdateMarker, type SelfUpdateMarkerData, type SelfUpdateMarkerWrite } from './self-update-marker.js';
@@ -170,38 +170,25 @@ export interface UpdateJournalRestoreResult {
 
 export function restoreUpdateJournal(input: UpdateJournalRestoreInput): UpdateJournalRestoreResult {
   const errors: string[] = [];
-  if (input.record.pointer !== undefined) {
-    try {
-      restorePointer(input.record.pointer);
-    } catch (error) {
-      errors.push(`指针：${messageOf(error)}`);
-    }
+  const collectOf = (label: string) => (message: string): void => {
+    errors.push(`${label}：${message}`);
+  };
+  const record = input.record;
+  if (record.pointer !== undefined) {
+    restoreEntry(pointerEntryOf(record.pointer), { onError: collectOf('指针') });
   }
-  for (const link of [...input.record.links].reverse()) {
-    try {
-      restoreLink(link, input.record);
-    } catch (error) {
-      errors.push(`${link.pkg}：${messageOf(error)}`);
-    }
+  for (const link of [...record.links].reverse()) {
+    restoreEntry(linkEntryOf(record, link), { onError: collectOf(link.pkg) });
   }
-  for (const link of [...(input.record.removed ?? [])].reverse()) {
-    try {
-      restoreLink(link, input.record);
-    } catch (error) {
-      errors.push(`${link.pkg}：${messageOf(error)}`);
-    }
+  for (const link of [...(record.removed ?? [])].reverse()) {
+    restoreEntry(linkEntryOf(record, link), { onError: collectOf(link.pkg) });
   }
-  for (const item of [...input.record.carry].reverse()) {
-    if (existsSync(item.from) && realDirOf(item.from)) continue;
-    try {
-      restoreCarry(item);
-    } catch (error) {
-      errors.push(`${item.pkg}：${messageOf(error)}`);
-    }
+  for (const item of [...record.carry].reverse()) {
+    restoreEntry(carryEntryOf(item), { onError: collectOf(item.pkg) });
   }
-  if (input.record.state === 'manifest') {
+  if (record.state === 'manifest') {
     try {
-      restoreManifest(input.record);
+      restoreManifest(record);
     } catch (error) {
       errors.push(`清单：${messageOf(error)}`);
     }
@@ -216,60 +203,9 @@ export function restoreUpdateJournal(input: UpdateJournalRestoreInput): UpdateJo
   } catch (error) {
     return { ok: false, detail: `配置恢复了，但换版日志没清掉：${messageOf(error)}` };
   }
-  const detail = `已经回到 ${input.record.from}，链接与清单一致`;
+  const detail = `已经回到 ${record.from}，链接与清单一致`;
   input.log?.(detail);
   return { ok: true, detail };
-}
-
-function restoreSnapshot(snapshot: {
-  readonly path: string;
-  readonly kind: UpdateJournalLinkKind;
-  readonly target?: string | undefined;
-}): void {
-  if (snapshot.kind === 'symlink') {
-    if (snapshot.target === undefined) throw new Error('快照里没有原来指向哪');
-    relinkTo(snapshot.path, resolve(dirname(snapshot.path), snapshot.target));
-    return;
-  }
-  if (snapshot.kind === 'missing') removePath(snapshot.path);
-}
-
-function restorePointer(pointer: UpdateJournalPointer): void {
-  if (pointer.kind === 'symlink' || pointer.kind === 'missing') restoreSnapshot(pointer);
-}
-
-function restoreLink(link: UpdateJournalLink, record: UpdateJournalRecord): void {
-  if (link.kind === 'symlink' || link.kind === 'missing') {
-    restoreSnapshot(link);
-    return;
-  }
-  if (link.kind === 'dir') {
-    if (realDirOf(link.path)) return;
-    removePath(link.path);
-    if (record.to === record.from) {
-      const target = join(record.versionDir, 'node_modules', link.pkg);
-      if (existsSync(target)) relinkTo(link.path, target);
-    }
-    return;
-  }
-  throw new Error('现场那条既不是链接也不是目录');
-}
-
-function restoreCarry(item: UpdateJournalCarry): void {
-  if (!existsSync(item.to)) throw new Error('搬走的目录找不到了');
-  if (existsSync(item.from) && realDirOf(item.from)) return;
-  removePath(item.from);
-  ensureDir(dirname(item.from));
-  moveDir(item.to, item.from);
-}
-
-function realDirOf(path: string): boolean {
-  try {
-    const info = lstatSync(path);
-    return info.isSymbolicLink() ? false : info.isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 export type UpdateJournalRecovery =
@@ -393,26 +329,8 @@ function targetStarted(record: UpdateJournalRecord, input: UpdateJournalRecovery
 }
 
 function snapshotIntact(record: UpdateJournalRecord): boolean {
-  const pointer = record.pointer;
-  if (pointer !== undefined && pointer.kind === 'symlink') {
-    if (pointer.target === undefined || !existsSync(resolve(dirname(pointer.path), pointer.target))) return false;
-  }
-  for (const link of record.links) {
-    if (link.kind === 'symlink') {
-      if (link.target === undefined || !existsSync(resolve(dirname(link.path), link.target))) return false;
-      continue;
-    }
-    if (link.kind === 'other') return false;
-    if (link.kind !== 'dir') continue;
-    if (realDirOf(link.path)) continue;
-    const item = record.carry.find((entry) => entry.from === link.path);
-    if (item === undefined) {
-      if (record.to === record.from && existsSync(join(record.versionDir, 'node_modules', link.pkg))) continue;
-      return false;
-    }
-    if (!existsSync(item.from) && !existsSync(item.to)) return false;
-  }
-  return true;
+  if (record.pointer !== undefined && !entryIntact(pointerEntryOf(record.pointer))) return false;
+  return record.links.every((link) => entryIntact(linkEntryOf(record, link)));
 }
 
 function markCommitted(input: UpdateJournalRecoveryInput, record: UpdateJournalRecord): void {
