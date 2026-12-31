@@ -239,29 +239,54 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     }
   };
 
-  const afterSourceWrite = async (
-    before: string | null,
-    outcome: WriteOutcome<unknown>,
-    reload: (changed: boolean) => Promise<void>,
-  ): Promise<boolean> => {
-    if (!outcome.ok) return false;
-    const after = selectedOf(outcome);
-    const changed = after !== undefined && after !== before;
-    if (changed) deps.invalidateMarketSource();
-    try {
-      await reload(changed);
-    } finally {
-      if (changed) await deps.refreshMarketSource();
-    }
-    return changed;
-  };
-
   const resetViewState = (): void => {
     query = '';
     category = null;
     selectedLabels = [];
     sort = 'default';
     detail = null;
+  };
+
+  const rollbackSourceSelection = async (
+    before: string | null,
+    previousPayload: DiscoverPayload | null,
+  ): Promise<void> => {
+    loading = false;
+    slow = false;
+    cancelTimer(slowTimer, deps.timers.clearTimeout);
+    if (knownSources !== null) knownSources = { ...knownSources, selected: before };
+    payload = previousPayload;
+    await loadSources();
+    await load();
+  };
+
+  const afterSourceWrite = async (
+    before: string | null,
+    outcome: WriteOutcome<unknown>,
+    options: {
+      readonly optimistic?: { readonly previousPayload: DiscoverPayload | null } | undefined;
+      readonly force?: boolean | undefined;
+    } = {},
+  ): Promise<boolean> => {
+    if (!outcome.ok) {
+      if (options.optimistic !== undefined) {
+        await rollbackSourceSelection(before, options.optimistic.previousPayload);
+      }
+      return false;
+    }
+    const after = selectedOf(outcome);
+    const changed = after !== undefined && after !== before;
+    if (changed) {
+      resetViewState();
+      deps.invalidateMarketSource();
+    }
+    try {
+      await loadSources();
+      if (changed || options.force === true) await load(true);
+    } finally {
+      if (changed) await deps.refreshMarketSource();
+    }
+    return changed;
   };
 
   const activate = (): void => {
@@ -285,16 +310,6 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     offFact = null;
   };
 
-  const commitSourceEdit = (
-    before: string | null,
-    outcome: WriteOutcome<unknown>,
-  ): Promise<boolean> =>
-    afterSourceWrite(before, outcome, async (changed) => {
-      if (changed) resetViewState();
-      await loadSources();
-      if (changed) await load(true);
-    });
-
   const runSourceAction = (
     id: string,
     request: Record<string, unknown>,
@@ -310,10 +325,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
         const label = payload === null ? id : (marketSourceOf(payload, id)?.label ?? id);
         notice = deps.translate()(noticeKey, { label });
         publish();
-        await afterSourceWrite(before, outcome, async () => {
-          await loadSources();
-          await load(true);
-        });
+        await afterSourceWrite(before, outcome, { force: true });
       })
       .finally(() => {
         pendingSourceId = null;
@@ -346,10 +358,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
       notice = deps.translate()('panels.discover.initDone', { branch: done });
       beginSwitch();
       publish();
-      await afterSourceWrite(before, outcome, async () => {
-        await loadSources();
-        await load(true);
-      });
+      await afterSourceWrite(before, outcome, { force: true });
     });
   };
 
@@ -365,7 +374,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     void sendWrite({ action: 'save', source: { ...parsed.source, id } })
       .then(async (outcome) => {
         if (!outcome.ok) return;
-        await commitSourceEdit(before, outcome);
+        await afterSourceWrite(before, outcome);
       })
       .finally(() => {
         addingSource = false;
@@ -379,7 +388,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     initOpen = false;
     void sendWrite({ action: 'remove', id }).then(async (outcome) => {
       if (!outcome.ok) return;
-      await commitSourceEdit(before, outcome);
+      await afterSourceWrite(before, outcome);
     });
   };
 
@@ -399,23 +408,9 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     beginSwitch();
     knownSources = { ...base, selected: id };
     publish();
-    void sendWrite({ action: 'select', id }).then(async (outcome) => {
-      if (!outcome.ok) {
-        loading = false;
-        slow = false;
-        cancelTimer(slowTimer, deps.timers.clearTimeout);
-        if (knownSources !== null) knownSources = { ...knownSources, selected: before };
-        payload = previousPayload;
-        void loadSources();
-        void load();
-        return;
-      }
-      await afterSourceWrite(before, outcome, async (changed) => {
-        if (changed) resetViewState();
-        await loadSources();
-        await load(true);
-      });
-    });
+    void sendWrite({ action: 'select', id }).then((outcome) =>
+      afterSourceWrite(before, outcome, { optimistic: { previousPayload }, force: true }),
+    );
   };
 
   const install = (url?: string): void => {

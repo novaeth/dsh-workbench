@@ -426,6 +426,74 @@ describe('discover session：当前来源与筛选重置', () => {
   });
 });
 
+describe('discover session：写后协议单一入口', () => {
+  it('★ 选中没变：普通来源编辑只重读来源；会改清单内容的动作仍强读清单', async () => {
+    const h = discoverHarness({
+      writeSources: () => Promise.resolve({ ok: true, value: { selected: 'a' } }),
+    });
+    const session = createDiscoverSession(h.deps);
+    session.activate();
+    await flush();
+    h.order.length = 0;
+
+    session.removeSourceById('b');
+    await flush();
+    expect(h.order).toEqual(['write', 'sources']);
+
+    h.order.length = 0;
+    session.enableSource('a');
+    await flush();
+    expect(h.order).toEqual(['write', 'sources', 'discover']);
+  });
+
+  const writes: ReadonlyArray<readonly [string, (session: ReturnType<typeof createDiscoverSession>) => void]> = [
+    ['选择来源', (session) => session.selectSource('b')],
+    ['新增来源', (session) => session.addSource('https://r.example/market.json')],
+    ['移除来源', (session) => session.removeSourceById('b')],
+    ['启用来源', (session) => session.enableSource('a')],
+    ['只读来源', (session) => session.readOnlySource('a')],
+    ['初始化', (session) => session.initialize('main')],
+  ];
+
+  for (const [name, write] of writes) {
+    it(`★ ${name}：选中变化时按 重置 → 失效 → 重读来源 → 重读清单 → 刷新 同一条时序`, async () => {
+      let server = 'a';
+      const h = discoverHarness({
+        readDiscover: () => Promise.resolve(ready({ selected: server })),
+        readSources: () => Promise.resolve(sources(server)),
+        writeSources: () => {
+          server = 'next';
+          return Promise.resolve({ ok: true, value: { selected: 'next', branch: 'main' } });
+        },
+      });
+      const session = createDiscoverSession(h.deps);
+      session.activate();
+      await flush();
+      session.setQuery('keep');
+      session.setCategory('cat');
+      session.toggleLabel('one');
+      session.setSort('published');
+      session.openDetail(ENTRY.name);
+      h.order.length = 0;
+
+      write(session);
+      await flush();
+      expect(h.order).toEqual(['write', 'invalidate', 'sources', 'discover', 'refresh']);
+      expect(h.invalidations()).toBe(1);
+      expect(h.refreshes()).toBe(1);
+      expect(session.snapshot()).toMatchObject({
+        selected: 'next',
+        query: '',
+        category: null,
+        selectedLabels: [],
+        sort: 'default',
+        detailEntry: null,
+        loading: false,
+      });
+    });
+  }
+});
+
 describe('discover session：投影、详情与安装预设', () => {
   it('筛选 / 排序 / 分页 / 详情 / problem / uninitialized / defaultBranch 都在快照里', async () => {
     const entries = Array.from({ length: 51 }, (_, index) => {
