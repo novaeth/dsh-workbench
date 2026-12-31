@@ -931,6 +931,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - **工作台目录根**的唯一解析是 shared 的 `workspace-folders.ts`（`workspaceDirectoryRootOf` / `workspaceRootOf`）：宿主的 `workspace-root.ts` 对会话 cwd 与工作区文件夹都做 realpath 规范化，经新增的 `workspace-folders` 路由给出规范化后的文件夹；浏览器的 `shared/api/workspace-snapshot.ts` 把它们合入工作区 / environment 快照。官方 dsh UI 仍读官方 `workspaces`，工作台组件读 `workbenchWorkspaces`（官方 `workspaces` root hook 不允许覆盖），符号链接、尾斜杠与次要文件夹得到同一个根（ADR-0183）。
 - **工作区显示名（workspace name）** module（`shared/src/lib/workspace/workspace-name.ts`）拥有默认工作区判定 `isDefaultWorkspace`、目录名 `workspaceDirOf`、两行显示 `displayNameOf`、单行标签 `workspaceLabelOf` 与默认工作区哨兵翻译 `workspaceLabelTextOf`；左栏切换器 / 行标签 / 菜单 / 删除对话框、会话归属与最近分组、宿主最近座位快照都投影同一结果，只有宿主仍负责取 environment 主目录与失败日志。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
+- **工作区模块存储（workspace store）** module（`shared/src/host/runtime/fs/workspace-store.ts`）拥有模块按工作区 / 机器隔离的读写目录与损坏配置保护的唯一实现：读不出记 `CONFIG_CORRUPT` 并 warn 一次，写前把坏文件备份到 `.corrupt/<扁平名>.<stamp>`，备份失败拒绝覆盖并保留原文件；零调用的 `unit-config` 读写器与内部导出已删除（ADR-0332）。
 - profile 的 `cordis.patch.yml` 由**patch 文档（patch document）** module（`shared/src/host/patch/patch-document.ts`）用 YAML AST 读块与元数据，并在上面提供模块行同步与 config-sync 合并；两种写法的字节与错误出口保持（ADR-0164）。
 - 左栏档位的块停用 / 启用并回 patch 文档：`sidebar-edition.ts` 只经 `readPatchDocument` 的 `blockById` / `blockDisabled` / `withBlockDisabled` 读写 `ui-sidebar` 块，保留现有 disabled 语义（含注释 / CRLF 容忍与 `!!js` 守卫行不改写）（ADR-0168）。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
@@ -1565,3 +1566,4 @@ pnpm run check:gates:target
 | ADR-0329 | `packages/shared/src/lib/install-spec-source.ts` | 安装 spec 来源归类唯一 owner：`installSpecSourceOf` 一次答 kind / localPath / direct / registry / updatable，`localSpecPathOf` 给本地路径；四个来源谓词、`localDirOf`（只读绝对目录）、包路由 / 插件计划 / 预检 / 市场路由 / 详情页安装源都消费它；`gitAddressOf` scp 加协议词闸 |
 | ADR-0330 | `scripts/release-run.mjs` | 工作台发布序列与环境 seam：`releaseRun({ options, env })` 负责 state 文件 / 确认 / start / resume / stage 进入 / 失败落回五种 outcome，`releaseFailure` 给信号入口复用；`env` adapter 注入 run / fetch / prompt / sleep / vars / 输出，假 adapter 可逐 stage 验失败后果；`scripts/release.mjs` 退成 190 行薄 CLI |
 | ADR-0331 | `packages/shared/src/lib/plan-approval.ts` | 审批四格（修改项 / 修改后 / 目标位置 / 影响范围）唯一字段表 `PLAN_APPROVAL_FIELDS`（key / labelKey / description / required）与统一判法 `planApprovalOf` / `planApprovalMissingOf`；`PlanApproval` 类型、写工具 schema、draft 校验、baseline 校验与审批屏 rows 的顺序 / 标签键都从表派生 |
+| ADR-0332 | `packages/shared/src/host/runtime/fs/workspace-store.ts` | 损坏配置保护唯一 owner：删掉零生产调用的 `createUnitConfig` / `unit-config.ts` 与内部 barrel 导出，保留 `fileStore` 的坏 JSON warn 一次、`CONFIG_CORRUPT` 一次、写前 `.corrupt/<扁平名>.<stamp>` 备份与备份失败拒绝覆盖；补备份失败行为锁 |

@@ -123,6 +123,17 @@ describe('createWorkspaceStore：模块读写自己的文件夹', () => {
     expect(warnings.length).toBeGreaterThan(0);
   });
 
+  it('★ 备份也失败：拒绝覆盖并说清原因，原文件原样保留', () => {
+    const store = createWorkspaceStore({ root });
+    const dir = store.for('inventory', '/w/a');
+    dir.write('binding.json', { envs: ['prod'] });
+    fs.writeFileSync(path.join(dir.dir, 'binding.json'), '{ 这不是 JSON', 'utf8');
+    fs.writeFileSync(path.join(dir.dir, '.corrupt'), '占位文件', 'utf8');
+
+    expect(() => dir.write('binding.json', { envs: [] })).toThrow(/备份也失败.*没有覆盖/);
+    expect(fs.readFileSync(path.join(dir.dir, 'binding.json'), 'utf8')).toBe('{ 这不是 JSON');
+  });
+
   it('没有工作区 / 没有可写根 → 只在内存里生效，并 warn 一次', () => {
     const warnings: string[] = [];
     const store = createWorkspaceStore({ root: null, logger: { warn: (m: string) => warnings.push(m) } });

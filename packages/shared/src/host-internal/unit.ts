@@ -5,7 +5,6 @@ export * from '../host/unit/face/facts.js';
 export * from '../host/unit/face/host-kit.js';
 export * from '../host/unit/face/local-declaration.js';
 export * from '../host/unit/face/panel-state.js';
-export * from '../host/unit/face/unit-config.js';
 export * from '../host/unit/face/unit-data.js';
 export * from '../host/unit/face/unit-face.js';
 export * from '../host/unit/face/unit-mount-deps.js';
