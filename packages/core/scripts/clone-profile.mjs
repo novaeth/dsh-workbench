@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { ISOLATION_BLOCK_IDS, rewriteProfileHome } from '@dsh-workbench/shared/host-internal/profile';
 
 const home = process.env['DSH_HOME']?.trim() || join(homedir(), '.dsh');
 const sourceName = process.env['WB_SOURCE_PROFILE']?.trim() || 'web';
@@ -14,12 +15,6 @@ const targetDir = join(home, 'profiles', targetName);
 const copySettings = process.env.WB_COPY_SETTINGS === '1';
 
 const PROFILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const SKIPPED_IDS = new Set([
-  'session-persistence-jsonl',
-  'storage-json',
-  'attachment-local',
-  'sandbox-policy',
-]);
 
 function say(message) {
   process.stdout.write(`→ ${message}\n`);
@@ -38,10 +33,6 @@ if (!existsSync(targetDir)) fail(`目标 profile 还没建好：${targetDir}`);
 
 function readText(file) {
   return readFileSync(file, 'utf8');
-}
-
-function rewritePaths(body) {
-  return body.replace(/(dshHomePath\(\s*['"])workbench(?=[/'"])/g, `$1${targetName}`);
 }
 
 function copySettingRows() {
@@ -67,13 +58,13 @@ function copySettingRows() {
       plugins += 1;
       continue;
     }
-    if (SKIPPED_IDS.has(block.id) || targetKeys.has(block.key)) {
+    if (ISOLATION_BLOCK_IDS.has(block.id) || targetKeys.has(block.key)) {
       skipped.push(block.id);
       continue;
     }
     const read = readPatchDocument(current);
     if (!read.ok) fail(`目标 profile 的 cordis.patch.yml 解析失败：${read.reason}`);
-    const merged = read.document.mergeBlocks([{ ...block, body: rewritePaths(block.body) }], new Set());
+    const merged = read.document.mergeBlocks([{ ...block, body: rewriteProfileHome(block.body, targetName) }], new Set());
     if (!merged.ok) fail(`目标 profile 的设置行写不进去：${merged.reason}`);
     current = merged.text;
     targetKeys.add(block.key);

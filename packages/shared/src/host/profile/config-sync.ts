@@ -14,14 +14,9 @@ import { writePatchFile } from '../patch/patch.js';
 import { readPatchDocument, type PatchBlock } from '../patch/patch-document.js';
 import { preferredProfileSource } from '../../lib/profile-source.js';
 import { profileManifestOf, profileNamesOf } from './profile-inventory.js';
+import { ISOLATION_BLOCK_IDS, rewriteProfileHome } from './profile-isolation.js';
 
 const COMMENT_LINE = /^[ \t]*#/;
-const ISOLATION_IDS = new Set([
-  'session-persistence-jsonl',
-  'storage-json',
-  'attachment-local',
-  'sandbox-policy',
-]);
 
 export function normalizeBlock(body: string): string {
   return body
@@ -31,13 +26,8 @@ export function normalizeBlock(body: string): string {
     .join('\n');
 }
 
-function rewriteForTarget(body: string, self: string): string {
-  if (self === '' || self === 'workbench') return body;
-  return body.replace(/(dshHomePath\(\s*['"])workbench(?=[/'"])/g, `$1${self}`);
-}
-
 function syncable(block: PatchBlock): boolean {
-  return !block.insert && !ISOLATION_IDS.has(block.id);
+  return !block.insert && !ISOLATION_BLOCK_IDS.has(block.id);
 }
 
 export function syncRows(
@@ -125,7 +115,7 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
     const blocks = read.ok
       ? read.blocks
           .filter(syncable)
-          .map((block) => ({ ...block, body: rewriteForTarget(block.body, deps.self) }))
+          .map((block) => ({ ...block, body: rewriteProfileHome(block.body, deps.self) }))
       : [];
     return {
       name,
@@ -175,7 +165,7 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
   const modulesDir = join(deps.profileDir, 'node_modules');
   const sourceBlocks = read.blocks
     .filter(syncable)
-    .map((block) => ({ ...block, body: rewriteForTarget(block.body, deps.self) }));
+    .map((block) => ({ ...block, body: rewriteProfileHome(block.body, deps.self) }));
   const rows = syncRows(sourceBlocks, own.blocks, (block) =>
     block.names.filter((name) => declared.has(name) && !existsSync(join(modulesDir, name))),
   );
@@ -211,7 +201,7 @@ export async function configSyncApply(
   }
   const picked = read.blocks
     .filter((block) => keys.has(block.key) && syncable(block))
-    .map((block) => ({ ...block, body: rewriteForTarget(block.body, deps.self) }));
+    .map((block) => ({ ...block, body: rewriteProfileHome(block.body, deps.self) }));
   if (picked.length === 0) {
     return { ok: false, text: '选中的行在来源里已经找不到了，重新读一遍再试' };
   }

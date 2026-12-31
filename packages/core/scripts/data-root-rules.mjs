@@ -1,10 +1,11 @@
 import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
+import { DATA_ROOT_BLOCK_IDS, ownsWorkbenchRoot, staleSandboxOf } from '@dsh-workbench/shared/host-internal/profile';
 
-export const DATA_ROOT_IDS = new Set(['session-persistence-jsonl', 'storage-json', 'attachment-local']);
-export const OWN_ROOT = /DSH_WORKBENCH_HOME|dshHomePath\(\s*['"]workbench/;
-
-export const STALE_SANDBOX =
-  /workspaceRoot: !!js (?:process\.env\.DSH_WORKBENCH_HOME \?\? )?dshHomePath\(\s*['"]workbench['"]\)/;
+export {
+  DATA_ROOT_BLOCK_IDS as DATA_ROOT_IDS,
+  OWN_WORKBENCH_ROOT as OWN_ROOT,
+  STALE_SANDBOX_ROOT as STALE_SANDBOX,
+} from '@dsh-workbench/shared/host-internal/profile';
 
 function sessionIdsOf(entry) {
   return Array.isArray(entry?.sessionIds) ? entry.sessionIds : [];
@@ -36,13 +37,13 @@ export function inspectionOf(patchText) {
     return { broken: true, reason: read.reason, ours: [], custom: [], sandbox: [] };
   }
   const blocks = read.document.blocks();
-  const legacy = blocks.filter((block) => DATA_ROOT_IDS.has(block.id));
-  const sandbox = blocks.filter((block) => block.id === 'sandbox-policy' && STALE_SANDBOX.test(block.body));
+  const legacy = blocks.filter((block) => DATA_ROOT_BLOCK_IDS.has(block.id));
+  const sandbox = blocks.filter((block) => block.id === 'sandbox-policy' && staleSandboxOf(block.body));
   return {
     broken: false,
     reason: null,
-    ours: legacy.filter((block) => OWN_ROOT.test(block.body)),
-    custom: legacy.filter((block) => !OWN_ROOT.test(block.body)),
+    ours: legacy.filter((block) => ownsWorkbenchRoot(block.body)),
+    custom: legacy.filter((block) => !ownsWorkbenchRoot(block.body)),
     sandbox,
   };
 }
