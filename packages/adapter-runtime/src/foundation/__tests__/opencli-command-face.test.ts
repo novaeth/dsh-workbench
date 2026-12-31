@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -210,6 +210,7 @@ describe('opencliInstalledSitesOf', () => {
     });
     makeSite(root, '.hidden', { manifest: { name: 'hidden' }, commands: ['run'] });
     writeFileSync(join(clisDirOf(root), 'not-a-dir.txt'), '', 'utf8');
+    symlinkSync(join(root, 'missing-target'), join(clisDirOf(root), 'dangling'));
     const sites = opencliInstalledSitesOf({ root });
     expect(sites).toEqual([
       { name: 'alpha-dir', version: '2.0.0', dir: fallbackDir, commands: ['run'] },

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OPENCLI_CATALOG_ENV, OPENCLI_PIN } from '../../foundation/opencli-identity.js';
+import { OPENCLI_CATALOG_ENV, OPENCLI_PIN, OPENCLI_REGISTRY_ENV } from '../../foundation/opencli-identity.js';
 
 async function load(dshHome: string, home: string) {
   vi.resetModules();
@@ -89,5 +89,18 @@ describe('Desktop 无 npm 时的 pnpm 安装命令', () => {
     expect(command).toContain('--save-exact');
     expect(command).toContain('--config.update-notifier=false');
     expect(command).not.toContain('npm i');
+  });
+});
+
+describe('toolchainNpmrcOf', () => {
+  it('默认、空串、自定义与非法 registry 都落到可用镜像', async () => {
+    const runtime = await load('/tmp/dshhome', '/tmp/realhome');
+    expect(runtime.toolchainNpmrcOf()).toContain('registry=https://registry.npmjs.org/');
+    vi.stubEnv(OPENCLI_REGISTRY_ENV, '');
+    expect(runtime.toolchainNpmrcOf()).toContain('registry=https://registry.npmjs.org/');
+    vi.stubEnv(OPENCLI_REGISTRY_ENV, ' https://mirror.example/npm/ ');
+    expect(runtime.toolchainNpmrcOf()).toContain('registry=https://mirror.example/npm/');
+    vi.stubEnv(OPENCLI_REGISTRY_ENV, 'not a registry');
+    expect(runtime.toolchainNpmrcOf()).toContain('registry=https://registry.npmjs.org/');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asRecord, isRecord, listOf, outsideKeys, pathSegmentsProblem, recordOf, text, texts } from '../guards.js';
+import { asRecord, isRecord, listOf, looseRecordOf, nonEmptyStringsOf, outsideKeys, pathSegmentsProblem, rawText, recordOf, stringsOf, text, textOrUndefined, texts } from '../guards.js';
 
 describe('text 与 texts', () => {
   it('text 只 trim 字符串，其它回空串', () => {
@@ -58,5 +58,33 @@ describe('pathSegmentsProblem', () => {
     expect(pathSegmentsProblem('a.b', 'response.path')).toBeUndefined();
     expect(pathSegmentsProblem('a..b', 'response.path')).toBe('response.path 里不许有空段');
     expect(pathSegmentsProblem(' a. .b ', 'response.path')).toBe('response.path 里不许有空段');
+  });
+});
+
+describe('值守卫口径矩阵', () => {
+  it('rawText 不 trim，非串回空串', () => {
+    expect(rawText('  a  ')).toBe('  a  ');
+    expect(rawText(12)).toBe('');
+    expect(rawText(undefined)).toBe('');
+  });
+
+  it('textOrUndefined 只回 trim 后的非空串', () => {
+    expect(textOrUndefined('  a  ')).toBe('a');
+    expect(textOrUndefined('   ')).toBeUndefined();
+    expect(textOrUndefined(12)).toBeUndefined();
+  });
+
+  it('looseRecordOf 数组也算记录，非对象回空对象', () => {
+    expect(looseRecordOf({ a: 1 })).toEqual({ a: 1 });
+    expect(looseRecordOf([1, 2])).toEqual([1, 2]);
+    expect(looseRecordOf(null)).toEqual({});
+    expect(looseRecordOf('a')).toEqual({});
+  });
+
+  it('stringsOf 与 nonEmptyStringsOf 的数组态度', () => {
+    expect(stringsOf(['a', '', 2, 'b'])).toEqual(['a', '', 'b']);
+    expect(stringsOf('a')).toEqual([]);
+    expect(nonEmptyStringsOf([' a ', '', '  ', 2, 'b'])).toEqual(['a', 'b']);
+    expect(nonEmptyStringsOf(undefined)).toEqual([]);
   });
 });

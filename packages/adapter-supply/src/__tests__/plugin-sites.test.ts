@@ -107,3 +107,50 @@ describe('readPluginSites', () => {
     expect(fake.calls).toEqual([]);
   });
 });
+
+describe('命令面解析与归属的边界', () => {
+  it('args 里非对象、空名与缺省 type 的项被跳过或填默认值', async () => {
+    const { parseCommandRows } = await import('../plugin-sites.js');
+    const rows = parseCommandRows(
+      JSON.stringify([
+        { site: 'demo', name: 'run', args: [null, 'bad', { name: '' }, { name: 'target', default: 'all' }] },
+      ]),
+    );
+    expect(rows?.[0]?.args).toEqual([
+      expect.objectContaining({ name: 'target', type: 'string', defaultValue: 'all' }),
+    ]);
+    expect(parseCommandRows(JSON.stringify({ noCommands: true }))).toBeUndefined();
+  });
+
+  it('归属：声明命令缺失、全部缺失与命令面为空都点名', async () => {
+    const { attributeCommands } = await import('../plugin-sites.js');
+    const row = {
+      site: 'demo',
+      name: 'known',
+      description: '',
+      access: '',
+      browser: false,
+      siteSession: '',
+      args: [],
+    };
+    const partial = attributeCommands([{ name: 'demo', version: '1', commands: ['known', 'missing'] }], [row]);
+    expect(partial.problems.join('\n')).toContain('missing');
+    expect(partial.sets[0]?.commands.map((one) => one.name)).toEqual(['known']);
+    const none = attributeCommands([{ name: 'demo', version: '1', commands: ['missing'] }], [row]);
+    expect(none.problems.join('\n')).toContain('没有任何一条能归属');
+    const noRows = attributeCommands([{ name: 'demo', version: '1', commands: [] }], []);
+    expect(noRows.problems.join('\n')).toContain('一条命令都没有');
+  });
+
+  it('命令面启动抛错与空 stderr 退出都如实报失败', async () => {
+    adapterHome({ demo: ['run'] });
+    const throwing = {
+      run: () => Promise.reject(new Error('spawn failed')),
+    } as never;
+    const launched = await readPluginSites({ seam: throwing, command: 'opencli', platform: 'linux' });
+    expect(launched.failure).toContain('spawn failed');
+    const empty = createFakeShell([{ exitCode: 2, stdout: '', stderr: '' }]);
+    const failed = await readPluginSites({ seam: seamFor(empty), command: 'opencli', platform: 'linux' });
+    expect(failed.failure).toBe("'opencli' list --catalog -f json 退出码 2");
+  });
+});

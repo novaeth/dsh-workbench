@@ -78,7 +78,7 @@ function numberOf(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function textOf(value: unknown): string {
+function wireTextOf(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (typeof value === 'object' && value !== null) {
@@ -118,8 +118,8 @@ function rowOf(value: unknown): BrowserCaptureRow | null {
 function capturedOf(value: unknown, lineAt: number): BrowserCaptureRow | null {
   const row = objectOf(value);
   const request = objectOf(row['request']);
-  const requestBody = textOf(request['body']);
-  const responseBody = textOf(row['body']);
+  const requestBody = wireTextOf(request['body']);
+  const responseBody = wireTextOf(row['body']);
   const requestFull = numberOf(request['body_full_size']);
   const responseFull = numberOf(row['body_full_size']);
   const stamp = typeof row['timestamp'] === 'string' ? epochOf(row['timestamp']) : Number.NaN;
@@ -138,7 +138,7 @@ function capturedOf(value: unknown, lineAt: number): BrowserCaptureRow | null {
       responseFullSize: responseFull || responseBody.length,
       requestSizeExact: requestFull > 0,
       responseSizeExact: responseFull > 0,
-      headers: Object.keys(objectOf(request['headers'])).length === 0 ? '' : textOf(request['headers']),
+      headers: Object.keys(objectOf(request['headers'])).length === 0 ? '' : wireTextOf(request['headers']),
     },
   );
 }

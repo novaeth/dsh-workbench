@@ -1,3 +1,5 @@
+import { rawText, recordOf } from '../guards.js';
+
 export const RELEASE_EXIT_NEEDS_USER = 3;
 export const RELEASE_EXIT_RESUMABLE = 4;
 
@@ -100,16 +102,6 @@ export type ReleaseOutcome =
     }
   | { readonly kind: 'failed'; readonly payload?: ReleaseSummary | undefined };
 
-function recordOf(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 export function needsUserFieldsOf(
   step: string,
   text: string,
@@ -147,9 +139,9 @@ export function releaseOutcomeOf(
     const raw = recordOf(payload['needsUser']);
     const needs: ReleaseNeedsUser = {
       ...raw,
-      step: textOf(raw['step']),
-      text: textOf(raw['text']),
-      command: textOf(raw['command']),
+      step: rawText(raw['step']),
+      text: rawText(raw['text']),
+      command: rawText(raw['command']),
     };
     return {
       kind: 'needs-user',
@@ -162,7 +154,7 @@ export function releaseOutcomeOf(
     return {
       kind: 'resumable',
       payload: payload as ReleaseResumablePayload,
-      resume: { ...raw, phase: textOf(raw['phase']) },
+      resume: { ...raw, phase: rawText(raw['phase']) },
     };
   }
   if (exitCode === 0) {

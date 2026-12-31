@@ -9,7 +9,7 @@ import { cropPngFile } from '@/shared/api/host/diy/png-crop';
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { asNumber } from '../tools/tool-params';
-import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { nonEmptyStringsOf as stringsOf, text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { requireBridge } from './browser-door';
 import { hostOfUrl } from '@dsh-workbench/shared/host-internal/base';
@@ -56,11 +56,6 @@ export interface BrowserToolRow {
 
 export function cardSelectorIn(unit: string): string {
   return `${cardSelectorOf(unit)}${CARD_TAIL}`;
-}
-
-function stringsOf(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((one) => asText(one)).filter((one) => one !== '');
 }
 
 function withToken(argv: readonly string[], card: string): string[] {

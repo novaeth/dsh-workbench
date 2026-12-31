@@ -242,3 +242,26 @@ describe('opencliRuntimeOf', () => {
     expect(runtime.handshake.ok).toBe(true);
   });
 });
+
+describe('损坏与无版本副本、PATH 空目录', () => {
+  it('副本 package.json 坏了、入口在也照样报未就绪并回退版本占位', () => {
+    const root = tempDir();
+    const dir = join(root, 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+    mkdirSync(join(dir, 'dist', 'src'), { recursive: true });
+    writeFileSync(join(dir, 'package.json'), '{', 'utf8');
+    writeFileSync(join(dir, 'dist', 'src', 'main.js'), '', 'utf8');
+    const state = toolchainInstallStateOf(join(root, 'opencli', 'toolchain'));
+    expect(state.ready).toBe(false);
+    expect(state.entry).toBe(true);
+    expect(state.detail).toContain('读不到的版本');
+  });
+
+  it('PATH 里夹空段与不存在的命令目录时继续找版本', () => {
+    const root = tempDir();
+    const bin = join(root, 'empty-bin');
+    vi.stubEnv('PATH', `:${bin}:${join(root, 'missing-bin')}`);
+    const runtime = opencliRuntimeOf(ctx);
+    expect(runtime.source).toBe('path');
+    expect(runtime.report.cli).toBeUndefined();
+  });
+});

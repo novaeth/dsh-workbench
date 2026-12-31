@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/base';
 import { cmdNameOf } from '@dsh-workbench/shared/host-internal/platform';
 import {
   readJsonObject,
@@ -106,10 +107,6 @@ export function opencliSiteCommandsOf(dir: string): readonly string[] {
     .map((file) => file.slice(0, -3))
     .filter((name) => name !== 'index' && !name.startsWith('_'))
     .sort();
-}
-
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
 export function opencliInstalledSitesOf(options: OpencliPathOptions = {}): readonly OpencliUserSite[] {

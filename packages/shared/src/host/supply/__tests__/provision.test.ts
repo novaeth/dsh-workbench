@@ -71,7 +71,7 @@ describe('provision 请求体：每类动作各有各的目标字段', () => {
         action: 'install-bundle',
         spec: '@a/b',
         registry: ' https://r.example/ ',
-        approvedBuilds: ['esbuild', '', 7, 'sharp'],
+        approvedBuilds: ['esbuild', '', 7, ' sharp '],
       }),
     ).toEqual({
       ok: true,

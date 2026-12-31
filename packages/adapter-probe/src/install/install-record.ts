@@ -1,4 +1,5 @@
 import { dirname, join } from 'node:path';
+import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/base';
 import { readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface InstallRecord {
@@ -22,10 +23,6 @@ export function recordInstall(toolchain: string, pin: string, at: string): void 
   } catch {
     return;
   }
-}
-
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
 export function readInstallRecord(file: string): InstallRecord | undefined {

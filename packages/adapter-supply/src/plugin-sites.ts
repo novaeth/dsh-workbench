@@ -1,5 +1,5 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import { text, texts } from '@dsh-workbench/shared/host-internal/base';
+import { looseRecordOf, text, texts } from '@dsh-workbench/shared/host-internal/base';
 import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { OPENCLI_TIMEOUT_MS } from '@dsh-workbench/adapter-runtime';
@@ -70,15 +70,10 @@ export interface ReadPluginSitesOptions {
   readonly timeoutMs?: number | undefined;
 }
 
-function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
-}
-
 function argsOf(raw: unknown, positionalAs?: boolean): PluginCommandArg[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((item) => {
-    const record = recordOf(item);
-    if (record === undefined) return [];
+    const record = looseRecordOf(item);
     const name = text(record['name']).trim();
     if (name === '') return [];
     const fallback = record['default'];
@@ -129,9 +124,7 @@ function recordsOf(stdout: string): readonly Record<string, unknown>[] | undefin
   if (list === undefined) return undefined;
   const records: Record<string, unknown>[] = [];
   for (const item of list) {
-    const record = recordOf(item);
-    if (record === undefined) return undefined;
-    records.push(record);
+    records.push(looseRecordOf(item));
   }
   return records;
 }

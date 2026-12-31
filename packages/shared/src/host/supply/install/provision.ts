@@ -1,7 +1,7 @@
 import type { ActivityKind, LandingKind, MarketActionVerb } from '../../../contract/protocol/market-activity.js';
 import type { ProvisionAction } from '../../../contract/workbench-contract.js';
 import type { InstallRoute } from '../../../contract/protocol/market-index.js';
-import { recordOf } from '../../../contract/guards.js';
+import { nonEmptyStringsOf, recordOf } from '../../../contract/guards.js';
 function requestFields(fields: Readonly<Record<string, unknown>>): Partial<ProvisionRequest> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<ProvisionRequest>;
 }
@@ -176,12 +176,6 @@ const TARGET_CODE: Readonly<Record<ProvisionTarget, string>> = {
   requestId: 'workbench/no-request-id',
 };
 
-function stringsOf(value: unknown): string[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const items = value.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
-  return items.length === 0 ? undefined : items;
-}
-
 function requestOf(action: ProvisionAction, value: string): ProvisionRequest {
   return { action, [provisionTargetOf(action)]: value } as ProvisionRequest;
 }
@@ -214,7 +208,8 @@ export function parseProvisionBody(body: unknown): ProvisionParsed {
   }
 
   const registry = typeof raw.registry === 'string' && raw.registry.trim() !== '' ? raw.registry.trim() : undefined;
-  const approvedBuilds = stringsOf(raw.approvedBuilds);
+  const approved = nonEmptyStringsOf(raw.approvedBuilds);
+  const approvedBuilds = approved.length === 0 ? undefined : approved;
   const requestId = typeof raw.requestId === 'string' && raw.requestId.trim() !== '' ? raw.requestId.trim() : undefined;
   const route = raw.route === 'module' || raw.route === 'bundle' ? raw.route : undefined;
   const pkg = typeof raw.pkg === 'string' && raw.pkg.trim() !== '' ? raw.pkg.trim() : undefined;

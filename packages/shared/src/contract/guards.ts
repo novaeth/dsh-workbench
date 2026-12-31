@@ -6,6 +6,25 @@ export function texts(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
+export const rawText = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+export function textOrUndefined(value: unknown): string | undefined {
+  const trimmed = text(value);
+  return trimmed === '' ? undefined : trimmed;
+}
+
+export function looseRecordOf(value: unknown): Record<string, unknown> {
+  return (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+}
+
+export const stringsOf = texts;
+
+export function nonEmptyStringsOf(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.map((item) => text(item)).filter((item) => item !== '')
+    : [];
+}
+
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

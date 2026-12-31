@@ -3,7 +3,7 @@ import type { RouteHandler } from '../runtime/http.js';
 import type { DshPluginRow, DshPluginsSnapshot } from '../../contract/protocol/dsh-plugins.js';
 
 import { PLUGIN_MANAGER_SERVICE } from './bundle-manager.js';
-import { asRecord } from '../../contract/guards.js';
+import { asRecord, rawText } from '../../contract/guards.js';
 
 function asArray(value: unknown): readonly unknown[] {
   if (Array.isArray(value)) return value;
@@ -16,16 +16,12 @@ function asArray(value: unknown): readonly unknown[] {
   return [];
 }
 
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function rowOf(value: unknown): DshPluginRow | undefined {
   const record = asRecord(value);
   if (record === undefined) return undefined;
-  const name = asText(record.name) || asText(record.id);
+  const name = rawText(record.name) || rawText(record.id);
   if (name === '') return undefined;
-  return { name, version: asText(record.version), enabled: record.disabled !== true && record.enabled !== false };
+  return { name, version: rawText(record.version), enabled: record.disabled !== true && record.enabled !== false };
 }
 
 function rowsOf(value: unknown): readonly DshPluginRow[] {

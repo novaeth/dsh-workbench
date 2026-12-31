@@ -13,7 +13,8 @@ import {
   BUNDLE_VERSION_PROBLEMS,
   RESTART_REASONS,
 } from '../../contract/protocol/bundle-install.js';
-import { asRecord, texts } from '../../contract/guards.js';
+import { asRecord, rawText, texts } from '../../contract/guards.js';
+import { optionalOf } from '../../lib/optional.js';
 import type { BundleManager } from '../adapters/adapter-types.js';
 import type {
   BundleChange,
@@ -32,10 +33,6 @@ export const PLUGIN_MANAGER_SERVICE = 'pluginManager';
 
 function recordOrNull(raw: unknown): Record<string, unknown> | null {
   return asRecord(raw) ?? null;
-}
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value : '';
 }
 
 function pick<T extends string>(allowed: readonly T[], value: unknown): T | undefined {
@@ -65,9 +62,9 @@ function asPackageResult(raw: unknown) {
   const kind = pick(BUNDLE_FAILURE_KINDS, record.kind);
   return {
     exitCode: typeof record.exitCode === 'number' ? record.exitCode : -1,
-    output: asText(record.output),
+    output: rawText(record.output),
     truncated: record.truncated === true,
-    logPath: asText(record.logPath),
+    logPath: rawText(record.logPath),
     ...(kind === undefined ? {} : { kind }),
   };
 }
@@ -83,32 +80,32 @@ function asChange(raw: unknown): BundleChange | null {
   const pendingBuilds = texts(record.pendingBuilds);
   const restartReason = pick(RESTART_REASONS, record.restartReason);
   const failedAt = pick(['registry', 'spec-host'] as const, record.failedAt);
-  const bundle = asText(record.bundle);
-  const version = asText(record.version);
-  const errorCode = error === undefined ? '' : asText(error.code);
-  const errorDetail = error === undefined ? '' : asText(error.diagnostic);
+  const bundle = rawText(record.bundle);
+  const version = rawText(record.version);
+  const errorCode = error === undefined ? '' : rawText(error.code);
+  const errorDetail = error === undefined ? '' : rawText(error.diagnostic);
   const incompatible = asIncompatibleList(error?.incompatible);
   return {
     application,
     stage,
     changed: record.changed === true,
-    target: asText(record.target),
-    ...(bundle === '' ? {} : { bundle }),
-    ...(version === '' ? {} : { version }),
-    ...(errorCode === '' ? {} : { errorCode }),
-    ...(errorDetail === '' ? {} : { errorDetail }),
-    ...(incompatible.length === 0 ? {} : { incompatible }),
-    ...(packageResult === undefined ? {} : { packageResult }),
-    ...(pendingBuilds.length === 0 ? {} : { pendingBuilds }),
-    ...(restartReason === undefined ? {} : { restartReason }),
-    ...(failedAt === undefined ? {} : { failedAt }),
+    target: rawText(record.target),
+    ...optionalOf('bundle', bundle === '' ? undefined : bundle),
+    ...optionalOf('version', version === '' ? undefined : version),
+    ...optionalOf('errorCode', errorCode === '' ? undefined : errorCode),
+    ...optionalOf('errorDetail', errorDetail === '' ? undefined : errorDetail),
+    ...optionalOf('incompatible', incompatible.length === 0 ? undefined : incompatible),
+    ...optionalOf('packageResult', packageResult),
+    ...optionalOf('pendingBuilds', pendingBuilds.length === 0 ? undefined : pendingBuilds),
+    ...optionalOf('restartReason', restartReason),
+    ...optionalOf('failedAt', failedAt),
   };
 }
 
 function asInspection(raw: unknown): BundleInspection | null {
   const record = asRecord(raw);
   if (!record) return null;
-  const status = asText(record.status);
+  const status = rawText(record.status);
   if (status === 'refused') {
     const problem = pick(BUNDLE_INSPECT_PROBLEMS, record.problem) ?? 'unknown';
     const registries = Array.isArray(record.registries)
@@ -117,7 +114,7 @@ function asInspection(raw: unknown): BundleInspection | null {
     return {
       status: 'refused',
       problem,
-      reason: asText(record.reason),
+      reason: rawText(record.reason),
       ...(registries.length === 0 ? {} : { registries }),
     };
   }
@@ -125,19 +122,17 @@ function asInspection(raw: unknown): BundleInspection | null {
   const kind = pick(BUNDLE_SPEC_KINDS, record.kind);
   const registry = asRegistry(record.registry);
   if (kind === undefined || registry === undefined) return null;
-  const name = asText(record.name);
-  const version = asText(record.version);
-  const description = asText(record.description);
-  const host = asText(record.host);
+  const name = rawText(record.name);
+  const version = rawText(record.version);
+  const description = rawText(record.description);
+  const host = rawText(record.host);
+  const details = Object.entries({ name, version, description, host }).filter(([, value]) => value !== '');
   return {
     status: 'accepted',
     kind,
     bundle: typeof record.bundle === 'boolean' ? record.bundle : null,
     registry,
-    ...(name === '' ? {} : { name }),
-    ...(version === '' ? {} : { version }),
-    ...(description === '' ? {} : { description }),
-    ...(host === '' ? {} : { host }),
+    ...Object.fromEntries(details),
   };
 }
 
@@ -154,9 +149,9 @@ function asRequirementMap(value: unknown): Readonly<Record<string, string>> {
 function asIncompatible(raw: unknown): BundleIncompatible | undefined {
   const record = asRecord(raw);
   if (record === undefined) return undefined;
-  const name = asText(record.name);
-  const version = asText(record.version);
-  const runtimeVersion = asText(record.runtimeVersion);
+  const name = rawText(record.name);
+  const version = rawText(record.version);
+  const runtimeVersion = rawText(record.runtimeVersion);
   if (name === '' || version === '' || runtimeVersion === '') return undefined;
   return { name, version, runtimeVersion, requirements: asRequirementMap(record.requirements) };
 }
@@ -177,7 +172,7 @@ function asRegistryAttempt(raw: unknown): BundleRegistryAttempt | undefined {
   const registry = asRegistry(record.registry);
   if (registry === undefined) return undefined;
   const problem = pick(BUNDLE_VERSION_PROBLEMS, record.problem);
-  const reason = asText(record.reason);
+  const reason = rawText(record.reason);
   return {
     registry,
     ...(problem === undefined ? {} : { problem }),
@@ -198,10 +193,10 @@ function asRegistryAttempts(raw: unknown): BundleRegistryAttempt[] {
 function asVersionEntry(raw: unknown): BundleVersionEntry | null {
   const record = asRecord(raw);
   if (record === undefined) return null;
-  const version = asText(record.version);
+  const version = rawText(record.version);
   if (version === '') return null;
-  const publishedAt = asText(record.publishedAt);
-  const deprecated = asText(record.deprecated);
+  const publishedAt = rawText(record.publishedAt);
+  const deprecated = rawText(record.deprecated);
   const incompatible = asIncompatible(record.incompatible);
   return {
     version,
@@ -217,13 +212,13 @@ function asVersionEntry(raw: unknown): BundleVersionEntry | null {
 function asVersionList(raw: unknown): BundleVersionList | null {
   const record = asRecord(raw);
   if (record === undefined) return null;
-  const status = asText(record.status);
+  const status = rawText(record.status);
   const attempts = asRegistryAttempts(record.attempts);
   if (status === 'refused') {
     return {
       status: 'refused',
       problem: pick(BUNDLE_VERSION_PROBLEMS, record.problem) ?? 'unknown',
-      reason: asText(record.reason),
+      reason: rawText(record.reason),
       attempts,
     };
   }
@@ -238,7 +233,7 @@ function asVersionList(raw: unknown): BundleVersionList | null {
   }
   return {
     status: 'listed',
-    installed: asText(record.installed),
+    installed: rawText(record.installed),
     registry: registry ?? null,
     attempts,
     versions,
@@ -254,8 +249,8 @@ function asUpdateOutcome(raw: unknown): BundleUpdateOutcome | null {
   if (step === undefined || change === null) return null;
   const restore = record.restore === undefined ? null : asChange(record.restore);
   return {
-    from: asText(record.from),
-    to: asText(record.to),
+    from: rawText(record.from),
+    to: rawText(record.to),
     step,
     change,
     ...(restore === null ? {} : { restore }),

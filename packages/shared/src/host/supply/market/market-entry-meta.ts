@@ -4,6 +4,7 @@ import type {
   MarketLocalizedText,
 } from '../../../contract/protocol/market-index.js';
 import { uniqueTrimmedStringsOf } from '../../../lib/text.js';
+import { recordOf } from '../../../contract/guards.js';
 
 export interface AuthorParts {
   readonly name: string;
@@ -22,12 +23,6 @@ export interface AcceptanceCounts {
   readonly total: number;
   readonly checked: number;
   readonly acceptedAt?: string;
-}
-
-function recordOf(value: unknown): Readonly<Record<string, unknown>> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Readonly<Record<string, unknown>>)
-    : {};
 }
 
 function unitOf(manifest: Readonly<Record<string, unknown>>): string {

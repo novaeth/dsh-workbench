@@ -1,5 +1,5 @@
 import { domainOfUrl } from '@dsh-workbench/shared/host-internal/base';
-import { text } from '@dsh-workbench/shared/host-internal/base';
+import { stringsOf, text } from '@dsh-workbench/shared/host-internal/base';
 export interface ReconArg {
   readonly name: string;
   readonly type: string;
@@ -57,10 +57,6 @@ const COMMAND_LIMIT = 12;
 const SHOWN_LIMIT = 6;
 const ARG_LIMIT = 6;
 const PREVIEW_ARGS = ['yes', 'dryrun', 'confirm'];
-
-function stringsOf(value: unknown): readonly string[] {
-  return Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : [];
-}
 
 function argsOf(value: unknown): readonly ReconArg[] {
   if (!Array.isArray(value)) return [];

@@ -13,7 +13,8 @@ import {
   libsPrefix,
 } from '../foundation/paths.js';
 import { isolatedOpencliPathOf, opencliPin, toolchainDir } from './opencli-status.js';
-import { jsonAt, textOf } from './json-file.js';
+import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { jsonAt } from './json-file.js';
 
 export function toolchainManifestOf(): string {
   return `${JSON.stringify(

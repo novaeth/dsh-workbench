@@ -1,4 +1,5 @@
 import type { DataError, DataRequest, DataResult, LibRunner } from '@dsh-workbench/shared';
+import { rawText } from '@dsh-workbench/shared/host-internal/base';
 
 export type OpencliRead = (
   request: DataRequest,
@@ -10,22 +11,18 @@ export interface OpencliRunnerOptions {
 
 const AUTH_REQUIRED_EXIT_CODE = 77;
 
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function failedOf(args: readonly string[], error: DataError | undefined): Error {
   const head = `Command failed: opencli ${args.join(' ')}`;
   const auth = error?.pageCode === 'auth-required';
-  const helpUrl = textOf(error?.helpUrl);
-  const detail = textOf(error?.detail);
-  const hint = textOf(error?.hint);
+  const helpUrl = rawText(error?.helpUrl);
+  const detail = rawText(error?.detail);
+  const hint = rawText(error?.hint);
   const failed = new Error(
     [
       head,
       ...(auth
-        ? ['code: AUTH_REQUIRED', `message: ${textOf(error?.message)}`]
-        : [textOf(error?.message) || 'opencli 这条命令未成功']),
+        ? ['code: AUTH_REQUIRED', `message: ${rawText(error?.message)}`]
+        : [rawText(error?.message) || 'opencli 这条命令未成功']),
       ...(detail === '' ? [] : [detail]),
       ...(hint === '' ? [] : [hint]),
       ...(auth && helpUrl !== ''

@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { DshHostContext } from '../../../api/dsh.js';
 import { optionalOf } from '../../../lib/optional.js';
 import { installSpecSourceOf } from '../../../lib/install-spec-source.js';
-import { asRecord } from '../../../contract/guards.js';
+import { asRecord, rawText } from '../../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../../contract/unit/unit-declaration.js';
 import { corePeerOfManifest } from '../../runtime/version/core-peer.js';
 import { dshRequirementRecordOf, dshRequirementsOf, dshUnsatisfiedOf } from '../../runtime/version/dsh-compat.js';
@@ -18,10 +18,6 @@ import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
 import { npmrcRegistryOf } from '../npm/npmrc.js';
 import { isPackageName } from '../../data/spec.js';
 import type { InstalledModule, ProfileModule, ProfilePackage } from '../../adapters/adapter-types.js';
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
 
 export interface UnitDeclarationSource {
   readonly pkg: string;
@@ -98,7 +94,7 @@ function registryOf(
 ): string | undefined {
   const user = userRegistryOf(profileDir, pkg);
   if (user !== undefined) return user;
-  const declared = asText(asRecord(manifest.publishConfig)?.registry);
+  const declared = rawText(asRecord(manifest.publishConfig)?.registry);
   if (declared !== '') return declared;
   const recorded = packageSourceOf(profileDir, pkg);
   if (recorded !== undefined) return recorded.registry;
@@ -182,7 +178,7 @@ function readPackage(
   dependencies: Readonly<Record<string, unknown>>,
   lock: ReadonlyMap<string, LockEntry> | undefined,
 ): InstalledPackage {
-  const spec = asText(dependencies[pkg]);
+  const spec = rawText(dependencies[pkg]);
   const fromRegistry = isRegistryDependencySpec(spec);
   if (profileDir === null || !isPackageName(pkg)) {
     return {
@@ -207,11 +203,11 @@ function readPackage(
   const manifest = read.manifest;
   const dsh = asRecord(manifest?.dsh);
   const declaration = asRecord(dsh?.workbench);
-  const unit = declaration === undefined ? '' : asText(declaration.unit);
-  const version = asText(manifest?.version);
+  const unit = declaration === undefined ? '' : rawText(declaration.unit);
+  const version = rawText(manifest?.version);
   const registry = manifest === undefined ? undefined : registryOf(profileDir, pkg, manifest, lock);
   const local = isLocalCopySpec(profileDir, spec);
-  const description = asText(manifest?.['description']).trim();
+  const description = rawText(manifest?.['description']).trim();
   const module: InstalledModule =
     read.reason !== undefined
       ? { kind: 'unknown', pkg, reason: read.reason }
@@ -474,6 +470,6 @@ export function packageVersionAt(packageRoot: string): string | undefined {
   } catch {
     return undefined;
   }
-  const version = asText(asRecord(manifest)?.version);
+  const version = rawText(asRecord(manifest)?.version);
   return version === '' ? undefined : version;
 }
