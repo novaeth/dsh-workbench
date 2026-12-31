@@ -1,7 +1,27 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dshHome, dshHomeOf, workbenchRoot, workbenchRootOf, workspacesRoot } from '../data-root.js';
+import {
+  artifactDir,
+  artifactsRoot,
+  binDir,
+  browserStateFile,
+  diagnosticsRecords,
+  diagnosticsRuns,
+  dshHome,
+  dshHomeOf,
+  marketIndexBase,
+  marketSourceDir,
+  releaseLock,
+  releasesFile,
+  runtimeRootOf,
+  seedLog,
+  versionsDir,
+  workbenchRoot,
+  workbenchRootOf,
+  workshopDir,
+  workspacesRoot,
+} from '../data-root.js';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -50,5 +70,25 @@ describe('dshHome', () => {
     expect(dshHomeOf('', { DSH_HOME: '' })).toBe(join(homedir(), '.dsh'));
     expect(workbenchRootOf('/tmp/given', { DSH_HOME: '/tmp/env' })).toBe(join('/tmp/given', 'workbench'));
     expect(workbenchRootOf('/tmp/given', { DSH_WORKBENCH_HOME: '/tmp/runtime' })).toBe('/tmp/runtime');
+  });
+});
+
+describe('数据根目录表', () => {
+  it('根下各条目都由具名访问器给路径', () => {
+    const root = '/tmp/wb';
+    expect(diagnosticsRuns(root)).toBe(join(root, 'diagnostics', 'runs'));
+    expect(diagnosticsRecords(root)).toBe(join(root, 'diagnostics', 'records'));
+    expect(artifactsRoot(root)).toBe(join(root, 'artifacts'));
+    expect(artifactDir('pkg-1234', root)).toBe(join(root, 'artifacts', 'pkg-1234'));
+    expect(releasesFile('unit', root)).toBe(join(root, 'releases', 'unit.json'));
+    expect(releaseLock('key', root)).toBe(join(root, 'locks', 'key.lock'));
+    expect(workshopDir(root)).toBe(join(root, 'diy'));
+    expect(seedLog(root)).toBe(join(root, 'seed.log'));
+    expect(binDir(root)).toBe(join(root, 'bin'));
+    expect(versionsDir(root)).toBe(join(root, 'versions'));
+    expect(marketIndexBase(root)).toBe(join(root, 'market-index'));
+    expect(marketSourceDir('source', root)).toBe(join(root, 'market-index', 'source'));
+    expect(browserStateFile(root)).toBe(join(root, 'browser.json'));
+    expect(runtimeRootOf('runtime', root)).toBe(join(root, 'runtime'));
   });
 });

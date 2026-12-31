@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import dayjs from 'dayjs';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { artifactsRoot, releaseLock, releasesFile } from '@dsh-workbench/shared/host-internal/data';
 import { hostInside, now, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal/runtime';
 
 const STAGING_ROOT = 'dsh-wb-release';
@@ -42,7 +42,7 @@ export function prepareStaging(unit: string, target: string, workspace: string, 
 function seedJournal(staging: string, unit: string): void {
   const to = journalFileOf(staging, unit);
   if (fs.existsSync(to)) return;
-  const from = join(workbenchRoot(), 'releases', `${unit}.json`);
+  const from = releasesFile(unit);
   if (!fs.existsSync(from)) return;
   fs.mkdirSync(dirname(to), { recursive: true });
   fs.copyFileSync(from, to);
@@ -59,7 +59,7 @@ function regularFileAt(file: string): boolean {
 
 function adoptable(file: string): boolean {
   if (!fs.existsSync(file) || !regularFileAt(file)) return false;
-  const root = join(workbenchRoot(), 'artifacts');
+  const root = artifactsRoot();
   fs.mkdirSync(root, { recursive: true });
   return hostInside(root, file, { real: 'leaf' }) || hostInside(stagingRoot(), file, { real: 'leaf' });
 }
@@ -67,7 +67,7 @@ function adoptable(file: string): boolean {
 export function adoptTarballFile(file: string, unit: string): string | undefined {
   if (file === '') return undefined;
   if (!adoptable(file)) return undefined;
-  const root = join(workbenchRoot(), 'artifacts');
+  const root = artifactsRoot();
   const dir = join(root, safeOf(unit));
   fs.mkdirSync(dir, { recursive: true });
   const dest = join(dir, basename(file));
@@ -80,13 +80,13 @@ export function adoptTarballFile(file: string, unit: string): string | undefined
 export function mirrorJournal(staging: string, unit: string): void {
   const from = journalFileOf(staging, unit);
   if (!fs.existsSync(from)) return;
-  const to = join(workbenchRoot(), 'releases', `${unit}.json`);
+  const to = releasesFile(unit);
   fs.mkdirSync(dirname(to), { recursive: true });
   fs.copyFileSync(from, to);
 }
 
 export function releaseJournalOf(unit: string): { readonly at: number; readonly name: string } | undefined {
-  const file = join(workbenchRoot(), 'releases', safeOf(unit) + '.json');
+  const file = releasesFile(safeOf(unit));
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { at?: unknown; name?: unknown };
     const at = typeof parsed.at === 'string' ? dayjs(parsed.at).valueOf() : Number.NaN;
@@ -109,7 +109,7 @@ function canonicalOf(workspace: string): string {
 
 export function releaseLockPathOf(unit: string, target: string, workspace: string): string {
   const key = `${keyOf(canonicalOf(workspace))}-${keyOf(unit)}-${keyOf(target)}`;
-  return join(workbenchRoot(), 'locks', `${key}.lock`);
+  return releaseLock(key);
 }
 
 function issuedAtOf(path: string): number | undefined {

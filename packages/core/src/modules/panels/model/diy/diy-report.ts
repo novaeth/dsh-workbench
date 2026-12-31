@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 
@@ -7,6 +6,7 @@ import type { PanelUnitReport } from '@dsh-workbench/shared/host-internal/unit';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { GateState } from './diy-gate';
 
+import { seedLog, workshopDir } from '@dsh-workbench/shared/host-internal/data';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import type { UnitHealth } from '@/kernel/host/unit-health';
 import { moduleBuildFacts } from '@/shared/api/host/diy/diy-facts';
@@ -22,7 +22,6 @@ import {
   type WorkspaceShape,
 } from '@/shared/api/host/diy/diy-modules';
 import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const SYNC_STALE_MINUTES = 15;
@@ -30,7 +29,7 @@ export const SYNC_STALE_MINUTES = 15;
 export const SYNC_STALE_MS = SYNC_STALE_MINUTES * 60_000;
 
 function fixText(): string {
-  return `   修复方法：在工坊目录中运行一次 pnpm install（${join(workbenchRoot(), 'diy')}）。若仍失败，删除该目录后重启工作台（骨架会自动重建；\`packages/\` 下已创建的模块需先保留或另存）。`;
+  return `   修复方法：在工坊目录中运行一次 pnpm install（${workshopDir()}）。若仍失败，删除该目录后重启工作台（骨架会自动重建；\`packages/\` 下已创建的模块需先保留或另存）。`;
 }
 
 function syncingStillRunning(at: string, now: number, windowMs: number): boolean {
@@ -85,7 +84,7 @@ export function syncNotice(input: {
   if (gap === undefined) return undefined;
   return (
     `工坊工具链仍为上一代（工坊中 ${gap}，工作台 ${shellVersion}）。` +
-    `下一轮工作台启动时会同步到 ${shellVersion}；若持续如此，查看工坊的 seed.log（${join(workbenchRoot(), 'seed.log')}）。`
+    `下一轮工作台启动时会同步到 ${shellVersion}；若持续如此，查看工坊的 seed.log（${seedLog()}）。`
   );
 }
 

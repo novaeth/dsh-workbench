@@ -13,7 +13,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
 
-import { isPackageName, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
+import { isPackageName, marketIndexBase, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import {
   MARKET_ENTRIES_README_LINES,
   authorTextOf,
@@ -183,7 +183,7 @@ export function resolveIndexPlan({ args = [], options, home, exec }) {
     }
     result = indexPlanFromArgument({ asked, resolvedPath, isDirectory, remoteUrl, cli });
   } else {
-    const payload = readSources(join(workbenchRootOf(home), 'market-index', 'sources.json'));
+    const payload = readSources(join(marketIndexBase(workbenchRootOf(home)), 'sources.json'));
     result = indexPlanFromSources(payload, cli);
   }
   if (!result.ok) throw new MarketIndexError(result.message, result.code);

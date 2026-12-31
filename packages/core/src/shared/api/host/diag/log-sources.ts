@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { optionalOf } from '@dsh-workbench/shared/host-internal/base';
-import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { dshHome, diagnosticsRuns } from '@dsh-workbench/shared/host-internal/data';
 import {
   listLogFiles,
   readLogHead,
@@ -26,7 +26,7 @@ export interface LogFileInfo extends LogFileEntry {
 }
 
 export function installLogDir(): string {
-  return join(workbenchRoot(), 'diagnostics', 'runs');
+  return diagnosticsRuns();
 }
 
 export function startupLogDir(): string {

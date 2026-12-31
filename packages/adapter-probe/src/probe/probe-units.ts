@@ -2,7 +2,6 @@ import { opencliCatalogOf, opencliRuntimePathsOf } from '@dsh-workbench/adapter-
 import { readPluginSites } from '@dsh-workbench/adapter-supply';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
-import { join } from 'node:path';
 import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.js';
 import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
 import {
@@ -11,7 +10,7 @@ import {
   needIdOf,
   mapWithLimit,
 } from '@dsh-workbench/shared/host-internal/base';
-import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
+import { binDir, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { toolLookupOf } from '@dsh-workbench/shared/host-internal/platform';
 import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { noWrite } from '@dsh-workbench/shared/host-internal/seam';
@@ -191,7 +190,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
   const seedPaths = runtimeSeedPaths(root, nodePlatformOf(platform));
   for (const dir of [seedPaths.opencliBinDir, seedPaths.opencliLibsBin, seedPaths.entryDir]) prependPath(dir, probeEnv);
   const managedDirs = options.managedBinDirs ?? managedBinDirsOf(root, nodePlatformOf(platform));
-  const binRoot = options.binRoot ?? join(root, 'bin');
+  const binRoot = options.binRoot ?? binDir(root);
   const recordOf = (name: string): string | undefined => {
     const raw = readJsonObject(releaseRecordPathOf(binRoot, name));
     return releaseRecordOf(raw)?.version;

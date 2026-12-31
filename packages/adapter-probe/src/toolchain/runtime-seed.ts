@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, sep } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { WorkshopPaths } from '@dsh-workbench/shared/host-internal/workshop';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { runtimeRootOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   cmdNameOf,
   hostOsOf,
@@ -63,7 +63,7 @@ export function opencliBinName(platform?: NodeJS.Platform): string {
 }
 
 export function runtimeSeedPaths(root: string, platform?: NodeJS.Platform): RuntimeSeedPaths {
-  const opencli = opencliRuntimePathsOf({ root: join(root, 'opencli'), platform });
+  const opencli = opencliRuntimePathsOf({ root: runtimeRootOf('opencli', root), platform });
   const workshop = workshopPathsOf({ DSH_WORKBENCH_HOME: root });
   return {
     root,

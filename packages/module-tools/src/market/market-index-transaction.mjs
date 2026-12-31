@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
+import { marketSourceDir, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 
 import { MarketIndexError } from './market-index-rules.mjs';
@@ -37,7 +37,7 @@ export function currentBranch(exec, cwd) {
 export function worktreeOf(plan, exec, home) {
   const source = plan.source;
   if (source.localPath !== undefined) return source.localPath;
-  const base = join(workbenchRootOf(home), 'market-index', marketSourceKey(source));
+  const base = marketSourceDir(marketSourceKey(source), workbenchRootOf(home));
   const workdir = join(base, 'worktree');
   if (existsSync(workdir)) return workdir;
   mkdirSync(base, { recursive: true });

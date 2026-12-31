@@ -1,13 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { releasesFile } from '@dsh-workbench/shared/host-internal/data';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 import { localPackOf } from '../support/pack-files.mjs';
 import { ReleaseError, workbenchRootOf } from './release-util.mjs';
 
 function statePathOf(home, unit) {
-  return join(workbenchRootOf(home), 'releases', `${unit}.json`);
+  return releasesFile(unit, workbenchRootOf(home));
 }
 
 export function readState(home, unit) {

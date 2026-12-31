@@ -39,3 +39,18 @@ export function workbenchSelfUpdateMarker(): string {
 export function workspacesRoot(): string {
   return join(workbenchRoot(), 'workspaces');
 }
+
+export function diagnosticsRuns(root = workbenchRoot()): string { return join(root, 'diagnostics', 'runs'); }
+export function diagnosticsRecords(root = workbenchRoot()): string { return join(root, 'diagnostics', 'records'); }
+export function artifactsRoot(root = workbenchRoot()): string { return join(root, 'artifacts'); }
+export function artifactDir(name: string, root = workbenchRoot()): string { return join(artifactsRoot(root), name); }
+export function releasesFile(unit: string, root = workbenchRoot()): string { return join(root, 'releases', `${unit}.json`); }
+export function releaseLock(key: string, root = workbenchRoot()): string { return join(root, 'locks', `${key}.lock`); }
+export function workshopDir(root = workbenchRoot()): string { return join(root, 'diy'); }
+export function seedLog(root = workbenchRoot()): string { return join(root, 'seed.log'); }
+export function binDir(root = workbenchRoot()): string { return join(root, 'bin'); }
+export function versionsDir(root = workbenchRoot()): string { return join(root, 'versions'); }
+export function marketIndexBase(root = workbenchRoot()): string { return join(root, 'market-index'); }
+export function marketSourceDir(key: string, root = workbenchRoot()): string { return join(marketIndexBase(root), key); }
+export function browserStateFile(root = workbenchRoot()): string { return join(root, 'browser.json'); }
+export function runtimeRootOf(id: string, root = workbenchRoot()): string { return join(root, id); }

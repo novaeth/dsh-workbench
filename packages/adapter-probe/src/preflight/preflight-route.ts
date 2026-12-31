@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
@@ -9,7 +9,7 @@ import {
   PREFLIGHT_INSTALL_TIMEOUT_MS,
   PREFLIGHT_VERSION_TIMEOUT_MS,
 } from '@dsh-workbench/shared/host-internal/base';
-import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { browserStateFile, dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   VERIFIED_DSH,
   dshHostGapOf,
@@ -48,7 +48,7 @@ function desktopBrowserOf(input: {
   return createDesktopBrowser({
     seam: input.seam,
     command: input.command,
-    stateFile: join(workbenchRoot(), 'browser.json'),
+    stateFile: browserStateFile(),
     ...(input.ctx.logger === undefined ? {} : { logger: input.ctx.logger }),
   });
 }

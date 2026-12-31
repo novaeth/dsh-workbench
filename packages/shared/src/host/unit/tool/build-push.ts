@@ -1,6 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { asRecord } from '../../../contract/guards.js';
+import { workshopDir } from '../../data/data-root.js';
 import { writeJsonFile } from '../../runtime/fs/fs-write.js';
 
 export const BUILD_PUSH_DIR = 'outbox';
@@ -82,7 +83,7 @@ export function buildPushFilesOf(
 
 
 export function buildPushDirOf(workbench: string): string {
-  return join(workbench, 'diy', BUILD_PUSH_DIR);
+  return join(workshopDir(workbench), BUILD_PUSH_DIR);
 }
 
 

@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { dshHomeOf, workbenchRootOf } from '../data/data-root.js';
+import { binDir, dshHomeOf, seedLog, workbenchRootOf, workshopDir } from '../data/data-root.js';
 import type { RootEnv } from '../data/data-root.js';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
 import { epochOf, now as timeNow } from '../runtime/time.js';
@@ -114,8 +114,8 @@ const BACKOFF_MS = 3600 * 1000;
 export function workshopPathsOf(env: RootEnv = process.env): WorkshopPaths {
   const dshHome = dshHomeOf(undefined, env);
   const workbenchHome = workbenchRootOf(undefined, env);
-  const diy = join(workbenchHome, 'diy');
-  const entryDir = join(workbenchHome, 'bin');
+  const diy = workshopDir(workbenchHome);
+  const entryDir = binDir(workbenchHome);
   return {
     dshHome,
     workbenchHome,
@@ -123,7 +123,7 @@ export function workshopPathsOf(env: RootEnv = process.env): WorkshopPaths {
     manifest: join(diy, 'package.json'),
     syncState: join(diy, '.sync.json'),
     syncLock: join(diy, '.sync.lock'),
-    seedLog: join(workbenchHome, 'seed.log'),
+    seedLog: seedLog(workbenchHome),
     entryDir,
     entryFile: join(entryDir, 'dsh-wb-module'),
     packages: join(diy, 'packages'),

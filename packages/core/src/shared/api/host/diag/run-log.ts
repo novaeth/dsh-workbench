@@ -1,6 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { basename, join } from 'node:path';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { diagnosticsRuns } from '@dsh-workbench/shared/host-internal/data';
 import { appendTextFile, now, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { listLogFiles, readLogTail, type LogFileEntry, type LogRead, type LogReadOptions } from './log-files';
 
@@ -69,7 +69,7 @@ function noopHandle(): RunLogHandle {
 
 export function installRunLogStore(profileDir: string | null): RunLogStore {
   return createRunLogStore({
-    dir: join(workbenchRoot(), 'diagnostics', 'runs'),
+    dir: diagnosticsRuns(),
     ...(profileDir === null ? {} : { profile: basename(profileDir) }),
   });
 }

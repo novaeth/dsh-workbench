@@ -32,7 +32,7 @@ export const checks = [
         hostEntry.includes('registerWorkshopSession(') &&
           workshop.includes("'workspaceRegistry'") &&
           workshop.includes('workshopPathOf(') &&
-          /join\(workbenchRoot\(\), 'diy'\)/.test(diyModule) &&
+          /workshopDir\(\)/.test(diyModule) &&
           !diyModule.includes('dshHomePath'),
       );
     }),

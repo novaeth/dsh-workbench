@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { workbenchRoot } from '../../data/data-root.js';
+import { runtimeRootOf as rootOf } from '../../data/data-root.js';
 
 export interface RuntimeLayout {
   readonly root: string;
@@ -10,10 +10,6 @@ export interface RuntimeLayout {
   readonly libsBinDir: string;
   readonly npmCacheDir: string;
   readonly pnpmStoreDir: string;
-}
-
-export function runtimeRootOf(id: string): string {
-  return join(workbenchRoot(), id);
 }
 
 export function runtimeLayoutAtOf(runtimeRoot: string): RuntimeLayout {
@@ -33,7 +29,7 @@ export function runtimeLayoutAtOf(runtimeRoot: string): RuntimeLayout {
 }
 
 export function runtimeLayoutOf(id: string): RuntimeLayout {
-  return runtimeLayoutAtOf(runtimeRootOf(id));
+  return runtimeLayoutAtOf(rootOf(id));
 }
 
 export function runtimePinOf(

@@ -1,7 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { basename, dirname } from 'node:path';
+import { diagnosticsRecords } from '@dsh-workbench/shared/host-internal/data';
 import {
   createDiagFileSink,
   createDiagRecorder,
@@ -111,7 +111,7 @@ async function main(): Promise<number> {
     const processes = createNodeProcessHost();
     const diagnosed = diagHostOfRunner();
     const diagFiles = createDiagFileSink({
-      dir: join(workbenchRoot(), 'diagnostics', 'records'),
+      dir: diagnosticsRecords(),
       profile: diagnosed.profile,
     });
     const result = await runSelfUpdateSteps(plan, {

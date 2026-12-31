@@ -7,6 +7,7 @@ import { asRecord } from '../../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../../contract/unit/unit-declaration.js';
 import { corePeerOfManifest } from '../../runtime/version/core-peer.js';
 import { dshRequirementRecordOf, dshRequirementsOf, dshUnsatisfiedOf } from '../../runtime/version/dsh-compat.js';
+import { versionsDir } from '../../data/data-root.js';
 import { hostInside } from '../../runtime/fs/inside.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { isGenerationPointerSpec } from '../release/generation-pointer.js';
@@ -15,7 +16,6 @@ import { packageSourceOf } from './installed-sources.js';
 import { userRegistryOf } from './user-registries.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
 import { npmrcRegistryOf } from '../npm/npmrc.js';
-import { workbenchRoot } from '../../data/data-root.js';
 import { isPackageName } from '../../data/spec.js';
 import type { InstalledModule, ProfileModule, ProfilePackage } from '../../adapters/adapter-types.js';
 
@@ -449,7 +449,7 @@ export function isUpdatableRegistrySpec(spec: string): boolean {
 function isLocalCopySpec(profileDir: string | null, spec: string): boolean {
   const local = isLocalDependencySpec(spec);
   if (!local || profileDir === null) return local;
-  return !isManagedLinkSpec(spec, path.join(workbenchRoot(), 'versions'), profileDir);
+  return !isManagedLinkSpec(spec, versionsDir(), profileDir);
 }
 
 export function isRegistryDependencySpec(spec: string): boolean {

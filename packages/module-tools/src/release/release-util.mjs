@@ -5,6 +5,7 @@ import { execaSync } from 'execa';
 import semver from 'semver';
 import {
   dshHomeOf as dshHomeFrom,
+  artifactDir,
   workbenchRootOf as workbenchRootFrom,
 } from '@dsh-workbench/shared/host-internal/data';
 
@@ -68,7 +69,7 @@ export function workbenchRootOf(home) {
 }
 
 export function artifactsDirOf(home, unit) {
-  return join(workbenchRootOf(home), 'artifacts', unit);
+  return artifactDir(unit, workbenchRootOf(home));
 }
 
 export function publishTagOf(version) {

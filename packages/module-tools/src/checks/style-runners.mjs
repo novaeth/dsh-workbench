@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { dshHome, workshopDir } from '@dsh-workbench/shared/host-internal/data';
 import { DSW_PREFIX, nearestTokens, readTokens } from '@dsh-workbench/shared/host-internal/shell';
 import { lineShellRulesIn, shellRuleHitsOf } from '../build/css-shell.mjs';
 import { posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
@@ -326,7 +326,7 @@ export function tokensOf(modules) {
     process.cwd(),
     ...modules.map((pkg) => pkg.dir),
     join(dshHome(), 'profiles'),
-    join(workbenchRoot(), 'diy'),
+    workshopDir(),
   ];
   const tokens = readTokens(searched);
   const dshTokens = tokens.dsw;

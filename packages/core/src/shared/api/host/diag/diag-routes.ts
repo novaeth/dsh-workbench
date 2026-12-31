@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
+import { diagnosticsRecords } from '@dsh-workbench/shared/host-internal/data';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type {
   DiagFileSink,
@@ -164,7 +165,7 @@ export function diagRoutesOf(root: string, host?: DiagHost): DiagRoutesDeps {
     return hit.deps;
   }
   const box = { host: effective };
-  const files = createDiagFileSink({ dir: join(root, 'diagnostics', 'records'), profile: () => box.host.profile });
+  const files = createDiagFileSink({ dir: diagnosticsRecords(root), profile: () => box.host.profile });
   const recorder = createDiagRecorder({ sinks: [files.sink], host: () => box.host });
   setHeldNoticesDiag(recorder);
   const made: DiagRoutesDeps = {

@@ -6,6 +6,7 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { gitFailureKindOf } from '@dsh-workbench/shared/host-internal/base';
+import { marketIndexBase, marketSourceDir } from '@dsh-workbench/shared/host-internal/data';
 import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';
 import { marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import { withoutAskpassNoise } from '../git/git-exec.js';
@@ -32,7 +33,7 @@ export interface MarketFetchOptions {
 }
 
 export function marketIndexBaseOf(root: string): string {
-  return join(root, 'market-index');
+  return marketIndexBase(root);
 }
 
 export function marketSourcesFileOf(root: string): string {
@@ -45,7 +46,7 @@ export function marketIndexDirIn(source: { readonly path?: string | undefined })
 
 export function marketSourcePathsOf(root: string, source: IndexSourceSpec): MarketSourcePaths {
   const base = marketIndexBaseOf(root);
-  const directory = join(base, marketSourceKey(source));
+  const directory = marketSourceDir(marketSourceKey(source), root);
   return {
     base,
     directory,

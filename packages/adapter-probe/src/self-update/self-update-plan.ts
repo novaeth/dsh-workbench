@@ -1,4 +1,4 @@
-import { workbenchRoot, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/data';
+import { versionsDir as versionsDirOf, workbenchRoot, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/data';
 import { bootFileIn, upFileIn } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   SelfUpdatePaths,
@@ -22,7 +22,7 @@ export function selfUpdatePaths(): SelfUpdatePaths {
     planFile: join(dir, 'self-update-plan.json'),
     marker: workbenchSelfUpdateMarker(),
     log: join(dir, 'self-update.log'),
-    versionsDir: join(dir, 'versions'),
+    versionsDir: versionsDirOf(dir),
   };
 }
 

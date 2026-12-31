@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { IndexSourceSpec } from '../../../contract/protocol/market-index.js';
 import { marketBranchOk } from '../../../lib/market-index.js';
+import { marketSourceDir } from '../../data/data-root.js';
 import { writeTextFile } from '../../runtime/fs/fs-write.js';
 import { MARKET_ENTRIES_README_LINES, MARKET_INDEX_README_LINES, marketEntryFilesOfLegacy } from './market-index.js';
 import { gitUrlOk, marketIndexDirOf, marketSourceKey, parseMarketIndexJson } from './market-index-parse.js';
@@ -127,7 +128,7 @@ async function resolveWorktree(input: IndexWorkspaceInitInput): Promise<{ worktr
   }
   const url = input.source.url.trim();
   if (!gitUrlOk(url)) throw new IndexWorkspaceError(`不是可用的 git 地址：${url}`, 'index-init');
-  const base = join(input.root, 'market-index', marketSourceKey(input.source));
+  const base = marketSourceDir(marketSourceKey(input.source), input.root);
   const worktree = join(base, 'worktree');
   if (existsSync(worktree)) return { worktree, url };
   mkdirSync(base, { recursive: true });
