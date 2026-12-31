@@ -49,19 +49,29 @@ describe('发现页的纯展示逻辑', () => {
     const alpha = entry();
     const beta = entry({ name: '@a/module-beta', title: { zh: '贝塔' }, labels: ['data'] });
     const state = { query: '', category: null, labels: [] };
-    expect(filterEntries([alpha, beta], { ...state, query: 'ada' }, 'zh')).toEqual([alpha, beta]);
-    expect(filterEntries([alpha, beta], { ...state, query: '贝塔' }, 'zh')).toEqual([beta]);
-    expect(filterEntries([alpha, beta], { ...state, query: 'data' }, 'zh')).toEqual([beta]);
-    expect(filterEntries([alpha, beta], { ...state, query: 'nope' }, 'zh')).toEqual([]);
+    expect(filterEntries([alpha, beta], { ...state, query: 'ada' })).toEqual([alpha, beta]);
+    expect(filterEntries([alpha, beta], { ...state, query: '贝塔' })).toEqual([beta]);
+    expect(filterEntries([alpha, beta], { ...state, query: 'data' })).toEqual([beta]);
+    expect(filterEntries([alpha, beta], { ...state, query: 'nope' })).toEqual([]);
+  });
+
+  it('搜索命中关键词，中英文标题与描述一并命中', () => {
+    const alpha = entry({ keywords: ['周报', 'digest'] });
+    const beta = entry({ name: '@a/other', title: { en: 'Beta' }, description: { en: 'Reports' }, keywords: undefined });
+    const state = { query: '', category: null, labels: [] };
+    expect(filterEntries([alpha, beta], { ...state, query: '周报' })).toEqual([alpha]);
+    expect(filterEntries([alpha, beta], { ...state, query: 'digest' })).toEqual([alpha]);
+    expect(filterEntries([alpha, beta], { ...state, query: 'Alpha' })).toEqual([alpha]);
+    expect(filterEntries([alpha, beta], { ...state, query: 'reports' })).toEqual([beta]);
   });
 
   it('分类单选、标签全部命中（多选是 AND）', () => {
     const one = entry({ labels: ['workbench', 'data'] });
     const two = entry({ name: '@a/other', labels: ['workbench'] });
     const base = { query: '', category: null, labels: [] };
-    expect(filterEntries([one, two], { ...base, labels: ['workbench', 'data'] }, 'zh')).toEqual([one]);
-    expect(filterEntries([one, two], { ...base, category: 'workbench' }, 'zh')).toEqual([]);
-    expect(filterEntries([one, two], { ...base, labels: ['workbench'] }, 'zh')).toEqual([one, two]);
+    expect(filterEntries([one, two], { ...base, labels: ['workbench', 'data'] })).toEqual([one]);
+    expect(filterEntries([one, two], { ...base, category: 'workbench' })).toEqual([]);
+    expect(filterEntries([one, two], { ...base, labels: ['workbench'] })).toEqual([one, two]);
   });
 
   it('排序：默认保序、发布时间取最新版本', () => {

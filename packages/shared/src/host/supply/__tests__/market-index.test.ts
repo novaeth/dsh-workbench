@@ -299,6 +299,24 @@ describe('filterMarketIndex', () => {
   it('关键词搜中文描述', () => {
     expect(filterMarketIndex(index, { query: '缺陷' }).map((one) => one.name)).toEqual(['@scope/module-x']);
   });
+
+  it('关键词命中 metadata.keywords', () => {
+    expect(filterMarketIndex(index, { query: '服务' }).map((one) => one.name)).toEqual(['@scope/module-y']);
+  });
+
+  it('标签也进命中文本（与浏览器同一份规则）', () => {
+    expect(filterMarketIndex(index, { query: 'cmdb' }).map((one) => one.name)).toEqual(['@scope/module-y']);
+  });
+
+  it('多标签条目按单 label 过滤，label 不拆列表', () => {
+    const multi: MarketIndex = {
+      format: 1,
+      plugins: [entry({ metadata: { category: 'workbench', labels: ['workbench', 'cmdb'], keywords: [] } })],
+    };
+    expect(filterMarketIndex(multi, { label: 'cmdb' }).map((one) => one.name)).toEqual(['@scope/module-x']);
+    expect(filterMarketIndex(multi, { label: 'workbench' }).map((one) => one.name)).toEqual(['@scope/module-x']);
+    expect(filterMarketIndex(multi, { label: 'workbench cmdb' })).toEqual([]);
+  });
 });
 
 describe('索引源与安装目标', () => {

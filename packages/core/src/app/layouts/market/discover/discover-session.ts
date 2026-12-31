@@ -84,7 +84,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
       ...new Set(entries.flatMap((entry) => (entry.category === undefined ? [] : [entry.category]))),
     ];
     const labels = [...new Set(entries.flatMap((entry) => entry.labels))].sort();
-    const filtered = filterEntries(entries, { query, category, labels: selectedLabels }, locale);
+    const filtered = filterEntries(entries, { query, category, labels: selectedLabels });
     const sorted = sortEntries(filtered, sort);
     const shown = visibleEntries(sorted, limit);
     const detailEntry = entries.find((entry) => entry.name === detail) ?? null;

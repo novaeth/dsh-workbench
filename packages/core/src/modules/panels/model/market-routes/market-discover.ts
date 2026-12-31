@@ -241,6 +241,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
         ...(entry.icon === undefined ? {} : { icon: entry.icon }),
         ...(entry.metadata?.category === undefined ? {} : { category: entry.metadata.category }),
         labels: marketEntryLabels(entry),
+        ...(entry.metadata?.keywords === undefined ? {} : { keywords: entry.metadata.keywords }),
         ...(installed === undefined ? {} : { installedVersion: installed.version }),
         ...(latestVersion === undefined ? {} : { latestVersion }),
         versions: await rowsOf(entry, source, installed, latestVersion ?? ''),

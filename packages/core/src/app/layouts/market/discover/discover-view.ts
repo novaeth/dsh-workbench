@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
 import 'dayjs/locale/zh-cn';
-import { marketText, sourceCapabilitiesOf } from '@dsh-workbench/shared';
+import { filterMarketEntries, marketText, sourceCapabilitiesOf } from '@dsh-workbench/shared';
 import type {
   DiscoverEntry,
   DiscoverSourceRow,
@@ -65,29 +65,11 @@ export function latestVersionOf(entry: DiscoverEntry): DiscoverVersionRow | unde
   return entry.versions.find((one) => one.version === entry.latestVersion);
 }
 
-function haystackOf(entry: DiscoverEntry, locale: string): string {
-  return [
-    entry.name,
-    marketText(entry.title, locale),
-    marketText(entry.description, locale),
-    entry.author ?? '',
-    ...entry.labels,
-  ]
-    .join(' ')
-    .toLowerCase();
-}
-
 export function filterEntries(
   entries: readonly DiscoverEntry[],
   state: DiscoverFilterState,
-  locale: string,
 ): readonly DiscoverEntry[] {
-  const text = state.query.trim().toLowerCase();
-  return entries.filter((entry) => {
-    if (state.category !== null && entry.category !== state.category) return false;
-    if (!state.labels.every((label) => entry.labels.includes(label))) return false;
-    return text === '' || haystackOf(entry, locale).includes(text);
-  });
+  return filterMarketEntries(entries, (entry) => entry, state);
 }
 
 export function unfiltered(state: DiscoverFilterState): boolean {

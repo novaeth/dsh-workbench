@@ -178,6 +178,7 @@ export interface DiscoverEntry {
   readonly icon?: string;
   readonly category?: string;
   readonly labels: readonly string[];
+  readonly keywords?: readonly string[];
   readonly installedVersion?: string;
   readonly latestVersion?: string;
   readonly versions: readonly DiscoverVersionRow[];

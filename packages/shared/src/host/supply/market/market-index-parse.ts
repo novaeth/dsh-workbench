@@ -14,7 +14,7 @@ import type {
 } from '../../../contract/protocol/market-index.js';
 import { asRecord } from '../../../contract/guards.js';
 import { MARKET_INDEX_DIR, MARKET_INDEX_FORMAT } from '../../../contract/protocol/market-index.js';
-import { marketText } from '../../../lib/market-index.js';
+import { filterMarketEntries, type MarketEntryFilterFields } from '../../../lib/market-entry-filter.js';
 import { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem } from '../../../lib/market-source-address.js';
 import { isPackageName } from '../../data/spec.js';
 import { compareVersions, isValidVersion } from '../../runtime/version/version.js';
@@ -286,26 +286,25 @@ export function marketEntryLabels(entry: MarketIndexEntry): readonly string[] {
   return entry.metadata?.labels ?? [];
 }
 
+function marketEntryFilterFieldsOf(entry: MarketIndexEntry): MarketEntryFilterFields {
+  return {
+    name: entry.name,
+    title: entry.title,
+    description: entry.description,
+    author: entry.author,
+    category: entry.metadata?.category,
+    labels: marketEntryLabels(entry),
+    keywords: entry.metadata?.keywords,
+  };
+}
+
 export function filterMarketIndex(index: MarketIndex, filter: DiscoverFilter): readonly MarketIndexEntry[] {
-  const query = (filter.query ?? '').trim().toLowerCase();
   const category = (filter.category ?? '').trim();
   const label = (filter.label ?? '').trim();
-  return index.plugins.filter((entry) => {
-    if (category !== '' && entry.metadata?.category !== category) return false;
-    if (label !== '' && !marketEntryLabels(entry).includes(label)) return false;
-    if (query === '') return true;
-    const haystack = [
-      entry.name,
-      marketText(entry.title, 'zh'),
-      marketText(entry.title, 'en'),
-      marketText(entry.description, 'zh'),
-      marketText(entry.description, 'en'),
-      entry.author ?? '',
-      ...(entry.metadata?.keywords ?? []),
-    ]
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(query);
+  return filterMarketEntries(index.plugins, marketEntryFilterFieldsOf, {
+    query: filter.query ?? '',
+    category: category === '' ? null : category,
+    labels: label === '' ? [] : [label],
   });
 }
 

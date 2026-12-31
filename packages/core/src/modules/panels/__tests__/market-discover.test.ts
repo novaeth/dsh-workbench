@@ -102,6 +102,19 @@ describe('发现域', () => {
 
     expect(payload.entries.map((one) => one.name)).toEqual(['@a/plain']);
     expect(payload.entries[0]?.labels).toEqual([]);
+    expect(payload.entries[0]?.keywords).toBeUndefined();
+  });
+
+  it('payload 透出 metadata.keywords', async () => {
+    const tagged = {
+      ...entry('@a/k', '0.1.0'),
+      metadata: { category: 'workbench', labels: ['workbench'], keywords: ['周报', 'digest'] },
+    };
+    const discover = setup({ index: indexOf([tagged, entry('@a/y', '0.1.0', ['other'])]) });
+    const payload = await discover.snapshot();
+
+    expect(payload.entries.map((one) => one.name)).toEqual(['@a/k']);
+    expect(payload.entries[0]?.keywords).toEqual(['周报', 'digest']);
   });
 
   it('★ 只靠 metadata.category 认身份（labels 为空）也算工作台模块', async () => {
