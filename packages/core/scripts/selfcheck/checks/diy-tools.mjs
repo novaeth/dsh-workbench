@@ -19,6 +19,11 @@ const diyToolsSource = () =>
 const sourcesOf = () => ({
   tools: diyToolsSource(),
   index: read(pkg('src/modules/panels/index.ts')),
+  wiring: [
+    read(pkg('src/modules/panels/index.ts')),
+    read(pkg('src/modules/panels/model/diy-wiring.ts')),
+    read(pkg('src/modules/panels/model/tools-wiring.ts')),
+  ].join('\n'),
   unit: read(pkg('src/modules/panels/unit.ts')),
   toolbox: read(pkg('src/modules/panels/model/tools/toolbox.ts')),
   surface: read(pkg('src/modules/panels/model/tools/tool-surface.ts')),
@@ -125,13 +130,13 @@ export const checks = [
     title: '★ DIY 那一族收在六个 DIY 子包里：开包才进上下文，调到时还有一道自己的落点闸',
     run(_ctx, report) {
 
-      const { tools, index, toolbox, surface } = sourcesOf();
+      const { tools, wiring, toolbox, surface } = sourcesOf();
       const visibility =
         subpackWired(toolbox) &&
         surface.includes("family: 'toolbox'") &&
         surface.includes('descriptors: toolboxToolDescriptors') &&
-        index.includes('toolbox.deniedTools(') &&
-        index.includes('registerPanelsToolSurface(');
+        wiring.includes('toolbox.deniedTools(') &&
+        wiring.includes('registerPanelsToolSurface(');
       const door = tools.includes('workspaceOf(ctx, exec)') && tools.includes('throw new Error');
       report(
         '★ DIY 那一族收在六个 DIY 子包里：开包才进上下文，调到时还有一道自己的落点闸',
@@ -308,7 +313,10 @@ export const checks = [
         !familySource.includes("raw['session']") &&
         !familySource.includes('BROWSER_SCREEN_SESSION');
 
-      const index = read(pkg('src/modules/panels/index.ts'));
+      const index = [
+        read(pkg('src/modules/panels/index.ts')),
+        read(pkg('src/modules/panels/model/diy-wiring.ts')),
+      ].join('\n');
       const cleanupWired =
         index.includes('withObserverCleanup(createDebugStore()') &&
         read(pkg('src/modules/panels/model/diy-browser/diy-observers.ts')).includes('stopLiveCapture') &&
@@ -340,7 +348,10 @@ export const checks = [
         read(pkg('src/modules/panels/model/diy-record/diy-record-tools.ts')),
         read(pkg('src/modules/panels/model/diy-record/diy-record-prepare-tool.ts')),
       ].join('\n');
-      const index = read(pkg('src/modules/panels/index.ts'));
+      const index = [
+        read(pkg('src/modules/panels/index.ts')),
+        read(pkg('src/modules/panels/model/diy-wiring.ts')),
+      ].join('\n');
       const surface = read(pkg('src/modules/panels/model/tools/tool-surface.ts'));
       const writes = blockOf(unit, 'WRITE_TOOLS');
       const reads = blockOf(unit, 'READ_TOOLS');
