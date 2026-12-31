@@ -3,31 +3,26 @@ import type { Translate } from '@dsh-workbench/shared';
 import type {
   BundleChange,
   BundleInspectionAccepted,
+  BundleInspectionPayload,
   BundleInspectionPlugin,
-  BundleInspectProblem,
   BundleInstallPayload,
   BundleSpecKind,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketAddTaskInput } from '../../rightbar/market-detail/market-add-task-types';
 import { addTaskTextsOf } from '../../rightbar/market-state/market-action-text';
+import type { ReadOutcome } from '@/shared/hooks/data/read-request';
 import { specNameOf } from './add-module-text';
 import type {
   AddModulePhase,
   AddModulePreview,
   AddModuleProblem,
+  AddModuleTexts,
   PreviewFacts,
   PreviewSource,
 } from './add-module-session-types';
 
 export const INSPECT_TIMEOUT_MS = 20_000;
-
-export type InspectOutcome =
-  | { readonly kind: 'accepted'; readonly inspection: BundleInspectionAccepted | BundleInspectionPlugin }
-  | { readonly kind: 'refused'; readonly problem: BundleInspectProblem; readonly reason: string }
-  | { readonly kind: 'failed'; readonly message: string }
-  | { readonly kind: 'cancelled' }
-  | { readonly kind: 'timeout' };
 
 export type InspectionSettle =
   | { readonly kind: 'cancelled' }
@@ -35,14 +30,20 @@ export type InspectionSettle =
   | { readonly kind: 'problem'; readonly problem: AddModuleProblem }
   | { readonly kind: 'inspection'; readonly inspection: BundleInspectionAccepted | BundleInspectionPlugin };
 
-export function inspectionSettleOf(outcome: InspectOutcome, timeoutText: string): InspectionSettle {
-  if (outcome.kind === 'cancelled') return { kind: 'cancelled' };
-  if (outcome.kind === 'timeout') return { kind: 'failure', message: timeoutText };
-  if (outcome.kind === 'failed') return { kind: 'failure', message: outcome.message };
-  if (outcome.kind === 'refused') {
-    return { kind: 'problem', problem: { problem: outcome.problem, reason: outcome.reason } };
+export function inspectOutcomeOf(
+  outcome: ReadOutcome<BundleInspectionPayload>,
+  texts: Pick<AddModuleTexts, 'inspectTimeout' | 'inspectFailed'>,
+): InspectionSettle {
+  if (outcome.kind === 'aborted') {
+    return outcome.timedOut ? { kind: 'failure', message: texts.inspectTimeout } : { kind: 'cancelled' };
   }
-  return { kind: 'inspection', inspection: outcome.inspection };
+  if (outcome.kind === 'empty') return { kind: 'failure', message: texts.inspectFailed };
+  if (outcome.kind === 'error') return { kind: 'failure', message: outcome.error.message };
+  const inspection = outcome.value.inspection;
+  if (inspection.status === 'refused') {
+    return { kind: 'problem', problem: { problem: inspection.problem, reason: inspection.reason } };
+  }
+  return { kind: 'inspection', inspection };
 }
 
 export function installPayloadOf(value: unknown): BundleInstallPayload | null {

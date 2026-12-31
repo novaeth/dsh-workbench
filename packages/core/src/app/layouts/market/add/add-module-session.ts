@@ -1,5 +1,7 @@
 import { MIN_BUSY_MS, holdBusy } from '@dsh-workbench/shared';
-import type { WriteOutcome } from '@dsh-workbench/shared';
+import type { ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
+import type { BundleInspectionPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { createLatestRead } from '@/shared/hooks/data/read-request';
 import { appliedUnitsOf } from '../../rightbar/market-state/market-change';
 import { reconcileRegistryChoice } from './add-module-registry-prefs';
 import { marketWriteResultOf } from '../market-write-result';
@@ -28,12 +30,11 @@ import {
   INSPECT_TIMEOUT_MS,
   heldWizardPhase,
   installActionDone,
-  inspectionSettleOf,
+  inspectOutcomeOf,
   installPayloadOf,
   installTaskInputOf,
   previewOf,
   removeChangeOf,
-  type InspectOutcome,
 } from './add-module-session-support';
 import type {
   AddModuleInstallTarget,
@@ -69,9 +70,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   let inspectingSince: number | null = null;
   const releaseTimer = createTimerSlot();
   const autoCheckTimer = createTimerSlot();
-  let activeInspectCancel: (() => void) | null = null;
   let unsubscribeLedger: (() => void) | null = null;
-  let generation = 0;
   let autoChecked = false;
   let started = false;
   let disposed = false;
@@ -101,10 +100,10 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     channel.publish();
   };
 
-  const cancelInspect = (): void => {
-    activeInspectCancel?.();
-    activeInspectCancel = null;
-  };
+  const latestInspect = createLatestRead<BundleInspectionPayload>({
+    timeoutMs: INSPECT_TIMEOUT_MS,
+    clock: deps.clock,
+  });
 
   const syncInspecting = (): void => {
     if (rawPhase === 'inspecting') {
@@ -135,58 +134,29 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     syncInspecting();
   };
 
-  const inspect = (wanted: string, registry: string | undefined): Promise<InspectOutcome> =>
-    new Promise((resolve) => {
-      let settled = false;
-      let timerActive = true;
-      let cancel: (() => void) | null = null;
-      const clearActive = (): void => {
-        if (cancel !== null && activeInspectCancel === cancel) activeInspectCancel = null;
-      };
-      const settle = (value: InspectOutcome): void => {
-        if (settled) return;
-        settled = true;
-        if (timerActive) {
-          timerActive = false;
-          deps.clock.clearTimeout(timer);
-        }
-        clearActive();
-        resolve(value);
-      };
-      const timer = deps.clock.setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        timerActive = false;
-        clearActive();
-        resolve({ kind: 'timeout' });
-      }, INSPECT_TIMEOUT_MS);
-      cancel = () => {
-        if (settled) return;
-        settled = true;
-        if (timerActive) {
-          timerActive = false;
-          deps.clock.clearTimeout(timer);
-        }
-        clearActive();
-        resolve({ kind: 'cancelled' });
-      };
-      activeInspectCancel = cancel;
-      void deps.readInspection(wanted, registry).then(
-        (response) => {
-          if (!response.ok) {
-            settle({ kind: 'failed', message: response.error.message });
+  const inspect = (wanted: string, registry: string | undefined) =>
+    latestInspect.run(
+      (signal) =>
+        new Promise<ApiResponse<BundleInspectionPayload>>((resolve, reject) => {
+          const fail = (): void => reject(new Error(deps.texts().inspectFailed));
+          if (signal.aborted) {
+            fail();
             return;
           }
-          const inspection = response.inspection;
-          if (inspection.status === 'refused') {
-            settle({ kind: 'refused', problem: inspection.problem, reason: inspection.reason });
-            return;
-          }
-          settle({ kind: 'accepted', inspection });
-        },
-        () => settle({ kind: 'failed', message: deps.texts().inspectFailed }),
-      );
-    });
+          const onAbort = (): void => reject(new Error('The operation was aborted'));
+          signal.addEventListener('abort', onAbort, { once: true });
+          deps.readInspection(wanted, registry).then(
+            (response) => {
+              signal.removeEventListener('abort', onAbort);
+              resolve(response);
+            },
+            () => {
+              signal.removeEventListener('abort', onAbort);
+              fail();
+            },
+          );
+        }),
+    );
 
   const runInstall = (
     approvedBuilds: readonly string[] = [],
@@ -253,9 +223,6 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   const check = (): void => {
     const wanted = spec.trim();
     if (wanted === '') return;
-    generation += 1;
-    const mine = generation;
-    cancelInspect();
     problem = null;
     failure = null;
     preview = null;
@@ -264,8 +231,8 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     setRawPhase('inspecting');
     publish();
     void inspect(wanted, registryOf(choice, custom)).then((inspectionOutcome) => {
-      if (disposed || generation !== mine) return;
-      const settle = inspectionSettleOf(inspectionOutcome, deps.texts().inspectTimeout);
+      if (disposed) return;
+      const settle = inspectOutcomeOf(inspectionOutcome, deps.texts());
       if (settle.kind === 'cancelled') return;
       if (settle.kind === 'failure') {
         failure = settle.message;
@@ -354,8 +321,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   };
 
   const edit = (): void => {
-    generation += 1;
-    cancelInspect();
+    latestInspect.cancel();
     problem = null;
     failure = null;
     preview = null;
@@ -476,10 +442,9 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   const dispose = (): void => {
     if (disposed) return;
     disposed = true;
-    generation += 1;
     unsubscribeLedger?.();
     unsubscribeLedger = null;
-    cancelInspect();
+    latestInspect.cancel();
     cancelTimer(releaseTimer, deps.clock.clearTimeout);
     cancelTimer(autoCheckTimer, deps.clock.clearTimeout);
   };

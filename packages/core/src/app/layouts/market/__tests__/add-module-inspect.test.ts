@@ -5,6 +5,7 @@ import type {
   BundleInspectionPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createAddModuleSession } from '../add/add-module-session';
+import { inspectOutcomeOf } from '../add/add-module-session-support';
 import { addModuleHarness, deferred } from './add-module-session-harness';
 
 const ACCEPTED: BundleInspectionAccepted = {
@@ -95,6 +96,38 @@ describe('添加模块：预检的有界行为（session interface）', () => {
     expect(refusedSession.snapshot().problem).toEqual({
       problem: 'not-found',
       reason: '没这个包',
+    });
+  });
+});
+
+describe('添加模块：读票结果到预览态的唯一映射', () => {
+  const texts = { inspectTimeout: 'inspection timeout', inspectFailed: 'inspection failed' };
+
+  it('★ 五档：超时 / 取消 / 失败 / 拒绝 / 接受', () => {
+    expect(inspectOutcomeOf({ kind: 'aborted', timedOut: true, message: 'x' }, texts)).toEqual({
+      kind: 'failure',
+      message: 'inspection timeout',
+    });
+    expect(inspectOutcomeOf({ kind: 'aborted', timedOut: false, message: 'x' }, texts)).toEqual({
+      kind: 'cancelled',
+    });
+    expect(inspectOutcomeOf({ kind: 'error', error: { code: 'inspect', message: 'bad' } }, texts)).toEqual({
+      kind: 'failure',
+      message: 'bad',
+    });
+    expect(inspectOutcomeOf({ kind: 'empty' }, texts)).toEqual({
+      kind: 'failure',
+      message: 'inspection failed',
+    });
+    expect(
+      inspectOutcomeOf(
+        { kind: 'ok', value: { inspection: { status: 'refused', problem: 'not-found', reason: 'missing' } } },
+        texts,
+      ),
+    ).toEqual({ kind: 'problem', problem: { problem: 'not-found', reason: 'missing' } });
+    expect(inspectOutcomeOf({ kind: 'ok', value: { inspection: ACCEPTED } }, texts)).toEqual({
+      kind: 'inspection',
+      inspection: ACCEPTED,
     });
   });
 });

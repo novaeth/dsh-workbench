@@ -7,8 +7,14 @@ export type ReadOutcome<T> =
   | { readonly kind: 'empty' }
   | { readonly kind: 'aborted'; readonly timedOut: boolean; readonly message: string };
 
+export interface ReadClock {
+  setTimeout(run: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
 export interface LatestReadOptions {
   readonly timeoutMs?: number | undefined;
+  readonly clock?: ReadClock | undefined;
 }
 
 export interface LatestRead<T> {
@@ -18,13 +24,17 @@ export interface LatestRead<T> {
 }
 
 export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead<T> {
+  const clock: ReadClock = options.clock ?? {
+    setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
+    clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof globalThis.setTimeout>),
+  };
   let controller: AbortController | null = null;
-  let timeout: ReturnType<typeof globalThis.setTimeout> | null = null;
+  let timeout: unknown | null = null;
   let ticket = 0;
 
   const clearTimer = (): void => {
     if (timeout === null) return;
-    globalThis.clearTimeout(timeout);
+    clock.clearTimeout(timeout);
     timeout = null;
   };
 
@@ -45,7 +55,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
       const current = new AbortController();
       controller = current;
       if (options.timeoutMs !== undefined) {
-        timeout = globalThis.setTimeout(() => current.abort(), options.timeoutMs);
+        timeout = clock.setTimeout(() => current.abort(), options.timeoutMs);
       }
       try {
         const response = await read(current.signal);

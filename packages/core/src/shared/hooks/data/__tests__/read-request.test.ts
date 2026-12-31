@@ -120,4 +120,33 @@ describe('createLatestRead', () => {
     expect(await pending).toEqual({ kind: 'aborted', timedOut: false, message: '' });
     expect(read.busy).toBe(false);
   });
+
+  it('★ 计时走注入的 clock：到点就超时，并在结算后清掉计时器', async () => {
+    const timers: Array<{ readonly run: () => void; readonly ms: number }> = [];
+    let cleared = 0;
+    const read = createLatestRead<Payload>({
+      timeoutMs: 50,
+      clock: {
+        setTimeout: (run, ms) => {
+          timers.push({ run, ms });
+          return timers.length;
+        },
+        clearTimeout: () => {
+          cleared += 1;
+        },
+      },
+    });
+    const pending = read.run(
+      (signal) =>
+        new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('The operation was aborted')));
+        }),
+    );
+
+    expect(timers.map((timer) => timer.ms)).toEqual([50]);
+    timers[0]?.run();
+
+    expect(await pending).toEqual({ kind: 'aborted', timedOut: true, message: 'The operation was aborted' });
+    expect(cleared).toBeGreaterThan(0);
+  });
 });
