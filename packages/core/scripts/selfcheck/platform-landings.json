@@ -319,7 +319,8 @@
       "packages/adapter-runtime/src/cli/__tests__/opencli-runtime.test.ts",
       "packages/adapter-runtime/src/cli/__tests__/opencli.test.ts",
       "packages/core/src/modules/panels/model/__tests__/diag-tool.test.ts",
-      "packages/core/scripts/__tests__/platform-ci-rules.test.mjs"
+      "packages/core/scripts/__tests__/platform-ci-rules.test.mjs",
+      "packages/core/scripts/__tests__/platform-scan-rules.test.mjs"
     ],
     "lib-links": [
       "packages/adapter-runtime/src/libs/__tests__/index.test.ts",
