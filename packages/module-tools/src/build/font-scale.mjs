@@ -1,15 +1,25 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import postcss from 'postcss';
 
-const SHELL_FONT_TOKEN = /--wb-font-[a-z0-9-]+\s*:\s*([0-9]+(?:\.[0-9]+)?)px/g;
+const SHELL_FONT_TOKEN = /^--wb-font-[a-z0-9-]+$/;
+const SHELL_FONT_PX = /^\s*([0-9]+(?:\.[0-9]+)?)px\s*$/;
+
+function shellFontSizesIn(text) {
+  const sizes = [];
+  postcss.parse(text).walkDecls((decl) => {
+    if (!SHELL_FONT_TOKEN.test(decl.prop)) return;
+    const hit = SHELL_FONT_PX.exec(decl.value);
+    if (hit !== null) sizes.push(Number(hit[1]));
+  });
+  return sizes;
+}
 
 export function shellFontScaleIn(files) {
   const sizes = new Set();
   for (const file of files) {
     if (!existsSync(file)) continue;
-    for (const hit of readFileSync(file, 'utf8').matchAll(SHELL_FONT_TOKEN)) {
-      sizes.add(Number(hit[1]));
-    }
+    for (const size of shellFontSizesIn(readFileSync(file, 'utf8'))) sizes.add(size);
   }
   return sizes;
 }
@@ -36,6 +46,7 @@ export function fontScaleOf(shellTokenFiles = [], dshTokens = null) {
   return new Set([...shellFontScaleIn(shellTokenFiles), ...tokenFontSizesIn(dshTokens)]);
 }
 
+const CSS_FONT_PROPERTY = new Set(['font-size', 'font']);
 const CSS_FONT_SIZE = /(?:^|[;{\s])font-size\s*:\s*([^;{}]+)/g;
 const CSS_FONT_SHORTHAND = /(?:^|[;{\s])font\s*:\s*([^;{}]+)/g;
 const JS_FONT_SIZE = /\bfontSize\s*[:=]\s*\{?\s*(['"]?)([^,}'"\n]+)\1\s*\}?/g;
@@ -43,6 +54,30 @@ const FONT_TOKEN_REF = /var\(\s*(--[a-z0-9-]*font[a-z0-9-]*)/g;
 
 const FONT_FAMILY_TOKEN = /font-(?:family|mono)/;
 const NUMERIC_VALUE = /^([0-9]*\.?[0-9]+)(px|rem|em|%)?$/;
+
+function cssFontDeclsIn(text) {
+  const found = [];
+  postcss.parse(text).walkDecls((decl) => {
+    if (!CSS_FONT_PROPERTY.has(decl.prop)) return;
+    const important = decl.important ? ' !important' : '';
+    found.push({
+      value: decl.value,
+      decl: `${decl.prop}: ${decl.value}${important}`,
+      line: decl.source?.start?.line ?? 1,
+    });
+  });
+  return found;
+}
+
+function lineFontDeclsIn(text) {
+  const found = [];
+  text.split('\n').forEach((line, at) => {
+    for (const hit of line.matchAll(CSS_FONT_SIZE)) found.push({ value: hit[1], decl: hit[0], line: at + 1 });
+    for (const hit of line.matchAll(CSS_FONT_SHORTHAND)) found.push({ value: hit[1], decl: hit[0], line: at + 1 });
+    for (const hit of line.matchAll(JS_FONT_SIZE)) found.push({ value: hit[2], decl: hit[0], line: at + 1 });
+  });
+  return found;
+}
 
 function sizeTokenRefs(value) {
   const names = [];
@@ -94,7 +129,8 @@ export function auditFontSizes({ roots, scale }) {
   const litFiles = new Set();
   for (const root of roots) {
     for (const file of walk(root.dir)) {
-      if (!/\.css$/.test(file) && isTestSource(file)) continue;
+      const isCss = /\.css$/.test(file);
+      if (!isCss && isTestSource(file)) continue;
       let text;
       try {
         text = readFileSync(file, 'utf8');
@@ -102,35 +138,30 @@ export function auditFontSizes({ roots, scale }) {
         continue;
       }
       const rel = relative(root.dir, file);
-      text.split('\n').forEach((line, at) => {
-        const values = [];
-        for (const hit of line.matchAll(CSS_FONT_SIZE)) values.push({ value: hit[1], decl: hit[0] });
-        for (const hit of line.matchAll(CSS_FONT_SHORTHAND)) values.push({ value: hit[1], decl: hit[0] });
-        for (const hit of line.matchAll(JS_FONT_SIZE)) values.push({ value: hit[2], decl: hit[0] });
-        for (const one of values) {
-          const verdict = classifyFontValue(one.value);
-          if (verdict.kind === 'keyword') continue;
-          const where = {
-            pkg: root.label,
-            file: rel,
-            line: at + 1,
-            decl: one.decl.replace(/^[;{\s]+/, '').trim().slice(0, 56),
-          };
-          if (verdict.kind === 'ref') {
-            refFiles.add(`${root.label}:${rel}`);
-            refs.push(where);
-            continue;
-          }
-          litFiles.add(`${root.label}:${rel}`);
-          if (verdict.kind === 'relative') {
-            relativeSizes.push({ ...where, px: verdict.value });
-          } else if (scale.has(verdict.px)) {
-            onScale.push({ ...where, px: verdict.px });
-          } else {
-            offScale.push({ ...where, px: verdict.px });
-          }
+      const values = isCss ? cssFontDeclsIn(text) : lineFontDeclsIn(text);
+      for (const one of values) {
+        const verdict = classifyFontValue(one.value);
+        if (verdict.kind === 'keyword') continue;
+        const where = {
+          pkg: root.label,
+          file: rel,
+          line: one.line,
+          decl: one.decl.replace(/^[;{\s]+/, '').trim().slice(0, 56),
+        };
+        if (verdict.kind === 'ref') {
+          refFiles.add(`${root.label}:${rel}`);
+          refs.push(where);
+          continue;
         }
-      });
+        litFiles.add(`${root.label}:${rel}`);
+        if (verdict.kind === 'relative') {
+          relativeSizes.push({ ...where, px: verdict.value });
+        } else if (scale.has(verdict.px)) {
+          onScale.push({ ...where, px: verdict.px });
+        } else {
+          offScale.push({ ...where, px: verdict.px });
+        }
+      }
     }
   }
   return { refs, offScale, onScale, relative: relativeSizes, refFiles, litFiles };

@@ -3,6 +3,16 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { memberJsDocOf } from '../public-types.mjs';
 import { commentViolationsOf } from '../../../../module-tools/src/support/comments.mjs';
 import {
+  classNamesIn,
+  cssRootOf,
+  customPropertiesIn,
+  hasRuleDeclaration,
+  keyframesNamesIn,
+  selectorMatchesIn,
+  topLevelBlocksIn,
+  varReferencesIn,
+} from '../../../../module-tools/src/build/css-facts.mjs';
+import {
   allSourceCss,
   allowsJsDoc,
   pkg,
@@ -21,7 +31,9 @@ const isCodeFile = (name) => /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(n
 const cssFilesIn = (dir) => walk(dir, { match: (name) => name.endsWith('.css') });
 const shellSheets = () => [...cssFilesIn(pkg('src/shared/styles')), ...cssFilesIn(join(SHARED_SRC, 'components'))];
 
-const wbHooksIn = (source) => [...new Set(source.match(/\[data-wb-[a-z0-9-]+\]/g) ?? [])];
+const wbHooksIn = (source) => [
+  ...new Set(selectorMatchesIn(cssRootOf(source), /\[data-wb-[a-z0-9-]+\]/g)),
+];
 
 const HAND_ROLLED_BUTTONS = [
   'wb-primaryButton',
@@ -67,7 +79,9 @@ const tokenLedger = () => {
   ];
   const defined = new Set();
   for (const file of tokenFiles) {
-    for (const hit of read(file).matchAll(/(--wb-[a-z0-9-]+)\s*:/g)) defined.add(hit[1]);
+    for (const name of customPropertiesIn(cssRootOf(read(file)))) {
+      if (/^--wb-[a-z0-9-]+$/.test(name)) defined.add(name);
+    }
   }
   const used = new Set();
   const unresolved = [];
@@ -77,11 +91,14 @@ const tokenLedger = () => {
     if (!existsSync(srcDir)) continue;
     for (const file of readAllUnder(srcDir, (n) => /\.(css|ts|tsx)$/.test(n))) {
       const text = read(file);
-      for (const hit of text.matchAll(/var\(\s*(--wb-[a-z0-9-]+)/g)) used.add(hit[1]);
+      const names = file.endsWith('.css')
+        ? [...varReferencesIn(cssRootOf(text))].filter((name) => name.startsWith('--wb-'))
+        : [...text.matchAll(/var\(\s*(--wb-[a-z0-9-]+)/g)].map((hit) => hit[1]);
+      for (const name of names) used.add(name);
 
       if (tokenFiles.includes(file)) continue;
-      for (const hit of text.matchAll(/var\(\s*(--wb-[a-z0-9-]+)/g)) {
-        if (!defined.has(hit[1])) unresolved.push(`${relative(REPO, file)}:${hit[1]}`);
+      for (const name of names) {
+        if (!defined.has(name)) unresolved.push(`${relative(REPO, file)}:${name}`);
       }
     }
   }
@@ -92,23 +109,17 @@ export const checks = [
   {
     title: '注入的样式花括号配平（CSS 语法没有别的守卫）',
     run(ctx, report) {
-
-      const { injectedStyles } = ctx;
-      const css = injectedCss(injectedStyles);
-      const opens = (css.match(/\{/g) ?? []).length;
-      const closes = (css.match(/\}/g) ?? []).length;
-      report('注入的样式花括号配平（CSS 语法没有别的守卫）', opens === closes, `${opens} 开 / ${closes} 闭`);
+      const root = cssRootOf(injectedCss(ctx.injectedStyles));
+      report('注入的样式花括号配平（CSS 语法没有别的守卫）', true, `${root.nodes.length} 条顶层节点解析通过`);
     },
   },
   {
     title: '★ 样式里的 --wb-* 变量都用前定义过（用了没定义 = 整条声明失效）',
     run(ctx, report) {
-      const { injectedStyles } = ctx;
-      const css = injectedCss(injectedStyles);
-
-      const definedVars = new Set([...css.matchAll(/(--wb-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
-      const usedVars = new Set([...css.matchAll(/var\(\s*(--wb-[a-z0-9-]+)\s*\)/g)].map((m) => m[1]));
-      const undefinedVars = [...usedVars].filter((name) => !definedVars.has(name));
+      const root = cssRootOf(injectedCss(ctx.injectedStyles));
+      const definedVars = customPropertiesIn(root);
+      const usedVars = [...varReferencesIn(root)].filter((name) => /^--wb-[a-z0-9-]+$/.test(name));
+      const undefinedVars = usedVars.filter((name) => !definedVars.has(name));
       report(
         '★ 样式里的 --wb-* 变量都用前定义过（用了没定义 = 整条声明失效）',
         undefinedVars.length === 0,
@@ -124,11 +135,9 @@ export const checks = [
       const rendered = new Set();
       const namesOf = new Map();
       for (const sheet of ['board.css', 'sidebar.css', 'sidebar-app.css']) {
-        const board = read(pkg(`src/shared/styles/${sheet}`));
-        namesOf.set(
-          sheet,
-          [...new Set([...board.matchAll(/\.(wb-[A-Za-z][A-Za-z0-9]*)/g)].map((match) => match[1]))],
-        );
+        const root = cssRootOf(read(pkg(`src/shared/styles/${sheet}`)));
+        const names = selectorMatchesIn(root, /\.(wb-[A-Za-z][A-Za-z0-9]*)/g).map((hit) => hit.slice(1));
+        namesOf.set(sheet, [...new Set(names)]);
       }
       for (const file of files) {
         const text = read(file);
@@ -154,40 +163,22 @@ export const checks = [
   {
     title: '★ 全局样式表只许减不许增（rightbar / sidebar / sidebar-app 的顶层规则块数，ADR-0029）',
     run(_ctx, report) {
-
-      const countBlocks = (file) => {
-        const text = existsSync(file) ? read(file) : '';
-        let at = 0;
-        let blocks = 0;
-        while (true) {
-          const open = text.indexOf('{', at);
-          if (open < 0) break;
-          let depth = 1;
-          let end = open + 1;
-          while (depth > 0 && end < text.length) {
-            if (text[end] === '{') depth += 1;
-            else if (text[end] === '}') depth -= 1;
-            end += 1;
-          }
-          blocks += 1;
-          at = end;
-        }
-        return blocks;
-      };
       const CEILING = [
         ['rightbar.css', 10],
         ['sidebar.css', 48],
         ['sidebar-app.css', 43],
       ];
-      const over = CEILING.map(([name, limit]) => [name, countBlocks(pkg(`src/shared/styles/${name}`)), limit]).filter(
-        ([, blocks, limit]) => blocks > limit,
-      );
+      const counts = CEILING.map(([name, limit]) => {
+        const file = pkg(`src/shared/styles/${name}`);
+        return { name, limit, blocks: existsSync(file) ? topLevelBlocksIn(cssRootOf(read(file))) : 0 };
+      });
+      const over = counts.filter(({ blocks, limit }) => blocks > limit);
       report(
         '★ 全局样式表只许减不许增（rightbar / sidebar / sidebar-app 的顶层规则块数，ADR-0029）',
         over.length === 0,
         over.length === 0
-          ? CEILING.map(([name, limit]) => `${name} ${countBlocks(pkg(`src/shared/styles/${name}`))}/${limit}`).join(' · ')
-          : over.map(([name, blocks, limit]) => `${name} 涨到 ${blocks}（上限 ${limit}）`).join(' · '),
+          ? counts.map(({ name, blocks, limit }) => `${name} ${blocks}/${limit}`).join(' · ')
+          : over.map(({ name, blocks, limit }) => `${name} 涨到 ${blocks}（上限 ${limit}）`).join(' · '),
       );
     },
   },
@@ -198,7 +189,7 @@ export const checks = [
       const { injectedStyles } = ctx;
       const moduleCssCount = walk(SRC, { withTests: true, match: (name) => name.endsWith('.module.css') }).length;
       const css = injectedCss(injectedStyles);
-      const hashedRule = /\.[a-z0-9_-]+_[a-z0-9]+_\d+\s*[,{]/.test(css);
+      const hashedRule = [...classNamesIn(cssRootOf(css))].some((name) => /^[a-z0-9_-]+_[a-z0-9]+_\d+$/.test(name));
       report(
         '★ 组件样式（*.module.css）进了交给 renderer 的那份样式（哈希类名在）',
         moduleCssCount === 0 || hashedRule,
@@ -216,9 +207,9 @@ export const checks = [
         const imported = /import\s+styles\s+from\s+'([^']+\.module\.css)'/.exec(text);
         if (imported === null) continue;
         const cssPath = resolve(dirname(file), imported[1]);
-        const defined = existsSync(cssPath) ? read(cssPath) : '';
+        const defined = existsSync(cssPath) ? classNamesIn(cssRootOf(read(cssPath))) : new Set();
         for (const used of new Set([...text.matchAll(/styles\.([a-zA-Z][a-zA-Z0-9]*)/g)].map((m) => m[1]))) {
-          if (!new RegExp(`\\.${used}(?![a-zA-Z0-9])`).test(defined)) missing.push(`${basename(file)}:${used}`);
+          if (!defined.has(used)) missing.push(`${basename(file)}:${used}`);
         }
       }
       report(
@@ -232,9 +223,7 @@ export const checks = [
     title: '★ 全局类名都对得上（className 里的 wb-* 在那份注入的样式里有定义）',
     run(ctx, report) {
 
-      const { injectedStyles } = ctx;
-      const allCss = injectedCss(injectedStyles);
-      const defined = new Set([...allCss.matchAll(/\.(wb-[a-z0-9-]+)/g)].map((m) => m[1]));
+      const defined = classNamesIn(cssRootOf(injectedCss(ctx.injectedStyles)));
       const missing = [];
       for (const file of walk(SRC, { match: (name) => name.endsWith('.tsx') })) {
         const text = read(file);
@@ -261,15 +250,15 @@ export const checks = [
       ]);
       const missing = [];
       for (const full of walk(SRC, { withTests: true, match: (name) => name.endsWith('.module.css') })) {
-        const text = read(full).replace(/\/\*[\s\S]*?\*\//g, '');
-        const defined = new Set([...text.matchAll(/@keyframes\s+([A-Za-z_][\w-]*)/g)].map((m) => m[1]));
-        for (const decl of text.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) {
-          const value = decl[1].replace(/(?:var|cubic-bezier|steps|calc|min|max|clamp)\([^)]*\)/g, ' ');
+        const root = cssRootOf(read(full));
+        const defined = keyframesNamesIn(root);
+        root.walkDecls(/^animation(-name)?$/, (decl) => {
+          const value = decl.value.replace(/(?:var|cubic-bezier|steps|calc|min|max|clamp)\([^)]*\)/g, ' ');
           for (const name of value.split(/[\s,]+/)) {
             if (!/^[A-Za-z_][\w-]*$/.test(name) || KEYWORDS.has(name)) continue;
             if (!defined.has(name)) missing.push(`${basename(full)}:${name}`);
           }
-        }
+        });
       }
       reportMissing(report, '★ 组件样式里的动画名都在同一份 .module.css 里定义（借全局 @keyframes = 静默不转）', missing);
     },
@@ -402,9 +391,9 @@ export const checks = [
     run(_ctx, report) {
 
       const sheets = shellSheets();
-      const text = sheets.map((file) => read(file)).join('\n');
+      const declared = new Set(sheets.flatMap((file) => [...classNamesIn(cssRootOf(read(file)))]));
       const vocabulary = ['wb-card', 'wb-cardBody', 'wb-rows', 'wb-row', 'wb-rowKey', 'wb-panelBody'];
-      const gone = vocabulary.filter((name) => !text.includes(`.${name}`));
+      const gone = vocabulary.filter((name) => !declared.has(name));
       report(
         '★ 模块卡片词汇还在（外壳的样式表里：board.css 或组件自己的，别当死规则删）',
         gone.length === 0,
@@ -525,9 +514,8 @@ export const checks = [
   {
     title: '★ 手搓按钮连样式也不留（CSS 里也没有这些类了）',
     run(ctx, report) {
-
-      const cssCode = injectedCss(ctx.injectedStyles).replace(/\/\*[\s\S]*?\*\//g, '');
-      const leftoverRules = HAND_ROLLED_BUTTONS.filter((cls) => new RegExp(`\\.${cls}\\b`).test(cssCode));
+      const declared = classNamesIn(cssRootOf(injectedCss(ctx.injectedStyles)));
+      const leftoverRules = HAND_ROLLED_BUTTONS.filter((cls) => declared.has(cls));
       report(
         '★ 手搓按钮连样式也不留（CSS 里也没有这些类了）',
         leftoverRules.length === 0,
@@ -538,10 +526,10 @@ export const checks = [
   {
     title: '★ 选源选项排版照 dsh（常用项横排、自定义项竖排 → 输入框拉满宽）',
     run(_ctx, report) {
-      const sourceCss = allSourceCss();
-      const base = /\.registryOption\s*\{[^}]*flex-direction:\s*column/.test(sourceCss);
-      const row = /label\.registryOption\s*\{[^}]*flex-direction:\s*row/.test(sourceCss);
-      const pick = /\.registryPick\s*\{/.test(sourceCss);
+      const root = cssRootOf(allSourceCss());
+      const base = hasRuleDeclaration(root, '.registryOption', 'flex-direction', /^column$/);
+      const row = hasRuleDeclaration(root, 'label.registryOption', 'flex-direction', /^row$/);
+      const pick = classNamesIn(root).has('registryPick');
       report(
         '★ 选源选项排版照 dsh（常用项横排、自定义项竖排 → 输入框拉满宽）',
         base && row && pick,
@@ -589,13 +577,12 @@ export const checks = [
   {
     title: '★ 会话行不被压缩（滚动 flex 列里的行必须 flex: none）',
     run(_ctx, report) {
-      const rowCss = read(join(SRC, 'app/layouts/sidebar/session/SessionRow.module.css'));
-      const rowRule = rowCss.slice(rowCss.indexOf('.row {'), rowCss.indexOf('}', rowCss.indexOf('.row {')));
-      const rowPinned = /flex:\s*none/.test(rowRule);
+      const root = cssRootOf(read(join(SRC, 'app/layouts/sidebar/session/SessionRow.module.css')));
+      const rowPinned = hasRuleDeclaration(root, '.row', 'flex', /^none$/);
       report(
         '★ 会话行不被压缩（滚动 flex 列里的行必须 flex: none）',
         rowPinned,
-        rowPinned ? '已钉住 flex: none' : `规则体里没有 flex: none（${rowRule.trim().slice(0, 60)}…）`,
+        rowPinned ? '已钉住 flex: none' : '规则体里没有 flex: none',
       );
     },
   },
