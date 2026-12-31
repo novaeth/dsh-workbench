@@ -94,6 +94,9 @@ const workspaceRuntimeDeps = (): readonly string[] => {
 const hostRuntimeDeps = [
   'dayjs',
   'execa',
+  'fast-png',
+  'fflate',
+  'modern-tar',
   'which',
   'proper-lockfile',
   'tinyglobby',

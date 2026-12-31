@@ -174,4 +174,11 @@ export const LIBRARY_DECISIONS = [
     reason: '现有目录遍历都带自己的 skipDirs、扩展名过滤、符号链接与相对路径约定；统一迁 tinyglobby 需要逐个确认返回路径语义，当前 workspace 发现已经用 tinyglobby',
     fallback: '新增第三类目录扫描或现有遍历需要花括号与排除模式时改 tinyglobby 并删除本地 walk；替换点是 shared 与 scripts 的目录发现工具',
   },
+  {
+    capability: 'archive-codec',
+    candidates: ['modern-tar@0.8.7', 'tar@8.0.5', 'adm-zip@0.6.1'],
+    decision: 'adopt',
+    reason: '手写 ustar 头与 zip 中央目录约 140 行，PAX 长名、数据描述符与异常恢复只覆盖子集；modern-tar + fflate 是纯 ESM、零原生依赖，宿主产物只多约 16 KB（gzip 7 KB）',
+    fallback: 'modern-tar 或 fflate 遇到特殊归档（zip64、加密 zip、稀疏 tar）出错时重评 tar@8 / yauzl；替换点是 shared 的 npm/archive.ts，允许表与 hostRuntimeDeps 同步删',
+  },
 ];

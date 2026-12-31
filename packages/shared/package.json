@@ -118,6 +118,8 @@
     "@deepseek-ai/cordis-plugin-timer": "~1.4.1-alpha.1",
     "dayjs": "^1.11.23",
     "execa": "^10.2.0",
+    "fflate": "^0.8.4",
+    "modern-tar": "^0.8.7",
     "proper-lockfile": "^4.1.2",
     "semver": "^7.8.5",
     "tinyglobby": "^0.2.17",

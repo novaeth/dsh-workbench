@@ -18,7 +18,10 @@ export const DEPENDENCY_ALLOWLIST = [
   'commander',
   'dayjs',
   'execa',
+  'fast-png',
+  'fflate',
   'markdown-it',
+  'modern-tar',
   'postcss',
   'prompts',
   'proper-lockfile',
@@ -113,6 +116,13 @@ export const STACK_CAPABILITIES = {
     preferred: 'write-file-atomic',
     syntax: ['writeFileSync\\([^)]*\\.(?:sync\\.json|self-update\\.json)'],
     hint: '自己直写状态文件用 write-file-atomic（防写一半）。',
+  },
+  'archive-codec': {
+    softSyntax: ['inflateRawSync\\(|createInflateRaw'],
+    apiNames: ['readZipEntry', 'readTarEntry', 'tarEntriesOf', 'zipEntriesOf'],
+    preferred: 'modern-tar',
+    syntax: ['0x06054b50|0x02014b50|inflateRawSync|ustar'],
+    hint: '解 release 归档用 modern-tar（*.tar.gz，配合 fflate 的 gunzipSync）与 fflate 的 unzipSync（*.zip）；别手写 ustar 头 / zip 中央目录解析',
   },
 };
 

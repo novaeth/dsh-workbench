@@ -129,7 +129,10 @@
     "which": "^7.0.0",
     "write-file-atomic": "^8.0.0",
     "yaml": "^2.9.1",
-    "execa": "^10.2.0"
+    "execa": "^10.2.0",
+    "fast-png": "^8.0.0",
+    "fflate": "^0.8.4",
+    "modern-tar": "^0.8.7"
   },
   "license": "MIT",
   "repository": {
