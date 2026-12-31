@@ -1,11 +1,10 @@
 import { planProblemOf } from '../data/data-plan.js';
-import { flowShapeOf } from './cursor.js';
-import type { FlowStepShape } from './cursor.js';
+import { FLOW_SHAPE_FIELDS, flowShapeOf, flowShapeSupports } from './cursor.js';
+import type { FlowShapeField, FlowShapeKind, FlowStepShape } from './cursor.js';
 import { flowUses } from './scan.js';
 import { FLOW_LIMITS, flowRangeProblemOf, flowStepIdProblem } from './limits.js';
 import type {
   FlowActionRegistry,
-  FlowActionStep,
   FlowAgentStep,
   FlowAiStep,
   FlowCheck,
@@ -13,6 +12,8 @@ import type {
   FlowDataStep,
   FlowDefinition,
   FlowForEach,
+  FlowNodeStep,
+  FlowPoll,
   FlowPredicate,
   FlowProblem,
   FlowRetry,
@@ -20,6 +21,16 @@ import type {
 } from './types.js';
 
 type AddProblem = (path: string, problem: string) => void;
+
+const SHAPE_FIELDS: readonly FlowShapeField[] = [
+  'when',
+  'with',
+  'retry',
+  'poll',
+  'forEach',
+  'schema',
+  'tools',
+];
 
 interface CheckContext {
   readonly seen: ReadonlySet<string>;
@@ -125,8 +136,51 @@ function checkForEach(
   if (max !== undefined) add(`${at}.forEach.max`, max);
 }
 
-function checkCommon(
-  step: FlowActionStep | FlowAgentStep | FlowAiStep,
+function checkPoll(
+  poll: FlowPoll,
+  at: string,
+  seen: ReadonlySet<string>,
+  item: boolean,
+  add: AddProblem,
+): void {
+  const every = flowRangeProblemOf('poll.everyMs', poll.everyMs, FLOW_LIMITS.pollEveryMs);
+  if (every !== undefined) add(`${at}.poll.everyMs`, every);
+  const max = flowRangeProblemOf('poll.maxMs', poll.maxMs, FLOW_LIMITS.pollMaxMs);
+  if (max !== undefined) add(`${at}.poll.maxMs`, max);
+  else if (poll.maxMs !== 0 && poll.maxMs < poll.everyMs) {
+    add(`${at}.poll.maxMs`, 'poll.maxMs 不能小于 everyMs');
+  }
+  if (
+    poll.onTimeout !== undefined &&
+    poll.onTimeout !== 'fail' &&
+    poll.onTimeout !== 'continue'
+  ) {
+    add(`${at}.poll.onTimeout`, 'poll.onTimeout 只能是 fail 或 continue');
+  }
+  checkPredicate(poll.until, `${at}.poll.until`, { seen, item, value: true }, add);
+}
+
+function checkUnsupportedFields(shape: FlowStepShape, at: string, add: AddProblem): void {
+  const allowed = FLOW_SHAPE_FIELDS[shape.kind];
+  for (const field of SHAPE_FIELDS) {
+    if (!(field in shape.step) || allowed.includes(field)) continue;
+    if (shape.kind === 'none' && field === 'with') add(at, '没有执行体的步骤不能带 with');
+    else add(`${at}.${field}`, `${shape.kind} 步骤不支持 ${field}`);
+  }
+}
+
+interface FlowStepFields {
+  readonly when?: FlowPredicate | undefined;
+  readonly retry?: FlowRetry | undefined;
+  readonly poll?: FlowPoll | undefined;
+  readonly forEach?: FlowForEach | undefined;
+  readonly schema?: Readonly<Record<string, unknown>> | undefined;
+  readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] } | undefined;
+}
+
+function checkStepRules(
+  kind: FlowShapeKind,
+  step: FlowStepFields,
   at: string,
   seen: ReadonlySet<string>,
   add: AddProblem,
@@ -137,27 +191,25 @@ function checkCommon(
   }
   checkForEach(step.forEach, at, seen, add);
   checkRetry(step.retry, at, add);
-  const poll = 'poll' in step ? step.poll : undefined;
-  if (poll !== undefined) {
-    if ('agent' in step || 'ai' in step) {
-      add(`${at}.poll`, `${'agent' in step ? 'agent' : 'ai'} 步骤不支持 poll`);
-      return;
+  if (step.poll !== undefined && flowShapeSupports(kind, 'poll')) {
+    checkPoll(step.poll, at, seen, item, add);
+  }
+}
+
+function checkNodeFields(
+  node: FlowNodeStep,
+  at: string,
+  seen: ReadonlySet<string>,
+  add: AddProblem,
+): void {
+  checkStepRules('none', node, at, seen, add);
+  if (node.schema !== undefined && (typeof node.schema !== 'object' || node.schema === null)) {
+    add(`${at}.schema`, 'schema 要是对象');
+  }
+  if (node.tools !== undefined) {
+    for (const one of node.tools.allow ?? []) {
+      if (typeof one !== 'string' || one.trim() === '') add(`${at}.tools.allow`, '工具名不能为空');
     }
-    const every = flowRangeProblemOf('poll.everyMs', poll.everyMs, FLOW_LIMITS.pollEveryMs);
-    if (every !== undefined) add(`${at}.poll.everyMs`, every);
-    const max = flowRangeProblemOf('poll.maxMs', poll.maxMs, FLOW_LIMITS.pollMaxMs);
-    if (max !== undefined) add(`${at}.poll.maxMs`, max);
-    else if (poll.maxMs !== 0 && poll.maxMs < poll.everyMs) {
-      add(`${at}.poll.maxMs`, 'poll.maxMs 不能小于 everyMs');
-    }
-    if (
-      poll.onTimeout !== undefined &&
-      poll.onTimeout !== 'fail' &&
-      poll.onTimeout !== 'continue'
-    ) {
-      add(`${at}.poll.onTimeout`, 'poll.onTimeout 只能是 fail 或 continue');
-    }
-    checkPredicate(poll.until, `${at}.poll.until`, { seen, item, value: true }, add);
   }
 }
 
@@ -199,16 +251,11 @@ function checkPromptSpec(
 }
 
 function checkData(step: FlowDataStep, at: string, seen: ReadonlySet<string>, add: AddProblem): void {
-  if (step.when !== undefined) {
-    checkPredicate(step.when, `${at}.when`, { seen, item: false, value: false }, add);
-  }
-  checkRetry(step.retry, at, add);
+  checkStepRules('data', step, at, seen, add);
   if (step.open !== undefined && typeof step.open !== 'boolean') add(`${at}.open`, 'open 要是 true / false');
   for (const problem of planProblemOf(step.data)) {
     add(`${at}.data.${problem.path}`, problem.problem);
   }
-  if ('poll' in step) add(`${at}.poll`, 'data 步骤不支持 poll');
-  if ('forEach' in step) add(`${at}.forEach`, 'data 步骤不支持 forEach');
 }
 
 function checkAi(step: FlowAiStep, at: string, seen: ReadonlySet<string>, add: AddProblem): void {
@@ -257,7 +304,7 @@ function checkAgentOrAi(
 ): void {
   if (shape.kind === 'agent') checkAgent(shape.step, at, seen, add);
   else checkAi(shape.step, at, seen, add);
-  checkCommon(shape.step, at, seen, add);
+  checkStepRules(shape.kind, shape.step, at, seen, add);
   seen.add(shape.step.id);
 }
 
@@ -300,38 +347,18 @@ function checkFlowAt(
       add(`${at}`, `这一份流程由外部推进，步骤不能带执行体：现在有 ${shapes.join(' / ')}`);
     }
     const shape = flowShapeOf(step);
+    checkUnsupportedFields(shape, at, add);
     if (shape.kind === 'none') {
       const node = shape.step;
       if (options.external !== true) add(`${at}`, '没有执行体的步骤只能用 open 跑，run 跑不了');
-      if (node.when !== undefined) {
-        checkPredicate(node.when, `${at}.when`, { seen, item: false, value: false }, add);
-      }
-      if ('with' in node) add(`${at}`, '没有执行体的步骤不能带 with');
-      if (node.retry !== undefined) checkRetry(node.retry, at, add);
-      if (node.poll !== undefined) {
-        const poll = node.poll;
-        if (!Number.isFinite(poll.everyMs) || poll.everyMs < 1) add(`${at}.poll.everyMs`, 'poll.everyMs 要是正数');
-        if (!Number.isFinite(poll.maxMs) || poll.maxMs < 0) add(`${at}.poll.maxMs`, 'poll.maxMs 不能为负');
-        checkPredicate(poll.until, `${at}.poll.until`, { seen, item: false, value: true }, add);
-      }
-      checkForEach(node.forEach, at, seen, add);
-      if (node.schema !== undefined && (typeof node.schema !== 'object' || node.schema === null)) {
-        add(`${at}.schema`, 'schema 要是对象');
-      }
-      if (node.tools !== undefined) {
-        for (const one of node.tools.allow ?? []) {
-          if (typeof one !== 'string' || one.trim() === '') add(`${at}.tools.allow`, '工具名不能为空');
-        }
-      }
+      checkNodeFields(node, at, seen, add);
       seen.add(node.id);
       return;
     }
 
     if (shape.kind === 'flow') {
       const node = shape.step;
-      if (node.when !== undefined) {
-        checkPredicate(node.when, `${at}.when`, { seen, item: false, value: false }, add);
-      }
+      checkStepRules('flow', node, at, seen, add);
       if (node.with !== undefined) {
         for (const [key, value] of Object.entries(node.with)) {
           checkValue(value, `${at}.with.${key}`, { seen, item: false, value: false }, add);
@@ -365,7 +392,7 @@ function checkFlowAt(
       }
     }
 
-    checkCommon(node, at, seen, add);
+    checkStepRules('action', node, at, seen, add);
     seen.add(node.id);
   });
 }

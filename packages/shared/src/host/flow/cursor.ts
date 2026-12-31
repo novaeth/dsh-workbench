@@ -19,6 +19,23 @@ export type FlowStepShape =
 
 export type FlowStepDecision = 'run' | 'skip' | 'stop';
 
+export type FlowShapeKind = FlowStepShape['kind'];
+
+export type FlowShapeField = 'when' | 'with' | 'retry' | 'poll' | 'forEach' | 'schema' | 'tools';
+
+export const FLOW_SHAPE_FIELDS: Readonly<Record<FlowShapeKind, readonly FlowShapeField[]>> = {
+  none: ['when', 'retry', 'poll', 'forEach', 'schema', 'tools'],
+  flow: ['when', 'with'],
+  data: ['when', 'retry'],
+  agent: ['when', 'retry', 'forEach'],
+  ai: ['when', 'retry', 'forEach'],
+  action: ['when', 'with', 'retry', 'poll', 'forEach'],
+};
+
+export function flowShapeSupports(kind: FlowShapeKind, field: FlowShapeField): boolean {
+  return FLOW_SHAPE_FIELDS[kind].includes(field);
+}
+
 export function flowShapeOf(step: FlowStep): FlowStepShape {
   if ('flow' in step) return { kind: 'flow', step };
   if ('agent' in step) return { kind: 'agent', step };

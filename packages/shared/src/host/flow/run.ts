@@ -4,7 +4,7 @@ import type { HumanWaitPort } from '../../contract/long-task/wait.js';
 import { HumanWaitUnavailableError } from '../../contract/long-task/wait.js';
 import { now as clockNow } from '../runtime/time.js';
 import { agentStopReasonText, agentSummaryOf } from './agent.js';
-import { flowShapeOf, flowTargetOf, flowStepDecisionOf } from './cursor.js';
+import { flowShapeOf, flowShapeSupports, flowTargetOf, flowStepDecisionOf } from './cursor.js';
 import { dataActionOf } from './data.js';
 import { evalPredicate, resolveInput, resolveValue } from './expr.js';
 import { flowForEachMaxOf, flowPollEveryMsOf, flowPollMaxMsOf, flowRetryAttemptsOf, flowRetryDelayOf } from './limits.js';
@@ -269,7 +269,7 @@ async function runOneInner(options: RunOneOptions): Promise<unknown> {
 
   const poll = 'poll' in step ? step.poll : undefined;
   if (poll !== undefined) {
-    if (shape.kind !== 'action') throw new Error(`步骤 ${step.id} 不支持 poll`);
+    if (!flowShapeSupports(shape.kind, 'poll')) throw new Error(`步骤 ${step.id} 不支持 poll`);
     const everyMs = flowPollEveryMsOf(poll.everyMs);
     const maxMs = flowPollMaxMsOf(everyMs, poll.maxMs);
     const startedAt = now();
@@ -381,7 +381,7 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
       const runnable = shape.step;
       const forEach = 'forEach' in runnable ? runnable.forEach : undefined;
       if (forEach !== undefined) {
-        if (shape.kind === 'data') throw new Error(`步骤 ${step.id} 不支持 forEach`);
+        if (!flowShapeSupports(shape.kind, 'forEach')) throw new Error(`步骤 ${step.id} 不支持 forEach`);
         const over = resolveValue(forEach.over, { in: input, steps });
         if (!Array.isArray(over)) {
           throw new Error(`步骤 ${step.id} 的 forEach.over 不是数组`);
