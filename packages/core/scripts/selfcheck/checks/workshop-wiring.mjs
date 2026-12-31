@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { PKG, pkg, read } from '../lib.mjs';
+import { appHostSource, PKG, pkg, read } from '../lib.mjs';
 
 const bundlePatch = () =>
   read(pkg('cordis.patch.yml'))
@@ -84,7 +84,7 @@ export const checks = [
       const inBundle = bundlePatch()
         .split(/^-\s+/m)
         .some((item) => /^id:\s*sandbox-policy\s*$/m.test(item));
-      const host = `${read(pkg('src/app/host.ts'))}\n${read(pkg('src/shared/api/host/workbench/workbench-seam.ts'))}`;
+      const host = `${appHostSource()}\n${read(pkg('src/shared/api/host/workbench/workbench-seam.ts'))}`;
       const declares =
         host.includes('provideWorkbenchSeam(') &&
         host.includes('createSeam(') &&

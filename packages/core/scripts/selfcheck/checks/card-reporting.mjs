@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { check, read, pkg, SHARED_SRC } from '../lib.mjs';
+import { appHostSource, check, read, pkg, SHARED_SRC } from '../lib.mjs';
 
 function reportMissing(report, title, missing, known, tail) {
   return report(title, missing.length === 0, missing.join(' · ') || known.join(' · ') + tail);
@@ -28,7 +28,7 @@ export const checks = [
   check('★ 审批闸门从套件取策略与明细（host.ts 接线 + approval-gate.ts 按归属套件取，没有第二份兜底）', (ctx, report) => {
 
       const { host: hostSource, gate: gateSource } = {
-        host: read(pkg('src/app/host.ts')),
+        host: appHostSource(),
         gate: read(pkg('src/shared/api/host/tool/approval-gate.ts')),
       };
       const wired =
@@ -118,7 +118,7 @@ export const checks = [
   check('★ 完全权限（审批 never + danger-full-access）下不再把 ask 交给 dsh（它会把 ask 自动拒掉）', (ctx, report) => {
 
       const [hostSource, gateSource, mechanism] = [
-        read(pkg('src/app/host.ts')),
+        appHostSource(),
         read(pkg('src/shared/api/host/tool/approval-gate.ts')),
         read(pkg('src/shared/api/host/prompt/permission-mode.ts')),
       ];

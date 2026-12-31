@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { PKG, SHARED_SRC, SRC, reportFindings, walk } from '../lib.mjs';
 
 const HOST_DIRS = [
+  join(SRC, 'app', 'host'),
   join(SRC, 'kernel', 'host'),
   join(SRC, 'shared', 'api', 'host'),
   join(SRC, 'modules'),

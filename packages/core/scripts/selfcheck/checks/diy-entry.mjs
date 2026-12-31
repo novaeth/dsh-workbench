@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
-import { check, PKG, pkg, read, REPO } from '../lib.mjs';
+import { appHostSource, check, PKG, pkg, read, REPO } from '../lib.mjs';
 import { documentedInterfaces } from '../public-types.mjs';
 
 const skillFile = (name) => read(pkg(`skills/workbench-module-diy/${name}`));
@@ -24,7 +24,7 @@ function skillAnchorCheck(title, file, needles) {
 
 export const checks = [
   check('★ 宿主把工坊登记成工作台的工作区（少了它入口点了没反应，且不报错）', (_ctx, report) => {
-      const hostEntry = read(pkg('src/app/host.ts'));
+      const hostEntry = appHostSource();
       const workshop = read(pkg('src/shared/api/host/workbench/workshop-session.ts'));
       const diyModule = read(pkg('src/shared/api/host/diy/diy.ts'));
       report(
@@ -38,7 +38,7 @@ export const checks = [
     }),
   check('★ 空工坊的首会话由宿主按 DIY 预设创建（没有会话控制器时只登记工作区）', (_ctx, report) => {
       const workshop = read(pkg('src/shared/api/host/workbench/workshop-session.ts'));
-      const wired = read(pkg('src/app/host.ts')).includes('registerWorkshopSession(ctx)');
+      const wired = appHostSource().includes('registerWorkshopSession(ctx)');
       const creates = ['sessionIds.length > 0', 'agentPreset: DIY_PRESET_ID', "'sessionController'"].every(
         (needle) => workshop.includes(needle),
       );
@@ -50,7 +50,7 @@ export const checks = [
     }),
   check('★ DIY preset 在启动时按选中的模式派生（默认 ptc，无生成物）', (_ctx, report) => {
       const title = '★ DIY preset 在启动时按选中的模式派生（默认 ptc，无生成物）';
-      const hostEntry = read(pkg('src/app/host.ts'));
+      const hostEntry = appHostSource();
       const hostSide = read(pkg('src/shared/api/host/diy-preset/diy-preset.ts'));
       const orchestration = read(pkg('src/shared/api/host/diy-preset/diy-preset-host.ts'));
       const derive = read(pkg('../shared/src/host/diy/diy-preset.ts'));

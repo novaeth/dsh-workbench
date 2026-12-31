@@ -299,6 +299,7 @@ packages/core/src/
 | `lib:modules/panels` | `src/modules/panels/**` | 5 | — | — | — |
 | `lib:app/layouts` | `src/app/layouts/**` | 6 | — | — | — |
 | `lib:app/units` | `src/app/units/**` | 7 | — | — | — |
+| `lib:app/host` | `src/app/host/**` | 7 | — | — | — |
 | `core:test-setup` | `vitest.setup.ts` | 99 | — | — | — |
 <!-- arch-guard:end roles -->
 
@@ -1603,3 +1604,4 @@ pnpm run check:gates:target
 | ADR-0359 | `packages/core/src/modules/panels/model/diy-record/diy-record-page-protocol.ts`、`diy-record-scripts.ts`、`diy-record-read-scripts.ts`、`diy-record-bar-scripts.ts` | 录制页面脚本协议单一 owner：协议模块收 window 键/DOM id/唤醒名、`RECORD_BLANK_FIELDS` 派生空白 state、`readRecordStateSnippet` 复用消掉手抄 `readKeep`、`RECORD_PAGE_FIELDS` 同时生成 `page()` 与解析 `recordPageOf`，STOP 回执同源生成；删 `diy-record-keys.ts` 与 `diy-record-script-fragments.ts`，模板只拼动作句子，生产侧从协议取 `RecordPageRead`/`recordPageOf` |
 | ADR-0360 | `packages/shared/src/host/diy/preset-roster.ts`、`core/.../diy-preset-sources.ts`、`diy-preset.ts`、`adapter-probe/src/preflight/diy-preset-health.ts` | DIY 模式名册单一读法：`presetRosterOf(registry, { source, skip, useOffered, includeIneligible })` 在 shared 内编排 list / remoteExportList / readDocument / presetPluginsOf / diyPresetSourcesOf，返回 `{ ok, sources, usableIds, brokenIds, problems }`，读失败为返回值；core 来源快照、备用来源与启动检查 `noUsableBaseOf` 只投影结果与映射既有 warn 文案，broken trim 口径统一 |
 | ADR-0361 | `scripts/desktop-smoke/probe-context.mjs`、`cdp-probe.mjs`、`probe-actions.mjs`、`cdp-session.mjs`、`flows/*.mjs` | desktop-smoke 整轮现场收进 `createProbeContext(config)` 工厂：31 个模块级 `export let` 与 `probeState` 删除，现场字段 / `state` / `milestones` / `startedAt` 与 `log` / `mark` / `remaining` / `writeText` / `summary` / `outPath` / `stepStates` 同对象；`parseProbeConfig` 唯一默认值，`main` 建一次并按 `(probe, cdp, …)` 透传给 actions / session / 9 个 flow；单测补现场隔离、预算错与 `fail` 现场写出 |
+| ADR-0362 | `packages/core/src/app/host.ts`、`packages/core/src/app/host/{routes,tool-scope,seat,effects}.ts` | `app/host.ts` 的 `apply()` 退成装配目录（133 行）：`assembleHostRoutes` 收 routes/diag/health/bootChores/profile 句柄，`assembleHostToolScope` 收 settings/models/DIY preset/workshop session/mcp/toolScope/closedReasonOf（门禁经 `HostGateReader` 入参，`bindGates` 在首轮 sync 前绑定），`assembleHostSeat` 收 units/probe/store/drafts/pluginTools/postChannels/lifecycle/health/预检与卸载，`assembleHostEffects` 收锁/facts/事件/审批/注入/面板/API；selfcheck `appHostSource()` 与 `boot-ok.test.ts` 合并读新模块，新增 `tool-scope.test.ts` |

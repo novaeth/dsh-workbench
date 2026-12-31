@@ -41,6 +41,7 @@ export default {
         'app/layouts': 6,
 
         'app/units': 7,
+        'app/host': 7,
 
       },
     }),

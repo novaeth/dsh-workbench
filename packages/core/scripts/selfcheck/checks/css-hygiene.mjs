@@ -33,6 +33,7 @@ import {
 } from '../dsh-primitives-rules.mjs';
 import {
   allSourceCss,
+  appHostSource,
   allowsJsDoc,
   pkg,
   publicSurfaceFiles,
@@ -113,10 +114,7 @@ const moduleCssSources = () =>
     text: read(file),
   }));
 
-const postChannelSource = () =>
-  ['src/app/host.ts', 'src/shared/api/host/host/post-channels.ts']
-    .map((file) => read(pkg(file)))
-    .join('\n');
+const postChannelSource = () => `${appHostSource()}\n${read(pkg('src/shared/api/host/host/post-channels.ts'))}`;
 
 const seedIsolationInput = () => ({
   seed: read(pkg('scripts/seed-profile.sh')),

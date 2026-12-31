@@ -13,6 +13,17 @@ export const SHARED_SRC = join(PKG, '../shared/src');
 
 export const pkg = (rel) => join(PKG, rel);
 
+export function appHostSource() {
+  const dir = pkg('src/app/host');
+  const parts = [read(pkg('src/app/host.ts'))];
+  if (existsSync(dir)) {
+    for (const name of readdirSync(dir)) {
+      if (name.endsWith('.ts') && !name.endsWith('.test.ts')) parts.push(read(join(dir, name)));
+    }
+  }
+  return parts.join('\n');
+}
+
 export function check(title, run, declaration = {}) {
   return { title, run, ...declaration };
 }
