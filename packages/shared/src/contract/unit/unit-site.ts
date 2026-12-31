@@ -3,11 +3,11 @@ import { isRecord, listOf, outsideKeys, pathSegmentsProblem, text } from '../gua
 import { authLossProblemsOf as authLossProblemsStructuredOf, normalizeAuthLossOf } from '../readers/auth-loss.js';
 import { timeoutProblemOf } from '../data-limits.js';
 import { canonicalOriginOf, originProblemOf } from './site-origin.js';
+import { isUnitId } from './unit-id.js';
 
 const SITE_KEYS = ['origin', 'loginUrl', 'session', 'timeoutMs', 'authLoss', 'envelope', 'pagination'] as const;
 const ENVELOPE_KEYS = ['dataPath', 'codePath', 'messagePath'] as const;
 const PAGINATION_KEYS = ['pageParam', 'sizeParam', 'totalPath'] as const;
-const SITE_KEY_SHAPE = /^[a-z][a-z0-9-]*$/;
 
 export function originProblemsOf(subject: string, value: readonly string[]): string[] {
   const problems: string[] = [];
@@ -100,7 +100,7 @@ export function sitesProblemsOf(at: string, value: unknown): string[] {
   const problems: string[] = [];
   for (const [name, site] of Object.entries(value)) {
     const one = `${at}.${name}`;
-    if (!SITE_KEY_SHAPE.test(name)) {
+    if (!isUnitId(name)) {
       problems.push(
         `${one}: 站点名要是小写短名（字母开头，只含小写字母 / 数字 / 连字符），现在是 ${JSON.stringify(name)}`,
       );

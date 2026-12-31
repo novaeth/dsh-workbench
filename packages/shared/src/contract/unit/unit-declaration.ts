@@ -3,6 +3,7 @@ import { isRecord, listOf, outsideKeys, text } from '../guards.js';
 import { unitTitleKey } from '../unit.js';
 import { needsProblemsOf, type Need } from '../needs.js';
 import { originProblemsOf, siteOf, sitesProblemsOf } from './unit-site.js';
+import { unitIdProblemOf } from './unit-id.js';
 import { canonicalOriginOf } from './site-origin.js';
 
 /**
@@ -298,6 +299,11 @@ export function declarationProblemsOf(subject: string, raw: unknown): readonly s
           (key === 'card' ? '（这个模块没有卡片就写 `"card": null`）' : ''),
       );
     }
+  }
+
+  if (raw['unit'] !== undefined && raw['unit'] !== '') {
+    const unitIssue = unitIdProblemOf(raw['unit']);
+    if (unitIssue !== undefined) problems.push(`${subject}: dsh.workbench.${unitIssue}`);
   }
 
   problems.push(...titleProblems(subject, raw.title));

@@ -24,6 +24,7 @@ export * from '../contract/unit/module-context.js';
 export * from '../contract/unit/unit-board.js';
 export * from '../contract/unit/unit-capability.js';
 export * from '../contract/unit/unit-declaration.js';
+export * from '../contract/unit/unit-id.js';
 export * from '../contract/workbench-contract.js';
 export * from '../i18n/validate.js';
 export * from '../lib/bridge/bridge-issue-order.js';

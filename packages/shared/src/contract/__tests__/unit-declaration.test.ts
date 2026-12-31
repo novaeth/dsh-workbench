@@ -338,4 +338,12 @@ describe('按节校验：tools / host / card', () => {
     expect(missing).toContain('没有卡片就写 `"card": null`');
     expect(missing).toContain('dsh.workbench 缺 tools');
   });
+
+  it('unit 形状不对时协议校验器当场把关，文案与单元 id 规则同口径', () => {
+    const problems = declarationProblemsOf('@t/demo', { ...declared([]), unit: 'Bad Unit' });
+    expect(problems).toContain(
+      '@t/demo: dsh.workbench.unit 要是小写字母开头的标识符（只含小写字母、数字、连字符），现在是 "Bad Unit"',
+    );
+    expect(declarationProblemsOf('@t/demo', { ...declared([]), unit: 'x-2-y' })).toEqual([]);
+  });
 });

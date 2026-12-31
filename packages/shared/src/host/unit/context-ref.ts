@@ -1,6 +1,7 @@
 import { CONTEXT_MARKER_NAME, encodeRef, type ContextRef } from '../../api/context-ref.js';
+import { isUnitId, UNIT_ID_SOURCE } from '../../contract/unit/unit-id.js';
 
-const MARKER = new RegExp(`@${CONTEXT_MARKER_NAME}:([a-z][a-z0-9-]*:[A-Za-z0-9._~%#/-]+)`, 'g');
+const MARKER = new RegExp(`@${CONTEXT_MARKER_NAME}:(${UNIT_ID_SOURCE}:[A-Za-z0-9._~%#/-]+)`, 'g');
 
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
 
@@ -9,7 +10,7 @@ export function decodeRef(text: string): ContextRef | undefined {
   const at = text.indexOf(':');
   if (at <= 0 || at === text.length - 1) return undefined;
   const kind = text.slice(0, at);
-  if (!/^[a-z][a-z0-9-]*$/.test(kind)) return undefined;
+  if (!isUnitId(kind)) return undefined;
   const parts = text.slice(at + 1).split('/').filter((part) => part !== '');
   if (parts.length === 0) return undefined;
   return { kind, parts };

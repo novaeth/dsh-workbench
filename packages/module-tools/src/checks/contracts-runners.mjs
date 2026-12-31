@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalOriginOf, originProblemOf } from '@dsh-workbench/shared/contract/unit/site-origin';
+import { isUnitId, unitIdProblemOf } from '@dsh-workbench/shared/contract/unit/unit-id';
 import { recipeProblemOf, resolveRecipeOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { probeHostApply, probeUnitMount } from '@dsh-workbench/shared/testing';
@@ -41,8 +42,6 @@ const WRITE_TOOL_MARK = Symbol.for('dsh-workbench.write-tool');
 const SEED = SEED_SHORT;
 
 const PLATFORMS = new Set(['web']);
-
-const UNIT_ID = /^[a-z][a-z0-9-]*$/;
 
 const SHELL = '@dsh-workbench/core';
 
@@ -192,7 +191,7 @@ export function unitIdsOf(packages, scope) {
   for (const pkg of packages) {
     if (pkg.manifest.dsh?.workbench === undefined) continue;
     const unit = pkg.manifest.dsh.workbench.unit;
-    if (typeof unit === 'string' && UNIT_ID.test(unit)) {
+    if (typeof unit === 'string' && isUnitId(unit)) {
       const owners = unitOwners.get(unit) ?? [];
       owners.push(pkg.manifest.name);
       unitOwners.set(unit, owners);
@@ -252,8 +251,8 @@ export function declarationContractOf(pkg, ctx) {
     return { problems, warnings, declared: true, modules: false, unresolved };
   }
   const unit = dsh.workbench.unit;
-  if (typeof unit !== 'string' || !UNIT_ID.test(unit)) {
-    problems.push(`${name}: dsh.workbench.unit 形状不对 —— ${JSON.stringify(unit)}（应为小写连字符）`);
+  if (!isUnitId(unit)) {
+    problems.push(`${name}: dsh.workbench.${unitIdProblemOf(unit)}`);
   } else {
     const shellPkg = packages.find((item) => item.manifest.name === SHELL);
     if (shellPkg !== undefined && existsSync(join(shellPkg.dir, 'src/modules', unit, 'unit.ts'))) {

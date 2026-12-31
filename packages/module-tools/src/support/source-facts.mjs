@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { isUnitId } from '@dsh-workbench/shared/contract/unit/unit-id';
 import { importsOf, parseSourceOf, resolveLocal } from './import-facts.mjs';
 
-const SITE_NAME = /^[a-z][a-z0-9-]*$/;
 const OBJECT_AGGREGATES = new Set(['values', 'entries', 'keys']);
 const NAMED_NODE_KINDS = new Set([
   ts.SyntaxKind.PropertyAssignment,
@@ -126,7 +126,7 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
         node.questionDotToken === undefined &&
         isSites(node.expression) &&
         ts.isIdentifier(node.name) &&
-        SITE_NAME.test(node.name.text)
+        isUnitId(node.name.text)
       ) {
         propertySites.push(node.name.text);
       }
@@ -134,7 +134,7 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
     if (ts.isElementAccessExpression(node) && isSites(node.expression)) {
       const argument = node.argumentExpression;
       if (ts.isStringLiteral(argument)) {
-        if (SITE_NAME.test(argument.text)) elementSites.push(argument.text);
+        if (isUnitId(argument.text)) elementSites.push(argument.text);
       } else if (!startsWithStringQuote(argument, sourceFile, text)) {
         siteDynamic = true;
       }
@@ -158,7 +158,7 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
                 ? element.name.text
                 : undefined
               : propertyNameText(element.propertyName);
-          if (key !== undefined && SITE_NAME.test(key)) destructuredSites.push(key);
+          if (key !== undefined && isUnitId(key)) destructuredSites.push(key);
         }
       }
     }
@@ -175,7 +175,7 @@ export function sourceFactsOf(source, fileName = 'source.tsx') {
       }
       if (nameText === 'site' && colonAfterName(node, sourceFile)) {
         const value = propertyStringValue(node);
-        if (value !== undefined && SITE_NAME.test(value)) siteLiterals.push(value);
+        if (value !== undefined && isUnitId(value)) siteLiterals.push(value);
       }
       if (nameText !== undefined && colonAfterName(node, sourceFile)) {
         const value = propertyStringValue(node);

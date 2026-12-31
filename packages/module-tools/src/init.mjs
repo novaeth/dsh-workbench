@@ -3,14 +3,13 @@ import { DESIGN_FILE } from './contract/design-record.mjs';
 import { syncDesignDocs } from './contract/design-sync.mjs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_API_VERSION, isUnitId } from '@dsh-workbench/shared/host-internal/base';
 import { DSH_UI_SPECIFIER, VERIFIED_DSH } from '@dsh-workbench/shared/host-internal/runtime';
 import { OptionError, parseOptions } from './support/options.mjs';
 
 const TEMPLATES = {
   diy: '../template-diy',
 };
-const UNIT_ID = /^[a-z][a-z0-9-]*$/;
 const INIT_OPTIONS = { values: ['--dir', '--template', '--description'] };
 const INIT_MESSAGES = {
   '--template': '--template 后需要提供模板名，例如：--template diy',
@@ -84,7 +83,7 @@ export async function init({ root, args = [] }) {
     throw error;
   }
   const unit = options.tokens[0];
-  if (unit === undefined || !UNIT_ID.test(unit)) {
+  if (unit === undefined || !isUnitId(unit)) {
     console.error('用法：dsh-wb-module init <unit> [--dir <目录>] [--template diy] [--description <文字>]');
     console.error('  unit 为小写连字符标识（同时用作单元 id、包名后缀、卡片 class 前缀）');
     console.error('  --template diy：唯一模板（实际数据源 + 卡片 + 可运行的流程/工具），也是默认值');

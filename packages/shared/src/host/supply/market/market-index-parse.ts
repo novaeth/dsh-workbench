@@ -13,6 +13,7 @@ import type {
   MarketSourceConfig,
 } from '../../../contract/protocol/market-index.js';
 import { asRecord } from '../../../contract/guards.js';
+import { unitIdProblemOf } from '../../../contract/unit/unit-id.js';
 import { MARKET_INDEX_DIR, MARKET_INDEX_FORMAT } from '../../../contract/protocol/market-index.js';
 import { filterMarketEntries, type MarketEntryFilterFields } from '../../../lib/market-entry-filter.js';
 import { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem } from '../../../lib/market-source-address.js';
@@ -132,7 +133,6 @@ function iconProblem(icon: string): MarketIndexProblem | undefined {
 }
 
 const MAX_OWNER_CHARS = 200;
-const UNIT_ID = /^[a-z][a-z0-9-]*$/;
 
 function ownerProblem(owner: string): MarketIndexProblem | undefined {
   if (/[\r\n]/u.test(owner)) return problem('owner', 'owner 只能是一行署名');
@@ -189,8 +189,9 @@ function entryOf(raw: unknown, at: string): MarketIndexEntry | MarketIndexProble
   }
   const homepage = asText(record['homepage']);
   const metadata = metadataOf(record['metadata']);
-  if (metadata?.unit !== undefined && !UNIT_ID.test(metadata.unit)) {
-    return problem('unit', `metadata.unit 只能是小写字母开头的 a-z0-9-（现在是 ${JSON.stringify(metadata.unit)}）`, at);
+  if (metadata?.unit !== undefined) {
+    const unitIssue = unitIdProblemOf(metadata.unit);
+    if (unitIssue !== undefined) return problem('unit', `metadata.${unitIssue}`, at);
   }
   return {
     name,

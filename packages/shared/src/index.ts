@@ -95,6 +95,7 @@ export * from './contract/unit/site-origin.js';
 export * from './contract/unit/unit-board.js';
 export * from './contract/unit/unit-capability.js';
 export * from './contract/unit/unit-declaration.js';
+export * from './contract/unit/unit-id.js';
 export * from './contract/unit/unit-site.js';
 export * from './contract/workbench-contract.js';
 export * from './i18n/en.js';

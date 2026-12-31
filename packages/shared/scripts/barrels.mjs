@@ -71,6 +71,7 @@ const HOST_EXTRA = [
   './lib/bridge/bridge-issue-order.js',
   './api/blocker-table.js',
   './contract/unit/unit-declaration.js',
+  './contract/unit/unit-id.js',
   './contract/unit/unit-capability.js',
   './contract/plugin-source.js',
   './contract/protocol/tool-names.js',
