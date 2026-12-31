@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshClientContext, Translate } from '@dsh-workbench/shared';
 import { entryIssues, resetEntryIssues } from '@/shared/hooks/runtime/entry-report';
-import { mountSeat, seatOf } from '../seat-table';
+import { mountColumn, mountSeat, seatOf } from '../seat-table';
 
 const Inner = (props: { readonly t?: Translate }): null => (void props, null);
 const Other = (): null => null;
@@ -96,5 +96,21 @@ describe('mountSeat：座位装配只走这一处', () => {
     const dispose = mountSeat(ctx, seatOf('shell.leading'), {}, Inner);
     expect(entryIssues().map((one) => one.label)).toEqual(['shell.leading']);
     expect(() => dispose()).not.toThrow();
+  });
+});
+
+describe('mountColumn：面板列与座位表共用一层槽位 adapter', () => {
+  it('★ 右栏座位取表里的槽名 / priority / locale，extra 只补 inject，组件包进以槽名为标签的边界', () => {
+    const { ctx, order, registered, disposed } = harness();
+    const dispose = mountColumn(ctx, seatOf('rightbar'), () => ({ rightbar: { id: 'controller' } }), Inner);
+    expect(order).toEqual(['inject:rightbar', 'register:rightbar']);
+    expect(registered).toHaveLength(1);
+    const { config, component } = registered[0]!;
+    expect(config).toMatchObject({ name: 'rightbar', priority: -1, locale: 'workbench' });
+    expect((config.inject as () => unknown)()).toEqual({ rightbar: { id: 'controller' } });
+    const element = (component as (props: object) => unknown)({}) as { readonly props?: Record<string, unknown> };
+    expect(element.props?.label).toBe('rightbar');
+    dispose();
+    expect(disposed).toEqual(['seat:rightbar']);
   });
 });

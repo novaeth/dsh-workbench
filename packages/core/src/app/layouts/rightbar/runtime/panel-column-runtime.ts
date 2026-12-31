@@ -1,8 +1,6 @@
 import type { DshClientContext, DshSidebarRight } from '@dsh-workbench/shared';
-import { LOCALE_NS } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { UnitManifests } from '@/kernel/client/unit-manifests';
-import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { openBootLongTaskDetail, setLongTaskNavigation, type LongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import { Rightbar } from '../shell/Rightbar';
 import type { RightbarColumn } from '../shell/store';
@@ -11,7 +9,13 @@ import { createRightbarController, type RightbarController } from '../rightbar-c
 import { createDshBorrow } from './dsh-borrow';
 import { createDshColumnSource, type DshColumnSource } from './dsh-column-source';
 
-export interface PanelColumnRuntimeOptions {
+export type PanelColumnMount<Seat> = (
+  seat: Seat,
+  inject: () => Record<string, unknown>,
+  component: unknown,
+) => () => void;
+
+export interface PanelColumnRuntimeOptions<Seat = unknown> {
   readonly ctx: DshClientContext;
   readonly units: ClientUnitRegistry;
   readonly manifestReads: UnitManifests;
@@ -20,7 +24,8 @@ export interface PanelColumnRuntimeOptions {
   readonly openMarket: () => void;
   readonly openWorkspace: LongTaskNavigation['openWorkspace'];
   readonly persistence?: LocalSnapshotPersistence;
-  readonly seat?: { readonly name: string; readonly priority: number } | undefined;
+  readonly seat: Seat;
+  readonly mountColumn: PanelColumnMount<Seat>;
 }
 
 export interface PanelColumnRuntime {
@@ -31,9 +36,8 @@ export interface PanelColumnRuntime {
   dispose(): void;
 }
 
-export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): PanelColumnRuntime {
+export function createPanelColumnRuntime<Seat>(options: PanelColumnRuntimeOptions<Seat>): PanelColumnRuntime {
   const { ctx } = options;
-  const seat = options.seat ?? { name: 'rightbar', priority: -1 };
   const controller = createRightbarController(ctx, {
     units: options.units,
     manifestReads: options.manifestReads,
@@ -49,17 +53,7 @@ export function createPanelColumnRuntime(options: PanelColumnRuntimeOptions): Pa
   const armWorkbenchColumn = (): void => {
     if (armed || disposed) return;
     armed = true;
-    disposeColumn = ctx.slots.inject(seat.name as never, () =>
-      ctx.slots.register(
-        {
-          name: seat.name,
-          priority: seat.priority,
-          locale: LOCALE_NS,
-          inject: () => ({ rightbar: controller }),
-        } as never,
-        boundaryOf(seat.name, Rightbar) as never,
-      ),
-    );
+    disposeColumn = options.mountColumn(options.seat, () => ({ rightbar: controller }), Rightbar);
   };
 
   const releaseWorkbenchColumn = (): void => {

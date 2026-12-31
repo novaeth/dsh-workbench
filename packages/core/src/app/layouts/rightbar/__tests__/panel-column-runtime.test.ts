@@ -23,26 +23,16 @@ function fixture(options: { persistence?: LocalSnapshotPersistence; official?: R
   const openRightbar = vi.fn();
   const selectPanel = vi.fn();
   const disposeColumn = vi.fn();
-  const registered: Array<{ inject?: () => unknown }> = [];
+  const mounted: Array<{ seat: unknown; inject: () => Record<string, unknown>; component: unknown }> = [];
   const panelInfo = {
     getSnapshot: () => ({ activePanelId: null }),
     subscribe: () => () => undefined,
   };
   const ctx = {
     layout: { closeRightbar, openRightbar, selectPanel, panelInfo },
-    slots: {
-      register: (registerOptions: { inject?: () => unknown }) => {
-        registered.push(registerOptions);
-        return { args: [registerOptions] };
-      },
-      inject: (_name: string, register: () => unknown) => {
-        register();
-        return disposeColumn;
-      },
-    },
     get: (name: string) => name === 'sidebarRight' ? options.official : undefined,
   } as unknown as DshClientContext;
-  const runtimeOptions: PanelColumnRuntimeOptions = {
+  const runtimeOptions: PanelColumnRuntimeOptions<{ readonly slot: string; readonly priority: number }> = {
     ctx,
     units: {} as ClientUnitRegistry,
     manifestReads: {
@@ -55,8 +45,13 @@ function fixture(options: { persistence?: LocalSnapshotPersistence; official?: R
     openMarket: vi.fn(),
     openWorkspace: vi.fn(),
     persistence: options.persistence,
+    seat: { slot: 'rightbar', priority: -1 },
+    mountColumn: (seat, inject, component) => {
+      mounted.push({ seat, inject, component });
+      return disposeColumn;
+    },
   };
-  return { closeRightbar, openRightbar, disposeColumn, registered, runtimeOptions };
+  return { closeRightbar, openRightbar, disposeColumn, mounted, runtimeOptions };
 }
 
 afterEach(() => {
@@ -66,14 +61,17 @@ afterEach(() => {
 });
 
 describe('面板列运行', () => {
-  it('挂上右栏只注入一个 controller：动作与两只 hook 都从它身上拿', () => {
-    const { runtimeOptions, registered } = fixture();
+  it('挂上右栏经座位给的 mountColumn：座位从表里传入，注入只交一个 controller', () => {
+    const { runtimeOptions, mounted, disposeColumn } = fixture();
     const runtime = createPanelColumnRuntime(runtimeOptions);
     runtime.start();
 
-    expect(registered).toHaveLength(1);
-    expect(registered[0]?.inject?.()).toEqual({ rightbar: runtime.controller });
+    expect(mounted).toHaveLength(1);
+    expect(mounted[0]?.seat).toEqual({ slot: 'rightbar', priority: -1 });
+    expect(mounted[0]?.inject()).toEqual({ rightbar: runtime.controller });
+    expect(mounted[0]?.component).toBeTypeOf('function');
     runtime.dispose();
+    expect(disposeColumn).toHaveBeenCalled();
   });
 
   it('从长任务入口回到工作台列并展开详情，清理后入口不再写状态', () => {

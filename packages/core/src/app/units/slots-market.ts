@@ -24,7 +24,7 @@ import {
 } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market/market-auto-check';
 import { mountClientTeardown } from '@/app/layouts/client-teardown';
-import { mountSeat, seatOf, type ClientSeatSpec } from './seat-table';
+import { mountColumn, mountSeat, seatOf, type ClientSeatSpec } from './seat-table';
 
 export interface MarketSeatsInput {
   readonly ctx: DshClientContext;
@@ -60,7 +60,8 @@ export function assembleMarketSeats(input: MarketSeatsInput): MarketSeats {
     reloadManifests: () => manifestReads.refresh(),
     openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
     openWorkspace: longTaskWorkspaceOpener(ctx, workspaceSnapshots),
-    seat: { name: rightbarSeat.slot, priority: rightbarSeat.priority ?? 0 },
+    seat: rightbarSeat,
+    mountColumn: (seat, inject, component) => mountColumn(ctx, seat, inject, component),
   });
   mountClientTeardown(ctx, panelColumn);
   attemptEntry('rightbar-column', () => panelColumn.start());

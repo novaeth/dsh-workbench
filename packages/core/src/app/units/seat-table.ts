@@ -100,24 +100,19 @@ export function seatConfigOf(spec: ClientSeatSpec): SeatConfig {
   return out;
 }
 
-function injectSlot(ctx: DshClientContext, slot: ClientSlotName, callback: () => unknown): () => void {
-  return ctx.slots.inject(slot as never, callback as never) as () => void;
+interface SeatSlots {
+  inject(slot: ClientSlotName, callback: () => unknown): () => void;
+  register(spec: ClientSeatSpec, extra: Record<string, unknown>, component: unknown): () => void;
+  registerFactory(options: Record<string, unknown>, component: unknown): unknown;
 }
 
-function registerSeat(
-  ctx: DshClientContext,
-  spec: ClientSeatSpec,
-  extra: Record<string, unknown>,
-  component: unknown,
-): () => void {
-  return ctx.slots.register(
-    { ...seatConfigOf(spec), ...extra } as never,
-    component as never,
-  );
-}
-
-function registerFactory(ctx: DshClientContext, options: Record<string, unknown>, component: unknown): unknown {
-  return ctx.slots.registerFactory(options as never, component as never);
+function seatSlotsOf(ctx: DshClientContext): SeatSlots {
+  return {
+    inject: (slot, callback) => ctx.slots.inject(slot as never, callback as never) as () => void,
+    register: (spec, extra, component) =>
+      ctx.slots.register({ ...seatConfigOf(spec), ...extra } as never, component as never),
+    registerFactory: (options, component) => ctx.slots.registerFactory(options as never, component as never),
+  };
 }
 
 export interface SeatFactoryMount {
@@ -132,15 +127,27 @@ export function mountSeat(
   component: unknown,
   factories: readonly SeatFactoryMount[] = [],
 ): () => void {
+  const slots = seatSlotsOf(ctx);
   let dispose: () => void = () => undefined;
   attemptEntry(spec.slot, () => {
-    dispose = injectSlot(ctx, spec.slot, function* () {
+    dispose = slots.inject(spec.slot, function* () {
       for (const factory of factories) {
         const name = typeof factory.options.name === 'string' ? factory.options.name : spec.slot;
-        yield registerFactory(ctx, factory.options, boundaryOf(name, factory.component as ComponentType<object>));
+        yield slots.registerFactory(factory.options, boundaryOf(name, factory.component as ComponentType<object>));
       }
-      yield registerSeat(ctx, spec, extra, boundaryOf(spec.slot, component as ComponentType<object>));
+      yield slots.register(spec, extra, boundaryOf(spec.slot, component as ComponentType<object>));
     });
   });
   return () => dispose();
+}
+
+export function mountColumn(
+  ctx: DshClientContext,
+  spec: ClientSeatSpec,
+  inject: () => Record<string, unknown>,
+  component: unknown,
+): () => void {
+  const slots = seatSlotsOf(ctx);
+  return slots.inject(spec.slot, () =>
+    slots.register(spec, { inject }, boundaryOf(spec.slot, component as ComponentType<object>)));
 }
