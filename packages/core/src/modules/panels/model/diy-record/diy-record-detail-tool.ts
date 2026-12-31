@@ -1,3 +1,4 @@
+import { requireBridge } from '../diy-browser/browser-door';
 import type {
   DshHostContext,
   DshToolDefinition,
@@ -69,7 +70,7 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
     const { root } = await workspaceOf(ctx, exec);
     const artifactsDir = artifactsDirOf(root);
     const wire = wireOf(ctx);
-    if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法读取详情');
+    requireBridge(wire, '读取详情');
     const args = recordOf(raw);
     const unit = asText(args['unit']);
     const askedKey = asText(args['key']).trim();

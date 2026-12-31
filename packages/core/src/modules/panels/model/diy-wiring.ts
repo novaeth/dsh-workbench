@@ -1,3 +1,4 @@
+import { bridgeOn } from './diy-browser/browser-door';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
 import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/base';
@@ -88,7 +89,7 @@ export function assembleDiy(input: DiyWiringInput) {
     ...base,
     release: (state) => {
       const wireNow = wireOf(ctx);
-      if (wireNow.bridge === undefined) return Promise.resolve({ tab: false, capture: false });
+      if (bridgeOn(wireNow) === undefined) return Promise.resolve({ tab: false, capture: false });
       return releaseQuietly({
         record: diyState.record,
         live: diyState.live,

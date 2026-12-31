@@ -1,3 +1,4 @@
+import { requireBridge } from '../diy-browser/browser-door';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import type { RecordExpect, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
@@ -144,7 +145,7 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
     const urlContains = asText(rawExpect['urlContains']);
     const expect: RecordExpect | null = method === '' && urlContains === '' ? null : { method, urlContains };
     const wire = wireOf(ctx);
-    if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法打开录制窗口');
+    requireBridge(wire, '打开录制窗口');
     let held = store.live(Date.now());
     const captureFile = captureFileOf(artifactsDir, unit);
     if (held !== null && held.phase === 'finished') {

@@ -13,6 +13,7 @@ import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { PAGE_PROBE, pageProbeReadOf } from '../diy/diy-page-script-protocol';
 import { evalPayloadOf } from '../diy/diy-eval';
 import { payloadOf } from './browser-result';
+import { requireBridge } from './browser-door';
 
 export const LOOK_TIMEOUT_MS = 30000;
 
@@ -51,8 +52,7 @@ async function runBrowserWindow(
   timeoutMs: number,
   intent: WriteIntent,
 ): Promise<BrowserStep> {
-  const bridge = wire?.bridge;
-  if (bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法驱动浏览器');
+  const bridge = requireBridge(wire, '驱动浏览器');
   const result = await bridge.run({
     op: call.op,
     session,

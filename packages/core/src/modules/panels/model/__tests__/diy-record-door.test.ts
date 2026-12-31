@@ -26,8 +26,8 @@ const ctxOf = (seam: unknown): DshHostContext =>
 
 describe('这场录制的那道门：没有服务 / 没有这场 / 不是他的', () => {
   it('★★ 机器上没有 shell 服务：当场说清，不假装能读', () => {
-    expect(() => doorOf(ctxOf(undefined), heldOfStore('s1'), execOf('s1'), '这台机器上没有 shell 服务')).toThrow(
-      '这台机器上没有 shell 服务',
+    expect(() => doorOf(ctxOf(undefined), heldOfStore('s1'), execOf('s1'), '读取录制')).toThrow(
+      '当前运行时没有浏览器桥，无法读取录制',
     );
   });
 

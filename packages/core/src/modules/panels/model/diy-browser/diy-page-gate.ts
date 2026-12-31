@@ -1,3 +1,4 @@
+import { noBridgeText } from './browser-door';
 import type { BoardFactState, BoardSituation } from '@dsh-workbench/shared/host-internal/base';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import type { PageHandshake, WorkbenchPage } from './diy-browser';
@@ -138,7 +139,7 @@ export function pageGateOf(facts: PageGateFacts): PageGateResult {
   if (facts.unit === '' && options.requireUnit !== false) {
     return refuse('unit-required', unitRequiredText(facts.pool));
   }
-  if (!facts.bridge) return refuse('no-bridge', '当前运行时没有浏览器桥，无法操作浏览器');
+  if (!facts.bridge) return refuse('no-bridge', noBridgeText('操作浏览器'));
   if (options.requirePact !== false) {
     if (held === null) {
       return facts.pageDebug

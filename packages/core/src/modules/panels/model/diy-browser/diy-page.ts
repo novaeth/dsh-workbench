@@ -1,3 +1,4 @@
+import { bridgeOn } from './browser-door';
 import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import {
@@ -68,7 +69,7 @@ export async function pageAt(
   const facts = {
     options,
     pageDebug: hostSurface().capabilities.pageDebug,
-    bridge: wire.bridge !== undefined,
+    bridge: bridgeOn(wire) !== undefined,
     held,
     sessionId,
     unit: wanted,

@@ -9,6 +9,7 @@ import { armRecordPage } from './diy-record';
 import { recordPageOf, type RecordPageRead } from './diy-record-page-protocol';
 import { moveOrThrow, recordMissingText } from './diy-record-text';
 import { wireOf, type Wire } from '../diy-browser/diy-browser';
+import { requireBridge } from '../diy-browser/browser-door';
 import { RECORD_STOP_SCRIPT } from './diy-record-read-scripts';
 import { recordEval, type RecordSession } from './diy-record-tab';
 
@@ -22,10 +23,10 @@ export function doorOf(
   ctx: DshHostContext,
   store: RecordStore,
   exec: DshToolRunContext,
-  missing: string,
+  action: string,
 ): RecordDoor {
   const wire = wireOf(ctx);
-  if (wire.bridge === undefined) throw new Error(missing);
+  requireBridge(wire, action);
   const sessionId = sessionIdOf(exec) ?? '';
   return {
     wire,

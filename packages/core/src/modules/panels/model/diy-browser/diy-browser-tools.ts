@@ -11,6 +11,7 @@ import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { asNumber } from '../tools/tool-params';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
+import { requireBridge } from './browser-door';
 import { hostOfUrl } from '@dsh-workbench/shared/host-internal/base';
 import { LOOK_TIMEOUT_MS, runBrowserStep, wireOf, type Wire } from './diy-browser';
 import { payloadOf } from './browser-result';
@@ -249,7 +250,7 @@ async function runReadTool(
   const refused = readRefusalOf(row, raw);
   if (refused !== '') throw new Error(refused);
   const wire = wireOf(ctx);
-  if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法驱动浏览器');
+  requireBridge(wire, '驱动浏览器');
   const requested = asNumber(raw['timeoutMs']);
   const timeoutMs = requested !== undefined && requested > 0 ? requested : DEFAULT_TIMEOUT_MS;
   const args = stringsOf(raw['args']);

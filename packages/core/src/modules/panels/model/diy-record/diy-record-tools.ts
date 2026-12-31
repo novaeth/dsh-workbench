@@ -64,12 +64,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext, runtime: RecordToolRuntime) {
       const { ctx, store, record, flow, notices, segments } = runtime;
-      const { wire, sessionId, held } = doorOf(
-        ctx,
-        store,
-        exec,
-        '当前运行时没有浏览器桥，无法读取录制',
-      );
+      const { wire, sessionId, held } = doorOf(ctx, store, exec, '读取录制');
       const budget = waitOf(recordOf(raw)['waitMs']);
       const opened = budget === 0 ? 0 : Date.now();
       const deadline = opened + budget;
@@ -219,7 +214,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
             '确实无法补齐时传 force: true 与 forceWhy，并把缺口如实写入交代。',
         });
       }
-      const { wire, sessionId, held } = doorOf(ctx, store, exec, '当前运行时没有浏览器桥，无法结束录制');
+      const { wire, sessionId, held } = doorOf(ctx, store, exec, '结束录制');
       const force = recordOf(raw)['force'] === true;
       const forceWhy = asText(recordOf(raw)['forceWhy']).trim();
       const page = held.phase === 'finished' ? recordPageOf(undefined) : await stopPageOf(wire, record);

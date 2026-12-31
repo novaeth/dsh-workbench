@@ -6,6 +6,7 @@ import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal/data
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { actBrowser, SWEEP_TIMEOUT_MS } from './diy-browser-act';
 import { wireOf } from './diy-browser';
+import { bridgeOn } from './browser-door';
 import { liveCaptureOf, stopLiveCapture, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { LOGS_STOP_SCRIPT, logsStopReadOf } from '../diy/diy-page-script-protocol';
 
@@ -25,7 +26,7 @@ export async function stopObservers(
   session: string = BROWSER_SCREEN_SESSION,
 ): Promise<ObserverCleanup> {
   const wire = wireOf(ctx);
-  if (workspace === null || workspace === undefined || workspace === '' || wire.bridge === undefined) {
+  if (workspace === null || workspace === undefined || workspace === '' || bridgeOn(wire) === undefined) {
     return { net: false, logs: false };
   }
   const file = join(artifactsDirOf(workspace), `net-${session}.jsonl`);

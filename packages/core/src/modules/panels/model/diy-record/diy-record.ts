@@ -1,3 +1,4 @@
+import { bridgeOn } from '../diy-browser/browser-door';
 import { join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
@@ -152,8 +153,9 @@ export async function startRecordCapture(
   live: LiveCaptures,
   rows?: CaptureRows,
 ): Promise<boolean> {
-  if (wire?.bridge === undefined) return false;
-  return live.start({ bridge: wire.bridge, session, file, rows });
+  const bridge = bridgeOn(wire);
+  if (bridge === undefined) return false;
+  return live.start({ bridge, session, file, rows });
 }
 
 export function captureLinesOf(file: string): number {
