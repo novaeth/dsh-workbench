@@ -181,4 +181,11 @@ export const LIBRARY_DECISIONS = [
     reason: '手写 ustar 头与 zip 中央目录约 140 行，PAX 长名、数据描述符与异常恢复只覆盖子集；modern-tar + fflate 是纯 ESM、零原生依赖，宿主产物只多约 16 KB（gzip 7 KB）',
     fallback: 'modern-tar 或 fflate 遇到特殊归档（zip64、加密 zip、稀疏 tar）出错时重评 tar@8 / yauzl；替换点是 shared 的 npm/archive.ts，允许表与 hostRuntimeDeps 同步删',
   },
+  {
+    capability: 'png-codec',
+    candidates: ['fast-png@8.0.0', 'pngjs@7.0.0', 'sharp@0.34.4'],
+    decision: 'adopt',
+    reason: '手写 PNG 解码、滤波、CRC 与编码约 150 行，只认 8 位非隔行；fast-png 纯 JS 零原生依赖，自带 fflate 与 iobuffer，单文件裁剪产物体积约 33 KB（gzip 11 KB）',
+    fallback: 'fast-png 遇到兼容性或体积问题（例如要处理调色板或 16 位）时重评 pngjs；替换点是 core 的 shared/api/host/diy/png-crop.ts，允许表与 hostRuntimeDeps 同步删',
+  },
 ];

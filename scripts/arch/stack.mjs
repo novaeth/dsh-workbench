@@ -124,6 +124,13 @@ export const STACK_CAPABILITIES = {
     syntax: ['0x06054b50|0x02014b50|inflateRawSync|ustar'],
     hint: '解 release 归档用 modern-tar（*.tar.gz，配合 fflate 的 gunzipSync）与 fflate 的 unzipSync（*.zip）；别手写 ustar 头 / zip 中央目录解析',
   },
+  'png-codec': {
+    softSyntax: ['unfilter|Paeth|Adam7|zlibInflate'],
+    apiNames: ['cropPng', 'crc32Of', 'paethOf', 'rowsOf', 'encodeOf'],
+    preferred: 'fast-png',
+    syntax: ['0xedb88320|paethOf|paethPredictor'],
+    hint: '裁 PNG 用 fast-png 的 decode / encode；别手写 CRC 表、Paeth 预测与行滤波',
+  },
 };
 
 export function stackDeps() {
