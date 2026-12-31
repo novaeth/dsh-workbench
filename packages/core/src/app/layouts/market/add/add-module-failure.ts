@@ -1,4 +1,4 @@
-import type { Translate } from '@dsh-workbench/shared';
+import { installFailureKeyOf, installOutcomeOf, type Translate } from '@dsh-workbench/shared';
 import type {
   BundleChange,
   BundleInspectProblem,
@@ -57,52 +57,8 @@ export function problemKey(problem: BundleInspectProblem): string {
   return PROBLEM_KEYS[problem] ?? PROBLEM_KEYS.unknown;
 }
 
-const CREDENTIAL_TEXT =
-  /authentication failed|could not read (username|password)|permission denied \(publickey\)|terminal prompts disabled|host key verification failed|repository not found|no such identity/i;
-
-const FAILURE_KEYS: Readonly<Record<string, string>> = {
-  credentials: 'panels.market.add.failureCredentials',
-  network: 'panels.market.add.failureNetwork',
-  'spec-host': 'panels.market.add.failureNetworkHost',
-  'not-found': 'panels.market.add.failureNotFound',
-  'no-matching-version': 'panels.market.add.failureNoMatchingVersion',
-  'not-a-module-or-plugin': 'panels.market.add.failureNotModuleOrPlugin',
-  'disk-full': 'panels.market.add.failureDiskFull',
-  permission: 'panels.market.add.failurePermission',
-  'build-blocked': 'panels.market.add.failureBuildBlocked',
-  integrity: 'panels.market.add.failureIntegrity',
-  timeout: 'panels.market.add.failureTimeout',
-  'pnpm-missing': 'panels.market.add.failurePnpmMissing',
-  'already-installed': 'panels.market.add.failureInstalled',
-  'operation-error': 'panels.market.add.failureGeneric',
-  'incompatible-version': 'panels.market.add.failureGeneric',
-  'not-bundle': 'panels.market.add.failureGeneric',
-  'invalid-spec': 'panels.market.add.failureGeneric',
-  'bundle-in-use': 'panels.market.add.failureStopProfile',
-  'not-removable': 'panels.market.add.failureGeneric',
-  'stop-profile': 'panels.market.add.failureStopProfile',
-  cancelled: 'panels.market.add.failureCancelled',
-  'stale-approval': 'panels.market.add.failureGeneric',
-  'module-row-failed': 'panels.market.add.failureModuleRow',
-  'bundle-list-failed': 'panels.market.add.failureBundleList',
-  'module-row-remove-failed': 'panels.market.add.failureModuleRowRemove',
-  'no-profile-dir': 'panels.market.add.failureNoProfileDir',
-};
-
-function needsCredentials(change: BundleChange): boolean {
-  const text = `${change.errorDetail ?? ''}\n${change.packageResult?.output ?? ''}`;
-  return CREDENTIAL_TEXT.test(text);
-}
-
-export function failureCode(change: BundleChange): string {
-  if (change.failedAt === 'spec-host') return 'spec-host';
-  const code = change.errorCode ?? change.packageResult?.kind ?? change.application;
-  if (code === 'operation-error' && needsCredentials(change)) return 'credentials';
-  return code;
-}
-
 export function failureReasonKey(code: string): string | undefined {
-  return FAILURE_KEYS[code];
+  return installFailureKeyOf(code);
 }
 
 export function failureReason(code: string, application: string, t: Translate, change?: BundleChange): string {
@@ -157,14 +113,15 @@ export function restartWhy(change: BundleChange, t: Translate): string | undefin
 }
 
 export function verdictKey(change: BundleChange): string {
-  if (change.application === 'overridden') return 'panels.market.failure.code.overridden';
+  const outcome = installOutcomeOf(change);
+  if (outcome.verdict === 'overridden') return 'panels.market.failure.code.overridden';
   if (change.stage === 'remove') {
-    return change.application === 'restart-required'
+    return outcome.verdict === 'restart-required'
       ? 'panels.market.add.removedRestart'
       : 'panels.market.add.removed';
   }
-  if (change.application === 'applied') return 'panels.market.add.doneApplied';
-  if (change.application === 'restart-required') return 'panels.market.add.doneRestart';
-  if (change.application === 'cancelled') return 'panels.market.add.cancelled';
+  if (outcome.verdict === 'applied') return 'panels.market.add.doneApplied';
+  if (outcome.verdict === 'restart-required') return 'panels.market.add.doneRestart';
+  if (outcome.verdict === 'cancelled') return 'panels.market.add.cancelled';
   return 'panels.market.add.failed';
 }

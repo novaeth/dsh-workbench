@@ -26,6 +26,18 @@ describe('安装结果的文案按 application 类别给', () => {
     expect(text).not.toContain('安装失败');
   });
 
+  it('★ failed 缺 errorCode、packageResult.kind=network：宿主工具念同一张表里的网络文案', () => {
+    const network: BundleChange = {
+      ...changeOf('failed'),
+      packageResult: { exitCode: 1, output: '', truncated: false, logPath: '', kind: 'network' },
+    };
+    const said = describeInstall('@a/b@1.0.0', module, { state: 'no-needs' }, network, 'p');
+
+    expect(said).toContain('安装失败：网络连接失败');
+    expect(said).not.toContain('failed');
+    expect(describeWorkbenchUpdate(network)).toContain('更新失败：网络连接失败');
+  });
+
   it('工作台更新的 overridden 不说已更新', () => {
     expect(describeWorkbenchUpdate(changeOf('overridden'))).toBe('被更高层的声明覆盖，本次未生效');
     expect(describeWorkbenchUpdate(changeOf('failed'))).toContain('更新失败');

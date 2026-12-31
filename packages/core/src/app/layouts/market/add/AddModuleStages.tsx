@@ -1,6 +1,6 @@
 import { Fragment, createElement as h, useEffect, useState, type ReactElement } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { Spinner } from '@dsh-workbench/shared';
+import { installOutcomeOf, Spinner } from '@dsh-workbench/shared';
 import { useMarketJournal } from '../../rightbar/hooks/use-market-snapshot';
 import { PROGRESS_CATEGORY_ORDER, progressCategoryOf } from '../../rightbar/market-rows/market-progress-text';
 import type { ProgressCategory } from '@dsh-workbench/shared/contract/protocol/market-activity';
@@ -19,7 +19,7 @@ import type {
   BundleSupplyNeed,
   BundleSupplyPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { failureCode, failureReason, restartWhy, resultKindOf, supplyCauseKey, supplyKey } from './add-module-failure';
+import { failureReason, restartWhy, resultKindOf, supplyCauseKey, supplyKey } from './add-module-failure';
 import type { AddModuleState } from './use-add-module';
 import type { MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
 
@@ -327,7 +327,8 @@ function SupplyFailureNote({
 export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleResultView }) {
   const outcome = state.outcome;
   if (outcome === null) return null;
-  const reason = failureReason(failureCode(outcome.change), outcome.change.application, t, outcome.change);
+  const installOutcome = installOutcomeOf(outcome.change);
+  const reason = failureReason(installOutcome.code, installOutcome.verdict, t, outcome.change);
   const supply = supplyKey(outcome.supply.state);
   const builds = state.builds;
   const plugin = outcome.plugin;

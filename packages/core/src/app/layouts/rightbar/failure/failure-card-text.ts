@@ -1,7 +1,6 @@
-import type { InstallFailure, Translate } from '@dsh-workbench/shared';
+import { installOutcomeOf, type InstallFailure, type Translate } from '@dsh-workbench/shared';
 import type { ActivityFailureCode } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { failureCode } from '../../market/add/add-module-failure';
 import { hostLabel } from '../../host-requirement';
 
 export interface FailureCardModel {
@@ -124,7 +123,7 @@ export function installCardOf(
   const detail = (change?.errorDetail ?? '').trim();
   const output = detail === '' ? (change?.packageResult?.output ?? '').trim() : detail;
   if (output === '') return undefined;
-  const fact = change !== undefined && RETRY_CODES.has(failureCode(change))
+  const fact = change !== undefined && RETRY_CODES.has(installOutcomeOf(change).code)
     ? `${reason} ${t('panels.market.failure.retryAdvice')}`
     : reason;
   return {

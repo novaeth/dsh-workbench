@@ -1,7 +1,14 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
 import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
-import { depOnlyOutdated, marketStatus, text } from '@dsh-workbench/shared/host-internal/base';
+import {
+  depOnlyOutdated,
+  installFailureTextOf,
+  installOutcomeOf,
+  installVerdictPhraseOf,
+  marketStatus,
+  text,
+} from '@dsh-workbench/shared/host-internal/base';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
@@ -19,7 +26,6 @@ import type { MarketWriter } from '../market-write/intent';
 import type { SharedDependency } from '../market-transaction/market-dependency';
 import { pluginKeptText, type PluginUninstallOutcome } from '../publish/plugin-actions';
 import { installedBlockedText } from '../market-transaction/market-blocked-text';
-import { failedOf, failureTextOf, verdictPhraseOf } from '../market-transaction/install-verdict';
 import type { MarketSourceGateway } from './market-source-tools';
 import { argsOf, askOf, pair, presentTextOf, shortHeadline, workbenchModule } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
@@ -152,7 +158,7 @@ export function describeInstall(
   change: BundleChange,
   plugin: string,
 ): string {
-  const verdict = verdictPhraseOf(change);
+  const verdict = installVerdictPhraseOf(installOutcomeOf(change), hostSurface().restartHint);
   const who = module.kind === 'module' ? `${module.unit}（${module.pkg}）` : module.pkg;
   const tail =
     supply.state === 'installed'
@@ -173,12 +179,14 @@ export function describePluginUninstall(pkg: string, outcome: PluginUninstallOut
 }
 
 export function describeWorkbenchUpdate(change: BundleChange): string {
-  if (failedOf(change)) {
-    return `更新失败：${failureTextOf(change)}`;
+  const outcome = installOutcomeOf(change);
+  const restartHint = hostSurface().restartHint;
+  if (outcome.failed) {
+    return `更新失败：${installFailureTextOf(outcome, restartHint)}`;
   }
-  if (change.application === 'overridden') return '被更高层的声明覆盖，本次未生效';
-  return change.application === 'restart-required'
-    ? `工作台已更新到新版本；要${hostSurface().restartHint} 才生效，重启由用户执行，agent 不要自行重启。`
+  if (outcome.verdict === 'overridden') return '被更高层的声明覆盖，本次未生效';
+  return outcome.verdict === 'restart-required'
+    ? `工作台已更新到新版本；要${restartHint} 才生效，重启由用户执行，agent 不要自行重启。`
     : '工作台已更新到新版本；客户端与宿主会自动更新生效，无需重启。';
 }
 

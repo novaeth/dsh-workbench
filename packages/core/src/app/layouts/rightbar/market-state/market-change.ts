@@ -1,7 +1,7 @@
-import type { Translate } from '@dsh-workbench/shared';
+import { installOutcomeOf, type Translate } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { isShippedApplication } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { failureCode, failureReason } from '../../market/add/add-module-failure';
+import { failureReason } from '../../market/add/add-module-failure';
 
 export function changeOf(value: unknown): BundleChange | undefined {
   const change = (value as { readonly change?: unknown } | null | undefined)?.change;
@@ -12,7 +12,8 @@ export function changeOf(value: unknown): BundleChange | undefined {
 export function changeFailure(change: BundleChange | undefined, t: Translate): string | undefined {
   if (change === undefined || isShippedApplication(change.application)) return undefined;
   if (change.application === 'cancelled') return undefined;
-  return failureReason(failureCode(change), change.application, t, change);
+  const outcome = installOutcomeOf(change);
+  return failureReason(outcome.code, outcome.verdict, t, change);
 }
 
 export function appliedUnitsOf(value: unknown): readonly string[] {

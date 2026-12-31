@@ -1,6 +1,6 @@
 import {
+  installOutcomeOf,
   isEffectiveApplication,
-  isFailedApplication,
   type BundleApplication,
   type BundleChangeStage,
   type BundleSupplyState,
@@ -25,28 +25,29 @@ export function marketWriteResultOf(
   change: { readonly application: BundleApplication; readonly stage?: BundleChangeStage | undefined },
   supplyState?: BundleSupplyState | undefined,
 ): MarketWriteResult {
+  const outcome = installOutcomeOf(change);
   const partial =
     supplyState === 'failed' &&
-    (change.application === 'applied' || change.application === 'restart-required');
+    (outcome.verdict === 'applied' || outcome.verdict === 'restart-required');
   const kind: MarketWriteKind =
-    change.application === 'failed'
+    outcome.verdict === 'failed'
       ? 'failed'
-      : change.application === 'cancelled'
+      : outcome.verdict === 'cancelled'
         ? 'cancelled'
-        : change.application === 'restart-required'
+        : outcome.verdict === 'restart-required'
           ? partial
             ? 'partial'
             : 'written'
           : supplyState === 'not-a-module'
             ? 'not-a-module'
-            : change.application === 'overridden'
+            : outcome.verdict === 'overridden'
               ? 'overridden'
               : partial
                 ? 'partial'
                 : 'effective';
   return {
     kind,
-    effective: isEffectiveApplication(change.application),
-    failed: isFailedApplication(change.application),
+    effective: isEffectiveApplication(outcome.verdict),
+    failed: outcome.failed,
   };
 }

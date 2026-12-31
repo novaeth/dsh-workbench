@@ -4,7 +4,6 @@ import { dictionaries, zh } from '@dsh-workbench/shared';
 import type { Translate } from '@dsh-workbench/shared';
 import { RESTART_REASONS, type BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
-  failureCode,
   failureReason,
   failureReasonKey,
   problemKey,
@@ -139,31 +138,11 @@ describe('添加模块浮层：失败原因与结果话术', () => {
     expect(restartWhy(change({ application: 'applied', restartReason: 'no-hmr' }), t)).toBeTruthy();
   });
 
-  it('失败原因：错误码优先、其次 pnpm 的失败种类、最后才是 application；Git 直连失败单独一类', () => {
-    expect(
-      failureCode(
-        change({
-          errorCode: 'disk-full',
-          packageResult: { exitCode: 1, output: '', truncated: false, logPath: '', kind: 'build-blocked' },
-        }),
-      ),
-    ).toBe('disk-full');
-    expect(failureCode(change({ failedAt: 'spec-host' }))).toBe('spec-host');
+  it('失败原因：码到文案键走 shared 同一张表，具体话术按码渲染', () => {
     expect(failureReasonKey('build-blocked')).toBe('panels.market.add.failureBuildBlocked');
     expect(failureReasonKey('already-installed')).toBe('panels.market.add.failureInstalled');
     expect(failureReasonKey('something-new')).toBeUndefined();
     expect(failureReason('disk-full', 'failed', t)).toBe('磁盘空间不足，安装已停止');
-    expect(
-      failureCode(
-        change({
-          errorCode: 'operation-error',
-          errorDetail: "fatal: could not read Username for 'https://host': terminal prompts disabled",
-        }),
-      ),
-    ).toBe('credentials');
-    expect(
-      failureCode(change({ errorCode: 'operation-error', errorDetail: 'ERR_PNPM_FETCH_404  GET https://x: Not Found' })),
-    ).toBe('operation-error');
     expect(failureReason('credentials', 'failed', t)).toContain('要凭证');
     expect(
       failureReason(

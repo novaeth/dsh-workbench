@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
-import { PANEL_STATE_SERVICE, UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import {
+  PANEL_STATE_SERVICE,
+  UNITS_SERVICE,
+  installOutcomeOf,
+  installVerdictPhraseOf,
+} from '@dsh-workbench/shared/host-internal/base';
 import { isFailedApplication } from '@dsh-workbench/shared/host-internal/profile';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
@@ -19,7 +24,7 @@ import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/mar
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { messageOf, recordOf, text as asText } from '@dsh-workbench/shared/host-internal/base';
-import { failureDetailOf, verdictPhraseOf } from '../market-transaction/install-verdict';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import {
   missingUnitText,
@@ -35,12 +40,12 @@ import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 export function verdictOf(change: BundleChange): string {
-  if (change.application === 'failed') {
-    const tail = failureDetailOf(change);
-    return `安装失败（${change.errorCode ?? 'failed'}）${tail === '' ? '' : `：${tail}`}`;
+  const outcome = installOutcomeOf(change);
+  if (outcome.verdict === 'failed') {
+    return `安装失败（${outcome.code}）${outcome.detail === '' ? '' : `：${outcome.detail}`}`;
   }
-  const phrase = verdictPhraseOf(change);
-  return change.application === 'restart-required'
+  const phrase = installVerdictPhraseOf(outcome, hostSurface().restartHint);
+  return outcome.verdict === 'restart-required'
     ? `${phrase}（安装新模块、同名重装、替换已有包都会如此）`
     : phrase;
 }
