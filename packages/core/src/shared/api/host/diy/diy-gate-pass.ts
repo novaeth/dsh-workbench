@@ -4,6 +4,8 @@ import { join, relative } from 'node:path';
 
 export const GATE_PASS_TTL_MS = 15 * 60 * 1000;
 
+export const GATE_COMMANDS = ['build', 'typecheck', 'test', 'selfcheck', 'check', 'design'];
+
 const SOURCE_ROOTS = ['src', 'tests', 'scripts', 'fixtures'];
 
 const CONFIG_FILE = [
@@ -104,8 +106,12 @@ export interface GatePass {
 
 export interface GatePassInput extends GatePassScope {
   readonly root: string;
-  readonly toolchain?: string | undefined;
+  readonly toolchain: string;
   readonly commands: string;
+}
+
+export function gatePassInputOf(scope: GatePassScope, root: string, toolchain: string): GatePassInput {
+  return { ...scope, root, toolchain, commands: commandsDigestOf(GATE_COMMANDS) };
 }
 
 export type GatePassStateKind =
@@ -127,7 +133,7 @@ export function issueGatePass(input: GatePassInput, now: number): GatePass {
     key: gatePassKeyOf(input),
     source: sourceDigestOf(input.root),
     artifacts: artifactDigestOf(input.root),
-    toolchain: input.toolchain ?? '',
+    toolchain: input.toolchain,
     commands: input.commands,
     issuedAt: now,
     expiresAt: now + GATE_PASS_TTL_MS,
@@ -166,7 +172,7 @@ export function gatePassStateOf(
   if (pass.key !== gatePassKeyOf(input)) return { kind: 'other-scope', pass };
   if (pass.source !== sourceDigestOf(input.root)) return { kind: 'stale-source', pass };
   if (pass.artifacts !== artifactDigestOf(input.root)) return { kind: 'stale-artifacts', pass };
-  if (input.toolchain !== undefined && pass.toolchain !== input.toolchain) return { kind: 'changed-toolchain', pass };
+  if (pass.toolchain !== input.toolchain) return { kind: 'changed-toolchain', pass };
   if (now > pass.expiresAt) return { kind: 'expired', pass };
   return { kind: 'fresh', pass };
 }

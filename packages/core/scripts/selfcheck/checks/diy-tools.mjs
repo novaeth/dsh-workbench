@@ -153,11 +153,15 @@ export const checks = [
 
       const approvalPolicy = read(pkg('src/modules/panels/model/approval/approval-policy.ts'));
       const descriptor = read(pkg('src/modules/panels/model/tools/tool-descriptor.ts'));
+      const buildSource = read(pkg('src/modules/panels/model/diy/diy-build.ts'));
+      const sharedAllow = buildSource.includes('export function unitToolOf') && buildSource.includes("kind: 'allow'");
       const diyApprovals = DIY_DESCRIPTOR_FILES.every((rel) => {
         const source = read(pkg(rel));
-        if (!source.includes('approval')) return false;
-        if (rel.endsWith('diy-publish.ts')) return source.includes('publishVerdictFor');
-        return source.includes("kind: 'allow'");
+        if (rel.endsWith('diy-publish.ts')) {
+          return source.includes('approval') && source.includes('publishVerdictFor');
+        }
+        if (source.includes('approval') && source.includes("kind: 'allow'")) return true;
+        return sharedAllow && source.includes('unitToolOf<');
       });
       report(
         '★ 窄门工具的审批与事实都接上了（DIY 整族显式 allow；装的那把仍认领事实）',

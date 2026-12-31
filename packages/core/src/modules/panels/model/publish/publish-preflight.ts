@@ -4,9 +4,9 @@ import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite, seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { moduleFactOf } from '@/shared/api/host/publish/publish-readiness';
-import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
-import { GATE_COMMANDS, type GatePassStore } from '../diy/diy-gate';
-import { gatePassKeyOf, gatePassProblemOf, commandsDigestOf } from '@/shared/api/host/diy/diy-gate-pass';
+import { toolchainArgvOf, toolchainIn, toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
+import type { GatePassStore } from '../diy/diy-gate';
+import { gatePassInputOf, gatePassKeyOf, gatePassProblemOf } from '@/shared/api/host/diy/diy-gate-pass';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import {
   publishAuthorOf,
@@ -17,7 +17,6 @@ import {
 } from './publish-request';
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import { releaseCliResultOf, releaseCliTailOf, type ReleaseCliNeeds } from './release-cli-result';
-import { toolchainIn } from '@/shared/api/host/diy/diy-toolchain';
 
 export const PREFLIGHT_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -25,8 +24,8 @@ const PROBE_TIMEOUT_MS = 20 * 1000;
 
 const supported = new Map<string, true>();
 
-function supportedKeyOf(bin: string, stampOf: (bin: string) => string): string {
-  return [bin, process.env['PATH'] ?? '', process.env['DSH_WB_TOOLCHAIN'] ?? '', stampOf(bin)].join('\u0000');
+function supportedKeyOf(bin: string): string {
+  return [bin, process.env['PATH'] ?? '', process.env['DSH_WB_TOOLCHAIN'] ?? '', toolchainStampOf(bin)].join('\u0000');
 }
 
 export function resetSupportedCache(): void {
@@ -39,7 +38,6 @@ export interface PublishPreflightDeps {
   readonly previewOf: PublishPreviewOf;
   readonly inferredAuthorOf: PublishAuthorHint;
   readonly gateSwitch?: () => GateCredentialSwitch;
-  readonly toolchainStampOf?: ((bin: string) => string) | undefined;
 }
 
 export interface PublishPreflightAsk {
@@ -67,13 +65,8 @@ function needsExtraOf(needs: ReleaseCliNeeds): readonly string[] {
   return [`命令：${needs.command}`];
 }
 
-async function preflightSupported(
-  seam: Seam,
-  bin: string,
-  root: string,
-  stampOf: (bin: string) => string,
-): Promise<boolean> {
-  const key = supportedKeyOf(bin, stampOf);
+async function preflightSupported(seam: Seam, bin: string, root: string): Promise<boolean> {
+  const key = supportedKeyOf(bin);
   if (supported.has(key)) return true;
   const probe = await seam.run({
     command: [...toolchainArgvOf(bin), 'release', '--help'].map(quoteShellArg).join(' '),
@@ -131,12 +124,12 @@ async function preflight(
   if ((deps.gateSwitch ?? gateCredentialSwitch)().enabled) {
     const passProblem = gatePassProblemOf(
       deps.gates.get(gatePassKeyOf(scope)),
-      { ...scope, root: fact.dir, commands: commandsDigestOf(GATE_COMMANDS) },
+      gatePassInputOf(scope, fact.dir, toolchainStampOf(bin)),
       Date.now(),
     );
     if (passProblem !== undefined) return reasonOf(passProblem, ask.unit);
   }
-  if (!(await preflightSupported(seam, bin, root, deps.toolchainStampOf ?? (() => '')))) return undefined;
+  if (!(await preflightSupported(seam, bin, root))) return undefined;
   const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, ask.unit);
   const argv = releaseArgvOf(bin, fact.dir, request, author, 'preflight');
   const result = await seam.run({

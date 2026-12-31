@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DIY_GATE_TOOL } from '../unit';
-import { GATE_TIMEOUT_MS } from '../model/diy/diy-gate';
+import { GATE_TIMEOUT_MS, gateStateOf } from '../model/diy/diy-gate';
+import { createDiyState } from '../model/runtime-state';
 import { createDiyRig } from './diy-harness';
 
 const rig = createDiyRig();
@@ -48,6 +49,26 @@ describe('workbench_diy_gate · 发布前门禁', () => {
 
     await expect(tool(DIY_GATE_TOOL).execute({ unit: 'demo' }, rig.diyExec())).rejects.toThrow(/升级工具链/);
     expect(commands.some((one) => one.includes('release --gate'))).toBe(false);
+  });
+
+  it('★ 工具链在自动检查之后变了：状态读回说 stale（不再是死分支）', async () => {
+    const dir = rig.scaffold('demo');
+    withBin();
+    const bin = path.join(rig.WORKSHOP(), 'node_modules', '.bin', 'dsh-wb-module');
+    const diyState = createDiyState();
+    const { tool } = rig.harness({
+      diyState,
+      probe: [{ stdout: CONTRACT }, { stdout: '全部通过' }],
+    });
+
+    await tool(DIY_GATE_TOOL).execute({ unit: 'demo' }, rig.diyExec());
+
+    const scope = { workspace: rig.WORKSHOP(), unit: 'demo', name: '@dsh-workbench/module-demo', dir };
+    expect(gateStateOf(diyState.gates, scope, Date.now()).state).toBe('fresh');
+    fs.writeFileSync(bin, 'changed-toolchain-binary');
+    const after = gateStateOf(diyState.gates, scope, Date.now());
+    expect(after.state).toBe('stale');
+    expect(after.state === 'stale' ? after.problem : '').toContain('工具链');
   });
 
   it('门禁红就拒绝，回话说清退出码与尾巴', async () => {

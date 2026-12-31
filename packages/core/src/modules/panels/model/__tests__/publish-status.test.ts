@@ -7,8 +7,9 @@ import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/mar
 import { publishStatusOf } from '../diy/diy-report';
 import { publishCoordinateOf } from '../publish/publish-request';
 import { publishVerdict } from '../publish/publish-approval';
-import { createGatePassStore, GATE_COMMANDS, gateStateOf } from '../diy/diy-gate';
-import { commandsDigestOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
+import { createGatePassStore, gateStateOf } from '../diy/diy-gate';
+import { gatePassInputOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
+import { toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 
 const NOW = 1_700_000_000_000;
 const gates = createGatePassStore();
@@ -242,13 +243,17 @@ describe('自动检查状态：从通行证到可渲染的状态', () => {
 
   it('没跑过 → none；跑过且没变 → fresh；改了源码 → stale', () => {
     const dir = moduleDir();
-    const scope = { workspace: '/w/repo', unit: 'demo', name: '@t/demo', dir };
+    const workspace = moduleDir();
+    const bin = join(workspace, 'node_modules', '.bin', 'dsh-wb-module');
+    mkdirSync(join(workspace, 'node_modules', '.bin'), { recursive: true });
+    writeFileSync(bin, '');
+    const scope = { workspace, unit: 'demo', name: '@t/demo', dir };
     expect(gateStateOf(gates, scope, NOW).state).toBe('none');
 
     gates.set(
-      ['/w/repo', 'demo', '@t/demo'].join('\u0000'),
+      gatePassKeyOf(scope),
       issueGatePass(
-        { workspace: '/w/repo', unit: 'demo', name: '@t/demo', root: dir, commands: commandsDigestOf(GATE_COMMANDS) },
+        gatePassInputOf({ workspace, unit: 'demo', name: '@t/demo' }, dir, toolchainStampOf(bin)),
         NOW,
       ),
     );

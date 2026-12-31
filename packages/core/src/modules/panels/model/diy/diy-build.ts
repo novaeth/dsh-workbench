@@ -72,8 +72,8 @@ export interface UnitCliSpec {
 export interface UnitCliRun {
   readonly root: string;
   readonly found: DiyModule;
+  readonly bin: string;
   readonly result: RunEnd;
-  readonly toolchain?: string | undefined;
 }
 
 export async function runUnitCli(
@@ -85,7 +85,6 @@ export async function runUnitCli(
 ): Promise<UnitCliRun> {
   const scopeSession = exec.agent?.session;
   const { root, found, seam, bin } = await unitToolchainOf(ctx, exec, deps.resolve, raw, spec.label);
-  let toolchain: string | undefined;
   if (spec.contract === true) {
     const probed = await toolchainRun(seam, {
       argv: [...toolchainArgvOf(bin), 'release', '--contract'],
@@ -98,7 +97,6 @@ export async function runUnitCli(
         ? releaseContractProblemOf(releaseContractOfText(probed.stdout))
         : releaseContractProblemOf(undefined);
     if (problem !== undefined) throw new Error(problem);
-    toolchain = probed.stdout.trim();
   }
   const scope = buildScopeOf({ root, dir: found.dir, session: scopeSession });
   const env = spec.envOf?.() ?? {};
@@ -110,7 +108,7 @@ export async function runUnitCli(
     cwd: found.dir,
     timeoutMs: spec.timeoutMs,
   });
-  return toolchain === undefined ? { root, found, result } : { root, found, result, toolchain };
+  return { root, found, bin, result };
 }
 
 export interface BuildToolRuntime {
@@ -124,12 +122,15 @@ const BUILD_SPEC: UnitCliSpec = {
   timeoutMs: BUILD_TIMEOUT_MS,
 };
 
-export const buildToolDescriptors: readonly PanelsToolDescriptor<BuildToolRuntime>[] = [
-  {
-    name: DIY_BUILD_TOOL,
+export function unitToolOf<Runtime>(tool: {
+  readonly name: string;
+  readonly description: string;
+  readonly execute: (raw: unknown, exec: DshToolRunContext, runtime: Runtime) => Promise<unknown>;
+}): PanelsToolDescriptor<Runtime> {
+  return {
+    name: tool.name,
     writes: true,
-    description:
-      '改源码后构建一次：产物写入模块目录，投放与热换由宿主侧完成；不要在 shell 里自己跑 build。',
+    description: tool.description,
     parameters: {
       type: 'object',
       properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
@@ -137,11 +138,19 @@ export const buildToolDescriptors: readonly PanelsToolDescriptor<BuildToolRuntim
       additionalProperties: false,
     },
     output: OUTPUT,
-    parse: requiredTextParse(DIY_BUILD_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    parse: requiredTextParse(tool.name, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
     approval() {
       return { kind: 'allow' };
     },
-    async execute(raw: unknown, exec: DshToolRunContext, runtime: BuildToolRuntime) {
+    execute: tool.execute,
+  };
+}
+
+export const buildToolDescriptors: readonly PanelsToolDescriptor<BuildToolRuntime>[] = [
+  unitToolOf<BuildToolRuntime>({
+    name: DIY_BUILD_TOOL,
+    description: '改源码后构建一次：产物写入模块目录，投放与热换由宿主侧完成；不要在 shell 里自己跑 build。',
+    async execute(raw, exec, runtime) {
       const { root, found, result } = await runUnitCli(
         runtime.ctx,
         exec,
@@ -162,7 +171,7 @@ export const buildToolDescriptors: readonly PanelsToolDescriptor<BuildToolRuntim
       ].join('\n');
       return plainJson({ workspace: root, unit: found.unit, path: found.dir, files, pushed, text });
     },
-  },
+  }),
 ];
 
 export function buildToolRuntimeOf(ctx: DshHostContext, deps: BuildToolDeps): BuildToolRuntime {

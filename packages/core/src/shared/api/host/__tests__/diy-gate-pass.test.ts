@@ -4,13 +4,16 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  GATE_COMMANDS,
   GATE_PASS_TTL_MS,
   artifactDigestOf,
   commandsDigestOf,
+  gatePassInputOf,
   gatePassProblemOf,
   issueGatePass,
   sourceDigestOf,
 } from '../diy/diy-gate-pass';
+import { toolchainStampOf } from '../diy/diy-toolchain';
 
 const roots: string[] = [];
 
@@ -29,7 +32,8 @@ function moduleDir(manifest: { version: string; author: string } = { version: '1
   return root;
 }
 
-const scopeOf = (root: string) => ({ root, workspace: '/w/repo', unit: 'demo', name: '@t/demo', toolchain: 'module-tools@1.7.0', commands: commandsDigestOf(['build', 'typecheck', 'test', 'selfcheck', 'check', 'design']) });
+const scopeOf = (root: string) =>
+  gatePassInputOf({ workspace: '/w/repo', unit: 'demo', name: '@t/demo' }, root, 'module-tools@1.7.0');
 
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -68,6 +72,28 @@ describe('门禁凭据：摘要与失效', () => {
 
     writeFileSync(join(root, 'src', 'host.ts'), 'export const a = 4;\n');
     expect(gatePassProblemOf(pass, input, now)).toContain('源码');
+  });
+
+  it('★ gatePassInputOf 一次给齐源码 / 产物 / 命令表 / 工具链四个指纹', () => {
+    const root = moduleDir();
+    const input = scopeOf(root);
+    expect(input.commands).toBe(commandsDigestOf(GATE_COMMANDS));
+    expect(input.root).toBe(root);
+    const pass = issueGatePass(input, 1_700_000_000_000);
+    expect(pass.toolchain).toBe('module-tools@1.7.0');
+    expect(pass.source).toBe(sourceDigestOf(root));
+    expect(pass.artifacts).toBe(artifactDigestOf(root));
+    expect(pass.commands).toBe(input.commands);
+  });
+
+  it('★ 工具链身份只有一个口径：可执行文件变了指纹就变，缺了说 missing', () => {
+    const root = moduleDir();
+    const bin = join(root, 'dsh-wb-module');
+    writeFileSync(bin, 'v1');
+    const before = toolchainStampOf(bin);
+    writeFileSync(bin, 'v2-longer');
+    expect(toolchainStampOf(bin)).not.toBe(before);
+    expect(toolchainStampOf(join(root, 'nope'))).toBe('missing');
   });
 
   it('凭据绑工作区与模块', () => {

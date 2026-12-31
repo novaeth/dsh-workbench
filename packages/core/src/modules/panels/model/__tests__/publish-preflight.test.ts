@@ -6,8 +6,9 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam, SeamOutcome } from '@dsh-workbench/shared/host-internal/seam';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host-internal/seam';
 import { createPublishPreflight, resetSupportedCache, type PublishPreflightAsk } from '../publish/publish-preflight';
-import { createGatePassStore, GATE_COMMANDS } from '../diy/diy-gate';
-import { commandsDigestOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
+import { createGatePassStore } from '../diy/diy-gate';
+import { toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
+import { gatePassInputOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
 
 interface Step {
   readonly match: string;
@@ -84,10 +85,8 @@ function preflightWithGates(
 
 function withGatePass(root: string, dir: string, unit = 'demo'): void {
   const scope = { workspace: root, unit, name: `@dsh-workbench/module-${unit}` };
-  gates.set(
-    gatePassKeyOf(scope),
-    issueGatePass({ ...scope, root: dir, commands: commandsDigestOf(GATE_COMMANDS) }, Date.now()),
-  );
+  const bin = path.join(root, 'node_modules', '.bin', 'dsh-wb-module');
+  gates.set(gatePassKeyOf(scope), issueGatePass(gatePassInputOf(scope, dir, toolchainStampOf(bin)), Date.now()));
 }
 
 const ASK: PublishPreflightAsk = { unit: 'demo', workspace: '/w/repo', arguments: { unit: 'demo', target: 'team' } };
@@ -221,6 +220,24 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
     expect(reason).toContain('命令退出码 2');
     expect(reason).toContain('该包不是 wb 模块包');
+  });
+
+  it('★ 工具链在自动检查之后变过：拒绝，并要求重跑自动检查', async () => {
+    const bin = withBin(root);
+    withGatePass(root, dir);
+    fs.writeFileSync(bin, 'changed-toolchain-binary');
+    const rig: Rig = { root, requests: [] };
+    const preflight = preflightWithGates(withSeam(rig, []), {
+      root: () => root,
+      previewOf: () => null,
+      inferredAuthorOf: async () => undefined,
+    });
+
+    const reason = await preflight(ASK);
+
+    expect(reason).toContain('工具链在自动检查之后变过');
+    expect(reason).toContain('workbench_diy_gate');
+    expect(rig.requests).toHaveLength(0);
   });
 
   it('没跑过门禁：拒绝，并给 workbench_diy_gate 的命令', async () => {

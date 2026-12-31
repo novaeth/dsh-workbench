@@ -1,25 +1,23 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import {
-  commandsDigestOf,
+  gatePassInputOf,
   gatePassKeyOf,
   gatePassStateOf,
   issueGatePass,
   type GatePass,
 } from '@/shared/api/host/diy/diy-gate-pass';
+import { toolchainIn, toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 import type { BuildToolDeps } from './diy-build';
-import { runUnitCli, tailOf } from './diy-build';
-import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
+import { runUnitCli, tailOf, unitToolOf } from './diy-build';
+import { plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { jsonOf } from '../diy-browser/diy-browser';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { DIY_GATE_TOOL } from '../../unit';
-import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 export const GATE_TIMEOUT_MS = 20 * 60 * 1000;
-
-export const GATE_COMMANDS = ['build', 'typecheck', 'test', 'selfcheck', 'check', 'design'];
 
 export interface GatePassStore {
   get(key: string): GatePass | undefined;
@@ -72,7 +70,8 @@ export function gateStateOf(gates: GatePassStore, scope: GateScope, now: number)
     ...(at === undefined ? {} : { at }),
   });
   try {
-    const input = { ...scope, root: scope.dir, commands: commandsDigestOf(GATE_COMMANDS) };
+    const located = toolchainIn(scope.workspace, [scope.dir]);
+    const input = gatePassInputOf(scope, scope.dir, toolchainStampOf(located?.bin ?? ''));
     const pass = gates.get(gatePassKeyOf(scope));
     const state = gatePassStateOf(pass, input, now);
     if (state.kind === 'fresh' && state.pass !== undefined) {
@@ -125,25 +124,13 @@ const GATE_SPEC = {
 };
 
 export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>[] = [
-  {
+  unitToolOf<GateToolRuntime>({
     name: DIY_GATE_TOOL,
-    writes: true,
     description:
       '发布前运行自动检查：构建、类型、测试、自检、模块检查、设计检查六项；' +
       '结果 15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行。发布时会再运行一次。',
-    parameters: {
-      type: 'object',
-      properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
-      required: ['unit'],
-      additionalProperties: false,
-    },
-    output: OUTPUT,
-    parse: requiredTextParse(DIY_GATE_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
-    approval() {
-      return { kind: 'allow' };
-    },
-    async execute(raw: unknown, exec: DshToolRunContext, runtime: GateToolRuntime) {
-      const { root, found, result, toolchain } = await runUnitCli(
+    async execute(raw, exec, runtime) {
+      const { root, found, bin, result } = await runUnitCli(
         runtime.ctx,
         exec,
         { resolve: runtime.resolve },
@@ -161,10 +148,7 @@ export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>
       const scope = { workspace: root, unit: found.unit, name: found.name };
       runtime.gates.set(
         gatePassKeyOf(scope),
-        issueGatePass(
-          { ...scope, root: found.dir, toolchain: toolchain ?? '', commands: commandsDigestOf(GATE_COMMANDS) },
-          Date.now(),
-        ),
+        issueGatePass(gatePassInputOf(scope, found.dir, toolchainStampOf(bin)), Date.now()),
       );
       return plainJson({
         unit: found.unit,
@@ -173,7 +157,7 @@ export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>
         text: '自动检查六项都过了：构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查。发布时会再运行一次，这次没有发布。',
       });
     },
-  },
+  }),
 ];
 
 export function gateToolRuntimeOf(

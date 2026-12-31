@@ -14,7 +14,6 @@ import type { GitRunner } from '@/shared/api/host/git/git-process';
 import { probeGitAddressCached } from '@/shared/api/host/git/git-probe';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
 import { dependencyReader } from '@/shared/api/host/workbench/profile-dependencies';
-import { toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import { createMarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import { createMarketDocReader } from '@/shared/api/host/market/market-doc';
@@ -162,7 +161,6 @@ export function assembleMarket(input: MarketWiringInput) {
   ctx.effect?.(() => marketLanding.start(), 'panels: 市场落地读按退避调度');
   const publishPreflight = createPublishPreflight(ctx, {
     gates: input.gates,
-    toolchainStampOf,
     root: (workspace, session) =>
       workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session),
     previewOf: publishPreviewOf,
