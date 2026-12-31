@@ -7,7 +7,8 @@ import type {
 import { checkPartsOf } from '../market-sections/market-check-progress';
 import { marketUnitUsableOf } from '../display/market-unit-usable';
 import { activityMessageOf, failureFactsOf, workbenchFailureDetailOf } from '../failure/market-failure-facts';
-import { failureEntriesOf, retryOf } from '../failure/market-failure-latest';
+import { failureEntriesOf } from '../failure/market-failure-latest';
+import { actionOfActivity } from '../market-state/market-action-spec';
 import type {
   ClientFacts,
   MarketDisplayState,
@@ -288,7 +289,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
       .filter((entry) => !pendingSupersedesEntry(entry, clientFacts.pending))
       .sort((left, right) => right.startedAt - left.startedAt)
       .map((entry) => {
-        const retry = retryOf(entry);
+        const retry = actionOfActivity(entry.kind, entry.target);
         const workbench = entry.landing === 'workbench';
         const detail = workbench
           ? workbenchFailureDetailOf(entry, snapshot.facts.selfUpdate?.tail)

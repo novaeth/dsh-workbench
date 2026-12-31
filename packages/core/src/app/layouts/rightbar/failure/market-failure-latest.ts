@@ -1,8 +1,6 @@
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { CapabilityPayload } from '@dsh-workbench/shared/contract/workbench-contract';
-import type { MarketRowAction } from '../market-rows/market-row-types';
 import { newestActivityOf } from '../market-rows/market-latest-activity';
-import { targetKindOf } from '../market-state/market-target';
 
 const DEP_KINDS: ReadonlySet<string> = new Set(['installing-deps', 'updating-deps']);
 
@@ -43,14 +41,4 @@ export function failureEntriesOf(
     if (!DEP_KINDS.has(entry.kind)) return true;
     return !depSettledOf(capabilities, entry.target);
   });
-}
-export function retryOf(entry: ActivityEntry): MarketRowAction | undefined {
-  if (entry.kind === 'installing' || entry.kind === 'installing-deps') return 'install';
-  if (entry.target === 'workbench:self') return 'update-workbench';
-  if (entry.kind === 'updating') return targetKindOf(entry.target) === 'plugin' ? 'update-plugin' : 'update';
-  if (entry.kind === 'updating-deps') return 'update-dependency';
-  if (entry.kind === 'removing') return targetKindOf(entry.target) === 'plugin' ? 'uninstall-plugin' : 'uninstall';
-  if (entry.kind === 'migrating') return 'migrate-workbench';
-  if (entry.kind === 'dismissing') return 'dismiss-followup';
-  return undefined;
 }

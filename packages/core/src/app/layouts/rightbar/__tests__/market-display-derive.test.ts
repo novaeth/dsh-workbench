@@ -110,4 +110,23 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
     expect(display.marketRows.find((one) => one.id === 'delivery')?.state).toBe('outdated');
   });
 
+  it('★ 失败行的重试动作与进行中行同一个判定：updating-deps 指向模块时是 update', () => {
+    const display = deriveMarketDisplay({
+      snapshot: snapshot({
+        activity: [
+          {
+            requestId: 'req-deps',
+            target: 'unit:delivery',
+            kind: 'updating-deps',
+            status: 'failed',
+            landing: 'dependency',
+            startedAt: 0,
+          },
+        ],
+      }),
+      facts: { clientSessionStartedAt: 0 },
+      rows: [],
+    });
+    expect(display.failures.map((one) => one.retry)).toEqual(['update']);
+  });
 });
