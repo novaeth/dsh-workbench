@@ -6,7 +6,7 @@ import { now as clockNow } from '../runtime/time.js';
 import { agentStopReasonText, agentSummaryOf } from './agent.js';
 import { flowShapeOf, flowShapeSupports, flowTargetOf, flowStepDecisionOf } from './cursor.js';
 import { dataActionOf } from './data.js';
-import { evalPredicate, resolveInput, resolveValue } from './expr.js';
+import { evalPredicate, resolveInput, resolveValue } from './flow-expr.js';
 import { flowForEachMaxOf, flowPollEveryMsOf, flowPollMaxMsOf, flowRetryAttemptsOf, flowRetryDelayOf } from './limits.js';
 import type {
   FlowAction,

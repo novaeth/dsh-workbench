@@ -3,6 +3,8 @@ import { FLOW_SHAPE_FIELDS, flowShapeOf, flowShapeSupports } from './cursor.js';
 import type { FlowShapeField, FlowShapeKind, FlowStepShape } from './cursor.js';
 import { flowUses } from './scan.js';
 import { FLOW_LIMITS, flowRangeProblemOf, flowStepIdProblem } from './limits.js';
+import { checkFlowPredicate, checkFlowValue } from './flow-expr.js';
+import type { FlowProblemSink } from './flow-expr.js';
 import type {
   FlowActionRegistry,
   FlowAgentStep,
@@ -20,7 +22,7 @@ import type {
   FlowValue,
 } from './types.js';
 
-type AddProblem = (path: string, problem: string) => void;
+type AddProblem = FlowProblemSink;
 
 const SHAPE_FIELDS: readonly FlowShapeField[] = [
   'when',
@@ -31,87 +33,6 @@ const SHAPE_FIELDS: readonly FlowShapeField[] = [
   'schema',
   'tools',
 ];
-
-interface CheckContext {
-  readonly seen: ReadonlySet<string>;
-  readonly item: boolean;
-  readonly value: boolean;
-}
-
-function checkValue(value: FlowValue, path: string, context: CheckContext, add: AddProblem): void {
-  if ('$lit' in value) return;
-  if ('$default' in value) {
-    checkValue(value.$default[0], `${path}.$default[0]`, context, add);
-    checkValue(value.$default[1], `${path}.$default[1]`, context, add);
-    return;
-  }
-  if (!('$ref' in value)) {
-    add(path, '不是合法的取值表达式');
-    return;
-  }
-  const ref = value.$ref.trim();
-  if (ref === '') {
-    add(path, '$ref 不能为空');
-    return;
-  }
-  const parts = ref.split('.').filter((part) => part !== '');
-  const root = parts[0];
-  if (root === undefined) {
-    add(path, '$ref 不能为空');
-    return;
-  }
-  if (root === 'in') return;
-  if (root === 'steps') {
-    const id = parts[1];
-    if (id === undefined) {
-      add(path, '$ref 指向 steps 时要写到步骤 id');
-      return;
-    }
-    if (!context.seen.has(id)) add(path, `$ref 引用了还没出现的步骤：${id}`);
-    return;
-  }
-  if (root === 'item') {
-    if (!context.item) add(path, '$ref 的 item 只在 forEach 步骤里可用');
-    return;
-  }
-  if (root === 'value') {
-    if (!context.value) add(path, '$ref 的 value 只在 poll.until 里可用');
-    return;
-  }
-  add(path, `$ref 只能从 in / steps / item / value 起头：${ref}`);
-}
-
-function checkPredicate(
-  predicate: FlowPredicate,
-  path: string,
-  context: CheckContext,
-  add: AddProblem,
-): void {
-  if ('$eq' in predicate) {
-    checkValue(predicate.$eq[0], `${path}.$eq[0]`, context, add);
-    checkValue(predicate.$eq[1], `${path}.$eq[1]`, context, add);
-    return;
-  }
-  if ('$in' in predicate) {
-    checkValue(predicate.$in[0], `${path}.$in[0]`, context, add);
-    return;
-  }
-  if ('$exists' in predicate) {
-    checkValue(predicate.$exists, `${path}.$exists`, context, add);
-    return;
-  }
-  if ('$and' in predicate) {
-    predicate.$and.forEach((item, index) => {
-      checkPredicate(item, `${path}.$and[${index}]`, context, add);
-    });
-    return;
-  }
-  if ('$not' in predicate) {
-    checkPredicate(predicate.$not, `${path}.$not`, context, add);
-    return;
-  }
-  add(path, '不是合法的谓词');
-}
 
 function checkRetry(retry: FlowRetry | undefined, at: string, add: AddProblem): void {
   if (retry === undefined) return;
@@ -130,7 +51,7 @@ function checkForEach(
   add: AddProblem,
 ): void {
   if (forEach === undefined) return;
-  checkValue(forEach.over, `${at}.forEach.over`, { seen, item: false, value: false }, add);
+  checkFlowValue(forEach.over, `${at}.forEach.over`, { seen, item: false, value: false }, add);
   if (forEach.as.trim() === '') add(`${at}.forEach.as`, 'forEach.as 不能为空');
   const max = flowRangeProblemOf('forEach.max', forEach.max, FLOW_LIMITS.forEachMax);
   if (max !== undefined) add(`${at}.forEach.max`, max);
@@ -157,7 +78,7 @@ function checkPoll(
   ) {
     add(`${at}.poll.onTimeout`, 'poll.onTimeout 只能是 fail 或 continue');
   }
-  checkPredicate(poll.until, `${at}.poll.until`, { seen, item, value: true }, add);
+  checkFlowPredicate(poll.until, `${at}.poll.until`, { seen, item, value: true }, add);
 }
 
 function checkUnsupportedFields(shape: FlowStepShape, at: string, add: AddProblem): void {
@@ -187,7 +108,7 @@ function checkStepRules(
 ): void {
   const item = step.forEach !== undefined;
   if (step.when !== undefined) {
-    checkPredicate(step.when, `${at}.when`, { seen, item: false, value: false }, add);
+    checkFlowPredicate(step.when, `${at}.when`, { seen, item: false, value: false }, add);
   }
   checkForEach(step.forEach, at, seen, add);
   checkRetry(step.retry, at, add);
@@ -229,12 +150,12 @@ function checkPromptSpec(
   seen: ReadonlySet<string>,
   add: AddProblem,
 ): void {
-  checkValue(spec.prompt, `${at}.${label}.prompt`, { seen, item, value: false }, add);
+  checkFlowValue(spec.prompt, `${at}.${label}.prompt`, { seen, item, value: false }, add);
   if ('$lit' in spec.prompt && typeof spec.prompt.$lit !== 'string') {
     add(`${at}.${label}.prompt`, `${label}.prompt 要是个字符串`);
   }
   if (spec.images !== undefined) {
-    checkValue(spec.images, `${at}.${label}.images`, { seen, item, value: false }, add);
+    checkFlowValue(spec.images, `${at}.${label}.images`, { seen, item, value: false }, add);
   }
   if (
     spec.schema !== undefined &&
@@ -280,7 +201,7 @@ function checkAgent(step: FlowAgentStep, at: string, seen: ReadonlySet<string>, 
     if (list !== undefined && !Array.isArray(list)) add(`${at}.agent.tools.${key}`, `tools.${key} 要是字符串数组`);
   }
   if (spec.cwd !== undefined) {
-    checkValue(spec.cwd, `${at}.agent.cwd`, { seen, item, value: false }, add);
+    checkFlowValue(spec.cwd, `${at}.agent.cwd`, { seen, item, value: false }, add);
     if ('$lit' in spec.cwd && typeof spec.cwd.$lit !== 'string') {
       add(`${at}.agent.cwd`, 'agent.cwd 要是个字符串');
     }
@@ -328,11 +249,11 @@ function checkFlowAt(
     add(`${prefix}steps`, '这一份运行时没有数据读取能力（没有 data.plan）');
   }
   if (flow.target !== undefined) {
-    checkValue(flow.target, `${prefix}target`, { seen: new Set(), item: false, value: false }, add);
+    checkFlowValue(flow.target, `${prefix}target`, { seen: new Set(), item: false, value: false }, add);
   }
   if (flow.stopWhen !== undefined) {
     const all = new Set(flow.steps.map((step) => step.id));
-    checkPredicate(flow.stopWhen, `${prefix}stopWhen`, { seen: all, item: false, value: false }, add);
+    checkFlowPredicate(flow.stopWhen, `${prefix}stopWhen`, { seen: all, item: false, value: false }, add);
   }
 
   const seen = new Set<string>();
@@ -361,7 +282,7 @@ function checkFlowAt(
       checkStepRules('flow', node, at, seen, add);
       if (node.with !== undefined) {
         for (const [key, value] of Object.entries(node.with)) {
-          checkValue(value, `${at}.with.${key}`, { seen, item: false, value: false }, add);
+          checkFlowValue(value, `${at}.with.${key}`, { seen, item: false, value: false }, add);
         }
       }
       checkFlowAt(node.flow, actions, options, `${at}.flow.`, add);
@@ -388,7 +309,7 @@ function checkFlowAt(
     const item = node.forEach !== undefined;
     if (node.with !== undefined) {
       for (const [key, value] of Object.entries(node.with)) {
-        checkValue(value, `${at}.with.${key}`, { seen, item, value: false }, add);
+        checkFlowValue(value, `${at}.with.${key}`, { seen, item, value: false }, add);
       }
     }
 
