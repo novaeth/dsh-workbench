@@ -1,91 +1,23 @@
-import type { AuthLoss, PlanStep, RecipeAuth, RequestPlan } from '../../contract/readers/data.js';
+import type { PlanStep, RequestPlan } from '../../contract/readers/data.js';
 import {
   DEFAULT_LOOP,
   type ManyPageRequest,
   type ManyPageShared,
   type PageProbeRequest,
-  type PageResponseSpec,
 } from './page-probe-types.js';
 import { authOf, literal, needsToken, quote } from './page-probe-auth.js';
 import { PAGE_CODE, PAGE_LIMITS, PAGE_REF_SOURCE, pageFailureScript, pageSuccessScript } from './page-probe-protocol.js';
 import { placeInjectionLines, scriptFrame, urlTokenHelperLines } from './script-frame.js';
-import { asRecord as recordOf, text as textOf } from '../../contract/guards.js';
-import { planResponseLiteralOf, responseSpecLiteralOf, responseSpecOf } from './page-probe-response.js';
+import { planResponseLiteralOf, responseSpecLiteralOf } from './page-probe-response.js';
+import { resolvePageRequest, type ResolvedPageRequest } from './page-request.js';
 
-function queryRecordOf(value: unknown): Record<string, string | number | boolean> {
-  const box = recordOf(value);
-  const out: Record<string, string | number | boolean> = {};
-  if (box === undefined) return out;
-  for (const [name, entry] of Object.entries(box)) {
-    if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean') out[name] = entry;
-  }
-  return out;
-}
-
-function headersRecordOf(value: unknown): Record<string, string> {
-  const box = recordOf(value);
-  const out: Record<string, string> = {};
-  if (box === undefined) return out;
-  for (const [name, entry] of Object.entries(box)) {
-    if (typeof entry === 'string') out[name] = entry;
-  }
-  return out;
-}
-
-function urlFrom(origin: string | undefined, path: unknown, query: unknown): string {
-  const text = typeof path === 'string' ? path : String(path ?? '');
-  const base = text.startsWith('/') ? `${origin ?? ''}${text}` : text;
-  const url = new URL(base);
-  for (const [name, value] of Object.entries(queryRecordOf(query))) url.searchParams.set(name, String(value));
-  return url.toString();
-}
-
-interface ResolvedSingle {
-  readonly origin: string;
-  readonly method: string;
-  readonly url: string;
-  readonly headers: Record<string, string>;
-  readonly body: unknown;
-  readonly hasBodyValue: boolean;
-  readonly contentType: 'json' | 'form';
-  readonly response: { readonly kind: string; readonly path: string | undefined; readonly maxBytes: number };
-  readonly auth: RecipeAuth;
-  readonly authLoss: AuthLoss | undefined;
-}
-
-function singleOf(request: PageProbeRequest): ResolvedSingle {
-  const raw = request as unknown as Record<string, unknown>;
-  const rawOrigin = textOf(raw['origin']);
-  const method = textOf(raw['method']);
-  const url =
-    typeof raw['url'] === 'string'
-      ? raw['url']
-      : urlFrom(rawOrigin === '' ? undefined : rawOrigin, raw['path'], raw['query']);
-  const origin = rawOrigin === '' ? new URL(url).origin : rawOrigin;
-  const body = raw['body'];
-  const contentType = textOf(raw['contentType']) === 'form' ? 'form' : 'json';
-  const auth = authOf(raw['auth'] as RecipeAuth | undefined);
-  return {
-    origin,
-    method,
-    url,
-    headers: headersRecordOf(raw['headers']),
-    body,
-    hasBodyValue: body !== undefined,
-    contentType,
-    response: responseSpecOf(raw['response'] as PageResponseSpec | undefined),
-    auth,
-    authLoss: raw['authLoss'] as AuthLoss | undefined,
-  };
-}
-
-export function singlePageScriptOf(request: PageProbeRequest): string {
-  const spec = singleOf(request);
+export function singlePageScriptOf(request: PageProbeRequest | ResolvedPageRequest): string {
+  const spec = resolvePageRequest(request);
   const auth = spec.auth;
   const needs = needsToken(auth);
   const place = auth.kind === 'none' ? undefined : auth.place;
   const bodyPlace = place?.in === 'body' ? place : undefined;
-  const hasBody = spec.hasBodyValue || bodyPlace !== undefined;
+  const hasBody = spec.body !== undefined || bodyPlace !== undefined;
   const lines: string[] = [];
   if (hasBody) {
     if (spec.contentType === 'form') {
@@ -117,22 +49,26 @@ export function manyPageScriptOf(requests: readonly ManyPageRequest[], shared: M
   const authLoss = shared.authLoss !== undefined ? shared.authLoss : first?.authLoss;
   const needs = needsToken(auth);
   const place = auth.kind === 'none' ? undefined : auth.place;
+  const resolved = requests.map((one) =>
+    resolvePageRequest(one, {
+      origin: givenOrigin,
+      method: 'GET',
+      auth: shared.auth ?? first?.auth,
+      authLoss,
+    }),
+  );
   const lines: string[] = [];
   lines.push(...urlTokenHelperLines(place, needs));
   lines.push('  const results = {};');
   lines.push('  await Promise.all([');
-  for (const one of requests) {
-    const response = responseSpecOf(one.response);
-    const url = one.url ?? urlFrom(origin === '' ? undefined : origin, one.path, one.query);
-    const responseLiteral = responseSpecLiteralOf(response);
+  resolved.forEach((one, index) => {
+    const name = requests[index]?.name ?? '';
     const headersArg =
-      one.headers === undefined || Object.keys(one.headers).length === 0
-        ? 'headers'
-        : `Object.assign({}, headers, ${literal(one.headers)})`;
+      Object.keys(one.headers).length === 0 ? 'headers' : `Object.assign({}, headers, ${literal(one.headers)})`;
     lines.push(
-      `    probe({ method: "GET", url: withToken(${quote(url)}), headers: ${headersArg}, contentType: "json", response: ${responseLiteral} }).then((result) => { results[${quote(one.name)}] = result.ok ? (result.kind === "text" ? ${pageSuccessScript('text', 'result.value')} : ${pageSuccessScript('data', 'result.value')}) : ${pageFailureScript('result.code', 'result.message')}; }),`,
+      `    probe({ method: ${quote(one.method)}, url: withToken(${quote(one.url)}), headers: ${headersArg}, contentType: "json", response: ${responseSpecLiteralOf(one.response)} }).then((result) => { results[${quote(name)}] = result.ok ? (result.kind === "text" ? ${pageSuccessScript('text', 'result.value')} : ${pageSuccessScript('data', 'result.value')}) : ${pageFailureScript('result.code', 'result.message')}; }),`,
     );
-  }
+  });
   lines.push('  ]);');
   lines.push('  return { ok: true, results };');
   return scriptFrame({ origin, auth, authLoss, headers: shared.headers ?? {} }, lines);

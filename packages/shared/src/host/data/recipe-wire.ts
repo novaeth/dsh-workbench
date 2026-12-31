@@ -1,11 +1,9 @@
 import type { CallOverrides, RecipeAuth, RequestRecipe } from '../../contract/readers/data.js';
-import { DEFAULT_RECIPE_MAX_BYTES, recipeAuthOf, recipeProblemOf } from './recipe-rules.js';
+import { recipeAuthOf, recipeProblemOf } from './recipe-rules.js';
+import type { ResponseSpec } from './page-probe-response.js';
+import { resolvePageRequest } from './page-request.js';
 
-export interface RecipeWireResponse {
-  readonly kind: 'json' | 'text';
-  readonly path: string | undefined;
-  readonly maxBytes: number;
-}
+export type RecipeWireResponse = ResponseSpec;
 
 export interface RecipeWire {
   readonly origin: string;
@@ -25,32 +23,27 @@ export function recipeWireOf(recipe: RequestRecipe, overrides: CallOverrides = {
   const problem = recipeProblemOf(recipe, overrides);
   if (problem !== undefined) throw new Error(problem);
   if (recipe.origin === undefined || recipe.origin === '') throw new Error(MISSING_ORIGIN);
-  const path = overrides.path ?? recipe.request.path;
-  const url = new URL(path.startsWith('/') ? `${recipe.origin}${path}` : path);
-  const query: Record<string, string> = {};
-  for (const [name, value] of Object.entries(recipe.request.query ?? {})) query[name] = String(value);
-  for (const [name, value] of Object.entries(overrides.query ?? {})) query[name] = String(value);
-  for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
-  const headers = { ...(recipe.request.headers ?? {}), ...(overrides.headers ?? {}) };
-  const body = overrides.body !== undefined ? overrides.body : recipe.request.body;
-  const contentType = recipe.request.contentType ?? 'json';
   const base = recipe.response;
   const extra = overrides.response ?? {};
-  return {
-    origin: recipe.origin,
-    method: recipe.request.method,
-    url: url.toString(),
-    headers,
-    body,
-    contentType,
-    auth: recipeAuthOf(recipe),
-    response: {
-      kind: extra.kind ?? base?.kind ?? 'json',
-      path: extra.path ?? base?.path,
-      maxBytes: extra.maxBytes ?? base?.maxBytes ?? DEFAULT_RECIPE_MAX_BYTES,
+  const resolved = resolvePageRequest(
+    {
+      origin: recipe.origin,
+      method: recipe.request.method,
+      path: overrides.path ?? recipe.request.path,
+      query: { ...(recipe.request.query ?? {}), ...(overrides.query ?? {}) },
+      headers: { ...(recipe.request.headers ?? {}), ...(overrides.headers ?? {}) },
+      body: overrides.body !== undefined ? overrides.body : recipe.request.body,
+      contentType: recipe.request.contentType ?? 'json',
+      auth: recipeAuthOf(recipe),
+      ...(recipe.authLoss === undefined ? {} : { authLoss: recipe.authLoss }),
+      response: {
+        kind: extra.kind ?? base?.kind,
+        path: extra.path ?? base?.path,
+        maxBytes: extra.maxBytes ?? base?.maxBytes,
+      },
     },
-    ...(recipe.authLoss === undefined ? {} : { authLoss: recipe.authLoss }),
-  };
+  );
+  return resolved;
 }
 
 export function recipeBodyTextOf(

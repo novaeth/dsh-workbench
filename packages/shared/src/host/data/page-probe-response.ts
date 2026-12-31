@@ -108,11 +108,10 @@ export function responseSpecLiteralOf(spec: ResponseSpec): string {
 }
 
 export function planResponseLiteralOf(response: PageResponseSpec | undefined): string {
-  const kind = response?.kind ?? 'json';
-  const maxBytes = response?.maxBytes ?? DEFAULT_MAX_BYTES;
+  const spec = responseSpecOf(response);
   const fields = response?.fields;
   return (
-    `{ kind: ${JSON.stringify(kind)}, path: ${quotedOrUndefined(response?.path)}, maxBytes: ${String(maxBytes)}, ` +
+    `{ kind: ${JSON.stringify(spec.kind)}, path: ${quotedOrUndefined(spec.path)}, maxBytes: ${String(spec.maxBytes)}, ` +
     `selector: ${quotedOrUndefined(response?.selector)}, fields: ${fields === undefined ? 'undefined' : JSON.stringify(fields)} }`
   );
 }
