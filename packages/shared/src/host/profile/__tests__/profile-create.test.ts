@@ -2,7 +2,14 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { profileCreateApply, profileCreateHandler, profileCreateSnapshot } from '../profile-create.js';
+import {
+  profileCreateApply,
+  profileCreateHandler,
+  profileCreateSnapshot,
+  profileSetupEnvOf,
+  profileSetupRunnerOf,
+} from '../profile-create.js';
+import type { Seam } from '../../seam/run.js';
 
 function homeOf(): string {
   const home = mkdtempSync(join(tmpdir(), 'wb-profile-'));
@@ -120,7 +127,7 @@ describe('新建工作台：创建', () => {
     const copy = { settings: true };
     expect(await profileCreateApply(deps, { profile: '../x', source: 'web', copy })).toEqual({
       ok: false,
-      text: '新工作台的名字不合法：只用字母、数字、点、下划线或短横线',
+      text: '只用字母、数字、点、下划线或短横线，且以字母或数字开头',
     });
     expect(await profileCreateApply(deps, { profile: 'wb2', source: 'nope', copy })).toEqual({
       ok: false,
@@ -132,7 +139,7 @@ describe('新建工作台：创建', () => {
     });
     expect(await profileCreateApply(deps, { profile: 'workbench', source: 'web', copy })).toEqual({
       ok: false,
-      text: '已经有一个叫 workbench 的 profile',
+      text: '已经有 profile：workbench',
     });
     mkdirSync(join(home, 'wb2'), { recursive: true });
     expect(await profileCreateApply(deps, { profile: 'wb2', source: 'web', copy })).toEqual({
@@ -185,5 +192,57 @@ describe('新建工作台：创建', () => {
     );
     expect(result).toEqual({ ok: false, text: 'profile 建好了，但工作台 bundle 没被选中；先运行一次 setup 修好它' });
     expect(existsSync(join(home, 'profiles', 'wb2'))).toBe(false);
+  });
+});
+
+describe('新建工作台：setup 执行口', () => {
+  it('★★ 通过执行缝起 bin/dsh-workbench setup：argv + env + 超时，退出码 0 才算成功', async () => {
+    const seen: Record<string, unknown>[] = [];
+    const seam = {
+      run: async (request: Record<string, unknown>) => {
+        seen.push(request);
+        return { exitCode: 0, timedOut: false, aborted: false, stdout: '装好了', stderr: '', truncated: false, stalled: false };
+      },
+    } as unknown as Seam;
+    const env = profileSetupEnvOf({ home: '/home/u/.dsh', profile: 'wb2', source: 'web', copySettings: false });
+    const result = await profileSetupRunnerOf(seam, '/pkg')(env);
+
+    expect(result).toEqual({ ok: true, log: '装好了' });
+    expect(env).toEqual({
+      DSH_HOME: '/home/u/.dsh',
+      DSH_WORKBENCH_HOME: join('/home/u/.dsh', 'wb2'),
+      WORKBENCH_PROFILE: 'wb2',
+      WORKBENCH_SOURCE_PROFILE: 'web',
+      WB_CLONE: '1',
+      WB_COPY_SETTINGS: '0',
+    });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      argv: ['bash', join('/pkg', 'bin', 'dsh-workbench'), 'setup'],
+      intent: { kind: 'product' },
+    });
+    expect(seen[0]?.['env']).toEqual(env);
+    expect(seen[0]?.['timeoutMs']).toBeGreaterThan(0);
+  });
+
+  it('★★ 没有 shell 服务 / 退出码非 0 / 超时 / 抛错都回 ok:false 并带日志', async () => {
+    expect(await profileSetupRunnerOf(undefined, '/pkg')({})).toEqual({
+      ok: false,
+      log: '这台机器上没有 shell 服务，建不了新的工作台。',
+    });
+    const failing = {
+      run: async () => ({ exitCode: 1, timedOut: false, aborted: false, stdout: 'out', stderr: 'err', truncated: false, stalled: false }),
+    } as unknown as Seam;
+    expect(await profileSetupRunnerOf(failing, '/pkg')({})).toEqual({ ok: false, log: 'out\nerr' });
+    const timedOut = {
+      run: async () => ({ exitCode: 0, timedOut: true, aborted: false, stdout: '', stderr: '', truncated: false, stalled: false }),
+    } as unknown as Seam;
+    expect((await profileSetupRunnerOf(timedOut, '/pkg')({})).ok).toBe(false);
+    const broken = {
+      run: async () => {
+        throw new Error('缝被拒了');
+      },
+    } as unknown as Seam;
+    expect(await profileSetupRunnerOf(broken, '/pkg')({})).toEqual({ ok: false, log: '缝被拒了' });
   });
 });

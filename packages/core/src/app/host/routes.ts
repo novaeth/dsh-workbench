@@ -9,6 +9,8 @@ import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type { FactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import { PROFILE_CREATE_ROUTE } from '@dsh-workbench/shared/contract/protocol/profile-create';
+import { profileSetupRunnerOf } from '@dsh-workbench/shared/host-internal/profile';
+import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host-internal/seam';
 import { SIDEBAR_EDITION_ROUTE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { WORKSPACE_FOLDERS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 import { portOf } from '@/kernel/host/host-ports';
@@ -104,7 +106,12 @@ export function assembleHostRoutes(input: HostRoutesInput) {
   mountWorkbenchModuleRows(ctx, { profileDir, warn: (message: string) => warn(ctx, message) });
   const self = profileDir === null ? '' : basename(profileDir);
   const configSync = { home: dshHome(), self, profileDir, reconcile: profileApply.reconcile };
-  const profileCreate = { home: dshHome(), self, packageRoot: input.packageRoot };
+  const profileCreate = {
+    home: dshHome(),
+    self,
+    packageRoot: input.packageRoot,
+    runSetup: profileSetupRunnerOf(portOf(ctx, WORKBENCH_SEAM, false), input.packageRoot),
+  };
   routes[CONFIG_SYNC_ROUTE] = hostActions.configSyncHandler(configSync);
   routes[PROFILE_CREATE_ROUTE] = hostActions.profileCreateHandler(profileCreate);
   routes[SIDEBAR_EDITION_ROUTE] = sidebarEditionHandler(sidebarEdition);

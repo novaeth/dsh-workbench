@@ -7,11 +7,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prompts from 'prompts';
 import { launcherInvocationOf, shellKindOf } from '@dsh-workbench/shared/host-internal/platform';
+import { profileNameProblemOf } from '@dsh-workbench/shared/host-internal/profile';
 
 const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
 const PROFILES_DIR = join(HOME, 'profiles');
-const PROFILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 function say(message) {
   process.stdout.write(`${message}\n`);
@@ -49,11 +49,8 @@ function uniqueName(base) {
 
 function nameProblem(value, source, profiles) {
   const name = value.trim();
-  if (name === '') return '名字不能为空';
-  if (!PROFILE_NAME.test(name)) return '只用字母、数字、点、下划线或短横线，且以字母或数字开头';
-  if (name === source) return '不能和来源 profile 同名';
-  if (profiles.includes(name) || existsSync(join(PROFILES_DIR, name))) return `已经有 profile：${name}`;
-  return null;
+  const taken = existsSync(join(PROFILES_DIR, name)) ? [...profiles, name] : profiles;
+  return profileNameProblemOf(name, source, taken) ?? null;
 }
 
 function launcher(args) {

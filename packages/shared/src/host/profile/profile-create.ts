@@ -1,4 +1,4 @@
-import { text } from '../../contract/guards.js';
+import { messageOf, text } from '../../contract/guards.js';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostInside } from '../runtime/fs/inside.js';
@@ -12,9 +12,66 @@ import type {
 } from '../../contract/protocol/profile-create.js';
 import { PROFILE_CREATE_RESOURCE } from '../../contract/protocol/profile-create.js';
 import { profileManifestOf, profileNamesOf } from './profile-inventory.js';
+import type { Seam } from '../seam/run.js';
 
-const PROFILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+export const PROFILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const BUNDLE = '@dsh-workbench/core';
+const SETUP_TIMEOUT_MS = 10 * 60 * 1000;
+
+export type ProfileSetupRunner = (
+  env: Readonly<Record<string, string>>,
+) => Promise<{ ok: boolean; log: string }>;
+
+export function profileNameProblemOf(name: string, source: string, taken: readonly string[]): string | undefined {
+  const trimmed = name.trim();
+  if (trimmed === '') return '名字不能为空';
+  if (!PROFILE_NAME.test(trimmed)) return '只用字母、数字、点、下划线或短横线，且以字母或数字开头';
+  if (trimmed === source) return '来源不能是新工作台自己';
+  if (taken.includes(trimmed)) return `已经有 profile：${trimmed}`;
+  return undefined;
+}
+
+export function profileSourceProblemOf(source: string, name: string, profiles: readonly string[]): string | undefined {
+  if (source === '') return '先选一个来源 profile';
+  if (source === name) return '来源不能是新工作台自己';
+  if (!profiles.includes(source)) return `没有这个 profile：${source}`;
+  return undefined;
+}
+
+export function profileSetupEnvOf(input: {
+  readonly home: string;
+  readonly profile: string;
+  readonly source: string;
+  readonly copySettings: boolean;
+}): Record<string, string> {
+  return {
+    DSH_HOME: input.home,
+    DSH_WORKBENCH_HOME: join(input.home, input.profile),
+    WORKBENCH_PROFILE: input.profile,
+    WORKBENCH_SOURCE_PROFILE: input.source,
+    WB_CLONE: '1',
+    WB_COPY_SETTINGS: input.copySettings ? '1' : '0',
+  };
+}
+
+export function profileSetupRunnerOf(seam: Seam | undefined, packageRoot: string): ProfileSetupRunner {
+  return async (env) => {
+    if (seam === undefined) return { ok: false, log: '这台机器上没有 shell 服务，建不了新的工作台。' };
+    const bin = join(packageRoot, 'bin', 'dsh-workbench');
+    try {
+      const outcome = await seam.run({
+        argv: ['bash', bin, 'setup'],
+        intent: { kind: 'product' },
+        env,
+        timeoutMs: SETUP_TIMEOUT_MS,
+      });
+      const log = [outcome.stdout, outcome.stderr].filter((part) => part.trim() !== '').join('\n');
+      return { ok: outcome.exitCode === 0 && !outcome.timedOut && !outcome.aborted, log };
+    } catch (error) {
+      return { ok: false, log: messageOf(error) };
+    }
+  };
+}
 
 export interface ProfileCreateDeps {
   readonly home: string;
@@ -54,22 +111,16 @@ export async function profileCreateApply(
   const flags = {
     settings: copy['settings'] === true,
   };
-  if (!PROFILE_NAME.test(profile)) return { ok: false, text: '新工作台的名字不合法：只用字母、数字、点、下划线或短横线' };
-  if (source === '') return { ok: false, text: '先选一个来源 profile' };
-  if (source === profile) return { ok: false, text: '来源不能是新工作台自己' };
   const profilesDir = join(deps.home, 'profiles');
-  if (!profileNamesOf(profilesDir).includes(source)) return { ok: false, text: `没有这个 profile：${source}` };
-  if (existsSync(join(profilesDir, profile))) return { ok: false, text: `已经有一个叫 ${profile} 的 profile` };
+  const known = profileNamesOf(profilesDir);
+  const nameProblem = profileNameProblemOf(profile, source, known);
+  if (nameProblem !== undefined) return { ok: false, text: nameProblem };
+  const sourceProblem = profileSourceProblemOf(source, profile, known);
+  if (sourceProblem !== undefined) return { ok: false, text: sourceProblem };
+  if (existsSync(join(profilesDir, profile))) return { ok: false, text: `已经有 profile：${profile}` };
   const targetHome = join(deps.home, profile);
   if (existsSync(targetHome)) return { ok: false, text: `运行时目录已经存在：${targetHome}` };
-  const env = {
-    DSH_HOME: deps.home,
-    DSH_WORKBENCH_HOME: targetHome,
-    WORKBENCH_PROFILE: profile,
-    WORKBENCH_SOURCE_PROFILE: source,
-    WB_CLONE: '1',
-    WB_COPY_SETTINGS: flags.settings ? '1' : '0',
-  };
+  const env = profileSetupEnvOf({ home: deps.home, profile, source, copySettings: flags.settings });
   const setup = deps.runSetup;
   if (setup === undefined) {
     return { ok: false, text: '这台机器上没有装工作台的脚本入口，建不了新的工作台。' };
