@@ -9,6 +9,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
 import { lockEntriesOf } from '../supply/install/pnpm-lock.js';
+import {
+  npmrcRegistryLineOf,
+  removeRegistry,
+  setRegistry,
+} from '../supply/npm/npmrc.js';
 export const REGISTRY_MARKER =
   '# dsh-workbench 写的：这一行的包只在这个源上（dsh 卸载没有源参数，pnpm 得问得到）';
 
@@ -36,15 +41,13 @@ export interface RegistryConfigMerge {
 }
 
 export function mergeRegistryConfig(text: string, entries: readonly RegistryEntry[]): RegistryConfigMerge {
-  const lines = text.split('\n');
-  const present = (key: string): boolean => lines.some((line) => line.trim().startsWith(`${key}=`));
   const appended: string[] = [];
   const added: string[] = [];
   for (const entry of entries) {
     const key = `${entry.scope}:registry`;
-    if (entry.registry.trim() === '' || present(key)) continue;
-    lines.push(`${key}=${normalizeRegistry(entry.registry)}`);
-    appended.push(`${key}=${normalizeRegistry(entry.registry)}`);
+    if (entry.registry.trim() === '' || npmrcRegistryLineOf(text, entry.scope) !== undefined) continue;
+    const line = `${key}=${normalizeRegistry(entry.registry)}`;
+    appended.push(line);
     added.push(key);
   }
   if (appended.length === 0) return { text, added: [] };
@@ -54,17 +57,7 @@ export function mergeRegistryConfig(text: string, entries: readonly RegistryEntr
 }
 
 export function replaceScopeRegistry(text: string, scope: string, registry: string): string {
-  const key = `${scope}:registry`;
-  const value = normalizeRegistry(registry);
-  let found = false;
-  const lines = text.split('\n').map((line) => {
-    if (!line.trim().startsWith(`${key}=`)) return line;
-    found = true;
-    return `${key}=${value}`;
-  });
-  if (found) return lines.join('\n');
-  const base = text === '' ? '' : text.endsWith('\n') ? text : `${text}\n`;
-  return `${base}${key}=${value}\n`;
+  return setRegistry(text, scope, registry);
 }
 
 function readNpmrc(file: string): string {
@@ -100,11 +93,12 @@ export function createRegistryNotebook(dir: string | null): RegistryNotebook {
     swapScope(scope, registry) {
       if (dir === null || scope.trim() === '' || registry.trim() === '') return () => {};
       const file = path.join(dir, '.npmrc');
-      const key = `${scope.trim()}:registry`;
+      const name = scope.trim();
+      const key = `${name}:registry`;
       const value = normalizeRegistry(registry);
       const before = readNpmrc(file);
-      const previous = before.split('\n').find((line) => line.trim().startsWith(`${key}=`));
-      const after = replaceScopeRegistry(before, scope.trim(), registry);
+      const previous = npmrcRegistryLineOf(before, name);
+      const after = replaceScopeRegistry(before, name, registry);
       if (after === before) return () => {};
       writeNpmrc(file, after);
       return () => {
@@ -114,12 +108,8 @@ export function createRegistryNotebook(dir: string | null): RegistryNotebook {
           else writeNpmrc(file, before);
           return;
         }
-        if (!now.includes(`${key}=${value}`)) return;
-        const restored =
-          previous === undefined
-            ? now.split('\n').filter((line) => !line.trim().startsWith(`${key}=`)).join('\n')
-            : now.replace(`${key}=${value}`, previous);
-        writeNpmrc(file, restored);
+        if (npmrcRegistryLineOf(now, name) !== `${key}=${value}`) return;
+        writeNpmrc(file, previous === undefined ? removeRegistry(now, name) : now.replace(`${key}=${value}`, previous));
       };
     },
   };

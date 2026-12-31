@@ -146,6 +146,13 @@ describe('mergeRegistryConfig：只加不改、不重复', () => {
     expect(merged.added).toEqual([]);
     expect(merged.text).toBe('@a:registry=https://old.example.com/\n');
   });
+
+  it('已有行带空格 / 引号 → 同样认作已有，不重复追加', () => {
+    const text = '@a:registry = "https://old.example.com/"\n';
+    const merged = mergeRegistryConfig(text, [entry]);
+    expect(merged.added).toEqual([]);
+    expect(merged.text).toBe(text);
+  });
 });
 
 describe('registryFailure：只认"源"这一类失败', () => {

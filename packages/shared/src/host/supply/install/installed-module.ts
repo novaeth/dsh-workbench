@@ -14,8 +14,7 @@ import { profileManifestOf, type ProfileManifest } from '../../profile/profile-i
 import { packageSourceOf } from './installed-sources.js';
 import { userRegistryOf } from './user-registries.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
-import { npmrcEntries } from '../npm/npmrc.js';
-import { scopeOf } from '../../adapters/adapter-types.js';
+import { npmrcRegistryOf } from '../npm/npmrc.js';
 import { workbenchRoot } from '../../data/data-root.js';
 import { isPackageName } from '../../data/spec.js';
 import type { InstalledModule, ProfileModule, ProfilePackage } from '../../adapters/adapter-types.js';
@@ -80,14 +79,6 @@ function lockLookupOf(profileDir: string | null): ReadonlyMap<string, LockEntry>
   }
 }
 
-function unquoted(value: string): string {
-  const quote = value.charAt(0);
-  if (value.length >= 2 && (quote === '"' || quote === "'") && value.endsWith(quote)) {
-    return value.slice(1, -1).trim();
-  }
-  return value;
-}
-
 function registryFromNpmrc(profileDir: string, pkg: string): string | undefined {
   let text: string;
   try {
@@ -95,13 +86,8 @@ function registryFromNpmrc(profileDir: string, pkg: string): string | undefined 
   } catch {
     return undefined;
   }
-  const scope = scopeOf(pkg);
-  let fallback: string | undefined;
-  for (const entry of npmrcEntries(text)) {
-    if (scope !== null && entry.key === `${scope}:registry`) return unquoted(entry.value);
-    if (entry.key === 'registry') fallback = unquoted(entry.value);
-  }
-  return fallback;
+  const registry = npmrcRegistryOf(text, pkg);
+  return registry === '' ? undefined : registry;
 }
 
 function registryOf(

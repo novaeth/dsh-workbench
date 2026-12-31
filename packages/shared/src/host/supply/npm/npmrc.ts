@@ -1,23 +1,58 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { normalizeRegistry } from '../../../lib/registry-address.js';
 
 export interface NpmrcEntry {
   readonly key: string;
   readonly value: string;
 }
 
+function keyOfLine(raw: string): string | null {
+  const line = raw.trim();
+  if (line === '' || line.startsWith('#') || line.startsWith(';')) return null;
+  const at = line.indexOf('=');
+  if (at <= 0) return null;
+  return line.slice(0, at).trim();
+}
+
 export function npmrcEntries(text: string): readonly NpmrcEntry[] {
   const rows: NpmrcEntry[] = [];
   for (const raw of text.split(/\r?\n/)) {
+    const key = keyOfLine(raw);
+    if (key === null) continue;
     const line = raw.trim();
-    if (line === '' || line.startsWith('#') || line.startsWith(';')) continue;
-    const at = line.indexOf('=');
-    if (at <= 0) continue;
-    const value = line.slice(at + 1).trim();
+    const value = line.slice(line.indexOf('=') + 1).trim();
     if (value === '') continue;
-    rows.push({ key: line.slice(0, at).trim(), value });
+    rows.push({ key, value });
   }
   return rows;
+}
+
+export function npmrcRegistryLineOf(text: string, scope: string): string | undefined {
+  const key = `${scope}:registry`;
+  return text.split('\n').find((line) => keyOfLine(line) === key);
+}
+
+export function setRegistry(text: string, scope: string, registry: string): string {
+  const key = `${scope}:registry`;
+  const value = normalizeRegistry(registry);
+  let found = false;
+  const lines = text.split('\n').map((line) => {
+    if (keyOfLine(line) !== key) return line;
+    found = true;
+    return `${key}=${value}`;
+  });
+  if (found) return lines.join('\n');
+  const base = text === '' || text.endsWith('\n') ? text : `${text}\n`;
+  return `${base}${key}=${value}\n`;
+}
+
+export function removeRegistry(text: string, scope: string): string {
+  const key = `${scope}:registry`;
+  return text
+    .split('\n')
+    .filter((line) => keyOfLine(line) !== key)
+    .join('\n');
 }
 
 export function npmrcValueOf(

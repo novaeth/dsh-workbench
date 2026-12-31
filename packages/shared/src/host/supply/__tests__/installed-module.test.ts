@@ -33,6 +33,32 @@ describe('已安装模块的读取', () => {
     expect(rosterOf(dir).unreadable()).toEqual([]);
   });
 
+  it('npmrc 的 scope 源与读法同一套：空格、引号与环境变量都认', () => {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ dependencies: { '@demo/inventory': '1.0.0' } }),
+      'utf8',
+    );
+    writeManifest(dir, '@demo/inventory', {
+      name: '@demo/inventory',
+      version: '1.0.0',
+      dsh: { workbench: { unit: 'inventory' } },
+    });
+    fs.writeFileSync(
+      path.join(dir, '.npmrc'),
+      '@demo:registry = "https://scope.example/${DSH_WB_NPM_TEST_REGISTRY}/"\n',
+      'utf8',
+    );
+    const previous = process.env['DSH_WB_NPM_TEST_REGISTRY'];
+    process.env['DSH_WB_NPM_TEST_REGISTRY'] = 'team';
+    try {
+      expect(rosterOf(dir).packageOf('@demo/inventory').registry).toBe('https://scope.example/team/');
+    } finally {
+      if (previous === undefined) delete process.env['DSH_WB_NPM_TEST_REGISTRY'];
+      else process.env['DSH_WB_NPM_TEST_REGISTRY'] = previous;
+    }
+  });
+
   it('★ 声明了但 package.json 坏了：不再悄悄消失，而是带着原因出现在「读不出来」清单里', () => {
     fs.writeFileSync(
       path.join(dir, 'package.json'),

@@ -4,9 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   npmrcEntries,
   npmrcHasAuth,
+  npmrcRegistryLineOf,
   npmrcRegistryOf,
   npmrcUserConfigPath,
   npmrcValueOf,
+  removeRegistry,
+  setRegistry,
 } from '../npm/npmrc.js';
 
 describe('npmrc 条目解析', () => {
@@ -44,6 +47,18 @@ describe('npmrc 条目解析', () => {
     expect(npmrcRegistryOf(text, '@demo/pkg', env)).toBe('https://scope.example/team/');
     expect(npmrcRegistryOf(text, 'other', env)).toBe('https://general.example/npm/');
     expect(npmrcRegistryOf('', '@demo/pkg', env)).toBe('');
+  });
+
+  it('文本编辑认空格、引号、注释与多 scope，且值统一归一', () => {
+    const text = '# note\n@a:registry = "https://old/"\n@b:registry=https://b.example/\nregistry=https://general.example/\n';
+    expect(npmrcRegistryLineOf(text, '@a')).toBe('@a:registry = "https://old/"');
+    expect(npmrcRegistryLineOf(text, '@c')).toBeUndefined();
+    expect(setRegistry(text, '@a', 'https://new.example')).toBe(
+      '# note\n@a:registry=https://new.example/\n@b:registry=https://b.example/\nregistry=https://general.example/\n',
+    );
+    expect(setRegistry(text, '@c', 'https://c.example')).toBe(`${text}@c:registry=https://c.example/\n`);
+    expect(removeRegistry(text, '@a')).toBe('# note\n@b:registry=https://b.example/\nregistry=https://general.example/\n');
+    expect(removeRegistry(text, '@c')).toBe(text);
   });
 
   it('userconfig 路径先看环境变量再退回主目录', () => {
