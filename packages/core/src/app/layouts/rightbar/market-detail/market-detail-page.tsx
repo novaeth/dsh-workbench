@@ -12,7 +12,7 @@ import { useInstalledInfo } from '../../market/market/use-installed-info';
 import { runtimeProfileValue, useRuntimeStatuses } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { workbenchRuntimeFact } from './market-detail-facts';
-import type { DetailTab } from '../../market/detail/detail-tabs';
+import { useDetailTab } from '../../market/detail/detail-shell';
 import type {
   MarketActionsView,
   MarketDetailView,
@@ -37,7 +37,7 @@ export function MarketDetailPage({
   const { act: onAct, onConfirming, setDefault: onDefault, boardBusy, onRecheck, rechecking } = actions;
   const failure = failureForId(displayState, failed, row.id);
   const depsUnknown = displayState === undefined ? true : displayState.depsUnknownOf(row.id);
-  const [tab, setTab] = useState<DetailTab>('overview');
+  const [tab, setTab] = useDetailTab();
   const [registryOpen, setRegistryOpen] = useState(false);
   const [saved, setSaved] = useState<
     { readonly rowId: string; readonly from: string | undefined; readonly registry: string | null } | null

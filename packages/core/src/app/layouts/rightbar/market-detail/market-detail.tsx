@@ -20,12 +20,8 @@ import { dependencyRowActions, type DetailDependency } from './market-detail-dep
 import { DependencyLine } from '../board/dependency-line';
 import { CopyAgentButton } from './market-copy-button';
 import { detailFacts } from '../../market/detail/detail-facts';
-import {
-  installedDescription,
-  installedDetailPanel,
-  marketDetailShell,
-  type InstalledDetailCommonProps,
-} from './installed-detail-parts';
+import { DetailShell } from '../../market/detail/detail-shell';
+import { installedDescription, type InstalledDetailCommonProps } from './installed-detail-parts';
 import styles from '../../market/MarketPage.module.css';
 
 const DEPENDENCY_ICON_KIND: Readonly<Record<DetailDependency['kind'], PackageKind>> = {
@@ -95,7 +91,6 @@ export function MarketDetail({
   onEditRegistry,
   registryOverride,
 }: MarketDetailProps) {
-  const activeTab = tab ?? 'overview';
   const title = marketRowTitle(row, t);
   const facts = marketDetailFacts(row, t, info, runtime, {
     ...(onEditRegistry === undefined ? {} : { onEditRegistry }),
@@ -109,82 +104,78 @@ export function MarketDetail({
   const seat = marketRowSeatOf({ t, row, failure, rechecking });
   const retry =
     seat.kind === 'none' ? undefined : marketRetryRunOf(seat.retry, { onAct: onRequest, onRecheck });
-  const idPrefix = `installed-detail-${row.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  return marketDetailShell({
-    rowId: row.id,
-    t,
-    onBack,
-    icon: packageIcon(marketRowKind(row)),
-    idPrefix,
-    activeTab,
-    onTab,
-    end: (
-      <MarketRowControls
-        t={t}
-        row={row}
-        pending={pending}
-        {...(progress === undefined ? {} : { progress })}
-        boardBusy={boardBusy}
-        onRequest={onRequest}
-        onDefault={onDefault}
-      />
-    ),
-    title: marketDetailTitle({
-      t,
-      title,
-      ...(version === undefined ? {} : { version }),
-      state:
-        row.state === 'installed' ? undefined : (
-          <Tag tone={marketToneOf(row)}>{stateTextOf(row, t)}</Tag>
-        ),
-      ...(terminalText === undefined ? {} : { terminal }),
-      mark: row['local'],
-    }),
-    name: row.pkg,
-    children: installedDetailPanel({
+  return (
+    <DetailShell
+      rowId={row.id}
+      t={t}
+      onBack={onBack}
+      icon={packageIcon(marketRowKind(row))}
+      tab={tab}
+      onTab={onTab}
+      variant="installed"
+      end={
+        <MarketRowControls
+          t={t}
+          row={row}
+          pending={pending}
+          {...(progress === undefined ? {} : { progress })}
+          boardBusy={boardBusy}
+          onRequest={onRequest}
+          onDefault={onDefault}
+        />
+      }
+      title={marketDetailTitle({
         t,
-        idPrefix,
-        tab: activeTab,
-        pkg: row.pkg,
-        version,
-        children: (
-          <Fragment>
-            {installedDescription(info)}
-            {notice === null ? null : <p className={styles.discoverDetailText}>{notice}</p>}
-            <MarketRowFailure
+        title,
+        ...(version === undefined ? {} : { version }),
+        state:
+          row.state === 'installed' ? undefined : (
+            <Tag tone={marketToneOf(row)}>{stateTextOf(row, t)}</Tag>
+          ),
+        ...(terminalText === undefined ? {} : { terminal }),
+        mark: row['local'],
+      })}
+      name={row.pkg}
+      pkg={row.pkg}
+      version={version}
+      overview={
+        <Fragment>
+          {installedDescription(info)}
+          {notice === null ? null : <p className={styles.discoverDetailText}>{notice}</p>}
+          <MarketRowFailure
+            t={t}
+            seat={seat.kind === 'failure' ? seat : null}
+            onRetry={onRecheck}
+            onApprove={onApproveBuilds}
+          />
+          {seat.kind === 'problem' ? (
+            <FailureCard
               t={t}
-              seat={seat.kind === 'failure' ? seat : null}
-              onRetry={onRecheck}
-              onApprove={onApproveBuilds}
+              model={seat.model}
+              extras={seat.model}
+              onRecheck={retry ?? onRecheck}
+              rechecking={seat.rechecking}
             />
-            {seat.kind === 'problem' ? (
-              <FailureCard
-                t={t}
-                model={seat.model}
-                extras={seat.model}
-                onRecheck={retry ?? onRecheck}
-                rechecking={seat.rechecking}
-              />
-            ) : null}
-            {row.hint === undefined ? null : <p className={styles.discoverMuted}>{t(row.hint.key, row.hint.params)}</p>}
-            {noteText === null ? null : (
-              <p className={row.note?.tone === 'alert' ? styles.discoverError : styles.discoverMuted}>
-                {noteText}
-              </p>
-            )}
-            {facts.length === 0 ? null : (
-              <section className={styles.discoverSection}>
-                <h4 className={styles.discoverSectionTitle}>{t('panels.market.detailSourceTitle')}</h4>
-                {detailFacts({ t, facts })}
-              </section>
-            )}
-            {row.kind === 'plugin' || row.kind === 'workbench'
-              ? null
-              : dependenciesSectionOf(t, row, dependencies, pending, onRequest, depsUnknown)}
-          </Fragment>
-        ),
-    }),
-  });
+          ) : null}
+          {row.hint === undefined ? null : <p className={styles.discoverMuted}>{t(row.hint.key, row.hint.params)}</p>}
+          {noteText === null ? null : (
+            <p className={row.note?.tone === 'alert' ? styles.discoverError : styles.discoverMuted}>
+              {noteText}
+            </p>
+          )}
+          {facts.length === 0 ? null : (
+            <section className={styles.discoverSection}>
+              <h4 className={styles.discoverSectionTitle}>{t('panels.market.detailSourceTitle')}</h4>
+              {detailFacts({ t, facts })}
+            </section>
+          )}
+          {row.kind === 'plugin' || row.kind === 'workbench'
+            ? null
+            : dependenciesSectionOf(t, row, dependencies, pending, onRequest, depsUnknown)}
+        </Fragment>
+      }
+    />
+  );
 }
 
 function depCopyPromptOf(t: Translate, row: MarketRow, need: DetailDependency): string {

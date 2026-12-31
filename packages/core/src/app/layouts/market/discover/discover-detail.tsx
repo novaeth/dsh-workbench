@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useMemo, useState } from 'react';
+import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { marketText } from '@dsh-workbench/shared';
 import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -10,10 +10,9 @@ import { displayTitleOf, latestVersionOf, offerOf, publishDateText, sourceFactRo
 import { DiscoverFacts } from './discover-facts';
 import { EntryAction, MarketIcon } from './discover-rows';
 import { DiscoverVersions } from './discover-versions';
-import { DiscoverDocPanel } from './discover-doc';
-import { DetailTabs, detailTabItems, type DetailTab } from '../detail/detail-tabs';
+import { DetailShell, useDetailTab } from '../detail/detail-shell';
 import { FactRow } from '../fact-rows';
-import { MarketDetailTop } from '../../rightbar/market-detail/market-detail-top';
+import { marketDetailTitle } from '../../rightbar/market-detail/market-detail-title';
 import styles from '../MarketPage.module.css';
 import factStyles from '../fact-rows.module.css';
 
@@ -104,82 +103,52 @@ function OverviewPanel({ t, locale, entry, latest, market, onInstall }: Overview
 
 export function DiscoverDetail(props: DiscoverDetailProps) {
   const { t, locale, entry } = props;
-  const [tab, setTab] = useState<DetailTab>('overview');
+  const [tab, setTab] = useDetailTab();
   const title = displayTitleOf(entry, locale);
   const latest = latestVersionOf(entry);
-  const idPrefix = `market-detail-${entry.name.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  const tabItems = useMemo(
-    () =>
-      detailTabItems(idPrefix, {
-        overview: t('panels.discover.tabOverview'),
-        readme: t('panels.discover.tabReadme'),
-        changelog: t('panels.discover.tabChangelog'),
-      }),
-    [idPrefix, t],
-  );
   return (
-    <div className={styles.discoverDetail} data-market-detail={entry.name}>
-      <MarketDetailTop
-        t={t}
-        onBack={props.onBack}
-        backLabelKey="panels.discover.detailBack"
-        icon={<MarketIcon src={entry.icon} />}
-        end={
-          latest === undefined ? undefined : (
-            <div className={styles.marketDetailEnd}>
-              <EntryAction
-                t={t}
-                entry={entry}
-                title={title}
-                onInstall={props.onInstall}
-                onShowInstalled={props.onShowInstalled}
-              />
-            </div>
-          )
-        }
-        tabs={<DetailTabs items={tabItems} value={tab} onChange={setTab} label={t('panels.discover.detailTabs')} />}
-      >
-        <div className={styles.discoverMain}>
-          <div className={styles.discoverTitleRow}>
-            <h3 className={styles.discoverDetailTitle}>{title}</h3>
-            {latest === undefined ? null : <Tag tone="neutral">{latest.version}</Tag>}
-          </div>
-          {title === entry.name ? null : <span className={styles.discoverMeta}>{entry.name}</span>}
-        </div>
-      </MarketDetailTop>
-      {tab === 'overview' ? (
-        <div
-          className={styles.discoverDetailPanel}
-          id={`${idPrefix}-panel-overview`}
-          role="tabpanel"
-          aria-labelledby={`${idPrefix}-tab-overview`}
-        >
-          <OverviewPanel
+    <DetailShell
+      rowId={entry.name}
+      t={t}
+      onBack={props.onBack}
+      backLabelKey="panels.discover.detailBack"
+      icon={<MarketIcon src={entry.icon} />}
+      end={
+        latest === undefined ? undefined : (
+          <EntryAction
             t={t}
-            locale={locale}
             entry={entry}
-            latest={latest}
-            market={props.market}
+            title={title}
             onInstall={props.onInstall}
+            onShowInstalled={props.onShowInstalled}
           />
-        </div>
-      ) : null}
-      {tab === 'overview' || latest === undefined ? null : (
-        <div
-          className={styles.discoverDetailPanel}
-          id={`${idPrefix}-panel-${tab}`}
-          role="tabpanel"
-          aria-labelledby={`${idPrefix}-tab-${tab}`}
-        >
-          <DiscoverDocPanel
-            key={`${latest.version}:${tab}`}
-            t={t}
-            name={entry.name}
-            version={latest.version}
-            kind={tab}
-          />
-        </div>
-      )}
-    </div>
+        )
+      }
+      tab={tab}
+      onTab={setTab}
+      variant="discover"
+      title={
+        <>
+          {marketDetailTitle({
+            t,
+            title,
+            ...(latest === undefined ? {} : { version: latest.version }),
+          })}
+          {title === entry.name ? null : <span className={styles.discoverMeta}>{entry.name}</span>}
+        </>
+      }
+      pkg={entry.name}
+      version={latest?.version}
+      overview={
+        <OverviewPanel
+          t={t}
+          locale={locale}
+          entry={entry}
+          latest={latest}
+          market={props.market}
+          onInstall={props.onInstall}
+        />
+      }
+    />
   );
 }

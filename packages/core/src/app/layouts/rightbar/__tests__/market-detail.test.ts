@@ -4,6 +4,7 @@ import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { TerminalState } from '../market-rows/market-display';
 import { MarketDetail } from '../market-detail/market-detail';
+import { DetailShell } from '../../market/detail/detail-shell';
 import { FactRow, FactRows } from '../../market/fact-rows';
 import { rowOf } from './row-fixture';
 
@@ -34,7 +35,7 @@ function texts(node: unknown, out: string[] = []): string[] {
     if (typeof child === 'string') out.push(child);
     else texts(child, out);
   }
-  if (element.type === FactRows || element.type === FactRow) {
+  if (element.type === FactRows || element.type === FactRow || element.type === DetailShell) {
     const render = element.type as (props: Record<string, unknown>) => unknown;
     texts(render(props), out);
   }

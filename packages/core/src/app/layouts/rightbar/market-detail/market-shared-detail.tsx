@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useState } from 'react';
+import { Fragment, createElement as h } from 'react';
 import { toneOfShared } from '../market-rows/market-level';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -16,13 +16,8 @@ import { targetIdOfId } from '../market-state/market-target';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { marketDetailTitle } from './market-detail-title';
 import { detailFacts } from '../../market/detail/detail-facts';
-import {
-  installedDescription,
-  installedDetailPanel,
-  marketDetailShell,
-  type InstalledDetailCommonProps,
-} from './installed-detail-parts';
-import type { DetailTab } from '../../market/detail/detail-tabs';
+import { DetailShell, useDetailTab } from '../../market/detail/detail-shell';
+import { installedDescription, type InstalledDetailCommonProps } from './installed-detail-parts';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
 import styles from '../../market/MarketPage.module.css';
 import type {
@@ -63,7 +58,6 @@ export function SharedDetail({
   onTab,
   info,
 }: SharedDetailProps) {
-  const activeTab = tab ?? 'overview';
   const running = pending !== null && pending.id === row.id ? pending : null;
   const target = targetIdOfId(row.id);
   const progress = display?.progress.get(target);
@@ -74,59 +68,54 @@ export function SharedDetail({
   const pkg = sharedPackageOf(row);
   const facts = sharedDetailFacts(row, t, info);
   const failureSeat = failure === null ? null : marketFailureSeatOf({ t, failure, rechecking });
-  const idPrefix = `shared-detail-${row.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  return marketDetailShell({
-    rowId: row.id,
-    t,
-    onBack,
-    icon: packageIcon(sharedRowKind(row)),
-    idPrefix,
-    activeTab,
-    onTab,
-    labelKey: 'panels.market.detailSharedTabs',
-    end: (
-      <SharedActions
-        t={t}
-        actions={actions}
-        running={running}
-        {...(progress === undefined ? {} : { progress })}
-        locked={locked}
-        onAct={onAct}
-      />
-    ),
-    title: marketDetailTitle({
-      t,
-      title: row.label,
-      ...(version === undefined ? {} : { version }),
-      state:
-        row.state === 'installed' ? undefined : (
-          <Tag tone={toneOfShared(row.state)}>{sharedStateTextOf(row.state, t)}</Tag>
-        ),
-      ...(terminal === undefined ? {} : { terminal }),
-    }),
-    children: installedDetailPanel({
+  return (
+    <DetailShell
+      variant="shared"
+      rowId={row.id}
+      t={t}
+      onBack={onBack}
+      end={
+        <SharedActions
+          t={t}
+          actions={actions}
+          running={running}
+          {...(progress === undefined ? {} : { progress })}
+          locked={locked}
+          onAct={onAct}
+        />
+      }
+      icon={packageIcon(sharedRowKind(row))}
+      title={marketDetailTitle({
         t,
-        idPrefix,
-        tab: activeTab,
-        pkg,
-        version,
-        children: (
-          <Fragment>
-            {installedDescription(info)}
-            <MarketRowFailure
-              t={t}
-              seat={failureSeat}
-              onRetry={onRecheck}
-              onApprove={onApproveBuilds}
-            />
-            <section className={styles.discoverSection}>
-              <h4 className={styles.discoverSectionTitle}>{t('panels.market.detailSharedTitle')}</h4>
-              {detailFacts({ t, facts })}
-            </section>
-          </Fragment>
-        ),
-    }),
-  });
+        title: row.label,
+        ...(version === undefined ? {} : { version }),
+        state:
+          row.state === 'installed' ? undefined : (
+            <Tag tone={toneOfShared(row.state)}>{sharedStateTextOf(row.state, t)}</Tag>
+          ),
+        ...(terminal === undefined ? {} : { terminal }),
+      })}
+      tab={tab}
+      onTab={onTab}
+      pkg={pkg}
+      version={version}
+      overview={
+        <Fragment>
+          {installedDescription(info)}
+          <MarketRowFailure
+            t={t}
+            seat={failureSeat}
+            onRetry={onRecheck}
+            onApprove={onApproveBuilds}
+          />
+          <section className={styles.discoverSection}>
+            <h4 className={styles.discoverSectionTitle}>{t('panels.market.detailSharedTitle')}</h4>
+            {detailFacts({ t, facts })}
+          </section>
+        </Fragment>
+      }
+    />
+  );
 }
 
 export interface SharedDetailPageProps {
@@ -138,7 +127,7 @@ export interface SharedDetailPageProps {
 }
 
 export function SharedDetailPage({ t, row, detail, display, actions }: SharedDetailPageProps) {
-  const [tab, setTab] = useState<DetailTab>('overview');
+  const [tab, setTab] = useDetailTab();
   const info = useInstalledInfo(sharedPackageOf(row));
   const { display: displayState, pending, failed } = display;
   const { onBack } = detail;
