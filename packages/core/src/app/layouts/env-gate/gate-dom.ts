@@ -1,8 +1,9 @@
-import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Translate } from '@dsh-workbench/shared';
+import { createCopyFlash } from '@dsh-workbench/shared';
 import type { FixAction, FixCardData, FixLink, FixMethod, FixStep } from './gate-view';
 import { EXTENSIONS_URL, METHOD_MARKERS } from './gate-view';
 import { BRAND_MARK_GEOMETRY } from '@dsh-workbench/shared';
+
 import styles from './BootGate.module.css';
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -115,17 +116,13 @@ function commandRow(t: Translate): { row: HTMLElement; set(text: string | undefi
   row.append(code, copy);
 
   let text: string | undefined;
+  const flash = createCopyFlash();
 
   copy.addEventListener('click', () => {
     if (text === undefined) return;
-    void writeClipboard(text).then((ok) => {
-      if (!ok) return;
-      copy.replaceChildren(svgIcon('check'));
-      copy.title = t('env.copied');
-      setTimeout(() => {
-        copy.replaceChildren(svgIcon('copy'));
-        copy.title = t('env.copyCommand');
-      }, 1500);
+    flash.copy(text, (copied) => {
+      copy.replaceChildren(svgIcon(copied ? 'check' : 'copy'));
+      copy.title = t(copied ? 'env.copied' : 'env.copyCommand');
     });
   });
 
@@ -169,14 +166,11 @@ export function createFixCard(t: Translate, wiring: FixCardWiring): FixCardView 
       return node;
     }
     node.textContent = t('askAgent.copy');
+    const flash = createCopyFlash();
     node.addEventListener('click', () => {
       if (prompt === '') return;
-      void writeClipboard(prompt).then((ok) => {
-        if (!ok) return;
-        node.textContent = t('askAgent.copied');
-        setTimeout(() => {
-          node.textContent = t('askAgent.copy');
-        }, 1500);
+      flash.copy(prompt, (copied) => {
+        node.textContent = copied ? t('askAgent.copied') : t('askAgent.copy');
       });
     });
     return node;

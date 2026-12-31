@@ -9,8 +9,6 @@ import { Note } from '../../feedback/Note.js';
 import { FormActions } from '../../form/layout/FormActions.js';
 import styles from './CardBoundary.module.css';
 
-const COPIED_MS = 1500;
-
 /**
  * `CardBoundary` 的契约：被守的 unit、重来键与失败回调。
  */
@@ -81,7 +79,7 @@ function stateOf(reason: string | null): CardBoundaryState {
 export class CardBoundary extends Component<CardBoundaryProps, CardBoundaryState> {
   override state: CardBoundaryState = stateOf(null);
 
-  private readonly flash = createCopyFlash(COPIED_MS);
+  private readonly flash = createCopyFlash();
 
   private lastCorrId: string | undefined;
 

@@ -1,17 +1,15 @@
 import { createElement as h, useCallback, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
+import { useCopyFlash } from '@dsh-workbench/shared';
 import {
   Button,
   IconChevronDownOutlineRegular,
   StateDot,
   TerminalBlock,
-  writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { TerminalBlockLabels } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 import styles from './FailureCard.module.css';
-
-const COPIED_MS = 1200;
 
 function terminalLabels(t: Translate): TerminalBlockLabels {
   return {
@@ -46,16 +44,15 @@ export function FailureCard({
   readonly rechecking: boolean;
 }) {
   const hasOutput = model.command !== '' || model.output !== '';
-  const [copied, setCopied] = useState<'fix' | 'agent' | null>(null);
+  const { copied, copy } = useCopyFlash<'fix' | 'agent'>();
   const [open, setOpen] = useState(false);
 
-  const onCopy = useCallback((kind: 'fix' | 'agent', text: string) => {
-    void writeClipboard(text).then((ok) => {
-      if (!ok) return;
-      setCopied(kind);
-      setTimeout(() => setCopied(null), COPIED_MS);
-    });
-  }, []);
+  const onCopy = useCallback(
+    (kind: 'fix' | 'agent', text: string) => {
+      copy(kind, text);
+    },
+    [copy],
+  );
 
   const fix = model.fix;
   const askAgent = extras?.askAgent ?? '';

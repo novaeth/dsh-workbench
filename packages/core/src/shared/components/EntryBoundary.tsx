@@ -3,8 +3,6 @@ import { createCopyFlash, faultPromptOf, firstLineOf, type Translate } from '@ds
 import { reasonOf, reportEntrySkip } from '../hooks/runtime/entry-report';
 import styles from './EntryBoundary.module.css';
 
-const COPIED_MS = 1500;
-
 interface EntryBoundaryProps {
   readonly label: string;
   readonly t?: Translate | undefined;
@@ -32,7 +30,7 @@ export function entryPromptOf(label: string, reason: string, t: Translate): stri
 export class EntryBoundary extends Component<EntryBoundaryProps, EntryBoundaryState> {
   override state: EntryBoundaryState = { failed: false, reason: '', copied: false };
 
-  private readonly flash = createCopyFlash(COPIED_MS);
+  private readonly flash = createCopyFlash();
 
   static getDerivedStateFromError(error: unknown): EntryBoundaryState {
     return { failed: true, reason: reasonOf(error), copied: false };

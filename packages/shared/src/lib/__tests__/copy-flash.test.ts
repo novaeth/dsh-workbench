@@ -5,7 +5,7 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
 }));
 
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
-import { createCopyFlash } from '../copy-flash.js';
+import { COPIED_MS, createCopyFlash } from '../copy-flash.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -53,6 +53,22 @@ describe('复制一下亮一会儿再复原', () => {
     vi.advanceTimersByTime(1500);
 
     expect(seen).toEqual([true, true, false]);
+    flash.dispose();
+  });
+
+  it('★ 默认时长只有一档：不传 ms 也按 COPIED_MS 复位', async () => {
+    vi.useFakeTimers();
+    expect(COPIED_MS).toBe(1500);
+    const seen: boolean[] = [];
+    const flash = createCopyFlash();
+
+    flash.copy('提示词', (copied) => seen.push(copied));
+    await Promise.resolve();
+    await Promise.resolve();
+    vi.advanceTimersByTime(1499);
+    expect(seen).toEqual([true]);
+    vi.advanceTimersByTime(1);
+    expect(seen).toEqual([true, false]);
     flash.dispose();
   });
 

@@ -2,8 +2,8 @@ import { Fragment, createElement as h, useCallback, useMemo, useState } from 're
 import type { ProfileCreateApplied, ProfileCreateSnapshot } from '@dsh-workbench/shared/contract/protocol/profile-create';
 import { PROFILE_CREATE_RESOURCE, PROFILE_CREATE_ROUTE } from '@dsh-workbench/shared/contract/protocol/profile-create';
 import type { Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS, Note, SelectField, TextField, preferredProfileSource } from '@dsh-workbench/shared';
-import { Button, Checkbox, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
+import { MIN_BUSY_MS, Note, SelectField, TextField, preferredProfileSource, useCopyFlash } from '@dsh-workbench/shared';
+import { Button, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives';
 import { FormRow, FormRows } from '@dsh-workbench/shared';
 import { useApiResource } from '@/shared/hooks/data/use-api-resource';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
@@ -11,7 +11,6 @@ import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import { SettingsDisclosure } from '../rows/SettingsDisclosure';
 import styles from './NewWorkbenchItem.module.css';
 
-const COPIED_MS = 1200;
 const NAME_ID = 'workbench-settings-new-name';
 
 export interface NewWorkbenchItemProps {
@@ -29,7 +28,7 @@ export function NewWorkbenchItem({ t }: NewWorkbenchItemProps): JSX.Element {
   const [copy, setCopy] = useState<CopyFlags>({ settings: true });
   const [revision, setRevision] = useState(0);
   const [applied, setApplied] = useState<ProfileCreateApplied | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: flashCopy } = useCopyFlash();
   const snapshot = useApiResource<ProfileCreateSnapshot>(
     PROFILE_CREATE_ROUTE,
     {},
@@ -68,12 +67,8 @@ export function NewWorkbenchItem({ t }: NewWorkbenchItemProps): JSX.Element {
   const command = applied?.command;
   const copyCommand = useCallback((): void => {
     if (command === undefined) return;
-    void writeClipboard(command).then((ok) => {
-      if (!ok) return;
-      setCopied(true);
-      setTimeout(() => setCopied(false), COPIED_MS);
-    });
-  }, [command]);
+    flashCopy('command', command);
+  }, [command, flashCopy]);
 
   return (
     <SettingsDisclosure
@@ -146,7 +141,7 @@ export function NewWorkbenchItem({ t }: NewWorkbenchItemProps): JSX.Element {
                 <div className={styles.commandRow}>
                   <code className={styles.command}>{command}</code>
                   <Button variant="ghost" size="sm" onClick={copyCommand}>
-                    {copied ? t('profileCreate.copied') : t('profileCreate.copyCommand')}
+                    {copied === 'command' ? t('profileCreate.copied') : t('profileCreate.copyCommand')}
                   </Button>
                 </div>
               </>

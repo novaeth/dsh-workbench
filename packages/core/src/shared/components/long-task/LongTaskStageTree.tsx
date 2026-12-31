@@ -6,8 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { LongTaskSnapshot, LongTaskStage, Translate } from '@dsh-workbench/shared';
-import { LongTaskNeedBlock } from '@dsh-workbench/shared';
-import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
+import { LongTaskNeedBlock, useCopyFlash } from '@dsh-workbench/shared';
 import { stageInterventionOf } from './long-task-intervention';
 import {
   activeStageOf,
@@ -72,15 +71,8 @@ export function LongTaskStageTree({
   const root = useRef<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState<Readonly<Record<string, boolean | undefined>>>({});
   const [openSections, setOpenSections] = useState<Readonly<Record<string, boolean | undefined>>>({});
-  const [copied, setCopied] = useState<string | null>(null);
+  const { copied, copy: copyOf } = useCopyFlash();
   const activeId = activeStageOf(snapshot.stages)?.id ?? '';
-  const copyOf = (key: string, text: string): void => {
-    void writeClipboard(text);
-    setCopied(key);
-    globalThis.setTimeout(() => {
-      setCopied((current) => (current === key ? null : current));
-    }, 1200);
-  };
 
   const sectionOpen = (key: string): boolean => openSections[key] === true;
   const toggleSection = (key: string) => (): void => {

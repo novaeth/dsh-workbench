@@ -52,7 +52,7 @@ vi.mock('react', () => {
   };
 });
 
-const clipboard = vi.hoisted(() => vi.fn());
+const clipboard = vi.hoisted(() => vi.fn(async () => true));
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
@@ -719,13 +719,15 @@ describe('阶段树：产物与链接的边界', () => {
     expect(findAll(view.tree, (node) => node.props['href'] === 'https://example.com/pr')).toHaveLength(1);
   });
 
-  it('产物可以复制：名字、sha、取回地址一起进剪贴板', () => {
+  it('产物可以复制：名字、sha、取回地址一起进剪贴板', async () => {
     clipboard.mockClear();
     const view = mount({ snapshot: baseSnapshot(), t });
     click(toggleOf(view.tree, 'release').node);
     const copy = findAll(view.tree, (node) => textOf(node) === '复制' && typeof node.props['onClick'] === 'function')[0];
     expect(copy).toBeDefined();
     click(copy.node);
+    await Promise.resolve();
+    await Promise.resolve();
 
     expect(clipboard).toHaveBeenCalledWith('发布包\nhttps://example.com/pkg');
     expect(textOf(view.tree)).toContain('已复制');

@@ -1,5 +1,6 @@
 import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
+import { useCopyFlash } from '@dsh-workbench/shared';
 import { Button, IconWarningOutlineRegular, MarkdownText, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import { markdownLabelsOf } from '../../market/discover/discover-doc';
 import { unreadableBadgeText, unreadableLead, unreadableTitle, type UnreadableModuleRow } from './market-unreadable-text';
@@ -22,14 +23,11 @@ export function MarketUnreadableBadge({
   readonly rows: readonly UnreadableModuleRow[];
 }): JSX.Element | null {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFlash<'all'>();
   if (rows.length === 0) return null;
 
   const copyAll = (): void => {
-    void globalThis.navigator?.clipboard?.writeText(rows.map(lineOf).join('\n')).then(() => {
-      setCopied(true);
-      globalThis.setTimeout(() => setCopied(false), 1500);
-    });
+    copy('all', rows.map(lineOf).join('\n'));
   };
 
   return (
@@ -54,7 +52,7 @@ export function MarketUnreadableBadge({
         closeLabel={t('market.unreadable.close')}
         footer={
           <Button type="button" size="sm" variant="outline" onClick={copyAll}>
-            {copied ? t('market.unreadable.copied') : t('market.unreadable.copy')}
+            {copied === 'all' ? t('market.unreadable.copied') : t('market.unreadable.copy')}
           </Button>
         }
       >
