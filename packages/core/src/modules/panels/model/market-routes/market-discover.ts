@@ -29,6 +29,7 @@ import {
   marketEntryLabels,
   marketInstallTarget,
   marketSourceOf,
+  sameSourceUrl,
 } from '@dsh-workbench/shared/host-internal/supply';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
@@ -77,10 +78,6 @@ const DEFAULT_TIMEOUT_MS = 15 * 1000;
 const ENTRY_CONCURRENCY = 2;
 const VERSION_CONCURRENCY = 4;
 const CORE_PEER = PLUGIN_ID;
-
-function normalizedRepo(value: string): string {
-  return value.trim().replace(/^git\+/, '').replace(/\.git$/, '').toLowerCase();
-}
 
 function stateOf(installed: ProfileModule | undefined, version: string, latest: string): DiscoverInstallState {
   if (installed === undefined) return 'not-installed';
@@ -148,7 +145,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
   async function gitPeer(source: MarketSourceConfig, version: MarketIndexVersion): Promise<string | undefined> {
     const git = version.source;
     if (git.type !== 'git') return undefined;
-    if (normalizedRepo(git.url) !== normalizedRepo(source.url)) return undefined;
+    if (!sameSourceUrl(source.url, git.url)) return undefined;
     if (blobs === undefined) return undefined;
     const key = `${git.commit}|${git.path ?? ''}`;
     const cached = peerCache.get(key);

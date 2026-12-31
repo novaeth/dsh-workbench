@@ -134,11 +134,12 @@ function urlKeyOf(url: string): string {
 }
 
 function sourceKeyOf(url: string): string {
-  if (isGitForm(url)) {
-    const repo = repoKeyOf(url);
+  const text = url.replace(/^git\+/, '');
+  if (isGitForm(text)) {
+    const repo = repoKeyOf(text);
     if (repo !== undefined) return repo;
   }
-  return urlKeyOf(url);
+  return urlKeyOf(text);
 }
 
 export function sameSourceUrl(left: string, right: string): boolean {

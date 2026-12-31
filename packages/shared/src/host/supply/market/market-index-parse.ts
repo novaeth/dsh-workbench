@@ -19,7 +19,7 @@ import { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem } from '../../../lib/market-s
 import { isPackageName } from '../../data/spec.js';
 import { compareVersions, isValidVersion } from '../../runtime/version/version.js';
 
-export { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem } from '../../../lib/market-source-address.js';
+export { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem, sameSourceUrl } from '../../../lib/market-source-address.js';
 
 const GIT_COMMIT = /^[0-9a-f]{40}$/;
 const MAX_ICON_CHARS = 32 * 1024;

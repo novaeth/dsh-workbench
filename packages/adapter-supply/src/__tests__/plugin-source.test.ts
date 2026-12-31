@@ -74,6 +74,25 @@ describe('resolvePluginSource：git / local', () => {
     expect(resolved.steps.some((step) => step.kind === 'run' && /\bplugin (?:install|uninstall|update|list)\b/.test(step.line))).toBe(false);
   });
 
+  it('git：没给站点名时从 git 地址的 path 末段起名', () => {
+    vi.stubEnv('DSH_HOME', DSH_HOME);
+    for (const url of [
+      'git@git.example:team/demo.git',
+      'ssh://git@git.example/team/demo.git',
+      'git+https://git.example/team/demo.git',
+    ]) {
+      const resolved = resolvePluginSource({ kind: 'git', url }, {}, {});
+      if (!resolved.ok) throw new Error(`应该解析得出：${url}`);
+      expect(resolved.steps).toContainEqual({
+        kind: 'link',
+        target: at('plugins-git', 'demo'),
+        path: SITE,
+        category: 'finish',
+      });
+    }
+    expect(resolvePluginSource({ kind: 'git', url: 'file:./demo' }, {})).toEqual({ ok: false, problem: 'malformed' });
+  });
+
   it('local：从环境变量读路径并直接链本地插件根目录', () => {
     vi.stubEnv('DSH_HOME', DSH_HOME);
     const resolved = resolvePluginSource(

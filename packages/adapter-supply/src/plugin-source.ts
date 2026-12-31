@@ -6,6 +6,7 @@ import type {
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
+import { gitAddressOf } from '@dsh-workbench/shared/host-internal/base';
 import { planLineOf, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { npmRegistryOf, pluginManifestOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
@@ -86,9 +87,10 @@ function adapterSiteNameOf(plugin: string, packageName: string): string {
 function gitSiteNameOf(url: string, plugin: string): string {
   const explicit = plugin.trim();
   if (explicit !== '') return explicit;
-  const clean = url.trim().replace(/\.git$/i, '');
-  const last = Math.max(clean.lastIndexOf('/'), clean.lastIndexOf(':'));
-  return (last < 0 ? clean : clean.slice(last + 1)).trim();
+  const address = gitAddressOf(url);
+  if (address === undefined) return '';
+  const segments = address.path.split('/').filter((one) => one !== '');
+  return (segments[segments.length - 1] ?? '').replace(/\.git$/i, '').trim();
 }
 
 function localSiteNameOf(localPath: string, plugin: string): string {

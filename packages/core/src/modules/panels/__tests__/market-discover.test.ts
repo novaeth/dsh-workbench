@@ -272,6 +272,31 @@ describe('git 条的 peer 从缓存仓库读', () => {
     );
     rmSync(repoDir, { recursive: true, force: true });
   });
+
+  it('★ 索引源是 ssh、条目 git.url 是 https 时仍认同一仓库并读 peer', async () => {
+    const repoDir = mkdtempSync(join(tmpdir(), 'wb-discover-repo-'));
+    mkdirSync(join(repoDir, 'repo.git'), { recursive: true });
+    const runGit: GitRunner = async (args) => {
+      const stdout =
+        args[0] === 'show' ? JSON.stringify({ peerDependencies: { '@dsh-workbench/core': '^0.3.0' } }) : '';
+      return { exitCode: 0, stdout, stderr: '', timedOut: false };
+    };
+    const sshSource: MarketSourceConfig = {
+      ...SOURCE,
+      url: 'ssh://git@git.company.com/wb/market.git',
+    };
+    const discover = setup({
+      index: indexOf([entry('@a/x', '0.1.0')]),
+      runGit,
+      repoDir,
+      sources: [sshSource],
+    });
+    const payload = await discover.snapshot();
+    const row = payload.entries[0]?.versions[0];
+    expect(row?.peer).toBe('^0.3.0');
+    expect(row?.compat).toBe('ok');
+    rmSync(repoDir, { recursive: true, force: true });
+  });
 });
 
 describe('模块文档', () => {

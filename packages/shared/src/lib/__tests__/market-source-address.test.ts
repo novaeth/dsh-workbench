@@ -166,9 +166,19 @@ describe('sameSourceUrl：按规范地址比', () => {
     expect(sameSourceUrl('git@host:a.git', 'https://host/a.git')).toBe(true);
     expect(sameSourceUrl('git@host:a.git', 'ssh://git@host/a.git')).toBe(true);
     expect(sameSourceUrl('git+ssh://git@host/a.git', 'https://host/a.git')).toBe(true);
+    expect(sameSourceUrl('git+https://host/a.git', 'https://host/a.git')).toBe(true);
     expect(sameSourceUrl('ssh://git@host:22/a.git', 'git@host:a.git')).toBe(true);
     expect(sameSourceUrl('https://HOST/a.git/', 'git@host:a.git')).toBe(true);
     expect(sameSourceUrl('  git@host:a.git  ', 'https://host/a.git')).toBe(true);
+  });
+
+  it('ssh / scp / git+ 写法与 https 同源；没有 .git 的路径不算 git 形态', () => {
+    expect(sameSourceUrl('git@host:a/b.git', 'https://host/a/b.git')).toBe(true);
+    expect(sameSourceUrl('git+ssh://git@host/a/b.git', 'https://host/a/b.git')).toBe(true);
+    expect(sameSourceUrl('ssh://git@host/a/b.git', 'https://host/a/b.git')).toBe(true);
+    expect(sameSourceUrl('git+https://host/a/b.git', 'https://host/a/b.git')).toBe(true);
+    expect(sameSourceUrl('https://host/a/b/', 'https://host/a/b.git')).toBe(false);
+    expect(sameSourceUrl('git+https://host:443/a/b.git', 'https://host/a/b.git')).toBe(true);
   });
 
   it('不同仓库 / 不同端口 / http 与 https 索引算不同源', () => {
