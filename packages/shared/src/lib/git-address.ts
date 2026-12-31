@@ -12,6 +12,7 @@ export interface GitTransportCandidate {
 }
 
 const SCP = /^(?:([A-Za-z0-9._-]+)@)?([A-Za-z0-9.-]+):(?!\/)(\S+)$/;
+const SCP_PROTOCOL_WORD = /^(?:file|link|npm|workspace|git|https?|ssh|github|gitlab|bitbucket)$/i;
 
 export function gitSourceTextOf(url: string): string {
   return url.trim().replace(/^git\+/, '');
@@ -51,11 +52,13 @@ export function gitAddressOf(url: string): GitAddress | undefined {
   }
   const scp = SCP.exec(text);
   if (scp === null) return undefined;
+  const host = scp[2] ?? '';
+  if (scp[1] === undefined && (!host.includes('.') || SCP_PROTOCOL_WORD.test(host))) return undefined;
   const path = gitPathTextOf(scp[3] ?? '');
   if (path === '') return undefined;
   return {
     kind: 'ssh',
-    host: scp[2] ?? '',
+    host,
     path,
     ...(scp[1] === undefined ? {} : { user: scp[1] }),
   };

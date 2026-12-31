@@ -85,6 +85,21 @@ describe('包注册表写入的边界', () => {
     );
   });
 
+  it('★ scp 写法的 Git 装的模块：同样拒绝改注册表', async () => {
+    const root = tempProfile();
+    const action = packageRegistryAction({
+      profileDir: root,
+      specOf: () => 'git@github.com:someone/mod.git',
+      installed: () => ({ version: '1.0.0' }),
+      workbench: () => undefined,
+      effective: () => undefined,
+    });
+
+    await expect(action.handle({ pkg: '@a/mod', registry: 'https://new.example' })).rejects.toThrow(
+      '更新不经过包注册表',
+    );
+  });
+
   it('本地 link 的工作台：拒绝改注册表', async () => {
     const root = tempProfile();
     const action = packageRegistryAction({

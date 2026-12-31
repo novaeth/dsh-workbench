@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { localSpecPathOf } from '../../lib/install-spec-source.js';
 
 const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 const VERSION = /^[a-zA-Z0-9][a-zA-Z0-9._+-]*$/;
@@ -23,8 +24,8 @@ export function splitNpmSpec(spec: string): NpmRef | undefined {
 }
 
 export function localDirOf(spec: string): string | undefined {
-  const dir = spec.trim().replace(/^(?:file|link):/, '');
-  return path.isAbsolute(dir) ? dir : undefined;
+  const dir = localSpecPathOf(spec);
+  return dir !== undefined && path.isAbsolute(dir) ? dir : undefined;
 }
 
 export function refusalReason(): string {

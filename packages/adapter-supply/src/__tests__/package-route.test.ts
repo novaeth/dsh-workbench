@@ -263,6 +263,23 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
     expect(runLines(plan.steps).some((line) => line.includes('plugin uninstall'))).toBe(false);
   });
 
+  it('★ 相对 file: / link: 也按本地目录给安装计划（不再 malformed）', () => {
+    vi.stubEnv('DSH_HOME', DSH_HOME);
+    for (const [spec, target] of [
+      ['file:./plugins/demo', './plugins/demo'],
+      ['./plugins/demo', './plugins/demo'],
+    ] as const) {
+      const plan = pluginInstallPlan({ spec, command: 'opencli' });
+      if (!plan.ok) throw new Error('这条该装得上');
+      expect(plan.steps[0], spec).toEqual({
+        kind: 'link',
+        target,
+        path: path.join(DSH_HOME, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo'),
+        category: 'finish',
+      });
+    }
+  });
+
   it('不是 npm 包名也不是本地目录 → malformed（不猜地址）', () => {
     expect(pluginInstallPlan({ spec: 'github:o/r', command: 'opencli' })).toEqual({
       ok: false,

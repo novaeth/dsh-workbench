@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { localSpecPathOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstallFailure, PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
@@ -15,7 +15,6 @@ import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { profileBundlesOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
 import { marketSpecPackage, rosterOf, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 import { type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import { localDirOf } from '@dsh-workbench/shared/host-internal/data';
 import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';
@@ -79,7 +78,7 @@ export function bundleNameOf(change: BundleChange, spec: string): string {
 }
 
 function installedPluginName(spec: string, pkg: string, files: PluginFiles | undefined): string | undefined {
-  const local = localDirOf(spec);
+  const local = localSpecPathOf(spec);
   return pluginNameOf(local === undefined ? { package: pkg } : { package: local, local: true }, files);
 }
 
@@ -505,7 +504,7 @@ async function installPluginRouted(
   deps.ledger?.intend({
     package: pkg,
     ...(registry === undefined ? {} : { registry }),
-    ...(localDirOf(spec) === undefined ? {} : { local: true }),
+    ...(localSpecPathOf(spec) === undefined ? {} : { local: true }),
   });
   const report = deps.options?.report;
   try {

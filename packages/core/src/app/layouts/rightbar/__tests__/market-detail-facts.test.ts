@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
-import { installSourceOf, isDirectSourceSpec, marketDetailFacts } from '../market-detail/market-detail-facts';
+import { installSourceOf, marketDetailFacts } from '../market-detail/market-detail-facts';
 import { rowOf as baseRowOf } from './row-fixture';
 
 const t = ((key: string) => key) as Translate;
@@ -26,19 +26,25 @@ describe('安装源那一格：认得出写死的来源，也认得出注册表'
     }
   });
 
-  it('★ 带协议前缀的 spec 就是安装源本身（Git / 本地目录 / 压缩包）', () => {
+  it('★ 直连来源的 spec 就是安装源本身（Git / 本地目录 / 压缩包）', () => {
     for (const spec of [
       'github:acme/mod#abc123',
       'git+ssh://git@example.com/acme/mod.git',
+      'git@github.com:acme/mod.git',
       'https://example.com/acme/mod.tgz',
-      'file:../mod',
-      'link:/Users/me/diy/packages/mod',
       '/Users/me/diy/packages/mod',
     ]) {
-      expect(isDirectSourceSpec(spec), spec).toBe(true);
+      expect(installSourceOf(rowOf({ pkg: '@a/hello', spec, registry: 'https://r.example/' }), t), spec).toEqual({
+        text: spec,
+        code: true,
+      });
     }
-    expect(isDirectSourceSpec('^0.1.2')).toBe(false);
-    expect(isDirectSourceSpec('latest')).toBe(false);
+    for (const spec of ['file:../mod', 'link:/Users/me/diy/packages/mod']) {
+      expect(installSourceOf(rowOf({ pkg: '@a/hello', spec, registry: 'https://r.example/' }), t), spec).toEqual({
+        text: spec.slice(spec.indexOf(':') + 1),
+        code: false,
+      });
+    }
   });
 
   it('★ 注册表来源的版本范围：只留包注册表，依赖声明另起一行', () => {

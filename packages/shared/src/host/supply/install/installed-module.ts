@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { DshHostContext } from '../../../api/dsh.js';
 import { optionalOf } from '../../../lib/optional.js';
+import { installSpecSourceOf } from '../../../lib/install-spec-source.js';
 import { asRecord } from '../../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../../contract/unit/unit-declaration.js';
 import { corePeerOfManifest } from '../../runtime/version/core-peer.js';
@@ -431,24 +432,12 @@ export function declaredPluginCommands(profileDir: string | null): ReadonlyMap<s
   return rosterOf(profileDir).pluginCommands();
 }
 
-const PACKED_ARTIFACT = /\.(?:tgz|tar\.gz|tar)$/i;
-
 export function isPackedArtifactSpec(spec: string): boolean {
-  const trimmed = spec.trim();
-  const pkgPath = trimmed.startsWith('file:') ? trimmed.slice('file:'.length) : trimmed;
-  return PACKED_ARTIFACT.test(pkgPath);
+  return installSpecSourceOf(spec).kind === 'packed';
 }
 
 export function isLocalDependencySpec(spec: string): boolean {
-  const trimmed = spec.trim();
-  if (isPackedArtifactSpec(trimmed)) return false;
-  return (
-    trimmed.startsWith('link:') ||
-    trimmed.startsWith('file:') ||
-    trimmed.startsWith('./') ||
-    trimmed.startsWith('../') ||
-    trimmed.startsWith('/')
-  );
+  return installSpecSourceOf(spec).kind === 'local';
 }
 
 const LINK_SPEC_PREFIX = 'link:';
@@ -468,23 +457,7 @@ export function isManagedLinkSpec(spec: string, versionsDir: string, baseDir: st
 }
 
 export function isUpdatableRegistrySpec(spec: string): boolean {
-  const trimmed = spec.trim();
-  if (trimmed === '') return true;
-  if (trimmed.startsWith('npm:')) {
-    const rest = trimmed.slice('npm:'.length);
-    if (/^[a-z][a-z0-9+.-]*:/i.test(rest)) return false;
-    const match = /^(?:@[^/@]+\/)?[^@/]+(?:@(.+))?$/.exec(rest);
-    if (match === null) return false;
-    const target = match[1];
-    if (target === undefined) return true;
-    return !/[\\/]/.test(target) && !/^[a-z][a-z0-9+.-]*:/i.test(target);
-  }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return false;
-  if (/^[^@/\s]+@[^:/\s]+:/.test(trimmed)) return false;
-  if (/[\\/]/.test(trimmed)) return false;
-  if (trimmed === '.' || trimmed === '..') return false;
-  if (/\.(?:tgz|tar\.gz|tar)$/i.test(trimmed)) return false;
-  return !/\s/.test(trimmed) || /^v?[<>=^~*\d]/.test(trimmed);
+  return installSpecSourceOf(spec).updatable;
 }
 
 function isLocalCopySpec(profileDir: string | null, spec: string): boolean {
@@ -493,13 +466,8 @@ function isLocalCopySpec(profileDir: string | null, spec: string): boolean {
   return !isManagedLinkSpec(spec, path.join(workbenchRoot(), 'versions'), profileDir);
 }
 
-const NON_REGISTRY_SPEC = /^(?:git\+|git:|github:|gitlab:|bitbucket:|https?:|ssh:|workspace:)/i;
-
 export function isRegistryDependencySpec(spec: string): boolean {
-  const trimmed = spec.trim();
-  if (trimmed === '') return true;
-  if (isLocalDependencySpec(trimmed) || isPackedArtifactSpec(trimmed)) return false;
-  return !NON_REGISTRY_SPEC.test(trimmed);
+  return installSpecSourceOf(spec).registry;
 }
 
 /**

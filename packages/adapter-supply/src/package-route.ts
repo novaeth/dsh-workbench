@@ -2,7 +2,8 @@ import { join } from 'node:path';
 import type { ResolvedPluginSource, SupplySource } from '@dsh-workbench/shared';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { PackageRoute } from '@dsh-workbench/shared/host-internal/supply';
-import { localDirOf, splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import { localSpecPathOf } from '@dsh-workbench/shared/host-internal/base';
+import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
 import { createPackageRouter } from '@dsh-workbench/shared/host-internal/supply';
 import { OPENCLI_MANIFEST_FILE } from '@dsh-workbench/adapter-runtime';
 import { registryDshOf } from './registry-declaration.js';
@@ -36,7 +37,7 @@ export function pluginInstallPlan(options: {
   readonly registry?: string | undefined;
   readonly pluginName?: string | undefined;
 }): ResolvedPluginSource {
-  const local = localDirOf(options.spec);
+  const local = localSpecPathOf(options.spec);
   if (local !== undefined) {
     return resolvePluginSource(
       { kind: 'local', env: LOCAL_PLUGIN_ENV },

@@ -64,6 +64,19 @@ describe('git 地址的两种读法', () => {
     expect(gitAddressOf('')).toBeUndefined();
   });
 
+  it('协议词不当 scp 主机：file: / link: / npm: / workspace: / github: 不算 git 地址', () => {
+    for (const spec of [
+      'file:./rel-pkg',
+      'link:../linked',
+      'npm:other@1.0.0',
+      'workspace:*',
+      'github:user/repo',
+    ]) {
+      expect(gitAddressOf(spec), spec).toBeUndefined();
+    }
+    expect(gitAddressOf('host.example:a/b.git')).toEqual({ kind: 'ssh', host: 'host.example', path: 'a/b.git' });
+  });
+
   it('拼回去是规范写法，用户名缺省补 git', () => {
     expect(gitAddressText({ kind: 'ssh', host: 'h', path: 'a/b.git' })).toBe('ssh://git@h/a/b.git');
     expect(gitAddressText({ kind: 'https', host: 'h', path: 'a/b.git', port: 8443 })).toBe('https://h:8443/a/b.git');

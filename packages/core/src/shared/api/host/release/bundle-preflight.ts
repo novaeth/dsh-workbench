@@ -1,8 +1,7 @@
 import type { BundleInspection, BundleRegistry } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { EnvSupplyPort, ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
-import { readDeclaration } from '@dsh-workbench/shared/host-internal/base';
-import { localDirOf } from '@dsh-workbench/shared/host-internal/data';
+import { installSpecSourceOf, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
 import { builtinCommandsOf, builtinMissingOf } from '@dsh-workbench/shared/host-internal/supply';
 import { effectiveRegistryOf } from '../market/effective-registry.js';
 
@@ -65,7 +64,7 @@ async function packageOverride(
     if (inspection.status === 'accepted') return undefined;
     const ref = facts.splitNpmSpec(facts.spec);
     const pkg = route.pkg ?? ref?.name ?? facts.spec.trim();
-    const local = localDirOf(facts.spec) !== undefined;
+    const local = installSpecSourceOf(facts.spec).kind === 'local';
     return {
       status: 'accepted',
       kind: local ? 'path' : 'registry',

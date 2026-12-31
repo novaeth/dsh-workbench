@@ -7,7 +7,7 @@ import { INSTALL_TIMEOUT_MS } from '../../../config/constants.js';
 import { parseJsonLoose } from '../../../lib/text.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
 import { splitNpmSpec } from './package-kind.js';
-import { localDirOf } from '../../unit/face/local-declaration.js';
+import { localSpecPathOf } from '../../../lib/install-spec-source.js';
 
 function cacheFlag(cacheDir: string | undefined): string {
   return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
@@ -52,7 +52,7 @@ export async function withPackageDir<T>(
   },
   visit: (dir: string) => T,
 ): Promise<T | undefined> {
-  const local = localDirOf(options.spec);
+  const local = localSpecPathOf(options.spec);
   if (local !== undefined) return visit(local);
   if (splitNpmSpec(options.spec) === undefined) return undefined;
   const seam = options.seam;

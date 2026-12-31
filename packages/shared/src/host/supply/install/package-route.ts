@@ -3,7 +3,7 @@ import { VERSION_CHECK_TTL_MS } from '../../../config/constants.js';
 import { dshRouteKindOf, splitNpmSpec, verdictOf, type PackageVerdict } from '../npm/package-kind.js';
 import { withPackageDir } from '../npm/package-content.js';
 import { createRegistryView, type TimedCache } from '../npm/registry-view.js';
-import { localDirOf } from '../../unit/face/local-declaration.js';
+import { localSpecPathOf } from '../../../lib/install-spec-source.js';
 
 export type PackageRouteKind = 'runtime-plugin' | 'dsh-bundle' | 'dsh-module' | 'neither';
 
@@ -68,7 +68,7 @@ async function routeOf(
   options: PackageRouterOptions,
   routeOptions: RouteOptions,
 ): Promise<PackageRoute | undefined> {
-  const local = localDirOf(routeOptions.spec);
+  const local = localSpecPathOf(routeOptions.spec);
   if (local !== undefined) {
     const verdict = verdictOf(local, options.manifestFile);
     return verdict === undefined ? undefined : routeOfVerdict(verdict, splitNpmSpec(routeOptions.spec)?.name);

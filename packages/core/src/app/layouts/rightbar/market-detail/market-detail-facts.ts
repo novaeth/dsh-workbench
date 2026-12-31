@@ -1,4 +1,4 @@
-import { marketInstallTarget, type RuntimeStatus, type Translate } from '@dsh-workbench/shared';
+import { installSpecSourceOf, marketInstallTarget, type RuntimeStatus, type Translate } from '@dsh-workbench/shared';
 import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from './market-shared-rows';
@@ -20,17 +20,10 @@ export interface MarketDetailFactsOptions {
   readonly registryOverride?: string | null | undefined;
 }
 
-const DIRECT_SOURCE = /^(?:git\+|git:|github:|gitlab:|bitbucket:|https?:|ssh:|file:|link:|workspace:|\.{0,2}\/|\/)/i;
-
-export function isDirectSourceSpec(spec: string | undefined): boolean {
-  return DIRECT_SOURCE.test((spec ?? '').trim());
-}
-
-export function localPathOf(row: MarketRow): string | undefined {
+function localPathOf(row: MarketRow): string | undefined {
   const spec = row.spec?.trim() ?? '';
-  const prefixed = /^(?:link:|file:)(.+)$/i.exec(spec)?.[1]?.trim() ?? '';
-  if (prefixed !== '') return prefixed;
-  if (/^(?:\.{0,2}\/|\/)/.test(spec)) return spec;
+  const fromSpec = installSpecSourceOf(spec).localPath?.trim() ?? '';
+  if (fromSpec !== '') return fromSpec;
   if (row.kind === 'plugin' && row.local === true) {
     const path = row.pkg?.trim() ?? '';
     if (path !== '') return path;
@@ -44,13 +37,14 @@ export function installSourceOf(
   registryOverride?: string | null | undefined,
 ): { readonly text: string; readonly code: boolean } {
   const spec = row.spec?.trim() ?? '';
+  const source = installSpecSourceOf(spec);
   const linked = /^(?:link:|file:)/i.test(spec);
   if (row.local === true || linked) {
     const path = localPathOf(row);
     if (path !== undefined) return { text: path, code: false };
     return { text: t('panels.market.detailLocalDirectory'), code: false };
   }
-  if (spec !== '' && isDirectSourceSpec(spec)) return { text: spec, code: true };
+  if (spec !== '' && source.direct) return { text: spec, code: true };
   const registry = (registryOverride === undefined ? row.registry : registryOverride)?.trim() ?? '';
   if (registry !== '') return { text: registry, code: true };
   return { text: t('panels.market.detailUnknown'), code: false };
