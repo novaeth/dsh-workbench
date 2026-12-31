@@ -47,13 +47,25 @@ export interface PlanFailureSinks {
   readonly warn: (message: string) => void;
 }
 
+export type MountFailureStage = 'conflict' | 'mount' | 'register';
+
+const MOUNT_FAILURE_STAGE_LABEL: Readonly<Record<MountFailureStage, string>> = {
+  conflict: '冲突，已移除这一份',
+  mount: '初始化阶段',
+  register: '注册阶段',
+};
+
+export function mountFailureMessageOf(id: string, reason: string, stage: MountFailureStage): string {
+  return `[dsh-workbench] ${id} 模块启动失败（${MOUNT_FAILURE_STAGE_LABEL[stage]}）：${reason}`;
+}
+
 export function applyPlanFailures(
   failures: readonly { readonly id: string; readonly reason: string }[],
   sinks: PlanFailureSinks,
 ): void {
   for (const failure of failures) {
     sinks.note(failure.id, failure.reason);
-    sinks.warn(`[dsh-workbench] ${failure.id} 模块启动失败，已移除这一份：${failure.reason}`);
+    sinks.warn(mountFailureMessageOf(failure.id, failure.reason, 'conflict'));
   }
 }
 
@@ -130,14 +142,11 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
   const factsOf = (unit: string, call: UnitCall): readonly string[] =>
     factsOfMap.get(unit)?.(call) ?? factsOfUnit(unit);
 
-  function reject(host: HostUnit, id: string, reason: string): void {
-    applyPlanFailures([{ id, reason }], {
-      note: (unit, why) => {
-        mountFailures.set(host.unit, { reason: why, host });
-        deps.onFailure?.(unit, why);
-      },
-      warn,
-    });
+  function recordFailure(host: HostUnit, reason: string, stage: MountFailureStage): void {
+    const id = host.manifest.id;
+    mountFailures.set(host.unit, { reason, host });
+    deps.onFailure?.(id, reason);
+    warn(mountFailureMessageOf(id, reason, stage));
   }
 
   function registerItem(item: MountedUnit): void {
@@ -168,7 +177,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
     const conflict = claimTable.conflictOf(heldClaims);
     if (conflict !== undefined) {
       release(true);
-      reject(item.host, unit, conflict);
+      recordFailure(item.host, conflict, 'conflict');
       return;
     }
     if (item.readiness.missingSoft.length > 0) {
@@ -190,10 +199,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       if (item.treeRuns !== undefined) longTaskRuns.set(unit, item.treeRuns);
     } catch (error) {
       release(true);
-      const reason = failureReasonOf(error);
-      mountFailures.set(item.host.unit, { reason, host: item.host });
-      deps.onFailure?.(unit, reason);
-      warn(`[dsh-workbench] ${unit} 模块启动失败（注册阶段）：${reason}`);
+      recordFailure(item.host, failureReasonOf(error), 'register');
       return;
     }
     mounted.set(item.host.unit, {
@@ -220,15 +226,11 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
   }
 
   function mountUnit(host: HostUnit): void {
-    const id = host.unit;
     let plan: UnitsPlan;
     try {
       plan = deps.mount(host, longTaskRuns);
     } catch (error) {
-      const reason = failureReasonOf(error);
-      mountFailures.set(id, { reason, host });
-      deps.onFailure?.(id, reason);
-      warn(`[dsh-workbench] ${id} 模块启动失败（初始化阶段）：${reason}`);
+      recordFailure(host, failureReasonOf(error), 'mount');
       return;
     }
     for (const item of plan.skipped) {
@@ -236,7 +238,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
     }
     for (const failure of plan.failed) {
       failure.release();
-      reject(failure.host, failure.id, failure.reason);
+      recordFailure(failure.host, failure.reason, 'conflict');
     }
     for (const item of plan.mounted) {
       registerItem(item);

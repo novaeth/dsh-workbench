@@ -118,6 +118,31 @@ describe('单元生命周期 module', () => {
     expect(mount).toHaveBeenCalledTimes(2);
   });
 
+  it('失败落账顺序：先写 failureOf、再 onFailure、最后 warn', () => {
+    const host = hostOf('a');
+    const events: string[] = [];
+    const ref: { current: ReturnType<typeof createUnitLifecycle> | undefined } = { current: undefined };
+    const lifecycle = createUnitLifecycle({
+      mount: () => {
+        throw new Error('boom');
+      },
+      routes: {},
+      renderers: new Map(),
+      onFailure: () => {
+        events.push(`failure=${ref.current?.failureOf('a')?.reason ?? ''}`);
+      },
+      onRecovered: () => {},
+      warn: (message) => {
+        events.push(`warn=${message}`);
+      },
+    });
+    ref.current = lifecycle;
+
+    lifecycle.sync([host]);
+
+    expect(events).toEqual(['failure=boom', 'warn=[dsh-workbench] a 模块启动失败（初始化阶段）：boom']);
+  });
+
   it('计划里初始化失败的单元：先走释放再记 failure', () => {
     const host = hostOf('a');
     const release = vi.fn();
@@ -141,7 +166,7 @@ describe('单元生命周期 module', () => {
     expect(release).toHaveBeenCalledTimes(1);
     expect(lifecycle.failureOf('a')?.reason).toBe('mount 失败');
     expect(onFailure).toHaveBeenCalledWith('a', 'mount 失败');
-    expect(warn).toHaveBeenCalledWith('[dsh-workbench] a 模块启动失败，已移除这一份：mount 失败');
+    expect(warn).toHaveBeenCalledWith('[dsh-workbench] a 模块启动失败（冲突，已移除这一份）：mount 失败');
   });
 
   it('注册工具抛错：撤回工具、路由、renderer、facts、owner 与长任务', () => {
@@ -151,6 +176,7 @@ describe('单元生命周期 module', () => {
     const rollbackTools = vi.fn();
     const disposeLongTasks = vi.fn();
     const onFailure = vi.fn();
+    const warn = vi.fn();
     const plan = planOf(host, {
       routes: { a: () => ({ ok: true }) },
       registerTools: () => {
@@ -168,7 +194,7 @@ describe('单元生命周期 module', () => {
       renderers,
       onFailure,
       onRecovered: () => {},
-      warn: () => {},
+      warn,
     });
 
     lifecycle.sync([host]);
@@ -182,6 +208,7 @@ describe('单元生命周期 module', () => {
     expect(disposeLongTasks).toHaveBeenCalledTimes(1);
     expect(onFailure).toHaveBeenCalledWith('a', 'reg');
     expect(lifecycle.failureOf('a')?.reason).toBe('reg');
+    expect(warn).toHaveBeenCalledWith('[dsh-workbench] a 模块启动失败（注册阶段）：reg');
   });
 
   it('注册成功后 gate 订阅抛错：工具只撤一次，rollbackTools 管全部', () => {
