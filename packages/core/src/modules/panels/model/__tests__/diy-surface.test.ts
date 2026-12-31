@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { HostCapabilities } from '@dsh-workbench/shared';
 import { platformTextOf } from '@/shared/api/host/diy-recon/diy-surface';
 import { surfaceTool } from '../diy/diy-surface';
 import { registerPanelsToolFamilies } from '../tools/tool-surface';
@@ -80,9 +81,10 @@ describe('workbench_diy_surface · 工具形状', () => {
 });
 
 describe('workbench_diy_surface · platform 说清这台机器', () => {
-  const capabilities = {
+  const capabilities: HostCapabilities = {
     fileManager: 'finder',
     pageDebug: true,
+    siteExplore: true,
     recording: true,
     browserWake: false,
     selfUpdateCli: 'path-dsh',
@@ -95,6 +97,9 @@ describe('workbench_diy_surface · platform 说清这台机器', () => {
 
     expect(text.split('\n')[0]).toBe('deployment: web（node；profile workbench）');
     expect(text).toContain('pageDebug: true');
+    expect(text).toContain('siteExplore: true');
+    expect(text).toContain('fileManager: finder');
+    expect(text).toContain('selfUpdateCli: path-dsh');
     expect(text).not.toContain('不提供');
   });
 

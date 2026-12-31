@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import type { HostCapabilities, HostSurface } from '@dsh-workbench/shared/contract/protocol/platform';
 import { recordOf, text } from '@dsh-workbench/shared/host-internal/base';
 import { dshHome } from '@dsh-workbench/shared/host-internal/data';
 import { hostSurface, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
@@ -58,20 +59,6 @@ export interface SurfaceRuntime {
   readonly profileDirOf: () => string | null;
 }
 
-export interface PlatformFacts {
-  readonly deployment: 'desktop' | 'web';
-  readonly runtime: 'electron' | 'node';
-  readonly profile: string;
-  readonly capabilities: {
-    readonly fileManager: string;
-    readonly pageDebug: boolean;
-    readonly recording: boolean;
-    readonly browserWake: boolean;
-    readonly selfUpdateCli: string;
-    readonly safeMode: boolean;
-    readonly moduleCommandSandbox: boolean;
-  };
-}
 
 export interface SurfaceTokenCount {
   readonly version: string | null;
@@ -97,9 +84,9 @@ export interface SurfaceAnswer {
   readonly deps?: readonly string[] | undefined;
   readonly files?: readonly string[] | undefined;
   readonly tokens?: SurfaceTokens | undefined;
-  readonly deployment?: PlatformFacts['deployment'] | undefined;
-  readonly runtime?: PlatformFacts['runtime'] | undefined;
-  readonly capabilities?: PlatformFacts['capabilities'] | undefined;
+  readonly deployment?: HostSurface['deployment'] | undefined;
+  readonly runtime?: HostSurface['runtime'] | undefined;
+  readonly capabilities?: HostCapabilities | undefined;
 }
 
 export function surfaceCallOf(raw: unknown): SurfaceCall {
@@ -112,18 +99,26 @@ export function surfaceCallOf(raw: unknown): SurfaceCall {
   };
 }
 
-export function platformTextOf(facts: PlatformFacts): string {
+const CAPABILITY_LABELS: Record<keyof HostCapabilities, string> = {
+  pageDebug: 'pageDebug',
+  siteExplore: 'siteExplore',
+  recording: 'recording',
+  browserWake: 'browserWake',
+  selfUpdateCli: 'selfUpdateCli',
+  safeMode: 'safeMode',
+  fileManager: 'fileManager',
+  moduleCommandSandbox: 'moduleCommandSandbox',
+};
+
+export function platformTextOf(facts: Pick<HostSurface, 'deployment' | 'runtime' | 'profile' | 'capabilities'>): string {
   const { capabilities } = facts;
+  const capabilityLines = Object.entries(CAPABILITY_LABELS).map(
+    ([key, label]) => `${label}: ${String(capabilities[key as keyof HostCapabilities])}`,
+  );
   return [
     `deployment: ${facts.deployment}（${facts.runtime}；profile ${facts.profile}）`,
     '运行平台能力（不返回 OS）：',
-    `fileManager: ${capabilities.fileManager}`,
-    `pageDebug: ${String(capabilities.pageDebug)}`,
-    `recording: ${String(capabilities.recording)}`,
-    `browserWake: ${String(capabilities.browserWake)}`,
-    `selfUpdateCli: ${capabilities.selfUpdateCli}`,
-    `safeMode: ${String(capabilities.safeMode)}`,
-    `moduleCommandSandbox: ${String(capabilities.moduleCommandSandbox)}`,
+    ...capabilityLines,
     ...(capabilities.pageDebug
       ? []
       : ['页面调试 / 日志：不提供 —— Desktop 的页面工具只走带站点地址的 read=；调试与日志两族不存在。']),

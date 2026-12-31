@@ -62,6 +62,8 @@ describe('workbench_diy_surface · 一次调用的参数与分派', () => {
     const platform = await query.answer({ scope: 'platform' });
     expect(platform.scope).toBe('platform');
     expect(platform.text).toContain('运行平台能力（不返回 OS）');
+    expect(platform.capabilities?.siteExplore).toBe(true);
+    expect(platform.text).toContain('siteExplore: true');
     expect(query.commands).toHaveLength(4);
   });
 
