@@ -1,6 +1,4 @@
-import { sweepProbes } from '../../../../scripts/selfcheck-sweep.mjs';
-import { planChecks } from './plan.mjs';
-import { reportAndExit } from '../../../../scripts/selfcheck-report.mjs';
+import { runSelfcheck } from '../../../../scripts/selfcheck-run.mjs';
 import * as host from './checks/host.mjs';
 import * as client from './checks/client.mjs';
 import * as kitFace from './checks/kit-face.mjs';
@@ -77,76 +75,4 @@ const SYSTEM_CHECKS = [
 
 const MODULES = [...ENTRY_CHECKS, ...PANEL_CHECKS, ...SYSTEM_CHECKS];
 
-const results = [];
-const report = (name, passed, detail = '') => {
-  results.push({ name, passed, detail });
-  const mark = passed ? '✅' : '❌';
-  console.log(`${mark} ${name}${detail ? ` — ${detail}` : ''}`);
-};
-
-const onlyAt = process.argv.indexOf('--only');
-const only = onlyAt === -1 ? undefined : new RegExp(process.argv[onlyAt + 1] ?? '', 'u');
-
-const wantedTags = [];
-for (let index = 0; index < process.argv.length; index += 1) {
-  const arg = process.argv[index];
-  if (arg === '--tag') wantedTags.push(process.argv[index + 1] ?? '');
-  else if (arg.startsWith('--tag=')) wantedTags.push(arg.slice('--tag='.length));
-}
-const tags = wantedTags
-  .flatMap((one) => one.split(','))
-  .map((one) => one.trim())
-  .filter((one) => one !== '');
-const selected = (check) => {
-  if (only !== undefined && !only.test(check.title)) return false;
-  if (tags.length === 0) return true;
-  const own = Array.isArray(check.tags) ? check.tags : [];
-  return tags.some((tag) => own.includes(tag));
-};
-
-const selectedChecks = MODULES.flatMap((module) => (module.checks ?? []).filter(selected));
-if (selectedChecks.length === 0) {
-  console.error(`✖ 没有判据匹配筛选条件（--only ${only === undefined ? '无' : String(only)} / --tag ${tags.join(',') || '无'}）`);
-  process.exit(2);
-}
-
-sweepProbes();
-
-const plan = planChecks(selectedChecks);
-for (const { check, missing } of plan.blocked) {
-  report(check.title, false, `缺前置：${missing.join('、')}`);
-}
-
-const ctx = {};
-const ran = [];
-try {
-  for (const check of plan.ordered) {
-    ran.push(check);
-    try {
-      const out = check.run(ctx, report);
-      if (out !== undefined && typeof out.then === 'function') await out;
-    } catch (error) {
-      report(
-        check.title,
-        false,
-        `这条判据自己抛了（别的判据继续跑）：${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
-} finally {
-  for (const check of ran.reverse()) {
-    if (typeof check.teardown !== 'function') continue;
-    try {
-      const out = check.teardown(ctx);
-      if (out !== undefined && typeof out.then === 'function') await out;
-    } catch (error) {
-      report(
-        `${check.title} · 拆桩`,
-        false,
-        `拆桩时自己抛了：${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
-}
-
-reportAndExit(results);
+await runSelfcheck({ modules: MODULES, ctx: () => ({}), self: import.meta.url });

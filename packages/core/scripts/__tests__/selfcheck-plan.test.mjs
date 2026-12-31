@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planChecks } from '../selfcheck/plan.mjs';
+import { planChecks } from '../../../../scripts/selfcheck-run.mjs';
 
 const checkOf = (title, needs, provides, extra = {}) => ({ title, needs, provides, run: () => {}, ...extra });
 
