@@ -42,9 +42,9 @@ if [ -n "$GIT_TOP" ] && ! git -C "$REPO_DIR" ls-files --error-unmatch package.js
   GIT_TOP=""
 fi
 
-# `verify.sh` 留在**仓库根**（它证明的是"dsh web 未被动过 / 组合树差异 / 数据分家"，
+# `verify.mjs` 留在**仓库根**（它证明的是"dsh web 未被动过 / 组合树差异 / 数据分家"，
 # 与包边界无关），所以不能按 $REPO_DIR 拼。装成安装包（没有 git 工作树）时它不存在，
-# 那就只说"见仓库的 scripts/verify.sh"。
+# 那就只说"见仓库的 scripts/verify.mjs"。
 VERIFY_DIR="${GIT_TOP:-$REPO_DIR}/scripts"
 
 die() {
@@ -299,7 +299,7 @@ profile '$DST_PROFILE' 的骨架好了（bundle 清单）。
 
 然后验收（工作台占另一个端口，dsh web 继续用 3080，可同时开）：
 
-  ${VERIFY_DIR}/verify.sh --record   # 先记录基线（可选，越早越好）
-  ${VERIFY_DIR}/verify.sh
+  node ${VERIFY_DIR}/verify.mjs --record   # 先记录基线（可选，越早越好）
+  node ${VERIFY_DIR}/verify.mjs
 
 EOF

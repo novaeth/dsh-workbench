@@ -5,6 +5,7 @@ import {
   dataRootActionOf,
   inspectionOf,
   mergeWorkspaceDecisionOf,
+  patchIdsOf,
   repairOrderOf,
   stripIsolationHeader,
   withoutBlocksOf,
@@ -45,6 +46,11 @@ describe('inspectionOf', () => {
     expect(state.ours.map((block) => block.id)).toEqual(['session-persistence-jsonl']);
     expect(state.custom.map((block) => block.id)).toEqual(['storage-json']);
     expect(state.sandbox.map((block) => block.id)).toEqual(['sandbox-policy']);
+  });
+
+  it('patchIdsOf 列出块 id，坏 patch 返回空表', () => {
+    expect(patchIdsOf(validPatch)).toEqual(['session-persistence-jsonl', 'storage-json', 'sandbox-policy']);
+    expect(patchIdsOf('- id: [')).toEqual([]);
   });
 
   it('坏 patch 返回 broken 与解析原因，不抛', () => {

@@ -47,6 +47,11 @@ export function inspectionOf(patchText) {
   };
 }
 
+export function patchIdsOf(patchText) {
+  const read = readPatchDocument(patchText);
+  return read.ok ? read.document.blocks().map((block) => block.id) : [];
+}
+
 export function stripIsolationHeader(text, blockStart) {
   const lines = text.split('\n');
   let marker = -1;
