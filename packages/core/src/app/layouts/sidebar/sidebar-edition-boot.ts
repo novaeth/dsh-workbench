@@ -1,3 +1,4 @@
+import { browserTimers, type IntervalTimerFns } from '@/kernel/client/store-kit';
 import { messageOf } from '@dsh-workbench/shared';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { SIDEBAR_CHILD_SLOTS, SIDEBAR_FACTORY_CHILD_SLOTS } from '@dsh-workbench/shared';
@@ -17,12 +18,7 @@ export interface SidebarEditionRetryStore {
   removeItem(key: string): void;
 }
 
-export interface SidebarEditionTimers {
-  setTimeout(callback: () => void, delayMs: number): unknown;
-  clearTimeout(handle: unknown): void;
-  setInterval(callback: () => void, delayMs: number): unknown;
-  clearInterval(handle: unknown): void;
-}
+export type SidebarEditionTimers = IntervalTimerFns;
 
 export interface SidebarEditionBootDeps {
   readonly ctx: DshClientContext;
@@ -60,21 +56,6 @@ function defaultReload(): void {
   }
 }
 
-const globalTimers: SidebarEditionTimers = {
-  setTimeout(callback, delayMs) {
-    return globalThis.setTimeout(callback, delayMs);
-  },
-  clearTimeout(handle) {
-    globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>);
-  },
-  setInterval(callback, delayMs) {
-    return globalThis.setInterval(callback, delayMs);
-  },
-  clearInterval(handle) {
-    globalThis.clearInterval(handle as ReturnType<typeof setInterval>);
-  },
-};
-
 function officialPresentOf(ctx: DshClientContext): boolean {
   return (ctx.slots.entriesOfSlot?.('sidebar') ?? []).length > 0;
 }
@@ -110,7 +91,7 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
   const read = input.read ?? (() => readSidebarEdition());
   const storage = input.storage ?? defaultStorage();
   const reload = input.reload ?? defaultReload;
-  const timers = input.timers ?? globalTimers;
+  const timers = input.timers ?? browserTimers;
 
   let alive = false;
   let started = false;

@@ -1,6 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { createStore } from '@/kernel/client/store-kit';
+import { browserTimers, createStore, type TimerFns } from '@/kernel/client/store-kit';
 
 export interface ManifestReadProblem {
   readonly kind: 'timeout' | 'error';
@@ -14,10 +14,7 @@ export interface UnitManifestsSnapshot {
   readonly problem: ManifestReadProblem | null;
 }
 
-export interface UnitManifestsTimers {
-  setTimeout(run: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type UnitManifestsTimers = TimerFns;
 
 export interface UnitManifestsResponse {
   readonly ok?: boolean;
@@ -63,11 +60,7 @@ function sameSnapshot(left: UnitManifestsSnapshot, right: UnitManifestsSnapshot)
 
 export function createUnitManifests(options: UnitManifestsOptions): UnitManifests {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const timers: UnitManifestsTimers =
-    options.timers ?? {
-      setTimeout: (run, ms) => setTimeout(run, ms),
-      clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-    };
+  const timers: UnitManifestsTimers = options.timers ?? browserTimers;
   const store = createStore<UnitManifestsSnapshot>(
     {
       manifests: [],

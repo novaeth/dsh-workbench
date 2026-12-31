@@ -1,3 +1,4 @@
+import type { TimerFns } from '@/kernel/client/store-kit';
 import type { ApiResponse, Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type {
   DiscoverEntry,
@@ -82,10 +83,7 @@ export interface DiscoverIntents {
 }
 
 
-export interface DiscoverTimers {
-  setTimeout(run: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type DiscoverTimers = TimerFns;
 
 export interface DiscoverSessionDeps {
   readonly readDiscover: (options: { readonly force?: boolean | undefined }) => Promise<ApiResponse<DiscoverPayload>>;

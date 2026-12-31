@@ -1,3 +1,4 @@
+import { browserTimers, type TimerFns } from '@/kernel/client/store-kit';
 import { messageOf } from '@dsh-workbench/shared';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
 
@@ -7,10 +8,7 @@ export type ReadOutcome<T> =
   | { readonly kind: 'empty' }
   | { readonly kind: 'aborted'; readonly timedOut: boolean; readonly message: string };
 
-export interface ReadClock {
-  setTimeout(run: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type ReadClock = TimerFns;
 
 export interface LatestReadOptions {
   readonly timeoutMs?: number | undefined;
@@ -24,10 +22,7 @@ export interface LatestRead<T> {
 }
 
 export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead<T> {
-  const clock: ReadClock = options.clock ?? {
-    setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
-    clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof globalThis.setTimeout>),
-  };
+  const clock: ReadClock = options.clock ?? browserTimers;
   let controller: AbortController | null = null;
   let timeout: unknown | null = null;
   let ticket = 0;

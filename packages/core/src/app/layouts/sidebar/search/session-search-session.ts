@@ -1,3 +1,4 @@
+import type { TimerFns } from '@/kernel/client/store-kit';
 import type {
   SessionSearchFrame,
   SessionSearchItem,
@@ -58,10 +59,7 @@ export const SESSION_SEARCH_LIMITS: SessionSearchLimits = {
   autoPages: 3,
 };
 
-export interface SessionSearchTimers {
-  setTimeout(callback: () => void, delayMs: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type SessionSearchTimers = TimerFns;
 
 export interface SessionSearchSessionDeps {
   readonly searchSessions: SessionSearch;

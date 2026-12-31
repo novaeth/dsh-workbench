@@ -80,11 +80,26 @@ export function createSnapshotChannel<S extends object>(
 export interface TimerFns {
   setTimeout(run: () => void, ms: number): unknown;
   clearTimeout(handle: unknown): void;
+  setInterval?(run: () => void, ms: number): unknown;
+  clearInterval?(handle: unknown): void;
+  now?(): number;
 }
 
-export const browserTimers: TimerFns = {
+export interface IntervalTimerFns extends TimerFns {
+  setInterval(run: () => void, ms: number): unknown;
+  clearInterval(handle: unknown): void;
+}
+
+export interface ClockTimerFns extends TimerFns {
+  now(): number;
+}
+
+export const browserTimers: ClockTimerFns & IntervalTimerFns = {
   setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
   clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
+  setInterval: (run, ms) => globalThis.setInterval(run, ms),
+  clearInterval: (handle) => globalThis.clearInterval(handle as ReturnType<typeof setInterval>),
+  now: () => Date.now(),
 };
 
 export interface TimerSlot {

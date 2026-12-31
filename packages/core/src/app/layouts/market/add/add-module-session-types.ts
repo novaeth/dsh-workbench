@@ -1,3 +1,4 @@
+import type { ClockTimerFns } from '@/kernel/client/store-kit';
 import type { ApiResponse, Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type {
   BundleInspectionPayload,
@@ -115,11 +116,7 @@ export interface AddModuleLedger extends MarketAddTaskLedger {
   subscribe(listener: () => void): () => void;
 }
 
-export interface AddModuleClock {
-  now(): number;
-  setTimeout(run: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type AddModuleClock = ClockTimerFns;
 
 export interface AddModuleRegistryPrefs {
   read(): RegistryPrefs;

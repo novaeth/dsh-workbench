@@ -1,3 +1,4 @@
+import { browserTimers } from '@/kernel/client/store-kit';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { AddModulePreset } from '../add/add-module-session-types';
@@ -56,11 +57,7 @@ export function useDiscover(
       },
       locale: localeNow(),
       newSourceId: () => globalThis.crypto.randomUUID(),
-      timers: {
-        setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
-        clearTimeout: (handle) =>
-          globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
-      },
+      timers: browserTimers,
     }),
   );
   useEffect(() => {

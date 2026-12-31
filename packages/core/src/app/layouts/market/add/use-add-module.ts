@@ -1,3 +1,4 @@
+import { browserTimers } from '@/kernel/client/store-kit';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { readBundleInspection, readBundleRegistries } from '@/shared/hooks/data/bundle-queries';
@@ -11,7 +12,6 @@ import {
 import { createAddModuleSession } from './add-module-session';
 import { useAddTaskModule } from './use-add-task';
 import type {
-  AddModuleClock,
   AddModulePreset,
   AddModuleSession,
   AddModuleSnapshot,
@@ -38,12 +38,6 @@ export interface UseAddModuleOptions {
   readonly inspectFailedText: string;
   readonly preset?: AddModulePreset | undefined;
 }
-
-const clock: AddModuleClock = {
-  now: () => Date.now(),
-  setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
-  clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
 
 const ADD_MODULE_INTENTS = [
   'setSpec',
@@ -105,7 +99,7 @@ export function useAddModule(options: UseAddModuleOptions): AddModuleState {
         });
       },
       newRequestId: () => globalThis.crypto.randomUUID(),
-      clock,
+      clock: browserTimers,
     }),
   );
   useEffect(() => {

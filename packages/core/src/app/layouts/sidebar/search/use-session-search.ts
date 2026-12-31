@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import type { SessionSearch } from '@/modules/sessions';
+import { browserTimers } from '@/kernel/client/store-kit';
 import {
   createSessionSearchSession,
-  type SessionSearchTimers,
   type SessionSearchView,
 } from './session-search-session';
 
@@ -18,19 +18,10 @@ export interface SessionSearchInput {
   readonly searchSessions: SessionSearch;
 }
 
-const timers: SessionSearchTimers = {
-  setTimeout(callback, delayMs) {
-    return globalThis.setTimeout(callback, delayMs);
-  },
-  clearTimeout(handle) {
-    globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>);
-  },
-};
-
 export function useSessionSearch(input: SessionSearchInput): SessionSearchView {
   const { workspaceId, query, workspaces, list, archivedSet, searchSessions } = input;
   const session = useMemo(
-    () => createSessionSearchSession({ searchSessions, timers }),
+    () => createSessionSearchSession({ searchSessions, timers: browserTimers }),
     [searchSessions],
   );
   useEffect(() => () => session.dispose(), [session]);

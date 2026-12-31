@@ -1,3 +1,4 @@
+import type { TimerFns } from '@/kernel/client/store-kit';
 import type { ApiResponse, Query } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
@@ -8,10 +9,7 @@ export type PreflightPollAction = 'close' | 'hold' | 'wait';
 export type PreflightWakeOutcome = 'connected' | 'browser-open' | 'no-browser' | 'failed';
 export type PreflightExtensionsOutcome = 'opened' | 'failed';
 
-export interface PreflightSessionTimers {
-  setTimeout(fn: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type PreflightSessionTimers = TimerFns;
 
 export type PreflightRequest = <T>(
   route: string,

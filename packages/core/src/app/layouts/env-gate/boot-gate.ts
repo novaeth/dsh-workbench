@@ -1,3 +1,4 @@
+import { browserTimers } from '@/kernel/client/store-kit';
 import type { Query, RuntimeProfile, Translate } from '@dsh-workbench/shared';
 import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host-internal/supply';
 import styles from './BootGate.module.css';
@@ -285,10 +286,7 @@ export function createBootGate(
 
   session = createPreflightSession({
     request: <T>(route: string, query?: Query) => nullOnFailure(request<T>(route, query)),
-    timers: {
-      setTimeout: (fn, ms) => setTimeout(fn, ms),
-      clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-    },
+    timers: browserTimers,
     onSnapshot: (snapshot) => render(snapshot),
     onClose: () => {
       close();

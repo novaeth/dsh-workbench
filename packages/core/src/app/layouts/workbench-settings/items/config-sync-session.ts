@@ -1,3 +1,4 @@
+import type { TimerFns } from '@/kernel/client/store-kit';
 import type { ApiError, ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
 import type {
   ConfigSyncApplied,
@@ -9,10 +10,7 @@ import { armTimer, cancelTimer, createSnapshotChannel, createTimerSlot } from '@
 
 const AUTO_RETRY_MS = 1200;
 
-export interface ConfigSyncSessionTimers {
-  setTimeout(run: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type ConfigSyncSessionTimers = TimerFns;
 
 export interface ConfigSyncSessionDeps {
   readonly read: (source: string, signal: AbortSignal) => Promise<ApiResponse<ConfigSyncSnapshot>>;
