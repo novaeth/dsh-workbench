@@ -190,7 +190,7 @@ interface HostIntegration {
 
 ## 5. 门禁
 
-平台判据是现有 `checks/platform-ci.mjs` 的扩展：一个 scanner、一份登记表、挂在现有 `selfcheck` 下；不是第三条链，也不是 `package.json` 里的新命令。
+平台判据是现有 `checks/platform-ci.mjs` 的扩展：一个 scanner、一份登记表、挂在现有 `selfcheck` 下；不是第三条链，也不是 `package.json` 里的新命令。纯规则（AST 扫描、workflow 迷你解析、登记表与冒烟核对）在 `scripts/selfcheck/platform-ci-rules.mjs`，`checks/platform-ci.mjs` 只留 fs 读取与 `report`，判据负例由 `scripts/__tests__/platform-ci-rules.test.mjs` 兜住（ADR-0321）。
 
 ### 5.1 单一登记表
 
