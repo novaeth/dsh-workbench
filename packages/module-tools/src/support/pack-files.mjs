@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
 import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export const REQUIRED_MODULE_FILES = ['dist/host.js', 'client.js', 'package.json', 'CHANGELOG.md'];
@@ -44,12 +45,8 @@ export function packResultOf(stdout, fail = (message) => new Error(message)) {
   const raw = String(stdout ?? '');
   const start = raw.search(/[[{]/);
   if (start === -1) throw fail(`npm pack 没有输出 JSON：${raw.slice(0, 200)}`);
-  let parsed;
-  try {
-    parsed = JSON.parse(raw.slice(start));
-  } catch {
-    throw fail(`npm pack 输出不是合法 JSON：${raw.slice(start, start + 200)}`);
-  }
+  const parsed = looseJsonOf(raw);
+  if (parsed === undefined) throw fail(`npm pack 输出不是合法 JSON：${raw.slice(start, start + 200)}`);
   const first = Array.isArray(parsed) ? parsed[0] : parsed;
   const files = Array.isArray(first?.files) ? first.files.map((one) => normalizePackPath(one?.path ?? one)) : [];
   if (files.length === 0) throw fail('npm pack 未列出包内容');

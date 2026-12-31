@@ -51,6 +51,7 @@ const HOST_EXTRA = [
   './contract/long-task/presentation.js',
   './contract/long-task/wait.js',
   './lib/text.js',
+  './lib/loose-json.js',
   './lib/optional.js',
   './lib/market-shared-target.js',
   './lib/install-outcome.js',

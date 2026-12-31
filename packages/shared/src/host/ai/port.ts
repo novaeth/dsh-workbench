@@ -1,3 +1,4 @@
+import { looseJsonOf } from '../../lib/loose-json.js';
 import { messageOf } from '../../contract/guards.js';
 import type { AiAdapter, AiAgentResult, AiPart } from './adapter.js';
 import { partsOf } from './parts.js';
@@ -36,18 +37,6 @@ function promptWithSchema(prompt: string, schema: JsonSchema): string {
     '\n\n只输出一个 JSON 对象：不要代码块、不要前后解释。形状必须符合这个 JSON Schema：\n' +
     JSON.stringify(schema)
   );
-}
-
-function jsonOf(text: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  const start = trimmed.indexOf('{');
-  const end = trimmed.lastIndexOf('}');
-  if (start < 0 || end <= start) return undefined;
-  try {
-    return JSON.parse(trimmed.slice(start, end + 1)) as unknown;
-  } catch {
-    return undefined;
-  }
 }
 
 function raceSignal(request: AiRequest): AbortSignal | undefined {
@@ -136,7 +125,7 @@ export function createAiPort(initial: AiAdapter): AiPort {
       let raw = '';
       for (let attempt = 0; attempt < attempts; attempt += 1) {
         raw = await port.ask({ ...request, prompt: promptWithSchema(request.prompt, request.schema) });
-        const value = jsonOf(raw);
+        const value = looseJsonOf(raw, { fenced: true, shape: 'object' });
         if (value !== undefined) {
           const problems = problemsOf(value, request.schema, request.strict ?? false);
           if (problems.length === 0) return value as T;

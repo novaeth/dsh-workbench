@@ -33,6 +33,7 @@ export * from '../lib/git-address.js';
 export * from '../lib/git-install-spec.js';
 export * from '../lib/install-outcome.js';
 export * from '../lib/install-spec-source.js';
+export * from '../lib/loose-json.js';
 export * from '../lib/market-activity-outcome.js';
 export * from '../lib/market-shared-target.js';
 export * from '../lib/market-source-capabilities.js';

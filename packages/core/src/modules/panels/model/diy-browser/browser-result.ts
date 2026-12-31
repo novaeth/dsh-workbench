@@ -1,4 +1,4 @@
-import { parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
 
 export interface BrowserResultSource {
   readonly stdout: string;
@@ -6,10 +6,7 @@ export interface BrowserResultSource {
 }
 
 export function jsonOf(raw: string): Record<string, unknown> | undefined {
-  const parsed = parseJsonLoose(raw);
-  return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-    ? (parsed as Record<string, unknown>)
-    : undefined;
+  return looseJsonOf(raw, { shape: 'object' }) as Record<string, unknown> | undefined;
 }
 
 function recordsOf(rows: readonly unknown[]): readonly Record<string, unknown>[] {
@@ -28,7 +25,7 @@ function rowsIn(value: unknown): readonly Record<string, unknown>[] | undefined 
 export function tabsOf(step: BrowserResultSource): readonly Record<string, unknown>[] | undefined {
   const fromValue = rowsIn(step.value);
   if (fromValue !== undefined) return fromValue;
-  return rowsIn(parseJsonLoose(step.stdout));
+  return rowsIn(looseJsonOf(step.stdout));
 }
 
 export function payloadOf(source: string | BrowserResultSource): Record<string, unknown> | undefined {

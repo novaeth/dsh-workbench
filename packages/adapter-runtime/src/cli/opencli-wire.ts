@@ -1,4 +1,5 @@
 import { epochOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
 import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
 
 function objectOf(value: unknown): Record<string, unknown> {
@@ -6,20 +7,7 @@ function objectOf(value: unknown): Record<string, unknown> {
 }
 
 export function opencliJsonOf(raw: string): unknown {
-  const trimmed = raw.trim();
-  if (trimmed === '') return undefined;
-  try {
-    return JSON.parse(trimmed);
-  } catch {}
-  const open = trimmed.search(/[{[]/);
-  if (open === -1) return undefined;
-  const close = trimmed[open] === '[' ? trimmed.lastIndexOf(']') : trimmed.lastIndexOf('}');
-  if (close <= open) return undefined;
-  try {
-    return JSON.parse(trimmed.slice(open, close + 1));
-  } catch {
-    return undefined;
-  }
+  return looseJsonOf(raw);
 }
 
 export function opencliResultOf(raw: string): unknown {

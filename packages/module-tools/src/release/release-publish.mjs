@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from 'node:fs';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
 import { join } from 'node:path';
 
 import {
@@ -10,17 +11,6 @@ import {
 } from '../support/pack-files.mjs';
 import { NeedsUser, ReleaseError, publishTagOf, tailOf } from './release-util.mjs';
 import { npmrcArgs } from './release-target.mjs';
-
-function parseJson(text) {
-  const raw = String(text ?? '');
-  const start = raw.search(/[[{]/);
-  if (start === -1) return undefined;
-  try {
-    return JSON.parse(raw.slice(start));
-  } catch {
-    return undefined;
-  }
-}
 
 function quote(value) {
   const text = String(value);
@@ -150,7 +140,7 @@ export function packTarball(exec, info, version) {
     { capture: true, allowFailure: true },
   );
   if (result.status !== 0) throw new ReleaseError(`npm pack 失败：${tailOf(`${result.stdout}\n${result.stderr}`)}`);
-  const parsed = parseJson(result.stdout);
+  const parsed = looseJsonOf(String(result.stdout ?? ''));
   const first = Array.isArray(parsed) ? parsed[0] : parsed;
   const filename = typeof first?.filename === 'string' ? first.filename : info.fileNameOf(version);
   const file = join(info.out, filename);
