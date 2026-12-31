@@ -1,9 +1,8 @@
-import type { AdapterSet, PluginUnitsPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { AdapterSet, PluginUnitRegistry, PluginUnitsPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import { declaredPluginCommandsOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { PANELS_SERVICE, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
-import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { portOf } from '@/kernel/host/host-ports';
 import { warn } from '@/shared/api/host/host/host-args';
 
@@ -11,7 +10,7 @@ export function mountPluginTools(input: {
   readonly ctx: DshHostContext;
   readonly seam: unknown;
   readonly adapters: AdapterSet;
-  readonly units: Pick<UnitRegistry, 'all' | 'registerPlugin'>;
+  readonly units: PluginUnitRegistry;
   readonly routes: RouteTable;
   readonly profileDir: string | null;
   readonly unitsOfTool: () => ReadonlyMap<string, unknown>;

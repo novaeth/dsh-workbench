@@ -237,11 +237,6 @@ export interface PluginRowRef {
   readonly name?: string | undefined;
 }
 
-export interface PluginRowsSource {
-  listPlugins(workspace: string | null): readonly PluginRowRef[];
-  subscribe?(listener: () => void): () => void;
-}
-
 export interface PluginUnitsPort {
   refresh(options?: { readonly force?: boolean }): Promise<unknown>;
   touch(): void;

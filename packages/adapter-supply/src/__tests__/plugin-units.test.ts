@@ -8,7 +8,7 @@ import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal/base
 import type { Opencli } from '@dsh-workbench/adapter-runtime';
 import { createPluginCatalog } from '../plugin-catalog.js';
 import { createPluginUnits } from '../plugin-units.js';
-import type { UnitRegistry } from '../unit-registry-types.js';
+import type { PluginUnitRegistry } from '@dsh-workbench/shared/host-internal/adapters';
 
 const homes: string[] = [];
 
@@ -52,11 +52,10 @@ type Face = {
   mount(deps: unknown): { registerTools?: () => readonly unknown[]; routes?: unknown };
 };
 
-function registryOf(): { registry: UnitRegistry; faces: Face[]; tools: Map<string, unknown> } {
+function registryOf(): { registry: PluginUnitRegistry; faces: Face[]; tools: Map<string, unknown> } {
   const faces: Face[] = [];
   const tools = new Map<string, unknown>();
-  const registry: UnitRegistry = {
-    all: () => faces,
+  const registry: PluginUnitRegistry = {
     registerPlugin: (face) => {
       faces.push(face as Face);
       return () => {};

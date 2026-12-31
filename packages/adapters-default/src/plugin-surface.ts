@@ -20,7 +20,7 @@ export function createPluginSurface(options: {
       if (seam === undefined) throw new Error('没有执行缝，无法启动插件的命令面。');
       const catalog = createPluginCatalog({ seam, command: options.command });
       return createPluginUnits({
-        registry: input.registry as never,
+        registry: input.registry,
         catalog,
         rows: input.rows,
         declared: input.declared,

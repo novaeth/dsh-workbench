@@ -10,6 +10,11 @@ import type { UnitOwnedFace, UnitMountResult } from '@dsh-workbench/shared/host-
 import { PROBE_TTL_MS, unitTitleKey } from '@dsh-workbench/shared/host-internal/base';
 import { TEXT_OUTPUT, jsonText } from '@dsh-workbench/shared/host-internal/unit';
 import type { Opencli } from '@dsh-workbench/adapter-runtime';
+import type {
+  PluginUnitRegistry,
+  PluginUnitsInput,
+  PluginUnitsPort,
+} from '@dsh-workbench/shared/host-internal/adapters';
 import type { PluginCatalog } from './plugin-catalog.js';
 import type { PluginCommand, PluginCommandSet } from './plugin-sites.js';
 import { pluginLoginHint } from './plugin-login-hint.js';
@@ -25,18 +30,6 @@ import {
   pluginToolSession,
   pluginToolWrites,
 } from './plugin-tools.js';
-import type { UnitRegistry } from './unit-registry-types.js';
-
-export interface PluginRowRef {
-  readonly id: string;
-  readonly pkg: string;
-  readonly name?: string | undefined;
-}
-
-export interface PluginRowsSource {
-  listPlugins(workspace: string | null): readonly PluginRowRef[];
-  subscribe?(listener: () => void): () => void;
-}
 
 export interface PluginUnitRow {
   readonly plugin: string;
@@ -55,21 +48,15 @@ export interface PluginUnitReport {
   readonly problems: readonly string[];
 }
 
-export interface PluginUnits {
+export interface PluginUnits extends PluginUnitsPort {
   refresh(options?: { readonly force?: boolean }): Promise<PluginUnitReport>;
-  touch(): void;
   report(): PluginUnitReport;
-  dispose(): void;
 }
 
-export interface PluginUnitsOptions {
-  readonly registry: UnitRegistry;
+export interface PluginUnitsOptions extends PluginUnitsInput {
+  readonly registry: PluginUnitRegistry;
   readonly catalog: PluginCatalog;
-  readonly rows: () => readonly PluginRowRef[];
-  readonly declared: (plugin: string) => ReadonlySet<string>;
   readonly opencliFor: (plugin: string) => Opencli;
-  readonly toolNames?: () => ReadonlySet<string>;
-  readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
 }
 
 interface SyntheticUnit {
