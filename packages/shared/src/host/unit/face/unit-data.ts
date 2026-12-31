@@ -1,3 +1,4 @@
+import { canonicalOriginOf, originOfUrl } from '../../../contract/unit/site-origin.js';
 import type {
   CallOverrides,
   DataCallOptions,
@@ -51,16 +52,8 @@ function failuresOf<T = unknown>(calls: RecipeCalls, error: DataFailure['error']
 }
 
 function planDenied(plan: RequestPlan, origin: string, write = false): PlanResults {
-  const error = originOfValue(origin) === undefined ? unreadable(origin).error : denied(origin, write).error;
+  const error = originOfUrl(origin) === undefined ? unreadable(origin).error : denied(origin, write).error;
   return allSame(plan, error);
-}
-
-function originOfValue(value: string): string | undefined {
-  try {
-    return new URL(value).origin;
-  } catch {
-    return undefined;
-  }
 }
 
 export function scopedDataReader(
@@ -69,7 +62,7 @@ export function scopedDataReader(
   sites?: UnitSites,
 ): DataReader {
   if (origins === undefined && sites === undefined) return data;
-  const originOf = originOfValue;
+  const originOf = originOfUrl;
   const siteOrigins =
     sites === undefined
       ? []
@@ -78,7 +71,9 @@ export function scopedDataReader(
         );
   const declared = origins === undefined ? (siteOrigins.length === 0 ? undefined : siteOrigins) : origins;
   const allowed =
-    declared === undefined ? undefined : new Set(declared.map(originOf).filter((one): one is string => one !== undefined));
+    declared === undefined
+      ? undefined
+      : new Set(declared.map(canonicalOriginOf).filter((one): one is string => one !== undefined));
   const allows = (value: string): boolean => {
     const origin = originOf(value);
     return origin !== undefined && (allowed === undefined || allowed.has(origin));

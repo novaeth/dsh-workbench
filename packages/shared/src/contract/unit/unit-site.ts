@@ -2,6 +2,7 @@ import type { SiteEnvelope, UnitSite } from '../unit.js';
 import { isRecord, listOf, outsideKeys, pathSegmentsProblem, text } from '../guards.js';
 import { authLossProblemsOf as authLossProblemsStructuredOf, normalizeAuthLossOf } from '../readers/auth-loss.js';
 import { timeoutProblemOf } from '../data-limits.js';
+import { canonicalOriginOf, originProblemOf } from './site-origin.js';
 
 const SITE_KEYS = ['origin', 'loginUrl', 'session', 'timeoutMs', 'authLoss', 'envelope', 'pagination'] as const;
 const ENVELOPE_KEYS = ['dataPath', 'codePath', 'messagePath'] as const;
@@ -11,20 +12,8 @@ const SITE_KEY_SHAPE = /^[a-z][a-z0-9-]*$/;
 export function originProblemsOf(subject: string, value: readonly string[]): string[] {
   const problems: string[] = [];
   for (const one of value) {
-    let url: URL;
-    try {
-      url = new URL(one);
-    } catch {
-      problems.push(`${subject}: ${JSON.stringify(one)} 不是合法 URL`);
-      continue;
-    }
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      problems.push(`${subject}: ${JSON.stringify(one)} 只能是 http / https`);
-    } else if (url.username !== '' || url.password !== '') {
-      problems.push(`${subject}: ${JSON.stringify(one)} 不要带用户名 / 密码`);
-    } else if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
-      problems.push(`${subject}: ${JSON.stringify(one)} 只能是站点根（不要带 path / query / hash）`);
-    }
+    const problem = originProblemOf(one);
+    if (problem !== undefined) problems.push(`${subject}: ${JSON.stringify(one)} ${problem.replace(/^origin /u, '')}`);
   }
   return problems;
 }
@@ -140,7 +129,7 @@ function paginationOf(value: NonNullable<UnitSite['pagination']>): NonNullable<U
 export function siteOf(site: UnitSite): UnitSite {
   const authLoss = site.authLoss;
   return {
-    origin: new URL(site.origin).origin,
+    origin: canonicalOriginOf(site.origin) ?? site.origin,
     ...(site.loginUrl === undefined ? {} : { loginUrl: site.loginUrl.trim() }),
     ...(site.session === undefined ? {} : { session: site.session.trim() }),
     ...(site.timeoutMs === undefined ? {} : { timeoutMs: site.timeoutMs }),

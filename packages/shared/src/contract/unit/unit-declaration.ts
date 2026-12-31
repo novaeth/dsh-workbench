@@ -3,6 +3,7 @@ import { isRecord, listOf, outsideKeys, text } from '../guards.js';
 import { unitTitleKey } from '../unit.js';
 import { needsProblemsOf, type Need } from '../needs.js';
 import { originProblemsOf, siteOf, sitesProblemsOf } from './unit-site.js';
+import { canonicalOriginOf } from './site-origin.js';
 
 /**
  * 声明协议当前版本；模块清单的 dsh.workbench.apiVersion 要写这个整数。
@@ -344,7 +345,7 @@ export function readDeclaration(subject: string, raw: unknown): DeclarationRead 
   const origins =
     explicitOrigins === undefined && siteOrigins.length === 0
       ? undefined
-      : [...new Set([...siteOrigins, ...(explicitOrigins ?? []).map((one) => new URL(one).origin)])];
+      : [...new Set([...siteOrigins, ...(explicitOrigins ?? []).map((one) => canonicalOriginOf(one) ?? one)])];
   return {
     declaration,
     problems: [],

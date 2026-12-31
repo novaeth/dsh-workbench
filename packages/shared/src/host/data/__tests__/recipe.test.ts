@@ -307,8 +307,8 @@ describe('describeRecipe', () => {
 describe('recipeProblemOf · 校验', () => {
   const bad = (recipe: unknown): string | undefined => recipeProblemOf(recipe);
 
-  it('origin 只收裸 origin', () => {
-    expect(bad({ ...BASE, origin: 'https://x.example.com/' })).toContain('origin');
+  it('origin 收站点根：尾斜杠归一，非 http 与空串拒', () => {
+    expect(bad({ ...BASE, origin: 'https://x.example.com/' })).toBeUndefined();
     expect(bad({ ...BASE, origin: 'ftp://x.example.com' })).toContain('http');
     expect(bad({ ...BASE, origin: '' })).toContain('origin');
   });

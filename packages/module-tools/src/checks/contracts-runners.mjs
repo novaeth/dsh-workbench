@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { canonicalOriginOf, originProblemOf } from '@dsh-workbench/shared/contract/unit/site-origin';
 import { recipeProblemOf, resolveRecipeOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { probeHostApply, probeUnitMount } from '@dsh-workbench/shared/testing';
@@ -533,20 +534,25 @@ export function sitesContractOf(pkg, ctx) {
       const normalized = new Set();
       for (const one of rawOrigins) {
         const origin = typeof one === 'string' ? one : '';
-        let canonical;
-        try {
-          canonical = new URL(origin).origin;
-        } catch {
-          problems.push(`${name}: host.origins 里有一项不是合法 URL：${JSON.stringify(one)}`);
+        const issue = originProblemOf(origin);
+        if (issue !== undefined) {
+          problems.push(
+            issue.startsWith('origin 不是合法 URL')
+              ? `${name}: host.origins 里有一项不是合法 URL：${JSON.stringify(one)}`
+              : `${name}: host.origins 里的 ${JSON.stringify(one)}：${issue}`,
+          );
           continue;
         }
+        const canonical = canonicalOriginOf(origin);
         if (canonical !== origin) {
           warnings.push(`${name}: host.origins 里的 ${JSON.stringify(one)} 会按 ${canonical} 规范化`);
         }
         if (normalized.has(canonical)) problems.push(`${name}: host.origins 里重复了 ${canonical}`);
         normalized.add(canonical);
       }
-      const siteOrigins = new Set(Object.values(sites).map((site) => site.origin));
+      const siteOrigins = new Set(
+        Object.values(sites).map((site) => canonicalOriginOf(site.origin) ?? site.origin),
+      );
       for (const origin of normalized) {
         if (!siteOrigins.has(origin)) {
           warnings.push(

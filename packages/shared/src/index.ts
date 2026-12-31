@@ -91,6 +91,7 @@ export * from './contract/readers/runner.js';
 export * from './contract/readme.js';
 export * from './contract/unit.js';
 export * from './contract/unit/module-context.js';
+export * from './contract/unit/site-origin.js';
 export * from './contract/unit/unit-board.js';
 export * from './contract/unit/unit-capability.js';
 export * from './contract/unit/unit-declaration.js';

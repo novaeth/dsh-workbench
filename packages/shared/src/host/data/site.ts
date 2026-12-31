@@ -7,6 +7,7 @@ import type {
 } from '../../contract/readers/data.js';
 import type { SiteEnvelope, UnitSite } from '../../contract/unit.js';
 import { isRecord } from '../../contract/guards.js';
+import { canonicalOriginOf } from '../../contract/unit/site-origin.js';
 
 export type UnitSites = Readonly<Record<string, UnitSite>>;
 
@@ -79,7 +80,8 @@ function resolveSiteTargetOf(
   if (!picked.ok) return picked;
   const site = picked.value;
   if (originText === '' && site === undefined) return { ok: false, problem: emptyProblemOf(label) };
-  return { ok: true, value: { origin: originText === '' ? (site as UnitSite).origin : originText, site } };
+  const origin = originText === '' ? (site as UnitSite).origin : (canonicalOriginOf(originText) ?? originText);
+  return { ok: true, value: { origin, site } };
 }
 
 type SiteDefaulted = Pick<RequestRecipe, 'loginUrl' | 'session' | 'timeoutMs' | 'authLoss'> & {

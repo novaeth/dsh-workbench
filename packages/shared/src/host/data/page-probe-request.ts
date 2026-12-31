@@ -11,6 +11,7 @@ import {
   type PageProbeContext,
 } from './page-probe-types.js';
 import { responseProblemsOf } from './page-probe-response.js';
+import { originProblemOf } from '../../contract/unit/site-origin.js';
 
 function refsOf(value: unknown, acc: string[] = []): string[] {
   if (typeof value === 'string') {
@@ -33,18 +34,7 @@ function refsOfValues(values: readonly unknown[]): string[] {
   return acc;
 }
 
-export function originProblemOf(value: unknown): string | undefined {
-  const text = textOf(value);
-  if (text === '') return 'origin 不能为空';
-  try {
-    const url = new URL(text);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'origin 只认 http(s)';
-    if (url.origin !== text) return 'origin 只写到域（站点根，不带路径、不带尾斜杠）';
-  } catch {
-    return `origin 不是合法 URL：${text}`;
-  }
-  return undefined;
-}
+export { originProblemOf } from '../../contract/unit/site-origin.js';
 
 export function absoluteUrlProblemOf(value: unknown, label: string): string | undefined {
   const text = textOf(value);

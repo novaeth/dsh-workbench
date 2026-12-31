@@ -118,10 +118,10 @@ function redirectResponse(body: string, url: string, status = 200): SandboxRespo
 const origin = 'https://oa.example.com';
 
 describe('requestProblemOf · 共享校验', () => {
-  it('recipe 严格规则：裸 origin、path 以 / 开头且不带查询、允许同源绝对 URL、GET 不带 body', () => {
+  it('recipe 严格规则：站点根 origin 归一、path 以 / 开头且不带查询、允许同源绝对 URL、GET 不带 body', () => {
     const recipe = (value: Record<string, unknown>) =>
       requestProblemOf({ origin, request: { method: 'GET', path: '/a' }, ...value }, { mode: 'recipe' });
-    expect(recipe({ origin: 'https://oa.example.com/' })).toContain('origin');
+    expect(recipe({ origin: 'https://oa.example.com/' })).toBeUndefined();
     expect(recipe({ request: { method: 'GET', path: 'api/list' } })).toContain('/');
     expect(recipe({ request: { method: 'GET', path: '/x?a=1' } })).toContain('查询');
     expect(recipe({ request: { method: 'GET', path: '//evil.test/a' } })).toContain('协议相对');
@@ -136,7 +136,7 @@ describe('requestProblemOf · 共享校验', () => {
     ).toContain('request 要是对象');
     expect(
       requestProblemOf({ request: { method: 'GET', path: '/a' } }, { mode: 'recipe', origin: 'https://oa.example.com/' }),
-    ).toContain('origin');
+    ).toBeUndefined();
   });
 
   it('call 模式只校验给到的字段', () => {
@@ -166,9 +166,9 @@ describe('requestProblemOf · 共享校验', () => {
     ).toContain('重复');
   });
 
-  it('计划收严格规则：尾斜杠 origin、path、GET body 都拒，同源绝对 URL 收', () => {
+  it('计划收严格规则：尾斜杠 origin 归一，path、GET body 都拒，同源绝对 URL 收', () => {
     const plan = (steps: RequestPlan['steps'], plannedOrigin = origin): RequestPlan => ({ origin: plannedOrigin, steps });
-    expect(planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/')).some((one) => one.path === 'origin')).toBe(true);
+    expect(planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/'))).toEqual([]);
     expect(planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: 'api/list' } }])).some((one) => one.path === 'steps[0].request.path')).toBe(true);
     expect(planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/x?a=1' } }])).some((one) => one.path === 'steps[0].request.path')).toBe(true);
     expect(planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/x', body: { a: 1 } } }])).some((one) => one.problem.includes('GET'))).toBe(true);

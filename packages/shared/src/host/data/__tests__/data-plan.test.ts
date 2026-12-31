@@ -69,12 +69,10 @@ describe('请求计划', () => {
     expect(got['rows']).toMatchObject({ error: { code: 'skipped', pageCode: 'skipped' } });
   });
 
-  it('origin 只收裸 origin：尾斜杠、带 path、非法地址都拒', () => {
+  it('origin 收站点根：尾斜杠归一、带 path 与非法地址都拒', () => {
     expect(
-      planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/')).some(
-        (one) => one.path === 'origin',
-      ),
-    ).toBe(true);
+      planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/')),
+    ).toEqual([]);
     const withPath = planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/oa'));
     expect(withPath.some((one) => one.problem.includes('站点根'))).toBe(true);
     const notUrl = planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'oa.example.com'));
