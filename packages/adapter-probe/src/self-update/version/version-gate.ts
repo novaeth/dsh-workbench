@@ -10,6 +10,7 @@ import {
   type DshRequirement,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { runProcessSync } from '@dsh-workbench/shared/host-internal/seam';
+import { esmEntryCandidatesOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export type VersionEntryProbe = (input: {
   readonly file: string;
@@ -41,7 +42,7 @@ export function versionGateOf(input: VersionGateInput): VersionGateResult {
     if (manifest === undefined) continue;
     requirements.push(...dshRequirementsOf(manifest));
     if (isLinkDir(pkgDir)) continue;
-    const declared = declaredEntriesOf(manifest);
+    const declared = esmEntryCandidatesOf(manifest);
     if (declared.length === 0) {
       if (manifest['exports'] !== undefined) violations.push(`${pkg} 的 exports 没有根入口`);
       continue;
@@ -91,31 +92,9 @@ function coreHostEntryOf(versionDir: string): string | undefined {
   if (isLinkDir(coreDir)) return undefined;
   const manifest = readJsonObject(join(coreDir, 'package.json'));
   if (manifest === undefined) return undefined;
-  const declared = declaredEntriesOf(manifest);
+  const declared = esmEntryCandidatesOf(manifest);
   return declared.length === 0 ? undefined : firstResolvable(coreDir, declared);
 }
-
-function declaredEntriesOf(manifest: Readonly<Record<string, unknown>>): readonly string[] {
-  if (manifest['exports'] !== undefined) return entriesOfExports(manifest['exports']);
-  const main = stringOf(manifest['main']);
-  return main === undefined ? [] : [main];
-}
-
-function entriesOfExports(value: unknown): readonly string[] {
-  if (typeof value === 'string') return [value];
-  if (Array.isArray(value)) return value.flatMap((item) => [...entriesOfExports(item)]);
-  if (typeof value !== 'object' || value === null) return [];
-  const record = value as Readonly<Record<string, unknown>>;
-  if (record['.'] !== undefined) return entriesOfExports(record['.']);
-  for (const [key, entry] of Object.entries(record)) {
-    if (key === 'types' || key.startsWith('types@') || key.startsWith('.')) continue;
-    if (!ESM_CONDITIONS.has(key)) continue;
-    return entriesOfExports(entry);
-  }
-  return [];
-}
-
-const ESM_CONDITIONS: ReadonlySet<string> = new Set(['node', 'import', 'default']);
 
 function firstResolvable(pkgDir: string, entries: readonly string[]): string | undefined {
   for (const entry of entries) {
@@ -149,8 +128,4 @@ function isLinkDir(path: string): boolean {
   } catch {
     return false;
   }
-}
-
-function stringOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
 }

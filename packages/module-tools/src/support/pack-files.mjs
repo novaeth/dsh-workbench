@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
+import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export const REQUIRED_MODULE_FILES = ['dist/host.js', 'client.js', 'package.json', 'CHANGELOG.md'];
 const GLOB_CHARS = /[*?[\]{}]/;
@@ -92,8 +93,7 @@ function declaredProblemsOf(manifest, files) {
 }
 
 function exportProblemsOf(manifest, files) {
-  const entries = Object.values(manifest?.exports ?? {})
-    .filter((one) => typeof one === 'string')
+  const entries = exportPathsOf(manifest)
     .map((one) => normalizePackPath(one))
     .filter((one) => one !== '' && !one.endsWith('.css'));
   return entries

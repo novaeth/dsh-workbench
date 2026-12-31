@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host-internal/runtime';
+import { typesEntryOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export const PRIMITIVES_SPECIFIER = DSH_UI_SPECIFIER;
 
@@ -14,8 +15,8 @@ export function installedPrimitives(from) {
 
     const viaNodeModules = join(from, 'node_modules', ...PRIMITIVES_SPECIFIER.split('/'));
     const dir = existsSync(join(viaNodeModules, 'package.json')) ? viaNodeModules : dirname(manifest);
-    const declared = parsed.exports?.['.']?.types ?? parsed.types;
-    const typesDir = typeof declared === 'string' && declared !== '' ? dirname(join(dir, declared)) : join(dir, 'lib', 'types');
+    const declared = typesEntryOf(parsed);
+    const typesDir = declared === undefined ? join(dir, 'lib', 'types') : dirname(join(dir, declared));
     return { manifest, dir, version, typesDir };
   } catch {
     return undefined;

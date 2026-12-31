@@ -35,6 +35,7 @@ export * from '../host/supply/npm/plugin-dir.js';
 export * from '../host/supply/npm/plugin-ledger.js';
 export * from '../host/supply/npm/plugin.js';
 export * from '../host/supply/npm/registry-declaration.js';
+export * from '../host/supply/package-entry.js';
 export * from '../host/supply/release-packages.generated.js';
 export * from '../host/supply/release/bin-release.js';
 export * from '../host/supply/release/generation-pointer.js';

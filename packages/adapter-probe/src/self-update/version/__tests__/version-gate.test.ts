@@ -108,6 +108,33 @@ describe('切换前闸：声明了入口就得解析得到，本地副本不查'
     expect(versionGateOf({ versionDir: dir, packages: PACKAGES, probe: okProbe }).ok).toBe(true);
   });
 
+  it('没装 core 包或 core 没声明入口：不强制要求产物也不探入口', () => {
+    const empty = versionDir();
+    let probed = 0;
+    const gate = versionGateOf({ versionDir: empty, packages: [], probe: () => { probed += 1; return { ok: true }; } });
+    expect(gate.ok).toBe(true);
+    expect(gate.entries).toEqual([]);
+    expect(probed).toBe(0);
+
+    const dir = versionDir();
+    writePkg(dir, CORE, {});
+    const withCore = versionGateOf({ versionDir: dir, packages: [], probe: () => { probed += 1; return { ok: true }; } });
+    expect(withCore.ok).toBe(true);
+    expect(probed).toBe(0);
+  });
+
+  it('main 指向目录时找 index.js：有就通过，没有就不通过', () => {
+    const dir = versionDir();
+    writePkg(dir, CORE, { main: './dist' }, ['dist/index.js']);
+    expect(versionGateOf({ versionDir: dir, packages: PACKAGES, probe: okProbe }).ok).toBe(true);
+
+    const emptyDir = versionDir();
+    writePkg(emptyDir, CORE, { main: './dist' }, ['dist/other.js']);
+    const gate = versionGateOf({ versionDir: emptyDir, packages: PACKAGES, probe: okProbe });
+    expect(gate.ok).toBe(false);
+    expect(gate.violations.join('')).toContain('入口解析不到');
+  });
+
   it('隔离入口加载失败 → 不通过', () => {
     const dir = versionDir();
     writePkg(dir, CORE, { main: 'index.js' }, ['index.js']);

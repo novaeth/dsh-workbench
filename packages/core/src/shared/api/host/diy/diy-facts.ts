@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export interface ModuleBuildFacts {
   readonly artifacts: readonly { readonly path: string; readonly at: string | null }[];
@@ -10,14 +11,7 @@ export interface ModuleBuildFacts {
 
 function asExported(dir: string): readonly string[] {
   try {
-    const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
-      exports?: unknown;
-    };
-    const exported =
-      typeof manifest.exports === 'object' && manifest.exports !== null
-        ? Object.values(manifest.exports as Record<string, unknown>)
-        : [];
-    return exported.filter((one): one is string => typeof one === 'string');
+    return exportPathsOf(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')));
   } catch {
     return [];
   }

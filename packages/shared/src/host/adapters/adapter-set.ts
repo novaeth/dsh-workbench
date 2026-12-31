@@ -20,6 +20,7 @@ import {
 } from './adapter-shape.js';
 import { profileDirOf } from '../supply/install/installed-module.js';
 import { isPackageName } from '../data/spec.js';
+import { esmEntryCandidatesOf, requireEntryOf } from '../supply/package-entry.js';
 
 export interface WorkbenchConfig {
   readonly adapterSet?: string;
@@ -84,23 +85,6 @@ function packageDirOf(spec: string, from: string): string | undefined {
   }
 }
 
-function entryOf(value: unknown): string | undefined {
-  if (typeof value === 'string') return value;
-  if (typeof value !== 'object' || value === null) return undefined;
-  const record = value as Record<string, unknown>;
-  for (const key of ['import', 'node', 'module', 'default', 'require']) {
-    const found = entryOf(record[key]);
-    if (found !== undefined) return found;
-  }
-  return undefined;
-}
-
-function exportsEntryOf(value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null) return entryOf(value);
-  const record = value as Record<string, unknown>;
-  return '.' in record ? entryOf(record['.']) : entryOf(record);
-}
-
 function esmEntryUrl(spec: string, profileDir: string): string | undefined {
   const dir = packageDirOf(spec, profileDir);
   if (dir === undefined) return undefined;
@@ -110,11 +94,15 @@ function esmEntryUrl(spec: string, profileDir: string): string | undefined {
   } catch {
     return undefined;
   }
-  const main = typeof pkg['main'] === 'string' ? pkg['main'] : undefined;
-  const module = typeof pkg['module'] === 'string' ? pkg['module'] : undefined;
-  const entry = exportsEntryOf(pkg['exports']) ?? module ?? main ?? 'index.js';
-  const file = join(dir, entry);
-  return existsSync(file) ? pathToFileURL(file).href : undefined;
+  const esm = esmEntryCandidatesOf(pkg);
+  const required = esm.length === 0 ? requireEntryOf(pkg) : undefined;
+  const fallback = pkg['exports'] === undefined && esm.length === 0 && required === undefined ? ['index.js'] : [];
+  const entries = esm.length > 0 ? esm : [...(required === undefined ? [] : [required]), ...fallback];
+  for (const entry of entries) {
+    const file = join(dir, entry);
+    if (existsSync(file)) return pathToFileURL(file).href;
+  }
+  return undefined;
 }
 
 function resolveFromProfile(spec: string, profileDir: string): string | undefined {
@@ -291,4 +279,5 @@ export async function resolveAdapterSet(
   return { set, load, usedDefaults: true, defaulted };
 }
 
-export type { AdapterOverride, AdapterSet, CoreAdapterSet };
+export type { AdapterOverride, AdapterSet, CoreAdapterSet }
+;
