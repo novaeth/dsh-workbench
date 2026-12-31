@@ -1,63 +1,63 @@
 import { copyOf } from '../smoke-copy.mjs';
-import { log, mark, prefix, remaining, sleep, tailBody, writeText, extraPlugin, INSTALL_WAIT_MS, MARKET_WAIT_MS, MODULE_WAIT_MS, PAGE_WAIT_MS, POLL_MS, workbenchSpec, marketSource, moduleName } from '../probe-context.mjs';
+import { sleep, tailBody, INSTALL_WAIT_MS, MARKET_WAIT_MS, MODULE_WAIT_MS, PAGE_WAIT_MS, POLL_MS } from '../probe-context.mjs';
 import { bodyOf, capture, preflightOf } from '../cdp-session.mjs';
 import { click, clickWaiting, clickLabelPrefix, fail, pressEscape, waitForBody } from '../probe-actions.mjs';
 import { addModuleFailedRe, addModuleInstalledRe, marketInstallPrefixes, marketOpenEntryPrefixes } from '../probe-selectors.mjs';
 import { addPluginDialog, closeAddModuleDialog, confirmInstall, dialogTextOf, openMarket, waitMarketOutcome } from './market.mjs';
 
-export function parseInputValues(raw) {
+export function parseInputValues(probe, raw) {
   const text = String(raw ?? '[]');
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch (error) {
-    log(`额外插件字段读取失败：${String(error)}`);
+    probe.log(`额外插件字段读取失败：${String(error)}`);
     return [];
   }
   return Array.isArray(parsed) ? parsed : [];
 }
 
-export async function installFromPluginPage(cdp) {
-  await waitForBody(cdp, /Plugins|插件/u, PAGE_WAIT_MS, 'app-shell');
-  await clickWaiting(cdp, ['Plugins'], 60_000);
-  await waitForBody(cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page');
-  writeText(`${prefix}-plugins-body.txt`, await bodyOf(cdp));
-  const extra = extraPlugin;
+export async function installFromPluginPage(probe, cdp) {
+  await waitForBody(probe, cdp, /Plugins|插件/u, PAGE_WAIT_MS, 'app-shell');
+  await clickWaiting(probe, cdp, ['Plugins'], 60_000);
+  await waitForBody(probe, cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page');
+  probe.writeText(`${probe.prefix}-plugins-body.txt`, await bodyOf(probe, cdp));
+  const extra = probe.extraPlugin;
   if (extra !== '') {
-    await installExtraFromPluginPage(cdp, extra);
-    await waitForBody(cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page-again');
+    await installExtraFromPluginPage(probe, cdp, extra);
+    await waitForBody(probe, cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page-again');
   }
-  await addPluginDialog(cdp);
+  await addPluginDialog(probe, cdp);
 
   const fields = await cdp.send('Runtime.evaluate', {
     expression: `JSON.stringify([...document.querySelectorAll('input, textarea')].map((node, index) => ({ index, tag: node.tagName, type: node.type, placeholder: node.placeholder, aria: node.getAttribute('aria-label'), visible: node.offsetParent !== null })))`,
     returnByValue: true,
   });
-  log(`FIELDS: ${fields.result?.value ?? ''}`);
+  probe.log(`FIELDS: ${fields.result?.value ?? ''}`);
 
-  await cdp.send('Input.insertText', { text: workbenchSpec });
+  await cdp.send('Input.insertText', { text: probe.workbenchSpec });
   await sleep(500);
   const filled = await cdp.send('Runtime.evaluate', {
     expression: `document.querySelector('input[aria-label="Package name or address"]')?.value ?? ''`,
     returnByValue: true,
   });
   const filledValue = filled.result?.value ?? '';
-  log(`filled: ${JSON.stringify(filledValue)}`);
-  if (filledValue !== workbenchSpec) throw new Error(`安装规格没填进去（字段读到 ${JSON.stringify(filledValue)}）`);
+  probe.log(`filled: ${JSON.stringify(filledValue)}`);
+  if (filledValue !== probe.workbenchSpec) throw new Error(`安装规格没填进去（字段读到 ${JSON.stringify(filledValue)}）`);
 
-  await clickWaiting(cdp, ['Install'], 60_000);
-  mark('install-clicked');
+  await clickWaiting(probe, cdp, ['Install'], 60_000);
+  probe.mark('install-clicked');
 
   let installBody = '';
   let installText = '';
   let installed = false;
-  const installUntil = Date.now() + remaining('等插件安装', INSTALL_WAIT_MS);
+  const installUntil = Date.now() + probe.remaining('等插件安装', INSTALL_WAIT_MS);
   while (Date.now() < installUntil) {
     await sleep(POLL_MS);
-    installBody = await bodyOf(cdp);
+    installBody = await bodyOf(probe, cdp);
     installText = await dialogTextOf(cdp);
     if (installText === '') installText = installBody;
-    log(`install wait: ${tailBody(installText, 200)}`);
+    probe.log(`install wait: ${tailBody(installText, 200)}`);
     if (/Installed|Enable now|重启 DSH|restart DSH/u.test(installText)) {
       installed = true;
       break;
@@ -65,19 +65,19 @@ export async function installFromPluginPage(cdp) {
     if (/failed|Failed|错误|失败|not found|refused/u.test(installText)) break;
   }
   if (!installed) {
-    writeText(`${prefix}-install-body.txt`, installBody);
-    await fail(cdp, 'workbench plugin install did not finish', installBody, await preflightOf(cdp));
+    probe.writeText(`${probe.prefix}-install-body.txt`, installBody);
+    await fail(probe, cdp, 'workbench plugin install did not finish', installBody, await preflightOf(probe, cdp));
   }
-  mark('installed');
-  if (/Enable now/u.test(installText)) await click(cdp, ['Enable now']);
+  probe.mark('installed');
+  if (/Enable now/u.test(installText)) await click(probe, cdp, ['Enable now']);
   await pressEscape(cdp);
   await sleep(3000);
 }
 
-export async function installExtraFromPluginPage(cdp, spec) {
-  log(`额外插件：${spec}`);
-  await waitForBody(cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page-extra');
-  await addPluginDialog(cdp);
+export async function installExtraFromPluginPage(probe, cdp, spec) {
+  probe.log(`额外插件：${spec}`);
+  await waitForBody(probe, cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page-extra');
+  await addPluginDialog(probe, cdp);
   await cdp.send('Runtime.evaluate', {
     expression: `(() => {
       const field = document.querySelector('input[aria-label="Package name or address"]');
@@ -93,11 +93,11 @@ export async function installExtraFromPluginPage(cdp, spec) {
   let filledValue = '';
   for (let attempt = 0; attempt < 20 && filledValue !== spec; attempt += 1) {
     await sleep(300);
-    const probe = await cdp.send('Runtime.evaluate', {
+    const fieldState = await cdp.send('Runtime.evaluate', {
       expression: `JSON.stringify([...document.querySelectorAll('input')].map((node) => ({ aria: node.getAttribute('aria-label'), value: node.value })))`,
       returnByValue: true,
     });
-    const values = parseInputValues(probe.result?.value);
+    const values = parseInputValues(probe, fieldState.result?.value);
     const match = values.find((one) => one.value === spec);
     filledValue = match === undefined ? '' : String(match.value);
   }
@@ -107,56 +107,55 @@ export async function installExtraFromPluginPage(cdp, spec) {
       expression: `JSON.stringify({ inputs: [...document.querySelectorAll('input')].map((node) => ({ aria: node.getAttribute('aria-label'), placeholder: node.placeholder, value: node.value, visible: node.offsetParent !== null })), dialogs: document.querySelectorAll('[role="dialog"], [aria-modal="true"]').length })`,
       returnByValue: true,
     });
-    log(`额外插件字段诊断：${dump.result?.value ?? ''}`);
-    writeText(`${prefix}-extra-plugin-field.txt`, await bodyOf(cdp));
-    await capture(cdp, `${prefix}-extra-plugin-field.png`);
-    await fail(cdp, `额外插件规格没填进去：${JSON.stringify(filled.result?.value ?? '')}`, await bodyOf(cdp), await preflightOf(cdp));
+    probe.log(`额外插件字段诊断：${dump.result?.value ?? ''}`);
+    probe.writeText(`${probe.prefix}-extra-plugin-field.txt`, await bodyOf(probe, cdp));
+    await capture(probe, cdp, `${probe.prefix}-extra-plugin-field.png`);
+    await fail(probe, cdp, `额外插件规格没填进去：${JSON.stringify(filled.result?.value ?? '')}`, await bodyOf(probe, cdp), await preflightOf(probe, cdp));
   }
-  await clickWaiting(cdp, ['Install'], 60_000);
+  await clickWaiting(probe, cdp, ['Install'], 60_000);
   let body = '';
   let text;
-  const until = Date.now() + remaining('等额外插件安装', INSTALL_WAIT_MS);
+  const until = Date.now() + probe.remaining('等额外插件安装', INSTALL_WAIT_MS);
   while (Date.now() < until) {
     await sleep(POLL_MS);
-    body = await bodyOf(cdp);
+    body = await bodyOf(probe, cdp);
     text = await dialogTextOf(cdp);
     if (text === '') text = body;
-    log(`extra install wait: ${tailBody(text, 200)}`);
+    probe.log(`extra install wait: ${tailBody(text, 200)}`);
     if (/Installed|Enable now|重启 DSH|restart DSH/u.test(text)) {
-      log('额外插件：已安装');
+      probe.log('额外插件：已安装');
       if (/Enable now|启用/u.test(text)) {
-        await click(cdp, ['Enable now', '启用']);
-        log('额外插件：已点启用');
+        await click(probe, cdp, ['Enable now', '启用']);
+        probe.log('额外插件：已点启用');
         await sleep(3000);
         await pressEscape(cdp);
         await sleep(2000);
         return;
       }
-      const done = await click(cdp, ['Done', '完成'], 1200, 'dialog');
-      log(`额外插件：已点 ${JSON.stringify(done)}`);
+      const done = await click(probe, cdp, ['Done', '完成'], 1200, 'dialog');
+      probe.log(`额外插件：已点 ${JSON.stringify(done)}`);
       if (done === 'missing') await pressEscape(cdp);
       await sleep(2000);
       return;
     }
     if (/failed|Failed|错误|失败|not found|refused/u.test(text)) break;
   }
-  writeText(`${prefix}-extra-plugin-body.txt`, body);
-  await fail(cdp, '额外插件没装上', body, await preflightOf(cdp));
+  probe.writeText(`${probe.prefix}-extra-plugin-body.txt`, body);
+  await fail(probe, cdp, '额外插件没装上', body, await preflightOf(probe, cdp));
 }
 
-export async function smokeMarket(cdp) {
-  const result = { market: marketSource, module: moduleName, listed: false, installed: false, restartHint: false };
-  await openMarket(cdp);
-  await click(cdp, copyOf('panels.tab.discover'), 2000);
+export async function smokeMarket(probe, cdp) {
+  const result = { market: probe.marketSource, module: probe.moduleName, listed: false, installed: false, restartHint: false };
+  await openMarket(probe, cdp);
+  await click(probe, cdp, copyOf('panels.tab.discover'), 2000);
 
-  let body = await bodyOf(cdp);
+  let body = await bodyOf(probe, cdp);
   if (!/dsh-workbench-market|github\.com/u.test(body)) {
-    const add = await click(
-      cdp,
+    const add = await click(probe, cdp,
       ['Add module source', '添加模块来源', 'Add index source', 'Manage index sources…', '管理索引源…'],
       1500,
     );
-    if (add === 'missing') await fail(cdp, '发现页上没有添加索引源的入口', body);
+    if (add === 'missing') await fail(probe, cdp, '发现页上没有添加索引源的入口', body);
     const focused = await cdp.send('Runtime.evaluate', {
       expression: `(() => {
         const labels = ['Index URL', '索引 URL'];
@@ -169,64 +168,64 @@ export async function smokeMarket(cdp) {
       })()`,
       returnByValue: true,
     });
-    log(`source field: ${JSON.stringify(focused.result?.value)}`);
+    probe.log(`source field: ${JSON.stringify(focused.result?.value)}`);
     if (focused.result?.value === 'missing') {
-      writeText(`${prefix}-market-dialog-body.txt`, await bodyOf(cdp));
-      await fail(cdp, '索引源弹窗里没有 Index URL 输入框', await bodyOf(cdp));
+      probe.writeText(`${probe.prefix}-market-dialog-body.txt`, await bodyOf(probe, cdp));
+      await fail(probe, cdp, '索引源弹窗里没有 Index URL 输入框', await bodyOf(probe, cdp));
     }
-    await cdp.send('Input.insertText', { text: marketSource });
+    await cdp.send('Input.insertText', { text: probe.marketSource });
     await sleep(300);
-    await click(cdp, copyOf('panels.discover.addSource'), 3000, 'dialog');
-    mark('market-source-added');
+    await click(probe, cdp, copyOf('panels.discover.addSource'), 3000, 'dialog');
+    probe.mark('market-source-added');
     await pressEscape(cdp);
     await sleep(2000);
   }
 
-  body = await waitForBody(cdp, /module-hello|Sample module/u, MARKET_WAIT_MS, 'market-listing');
+  body = await waitForBody(probe, cdp, /module-hello|Sample module/u, MARKET_WAIT_MS, 'market-listing');
   result.listed = true;
-  mark('market-listed');
-  writeText(`${prefix}-market-body.txt`, body);
+  probe.mark('market-listed');
+  probe.writeText(`${probe.prefix}-market-body.txt`, body);
 
-  const entryRoot = `[...document.querySelectorAll('[data-market-entry]')].find((node) => node.getAttribute('data-market-entry') === ${JSON.stringify(moduleName)})`;
-  const detailRoot = `[...document.querySelectorAll('[data-market-detail]')].find((node) => node.getAttribute('data-market-detail') === ${JSON.stringify(moduleName)})`;
+  const entryRoot = `[...document.querySelectorAll('[data-market-entry]')].find((node) => node.getAttribute('data-market-entry') === ${JSON.stringify(probe.moduleName)})`;
+  const detailRoot = `[...document.querySelectorAll('[data-market-detail]')].find((node) => node.getAttribute('data-market-detail') === ${JSON.stringify(probe.moduleName)})`;
   let installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes, entryRoot);
-  log(`STEP row install: ${JSON.stringify(installClicked)}`);
+  probe.log(`STEP row install: ${JSON.stringify(installClicked)}`);
   if (installClicked === 'missing') {
     const opened = await clickLabelPrefix(cdp, marketOpenEntryPrefixes, entryRoot);
-    log(`STEP open entry: ${JSON.stringify(opened)}`);
+    probe.log(`STEP open entry: ${JSON.stringify(opened)}`);
     if (opened === 'missing') {
-      await fail(cdp, '市场条目上既没有安装按钮，也没有打开详情的入口', body);
+      await fail(probe, cdp, '市场条目上既没有安装按钮，也没有打开详情的入口', body);
     }
-    const until = Date.now() + remaining('等市场版本列表里的安装按钮', 30_000);
+    const until = Date.now() + probe.remaining('等市场版本列表里的安装按钮', 30_000);
     while (Date.now() < until) {
       await sleep(500);
       installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes, detailRoot);
       if (installClicked !== 'missing') break;
     }
-    log(`STEP version install: ${JSON.stringify(installClicked)}`);
+    probe.log(`STEP version install: ${JSON.stringify(installClicked)}`);
     if (installClicked === 'missing') {
-      const detailBody = await bodyOf(cdp);
-      writeText(`${prefix}-market-detail-body.txt`, detailBody);
-      await fail(cdp, '市场条目的版本列表里也没有安装按钮', detailBody);
+      const detailBody = await bodyOf(probe, cdp);
+      probe.writeText(`${probe.prefix}-market-detail-body.txt`, detailBody);
+      await fail(probe, cdp, '市场条目的版本列表里也没有安装按钮', detailBody);
     }
   }
-  const confirmed = await confirmInstall(cdp);
+  const confirmed = await confirmInstall(probe, cdp);
   if (!confirmed) {
-    writeText(`${prefix}-market-confirm-body.txt`, await bodyOf(cdp));
-    await fail(cdp, '安装确认弹窗里没有 Install 按钮', await bodyOf(cdp));
+    probe.writeText(`${probe.prefix}-market-confirm-body.txt`, await bodyOf(probe, cdp));
+    await fail(probe, cdp, '安装确认弹窗里没有 Install 按钮', await bodyOf(probe, cdp));
   }
-  mark('market-install-clicked');
+  probe.mark('market-install-clicked');
 
-  const doneBody = await waitMarketOutcome(cdp, MODULE_WAIT_MS);
+  const doneBody = await waitMarketOutcome(probe, cdp, MODULE_WAIT_MS);
   if (addModuleFailedRe.test(doneBody)) {
-    await fail(cdp, '模块安装失败（结果是失败或取消）', doneBody);
+    await fail(probe, cdp, '模块安装失败（结果是失败或取消）', doneBody);
   }
   result.installed = addModuleInstalledRe.test(doneBody) || /Installed:|restart once/u.test(doneBody);
   result.restartHint = /restart/u.test(doneBody);
-  log(`market-install 结果：${JSON.stringify({ installed: result.installed, restart: result.restartHint })}`);
-  log(`关闭浮层：${await closeAddModuleDialog(cdp)}`);
+  probe.log(`market-install 结果：${JSON.stringify({ installed: result.installed, restart: result.restartHint })}`);
+  probe.log(`关闭浮层：${await closeAddModuleDialog(cdp)}`);
   await sleep(1500);
-  writeText(`${prefix}-market-installed.txt`, await bodyOf(cdp));
-  mark('market-installed');
+  probe.writeText(`${probe.prefix}-market-installed.txt`, await bodyOf(probe, cdp));
+  probe.mark('market-installed');
   return result;
 }

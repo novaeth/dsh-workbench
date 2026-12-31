@@ -1,13 +1,13 @@
 import { copyOf } from '../smoke-copy.mjs';
-import { log, mark, prefix, remaining, sleep, tailBody, writeText, MARKET_WAIT_MS, MODULE_WAIT_MS, POLL_MS, SPEC_FIELD_SELECTOR } from '../probe-context.mjs';
+import { sleep, tailBody, MARKET_WAIT_MS, MODULE_WAIT_MS, POLL_MS, SPEC_FIELD_SELECTOR } from '../probe-context.mjs';
 import { bodyOf } from '../cdp-session.mjs';
 import { click, fail, waitForBody } from '../probe-actions.mjs';
 import { DIALOG_SELECTOR, addModuleResultRe, addModuleSettledRe, dialogScope, inspectTimeoutTexts, marketInstalledTexts, marketOpenTexts, marketOutcomeRe, pluginPreviewRe } from '../probe-selectors.mjs';
 
-export async function addPluginDialog(cdp) {
-  const until = Date.now() + remaining('等 Add plugin 弹窗', 60_000);
+export async function addPluginDialog(probe, cdp) {
+  const until = Date.now() + probe.remaining('等 Add plugin 弹窗', 60_000);
   while (Date.now() < until) {
-    await click(cdp, ['Add plugin'], 800);
+    await click(probe, cdp, ['Add plugin'], 800);
     const state = await cdp.send('Runtime.evaluate', {
       expression: `(() => {
         const field = document.querySelector('input[aria-label="Package name or address"]');
@@ -18,7 +18,7 @@ export async function addPluginDialog(cdp) {
       returnByValue: true,
     });
     const raw = state.result?.value ?? '{}';
-    log(`add-plugin wait: ${raw}`);
+    probe.log(`add-plugin wait: ${raw}`);
     if (raw.includes('"ok":true')) return;
     await sleep(1500);
   }
@@ -76,14 +76,14 @@ export async function waitDialogMoved(cdp, budgetMs) {
   return false;
 }
 
-export async function confirmInstall(cdp, budgetMs = 60_000) {
-  const until = Date.now() + remaining('等安装确认弹窗里的 Install', budgetMs);
+export async function confirmInstall(probe, cdp, budgetMs = 60_000) {
+  const until = Date.now() + probe.remaining('等安装确认弹窗里的 Install', budgetMs);
   let last = '';
   let clicks = 0;
   while (Date.now() < until) {
     const state = await dialogInstallState(cdp);
     last = JSON.stringify(state);
-    log(`confirm install: ${last}`);
+    probe.log(`confirm install: ${last}`);
     if (state.dialog !== true) {
       if (clicks > 0) return true;
       await sleep(500);
@@ -93,13 +93,13 @@ export async function confirmInstall(cdp, budgetMs = 60_000) {
       const clicked = await dialogInstallState(cdp, true);
       clicks += 1;
       const moved = await waitDialogMoved(cdp, 15_000);
-      log(`install 第 ${clicks} 次点击：${JSON.stringify({ clicked: clicked.clicked === true, moved })}`);
+      probe.log(`install 第 ${clicks} 次点击：${JSON.stringify({ clicked: clicked.clicked === true, moved })}`);
       if (moved) return true;
       continue;
     }
     await sleep(500);
   }
-  log(`confirm install 等到超时：${last}（${clicks} 次点击）`);
+  probe.log(`confirm install 等到超时：${last}（${clicks} 次点击）`);
   return false;
 }
 
@@ -120,41 +120,40 @@ export async function closeAddModuleDialog(cdp) {
   return String(answer.result?.value ?? 'missing');
 }
 
-export async function waitMarketOutcome(cdp, budgetMs) {
-  const until = Date.now() + remaining('market-install', budgetMs);
+export async function waitMarketOutcome(probe, cdp, budgetMs) {
+  const until = Date.now() + probe.remaining('market-install', budgetMs);
   while (Date.now() < until) {
     const dialog = await dialogTextOf(cdp);
     if (dialog !== '' && addModuleResultRe.test(dialog)) return dialog;
-    const body = await bodyOf(cdp);
-    log(`market-install: ${tailBody(body, 200)}`);
+    const body = await bodyOf(probe, cdp);
+    probe.log(`market-install: ${tailBody(body, 200)}`);
     if (marketOutcomeRe.test(body)) return body;
     await sleep(POLL_MS);
   }
   throw new Error('market-install 等不到结果：浮层与页面都没有「已安装 / 安装失败 / 已取消」');
 }
 
-export async function openMarket(cdp) {
-  const opened = await click(cdp, marketOpenTexts, 3000);
-  if (opened === 'missing') await fail(cdp, '打开市场页没找到入口', await bodyOf(cdp));
-  await waitForBody(
-    cdp,
+export async function openMarket(probe, cdp) {
+  const opened = await click(probe, cdp, marketOpenTexts, 3000);
+  if (opened === 'missing') await fail(probe, cdp, '打开市场页没找到入口', await bodyOf(probe, cdp));
+  await waitForBody(probe, cdp,
     /装在这台机器上|Installed on this machine|Discover/u,
     MARKET_WAIT_MS,
     'market-page',
   );
-  await waitForBody(cdp, /已安装模块|Installed modules/u, MARKET_WAIT_MS, 'market-sections');
-  mark('market-open');
+  await waitForBody(probe, cdp, /已安装模块|Installed modules/u, MARKET_WAIT_MS, 'market-sections');
+  probe.mark('market-open');
 }
 
-export async function openInstalledTab(cdp) {
+export async function openInstalledTab(probe, cdp) {
   const tabs = marketInstalledTexts;
-  const until = Date.now() + remaining('切到已安装', 30_000);
+  const until = Date.now() + probe.remaining('切到已安装', 30_000);
   while (Date.now() < until) {
-    const hit = await click(cdp, tabs, 800);
+    const hit = await click(probe, cdp, tabs, 800);
     if (hit !== 'missing') return;
     await sleep(1000);
   }
-  log('没找到「已安装」页签：接着按原样点「添加模块」（老版本没有页签）');
+  probe.log('没找到「已安装」页签：接着按原样点「添加模块」（老版本没有页签）');
 }
 
 export async function alertTextOf(cdp) {
@@ -195,8 +194,8 @@ export async function domSnapshot(cdp) {
   return String(result.result?.value ?? '');
 }
 
-export async function waitForAddDialog(cdp) {
-  const until = Date.now() + remaining('等添加模块浮层', MODULE_WAIT_MS);
+export async function waitForAddDialog(probe, cdp) {
+  const until = Date.now() + probe.remaining('等添加模块浮层', MODULE_WAIT_MS);
   let last = '';
   while (Date.now() < until) {
     const state = await cdp.send('Runtime.evaluate', {
@@ -209,26 +208,25 @@ export async function waitForAddDialog(cdp) {
       returnByValue: true,
     });
     last = state.result?.value ?? '';
-    log(`add-plugin dialog wait: ${last}`);
+    probe.log(`add-plugin dialog wait: ${last}`);
     if (last.includes('"field":true')) return;
     await sleep(1500);
   }
-  writeText(`${prefix}-add-plugin-dom.json`, `${await domSnapshot(cdp)}\n`);
-  await fail(
-    cdp,
+  probe.writeText(`${probe.prefix}-add-plugin-dom.json`, `${await domSnapshot(cdp)}\n`);
+  await fail(probe, cdp,
     `添加模块浮层没出来（等不到 ${SPEC_FIELD_SELECTOR}，浮层选择器 ${DIALOG_SELECTOR}；最后看到 ${last}）`,
-    await bodyOf(cdp),
+    await bodyOf(probe, cdp),
   );
 }
 
-export async function fillAddSpec(cdp, spec) {
+export async function fillAddSpec(probe, cdp, spec) {
   const focused = await cdp.send('Runtime.evaluate', {
     expression: `(() => { const field = document.querySelector(${JSON.stringify(SPEC_FIELD_SELECTOR)}); if (field === null) return 'missing'; field.focus(); return field.value; })()`,
     returnByValue: true,
   });
-  log(`add-plugin spec field: ${JSON.stringify(focused.result?.value)}`);
+  probe.log(`add-plugin spec field: ${JSON.stringify(focused.result?.value)}`);
   if (focused.result?.value === 'missing') {
-    await fail(cdp, `添加模块浮层里没有包名输入框 ${SPEC_FIELD_SELECTOR}`, await bodyOf(cdp));
+    await fail(probe, cdp, `添加模块浮层里没有包名输入框 ${SPEC_FIELD_SELECTOR}`, await bodyOf(probe, cdp));
   }
   await cdp.send('Input.insertText', { text: spec });
   await sleep(500);
@@ -237,31 +235,30 @@ export async function fillAddSpec(cdp, spec) {
     returnByValue: true,
   });
   const value = filled.result?.value ?? '';
-  log(`add-plugin filled: ${JSON.stringify(value)}`);
+  probe.log(`add-plugin filled: ${JSON.stringify(value)}`);
   if (value !== spec) {
-    await fail(
-      cdp,
+    await fail(probe, cdp,
       `包名没填进去（字段读到 ${JSON.stringify(value)}，要填 ${JSON.stringify(spec)}）`,
-      await bodyOf(cdp),
+      await bodyOf(probe, cdp),
     );
   }
 }
 
-export async function waitForPluginPreview(cdp) {
-  const until = Date.now() + remaining('等插件预检预览', MODULE_WAIT_MS);
+export async function waitForPluginPreview(probe, cdp) {
+  const until = Date.now() + probe.remaining('等插件预检预览', MODULE_WAIT_MS);
   let body = '';
   while (Date.now() < until) {
-    body = await bodyOf(cdp);
+    body = await bodyOf(probe, cdp);
     const alert = await alertTextOf(cdp);
-    log(`plugin preview wait: ${alert === '' ? '' : `ALERT ${alert} :: `}${tailBody(body, 200)}`);
+    probe.log(`plugin preview wait: ${alert === '' ? '' : `ALERT ${alert} :: `}${tailBody(body, 200)}`);
     if (pluginPreviewRe.test(body)) return { kind: 'preview', body, alert: '' };
     if (alert !== '') {
       if (inspectTimeoutTexts.some((text) => alert.includes(text))) return { kind: 'timeout', body, alert };
-      writeText(`${prefix}-add-plugin-body.txt`, body);
-      await fail(cdp, `插件预检没通过：${alert}`, body);
+      probe.writeText(`${probe.prefix}-add-plugin-body.txt`, body);
+      await fail(probe, cdp, `插件预检没通过：${alert}`, body);
     }
     await sleep(POLL_MS);
   }
-  writeText(`${prefix}-add-plugin-body.txt`, body);
-  await fail(cdp, '预检之后没出现插件预览（等不到插件预览/插件名那两行）', body);
+  probe.writeText(`${probe.prefix}-add-plugin-body.txt`, body);
+  await fail(probe, cdp, '预检之后没出现插件预览（等不到插件预览/插件名那两行）', body);
 }

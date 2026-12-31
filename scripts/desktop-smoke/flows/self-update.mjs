@@ -1,10 +1,10 @@
-import { log, mark, prefix, remaining, sleep, tailBody, writeText, checkStateTexts, checkUpdatesTexts, selfUpdateFailedRe, selfUpdateReadyRe, workbenchRowScope, workbenchTitles, workbenchUpdateTexts, INSTALL_WAIT_MS, POLL_MS, UPDATE_ROW_WAIT_MS } from '../probe-context.mjs';
+import { sleep, tailBody, checkStateTexts, checkUpdatesTexts, selfUpdateFailedRe, selfUpdateReadyRe, workbenchRowScope, workbenchTitles, workbenchUpdateTexts, INSTALL_WAIT_MS, POLL_MS, UPDATE_ROW_WAIT_MS } from '../probe-context.mjs';
 import { bodyOf } from '../cdp-session.mjs';
 import { click, clickStep, fail } from '../probe-actions.mjs';
 import { openMarket } from './market.mjs';
 import { workbenchVersionOf } from './verify.mjs';
 
-export async function workbenchRowOf(cdp) {
+export async function workbenchRowOf(probe, cdp) {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `(() => {
   const row = ${workbenchRowScope()};
@@ -21,7 +21,7 @@ export async function workbenchRowOf(cdp) {
   try {
     return JSON.parse(result.result?.value ?? '{"found":false}');
   } catch (error) {
-    log(`工作台那一行读不出来：${String(error?.message ?? error)}`);
+    probe.log(`工作台那一行读不出来：${String(error?.message ?? error)}`);
     return { found: false };
   }
 }
@@ -49,39 +49,39 @@ export async function checkStateOf(cdp) {
   return result.result?.value ?? '';
 }
 
-export async function smokeSelfUpdate(cdp) {
+export async function smokeSelfUpdate(probe, cdp) {
   const result = { updated: false, ready: false, live: false, to: '' };
-  await openMarket(cdp);
-  writeText(`${prefix}-body.txt`, await bodyOf(cdp));
-  const kicked = await clickStep(cdp, checkUpdatesTexts, 180_000, 'document', '点检查更新');
-  log(`self-update check: ${JSON.stringify(kicked)} ${await checkStateOf(cdp)}`);
-  const rowUntil = Date.now() + remaining('等工作台那一行的「更新」钮', UPDATE_ROW_WAIT_MS);
-  let row = await workbenchRowOf(cdp);
+  await openMarket(probe, cdp);
+  probe.writeText(`${probe.prefix}-body.txt`, await bodyOf(probe, cdp));
+  const kicked = await clickStep(probe, cdp, checkUpdatesTexts, 180_000, 'document', '点检查更新');
+  probe.log(`self-update check: ${JSON.stringify(kicked)} ${await checkStateOf(cdp)}`);
+  const rowUntil = Date.now() + probe.remaining('等工作台那一行的「更新」钮', UPDATE_ROW_WAIT_MS);
+  let row = await workbenchRowOf(probe, cdp);
   let updateButton = updateButtonOf(row);
   let nextKick = Date.now() + 20_000;
   while (updateButton === undefined && Date.now() < rowUntil) {
-    log(
+    probe.log(
       `self-update row wait: found=${String(row.found)} buttons=${JSON.stringify(buttonTextsOf(row))} ${await checkStateOf(cdp)}`,
     );
     await sleep(POLL_MS);
-    row = await workbenchRowOf(cdp);
+    row = await workbenchRowOf(probe, cdp);
     updateButton = updateButtonOf(row);
     if (updateButton === undefined && Date.now() >= nextKick) {
-      const again = await click(cdp, checkUpdatesTexts, 1200);
-      log(`self-update recheck: ${JSON.stringify(again)} ${await checkStateOf(cdp)}`);
+      const again = await click(probe, cdp, checkUpdatesTexts, 1200);
+      probe.log(`self-update recheck: ${JSON.stringify(again)} ${await checkStateOf(cdp)}`);
       nextKick = Date.now() + 20_000;
     }
   }
-  log(`STEP workbench row: found=${String(row.found)} buttons=${JSON.stringify(buttonTextsOf(row))}`);
-  writeText(`${prefix}-row.json`, `${JSON.stringify(row, null, 2)}\n`);
+  probe.log(`STEP workbench row: found=${String(row.found)} buttons=${JSON.stringify(buttonTextsOf(row))}`);
+  probe.writeText(`${probe.prefix}-row.json`, `${JSON.stringify(row, null, 2)}\n`);
   if (row.found !== true) {
-    await fail(cdp, '市场页上找不到工作台那一行（按标题「工作台」/「Workbench」定位）', await bodyOf(cdp));
+    await fail(probe, cdp, '市场页上找不到工作台那一行（按标题「工作台」/「Workbench」定位）', await bodyOf(probe, cdp));
   }
   if (updateButton === undefined) {
-    await fail(cdp, '工作台那一行没有「更新」钮（盘上/源上版本没读到？）', await bodyOf(cdp));
+    await fail(probe, cdp, '工作台那一行没有「更新」钮（盘上/源上版本没读到？）', await bodyOf(probe, cdp));
   }
-  const before = await workbenchVersionOf(cdp);
-  writeText(`${prefix}-before.json`, `${JSON.stringify(before, null, 2)}\n`);
+  const before = await workbenchVersionOf(probe, cdp);
+  probe.writeText(`${probe.prefix}-before.json`, `${JSON.stringify(before, null, 2)}\n`);
   const beforeWorkbench = before?.workbench ?? null;
   const markerFrom = typeof before?.selfUpdate?.from === 'string' ? before.selfUpdate.from : '';
   const from = typeof beforeWorkbench?.installed === 'string' ? beforeWorkbench.installed : '';
@@ -94,17 +94,16 @@ export async function smokeSelfUpdate(cdp) {
     to === from ||
     (markerFrom !== '' && markerFrom !== from)
   ) {
-    await fail(
-      cdp,
+    await fail(probe, cdp,
       `自更新之前版本接口不对：installed=${JSON.stringify(from)} latest=${JSON.stringify(to)} local=${String(beforeWorkbench?.local)} marker.from=${JSON.stringify(markerFrom)}`,
-      await bodyOf(cdp),
+      await bodyOf(probe, cdp),
     );
   }
-  const clicked = await click(cdp, workbenchUpdateTexts, 3000, workbenchRowScope());
+  const clicked = await click(probe, cdp, workbenchUpdateTexts, 3000, workbenchRowScope());
   if (clicked === 'missing') {
-    await fail(cdp, '工作台那一行点不到「更新」钮（可能被 disabled）', await bodyOf(cdp));
+    await fail(probe, cdp, '工作台那一行点不到「更新」钮（可能被 disabled）', await bodyOf(probe, cdp));
   }
-  mark('self-update-clicked');
+  probe.mark('self-update-clicked');
 
   const aliveExpression = `(async () => {
       const body = document.body.innerText || document.body.textContent || '';
@@ -129,37 +128,36 @@ export async function smokeSelfUpdate(cdp) {
     try {
       aliveState = JSON.parse(alive.result?.value ?? '{}');
     } catch (error) {
-      log(`自更新存活状态读不出来：${String(error?.message ?? error)}`);
+      probe.log(`自更新存活状态读不出来：${String(error?.message ?? error)}`);
       aliveState = {};
     }
     if (aliveState.row === true && aliveState.status === 200) {
       live = true;
       break;
     }
-    log(
+    probe.log(
       `self-update alive wait: visibility=${String(aliveState.visibility)} 市场行=${String(aliveState.row)} 版本接口=${String(aliveState.status)}`,
     );
     await sleep(POLL_MS);
   }
-  writeText(`${prefix}-alive.txt`, `${JSON.stringify(aliveState, null, 2)}\n`);
+  probe.writeText(`${probe.prefix}-alive.txt`, `${JSON.stringify(aliveState, null, 2)}\n`);
   result.live = live;
   if (live !== true) {
-    await fail(
-      cdp,
+    await fail(probe, cdp,
       `点了更新之后界面没回来：visibility=${String(aliveState.visibility)} 市场行=${String(aliveState.row)} 版本接口=${String(aliveState.status)}`,
-      await bodyOf(cdp),
+      await bodyOf(probe, cdp),
     );
   }
 
-  const readyUntil = Date.now() + remaining('等工作台自更新就绪', INSTALL_WAIT_MS);
+  const readyUntil = Date.now() + probe.remaining('等工作台自更新就绪', INSTALL_WAIT_MS);
   let readyBody = '';
   let body = '';
   while (Date.now() < readyUntil) {
-    body = await bodyOf(cdp);
-    log(`self-update wait: ${tailBody(body, 220)}`);
+    body = await bodyOf(probe, cdp);
+    probe.log(`self-update wait: ${tailBody(body, 220)}`);
     if (selfUpdateFailedRe.test(body)) {
-      writeText(`${prefix}-failed-body.txt`, body);
-      await fail(cdp, '自更新报失败或回滚（界面出现失败/回滚文案）', body);
+      probe.writeText(`${probe.prefix}-failed-body.txt`, body);
+      await fail(probe, cdp, '自更新报失败或回滚（界面出现失败/回滚文案）', body);
     }
     if (selfUpdateReadyRe.test(body)) {
       readyBody = body;
@@ -168,43 +166,40 @@ export async function smokeSelfUpdate(cdp) {
     await sleep(POLL_MS);
   }
   if (readyBody === '') {
-    await fail(
-      cdp,
+    await fail(probe, cdp,
       `自更新没在预算内就绪（等不到「新版本已就绪，重启后生效」）：${tailBody(body, 200)}`,
       body,
     );
   }
-  writeText(`${prefix}-ready.txt`, readyBody);
-  mark('self-update-ready');
+  probe.writeText(`${probe.prefix}-ready.txt`, readyBody);
+  probe.mark('self-update-ready');
 
-  const afterRow = await workbenchRowOf(cdp);
-  writeText(`${prefix}-row-after.json`, `${JSON.stringify(afterRow, null, 2)}\n`);
+  const afterRow = await workbenchRowOf(probe, cdp);
+  probe.writeText(`${probe.prefix}-row-after.json`, `${JSON.stringify(afterRow, null, 2)}\n`);
 
-  const after = await workbenchVersionOf(cdp, false);
+  const after = await workbenchVersionOf(probe, cdp, false);
   const afterWorkbench = after?.workbench ?? null;
   const installedAfter = typeof afterWorkbench?.installed === 'string' ? afterWorkbench.installed : '';
   const runningAfter = typeof afterWorkbench?.running === 'string' ? afterWorkbench.running : '';
-  writeText(
-    `${prefix}-ready.json`,
+  probe.writeText(
+    `${probe.prefix}-ready.json`,
     `${JSON.stringify({ from, to, installed: installedAfter, running: runningAfter, local: afterWorkbench?.local === true }, null, 2)}\n`,
   );
   if (installedAfter !== to) {
-    await fail(
-      cdp,
+    await fail(probe, cdp,
       `盘上没换成新版：接口 installed=${JSON.stringify(installedAfter)}，期望 ${JSON.stringify(to)}`,
-      await bodyOf(cdp),
+      await bodyOf(probe, cdp),
     );
   }
   if (runningAfter !== from) {
-    await fail(
-      cdp,
+    await fail(probe, cdp,
       `不重启时跑的应该还是旧版：接口 running=${JSON.stringify(runningAfter)}，期望 ${JSON.stringify(from)}`,
-      await bodyOf(cdp),
+      await bodyOf(probe, cdp),
     );
   }
   result.updated = true;
   result.ready = true;
   result.to = to;
-  mark('self-update-verified');
+  probe.mark('self-update-verified');
   return result;
 }

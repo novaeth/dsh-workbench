@@ -1,7 +1,5 @@
 import fs from 'node:fs';
 
-import { log, outPath } from './probe-context.mjs';
-
 export function webSocketTransport(url, { WebSocketImpl = WebSocket } = {}) {
   return new WebSocketImpl(url);
 }
@@ -73,7 +71,7 @@ export async function connectCdp(wsUrl, { openSocket = webSocketTransport, timeo
   return { send, evaluate, waitFor, close: () => socket.close(), events: () => events };
 }
 
-export async function bodyOf(cdp) {
+export async function bodyOf(probe, cdp) {
   try {
     const result = await cdp.send('Runtime.evaluate', {
       expression: '(document.body.innerText || document.body.textContent || "")',
@@ -81,12 +79,12 @@ export async function bodyOf(cdp) {
     });
     return result.result?.value ?? '';
   } catch (error) {
-    log(`body 读不到（页面在重载？）：${String(error?.message ?? error)}`);
+    probe.log(`body 读不到（页面在重载？）：${String(error?.message ?? error)}`);
     return '';
   }
 }
 
-export async function preflightOf(cdp) {
+export async function preflightOf(probe, cdp) {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `fetch('/workbench/api/preflight').then((r) => r.json()).then((value) => JSON.stringify(value)).catch(() => '')`,
     awaitPromise: true,
@@ -96,20 +94,20 @@ export async function preflightOf(cdp) {
   try {
     return JSON.parse(raw);
   } catch (error) {
-    log(`preflight 读不出来：${String(error?.message ?? error)}`);
+    probe.log(`preflight 读不出来：${String(error?.message ?? error)}`);
     return null;
   }
 }
 
-export async function capture(cdp, file) {
-  const target = outPath(file);
+export async function capture(probe, cdp, file) {
+  const target = probe.outPath(file);
   try {
     const image = await cdp.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(target, Buffer.from(image.data, 'base64'));
-    log(`SHOT ${target} (${fs.statSync(target).size} bytes)`);
+    probe.log(`SHOT ${target} (${fs.statSync(target).size} bytes)`);
     return target;
   } catch (error) {
-    log(`SHOT 失败（证据少一张，不影响判定）：${String(error?.message ?? error)}`);
+    probe.log(`SHOT 失败（证据少一张，不影响判定）：${String(error?.message ?? error)}`);
     return undefined;
   }
 }

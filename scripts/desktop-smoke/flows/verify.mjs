@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import { join } from 'node:path';
 
 import { copyOf } from '../smoke-copy.mjs';
-import { log, mark, prefix, probeState, remaining, sleep, tailBody, writeText, expectedRunningVersion, moduleName, profilePath, MODULE_WAIT_MS, POLL_MS } from '../probe-context.mjs';
+import { sleep, tailBody, MODULE_WAIT_MS, POLL_MS } from '../probe-context.mjs';
 import { bodyOf } from '../cdp-session.mjs';
 import { click, fail, pressEscape } from '../probe-actions.mjs';
 
-async function workbenchJsonOf(cdp, path) {
+async function workbenchJsonOf(probe, cdp, path) {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `fetch(${JSON.stringify(path)}).then((r) => r.json()).then((value) => JSON.stringify(value)).catch(() => '')`,
     awaitPromise: true,
@@ -16,55 +16,54 @@ async function workbenchJsonOf(cdp, path) {
   try {
     return JSON.parse(raw);
   } catch (error) {
-    log(`接口返回不是 JSON：${String(error?.message ?? error)}`);
+    probe.log(`接口返回不是 JSON：${String(error?.message ?? error)}`);
     return null;
   }
 }
 
-export async function unitsOf(cdp) {
-  return workbenchJsonOf(cdp, '/workbench/api/unit-manifests');
+export async function unitsOf(probe, cdp) {
+  return workbenchJsonOf(probe, cdp, '/workbench/api/unit-manifests');
 }
 
-export async function workbenchVersionOf(cdp, check = true) {
-  return workbenchJsonOf(cdp, `/workbench/api/module-versions${check ? '' : '?check=0'}`);
+export async function workbenchVersionOf(probe, cdp, check = true) {
+  return workbenchJsonOf(probe, cdp, `/workbench/api/module-versions${check ? '' : '?check=0'}`);
 }
 
-export async function verifyFeatures(cdp) {
+export async function verifyFeatures(probe, cdp) {
   const startedAt = Date.now();
   let reloaded = false;
   let reloadCard = false;
   let pickAttempts = 0;
-  const until = Date.now() + remaining('等模块卡片', MODULE_WAIT_MS);
+  const until = Date.now() + probe.remaining('等模块卡片', MODULE_WAIT_MS);
   let body = '';
   let ids = [];
   let cards = [];
   while (Date.now() < until) {
-    body = await bodyOf(cdp);
-    const units = await unitsOf(cdp);
+    body = await bodyOf(probe, cdp);
+    const units = await unitsOf(probe, cdp);
     ids = Array.isArray(units?.manifests) ? units.manifests.map((one) => one.id) : [];
-    cards = await cardIds(cdp);
+    cards = await cardIds(probe, cdp);
     const target = ids.find((id) => id !== 'panels') ?? 'hello';
-    log(`verify wait :: host units ${ids.join(',') || '（空）'} :: cards ${cards.join(',') || '（无）'} :: ${tailBody(body, 140)}`);
+    probe.log(`verify wait :: host units ${ids.join(',') || '（空）'} :: cards ${cards.join(',') || '（无）'} :: ${tailBody(body, 140)}`);
     if (cards.includes(`wb-card-${target}`) && /hello, workbench/u.test(body)) {
-      await writeVerifyEvidence(cdp, body, units);
-      if (expectedRunningVersion !== '') {
-        const payload = await workbenchVersionOf(cdp, false);
+      await writeVerifyEvidence(probe, cdp, body, units);
+      if (probe.expectedRunningVersion !== '') {
+        const payload = await workbenchVersionOf(probe, cdp, false);
         const running = typeof payload?.workbench?.running === 'string' ? payload.workbench.running : '';
-        writeText(`${prefix}-verify-running.json`, `${JSON.stringify(payload, null, 2)}\n`);
-        if (running !== expectedRunningVersion) {
-          await fail(
-            cdp,
-            `重启后跑的工作台版本不对：接口 running=${JSON.stringify(running)}，期望 ${JSON.stringify(expectedRunningVersion)}`,
+        probe.writeText(`${probe.prefix}-verify-running.json`, `${JSON.stringify(payload, null, 2)}\n`);
+        if (running !== probe.expectedRunningVersion) {
+          await fail(probe, cdp,
+            `重启后跑的工作台版本不对：接口 running=${JSON.stringify(running)}，期望 ${JSON.stringify(probe.expectedRunningVersion)}`,
             body,
           );
         }
       }
-      mark('module-card');
+      probe.mark('module-card');
       return { card: true, units: ids };
     }
     if (pickAttempts < 8 && target !== '') {
       pickAttempts += 1;
-      const outcome = await showModuleOnPanel(cdp, target, titlesOfManifests(units));
+      const outcome = await showModuleOnPanel(probe, cdp, target, titlesOfManifests(units));
       await pressEscape(cdp);
       await sleep(1500);
       if (/clicked|already-on/u.test(outcome) || pickAttempts < 3) continue;
@@ -73,16 +72,16 @@ export async function verifyFeatures(cdp) {
     }
     if (!reloaded && Date.now() - startedAt > 25_000) {
       reloaded = true;
-      log('面板 25s 没出卡片：重载页面看是不是首屏竞态');
+      probe.log('面板 25s 没出卡片：重载页面看是不是首屏竞态');
       await cdp.send('Page.reload');
       await sleep(4000);
       const reloadUntil = Date.now() + 45_000;
       while (Date.now() < reloadUntil) {
-        const reloadBody = await bodyOf(cdp);
+        const reloadBody = await bodyOf(probe, cdp);
         const continueText = ['Enter the workbench anyway', '仍然进入工作台'].find((text) => reloadBody.includes(text));
-        if (continueText !== undefined) await click(cdp, [continueText], 1500);
-        log(`reload wait :: ${tailBody(reloadBody, 140)}`);
-        if ((await cardIds(cdp)).some((id) => id === `wb-card-${target}`)) {
+        if (continueText !== undefined) await click(probe, cdp, [continueText], 1500);
+        probe.log(`reload wait :: ${tailBody(reloadBody, 140)}`);
+        if ((await cardIds(probe, cdp)).some((id) => id === `wb-card-${target}`)) {
           reloadCard = true;
           break;
         }
@@ -91,10 +90,9 @@ export async function verifyFeatures(cdp) {
     }
     await sleep(POLL_MS);
   }
-  const units = await unitsOf(cdp);
-  await writeVerifyEvidence(cdp, body, units);
-  await fail(
-    cdp,
+  const units = await unitsOf(probe, cdp);
+  await writeVerifyEvidence(probe, cdp, body, units);
+  await fail(probe, cdp,
     `装上模块后面板里没有示例模块的卡片（host units: ${ids.join(',') || '空'}；cards: ${cards.join(',') || '无'}；reload 之后${reloadCard ? '有' : '仍然没'}卡片）`,
     body,
   );
@@ -137,15 +135,15 @@ export async function pageInternals(cdp) {
   return result.result?.value ?? '';
 }
 
-export async function writeVerifyEvidence(cdp, body, units) {
-  writeText(`${prefix}-verify-body.txt`, body);
-  writeText(`${prefix}-units.json`, `${JSON.stringify(units, null, 2)}\n`);
-  writeText(`${prefix}-client-bundles.json`, await clientBundleReport(cdp));
-  writeText(`${prefix}-page-internals.json`, await pageInternals(cdp));
-  writeText(`${prefix}-console-events.json`, `${JSON.stringify(cdp.events(), null, 2)}\n`);
+export async function writeVerifyEvidence(probe, cdp, body, units) {
+  probe.writeText(`${probe.prefix}-verify-body.txt`, body);
+  probe.writeText(`${probe.prefix}-units.json`, `${JSON.stringify(units, null, 2)}\n`);
+  probe.writeText(`${probe.prefix}-client-bundles.json`, await clientBundleReport(cdp));
+  probe.writeText(`${probe.prefix}-page-internals.json`, await pageInternals(cdp));
+  probe.writeText(`${probe.prefix}-console-events.json`, `${JSON.stringify(cdp.events(), null, 2)}\n`);
 }
 
-export async function cardIds(cdp) {
+export async function cardIds(probe, cdp) {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `JSON.stringify([...document.querySelectorAll('[id^="wb-card-"]')].map((one) => one.id))`,
     returnByValue: true,
@@ -153,12 +151,12 @@ export async function cardIds(cdp) {
   try {
     return JSON.parse(result.result?.value ?? '[]');
   } catch (error) {
-    log(`卡片编号读不出来：${String(error?.message ?? error)}`);
+    probe.log(`卡片编号读不出来：${String(error?.message ?? error)}`);
     return [];
   }
 }
 
-export async function panelDialog(cdp) {
+export async function panelDialog(probe, cdp) {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `(() => {
       const dialogs = [...document.querySelectorAll('[role="dialog"]')];
@@ -170,15 +168,15 @@ export async function panelDialog(cdp) {
   try {
     return JSON.parse(result.result?.value ?? '{"dialogs":0,"rows":[]}');
   } catch (error) {
-    log(`面板浮层读不出来：${String(error?.message ?? error)}`);
+    probe.log(`面板浮层读不出来：${String(error?.message ?? error)}`);
     return { dialogs: 0, rows: [] };
   }
 }
 
-export async function showModuleOnPanel(cdp, unitId, titles) {
-  let state = await panelDialog(cdp);
+export async function showModuleOnPanel(probe, cdp, unitId, titles) {
+  let state = await panelDialog(probe, cdp);
   if (state.dialogs === 0) {
-    const text = await click(cdp, copyOf('panels.choose'), 1500);
+    const text = await click(probe, cdp, copyOf('panels.choose'), 1500);
     if (text === 'missing') {
       await cdp.send('Runtime.evaluate', {
         expression: `(() => {
@@ -190,7 +188,7 @@ export async function showModuleOnPanel(cdp, unitId, titles) {
       });
       await sleep(1500);
     }
-    state = await panelDialog(cdp);
+    state = await panelDialog(probe, cdp);
   }
   const result = await cdp.send('Runtime.evaluate', {
     expression: `(() => {
@@ -211,7 +209,7 @@ export async function showModuleOnPanel(cdp, unitId, titles) {
     returnByValue: true,
   });
   const outcome = result.result?.value ?? '';
-  log(`STEP panel module ${unitId} [${titles.join('/')}] dialogs=${state.dialogs} rows=${JSON.stringify(state.rows)} -> ${JSON.stringify(outcome)}`);
+  probe.log(`STEP panel module ${unitId} [${titles.join('/')}] dialogs=${state.dialogs} rows=${JSON.stringify(state.rows)} -> ${JSON.stringify(outcome)}`);
   await sleep(1500);
   return outcome;
 }
@@ -228,16 +226,16 @@ export function titlesOfManifests(units) {
   return titles;
 }
 
-export async function readJsonFile(file) {
+export async function readJsonFile(probe, file) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (error) {
-    log(`读不到 ${file}：${String(error?.message ?? error)}`);
+    probe.log(`读不到 ${file}：${String(error?.message ?? error)}`);
     return null;
   }
 }
 
-export async function pageJson(cdp, path) {
+export async function pageJson(probe, cdp, path) {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `fetch(${JSON.stringify(path)}).then((response) => response.text()).catch((error) => 'ERR:' + String(error))`,
     awaitPromise: true,
@@ -245,29 +243,29 @@ export async function pageJson(cdp, path) {
   });
   const raw = result.result?.value ?? '';
   if (raw.startsWith('ERR:')) {
-    log(`读 ${path} 失败：${raw.slice(4, 200)}`);
+    probe.log(`读 ${path} 失败：${raw.slice(4, 200)}`);
     return null;
   }
   try {
     return JSON.parse(raw);
   } catch (error) {
-    log(`读 ${path} 不是 JSON：${String(error?.message ?? error)}`);
+    probe.log(`读 ${path} 不是 JSON：${String(error?.message ?? error)}`);
     return raw.slice(0, 400);
   }
 }
 
-export async function writeInstallState(label) {
-  const manifest = await readJsonFile(join(profilePath, 'package.json'));
-  const installed = await readJsonFile(join(profilePath, 'node_modules', moduleName, 'package.json'));
-  const patchFile = join(profilePath, 'cordis.patch.yml');
+export async function writeInstallState(probe, label) {
+  const manifest = await readJsonFile(probe, join(probe.profilePath, 'package.json'));
+  const installed = await readJsonFile(probe, join(probe.profilePath, 'node_modules', probe.moduleName, 'package.json'));
+  const patchFile = join(probe.profilePath, 'cordis.patch.yml');
   const patch = fs.existsSync(patchFile) ? fs.readFileSync(patchFile, 'utf8') : '';
   const bundles = Array.isArray(manifest?.dsh?.profile?.bundles) ? manifest.dsh.profile.bundles : null;
   const declared = installed?.dsh ?? null;
-  const diag = await pageJson(probeState.activeCdp, '/workbench/api/diag/records');
-  const versions = await pageJson(probeState.activeCdp, '/workbench/api/module-versions');
+  const diag = await pageJson(probe, probe.state.activeCdp, '/workbench/api/diag/records');
+  const versions = await pageJson(probe, probe.state.activeCdp, '/workbench/api/module-versions');
   const modules = Array.isArray(versions?.modules) ? versions.modules : null;
   const state = {
-    profile: profilePath,
+    profile: probe.profilePath,
     hostProfileDir: diag?.host?.profileDir ?? null,
     installed: installed === null ? null : { name: installed.name, version: installed.version, declared },
     dependencies: manifest?.dependencies ?? null,
@@ -277,8 +275,8 @@ export async function writeInstallState(label) {
     refusals: versions?.refusals ?? null,
     patch,
   };
-  writeText(`${prefix}-${label}-state.json`, `${JSON.stringify(state, null, 2)}\n`);
-  log(
+  probe.writeText(`${probe.prefix}-${label}-state.json`, `${JSON.stringify(state, null, 2)}\n`);
+  probe.log(
     `安装现场（${label}）：host profileDir=${JSON.stringify(state.hostProfileDir)} · modules=${JSON.stringify(modules)} · bundles=${JSON.stringify(bundles)} · 包=${installed === null ? '读不到' : `${installed.version} ${declared?.bundle === undefined ? '无 dsh.bundle' : '有 dsh.bundle'}`}`,
   );
 }

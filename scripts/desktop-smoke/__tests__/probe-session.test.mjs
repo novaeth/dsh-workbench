@@ -1,9 +1,12 @@
-import { homedir } from 'node:os';
+import fs from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { bodyOf, connectCdp } from '../cdp-session.mjs';
 import { parseProbeConfig } from '../probe-config.mjs';
+import { fail } from '../probe-actions.mjs';
+import { createProbeContext } from '../probe-context.mjs';
 
 class ScriptedSocket {
   constructor(handler, { autoOpen = true } = {}) {
@@ -97,7 +100,15 @@ describe('cdp-session', () => {
           });
         }),
     });
-    expect(await bodyOf(session)).toBe('Workbench panel 示例');
+    const probe = createProbeContext(
+      parseProbeConfig({
+        argv: ['node', 'cdp-probe.mjs', '9222', 'unit.png'],
+        env: { DESKTOP_SMOKE_OUT: '/tmp', DESKTOP_SMOKE_PROBE_LOG: '/dev/null' },
+        cwd: '/work',
+        home: () => '/home',
+      }),
+    );
+    expect(await bodyOf(probe, session)).toBe('Workbench panel 示例');
     session.close();
   });
 
@@ -296,5 +307,104 @@ describe('probe-config', () => {
     expect(config.probeLogFile).toBe('/logs/probe.log');
     expect(config.addPluginFlagged).toBe(false);
     expect(config.addPluginSpec).toBe('');
+  });
+});
+
+describe('probe-context', () => {
+  it('工厂承载现场、里程碑与输出方法', () => {
+    const dir = fs.mkdtempSync(join(tmpdir(), 'probe-context-'));
+    try {
+      const config = parseProbeConfig({
+        argv: ['node', 'cdp-probe.mjs', '9333', 'unit.png'],
+        env: { DESKTOP_SMOKE_OUT: dir, DESKTOP_SMOKE_DEADLINE_MS: '5000' },
+        cwd: dir,
+        home: () => dir,
+      });
+      const probe = createProbeContext(config);
+      expect(probe.port).toBe('9333');
+      expect(probe.prefix).toBe('unit');
+      expect(probe.outDir).toBe(dir);
+      expect(probe.outPath('a.png')).toBe(join(dir, 'a.png'));
+      expect(probe.state).toEqual({ activeCdp: null, browserState: 'pending', extensionConnected: false });
+      probe.mark('cdp-ready');
+      expect(Object.keys(probe.milestones)).toEqual(['cdp-ready']);
+      probe.writeText('a.txt', 'hello');
+      expect(fs.readFileSync(join(dir, 'a.txt'), 'utf8')).toBe('hello');
+      fs.writeFileSync(join(dir, 'tail.txt'), 'a\nb\nc');
+      expect(probe.readTail(join(dir, 'tail.txt'), 3)).toBe('| c');
+      expect(probe.stepStates({ steps: [{ id: 'bridge', status: 'ok', action: 'retry' }] })).toBe('bridge:ok(retry)');
+      expect(probe.stepStatusOf({ steps: [{ id: 'bridge', status: 'ok' }] }, 'bridge')).toBe('ok');
+      expect(probe.stepStates(null)).toBe('none');
+      expect(probe.remaining('等按钮', 1000)).toBeGreaterThan(0);
+      const logText = fs.readFileSync(probe.probeLogFile, 'utf8');
+      expect(logText).toContain('MILESTONE cdp-ready @');
+      expect(logText).toContain(`WROTE ${join(dir, 'a.txt')} (5 bytes)`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('两个上下文的状态与里程碑互不影响', () => {
+    const make = (prefix) =>
+      createProbeContext(
+        parseProbeConfig({
+          argv: ['node', 'cdp-probe.mjs', '9222', `${prefix}.png`],
+          env: { DESKTOP_SMOKE_OUT: '/tmp', DESKTOP_SMOKE_PROBE_LOG: '/dev/null' },
+          cwd: '/work',
+          home: () => '/home',
+        }),
+      );
+    const first = make('first');
+    const second = make('second');
+    first.state.activeCdp = { events: () => [] };
+    first.state.browserState = 'launched';
+    first.mark('only-first');
+    expect(second.state.activeCdp).toBeNull();
+    expect(second.state.browserState).toBe('pending');
+    expect(second.milestones).toEqual({});
+    expect(first.milestones).toHaveProperty('only-first');
+  });
+
+  it('预算耗尽时 remaining 抛出带标签的预算错', () => {
+    const probe = createProbeContext(
+      parseProbeConfig({
+        argv: ['node', 'cdp-probe.mjs', '9222', 'over.png'],
+        env: { DESKTOP_SMOKE_OUT: '/tmp', DESKTOP_SMOKE_PROBE_LOG: '/dev/null', DESKTOP_SMOKE_DEADLINE_MS: '0' },
+        cwd: '/work',
+        home: () => '/home',
+      }),
+    );
+    expect(() => probe.remaining('等按钮', 1000)).toThrow('等按钮: 超过整轮预算');
+  });
+
+  it('fail 从 probe 取现场并写出失败证据', async () => {
+    const dir = fs.mkdtempSync(join(tmpdir(), 'probe-fail-'));
+    try {
+      const probe = createProbeContext(
+        parseProbeConfig({
+          argv: ['node', 'cdp-probe.mjs', '9222', 'fail.png'],
+          env: { DESKTOP_SMOKE_OUT: dir, DESKTOP_SMOKE_DEADLINE_MS: '5000' },
+          cwd: dir,
+          home: () => dir,
+        }),
+      );
+      const cdp = {
+        events: () => [{ method: 'Runtime.consoleAPICalled' }],
+        send: async (method) => {
+          expect(method).toBe('Page.captureScreenshot');
+          return { data: Buffer.from('png').toString('base64') };
+        },
+      };
+      probe.state.activeCdp = cdp;
+      await expect(fail(probe, cdp, '装不上', 'body text', { phase: 'failed' })).rejects.toThrow(
+        '装不上（现场：fail-failed-body.txt / fail-failed-preflight.json）',
+      );
+      expect(fs.readFileSync(join(dir, 'fail-failed-body.txt'), 'utf8')).toBe('body text');
+      expect(fs.readFileSync(join(dir, 'fail-failed-preflight.json'), 'utf8')).toContain('"phase": "failed"');
+      expect(fs.readFileSync(join(dir, 'fail-console-events.json'), 'utf8')).toContain('Runtime.consoleAPICalled');
+      expect(fs.readFileSync(join(dir, 'fail-failed.png'), 'utf8')).toBe('png');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
