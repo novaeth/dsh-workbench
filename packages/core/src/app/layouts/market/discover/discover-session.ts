@@ -1,5 +1,5 @@
 import { messageOf } from '@dsh-workbench/shared';
-import { marketSourceOf } from '@dsh-workbench/shared';
+import { marketSourceOf, sourceFromUrl } from '@dsh-workbench/shared';
 import type { WriteOutcome } from '@dsh-workbench/shared';
 import type {
   DiscoverPayload,
@@ -10,7 +10,6 @@ import {
   DISCOVER_PAGE_SIZE,
   filterEntries,
   sortEntries,
-  sourceFromUrl,
   visibleEntries,
   type DiscoverSort,
 } from './discover-view';

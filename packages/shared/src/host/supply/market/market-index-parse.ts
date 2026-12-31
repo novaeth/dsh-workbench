@@ -15,43 +15,17 @@ import type {
 import { asRecord } from '../../../contract/guards.js';
 import { MARKET_INDEX_DIR, MARKET_INDEX_FORMAT } from '../../../contract/protocol/market-index.js';
 import { marketText } from '../../../lib/market-index.js';
+import { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem } from '../../../lib/market-source-address.js';
 import { isPackageName } from '../../data/spec.js';
 import { compareVersions, isValidVersion } from '../../runtime/version/version.js';
+
+export { GIT_URL_PROBLEM, gitUrlOk, httpUrlProblem } from '../../../lib/market-source-address.js';
 
 const GIT_COMMIT = /^[0-9a-f]{40}$/;
 const MAX_ICON_CHARS = 32 * 1024;
 
 export function compareSemver(left: string, right: string): number | undefined {
   return compareVersions(left, right);
-}
-
-export function httpUrlProblem(url: string): string | undefined {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return '不是合法 URL';
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '只收 http / https';
-  if (parsed.username !== '' || parsed.password !== '') return 'URL 不能带凭据';
-  if (parsed.search !== '' || parsed.hash !== '') return 'URL 不能带 query / fragment';
-  return undefined;
-}
-
-export function gitUrlOk(url: string): boolean {
-  if (url === '') return false;
-  if (/^[^@\s]+@[^@\s:]+:[^@\s]+$/.test(url)) return true;
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'ssh:' && parsed.protocol !== 'http:') return false;
-  if (parsed.password !== '') return false;
-  if (parsed.username !== '' && parsed.protocol !== 'ssh:') return false;
-  if (parsed.search !== '' || parsed.hash !== '') return false;
-  return true;
 }
 
 function indexPathOf(value: unknown): string {
@@ -360,7 +334,7 @@ export function parseSourceConfig(raw: unknown): SourceConfigParse {
     return { ok: true, source: { id, label, kind, url } };
   }
   if (!gitUrlOk(url)) {
-    return { ok: false, problem: problem('source', 'git 地址不合格（只收 https / ssh / scp 形式，且不能带凭据）') };
+    return { ok: false, problem: problem('source', GIT_URL_PROBLEM) };
   }
   const ref = asText(record['ref']);
   const path = indexPathOf(record['path']);

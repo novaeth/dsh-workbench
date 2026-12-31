@@ -6,7 +6,6 @@ import type {
   DiscoverEntry,
   DiscoverSourceRow,
   DiscoverVersionRow,
-  MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 
 dayjs.extend(localizedFormat);
@@ -206,63 +205,8 @@ export function publishDateText(timestamp: number | undefined, locale: string, s
     .format(style === 'long' ? 'LL' : 'll');
 }
 
-export type SourceFromUrl = { readonly ok: true; readonly source: MarketSourceConfig } | { readonly ok: false };
-
-const GIT_SSH = /^git@[\w.-]+:/;
-const GIT_SCHEME = /^(?:ssh|git|git\+ssh):\/\/(?:[\w.-]+@)?[\w.-]+\//;
-const HTTP = /^https?:\/\//;
-const REPO_FILE = /\.git(?:\/.*)?$/;
-const SCHEME = /^([a-z][a-z0-9+.-]*):\/\//i;
-const USER_INFO = /^[a-z][a-z0-9+.-]*:\/\/([^/@]*)@/i;
-
 function withoutTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
-}
-
-function hasCredentials(url: string): boolean {
-  const scheme = SCHEME.exec(url)?.[1]?.toLowerCase() ?? '';
-  const user = USER_INFO.exec(url)?.[1] ?? '';
-  if (user === '') return false;
-  if (user.includes(':')) return true;
-  return scheme === 'http' || scheme === 'https';
-}
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
-}
-
-export function sourceFromUrl(raw: string): SourceFromUrl {
-  const url = raw.trim();
-  if (url === '' || url.includes('#') || hasCredentials(url)) return { ok: false };
-  if (HTTP.test(url)) {
-    const asGit = REPO_FILE.test(url);
-    const label = asGit ? sourceSuffix(url) || hostOf(url) : hostOf(url);
-    if (label === '') return { ok: false };
-    return {
-      ok: true,
-      source: {
-        id: '',
-        label,
-        kind: asGit ? 'git' : 'http',
-        url: withoutTrailingSlash(url),
-      },
-    };
-  }
-  if (GIT_SSH.test(url) || GIT_SCHEME.test(url)) {
-    const tail = withoutTrailingSlash(url).split(/[/:]/).filter((part) => part !== '').pop();
-    const label = (tail ?? '').replace(/\.git$/, '');
-    if (label === '') return { ok: false };
-    return { ok: true, source: { id: '', label, kind: 'git', url: withoutTrailingSlash(url) } };
-  }
-  return { ok: false };
-}
-
-export function sameSourceUrl(left: string, right: string): boolean {
-  return withoutTrailingSlash(left.trim()) === withoutTrailingSlash(right.trim());
 }
 
 export type DiscoverSourceState = 'writable' | 'read-only';
@@ -272,12 +216,13 @@ export function sourceStateOf(source: DiscoverSourceRow): DiscoverSourceState {
 }
 
 function sourceSuffix(url: string): string {
-  const tail = withoutTrailingSlash(url).split(/[/:]/).filter((part) => part !== '').pop() ?? '';
-  return tail.replace(/\.git$/, '');
+  const parts = withoutTrailingSlash(url).split(/[/:]/).filter(Boolean);
+  const tail = parts.pop() ?? '';
+  return tail.endsWith('.git') ? tail.slice(0, -4) : tail;
 }
 
 function sourceTransport(url: string): string {
-  if (GIT_SSH.test(url) || /^ssh:\/\//i.test(url) || /^git\+ssh:\/\//i.test(url)) return 'ssh';
+  if (/^git@[\w.-]+:/.test(url) || /^ssh:\/\//i.test(url) || /^git\+ssh:\/\//i.test(url)) return 'ssh';
   if (/^git:\/\//i.test(url)) return 'git';
   if (/^https:\/\//i.test(url)) return 'https';
   if (/^http:\/\//i.test(url)) return 'http';

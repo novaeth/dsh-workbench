@@ -41,6 +41,14 @@ describe('git 地址的两种读法', () => {
     });
   });
 
+  it('preferred 把那一种排前面，没有 preferred 时原序不变', () => {
+    expect(gitTransportCandidates('https://host/org/repo.git', 'ssh').map((one) => one.kind)).toEqual(['ssh', 'https']);
+    expect(gitTransportCandidates('git@host:org/repo.git', 'https').map((one) => one.kind)).toEqual(['https', 'ssh']);
+    expect(gitTransportCandidates('https://host/org/repo.git', 'https').map((one) => one.kind)).toEqual(['https', 'ssh']);
+    expect(gitTransportCandidates('https://host/org/repo.git', undefined).map((one) => one.kind)).toEqual(['https', 'ssh']);
+    expect(gitTransportCandidates('not-a-git-url', 'ssh')).toEqual([{ kind: 'https', url: 'not-a-git-url' }]);
+  });
+
   it('拆得开要拆对，拆不开给 undefined', () => {
     expect(gitAddressOf('https://host/a/b.git')).toEqual({ kind: 'https', host: 'host', path: 'a/b.git' });
     expect(gitAddressOf('ssh://git@host:2222/a/b.git')).toEqual({

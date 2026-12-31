@@ -10,7 +10,6 @@ import {
   publishDateText,
   SOURCE_FACT_LABEL_KEYS,
   sortEntries,
-  sourceFromUrl,
   sourceFactRowsOf,
   sourceFactsOf,
   sourceLabelsOf,
@@ -207,34 +206,6 @@ describe('发现页的纯展示逻辑', () => {
   it('发布时间按语言格式化；秒级时间戳；没有就不显示', () => {
     expect(publishDateText(undefined, 'en-US')).toBe('');
     expect(publishDateText(0, 'en-US')).toBe('Jan 1, 1970');
-  });
-
-  it('索引源地址：http(s) 与 git；带凭据或片段拒绝', () => {
-    expect(sourceFromUrl('https://r.example/market.json')).toEqual({
-      ok: true,
-      source: { id: '', label: 'r.example', kind: 'http', url: 'https://r.example/market.json' },
-    });
-    expect(sourceFromUrl('https://r.example/market.git/')).toEqual({
-      ok: true,
-      source: { id: '', label: 'market', kind: 'git', url: 'https://r.example/market.git' },
-    });
-    expect(sourceFromUrl('https://git.example/team/group/market-test.git')).toEqual({
-      ok: true,
-      source: { id: '', label: 'market-test', kind: 'git', url: 'https://git.example/team/group/market-test.git' },
-    });
-    expect(sourceFromUrl('git@git.example:wb/market.git')).toEqual({
-      ok: true,
-      source: { id: '', label: 'market', kind: 'git', url: 'git@git.example:wb/market.git' },
-    });
-    expect(sourceFromUrl('ssh://git@git.example/wb/market.git')).toEqual({
-      ok: true,
-      source: { id: '', label: 'market', kind: 'git', url: 'ssh://git@git.example/wb/market.git' },
-    });
-    expect(sourceFromUrl('ssh://user:pass@git.example/wb/market.git')).toEqual({ ok: false });
-    expect(sourceFromUrl('https://user:pass@r.example/market.json')).toEqual({ ok: false });
-    expect(sourceFromUrl('https://token@r.example/market.json')).toEqual({ ok: false });
-    expect(sourceFromUrl('https://r.example/market.json#v2')).toEqual({ ok: false });
-    expect(sourceFromUrl('ftp://r.example/market.json')).toEqual({ ok: false });
   });
 
   it('“未筛选”只认空查询、无分类、无标签', () => {

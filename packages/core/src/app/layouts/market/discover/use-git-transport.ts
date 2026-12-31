@@ -46,11 +46,7 @@ export function useGitTransport(
 ): GitTransportState {
   const rows = useMemo<readonly GitTransportRow[]>(() => {
     if (source === null) return [];
-    const candidates = gitTransportCandidates(source.url);
-    if (preferredKind === undefined) return candidates;
-    return [...candidates].sort(
-      (left, right) => Number(right.kind === preferredKind) - Number(left.kind === preferredKind),
-    );
+    return gitTransportCandidates(source.url, preferredKind);
   }, [source, preferredKind]);
   const [results, setResults] = useState<Readonly<Record<string, TransportProbe>>>({});
   const [picked, setPicked] = useState<string | null>(null);

@@ -118,6 +118,7 @@ export * from './lib/git-install-spec.js';
 export * from './lib/market-activity-outcome.js';
 export * from './lib/market-index.js';
 export * from './lib/market-shared-target.js';
+export * from './lib/market-source-address.js';
 export * from './lib/market-source-capabilities.js';
 export * from './lib/market-status.js';
 export * from './lib/optional.js';

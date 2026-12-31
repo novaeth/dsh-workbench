@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isAlias, isMap, isNode, isScalar, parseDocument, visit } from 'yaml';
+import { urlCarriesCredential } from '../../lib/market-source-address.js';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
 
 const UNDECIDED = 'set this to true or false';
@@ -12,8 +13,7 @@ const GIT_DEP_PREPARE = /ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED[\s\S]*?^allowBuild
 function carriesCredential(key: string): boolean {
   const at = key.indexOf('@git+');
   if (at === -1) return false;
-  const url = URL.parse(key.slice(at + '@git+'.length).replace(/#.*$/s, ''));
-  return url !== null && (url.password !== '' || (url.username !== '' && /^https?:$/.test(url.protocol)));
+  return urlCarriesCredential(key.slice(at + '@git+'.length).replace(/#.*$/s, ''));
 }
 
 function policyPath(profileDir: string): string {

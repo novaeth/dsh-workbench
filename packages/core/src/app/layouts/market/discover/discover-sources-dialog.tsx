@@ -1,5 +1,5 @@
 import { Fragment, createElement as h, useState } from 'react';
-import { sourceCapabilitiesOf, type Translate } from '@dsh-workbench/shared';
+import { sameSourceUrl, sourceCapabilitiesOf, sourceFromUrl, type Translate } from '@dsh-workbench/shared';
 import {
   Button,
   IconPlusOutlineRegular,
@@ -8,7 +8,6 @@ import {
   Modal,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import { sameSourceUrl, sourceFromUrl } from './discover-view';
 import type { DiscoverSourcesFace } from '../discover-faces';
 import { DiscoverLoading } from './discover-states';
 import { DiscoverSourceConfirm, DiscoverSourceItem } from './discover-source-item';

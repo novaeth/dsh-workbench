@@ -85,7 +85,18 @@ export function gitHttpsUrlOf(url: string): string {
  * 同一个仓库的两种读法，发布者用的那种排前面。ssh 那条一律规范成 `ssh://` 形式，
  * 因为 `git@host:path` 拼进安装 spec 时 pnpm 不认；https 那条保留发布者的原样（含 http）。
  */
-export function gitTransportCandidates(url: string): readonly GitTransportCandidate[] {
+export function gitTransportCandidates(
+  url: string,
+  preferred?: GitTransportCandidate['kind'],
+): readonly GitTransportCandidate[] {
+  const candidates = transportCandidatesOf(url);
+  if (preferred === undefined) return candidates;
+  return [...candidates].sort(
+    (left, right) => Number(right.kind === preferred) - Number(left.kind === preferred),
+  );
+}
+
+function transportCandidatesOf(url: string): readonly GitTransportCandidate[] {
   const address = gitAddressOf(url);
   if (address === undefined) {
     const only = gitSourceTextOf(url);

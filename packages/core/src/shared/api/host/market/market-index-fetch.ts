@@ -11,6 +11,7 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { writeJsonFileAsync, writeTextFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   assembleMarketIndex,
+  GIT_URL_PROBLEM,
   gitUrlOk,
   httpUrlProblem,
   marketSourceKey,
@@ -118,7 +119,7 @@ function blobFailureOf(blob: Exclude<MarketCacheBlob, { readonly state: 'text' }
 
 function gitProblemOf(source: MarketSourceConfig): DiscoverProblem | undefined {
   if (!gitUrlOk(source.url)) {
-    return { kind: 'git-network', detail: 'git 地址不合格（只收 https / ssh / scp 形式，且不能带凭据）' };
+    return { kind: 'git-network', detail: GIT_URL_PROBLEM };
   }
   return undefined;
 }

@@ -36,14 +36,9 @@ async function transportOf(
   preferred: GitTransportKind | undefined,
 ): Promise<MarketIndexSource> {
   if (source.type !== 'git' || probe === undefined) return source;
-  const candidates = gitTransportCandidates(source.url);
-  if (candidates.length === 0) return source;
   const installed = spec === undefined ? undefined : gitAddressOf(spec);
-  const first = preferred ?? installed?.kind;
-  const ordered =
-    first === undefined
-      ? candidates
-      : [...candidates].sort((left, right) => Number(right.kind === first) - Number(left.kind === first));
+  const ordered = gitTransportCandidates(source.url, preferred ?? installed?.kind);
+  if (ordered.length === 0) return source;
   for (const candidate of ordered) {
     const status = await probe(candidate.url).catch(() => 'unreachable' as const);
     if (status === 'ok') return { ...source, url: candidate.url };

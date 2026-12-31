@@ -51,6 +51,7 @@ export type { MarketEntryFile, MarketIndexAssemble } from './market-index-doc.js
 export {
   compareSemver,
   filterMarketIndex,
+  GIT_URL_PROBLEM,
   gitUrlOk,
   httpUrlProblem,
   marketEntryLabels,
