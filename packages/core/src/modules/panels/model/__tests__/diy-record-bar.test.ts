@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { RECORD_ARM_BAR_ITEMS_SCRIPT, RECORD_ARM_BAR_SCRIPT } from '../diy-record/diy-record-bar-scripts';
-import { RECORD_KEEP_KEY } from '../diy-record/diy-record-keys';
+import { RECORD_KEEP_KEY } from '../diy-record/diy-record-page-protocol';
 import { RECORD_ARM_SCRIPT } from '../diy-record/diy-record-scripts';
 import { RECORD_STOP_SCRIPT } from '../diy-record/diy-record-read-scripts';
 

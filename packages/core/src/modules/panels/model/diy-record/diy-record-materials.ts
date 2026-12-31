@@ -1,4 +1,4 @@
-import type { RecordCall, RecordSnapRead } from './diy-record-text';
+import type { RecordCall, RecordSnapRead } from './diy-record-page-protocol';
 
 export interface WriteCandidate {
   readonly call: RecordCall;

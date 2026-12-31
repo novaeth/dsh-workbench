@@ -6,7 +6,8 @@ import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { armRecordPage } from './diy-record';
-import { moveOrThrow, recordMissingText, recordPageOf, type RecordPageRead } from './diy-record-text';
+import { recordPageOf, type RecordPageRead } from './diy-record-page-protocol';
+import { moveOrThrow, recordMissingText } from './diy-record-text';
 import { wireOf, type Wire } from '../diy-browser/diy-browser';
 import { RECORD_STOP_SCRIPT } from './diy-record-read-scripts';
 import { recordEval, type RecordSession } from './diy-record-tab';

@@ -18,8 +18,8 @@ import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
 import { captureEntriesOf, pickAllOf, pickOf } from './diy-record-capture';
 import { recordEval, type RecordSession } from './diy-record-tab';
-import { moveOrThrow, recordPageOf, renderRecordDetail } from './diy-record-text';
-import type { RecordPageRead } from './diy-record-text';
+import { recordPageOf, type RecordPageRead } from './diy-record-page-protocol';
+import { moveOrThrow, renderRecordDetail } from './diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL } from '../../unit';
 import {
   DETAIL_MAX_BYTES,

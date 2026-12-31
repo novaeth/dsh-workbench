@@ -1,9 +1,10 @@
 import {
   RECORD_BLANK_STATE,
+  RECORD_DOM_IDS,
   recordKeyConst,
   recordKeysConst,
   removeRecordBarResizeSnippet,
-} from './diy-record-script-fragments';
+} from './diy-record-page-protocol';
 
 
 const CROP_SVG =
@@ -36,17 +37,17 @@ ${recordKeysConst(['KEY', 'BAR'])}
   const recent = window[BAR];
   const shell = recent !== null && typeof recent === 'object' ? recent : {};
 ${removeRecordBarResizeSnippet('  ', 'recent')}
-  let bar = document.getElementById('__dsh-record-bar');
+  let bar = document.getElementById('${RECORD_DOM_IDS.bar}');
   if (bar === null) {
     bar = document.createElement('div');
-    bar.id = '__dsh-record-bar';
+    bar.id = '${RECORD_DOM_IDS.bar}';
     bar.setAttribute('style', 'position:fixed;z-index:2147483647;right:16px;bottom:16px;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(26,29,36,.94);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 30px -8px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.32);backdrop-filter:blur(12px);font:12px/1.5 -apple-system,system-ui,sans-serif');
     document.documentElement.appendChild(bar);
   }
-  let glow = document.getElementById('__dsh-record-glow');
+  let glow = document.getElementById('${RECORD_DOM_IDS.glow}');
   if (glow === null) {
     glow = document.createElement('div');
-    glow.id = '__dsh-record-glow';
+    glow.id = '${RECORD_DOM_IDS.glow}';
     document.documentElement.appendChild(glow);
   }
   glow.setAttribute('style', 'position:fixed;inset:0;z-index:2147483646;pointer-events:none;box-shadow:inset 0 0 90px rgba(15,23,42,.16);animation:__dshRecordGlow 2.4s ease-in-out infinite');
@@ -144,11 +145,11 @@ ${recordKeyConst('BAR')}
   if (shell === null || typeof shell !== 'object' || shell.bar === null || typeof shell.bar !== 'object') {
     return { ok: false, code: 'no-bar' };
   }
-  let sheet = document.getElementById('__dsh-record-bar-style');
+  let sheet = document.getElementById('${RECORD_DOM_IDS.barStyle}');
   if (sheet === null) {
     sheet = document.createElement('style');
-    sheet.id = '__dsh-record-bar-style';
-    sheet.textContent = '@keyframes __dshRecordBreath{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}#__dsh-record-bar .__dsh-record-dot{animation:__dshRecordBreath 2s ease-in-out infinite}@keyframes __dshRecordGlow{0%,100%{opacity:.55}50%{opacity:1}}@keyframes __dshRecordSpin{to{transform:rotate(360deg)}}';
+    sheet.id = '${RECORD_DOM_IDS.barStyle}';
+    sheet.textContent = '@keyframes __dshRecordBreath{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}#${RECORD_DOM_IDS.bar} .__dsh-record-dot{animation:__dshRecordBreath 2s ease-in-out infinite}@keyframes __dshRecordGlow{0%,100%{opacity:.55}50%{opacity:1}}@keyframes __dshRecordSpin{to{transform:rotate(360deg)}}';
     const sheetHost = document.head === null || document.head === undefined ? document.documentElement : document.head;
     sheetHost.appendChild(sheet);
   }
@@ -177,7 +178,7 @@ ${recordKeysConst(['KEY', 'BAR', 'FRESH'])}
   const label = shell.nodes.label;
   const shot = shell.nodes.shot;
   const end = shell.nodes.end;
-  const glow = document.getElementById('__dsh-record-glow');
+  const glow = document.getElementById('${RECORD_DOM_IDS.glow}');
   const api = state.__api;
   const keep = api.keep;
   const wake = api.wake;

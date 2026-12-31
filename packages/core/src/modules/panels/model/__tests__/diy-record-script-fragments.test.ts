@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { RECORD_BAR_KEY, RECORD_FRESH_KEY, RECORD_KEY, RECORD_KEEP_KEY, RECORD_OFF_KEY } from '../diy-record/diy-record-keys';
 import { RECORD_ARM_BAR_ITEMS_SCRIPT, RECORD_ARM_BAR_SCRIPT, RECORD_ARM_BAR_WIRING_SCRIPT } from '../diy-record/diy-record-bar-scripts';
 import { RECORD_READ_SCRIPT, RECORD_SNAP_SCRIPT, RECORD_STOP_SCRIPT } from '../diy-record/diy-record-read-scripts';
 import {
@@ -10,14 +9,25 @@ import {
   RECORD_RESET_SCRIPT,
 } from '../diy-record/diy-record-scripts';
 import {
+  RECORD_BAR_KEY,
+  RECORD_BLANK_STATE,
   RECORD_CLEANUP_KEYS,
+  RECORD_DOM_IDS,
+  RECORD_FRESH_KEY,
+  RECORD_KEY,
+  RECORD_KEEP_KEY,
+  RECORD_OFF_KEY,
+  RECORD_WAKE_NAME,
   clearWindowKeysLoopSnippet,
   clearWindowKeysSnippet,
   readRecordStateSnippet,
   recordKeyConst,
   recordKeysConst,
+  recordPageOf,
+  recordPageSnippet,
+  recordStopReceiptSnippet,
   removeRecordBarResizeSnippet,
-} from '../diy-record/diy-record-script-fragments';
+} from '../diy-record/diy-record-page-protocol';
 
 const ALL_SCRIPTS = [
   RECORD_ARM_STATE_SCRIPT,
@@ -72,5 +82,23 @@ describe('diy-record script fragments', () => {
   it('★ 摘掉录制条尺寸监听的片段两处同源', () => {
     expect(RECORD_STOP_SCRIPT).toContain(removeRecordBarResizeSnippet());
     expect(RECORD_ARM_NET_SCRIPT).toContain(removeRecordBarResizeSnippet('    '));
+  });
+
+  it('★ DOM id 与唤醒名从协议表取，页面回执与解析同源', () => {
+    expect(RECORD_BLANK_STATE).toBe(
+      "{ phase: 'recording', t0: Date.now(), t1: null, href: location.href, dropped: 0, calls: [], shots: 0 }",
+    );
+    expect(RECORD_ARM_BAR_SCRIPT).toContain(`document.getElementById('${RECORD_DOM_IDS.bar}')`);
+    expect(RECORD_ARM_BAR_SCRIPT).toContain(`glow.id = '${RECORD_DOM_IDS.glow}'`);
+    expect(RECORD_ARM_BAR_ITEMS_SCRIPT).toContain(`document.getElementById('${RECORD_DOM_IDS.barStyle}')`);
+    expect(RECORD_STOP_SCRIPT).toContain(`document.getElementById('${RECORD_DOM_IDS.bar}')`);
+    expect(RECORD_READ_SCRIPT).toContain(`window.${RECORD_WAKE_NAME}`);
+    expect(RECORD_ARM_STATE_SCRIPT).toContain(`window.${RECORD_WAKE_NAME}`);
+    expect(RECORD_READ_SCRIPT).toContain(recordPageSnippet());
+    expect(RECORD_STOP_SCRIPT).toContain(recordStopReceiptSnippet());
+    const page = recordPageOf({ ok: true, phase: 'recording', calls: [{ method: 'POST', url: '/x' }] });
+    expect(page.phase).toBe('recording');
+    expect(page.calls[0]?.method).toBe('POST');
+    expect(recordPageOf(undefined).phase).toBe('none');
   });
 });

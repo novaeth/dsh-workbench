@@ -20,8 +20,6 @@ import {
   bodyMissingOf,
   filterTextOf,
   probeCommandOf,
-  recordPageOf,
-  type RecordPageRead,
   recordReadNextTextOf,
   renderRecordRead,
 } from './diy-record-text';
@@ -48,6 +46,7 @@ import {
 } from './diy-record';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { recordPrepareToolDescriptor, writeFlowOf, type RecordToolRuntime } from './diy-record-prepare-tool';
+import { recordPageOf, type RecordPageRead } from './diy-record-page-protocol';
 
 export type { RecordToolRuntime } from './diy-record-prepare-tool';
 

@@ -1,4 +1,5 @@
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
+import type { RecordCall } from './diy-record-page-protocol';
 import type {
   RecordExpect,
   RecordMove,
@@ -16,97 +17,8 @@ import {
 
 const CALLS_SHOWN = 12;
 
-export interface RecordCall {
-  readonly key: string;
-  readonly method: string;
-  readonly url: string;
-  readonly body: string;
-  readonly status: number;
-  readonly ct: string;
-  readonly response: string;
-  readonly at: number;
-  readonly source: 'hook' | 'capture';
-}
-
-export interface RecordPageRead {
-  readonly ok: boolean;
-  readonly code: string;
-  readonly phase: string;
-  readonly t0: number | null;
-  readonly t1: number | null;
-  readonly href: string;
-  readonly here: string;
-  readonly dropped: number;
-  readonly hooked: boolean | null;
-  readonly unhooked: boolean;
-  readonly shots: number;
-  readonly calls: readonly RecordCall[];
-  readonly snap: RecordSnapRead | null;
-}
-
-export interface RecordSnapRead {
-  readonly href: string;
-  readonly title: string;
-  readonly bytes: number;
-  readonly truncated: boolean;
-  readonly at: number;
-  readonly fields: number;
-  readonly required: readonly string[];
-}
-
-export function recordPageOf(payload: Record<string, unknown> | undefined): RecordPageRead {
-  const raw = payload ?? {};
-  const calls: RecordCall[] = [];
-  const rows = Array.isArray(raw['calls']) ? raw['calls'] : [];
-  for (const one of rows) {
-    if (typeof one !== 'object' || one === null) continue;
-    const row = one as Record<string, unknown>;
-    calls.push({
-      key: '',
-      method: typeof row['method'] === 'string' ? row['method'] : '',
-      url: typeof row['url'] === 'string' ? row['url'] : '',
-      body: typeof row['body'] === 'string' ? row['body'] : '',
-      status: typeof row['status'] === 'number' ? row['status'] : 0,
-      ct: typeof row['ct'] === 'string' ? row['ct'] : '',
-      response: typeof row['response'] === 'string' ? row['response'] : '',
-      at: typeof row['at'] === 'number' ? row['at'] : 0,
-      source: 'hook',
-    });
-  }
-  const phase = typeof raw['phase'] === 'string' ? raw['phase'] : 'none';
-  return {
-    ok: raw['ok'] === true,
-    code: typeof raw['code'] === 'string' ? raw['code'] : '',
-    phase,
-    t0: typeof raw['t0'] === 'number' ? raw['t0'] : null,
-    t1: typeof raw['t1'] === 'number' ? raw['t1'] : null,
-    href: typeof raw['href'] === 'string' ? raw['href'] : '',
-    here: typeof raw['here'] === 'string' ? raw['here'] : '',
-    dropped: typeof raw['dropped'] === 'number' ? raw['dropped'] : 0,
-    hooked: typeof raw['hooked'] === 'boolean' ? raw['hooked'] : null,
-    shots: typeof raw['shots'] === 'number' ? raw['shots'] : 0,
-    unhooked: raw['unhooked'] === 1 || raw['unhooked'] === true,
-    calls,
-    snap: snapOf(raw['snap']),
-  };
-}
-
-function snapOf(raw: unknown): RecordSnapRead | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const box = raw as Record<string, unknown>;
-  const required = Array.isArray(box['required'])
-    ? box['required'].filter((one): one is string => typeof one === 'string').slice(0, 20)
-    : [];
-  return {
-    href: typeof box['href'] === 'string' ? box['href'] : '',
-    title: typeof box['title'] === 'string' ? box['title'] : '',
-    bytes: typeof box['bytes'] === 'number' ? box['bytes'] : 0,
-    truncated: box['truncated'] === true,
-    at: typeof box['at'] === 'number' ? box['at'] : 0,
-    fields: typeof box['fields'] === 'number' ? box['fields'] : 0,
-    required,
-  };
-}
+export { recordPageOf } from './diy-record-page-protocol';
+export type { RecordCall, RecordPageRead, RecordSnapRead } from './diy-record-page-protocol';
 
 export function filterTextOf(expect: RecordExpect | null): string {
   const want = expect;

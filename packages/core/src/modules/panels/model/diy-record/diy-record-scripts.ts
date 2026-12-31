@@ -1,16 +1,20 @@
-import { CALL_CAP, BODY_MAX } from './diy-record-keys';
 import {
   RECORD_ARM_BAR_ITEMS_SCRIPT,
   RECORD_ARM_BAR_SCRIPT,
   RECORD_ARM_BAR_WIRING_SCRIPT,
 } from './diy-record-bar-scripts';
 import {
+  BODY_MAX,
+  CALL_CAP,
   RECORD_BLANK_STATE,
+  RECORD_DOM_IDS,
+  RECORD_WAKE_NAME,
   clearWindowKeysLoopSnippet,
+  readRecordStateSnippet,
   recordKeyConst,
   recordKeysConst,
   removeRecordBarResizeSnippet,
-} from './diy-record-script-fragments';
+} from './diy-record-page-protocol';
 
 export {
   RECORD_ARM_BAR_ITEMS_SCRIPT,
@@ -24,23 +28,15 @@ export {
   RECORD_KEY,
   RECORD_KEEP_KEY,
   RECORD_OFF_KEY,
-} from './diy-record-keys';
+} from './diy-record-page-protocol';
 
 export const RECORD_ARM_STATE_SCRIPT = `(() => {
 ${recordKeysConst(['KEY', 'KEEP'])}
   const CAP = ${String(CALL_CAP)};
   const BODY_MAX = ${String(BODY_MAX)};
   const blank = () => (${RECORD_BLANK_STATE});
-  const readKeep = () => {
-    try {
-      const raw = sessionStorage.getItem(KEEP);
-      const parsed = raw === null ? null : JSON.parse(raw);
-      return parsed !== null && typeof parsed === 'object' ? parsed : blank();
-    } catch (error) {
-      return blank();
-    }
-  };
-  const state = window[KEY] !== null && typeof window[KEY] === 'object' ? window[KEY] : readKeep();
+${readRecordStateSnippet()}
+  if (state === null || typeof state !== 'object') state = blank();
   state.calls = Array.isArray(state.calls) ? state.calls : [];
   state.phase = typeof state.phase === 'string' ? state.phase : 'armed';
   window[KEY] = state;
@@ -67,9 +63,9 @@ ${recordKeysConst(['KEY', 'KEEP'])}
   };
   const wake = () => {
     try {
-      if (typeof window.__dshRecordWake === 'function') {
-        const call = window.__dshRecordWake;
-        window.__dshRecordWake = null;
+      if (typeof window.${RECORD_WAKE_NAME} === 'function') {
+        const call = window.${RECORD_WAKE_NAME};
+        window.${RECORD_WAKE_NAME} = null;
         call();
       }
     } catch (error) {}
@@ -161,7 +157,7 @@ ${recordKeyConst('KEY')}
     for (let index = 0; index < found.length; index += 1) {
       const node = found[index];
       if (node.type === 'hidden') continue;
-      if (typeof node.closest === 'function' && node.closest('#__dsh-record-bar') !== null) continue;
+      if (typeof node.closest === 'function' && node.closest('#${RECORD_DOM_IDS.bar}') !== null) continue;
       const label = textOfNode(node);
       const name = String(node.name || node.id || (node.getAttribute !== undefined ? node.getAttribute('aria-label') || '' : '') || label || '').slice(0, 80);
       rows.push({
@@ -329,7 +325,7 @@ ${removeRecordBarResizeSnippet('    ')}
     ok: true,
     fresh: true,
     ready: window[KEY] === state && state.__ready === true,
-    bar: document.getElementById('__dsh-record-bar') !== null,
+    bar: document.getElementById('${RECORD_DOM_IDS.bar}') !== null,
     href: typeof location === 'object' ? String(location.href) : '',
     title: String(document.title ?? ''),
   };
@@ -349,7 +345,7 @@ ${recordKeyConst('KEY')}
   const state = window[KEY];
   return {
     ready: state !== null && typeof state === 'object' && state.__ready === true,
-    bar: document.getElementById('__dsh-record-bar') !== null,
+    bar: document.getElementById('${RECORD_DOM_IDS.bar}') !== null,
     href: typeof location === 'object' ? String(location.href) : '',
     title: String(document.title ?? ''),
   };
