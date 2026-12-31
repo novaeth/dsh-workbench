@@ -39,7 +39,7 @@ export async function marketInit({ args }) {
   const isDir = existsSync(resolve(target));
   const home = dshHomeOf();
   try {
-    const result = initializeMarketRepo({
+    const result = await initializeMarketRepo({
       exec,
       home,
       ...(isDir ? { dir: resolve(target) } : { url: target }),

@@ -27,6 +27,10 @@ function fakeGit(reply: (args: readonly string[]) => { exitCode: number; stdout?
   const calls: GitCall[] = [];
   const runGit: GitRunner = async (args, options = {}) => {
     calls.push({ args, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) });
+    if (args[0] === 'ls-remote') {
+      const ref = args[2] ?? 'refs/heads/main';
+      return { exitCode: 0, stdout: `${COMMIT}\t${ref}\n`, stderr: '', timedOut: false };
+    }
     const outcome = reply(args);
     return {
       exitCode: outcome.exitCode,

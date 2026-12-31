@@ -16,16 +16,16 @@ import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '@dsh-workbench/shared/contr
 import { isPackageName, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import {
   MARKET_ENTRIES_README_LINES,
-  MARKET_INDEX_README_LINES,
   authorTextOf,
   claimOf,
-  gitUrlOk,
   marketArtifactPath,
   marketArtifactRoot,
   marketEntryFileOf,
   marketEntryFilesOfLegacy,
   marketIndexDirOf,
   parseMarketIndexJson,
+  initializeIndexWorkspace,
+  IndexWorkspaceError,
   parseMarketSources,
   readPublishedMarket,
 } from '@dsh-workbench/shared/host-internal/supply';
@@ -40,7 +40,6 @@ import {
   indexPlanFromArgument,
   indexPlanFromSources,
   indexPushErrorOf,
-  initPushErrorOf,
   messageOf,
   missingPublisherText,
   publishSourceOf,
@@ -56,13 +55,10 @@ import {
 import { localPackOf, modulePackProblems, normalizePackPath, safePackPath } from '../support/pack-files.mjs';
 import { parseOptions } from '../support/options.mjs';
 import {
-  assertClean,
-  currentBranch,
   forgetIndexedVersion,
   openIndexWorkspace,
   pushIndexCommit,
   remoteHeadOf,
-  revOf,
   runGit,
   syncIndexWorkspace,
   tailOf,
@@ -512,95 +508,38 @@ export function refreshMarketEntry(options) {
   }
 }
 
-function hasHead(exec, workdir) {
-  return runGit(exec, workdir, ['rev-parse', '--verify', 'HEAD'], { allowFailure: true }).status === 0;
-}
-
-function isGithub(url) {
-  try {
-    return new URL(url).hostname.toLowerCase() === 'github.com';
-  } catch {
-    return /^[\w.-]+@github\.com:/i.test(url);
-  }
-}
-
-function defaultBranchOf(exec, workdir, url, ref) {
-  const asked = String(ref ?? '').trim();
-  if (asked !== '') return asked;
-  const symref = runGit(exec, workdir, ['symbolic-ref', '--short', 'HEAD'], { allowFailure: true });
-  const branch = symref.status === 0 ? symref.stdout.trim() : '';
-  if (branch !== '') return branch;
-  if (isGithub(url)) return 'main';
-  throw new MarketIndexError(
-    '空仓库需要先确定创建哪个分支：用 --ref <分支> 指定（例如 main / master）。',
-    'index-init',
-  );
-}
-
-export function initializeMarketRepo(options) {
+export async function initializeMarketRepo(options) {
   const { exec, home, url, dir, ref, indexPath = MARKET_DIR, readme = true } = options;
-  let workdir;
-  let remote = String(url ?? '').trim();
-  if (dir !== undefined) {
-    workdir = resolve(dir);
-    if (!existsSync(join(workdir, '.git'))) {
-      throw new MarketIndexError(`不是 git 工作区：${workdir}`, 'index-init');
-    }
-    const origin = runGit(exec, workdir, ['remote', 'get-url', 'origin'], { allowFailure: true });
-    if (origin.status !== 0 || origin.stdout.trim() === '') {
-      throw new MarketIndexError(`索引目录没有 origin 远端：${workdir}`, 'index-init');
-    }
-    remote = origin.stdout.trim();
-  } else {
-    if (!gitUrlOk(remote)) throw new MarketIndexError(`不是可用的 git 地址：${remote}`, 'index-init');
-    workdir = worktreeOf({ source: { kind: 'git', url: remote } }, exec, home);
-  }
-  assertClean(exec, workdir);
-  const head = hasHead(exec, workdir);
-  const branch = head ? currentBranch(exec, workdir) : defaultBranchOf(exec, workdir, remote, ref);
-  if (!head) {
-    const switched = runGit(exec, workdir, ['checkout', '-B', branch], { allowFailure: true });
-    if (switched.status !== 0) throw new MarketIndexError(`创建分支 ${branch} 失败：${tailOf(switched.stderr)}`, 'index-init');
-  }
-  const created = migrateLegacyIndex(workdir, indexPath);
-  const indexDir = join(workdir, indexPath);
-  const marker = join(indexDir, 'README.md');
-  if (!existsSync(marker)) {
-    mkdirSync(indexDir, { recursive: true });
-    writeFileSync(marker, MARKET_ENTRIES_README_LINES.join('\n'));
-    created.push(`${indexPath}/README.md`);
-  }
-  const readmeFile = join(workdir, 'README.md');
-  if (readme && !existsSync(readmeFile)) {
-    writeFileSync(readmeFile, `${MARKET_INDEX_README_LINES.join('\n')}`);
-    created.push('README.md');
-  }
-  let commit;
-  if (created.length > 0) {
-    const baseSha = revOf(exec, workdir, 'HEAD');
-    commit = pushIndexCommit({
-      exec,
-      workdir,
-      branch,
-      baseSha,
-      write: () => {
-        const added = runGit(exec, workdir, ['add', ...created], { allowFailure: true });
-        if (added.status !== 0) throw new MarketIndexError(`git add 失败：${tailOf(added.stderr)}`, 'index-init');
-      },
-      message: 'chore: init market index',
-      describe: ({ code, reason }) => initPushErrorOf({ workdir, branch, code, reason }),
+  const root = workbenchRootOf(home);
+  const source = dir !== undefined
+    ? { kind: 'git', url: '', localPath: resolve(dir) }
+    : { kind: 'git', url: String(url ?? '').trim() };
+  const git = (args, workdir) => {
+    const out = exec('git', ['-C', workdir, ...args], { capture: true, allowFailure: true });
+    return { status: out.status, stdout: out.stdout ?? '', stderr: out.stderr ?? '' };
+  };
+  try {
+    const result = await initializeIndexWorkspace({
+      git,
+      root,
+      source,
+      ...(ref === undefined ? {} : { ref }),
+      indexPath,
+      readme,
     });
-    verifyIndexPushed({
-      exec,
-      workdir,
-      branch,
-      describe: ({ headSha, remoteHead }) =>
-        pushVerifyErrorOf({ action: 'init', branch, remoteHead, headSha }),
-    });
-  } else {
-    commit = revOf(exec, workdir, 'HEAD');
+    return {
+      ok: true,
+      url: result.url,
+      branch: result.branch,
+      commit: result.commit,
+      created: result.created,
+      changed: result.changed,
+      firstBranch: result.firstBranch,
+    };
+  } catch (error) {
+    if (error instanceof IndexWorkspaceError) throw new MarketIndexError(error.message, error.code, error.command);
+    throw error;
   }
-  return { ok: true, url: remote, branch, commit, created, changed: created.length > 0, firstBranch: !head };
 }
 
 export function marketPublishedVersions({ plan, exec, home, name, warn = () => {} }) {

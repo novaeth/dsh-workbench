@@ -473,7 +473,7 @@ export const checks = [
       mkdirSync(join(dir, '.git'));
       await withCleanup(title, report, [dir], async () => {
         const fake = fakeExec({ hasHead: false, url: 'https://github.com/demo/market.git' });
-        const result = initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
+        const result = await initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
         if (result.changed !== true) throw new Error('没建索引');
         if (result.firstBranch !== true) throw new Error('没标出首个分支');
         if (result.branch !== 'main') throw new Error(`空仓库没按 main 建：${result.branch}`);
@@ -505,7 +505,7 @@ export const checks = [
       );
       await withCleanup(title, report, [dir], async () => {
         const fake = fakeExec({ hasHead: true, url: 'https://github.com/demo/market.git' });
-        const result = initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
+        const result = await initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
         if (result.changed !== true) throw new Error('迁移没算作改动');
         if (existsSync(join(dir, 'market.json'))) throw new Error('老 market.json 没删');
         if (!existsSync(join(dir, 'market', '@demo', 'old.json'))) throw new Error('条目没迁出来');
@@ -525,7 +525,7 @@ export const checks = [
       writeFileSync(join(dir, 'README.md'), 'custom readme\n');
       await withCleanup(title, report, [dir], async () => {
         const fake = fakeExec({ hasHead: true, url: 'https://github.com/demo/market.git' });
-        const result = initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
+        const result = await initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
         if (result.changed !== false) throw new Error('已有内容还报写');
         if (result.created.length !== 0) throw new Error('created 不为空');
         if (readFileSync(join(dir, 'README.md'), 'utf8') !== 'custom readme\n') throw new Error('README 被覆盖');
@@ -544,7 +544,7 @@ export const checks = [
         const fake = fakeExec({ hasHead: false, url: 'https://git.example.com/team/market.git' });
         let error;
         try {
-          initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
+          await initializeMarketRepo({ exec: fake.exec, home: tmpdir(), dir });
         } catch (thrown) {
           error = thrown;
         }
