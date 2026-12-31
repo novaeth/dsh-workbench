@@ -24,7 +24,7 @@ export function profileNamesOf(profilesDir: string): readonly string[] {
   }
 }
 
-function dependenciesOf(raw: Readonly<Record<string, unknown>>): Readonly<Record<string, string>> {
+export function dependenciesOf(raw: Readonly<Record<string, unknown>>): Readonly<Record<string, string>> {
   const dependencies: Record<string, string> = {};
   for (const [name, spec] of Object.entries(recordOf(raw.dependencies))) {
     if (typeof spec === 'string') dependencies[name] = spec;

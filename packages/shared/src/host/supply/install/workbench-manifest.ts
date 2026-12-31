@@ -8,6 +8,7 @@ import {
   writeGenerationPointer,
 } from '../release/generation-pointer.js';
 import { relinkTo } from '../release/snapshot-restore.js';
+import { profileManifestOf } from '../../profile/profile-inventory.js';
 
 export const LOCK_FILES = ['pnpm-lock.yaml', join('node_modules', '.pnpm', 'lock.yaml')];
 
@@ -33,20 +34,8 @@ export function readLockText(file: string): string | undefined {
 }
 
 export function manifestDependencies(profileDir: string): Record<string, string> | undefined {
-  const text = readText(join(profileDir, 'package.json'));
-  if (text === undefined) return undefined;
-  try {
-    const parsed = JSON.parse(text) as { readonly dependencies?: unknown };
-    const table = parsed.dependencies;
-    if (typeof table !== 'object' || table === null || Array.isArray(table)) return undefined;
-    const dependencies: Record<string, string> = {};
-    for (const [pkg, spec] of Object.entries(table as Record<string, unknown>)) {
-      if (typeof spec === 'string') dependencies[pkg] = spec;
-    }
-    return dependencies;
-  } catch {
-    return undefined;
-  }
+  const read = profileManifestOf(profileDir);
+  return read.ok ? { ...read.manifest.dependencies } : undefined;
 }
 
 export function rewriteManifest(

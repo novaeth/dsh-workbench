@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
+import { asRecord, parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
+import { dependenciesOf } from '@dsh-workbench/shared/host-internal/profile';
 import {
   generationPointerPath,
   isManagedLinkSpec,
@@ -40,7 +41,8 @@ const SCOPE = '@dsh-workbench/';
 export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournalRecord {
   const manifestPath = join(input.profileDir, 'package.json');
   const manifestText = readFileSync(manifestPath, 'utf8');
-  const dependencies = dependenciesOf(manifestText);
+  const raw = asRecord(parseJsonLoose(manifestText));
+  const dependencies = raw === undefined ? {} : dependenciesOf(raw);
   const wanted = new Set(input.links.map((link) => link.pkg));
   const removed = Object.entries(dependencies)
     .filter(([pkg, spec]) => pkg.startsWith(SCOPE) && !wanted.has(pkg) && isManagedLinkSpec(spec, input.versionsDir, input.profileDir))
@@ -74,18 +76,6 @@ export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournal
     carried: 0,
     at: input.at,
   };
-}
-
-function dependenciesOf(manifestText: string): Readonly<Record<string, string>> {
-  const out: Record<string, string> = {};
-  const parsed = parseJsonLoose(manifestText);
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return out;
-  const table = (parsed as Readonly<Record<string, unknown>>)['dependencies'];
-  if (typeof table !== 'object' || table === null || Array.isArray(table)) return out;
-  for (const [pkg, spec] of Object.entries(table as Readonly<Record<string, unknown>>)) {
-    if (typeof spec === 'string') out[pkg] = spec;
-  }
-  return out;
 }
 
 function manifestDepsOf(

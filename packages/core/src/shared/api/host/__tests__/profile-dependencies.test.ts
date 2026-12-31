@@ -29,4 +29,12 @@ describe('profile 里那条依赖是怎么写的', () => {
     expect(dependencyReader(broken)('@t/a')).toBeUndefined();
     expect(dependencyReader(null)('@t/a')).toBeUndefined();
   });
+
+  it('★ 读失败不缓存空表：清单补上后同一个 reader 能读到', () => {
+    const dir = mkdtempSync(path.join(root, 'late-'));
+    const read = dependencyReader(dir);
+    expect(read('@t/a')).toBeUndefined();
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ dependencies: { '@t/a': '^1.0.0' } }), 'utf8');
+    expect(read('@t/a')).toBe('^1.0.0');
+  });
 });

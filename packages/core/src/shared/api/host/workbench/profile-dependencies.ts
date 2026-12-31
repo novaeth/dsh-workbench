@@ -6,7 +6,8 @@ export function dependencyReader(profileDir: string | null): (pkg: string) => st
   return (pkg) => {
     if (dependencies === undefined) {
       const read = profileManifestOf(profileDir);
-      dependencies = read.ok ? read.manifest.dependencies : {};
+      if (!read.ok) return undefined;
+      dependencies = read.manifest.dependencies;
     }
     return dependencies[pkg];
   };
