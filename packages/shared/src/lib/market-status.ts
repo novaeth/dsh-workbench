@@ -56,11 +56,6 @@ export const MARKET_NOTICE_KEY = {
 export type MarketNotice = keyof typeof MARKET_NOTICE_KEY;
 
 /**
- * 副注的取值清单，顺序与判定一致。
- */
-export const MARKET_NOTICES: readonly MarketNotice[] = Object.keys(MARKET_NOTICE_KEY) as readonly MarketNotice[];
-
-/**
  * 主按钮的动作；一行只有一颗，其余收进详情。
  */
 export const MARKET_FIX_ACTIONS = [
@@ -154,43 +149,6 @@ export interface MarketFacts {
   readonly followUp?: boolean;
   readonly isWorkbench?: boolean;
 }
-
-/**
- * 状态词对应的文案键。
- */
-export const MARKET_STATUS_KEY: Readonly<Record<MarketStatus, string>> = {
-  installed: 'panels.market.installed',
-  'update-available': 'panels.market.moduleOutdated',
-  'deps-newer': 'panels.market.depsHaveUpdate',
-  'deps-mismatch': 'panels.market.depsMismatch',
-  unavailable: 'panels.market.notUsable',
-  'mount-failed': 'panels.market.mountFailed',
-  'not-loaded': 'panels.market.notLoaded',
-  removed: 'panels.market.removed',
-  absent: 'panels.market.notInstalled',
-  checking: 'panels.market.checking',
-  'cannot-tell': 'panels.market.cannotTell',
-  'restart-pending': 'panels.market.pendingRestartState',
-  'migration-pending': 'panels.market.migrationPending',
-};
-
-/**
- * 副注对应的文案键。
- */
-/**
- * 主按钮对应的文案键。
- */
-export const MARKET_FIX_KEY: Readonly<Record<MarketFixAction, string>> = {
-  update: 'panels.market.update',
-  'update-dep': 'panels.market.updateDeps',
-  'install-dep': 'panels.market.installDeps',
-  install: 'panels.market.install',
-  reinstall: 'panels.market.reinstall',
-  'update-workbench': 'panels.market.updateWorkbench',
-  migrate: 'panels.market.migrateAction',
-  'ask-agent': 'panels.market.askAgent',
-  none: '',
-};
 
 const NONE: MarketFix = { action: 'none' };
 
@@ -326,102 +284,6 @@ function blockedDecision(blocked: MarketBlocked, base: MarketDecision): MarketDe
     return { ...base, notices: ['version-needs-host'], noticeParams: params };
   }
   return { ...base, notices: ['version-unverified'] };
-}
-
-export const MARKET_BADGE_KEY = {
-  'modules-problem': 'panels.market.hasProblem',
-  'workbench-problem': 'panels.market.workbenchProblem',
-  migration: 'panels.market.pendingFollowUp',
-  drift: 'panels.market.needsReinstall',
-  restart: 'panels.market.pendingRestart',
-  'workbench-update': 'panels.market.workbenchNeedsUpdate',
-  'need-update': 'panels.market.needUpdate',
-  updates: 'panels.market.hasNew',
-  unknown: 'panels.market.unchecked',
-} as const;
-
-/**
- * 徽标的种类。
- */
-export type MarketBadge = keyof typeof MARKET_BADGE_KEY;
-
-/**
- * 徽标：一条颜色 + 文案键，可能带数量。
- */
-export interface MarketBadgeState {
-  readonly tone: 'danger' | 'warning';
-  readonly badge: MarketBadge;
-  readonly count?: number;
-}
-
-const BADGE_ORDER: readonly MarketBadge[] = [
-  'modules-problem',
-  'workbench-problem',
-  'migration',
-  'drift',
-  'restart',
-  'workbench-update',
-  'need-update',
-  'updates',
-  'unknown',
-];
-
-const UPDATE_FIXES: ReadonlySet<string> = new Set(['update', 'update-dep']);
-
-/**
- * 把若干结论合成侧栏徽标：红色优先，黄色按固定顺序取第一条。
- */
-export function marketBadge(
-  decisions: readonly MarketDecision[],
-  extra: { readonly workbenchBroken?: boolean; readonly workbenchDiskOlder?: boolean } = {},
-): MarketBadgeState | null {
-  const unusable = decisions.filter((item) => item.level === 'unusable');
-  const broken = unusable.filter((item) => !UPDATE_FIXES.has(item.fix.action)).length;
-  if (broken > 0) {
-    return { tone: 'danger', badge: 'modules-problem', ...(broken > 1 ? { count: broken } : {}) };
-  }
-  if (extra.workbenchBroken === true) return { tone: 'danger', badge: 'workbench-problem' };
-
-  const present = (badge: MarketBadge): boolean => {
-    switch (badge) {
-      case 'migration':
-        return decisions.some((item) => item.status === 'migration-pending');
-      case 'restart':
-        return decisions.some((item) => item.status === 'restart-pending');
-      case 'need-update':
-        return unusable.some((item) => UPDATE_FIXES.has(item.fix.action));
-      case 'drift':
-        return false;
-      case 'workbench-update':
-        return (
-          extra.workbenchDiskOlder === true ||
-          decisions.some(
-            (item) => item.status === 'installed' && item.notices.includes('version-needs-workbench-version'),
-          )
-        );
-      case 'updates':
-        return decisions.some(
-          (item) =>
-            item.status === 'update-available' ||
-            item.status === 'deps-newer' ||
-            item.notices.includes('version-needs-workbench') ||
-            item.notices.includes('version-needs-workbench-version') ||
-            item.notices.includes('version-needs-host') ||
-            item.notices.includes('version-unverified'),
-        );
-      case 'unknown':
-        return decisions.some((item) => item.status === 'cannot-tell' || item.status === 'checking');
-      default:
-        return false;
-    }
-  };
-
-  for (const badge of BADGE_ORDER) {
-    if (badge !== 'modules-problem' && badge !== 'workbench-problem' && present(badge)) {
-      return { tone: 'warning', badge };
-    }
-  }
-  return null;
 }
 
 /**

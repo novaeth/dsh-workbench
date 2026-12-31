@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MARKET_BADGE_KEY,
-  MARKET_FIX_KEY,
   MARKET_NOTICE_KEY,
-  MARKET_STATUS_KEY,
-  marketBadge,
   marketBlockedOf,
   marketStatus,
-  type MarketDecision,
   type MarketFacts,
 } from '../market-status.js';
 import type { NeedState, UnitCapability } from '../../contract/unit/unit-capability.js';
@@ -81,10 +76,6 @@ describe('已装版自己的 core peer 不满足', () => {
     expect(decision).toMatchObject({ level: 'attention', status: 'update-available', fix: { action: 'update' } });
   });
 
-  it('侧栏徽标说「需更新工作台」，不说「有新版本」——这行没有新版本', () => {
-    const decision = marketStatus(facts({ installedBlocked }));
-    expect(marketBadge([decision])).toMatchObject({ tone: 'warning', badge: 'workbench-update' });
-  });
 });
 
 describe('模块结论：一份事实只算一次', () => {
@@ -101,7 +92,6 @@ describe('模块结论：一份事实只算一次', () => {
     const decision = marketStatus(facts({ latest: '0.2.0' }));
     expect(decision).toMatchObject({ level: 'attention', status: 'update-available', notices: [] });
     expect(decision.fix.action).toBe('update');
-    expect(MARKET_STATUS_KEY['update-available']).toBe('panels.market.moduleOutdated');
   });
 
   it('只有依赖旧 → 黄、状态词「依赖有新版本」、更新依赖', () => {
@@ -320,65 +310,9 @@ describe('模块结论：一份事实只算一次', () => {
   });
 });
 
-describe('侧栏徽标：红给更新救不了的，黄给更新能修的', () => {
-  const broken = (unit: string): MarketDecision =>
-    marketStatus({ unit, capability: capability({ unit, status: 'failed' }), pkg: `@p/${unit}` });
-
-  it('更新救不了的不可用 → 红「模块异常」，多个带数量', () => {
-    const one = marketStatus(facts({ capability: capability({ status: 'missing' }) }));
-    expect(marketBadge([one])).toEqual({ tone: 'danger', badge: 'modules-problem' });
-    expect(marketBadge([broken('a'), broken('b')])).toMatchObject({ badge: 'modules-problem', count: 2 });
-  });
-
-  it('更新能修的不可用 → 黄「需要更新」，不并进红色', () => {
-    const fixable = marketStatus(
-      facts({
-        capability: capability({
-          status: 'outdated',
-          needs: [need({ status: 'outdated', missing: ['run'], command: 'opencli plugin update x' })],
-        }),
-      }),
-    );
-    expect(marketBadge([fixable])).toMatchObject({ tone: 'warning', badge: 'need-update' });
-    expect(marketBadge([fixable, broken('a')])).toMatchObject({ tone: 'danger', badge: 'modules-problem' });
-
-    const stuck = marketStatus(
-      facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }) }),
-    );
-    expect(marketBadge([stuck])).toMatchObject({ tone: 'danger', badge: 'modules-problem' });
-  });
-
-  it('被挡的新版也算「有新版本」', () => {
-    const blocked = marketStatus(facts({ latest: '0.2.0', blocked: { kind: 'needs-workbench' } }));
-    expect(marketBadge([blocked])).toMatchObject({ tone: 'warning', badge: 'updates' });
-    const deps = marketStatus(
-      facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated' })] }) }),
-    );
-    expect(marketBadge([deps])).toMatchObject({ badge: 'updates' });
-  });
-
-  it('工作台磁盘旧 → 「需更新工作台」，压过「有新版本」', () => {
-    const update = marketStatus(facts({ latest: '0.2.0' }));
-    expect(marketBadge([update], { workbenchDiskOlder: true })).toMatchObject({
-      tone: 'warning',
-      badge: 'workbench-update',
-    });
-  });
-
-  it('没有可提醒的事 → 不给徽标', () => {
-    expect(marketBadge([marketStatus(facts())])).toBeNull();
-    expect(marketBadge([], { workbenchBroken: true })).toEqual({ tone: 'danger', badge: 'workbench-problem' });
-  });
-});
-
 describe('词表：每个键在两种语言里都有', () => {
-  it('状态 / 副注 / 按钮 / 徽标的文案键都齐', () => {
-    const keys = [
-      ...Object.values(MARKET_STATUS_KEY),
-      ...Object.values(MARKET_NOTICE_KEY),
-      ...Object.values(MARKET_FIX_KEY).filter((key) => key !== ''),
-      ...Object.values(MARKET_BADGE_KEY),
-    ];
+  it('副注的文案键都齐', () => {
+    const keys = Object.values(MARKET_NOTICE_KEY);
     for (const dictionary of Object.values(dictionaries)) {
       const present = new Set(Object.keys(dictionary));
       for (const key of keys) expect(present.has(key)).toBe(true);
