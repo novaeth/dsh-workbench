@@ -1,10 +1,12 @@
-import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { asRecord, parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
 import { dependenciesOf } from '@dsh-workbench/shared/host-internal/profile';
 import {
+  entrySnapshotOf,
   generationPointerPath,
   isManagedLinkSpec,
+  realDirAt,
   type UpdateJournalCarry,
   type UpdateJournalLink,
   type UpdateJournalRecord,
@@ -12,7 +14,6 @@ import {
 } from '@dsh-workbench/shared/host-internal/supply';
 import type { SelfUpdateCarry } from '../self-update-steps.js';
 import { versionDirOf, type VersionLink } from './version-dir.js';
-import { isRealDir } from './version-migrate.js';
 
 export {
   recoverUpdateJournal as recoverVersionSwitch,
@@ -53,7 +54,7 @@ export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournal
     const kept = versionDirOf(input.versionsDir, input.carry.version);
     for (const pkg of input.carry.packages) {
       const from = join(input.profileDir, 'node_modules', pkg);
-      if (!isRealDir(from)) continue;
+      if (!realDirAt(from)) continue;
       carry.push({ pkg, from, to: join(kept, 'node_modules', pkg) });
     }
   }
@@ -92,27 +93,9 @@ function manifestDepsOf(
 
 function pointerSnapshotOf(profileDir: string): UpdateJournalPointer {
   const path = generationPointerPath(profileDir);
-  try {
-    const info = lstatSync(path);
-    if (info.isSymbolicLink()) return { path, kind: 'symlink', target: readlinkSync(path) };
-    if (info.isDirectory()) return { path, kind: 'dir' };
-    return { path, kind: 'other' };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { path, kind: 'missing' };
-    throw error;
-  }
+  return { path, ...entrySnapshotOf(path) };
 }
 
 function linkSnapshotOf(input: { readonly pkg: string; readonly link: string }): UpdateJournalLink {
-  try {
-    const info = lstatSync(input.link);
-    if (info.isSymbolicLink()) {
-      return { pkg: input.pkg, path: input.link, kind: 'symlink', target: readlinkSync(input.link) };
-    }
-    if (info.isDirectory()) return { pkg: input.pkg, path: input.link, kind: 'dir' };
-    return { pkg: input.pkg, path: input.link, kind: 'other' };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { pkg: input.pkg, path: input.link, kind: 'missing' };
-    throw error;
-  }
+  return { pkg: input.pkg, path: input.link, ...entrySnapshotOf(input.link) };
 }

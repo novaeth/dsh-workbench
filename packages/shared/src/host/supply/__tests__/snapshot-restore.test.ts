@@ -5,10 +5,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   carryEntryOf,
   entryIntact,
+  entrySnapshotOf,
   forwardProblemOf,
   generationLinkTarget,
+  linkDirAt,
   linkEntryOf,
   pointerEntryOf,
+  realDirAt,
   relinkTo,
   restoreEntry,
 } from '../release/snapshot-restore.js';
@@ -273,6 +276,39 @@ describe('snapshot restore：完好判定与换新版前置读同一张表', () 
       from: '/from',
       to: '/to',
     });
+  });
+});
+
+describe('snapshot restore：entrySnapshotOf 现场矩阵与还原表同口径', () => {
+  it('kind 与 target 由现场一次读出，目录探针各认自己的形状', () => {
+    const root = tempRoot();
+    const target = join(root, 'target');
+    mkdirSync(target, { recursive: true });
+    const link = join(root, 'link');
+    symlinkSync(target, link, 'junction');
+    const file = join(root, 'file');
+    writeFileSync(file, 'x', 'utf8');
+    const missing = join(root, 'missing');
+
+    expect(entrySnapshotOf(link)).toEqual({ kind: 'symlink', target });
+    expect(entrySnapshotOf(target)).toEqual({ kind: 'dir' });
+    expect(entrySnapshotOf(file)).toEqual({ kind: 'other' });
+    expect(entrySnapshotOf(missing)).toEqual({ kind: 'missing' });
+
+    expect(realDirAt(target)).toBe(true);
+    expect(realDirAt(link)).toBe(false);
+    expect(realDirAt(file)).toBe(false);
+    expect(realDirAt(missing)).toBe(false);
+
+    expect(linkDirAt(link)).toBe(true);
+    expect(linkDirAt(target)).toBe(false);
+    expect(linkDirAt(file)).toBe(false);
+    expect(linkDirAt(missing)).toBe(false);
+
+    expect(entryIntact({ role: 'link', pkg: 'pkg', path: link, ...entrySnapshotOf(link) })).toBe(true);
+    expect(entryIntact({ role: 'link', pkg: 'pkg', path: target, ...entrySnapshotOf(target) })).toBe(true);
+    expect(entryIntact({ role: 'link', pkg: 'pkg', path: file, ...entrySnapshotOf(file) })).toBe(false);
+    expect(entryIntact({ role: 'link', pkg: 'pkg', path: missing, ...entrySnapshotOf(missing) })).toBe(true);
   });
 });
 

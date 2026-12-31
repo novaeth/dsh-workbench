@@ -1,18 +1,9 @@
-import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
+import { realDirAt } from '@dsh-workbench/shared/host-internal/supply';
 
 export interface MigrationReport {
   readonly needed: boolean;
   readonly entries: readonly string[];
-}
-
-export function isRealDir(path: string): boolean {
-  try {
-    const info = lstatSync(path);
-    return info.isSymbolicLink() ? false : info.isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 export function migrationReportOf(input: {
@@ -20,6 +11,6 @@ export function migrationReportOf(input: {
   readonly packages: readonly string[];
 }): MigrationReport {
   const { packages } = input;
-  const entries = packages.filter((pkg) => isRealDir(join(input.profileDir, 'node_modules', pkg)));
+  const entries = packages.filter((pkg) => realDirAt(join(input.profileDir, 'node_modules', pkg)));
   return { needed: entries.length > 0, entries };
 }

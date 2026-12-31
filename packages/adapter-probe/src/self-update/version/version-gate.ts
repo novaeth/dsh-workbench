@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,7 +10,7 @@ import {
   type DshRequirement,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { runProcessSync } from '@dsh-workbench/shared/host-internal/seam';
-import { esmEntryCandidatesOf } from '@dsh-workbench/shared/host-internal/supply';
+import { esmEntryCandidatesOf, linkDirAt } from '@dsh-workbench/shared/host-internal/supply';
 
 export type VersionEntryProbe = (input: {
   readonly file: string;
@@ -41,7 +41,7 @@ export function versionGateOf(input: VersionGateInput): VersionGateResult {
     const manifest = readJsonObject(join(pkgDir, 'package.json'));
     if (manifest === undefined) continue;
     requirements.push(...dshRequirementsOf(manifest));
-    if (isLinkDir(pkgDir)) continue;
+    if (linkDirAt(pkgDir)) continue;
     const declared = esmEntryCandidatesOf(manifest);
     if (declared.length === 0) {
       if (manifest['exports'] !== undefined) violations.push(`${pkg} 的 exports 没有根入口`);
@@ -89,7 +89,7 @@ export const probeEntry: VersionEntryProbe = (input) => {
 
 function coreHostEntryOf(versionDir: string): string | undefined {
   const coreDir = join(versionDir, 'node_modules', '@dsh-workbench', 'core');
-  if (isLinkDir(coreDir)) return undefined;
+  if (linkDirAt(coreDir)) return undefined;
   const manifest = readJsonObject(join(coreDir, 'package.json'));
   if (manifest === undefined) return undefined;
   const declared = esmEntryCandidatesOf(manifest);
@@ -119,13 +119,5 @@ function resolveEntryFile(pkgDir: string, entry: string): string | undefined {
     return createRequire(join(pkgDir, 'package.json')).resolve(entry);
   } catch {
     return undefined;
-  }
-}
-
-function isLinkDir(path: string): boolean {
-  try {
-    return lstatSync(path).isSymbolicLink();
-  } catch {
-    return false;
   }
 }

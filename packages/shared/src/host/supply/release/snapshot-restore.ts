@@ -50,9 +50,32 @@ export function relinkTo(path: string, target: string): void {
   linkDir(generationLinkTarget(path, target), path);
 }
 
-function realDirOf(path: string): boolean {
+export interface EntrySnapshot {
+  readonly kind: UpdateJournalLinkKind;
+  readonly target?: string | undefined;
+}
+
+export function realDirAt(path: string): boolean {
   const info = lstatSync(path, { throwIfNoEntry: false });
   return info !== undefined && !info.isSymbolicLink() && info.isDirectory();
+}
+
+export function linkDirAt(path: string): boolean {
+  const info = lstatSync(path, { throwIfNoEntry: false });
+  return info !== undefined && info.isSymbolicLink();
+}
+
+export function entrySnapshotOf(path: string): EntrySnapshot {
+  let info;
+  try {
+    info = lstatSync(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { kind: 'missing' };
+    throw error;
+  }
+  if (info.isSymbolicLink()) return { kind: 'symlink', target: readlinkSync(path) };
+  if (info.isDirectory()) return { kind: 'dir' };
+  return { kind: 'other' };
 }
 
 const defaultLink: LinkFn = (target, path) => {
@@ -61,7 +84,7 @@ const defaultLink: LinkFn = (target, path) => {
 
 function restoreCarryEntry(entry: SnapshotEntry): void {
   const from = entry.from ?? entry.path;
-  if (existsSync(from) && realDirOf(from)) return;
+  if (existsSync(from) && realDirAt(from)) return;
   if (entry.to === undefined || !existsSync(entry.to)) throw new Error('搬走的目录找不到了');
   removePath(from);
   ensureDir(dirname(from));
@@ -89,7 +112,7 @@ const ENTRY_RULES: Readonly<Record<SnapshotEntryKind, EntryRule>> = {
   dir: {
     intact: (entry) => {
       if (entry.role === 'pointer') return true;
-      if (realDirOf(entry.path)) return true;
+      if (realDirAt(entry.path)) return true;
       if (entry.carry !== undefined) return existsSync(entry.carry.from) || existsSync(entry.carry.to);
       return entry.versionTarget !== undefined && existsSync(entry.versionTarget);
     },
@@ -97,7 +120,7 @@ const ENTRY_RULES: Readonly<Record<SnapshotEntryKind, EntryRule>> = {
       entry.role === 'pointer' ? '换新版的指针现场不是链接，不敢覆盖' : undefined,
     restore: (entry, link) => {
       if (entry.role === 'pointer') return;
-      if (realDirOf(entry.path)) return;
+      if (realDirAt(entry.path)) return;
       removePath(entry.path);
       if (entry.versionTarget !== undefined && existsSync(entry.versionTarget)) {
         link(generationLinkTarget(entry.path, entry.versionTarget), entry.path);

@@ -8,13 +8,13 @@ import {
   generationPointerTarget,
   isManagedLinkSpec,
   isUpdatableRegistrySpec,
+  realDirAt,
   relinkTo,
   withReleaseAge,
   writeGenerationPointer,
 } from '@dsh-workbench/shared/host-internal/supply';
 import { installWithRetry, type InstallAttempt, type InstallRetryResult } from '../../install/install-retry.js';
 import { CORE_ARTIFACTS } from '../self-update-plan.js';
-import { isRealDir } from './version-migrate.js';
 
 export { isManagedLinkSpec };
 
@@ -198,7 +198,7 @@ export function carryPreviousVersion(input: {
   const moved: string[] = [];
   for (const pkg of packages) {
     const source = join(input.profileDir, 'node_modules', pkg);
-    if (!isRealDir(source)) continue;
+    if (!realDirAt(source)) continue;
     const target = join(kept, 'node_modules', pkg);
     if (existsSync(target)) continue;
     ensureDir(dirname(target));

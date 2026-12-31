@@ -5,6 +5,7 @@ import {
   clearReinstallRecord,
   ensureReleaseAge,
   readReinstallRecord,
+  realDirAt,
   reconcileWorkbenchLinks,
   reinstallRecordFile,
   restoreUpdateJournal,
@@ -24,7 +25,6 @@ import {
   versionTreeNoteOf,
 } from './version/version-dir.js';
 import { switchJournalOf } from './version/version-switch.js';
-import { isRealDir } from './version/version-migrate.js';
 import { existsSync } from 'node:fs';
 import type { SelfUpdateStepContext, StepOutcome, StepRunner } from './self-update-step-types.js';
 
@@ -54,7 +54,7 @@ function writePendingReinstall(plan: SelfUpdateSteps, at: string, log: (message:
 }
 
 function carryDoneOf(record: UpdateJournalRecord): number {
-  return record.carry.filter((item) => !isRealDir(item.from) && existsSync(item.to)).length;
+  return record.carry.filter((item) => !realDirAt(item.from) && existsSync(item.to)).length;
 }
 
 const IN_USE_CODES = new Set(['EPERM', 'EBUSY', 'EACCES', 'ENOTEMPTY']);
