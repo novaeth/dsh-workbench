@@ -302,6 +302,102 @@ function pushEntry({ exec, workdir, branch, baseSha, write, manifest, action, me
   });
 }
 
+function resumedUpdateOf({ exec, workdir, branch, resume, base, report }) {
+  if (typeof resume?.indexCommit !== 'string' || resume.indexCommit === '' || resume.indexPushed !== true) {
+    return undefined;
+  }
+  const remote = remoteHeadOf(exec, workdir, branch);
+  if (remote !== resume.indexCommit) return undefined;
+  report({ phase: 'remote-checked', indexCommit: resume.indexCommit, indexPushed: true });
+  return {
+    ...base,
+    ...(typeof resume.path === 'string' ? { path: resume.path } : {}),
+    commit: typeof resume.artifactCommit === 'string' ? resume.artifactCommit : resume.indexCommit,
+    updated: true,
+    resumed: true,
+  };
+}
+
+function artifactSourceOf({
+  plan,
+  exec,
+  root,
+  manifest,
+  options,
+  workdir,
+  branch,
+  baseSha,
+  entryName,
+  claimInput,
+  dir,
+  report,
+  setPhase,
+}) {
+  const artifactFiles = artifactFilesOf(exec, root, manifest, options.files);
+  const sources = artifactSourcesOf(root, artifactFiles);
+  report({ phase: 'artifacts' });
+  let artifactPath;
+  const artifactSha = pushEntry({
+    exec,
+    workdir,
+    branch,
+    baseSha,
+    manifest,
+    report,
+    write: () => {
+      ensureClaimFree(workdir, dir, claimInput);
+      migrateLegacyIndex(workdir, dir);
+      artifactPath = copyArtifacts(workdir, manifest.name, manifest, sources);
+      report({ phase: 'artifacts-copied' });
+    },
+    message: `chore(release): ${entryName}`,
+    action: 'artifacts',
+    setPhase,
+    failureOf: ({ code, reason, sha }) =>
+      artifactPushErrorOf({ workdir, branch, code, reason, sha }),
+  });
+  return {
+    source: { type: 'git', url: plan.source.url, commit: artifactSha, path: artifactPath },
+    artifactPath,
+  };
+}
+
+function writeIndexEntryOf({ plan, workdir, dir, manifest, versionRecord, options, claimInput }) {
+  if (plan.policy !== 'artifacts-in-repo') migrateLegacyIndex(workdir, dir);
+  ensureClaimFree(workdir, dir, claimInput);
+  ensureVersionFree(workdir, dir, claimInput);
+  const current = readWorktreeIndex(workdir, dir).plugins.find((one) => one.name === manifest.name);
+  const next = upsertIndexEntry({
+    current,
+    manifest,
+    versionRecord,
+    metadata: options.metadata === true,
+    labels: options.labels,
+    category: options.category,
+  });
+  writeEntryFile(workdir, dir, next);
+}
+
+function publishSourceFor(plan, publish) {
+  if (plan.policy === 'artifacts-in-repo') return undefined;
+  const source = publishSourceOf(publish ?? {});
+  if (source === undefined) throw new MarketIndexError('该出口没有可写入索引的 source（tarball 不进入索引）', 'index-write');
+  if (source.type === 'npm' && source.registry === 'https://registry.npmjs.org/') delete source.registry;
+  return source;
+}
+
+function verifyUpdatedIndexOf({ exec, workdir, branch, plan, setPhase }) {
+  verifyIndexPushed({
+    exec,
+    workdir,
+    branch,
+    describe: ({ headSha, remoteHead }) => {
+      setPhase('remote-check');
+      return pushVerifyErrorOf({ action: 'update', policy: plan.policy, branch, remoteHead, headSha });
+    },
+  });
+}
+
 export function updateMarketIndex(options) {
   const { plan, exec, home, root, manifest, version, publish, now, resume, onStep } = options;
   const unit = options.unit ?? unitOf(manifest);
@@ -310,9 +406,10 @@ export function updateMarketIndex(options) {
   const claimPath = marketArtifactRoot(manifest.name);
   let base = { kind: 'git', url: plan.source.url, entry: entryName };
   let phase = 'start';
-  const report = stepReporter(onStep, (next) => {
+  const setPhase = (next) => {
     phase = next;
-  });
+  };
+  const report = stepReporter(onStep, setPhase);
   try {
     const { workdir, dir, branch } = openIndexWorkspace({
       plan,
@@ -325,19 +422,8 @@ export function updateMarketIndex(options) {
       },
     });
     if (resume !== undefined) forgetIndexedVersion(workdir, dir, manifest.name, version);
-    if (typeof resume?.indexCommit === 'string' && resume.indexCommit !== '' && resume.indexPushed === true) {
-      const remote = remoteHeadOf(exec, workdir, branch);
-      if (remote === resume.indexCommit) {
-        report({ phase: 'remote-checked', indexCommit: resume.indexCommit, indexPushed: true });
-        return {
-          ...base,
-          ...(typeof resume.path === 'string' ? { path: resume.path } : {}),
-          commit: typeof resume.artifactCommit === 'string' ? resume.artifactCommit : resume.indexCommit,
-          updated: true,
-          resumed: true,
-        };
-      }
-    }
+    const resumed = resumedUpdateOf({ exec, workdir, branch, resume, base, report });
+    if (resumed !== undefined) return resumed;
     const baseSha = syncIndexWorkspace({
       exec,
       workdir,
@@ -349,39 +435,25 @@ export function updateMarketIndex(options) {
     const claimInput = { name: manifest.name, publisher, unit, version, artifactPath: claimPath };
     ensureClaimFree(workdir, dir, claimInput);
     ensureVersionFree(workdir, dir, claimInput);
-    let source;
-    let artifactPath;
-    if (plan.policy === 'artifacts-in-repo') {
-      const artifactFiles = artifactFilesOf(exec, root, manifest, options.files);
-      const sources = artifactSourcesOf(root, artifactFiles);
-      report({ phase: 'artifacts' });
-      const artifactSha = pushEntry({
-        exec,
-        workdir,
-        branch,
-        baseSha,
-        manifest,
-        report,
-        write: () => {
-          ensureClaimFree(workdir, dir, claimInput);
-          migrateLegacyIndex(workdir, dir);
-          artifactPath = copyArtifacts(workdir, manifest.name, manifest, sources);
-          report({ phase: 'artifacts-copied' });
-        },
-        message: `chore(release): ${entryName}`,
-        action: 'artifacts',
-        setPhase: (next) => {
-          phase = next;
-        },
-        failureOf: ({ code, reason, sha }) =>
-          artifactPushErrorOf({ workdir, branch, code, reason, sha }),
-      });
-      source = { type: 'git', url: plan.source.url, commit: artifactSha, path: artifactPath };
-    } else {
-      source = publishSourceOf(publish ?? {});
-      if (source === undefined) throw new MarketIndexError('该出口没有可写入索引的 source（tarball 不进入索引）', 'index-write');
-      if (source.type === 'npm' && source.registry === 'https://registry.npmjs.org/') delete source.registry;
-    }
+    const artifact =
+      plan.policy === 'artifacts-in-repo'
+        ? artifactSourceOf({
+            plan,
+            exec,
+            root,
+            manifest,
+            options,
+            workdir,
+            branch,
+            baseSha,
+            entryName,
+            claimInput,
+            dir,
+            report,
+            setPhase,
+          })
+        : undefined;
+    const source = artifact?.source ?? publishSourceFor(plan, publish);
     const versionRecord = versionRecordOf({ manifest, version, source, at: now() });
     report({ phase: 'index' });
     const indexSha = pushEntry({
@@ -391,41 +463,17 @@ export function updateMarketIndex(options) {
       baseSha,
       manifest,
       report,
-      write: () => {
-        if (plan.policy !== 'artifacts-in-repo') migrateLegacyIndex(workdir, dir);
-        ensureClaimFree(workdir, dir, claimInput);
-        ensureVersionFree(workdir, dir, claimInput);
-        const current = readWorktreeIndex(workdir, dir).plugins.find((one) => one.name === manifest.name);
-        const next = upsertIndexEntry({
-          current,
-          manifest,
-          versionRecord,
-          metadata: options.metadata === true,
-          labels: options.labels,
-          category: options.category,
-        });
-        writeEntryFile(workdir, dir, next);
-      },
+      write: () => writeIndexEntryOf({ plan, workdir, dir, manifest, versionRecord, options, claimInput }),
       message: `chore(market): ${entryName}`,
       action: 'index',
-      setPhase: (next) => {
-        phase = next;
-      },
+      setPhase,
       failureOf: ({ code, reason, sha }) => indexPushErrorOf({ code, reason, sha }),
     });
-    verifyIndexPushed({
-      exec,
-      workdir,
-      branch,
-      describe: ({ headSha, remoteHead }) => {
-        phase = 'remote-check';
-        return pushVerifyErrorOf({ action: 'update', policy: plan.policy, branch, remoteHead, headSha });
-      },
-    });
+    verifyUpdatedIndexOf({ exec, workdir, branch, plan, setPhase });
     report({ phase: 'remote-checked' });
     return {
       ...base,
-      ...(artifactPath === undefined ? {} : { path: artifactPath }),
+      ...(artifact?.artifactPath === undefined ? {} : { path: artifact.artifactPath }),
       commit: source.type === 'git' ? source.commit : indexSha,
       updated: true,
       phase: 'done',
