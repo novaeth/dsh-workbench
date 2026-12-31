@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { REPO, SHARED_SRC, SRC, read, walk } from '../lib.mjs';
 
 const RAW_TITLE = '★ 执行缝只有一条路';
@@ -190,9 +190,19 @@ export function patchParseHits() {
   for (const name of PATCH_SCRIPT_OWN) {
     const file = join(REPO, name);
     if (!existsSync(file)) continue;
-    if (!read(file).includes('host-internal/patch')) hits.push(`${name}: 改 patch 不经过 shared 的 patch 文档`);
+    if (!patchDocumentImport(file)) hits.push(`${name}: 改 patch 不经过 shared 的 patch 文档`);
   }
   return hits;
+}
+
+function patchDocumentImport(file) {
+  const source = read(file);
+  if (source.includes('host-internal/patch')) return true;
+  for (const match of source.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)) {
+    const target = join(dirname(file), match[1].replace(/^\.\//, ''));
+    if (existsSync(target) && read(target).includes('host-internal/patch')) return true;
+  }
+  return false;
 }
 
 function firstHostHit(skip, pattern) {

@@ -4,8 +4,18 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import {
+  DATA_ROOT_IDS,
+  OWN_ROOT,
+  STALE_SANDBOX,
+  dataRootActionOf,
+  inspectionOf,
+  mergeWorkspaceDecisionOf,
+  repairOrderOf,
+  stripIsolationHeader,
+  withoutBlocksOf,
+} from './data-root-rules.mjs';
 
 function envText(name, fallback) {
   return process.env[name]?.trim() || fallback;
@@ -17,9 +27,6 @@ const PROFILE_DIR = join(HOME, 'profiles', PROFILE);
 const RUNTIME_ROOT = envText('DSH_WORKBENCH_HOME', join(HOME, PROFILE));
 const PATCH_PATH = join(PROFILE_DIR, 'cordis.patch.yml');
 const MARKER = join(RUNTIME_ROOT, '.data-root-shared');
-
-const DATA_ROOT_IDS = new Set(['session-persistence-jsonl', 'storage-json', 'attachment-local']);
-const OWN_ROOT = /DSH_WORKBENCH_HOME|dshHomePath\(\s*['"]workbench/;
 
 function say(message) {
   process.stdout.write(`→ ${message}\n`);
@@ -61,59 +68,18 @@ function mergeTree(from, to, skip = new Set()) {
   return count;
 }
 
-function unionList(left, right) {
-  return [...new Set([...(Array.isArray(left) ? left : []), ...(Array.isArray(right) ? right : [])])];
-}
-
-function sessionIdsOf(entry) {
-  return Array.isArray(entry?.sessionIds) ? entry.sessionIds : [];
-}
-
-function orderedIds(global, table) {
-  const seen = new Set();
-  const ids = [];
-  for (const id of Array.isArray(global?.workspaceIds) ? global.workspaceIds : []) {
-    if (table[id] === undefined || seen.has(id)) continue;
-    ids.push(id);
-    seen.add(id);
-  }
-  for (const id of Object.keys(table)) {
-    if (seen.has(id)) continue;
-    ids.push(id);
-    seen.add(id);
-  }
-  return ids;
-}
-
-function repairWorkspaceOrder(targetFile) {
+function repairTarget(targetFile) {
   let target;
   try {
     target = JSON.parse(readFileSync(targetFile, 'utf8'));
   } catch {
     return false;
   }
-  if (target?.unit?.name !== 'workspace') return false;
-  const table = target.tables?.workspaces ?? {};
-  const global = target.global ?? {};
-  if (global.pendingMutation !== undefined) return false;
-  const before = Array.isArray(global.workspaceIds) ? global.workspaceIds : [];
-  const seen = new Set();
-  const order = [];
-  for (const id of before) {
-    if (table[id] === undefined || seen.has(id)) continue;
-    order.push(id);
-    seen.add(id);
-  }
-  if (global.initialized === true) {
-    for (const id of Object.keys(table)) {
-      if (seen.has(id)) continue;
-      order.push(id);
-      seen.add(id);
-    }
-  }
-  if (order.length === before.length && order.every((id, index) => id === before[index])) return false;
-  target.global = { ...global, workspaceIds: order };
+  const order = repairOrderOf(target);
+  if (order === null) return false;
+  target.global = { ...target.global, workspaceIds: order };
   writeTextFile(targetFile, `${JSON.stringify(target, null, 2)}\n`);
+  say(`项目顺序里有对不上的条目，已按实际项目重排（${targetFile}）。`);
   return true;
 }
 
@@ -138,81 +104,22 @@ function mergeWorkspaceList(sourceFile, targetFile) {
     return null;
   }
   if (target?.unit?.name !== 'workspace') return 0;
-  const sourceTable = source.tables?.workspaces ?? {};
-  const targetTable = target.tables?.workspaces ?? {};
-  const sourceGlobal = source.global ?? {};
-  const targetGlobal = target.global ?? {};
-  if (targetGlobal.pendingMutation !== undefined) {
+  const decision = mergeWorkspaceDecisionOf(source, target, randomUUID);
+  if (decision.aborted) {
     warn(`${targetFile} 里有一次没做完的项目操作，这次先不并项目列表，下次启动再试。`);
     return null;
   }
-  const idByPath = new Map();
-  const accounted = new Map();
-  for (const [id, entry] of Object.entries(targetTable)) {
-    if (typeof entry?.path === 'string') idByPath.set(entry.path, id);
-    for (const sessionId of sessionIdsOf(entry)) {
-      if (!accounted.has(sessionId)) accounted.set(sessionId, id);
-    }
-  }
-  const order = orderedIds(targetGlobal, targetTable);
-  const idMap = new Map();
-  let added = 0;
-  for (const sourceId of orderedIds(sourceGlobal, sourceTable)) {
-    const entry = sourceTable[sourceId];
-    if (typeof entry?.path !== 'string') continue;
-    const hitId = idByPath.get(entry.path);
-    if (hitId !== undefined) {
-      const hit = targetTable[hitId];
-      const incoming = sessionIdsOf(entry).filter((sessionId) => {
-        const holder = accounted.get(sessionId);
-        return holder === undefined || holder === hitId;
-      });
-      hit.sessionIds = unionList(sessionIdsOf(hit), incoming);
-      for (const sessionId of hit.sessionIds) {
-        if (!accounted.has(sessionId)) accounted.set(sessionId, hitId);
-      }
-      if (typeof entry.updatedAt === 'string' && (typeof hit.updatedAt !== 'string' || entry.updatedAt > hit.updatedAt)) {
-        hit.updatedAt = entry.updatedAt;
-      }
-      idMap.set(sourceId, hitId);
-      continue;
-    }
-    let newId = sourceId;
-    if (targetTable[newId] !== undefined) newId = randomUUID();
-    const sessionIds = [];
-    for (const sessionId of sessionIdsOf(entry)) {
-      if (accounted.has(sessionId)) continue;
-      accounted.set(sessionId, newId);
-      sessionIds.push(sessionId);
-    }
-    targetTable[newId] = { ...entry, sessionIds };
-    idByPath.set(entry.path, newId);
-    order.push(newId);
-    added += 1;
-  }
-  const preferred = targetGlobal.defaultWorkspaceId;
-  const fromSource = idMap.get(sourceGlobal.defaultWorkspaceId) ?? sourceGlobal.defaultWorkspaceId;
-  const defaultWorkspaceId =
-    typeof preferred === 'string' && targetTable[preferred] !== undefined
-      ? preferred
-      : typeof fromSource === 'string' && targetTable[fromSource] !== undefined
-        ? fromSource
-        : undefined;
-  target.tables = { ...(target.tables ?? {}), workspaces: targetTable };
+  target.tables = { ...(target.tables ?? {}), workspaces: decision.workspaces };
   target.global = {
-    ...targetGlobal,
-    workspaceIds: order,
-    archivedSessionIds: unionList(targetGlobal.archivedSessionIds, sourceGlobal.archivedSessionIds),
-    pinnedSessionIds: unionList(targetGlobal.pinnedSessionIds, sourceGlobal.pinnedSessionIds),
+    ...(target.global ?? {}),
+    workspaceIds: decision.workspaceIds,
+    archivedSessionIds: decision.archived,
+    pinnedSessionIds: decision.pinned,
   };
-  if (defaultWorkspaceId === undefined) delete target.global.defaultWorkspaceId;
-  else target.global.defaultWorkspaceId = defaultWorkspaceId;
+  if (decision.defaultWorkspaceId === undefined) delete target.global.defaultWorkspaceId;
+  else target.global.defaultWorkspaceId = decision.defaultWorkspaceId;
   writeTextFile(targetFile, `${JSON.stringify(target, null, 2)}\n`);
-  return added;
-}
-
-function repairTarget(targetFile) {
-  if (repairWorkspaceOrder(targetFile)) say(`项目顺序里有对不上的条目，已按实际项目重排（${targetFile}）。`);
+  return decision.added;
 }
 
 function hasEntries(dir) {
@@ -281,37 +188,21 @@ function writeMarker() {
   writeTextFile(MARKER, `${JSON.stringify({ at: new Date().toISOString(), from: RUNTIME_ROOT, to: HOME }, null, 2)}\n`);
 }
 
-const STALE_SANDBOX =
-  /workspaceRoot: !!js (?:process\.env\.DSH_WORKBENCH_HOME \?\? )?dshHomePath\(\s*['"]workbench['"]\)/;
-
 function inspectProfile() {
   const patch = readText(PATCH_PATH);
   if (patch === null) return null;
-  const read = readPatchDocument(patch);
-  if (!read.ok) {
-    warn(read.reason);
-    return { patch, broken: true, ours: [], custom: [], sandbox: [] };
-  }
-  const blocks = read.document.blocks();
-  const legacy = blocks.filter((block) => DATA_ROOT_IDS.has(block.id));
-  const sandbox = blocks.filter((block) => block.id === 'sandbox-policy' && STALE_SANDBOX.test(block.body));
-  return {
-    patch,
-    broken: false,
-    ours: legacy.filter((block) => OWN_ROOT.test(block.body)),
-    custom: legacy.filter((block) => !OWN_ROOT.test(block.body)),
-    sandbox,
-  };
+  const state = inspectionOf(patch);
+  if (state.broken) warn(state.reason);
+  return { patch, ...state };
 }
 
 function withoutBlocks(text, predicate) {
-  const read = readPatchDocument(text);
-  if (!read.ok) {
-    warn(read.reason);
-    return text;
+  const result = withoutBlocksOf(text, predicate);
+  if (!result.ok) {
+    warn(result.reason);
+    return result.text;
   }
-  const keys = new Set(read.document.blocks().filter(predicate).map((block) => block.key));
-  return read.document.withoutBlocks(keys);
+  return result.text;
 }
 
 function customRootMessage(state) {
@@ -340,43 +231,26 @@ function applySharedConfig(state) {
   return true;
 }
 
-function configureDefault() {
-  const state = inspectProfile();
-  if (state === null || state.broken) return;
-  if (state.custom.length > 0) {
-    warn(customRootMessage(state));
-    return;
-  }
-  if (legacyDataExists() && !existsSync(MARKER)) {
-    warn(`检测到 ${RUNTIME_ROOT} 里还有旧会话 / 项目 / 附件，这次没有自动并。`);
-    warn('要切到共用数据根，先退出所有 dsh，再运行: dsh-workbench migrate');
-    return;
-  }
-  applySharedConfig(state);
-}
-
-function migrate() {
-  const state = inspectProfile();
-  if (state === null) {
+function migrate(action, state) {
+  if (action.outcome === 'no-patch') {
     warn(`找不到 ${PATCH_PATH}，先运行 dsh-workbench setup。`);
     return 1;
   }
-  if (state.broken) return 1;
-  if (state.custom.length > 0) {
+  if (action.outcome === 'broken-patch') return 1;
+  if (action.outcome === 'custom-root') {
     warn(customRootMessage(state));
     return 1;
   }
-  if (!legacyDataExists()) {
+  if (action.outcome === 'no-legacy') {
     applySharedConfig(state);
     say(`没有发现 ${RUNTIME_ROOT} 里的旧数据，数据根已经是共用的。`);
     return 0;
   }
-  if (existsSync(MARKER) && !FORCE) {
-    const missing = missingWorkspacePaths();
-    if (missing.length > 0) {
-      say(`已经迁过一次；旧目录里还有 ${missing.length} 个项目不在共用根：${missing.join('、')}。要补并加 --force（这次 profile 保持原样）。`);
-      return 0;
-    }
+  if (action.outcome === 'already-migrated-missing') {
+    say(`已经迁过一次；旧目录里还有 ${action.missing.length} 个项目不在共用根：${action.missing.join('、')}。要补并加 --force（这次 profile 保持原样）。`);
+    return 0;
+  }
+  if (action.outcome === 'already-migrated') {
     applySharedConfig(state);
     say('已经迁过一次；要再并一次加 --force。');
     return 0;
@@ -393,27 +267,40 @@ function migrate() {
   return 0;
 }
 
-function stripIsolationHeader(text, blockStart) {
-  const lines = text.split('\n');
-  let marker = -1;
-  for (let i = blockStart - 1; i >= 0; i -= 1) {
-    const line = lines[i] ?? '';
-    if (/^#.*会话\s*\/\s*存储隔离层/.test(line)) {
-      marker = i;
-      break;
-    }
-    if (line.trim() !== '' && !line.startsWith('#')) break;
+function configureDefault(action, state) {
+  if (action.outcome === 'none') return;
+  if (action.outcome === 'custom-root') {
+    warn(customRootMessage(state));
+    return;
   }
-  if (marker === -1) return text;
-  lines.splice(marker, blockStart - marker);
-  return lines.join('\n');
+  if (action.outcome === 'legacy-data') {
+    warn(`检测到 ${RUNTIME_ROOT} 里还有旧会话 / 项目 / 附件，这次没有自动并。`);
+    warn('要切到共用数据根，先退出所有 dsh，再运行: dsh-workbench migrate');
+    return;
+  }
+  applySharedConfig(state);
 }
 
-const MIGRATE = process.argv.includes('--migrate') || process.argv.includes('migrate');
-const FORCE = process.argv.includes('--force');
-
+const argv = process.argv.slice(2);
+const MIGRATE = argv.includes('--migrate') || argv.includes('migrate');
+const FORCE = argv.includes('--force');
 const profileManifest = join(PROFILE_DIR, 'package.json');
 if (!existsSync(profileManifest)) process.exit(0);
 
-if (MIGRATE) process.exit(migrate());
-configureDefault();
+const state = inspectProfile();
+const legacyData = legacyDataExists();
+const markerExists = existsSync(MARKER);
+const missingProjects =
+  MIGRATE && state !== null && !state.broken && state.custom.length === 0 && legacyData && markerExists && !FORCE
+    ? missingWorkspacePaths()
+    : [];
+const action = dataRootActionOf({
+  argv,
+  profileExists: true,
+  markerExists,
+  patch: state,
+  legacyData,
+  missingProjects,
+});
+if (action.kind === 'migrate') process.exit(migrate(action, state));
+configureDefault(action, state);
