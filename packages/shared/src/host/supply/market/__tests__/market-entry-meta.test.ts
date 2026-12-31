@@ -21,7 +21,7 @@ const AUTHOR_ROWS: ReadonlyArray<{
     manifest: { author: '张三 <z@x>' },
     parts: { name: '张三', email: 'z@x' },
     text: '张三 <z@x>',
-    author: '张三 <z@x>',
+    author: '张三',
   },
   {
     label: '字符串只写名字',
@@ -63,18 +63,18 @@ const AUTHOR_ROWS: ReadonlyArray<{
     manifest: { author: 'Foo <a@b.c> 尾注' },
     parts: { name: 'Foo', email: 'a@b.c' },
     text: 'Foo <a@b.c>',
-    author: 'Foo <a@b.c> 尾注',
+    author: 'Foo',
   },
   {
     label: '字符串空尖括号',
     manifest: { author: 'Foo <>' },
     parts: { name: 'Foo', email: '' },
     text: 'Foo',
-    author: 'Foo <>',
+    author: 'Foo',
   },
 ];
 
-describe('author 三口径', () => {
+describe('author 三口径（name 取解析后的名字，两种写法同解）', () => {
   for (const row of AUTHOR_ROWS) {
     it(`${row.label}：parts / text / name`, () => {
       expect(authorPartsOf(row.manifest)).toEqual(row.parts);
@@ -135,7 +135,7 @@ describe('marketEntryMetaOf', () => {
     expect(marketEntryMetaOf(manifest)).toEqual({
       title: { zh: '探针', en: 'Probe' },
       description: { zh: '一句话' },
-      author: '张三',
+      author: '张三 <z@x>',
       homepage: 'https://example.com',
       metadata: {
         workbench: true,
@@ -160,7 +160,7 @@ describe('marketEntryMetaOf', () => {
     expect(marketEntryMetaOf({ title: { zh: '', en: '' } }).title).toBeUndefined();
   });
 
-  it('字符串作者写 author、metadata.author 忽略 email、order 非数字不写', () => {
+  it('字符串作者写 author、metadata.author 与 authorTextOf 同解（对象也取「名字 <邮箱>」）、order 非数字不写', () => {
     const meta = marketEntryMetaOf({
       author: 'Ada',
       homepage: '   ',
@@ -168,7 +168,7 @@ describe('marketEntryMetaOf', () => {
       dsh: { workbench: { card: { order: '3' } } },
     });
     expect(meta).toEqual({ author: 'Ada', metadata: { workbench: true } });
-    expect(marketEntryMetaOf({ author: { name: '张三', email: 'z@x' } }).author).toBe('张三');
+    expect(marketEntryMetaOf({ author: { name: '张三', email: 'z@x' } }).author).toBe('张三 <z@x>');
   });
 });
 

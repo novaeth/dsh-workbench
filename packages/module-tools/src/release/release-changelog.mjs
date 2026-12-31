@@ -1,9 +1,4 @@
-function manifestAuthor(manifest) {
-  const author = manifest?.author;
-  if (typeof author === 'string') return author.trim();
-  if (author !== null && typeof author === 'object' && typeof author.name === 'string') return author.name.trim();
-  return '';
-}
+import { authorTextOf } from '@dsh-workbench/shared/host-internal/supply';
 
 function configValue(exec, root, key) {
   const result = exec('git', ['-C', root, 'config', key], { capture: true, allowFailure: true });
@@ -11,7 +6,7 @@ function configValue(exec, root, key) {
 }
 
 export function authorChangeOf(root, manifest, exec) {
-  if (manifestAuthor(manifest) !== '') return {};
+  if (authorTextOf(manifest) !== '') return {};
   const name = configValue(exec, root, 'user.name');
   if (name === '') return {};
   const email = configValue(exec, root, 'user.email');

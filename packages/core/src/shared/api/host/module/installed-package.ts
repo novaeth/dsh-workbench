@@ -1,8 +1,8 @@
 import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { authorTextOf } from '@dsh-workbench/shared/host-internal/supply';
 import { isPackageName } from '@dsh-workbench/shared/host-internal/data';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { authorOf } from './package-author';
 import { DISCOVER_DOC_FILES, createDiscoverDocReader } from '../market/discover-doc';
 import type {
   DiscoverDoc,
@@ -88,7 +88,7 @@ export function createInstalledPackageReader(
     if (found === null) return null;
     const version = textOf(found.manifest['version']);
     const description = textOf(found.manifest['description']);
-    const author = authorOf(found.manifest);
+    const author = authorTextOf(found.manifest);
     const homepage = textOf(found.manifest['homepage']);
     const next: InstalledPackageInfo = {
       pkg: key,

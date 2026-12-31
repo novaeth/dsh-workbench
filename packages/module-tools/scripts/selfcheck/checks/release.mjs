@@ -600,7 +600,7 @@ export const checks = [
       if (result.target !== 'market') throw new Error(`没走市场：${result.target}`);
       assertCommitIdentities(fake, '陈康', 'kang@example.com');
       const index = readIndex(repo);
-      if (index.plugins[0]?.author !== '陈康') throw new Error(`索引作者不对：${String(index.plugins[0]?.author)}`);
+      if (index.plugins[0]?.author !== '陈康 <kang@example.com>') throw new Error(`索引作者不对：${String(index.plugins[0]?.author)}`);
     },
   ),
   releaseCase(

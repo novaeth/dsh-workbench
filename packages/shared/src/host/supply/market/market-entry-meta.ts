@@ -76,10 +76,7 @@ export function authorTextOf(manifest: unknown): string {
 }
 
 export function authorNameOf(manifest: unknown): string {
-  const author = recordOf(manifest)['author'];
-  if (typeof author === 'string') return author.trim();
-  const name = recordOf(author)['name'];
-  return typeof name === 'string' ? name.trim() : '';
+  return authorPartsOf(manifest).name;
 }
 
 export function labelsOfManifest(manifest: unknown): readonly string[] {
@@ -95,7 +92,7 @@ export function categoryOfManifest(manifest: unknown): string {
 
 export function marketEntryMetaOf(manifest: unknown): MarketEntryMeta {
   const record = recordOf(manifest);
-  const author = authorNameOf(record);
+  const author = authorTextOf(record);
   const homepage = typeof record['homepage'] === 'string' ? record['homepage'].trim() : '';
   const keywords = uniqueTrimmedStringsOf(record['keywords']);
   const workbench = recordOf(recordOf(record['dsh'])['workbench']);
