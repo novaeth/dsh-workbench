@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBootGate } from '../boot-gate';
-import { dataReadGateOpen, openDataReadGate, resetDataReadGate, subscribeDataReadGate } from '@/shared/hooks/data/data-read-gate';
+import {
+  createDataReadGateRuntime,
+  dataReadGateOpen,
+  installDataReadGateRuntime,
+  openDataReadGate,
+  subscribeDataReadGate,
+} from '@/shared/hooks/data/data-read-gate';
 
-beforeEach(() => resetDataReadGate());
+beforeEach(() => installDataReadGateRuntime(createDataReadGateRuntime()));
 
 describe('启动页关闭前不发数据读', () => {
   it('★ 没放行之前一直是关的，放行过就不会再关', () => {

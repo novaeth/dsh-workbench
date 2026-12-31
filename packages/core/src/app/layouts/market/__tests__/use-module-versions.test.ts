@@ -7,9 +7,10 @@ import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import {
   bumpModuleVersionsEpoch,
+  createModuleVersionsRuntime,
+  installModuleVersionsRuntime,
   moduleVersionsValue,
   refreshMarketSource,
-  resetModuleVersions,
   runInstalledRead,
   runModuleVersionsRead,
   runWorkbenchVersionCheck,
@@ -61,7 +62,7 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 }
 
 beforeEach(() => {
-  resetModuleVersions();
+  installModuleVersionsRuntime(createModuleVersionsRuntime());
   vi.mocked(readInstalledPlugins).mockResolvedValue(noPlugins);
   vi.mocked(readInstalledPlugins).mockClear();
   vi.mocked(readMarketInstalled).mockResolvedValue({ ok: true, modules: [] });

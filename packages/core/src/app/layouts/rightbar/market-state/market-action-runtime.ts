@@ -12,6 +12,7 @@ import { adoptableAddOf, adoptableActionsOf } from './market-action-adoption';
 import { rowIdOfEntry } from './market-target';
 import { pushMarketToast } from './market-action-toast';
 import { createMarketAddTask, type MarketAddTaskModule } from './market-add-task';
+import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 
 export { actionToastOf, addTaskTextsOf };
 export { adoptableAddOf, adoptableActionsOf };
@@ -266,14 +267,42 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   };
 }
 
-let active: MarketActionRuntime | null = null;
+export interface MarketActionRuntimeSlot {
+  current(): MarketActionRuntime | null;
+  activate(runtime: MarketActionRuntime | null): void;
+  release(requestIds: readonly string[]): void;
+  dispose(): void;
+}
+
+export function createMarketActionRuntimeSlot(): MarketActionRuntimeSlot {
+  let active: MarketActionRuntime | null = null;
+  return {
+    current: () => active,
+    activate: (runtime) => {
+      active = runtime;
+    },
+    release: (requestIds) => {
+      active?.release(requestIds);
+    },
+    dispose: () => {
+      active?.dispose();
+      active = null;
+    },
+  };
+}
+
+const slot = createRuntimeSlot(createMarketActionRuntimeSlot());
+
+export function installMarketActionRuntimeSlot(next: MarketActionRuntimeSlot): void {
+  slot.install(next);
+}
 
 export function marketActionRuntime(): MarketActionRuntime | null {
-  return active;
+  return slot.current().current();
 }
 
 export function releaseMarketActionRecords(requestIds: readonly string[]): void {
-  active?.release(requestIds);
+  slot.current().release(requestIds);
 }
 
 export interface MarketActionBoot {
@@ -282,6 +311,7 @@ export interface MarketActionBoot {
 }
 
 export function createMarketActionBoot(t?: Translate): MarketActionBoot {
+  const activeSlot = slot.current();
   const refresh = (): void => {
     factChannel.refresh(MARKET_FACT);
     factChannel.refresh(MARKET_JOURNAL_FACT);
@@ -312,7 +342,7 @@ export function createMarketActionBoot(t?: Translate): MarketActionBoot {
   return {
     add,
     start() {
-      active = created;
+      activeSlot.activate(created);
       const adoption = new AbortController();
       void fetchMarketJournal(adoption.signal)
         .then((response) => {
@@ -360,7 +390,7 @@ export function createMarketActionBoot(t?: Translate): MarketActionBoot {
         adoption.abort();
         for (const off of offFacts) off();
         created.dispose();
-        if (active === created) active = null;
+        if (activeSlot.current() === created) activeSlot.activate(null);
       };
     },
   };

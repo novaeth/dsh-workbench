@@ -63,8 +63,9 @@ vi.mock('../data/runtime-queries', () => ({ readRuntimeCapabilities: reads.readR
 
 import type { HostSurface, RuntimeCapabilities, RuntimeProfile, RuntimeStatus } from '@dsh-workbench/shared';
 import {
+  createRuntimeCapabilitiesRuntime,
   hostSurfaceValue,
-  resetRuntimeCapabilities,
+  installRuntimeCapabilitiesRuntime,
   runtimeCapabilitiesValue,
   runtimeProfileValue,
   runtimeStatusesValue,
@@ -142,7 +143,7 @@ beforeEach(() => {
 
 afterEach(() => {
   reads.calls.length = 0;
-  resetRuntimeCapabilities();
+  installRuntimeCapabilitiesRuntime(createRuntimeCapabilitiesRuntime());
   vi.useRealTimers();
   vi.restoreAllMocks();
 });

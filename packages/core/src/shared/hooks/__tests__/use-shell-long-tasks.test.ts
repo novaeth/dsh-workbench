@@ -52,6 +52,8 @@ vi.mock('../data/use-facts', () => ({
 
 import type { ShellLongTaskRow } from '@dsh-workbench/shared/contract/protocol/long-tasks';
 import {
+  createShellLongTasksRuntime,
+  installShellLongTasksRuntime,
   useShellLongTasks,
   useShellLongTasksState,
   type ShellLongTasksState,
@@ -82,6 +84,7 @@ function unmount(): void {
 }
 
 beforeEach(() => {
+  installShellLongTasksRuntime(createShellLongTasksRuntime());
   cells.cursor = 0;
   cells.subs = [];
   api.requests.length = 0;

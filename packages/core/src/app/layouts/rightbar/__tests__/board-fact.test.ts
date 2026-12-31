@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { BOARD_PROBE_UNKNOWN, boardProbe, publishBoardProbe, subscribeBoardProbe } from '../board/board-fact';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  BOARD_PROBE_UNKNOWN,
+  boardProbe,
+  createBoardFactRuntime,
+  installBoardFactRuntime,
+  publishBoardProbe,
+  subscribeBoardProbe,
+} from '../board/board-fact';
 
 const probe = (over: Partial<ReturnType<typeof boardProbe>> = {}) => ({
   workbench: true,
@@ -9,6 +16,10 @@ const probe = (over: Partial<ReturnType<typeof boardProbe>> = {}) => ({
   open: true,
   drawn: true,
   ...over,
+});
+
+beforeEach(() => {
+  installBoardFactRuntime(createBoardFactRuntime());
 });
 
 describe('板事实的客户端发布口：客户端只负责"量"，判据在 shared', () => {

@@ -9,6 +9,7 @@ import {
   subscribeMarketToasts,
   type MarketActionRuntimeDeps,
 } from '../market-state/market-action-runtime';
+import { createMarketToastRuntime, installMarketToastRuntime } from '../market-state/market-action-toast';
 import { currentToast } from '../market-state/market-toast';
 import { resetMarketTransient, marketTransientFacts, setMarketPending } from '../market-state/market-transient-state';
 
@@ -56,6 +57,7 @@ function runtimeOf(answers: Record<string, Answer>) {
 
 describe('市场动作运行时：按 requestId 对账三档', () => {
   beforeEach(() => {
+    installMarketToastRuntime(createMarketToastRuntime());
     resetMarketTransient();
   });
 
@@ -195,6 +197,7 @@ describe('市场动作运行时：按 requestId 对账三档', () => {
 
 describe('市场动作运行时：dispose 后安静', () => {
   beforeEach(() => {
+    installMarketToastRuntime(createMarketToastRuntime());
     resetMarketTransient();
   });
 

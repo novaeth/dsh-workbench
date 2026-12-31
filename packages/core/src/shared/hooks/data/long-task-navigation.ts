@@ -1,32 +1,67 @@
+import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
+
 export interface LongTaskNavigation {
   openDetail(unit: string, id: string): void;
   openWorkspace(path: string, session?: string): void;
 }
 
-let navigation: LongTaskNavigation | null = null;
+export interface LongTaskNavigationRuntime {
+  set(next: LongTaskNavigation | null): void;
+  openDetail(unit: string, id: string): void;
+  openWorkspace(path: string, session?: string): void;
+  openBootDetail(): void;
+  dispose(): void;
+}
+
+export function createLongTaskNavigationRuntime(): LongTaskNavigationRuntime {
+  let navigation: LongTaskNavigation | null = null;
+  return {
+    set: (next) => {
+      navigation = next;
+    },
+    openDetail: (unit, id) => {
+      navigation?.openDetail(unit, id);
+    },
+    openWorkspace: (path, session) => {
+      navigation?.openWorkspace(path, session);
+    },
+    openBootDetail: () => {
+      if (typeof globalThis.location === 'undefined') return;
+      const param = new URLSearchParams(globalThis.location.search).get('wbLongTask');
+      if (param === null) return;
+      const cut = param.indexOf(':');
+      if (cut <= 0) return;
+      const url = new URL(globalThis.location.href);
+      url.searchParams.delete('wbLongTask');
+      globalThis.history.replaceState(null, '', url);
+      globalThis.setTimeout(() => {
+        navigation?.openDetail(param.slice(0, cut), param.slice(cut + 1));
+      }, 0);
+    },
+    dispose: () => {
+      navigation = null;
+    },
+  };
+}
+
+const slot = createRuntimeSlot(createLongTaskNavigationRuntime());
+
+export function installLongTaskNavigationRuntime(runtime: LongTaskNavigationRuntime): void {
+  slot.install(runtime);
+}
 
 export function setLongTaskNavigation(next: LongTaskNavigation | null): void {
-  navigation = next;
+  slot.current().set(next);
 }
 
 export function openLongTaskDetailOf(unit: string, id: string): void {
-  navigation?.openDetail(unit, id);
+  slot.current().openDetail(unit, id);
 }
 
 export function openLongTaskWorkspace(path: string, session?: string): void {
-  navigation?.openWorkspace(path, session);
+  slot.current().openWorkspace(path, session);
 }
 
 export function openBootLongTaskDetail(): void {
-  if (typeof globalThis.location === 'undefined') return;
-  const param = new URLSearchParams(globalThis.location.search).get('wbLongTask');
-  if (param === null) return;
-  const cut = param.indexOf(':');
-  if (cut <= 0) return;
-  const url = new URL(globalThis.location.href);
-  url.searchParams.delete('wbLongTask');
-  globalThis.history.replaceState(null, '', url);
-  globalThis.setTimeout(() => {
-    navigation?.openDetail(param.slice(0, cut), param.slice(cut + 1));
-  }, 0);
+  slot.current().openBootDetail();
 }

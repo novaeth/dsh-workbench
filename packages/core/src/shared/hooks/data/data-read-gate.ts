@@ -1,24 +1,48 @@
-let open = false;
+import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 
-let changed = new EventTarget();
+export interface DataReadGateRuntime {
+  open(): boolean;
+  openGate(): void;
+  subscribe(listener: () => void): () => void;
+  dispose(): void;
+}
+
+export function createDataReadGateRuntime(): DataReadGateRuntime {
+  let open = false;
+  let changed = new EventTarget();
+  return {
+    open: () => open,
+    openGate: () => {
+      if (open) return;
+      open = true;
+      changed.dispatchEvent(new Event('open'));
+    },
+    subscribe: (listener) => {
+      const signal = changed;
+      signal.addEventListener('open', listener);
+      return () => signal.removeEventListener('open', listener);
+    },
+    dispose: () => {
+      open = false;
+      changed = new EventTarget();
+    },
+  };
+}
+
+const slot = createRuntimeSlot(createDataReadGateRuntime());
+
+export function installDataReadGateRuntime(runtime: DataReadGateRuntime): void {
+  slot.install(runtime);
+}
 
 export function dataReadGateOpen(): boolean {
-  return open;
+  return slot.current().open();
 }
 
 export function openDataReadGate(): void {
-  if (open) return;
-  open = true;
-  changed.dispatchEvent(new Event('open'));
+  slot.current().openGate();
 }
 
 export function subscribeDataReadGate(listener: () => void): () => void {
-  const signal = changed;
-  signal.addEventListener('open', listener);
-  return () => signal.removeEventListener('open', listener);
-}
-
-export function resetDataReadGate(): void {
-  open = false;
-  changed = new EventTarget();
+  return slot.current().subscribe(listener);
 }

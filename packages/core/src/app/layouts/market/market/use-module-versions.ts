@@ -3,6 +3,7 @@ import { useFactRevision } from '@/shared/hooks/data/use-facts';
 import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';
+import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 import { workbenchCheckOf } from './workbench-check';
 import { withMarketUpdates } from './market-version-merge';
 import {
@@ -10,6 +11,7 @@ import {
   type InstalledReadOptions,
   type ModuleVersionsRead,
   type ModuleVersionsState,
+  type ModuleVersionsStore,
   type VersionsScope,
 } from './module-versions-store';
 
@@ -29,31 +31,37 @@ export interface ModuleVersionsView extends ModuleVersionsState {
   reload(options?: ModuleVersionsRead): void;
 }
 
-function defaultStore() {
-  return createModuleVersionsStore({
+export interface ModuleVersionsRuntime {
+  readonly store: ModuleVersionsStore;
+  dispose(): void;
+}
+
+export function createModuleVersionsRuntime(): ModuleVersionsRuntime {
+  const store = createModuleVersionsStore({
     readModuleVersions: (...args) => readModuleVersions(...args),
     readInstalledPlugins: (...args) => readInstalledPlugins(...args),
     readMarketInstalled: (...args) => readMarketInstalled(...args),
     readWorkbenchVersion: (...args) => readWorkbenchVersion(...args),
   });
+  return { store, dispose: () => undefined };
 }
 
-let store = defaultStore();
+const slot = createRuntimeSlot(createModuleVersionsRuntime());
+
+export function installModuleVersionsRuntime(runtime: ModuleVersionsRuntime): void {
+  slot.install(runtime);
+}
 
 export function bumpModuleVersionsEpoch(): void {
-  store.bumpEpoch();
+  slot.current().store.bumpEpoch();
 }
 
 export function moduleVersionsValue(): ModuleVersionsState {
-  return store.value();
-}
-
-export function resetModuleVersions(): void {
-  store = defaultStore();
+  return slot.current().store.value();
 }
 
 export function subscribeModuleVersions(listener: () => void): () => void {
-  return store.subscribe(listener);
+  return slot.current().store.subscribe(listener);
 }
 
 export function moduleVersionsCheckedAt(now: ModuleVersionsState): number | null {
@@ -72,23 +80,23 @@ export function runModuleVersionsRead(
   fresh = false,
   scope: VersionsScope = 'all',
 ): Promise<void> {
-  return store.reload({ check: true, force, fresh, scope });
+  return slot.current().store.reload({ check: true, force, fresh, scope });
 }
 
 export function runInstalledRead(options: InstalledReadOptions = {}): Promise<void> {
-  return store.reload({ fresh: options.fresh === true });
+  return slot.current().store.reload({ fresh: options.fresh === true });
 }
 
 export function invalidateMarketSource(): void {
-  store.invalidateMarketSource();
+  slot.current().store.invalidateMarketSource();
 }
 
 export function refreshMarketSource(): Promise<void> {
-  return store.refreshMarketSource();
+  return slot.current().store.refreshMarketSource();
 }
 
 export function runWorkbenchVersionCheck(force = true): Promise<boolean | null> {
-  return store.checkWorkbench(force);
+  return slot.current().store.checkWorkbench(force);
 }
 
 export function useModuleVersions(): ModuleVersionsView {
@@ -100,7 +108,7 @@ export function useModuleVersions(): ModuleVersionsView {
   }, [factRev]);
 
   const reload = useCallback((options?: ModuleVersionsRead): void => {
-    void store.reload(options);
+    void slot.current().store.reload(options);
   }, []);
 
   return {

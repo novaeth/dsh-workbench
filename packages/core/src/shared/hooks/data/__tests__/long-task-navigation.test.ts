@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  createLongTaskNavigationRuntime,
+  installLongTaskNavigationRuntime,
   openLongTaskDetailOf,
   openLongTaskWorkspace,
   setLongTaskNavigation,
 } from '../long-task-navigation';
 
 afterEach(() => {
-  setLongTaskNavigation(null);
+  installLongTaskNavigationRuntime(createLongTaskNavigationRuntime());
 });
 
 describe('long-task 导航 seam：一个句柄同时承接详情与工作区', () => {

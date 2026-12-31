@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  createPanelStateRuntime,
+  installPanelStateRuntime,
   reportPanelCrash,
   reportPanelRead,
   setPanelWorkspace,
@@ -22,8 +24,8 @@ function stubFetch(): Sent[] {
 
 describe('panel-state-report（浏览器半侧把面板运行态报给宿主）', () => {
   beforeEach(() => {
+    installPanelStateRuntime(createPanelStateRuntime());
     vi.useFakeTimers();
-    setPanelWorkspace(null);
   });
 
   afterEach(() => {

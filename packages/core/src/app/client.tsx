@@ -1,6 +1,7 @@
 import '@/shared/styles/index.css';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { assembleClientSlots } from '@/app/units/slots';
+import { createClientRuntime, disposeClientRuntime, installClientRuntime } from '@/app/layouts/client-runtime';
 import { reportEntryFailure } from '@/shared/hooks/runtime/entry-report';
 import { reportBootOk } from '@/shared/hooks/runtime/boot-ok';
 import * as chipsModule from '@/shared/api/context-chips';
@@ -74,9 +75,12 @@ export const kit = {
 export const inject = ['slots', 'locale', 'layout', 'uiWorkspace', 'workspaces', 'remote', 'remote:session', 'remote:agentPresets', 'inputTriggers', 'conversation', 'contextMenus', 'sessions'];
 
 export function apply(ctx: DshClientContext): void {
+  const runtime = createClientRuntime();
+  installClientRuntime(runtime);
   try {
     assembleClientSlots(ctx);
   } catch (error) {
+    disposeClientRuntime();
     reportEntryFailure('mount', error);
     return;
   }
