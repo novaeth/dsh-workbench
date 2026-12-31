@@ -1,4 +1,4 @@
-import type { Need, NeedKind } from '../needs.js';
+import type { Need, NeedKind, NeedStatus } from '../needs.js';
 import type { PluginPlanStep, ProvisionProblem } from '../plugin-source.js';
 
 /**
@@ -8,7 +8,7 @@ export interface NeedState {
   readonly id: string;
   readonly kind: NeedKind;
   readonly name: string;
-  readonly status: 'ok' | 'missing' | 'outdated' | 'unsatisfied' | 'unchecked';
+  readonly status: NeedStatus;
   /** 可选依赖：缺了只提示，不参与「模块能不能用」的判定。 */
   readonly required?: boolean;
   readonly detail: string;

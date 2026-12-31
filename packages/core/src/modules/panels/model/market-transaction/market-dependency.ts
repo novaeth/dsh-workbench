@@ -7,7 +7,7 @@ import type {
   UnitCapability,
   UnitManifest,
 } from '@dsh-workbench/shared/host-internal/base';
-import { needIdOf, needsOf } from '@dsh-workbench/shared/host-internal/base';
+import { needsOf, sharedNeedBucketsOf } from '@dsh-workbench/shared/host-internal/base';
 import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 
 export const DEPENDENCY_KINDS = ['extension', 'lib'] as const;
@@ -64,14 +64,6 @@ export function sourceEnvOf(need: Need | undefined): string | undefined {
   return undefined;
 }
 
-function releasedOf(
-  manifest: UnitManifest,
-  capability: UnitCapability | undefined,
-  isReleased: ((unit: string) => boolean) | undefined,
-): boolean {
-  return isReleased !== undefined ? isReleased(manifest.id) : capability?.released === true;
-}
-
 export function findDependency(
   manifests: readonly UnitManifest[],
   id: string,
@@ -103,76 +95,27 @@ export function findDependency(
   };
 }
 
-const RANK: Readonly<Record<NeedState['status'], number>> = {
-  unchecked: 0,
-  ok: 1,
-  outdated: 2,
-  unsatisfied: 3,
-  missing: 4,
-};
-
-interface Bucket {
-  readonly kind: DependencyKind;
-  readonly name: string;
-  purpose?: string;
-  readonly users: string[];
-  readonly statuses: NeedState['status'][];
-  installed?: string;
-  latest?: string;
-}
-
 export function sharedDependencies(options: {
   readonly manifests: readonly UnitManifest[];
   readonly capabilities: ReadonlyMap<string, UnitCapability>;
   readonly isReleased?: ((unit: string) => boolean) | undefined;
 }): SharedDependency[] {
   const { manifests, capabilities, isReleased } = options;
-  const buckets = new Map<string, Bucket>();
-  const bucketOf = (kind: DependencyKind, name: string, purpose?: string): Bucket => {
-    const id = dependencyId(kind, name);
-    const found = buckets.get(id);
-    if (found !== undefined) {
-      if (found.purpose === undefined && purpose !== undefined) found.purpose = purpose;
-      return found;
-    }
-    const created: Bucket = { kind, name, users: [], statuses: [], ...(purpose === undefined ? {} : { purpose }) };
-    buckets.set(id, created);
-    return created;
-  };
-
-  for (const manifest of manifests) {
-    const capability = capabilities.get(manifest.id);
-    const released = releasedOf(manifest, capability, isReleased);
-    for (const need of needsOf(manifest)) {
-      if (need.kind !== 'extension' && need.kind !== 'lib') continue;
-      const id = needIdOf(need);
-      const bucket = bucketOf(need.kind, need.name, need.purpose);
-      if (!released) bucket.users.push(manifest.id);
-      const state = capability?.needs.find((item) => item.id === id);
-      bucket.statuses.push(state?.status ?? 'unchecked');
-      if (state?.installed !== undefined) bucket.installed ??= state.installed;
-      if (state?.latest !== undefined) bucket.latest ??= state.latest;
-    }
-  }
-
-  return [...buckets.values()]
-    .filter((bucket) => bucket.users.length > 0)
-    .map((bucket) => {
-      const worst = bucket.statuses.reduce<NeedState['status']>(
-        (soFar, status) => (RANK[status] > RANK[soFar] ? status : soFar),
-        'unchecked',
-      );
-      return {
-        id: dependencyId(bucket.kind, bucket.name),
-        kind: bucket.kind,
-        name: bucket.name,
-        status: worst,
-        ...(bucket.installed === undefined ? {} : { installed: bucket.installed }),
-        ...(bucket.latest === undefined ? {} : { latest: bucket.latest }),
-        ...(bucket.purpose === undefined ? {} : { purpose: bucket.purpose }),
-        usedBy: [...bucket.users],
-      };
-    });
+  return sharedNeedBucketsOf({
+    manifests,
+    capabilityOf: (id) => capabilities.get(id),
+    ...(isReleased === undefined ? {} : { isReleased }),
+  }).map((bucket) => {
+    const extra = { ...(bucket.installed === undefined ? {} : { installed: bucket.installed }), ...(bucket.latest === undefined ? {} : { latest: bucket.latest }), ...(bucket.purpose === undefined ? {} : { purpose: bucket.purpose }) };
+    return {
+      id: dependencyId(bucket.kind, bucket.name),
+      kind: bucket.kind,
+      name: bucket.name,
+      status: bucket.status,
+      ...extra,
+      usedBy: [...bucket.users],
+    };
+  });
 }
 
 export type DependencyPlan = readonly PluginPlanStep[] | undefined;

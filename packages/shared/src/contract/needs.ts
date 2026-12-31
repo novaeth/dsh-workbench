@@ -552,3 +552,32 @@ export function needsProblemsOf(label: string, raw: unknown): NeedsProblems {
   });
   return { errors, warnings };
 }
+
+/**
+ * 一条 need 探测结果的严重度档位。
+ */
+export type NeedStatus = 'ok' | 'missing' | 'outdated' | 'unsatisfied' | 'unchecked';
+
+/**
+ * NeedStatus 的严重度排名：ok 最轻，unchecked 比 ok 差（没探过不能当已就绪）。
+ */
+export const NEED_STATUS_RANK: Readonly<Record<NeedStatus, number>> = Object.freeze({
+  ok: 0,
+  unchecked: 1,
+  outdated: 2,
+  unsatisfied: 3,
+  missing: 4,
+});
+
+/**
+ * 多条 need 状态取最差的一条；空表按 ok。
+ * @param statuses 各条状态。
+ * @returns 最差的档位。
+ */
+export function worstNeedStatusOf(statuses: readonly NeedStatus[]): NeedStatus {
+  let worst: NeedStatus = 'ok';
+  for (const status of statuses) {
+    if (NEED_STATUS_RANK[status] > NEED_STATUS_RANK[worst]) worst = status;
+  }
+  return worst;
+}

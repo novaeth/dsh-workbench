@@ -58,6 +58,7 @@ export * from './contract/long-task/presentation.js';
 export * from './contract/long-task/row.js';
 export * from './contract/long-task/tree.js';
 export * from './contract/long-task/wait.js';
+export * from './contract/need-rollup.js';
 export * from './contract/needs.js';
 export * from './contract/plugin-source.js';
 export * from './contract/protocol/boot-ok.js';

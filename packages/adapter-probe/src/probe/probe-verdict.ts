@@ -10,22 +10,14 @@ import type {
   UnitCapability,
 } from '@dsh-workbench/shared/host-internal/base';
 import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { binScopeOf, needIdOf } from '@dsh-workbench/shared/host-internal/base';
+import { binScopeOf, NEED_STATUS_RANK, needIdOf, worstNeedStatusOf } from '@dsh-workbench/shared/host-internal/base';
 import { checkVersionRange } from '@dsh-workbench/shared/host-internal/runtime';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import { nodePlatformOf, probeContextOf, type ProbeContext } from './probe-context.js';
 
-const RANK: Readonly<Record<NeedState['status'], number>> = {
-  ok: 0,
-  unchecked: 1,
-  outdated: 2,
-  unsatisfied: 3,
-  missing: 4,
-};
-
 export function rankOf(status: NeedState['status']): number {
-  return RANK[status];
+  return NEED_STATUS_RANK[status];
 }
 
 export function worstOf(states: readonly NeedState[]): NeedState {
@@ -256,11 +248,9 @@ export function aggregate(
   const required = new Set(
     needs.filter((need) => need.required !== false).map((need) => needIdOf(need)),
   );
-  let worst: NeedState['status'] = 'ok';
-  for (const state of states) {
-    if (!required.has(state.id)) continue;
-    if (rankOf(state.status) > rankOf(worst)) worst = state.status;
-  }
+  const worst = worstNeedStatusOf(
+    states.filter((state) => required.has(state.id)).map((state) => state.status),
+  );
   const status: UnitCapability['status'] =
     worst === 'ok'
       ? 'ok'

@@ -37,6 +37,7 @@ const HOST_EXTRA = [
   './contract/guards.js',
   './contract/unit.js',
   './contract/needs.js',
+  './contract/need-rollup.js',
   './contract/readers/data.js',
   './contract/extension.js',
   './contract/readers/lib.js',
