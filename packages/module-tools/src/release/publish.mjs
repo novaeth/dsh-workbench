@@ -1,10 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execaSync } from 'execa';
 
 import { DESIGN_FILE } from '../contract/design-record.mjs';
-import { isWorkbenchModule, localPackOf, publishPackProblems } from '../support/pack-files.mjs';
+import { PackageManifestError, isWorkbenchModule, localPackOf, publishPackProblems, readPackageManifest } from '../support/pack-files.mjs';
 import { defaultExec, publishTagOf } from './release-util.mjs';
 
 const CLI = fileURLToPath(new URL('../../bin/dsh-wb-module.mjs', import.meta.url));
@@ -18,16 +18,15 @@ function runCli(root, argv) {
   }
 }
 
-function readManifest(root) {
-  return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-}
-
 export async function publish({ root }) {
-  if (!existsSync(join(root, 'package.json'))) {
-    console.error(`✖ ${root} 中没有 package.json —— 该目录不是包目录`);
+  let manifest;
+  try {
+    manifest = readPackageManifest(root);
+  } catch (error) {
+    if (!(error instanceof PackageManifestError)) throw error;
+    console.error(`✖ ${error.message}`);
     process.exit(2);
   }
-  const manifest = readManifest(root);
   const isModule = isWorkbenchModule(manifest);
 
   if (isModule) {

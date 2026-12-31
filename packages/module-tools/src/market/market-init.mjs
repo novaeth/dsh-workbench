@@ -5,16 +5,13 @@ import { dshHomeOf } from '@dsh-workbench/shared/host-internal/data';
 
 import { MarketIndexError, initializeMarketRepo } from './market-index.mjs';
 import { OptionError, parseOptions } from '../support/options.mjs';
+import { shortSha } from '../support/result.mjs';
 
 const MARKET_INIT_OPTIONS = { values: ['--ref', '--path'] };
 
 function exec(command, argv, options = {}) {
   const result = execaSync(command, argv, { cwd: options.cwd, reject: false, stdio: 'pipe' });
   return { status: result.exitCode ?? 0, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
-}
-
-function shortSha(sha) {
-  return typeof sha === 'string' && sha.length >= 7 ? sha.slice(0, 7) : sha;
 }
 
 export async function marketInit({ args }) {

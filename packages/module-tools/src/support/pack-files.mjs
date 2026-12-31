@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
 import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
@@ -167,4 +167,23 @@ export function publishPackProblems({ root, manifest, files }) {
   const leftovers = files.filter((one) => !inTemplate(one) && (one.endsWith('.tpl') || one.includes('.init-')));
   if (leftovers.length > 0) problems.push(`包中包含了不应发布的文件：${leftovers.slice(0, 3).join('、')}`);
   return problems;
+}
+
+export class PackageManifestError extends Error {}
+
+export function readPackageManifest(root) {
+  const file = join(root, 'package.json');
+  if (!existsSync(file)) {
+    throw new PackageManifestError(`${root} 中没有 package.json —— 该目录不是包目录`);
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    throw new PackageManifestError('package.json 不是合法 JSON');
+  }
+  if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    throw new PackageManifestError('package.json 不是对象');
+  }
+  return manifest;
 }

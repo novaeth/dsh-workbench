@@ -7,6 +7,7 @@ import { assembleMarketIndex, collectMarketEntryFiles } from '@dsh-workbench/sha
 import { NeedsUser, ReleaseError, ResumableError, runRelease } from '../../../src/release/release.mjs';
 import { releasePlanOf } from '../../../src/release/release-plan.mjs';
 import { withCleanup } from '../lib.mjs';
+import { createFakeCommands, fail, ok } from './fake-commands.mjs';
 
 function packageOf(overrides = {}) {
   return {
@@ -134,118 +135,13 @@ function homeOf() {
   return mkdtempSync(join(tmpdir(), 'wb-rel-home-'));
 }
 
-function ok(stdout = '') {
-  return { status: 0, stdout, stderr: '' };
-}
-
-function fail(stderr = '') {
-  return { status: 1, stdout: '', stderr };
-}
-
 function fakeExec(root, plan = {}) {
-  const pushes = [...(plan.pushes ?? [])];
-  const state = {
-    published: new Set(plan.versions ?? []),
-    tags: new Set(),
-    commits: 0,
-    pushes: 0,
-    publishCalls: 0,
-    staged: [],
-    removals: [],
-    commitIdentities: [],
-  };
-  const readManifest = () => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const fileNameOf = () => {
-    const manifest = readManifest();
-    return `${manifest.name.replace(/^@/, '').replace(/[/\\]/g, '-')}-${manifest.version}.tgz`;
-  };
-  const exec = (command, argv, _options = {}) => {
-    if (command.endsWith('node') || command.endsWith('node.exe')) {
-      if (plan.gateFail === true && argv.includes('build')) return fail('build failed');
-      if (plan.checkFail === true && (argv.includes('check') || argv.includes('design'))) {
-        return fail('check failed');
-      }
-      return ok();
-    }
-    if (command === 'npm') {
-      const verb = argv[0];
-      if (verb === 'whoami') return plan.whoami === undefined ? ok('demo\n') : plan.whoami;
-      if (verb === 'run') return plan.gateFail === true ? fail('gate failed') : ok();
-      if (verb === 'view') {
-        if (argv.includes('dist.tarball')) return ok(`{"version":"${argv[1].split('@').pop()}"}`);
-        const version = String(argv[1]).split('@').pop();
-        return state.published.has(version) ? ok(`{"version":"${version}"}`) : fail('E404 Not Found');
-      }
-      if (verb === 'publish') {
-        state.publishCalls += 1;
-        if (plan.publish !== undefined) return plan.publish;
-        const version = readManifest().version;
-        state.published.add(version);
-        return ok();
-      }
-      if (verb === 'pack') {
-        if (argv.includes('--dry-run')) return ok(JSON.stringify([{ files: plan.files ?? FILES }]));
-        const at = argv.indexOf('--pack-destination');
-        const out = at === -1 ? root : argv[at + 1];
-        const filename = fileNameOf();
-        writeFileSync(join(out, filename), 'tgz');
-        return ok(JSON.stringify([{ filename, files: plan.files ?? FILES }]));
-      }
-      return ok();
-    }
-    if (command === 'git') {
-      let at = argv[0] === '-C' ? 2 : 0;
-      while (argv[at] === '-c') at += 2;
-      const verb = argv[at];
-      const rest = argv.slice(at + 1);
-      if (verb === 'rev-parse' && rest[0] === '--show-toplevel') {
-        return plan.gitTop === undefined ? ok(root) : plan.gitTop;
-      }
-      if (verb === 'rev-parse' && rest[0] === '--abbrev-ref') return ok('main\n');
-      if (verb === 'rev-parse' && rest[0] === '-q') {
-        return state.tags.has(rest[2].replace('refs/tags/', '')) ? ok('') : fail();
-      }
-      if (verb === 'rev-parse' && rest[0]?.endsWith('^{commit}')) return ok(`${COMMIT}\n`);
-      if (verb === 'rev-parse' && rest[0] === 'HEAD') return ok(`${COMMIT}\n`);
-      if (verb === 'remote') return ok('https://github.com/demo/probe.git\n');
-      if (verb === 'config') {
-        if (rest[0] === 'user.name') return plan.authorName === undefined ? ok('') : ok(`${plan.authorName}\n`);
-        if (rest[0] === 'user.email') return plan.authorEmail === undefined ? ok('') : ok(`${plan.authorEmail}\n`);
-        return ok('');
-      }
-      if (verb === 'status') return ok(plan.dirty ?? '');
-      if (verb === 'add') {
-        const at = rest.indexOf('--');
-        state.staged.push(...(at === -1 ? rest : rest.slice(at + 1)));
-        return ok();
-      }
-      if (verb === 'rm' || verb === 'reset') {
-        state.removals.push(verb);
-        return ok();
-      }
-      if (verb === 'commit') {
-        state.commits += 1;
-        state.commitIdentities.push(argv.join(' '));
-        return ok();
-      }
-      if (verb === 'tag') {
-        state.tags.add(rest[0]);
-        return ok();
-      }
-      if (verb === 'push') {
-        state.pushes += 1;
-        if (pushes.length > 0) return pushes.shift();
-        return plan.push === undefined ? ok() : plan.push;
-      }
-      if (verb === 'ls-remote') return ok(`${plan.remoteHead ?? COMMIT}\trefs/heads/main\n`);
-      if (verb === 'ls-tree') {
-        return ok(`${(plan.gitFiles ?? FILES.map((one) => one.path)).join('\n')}\n`);
-      }
-      return ok();
-    }
-    return ok();
-  };
-  return { exec, state };
+  return createFakeCommands({
+    root,
+    plan,
+    defaultFiles: FILES,
+    remoteUrl: 'https://github.com/demo/probe.git',
+  });
 }
 
 function releaseIn(dir, home, fake, args) {

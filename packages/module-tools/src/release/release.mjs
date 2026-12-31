@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { DESIGN_FILE } from '../contract/design-record.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
 import { OptionError, parseOptions } from '../support/options.mjs';
+import { PackageManifestError, readPackageManifest } from '../support/pack-files.mjs';
 import { artifactFingerprintOf, readState, resumableState } from './release-journal.mjs';
 import { emit } from './release-report.mjs';
 import { authorChangeOf } from './release-changelog.mjs';
@@ -61,18 +62,12 @@ function parseReleaseOptions(args) {
 
 
 function readManifest(root) {
-  const file = join(root, 'package.json');
-  if (!existsSync(file)) throw new ReleaseError(`${root} 中没有 package.json —— 该目录不是包目录`, 2);
-  let manifest;
   try {
-    manifest = JSON.parse(readFileSync(file, 'utf8'));
-  } catch {
-    throw new ReleaseError('package.json 不是合法 JSON');
+    return readPackageManifest(root);
+  } catch (error) {
+    if (error instanceof PackageManifestError) throw new ReleaseError(error.message, 2);
+    throw error;
   }
-  if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) {
-    throw new ReleaseError('package.json 不是对象');
-  }
-  return manifest;
 }
 
 export async function runRelease({

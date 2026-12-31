@@ -19,6 +19,7 @@ import {
   updateMarketIndex,
 } from '../../../src/market/market-index.mjs';
 import { withCleanup } from '../lib.mjs';
+import { createFakeCommands, fail, ok } from './fake-commands.mjs';
 
 const COMMIT = 'a'.repeat(40);
 
@@ -46,48 +47,12 @@ const MANIFEST = {
 
 const FILES = ['client.js', 'cordis.patch.yml', 'README.md', 'dist/host.js', 'CHANGELOG.md'];
 
-function ok(stdout = '') {
-  return { status: 0, stdout, stderr: '' };
-}
-
-function fail(stderr = '') {
-  return { status: 1, stdout: '', stderr };
-}
-
 function fakeExec(results = {}) {
-  const calls = [];
-  const pushes = [...(results.pushes ?? [])];
-  const state = { remoteHead: results.remoteHead ?? results.commit ?? COMMIT };
-  const exec = (command, argv, options = {}) => {
-    calls.push({ command, argv, options });
-    if (command === 'npm') {
-      if (argv[0] === 'pack') {
-        const files = results.files ?? [...FILES, 'package.json'];
-        return ok(JSON.stringify([{ files: files.map((path) => ({ path })) }]));
-      }
-      return ok();
-    }
-    if (command !== 'git') return ok();
-    const base = argv[0] === '-C' ? 2 : -1;
-    const verb = base === 2 ? argv[2] : argv[0];
-    const rest = base === 2 ? argv.slice(3) : argv.slice(1);
-    if (verb === 'remote' && rest[0] === 'get-url') return ok(`${results.url ?? 'https://github.com/demo/market.git'}\n`);
-    if (verb === 'status') return results.status ?? ok('');
-    if (verb === 'rev-parse' && rest[0] === '--verify') return results.hasHead === false ? fail('fatal: Needed a single revision') : ok(`${results.commit ?? COMMIT}\n`);
-    if (verb === 'rev-parse' && rest[0] === '--abbrev-ref') return ok('main\n');
-    if (verb === 'rev-parse' && rest[0] === 'HEAD') return ok(`${results.commit ?? COMMIT}\n`);
-    if (verb === 'rev-parse' && rest[0] === 'origin/main') return ok(`${state.remoteHead}\n`);
-    if (verb === 'push') {
-      const outcome = pushes.length === 0 ? (results.push ?? ok()) : pushes.shift();
-      if (outcome.status === 0 && results.remoteAfterPush !== undefined) state.remoteHead = results.remoteAfterPush;
-      return outcome;
-    }
-    if (verb === 'ls-remote') return ok(`${state.remoteHead}\trefs/heads/main\n`);
-    if (verb === 'fetch') return results.fetch ?? ok();
-    if (verb === 'reset') return ok();
-    return ok();
-  };
-  return { exec, calls, pushes };
+  return createFakeCommands({
+    results,
+    defaultFiles: [...FILES, 'package.json'],
+    remoteUrl: 'https://github.com/demo/market.git',
+  });
 }
 
 function moduleDir(manifest = MANIFEST) {
