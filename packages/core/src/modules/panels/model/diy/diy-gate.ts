@@ -1,8 +1,10 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import {
+  GATE_PASS_TTL_MINUTES,
   gatePassInputOf,
   gatePassKeyOf,
+  gatePassProblemOfState,
   gatePassStateOf,
   issueGatePass,
   type GatePass,
@@ -64,11 +66,6 @@ export interface GateScope extends GateScopeBase {
 
 export function gateStateOf(gates: GatePassStore, scope: GateScope, now: number): GateState {
   if (scope.dir === '') return { state: 'unknown', problem: '无法判定 —— 模块不在当前工作区' };
-  const stale = (problem: string, at: number | undefined): GateState => ({
-    state: 'stale',
-    problem,
-    ...(at === undefined ? {} : { at }),
-  });
   try {
     const located = toolchainIn(scope.workspace, [scope.dir]);
     const input = gatePassInputOf(scope, scope.dir, toolchainStampOf(located?.bin ?? ''));
@@ -77,26 +74,17 @@ export function gateStateOf(gates: GatePassStore, scope: GateScope, now: number)
     if (state.kind === 'fresh' && state.pass !== undefined) {
       return { state: 'fresh', at: state.pass.issuedAt, expiresAt: state.pass.expiresAt };
     }
-    if (state.kind === 'missing') {
-      return {
-        state: 'none',
-        problem: '未运行 —— 先调 workbench_diy_gate（unit=…）；15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行',
-      };
+    const problem = gatePassProblemOfState(state);
+    if (problem === undefined) {
+      return { state: 'unknown', problem: '无法判定自动检查（没有可用的检查结果）' };
     }
+    const at = state.pass === undefined ? undefined : state.pass.issuedAt;
+    if (state.kind === 'missing') return { state: 'none', problem };
     if (state.kind === 'expired') {
-      return {
-        state: 'expired',
-        problem: '已过期（超过 15 分钟）—— 重新运行 workbench_diy_gate',
-        ...(state.pass === undefined ? {} : { at: state.pass.issuedAt }),
-      };
+      return { state: 'expired', problem, ...(at === undefined ? {} : { at }) };
     }
-    if (state.kind === 'other-scope') {
-      return { state: 'other', problem: '上次是在另一个工作区 / 模块上运行的 —— 重新运行' };
-    }
-    const at = state.pass?.issuedAt;
-    if (state.kind === 'stale-source') return stale('源码在检查之后改过 —— 重新运行 workbench_diy_gate', at);
-    if (state.kind === 'stale-artifacts') return stale('产物在检查之后改过 —— 重新运行 workbench_diy_gate', at);
-    return stale('工具链在检查之后变过 —— 重新运行 workbench_diy_gate', at);
+    if (state.kind === 'other-scope') return { state: 'other', problem };
+    return { state: 'stale', problem, ...(at === undefined ? {} : { at }) };
   } catch (error) {
     return {
       state: 'unknown',
@@ -128,7 +116,7 @@ export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>
     name: DIY_GATE_TOOL,
     description:
       '发布前运行自动检查：构建、类型、测试、自检、模块检查、设计检查六项；' +
-      '结果 15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行。发布时会再运行一次。',
+      `结果 ${GATE_PASS_TTL_MINUTES} 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行。发布时会再运行一次。`,
     async execute(raw, exec, runtime) {
       const { root, found, bin, result } = await runUnitCli(
         runtime.ctx,

@@ -4,6 +4,8 @@ import { join, relative } from 'node:path';
 
 export const GATE_PASS_TTL_MS = 15 * 60 * 1000;
 
+export const GATE_PASS_TTL_MINUTES = GATE_PASS_TTL_MS / 60000;
+
 export const GATE_COMMANDS = ['build', 'typecheck', 'test', 'selfcheck', 'check', 'design'];
 
 const SOURCE_ROOTS = ['src', 'tests', 'scripts', 'fixtures'];
@@ -140,16 +142,15 @@ export function issueGatePass(input: GatePassInput, now: number): GatePass {
   };
 }
 
-export function gatePassProblemOf(
-  pass: GatePass | undefined,
-  input: GatePassInput,
-  now: number,
-): string | undefined {
-  switch (gatePassStateOf(pass, input, now).kind) {
+export function gatePassProblemOfState(state: GatePassState): string | undefined {
+  switch (state.kind) {
     case 'fresh':
       return undefined;
     case 'missing':
-      return '这次发布还没有跑过自动检查：先调用 workbench_diy_gate（unit=…）；发布时会再运行一次。';
+      return (
+        '这次发布还没有跑过自动检查：先调用 workbench_diy_gate（unit=…）；' +
+        `结果 ${GATE_PASS_TTL_MINUTES} 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行；发布时会再运行一次。`
+      );
     case 'other-scope':
       return '这次的自动检查不是这个工作区、这个模块的：重新运行一次 workbench_diy_gate。';
     case 'stale-source':
@@ -159,8 +160,16 @@ export function gatePassProblemOf(
     case 'changed-toolchain':
       return '工具链在自动检查之后变过：重新运行一次 workbench_diy_gate 再发。';
     case 'expired':
-      return `自动检查的结果已经过期（超过 ${GATE_PASS_TTL_MS / 60000} 分钟）：重新运行一次 workbench_diy_gate。`;
+      return `自动检查的结果已经过期（超过 ${GATE_PASS_TTL_MINUTES} 分钟）：重新运行一次 workbench_diy_gate。`;
   }
+}
+
+export function gatePassProblemOf(
+  pass: GatePass | undefined,
+  input: GatePassInput,
+  now: number,
+): string | undefined {
+  return gatePassProblemOfState(gatePassStateOf(pass, input, now));
 }
 
 export function gatePassStateOf(

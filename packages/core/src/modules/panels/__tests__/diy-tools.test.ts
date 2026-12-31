@@ -86,7 +86,8 @@ describe('workbench_diy · status（入口：我手上有什么）', () => {
     expect(result.publish?.market?.url).toBe('https://git.example.com/wb/market.git');
     expect(result.text).toContain('发布出口：市场索引 https://git.example.com/wb/market.git');
     expect(result.text).toContain('坐标：target=market、source=team');
-    expect(result.text).toContain('自动检查 未运行');
+    expect(result.text).toContain('发布前置：自动检查 这次发布还没有跑过自动检查');
+    expect(result.text).toContain('15 分钟内有效');
     expect(result.text).toContain('缺少 0.1.1');
   });
 

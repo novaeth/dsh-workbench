@@ -8,7 +8,13 @@ import { publishStatusOf } from '../diy/diy-report';
 import { publishCoordinateOf } from '../publish/publish-request';
 import { publishVerdict } from '../publish/publish-approval';
 import { createGatePassStore, gateStateOf } from '../diy/diy-gate';
-import { gatePassInputOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
+import {
+  GATE_PASS_TTL_MS,
+  gatePassInputOf,
+  gatePassKeyOf,
+  gatePassProblemOf,
+  issueGatePass,
+} from '@/shared/api/host/diy/diy-gate-pass';
 import { toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 
 const NOW = 1_700_000_000_000;
@@ -248,20 +254,23 @@ describe('自动检查状态：从通行证到可渲染的状态', () => {
     mkdirSync(join(workspace, 'node_modules', '.bin'), { recursive: true });
     writeFileSync(bin, '');
     const scope = { workspace, unit: 'demo', name: '@t/demo', dir };
-    expect(gateStateOf(gates, scope, NOW).state).toBe('none');
+    const input = gatePassInputOf({ workspace, unit: 'demo', name: '@t/demo' }, dir, toolchainStampOf(bin));
+    const none = gateStateOf(gates, scope, NOW);
+    expect(none.state).toBe('none');
+    expect(none.state === 'none' ? none.problem : '').toBe(gatePassProblemOf(undefined, input, NOW));
+    expect(none.state === 'none' ? none.problem : '').toContain('15 分钟内有效');
 
-    gates.set(
-      gatePassKeyOf(scope),
-      issueGatePass(
-        gatePassInputOf({ workspace, unit: 'demo', name: '@t/demo' }, dir, toolchainStampOf(bin)),
-        NOW,
-      ),
-    );
+    const pass = issueGatePass(input, NOW);
+    gates.set(gatePassKeyOf(scope), pass);
     expect(gateStateOf(gates, scope, NOW + 1000).state).toBe('fresh');
+    const expired = gateStateOf(gates, scope, NOW + GATE_PASS_TTL_MS + 1);
+    expect(expired).toMatchObject({ state: 'expired', problem: gatePassProblemOf(pass, input, NOW + GATE_PASS_TTL_MS + 1) });
 
     writeFileSync(join(dir, 'src', 'host.ts'), 'export const a = 2;\n');
     const stale = gateStateOf(gates, scope, NOW + 1000);
     expect(stale.state).toBe('stale');
-    expect(stale.state === 'stale' ? stale.problem : '').toContain('源码在检查之后改过');
+    const staleProblem = stale.state === 'stale' ? stale.problem : '';
+    expect(staleProblem).toContain('源码在自动检查之后改过');
+    expect(staleProblem).toBe(gatePassProblemOf(pass, input, NOW + 1000));
   });
 });
