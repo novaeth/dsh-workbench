@@ -1,50 +1,20 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import {
+  artifactDigestsOf as artifactDigestsFor,
+  sourceDigestOf as sourceDigestFor,
+} from '@dsh-workbench/shared/host-internal/module';
 
 export const STAMP_FILE = 'dist/build-stamp.json';
 
 const STAMP_VERSION = 1;
 
-const ARTIFACTS = ['dist/host.js', 'client.js'];
-
-function digestOf(content) {
-  return createHash('sha256').update(content).digest('hex');
-}
-
-function walk(dir, found) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules') continue;
-      walk(full, found);
-    } else if (entry.isFile()) {
-      found.push(full);
-    }
-  }
-}
-
-function sourceFilesOf(root) {
-  const files = [];
-  const src = join(root, 'src');
-  if (existsSync(src)) walk(src, files);
-  const manifest = join(root, 'package.json');
-  if (existsSync(manifest)) files.push(manifest);
-  return files.sort();
-}
-
 export function sourceDigestOf(root) {
-  const rows = sourceFilesOf(root).map((file) => `${relative(root, file)}:${digestOf(readFileSync(file))}`);
-  return digestOf(rows.join('\n'));
+  return sourceDigestFor(root, 'dist');
 }
 
 export function artifactDigestsOf(root) {
-  const digests = {};
-  for (const rel of ARTIFACTS) {
-    const full = join(root, rel);
-    if (existsSync(full)) digests[rel] = digestOf(readFileSync(full));
-  }
-  return digests;
+  return artifactDigestsFor(root, 'dist');
 }
 
 export function writeStamp(root) {

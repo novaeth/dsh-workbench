@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import {
+  artifactDigestOf as artifactDigestFor,
+  sourceDigestOf as sourceDigestFor,
+} from '@dsh-workbench/shared/host-internal/module';
 
 export const GATE_PASS_TTL_MS = 15 * 60 * 1000;
 
@@ -8,78 +10,16 @@ export const GATE_PASS_TTL_MINUTES = GATE_PASS_TTL_MS / 60000;
 
 export const GATE_COMMANDS = ['build', 'typecheck', 'test', 'selfcheck', 'check', 'design'];
 
-const SOURCE_ROOTS = ['src', 'tests', 'scripts', 'fixtures'];
-
-const CONFIG_FILE = [
-  /^package\.json$/,
-  /^tsconfig(\..+)?\.json$/,
-  /^eslint\.config\.mjs$/,
-  /^arch\.config\.mjs$/,
-  /^vitest\.config\.ts$/,
-  /^design\.json$/,
-  /^pnpm-lock\.yaml$/,
-  /^\.npmrc$/,
-  /^jscpd\.json$/,
-  /^\.jscpd\.json$/,
-];
-
-const SKIPPED = new Set(['node_modules', '.git', 'dist', 'coverage', 'artifacts']);
-
 function digestOf(text: string): string {
   return createHash('sha256').update(text).digest('hex');
 }
 
-function walk(dir: string, found: string[]): void {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIPPED.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, found);
-    else if (entry.isFile()) found.push(full);
-  }
-}
-
-function normalizedManifest(text: string): Record<string, unknown> {
-  const parsed = JSON.parse(text) as Record<string, unknown>;
-  delete parsed.version;
-  delete parsed.author;
-  return parsed;
-}
-
-function fileRows(
-  root: string,
-  files: readonly string[],
-  read: (file: string) => string = (file) => readFileSync(file, 'utf8'),
-): string[] {
-  const rows = files.map((file) => {
-    const rel = relative(root, file).split('\\').join('/');
-    return { rel, content: digestOf(read(file)) };
-  });
-  return rows.sort((left, right) => left.rel.localeCompare(right.rel)).map((row) => `${row.rel}:${row.content}`);
-}
-
 export function sourceDigestOf(root: string): string {
-  const files: string[] = [];
-  for (const name of SOURCE_ROOTS) {
-    const dir = join(root, name);
-    if (existsSync(dir) && statSync(dir).isDirectory()) walk(dir, files);
-  }
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isFile() || !CONFIG_FILE.some((pattern) => pattern.test(entry.name))) continue;
-    files.push(join(root, entry.name));
-  }
-  const manifest = join(root, 'package.json');
-  const read = (file: string): string =>
-    file === manifest ? JSON.stringify(normalizedManifest(readFileSync(file, 'utf8'))) : readFileSync(file, 'utf8');
-  return digestOf(fileRows(root, files, read).join('\n'));
+  return sourceDigestFor(root, 'gate');
 }
 
 export function artifactDigestOf(root: string): string {
-  const files: string[] = [];
-  const dist = join(root, 'dist');
-  if (existsSync(dist)) walk(dist, files);
-  const client = join(root, 'client.js');
-  if (existsSync(client)) files.push(client);
-  return digestOf(fileRows(root, files).join('\n'));
+  return artifactDigestFor(root, 'gate');
 }
 
 export function commandsDigestOf(names: readonly string[]): string {
