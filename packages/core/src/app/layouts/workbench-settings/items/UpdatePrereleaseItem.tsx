@@ -40,9 +40,10 @@ export function UpdatePrereleaseItem({ t }: UpdatePrereleaseItemProps): JSX.Elem
     const wanted = selected.includes(id)
       ? selected.filter((one) => one !== id)
       : PRERELEASE_CHANNELS.filter((one) => selected.includes(one) || one === id);
+    const previous = override;
     setOverride(wanted);
     void settings.send({ prereleaseChannels: wanted }).then((outcome) => {
-      if (!outcome.ok) setOverride(null);
+      if (!outcome.ok) setOverride(previous);
     });
   };
 

@@ -32,9 +32,10 @@ export function WorkbenchToggleItem({
   const checked = override ?? stored ?? false;
 
   const toggle = (next: boolean): void => {
+    const previous = override;
     setOverride(next);
     void settings.send({ [field]: next }).then((outcome) => {
-      if (!outcome.ok) setOverride(null);
+      if (!outcome.ok) setOverride(previous);
     });
   };
 
