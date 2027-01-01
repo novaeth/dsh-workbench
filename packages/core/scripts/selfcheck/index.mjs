@@ -32,6 +32,7 @@ import * as sidebarContract from './checks/sidebar-contract.mjs';
 import * as hostState from './checks/host-state.mjs';
 import * as messageOfCheck from './checks/message-of.mjs';
 import * as lifecycleOwner from './checks/lifecycle-owner.mjs';
+import * as timersSeam from './checks/timers-seam.mjs';
 
 const ENTRY_CHECKS = [
   host,
@@ -73,6 +74,7 @@ const SYSTEM_CHECKS = [
   hostState,
   messageOfCheck,
   lifecycleOwner,
+  timersSeam,
 ];
 
 const MODULES = [...ENTRY_CHECKS, ...PANEL_CHECKS, ...SYSTEM_CHECKS];

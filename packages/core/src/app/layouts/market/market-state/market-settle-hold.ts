@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Translate } from '@dsh-workbench/shared';
+import { systemTimers, type IntervalTimerFns, type Translate } from '@dsh-workbench/shared';
 import { rawKey } from '@/shared/hooks/runtime/browser-prefs';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
@@ -14,12 +14,16 @@ const toldKey = rawKey(TOLD_KEY);
 
 export const SELF_UPDATE_BUSY_POLL_MS = 3_000;
 
-export function useSelfUpdateBusyRefresh(busy: boolean, onChanged: () => void): void {
+export function useSelfUpdateBusyRefresh(
+  busy: boolean,
+  onChanged: () => void,
+  timers: IntervalTimerFns = systemTimers,
+): void {
   useEffect(() => {
     if (!busy) return undefined;
-    const tick = window.setInterval(onChanged, SELF_UPDATE_BUSY_POLL_MS);
-    return () => window.clearInterval(tick);
-  }, [busy, onChanged]);
+    const tick = timers.setInterval(onChanged, SELF_UPDATE_BUSY_POLL_MS);
+    return () => timers.clearInterval(tick);
+  }, [busy, onChanged, timers]);
 }
 
 export function useSelfUpdateTold(
