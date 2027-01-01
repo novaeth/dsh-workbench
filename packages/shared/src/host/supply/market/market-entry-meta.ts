@@ -2,6 +2,7 @@ import { localizedOf } from '../../../lib/localized.js';
 import type {
   MarketIndexEntryMetadata,
   MarketLocalizedText,
+  PublishAcceptance,
 } from '../../../contract/protocol/market-index.js';
 import { uniqueTrimmedStringsOf } from '../../../lib/text.js';
 import { recordOf } from '../../../contract/guards.js';
@@ -19,11 +20,7 @@ export interface MarketEntryMeta {
   readonly metadata: MarketIndexEntryMetadata;
 }
 
-export interface AcceptanceCounts {
-  readonly total: number;
-  readonly checked: number;
-  readonly acceptedAt?: string;
-}
+export type AcceptanceCounts = PublishAcceptance;
 
 function unitOf(manifest: Readonly<Record<string, unknown>>): string {
   const unit = recordOf(recordOf(manifest['dsh'])['workbench'])['unit'];

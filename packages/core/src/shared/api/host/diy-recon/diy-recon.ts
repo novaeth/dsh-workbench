@@ -1,5 +1,6 @@
 import { domainOfUrl } from '@dsh-workbench/shared/host-internal/workspace';
 import { stringsOf, text } from '@dsh-workbench/shared/host-internal/guards';
+import type { InstalledPluginSite, RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal/adapters';
 export interface ReconArg {
   readonly name: string;
   readonly type: string;
@@ -31,18 +32,9 @@ export interface ReconSite {
   readonly commands: readonly ReconCommand[];
 }
 
-export interface ReconSurface {
-  readonly name: string;
-  readonly pluginPrefix: string;
-  invoke(site: string, command?: string): string;
-  help(site: string): string;
-  readonly authorHint?: string;
-}
+export type ReconSurface = Pick<RuntimeCommandSurface, 'name' | 'pluginPrefix' | 'invoke' | 'help' | 'authorHint'>;
 
-export interface ReconPlugin {
-  readonly name: string;
-  readonly commands: readonly string[];
-}
+export type ReconPlugin = Pick<InstalledPluginSite, 'name' | 'commands'>;
 
 export interface ReconAnswer {
   readonly keyword: string;

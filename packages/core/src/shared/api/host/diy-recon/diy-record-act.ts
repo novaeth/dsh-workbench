@@ -1,9 +1,8 @@
 import type { RecordIntent, RecordState, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { PostResource } from '@dsh-workbench/shared/host-internal/runtime';
 import { parseRecordIntent } from '@dsh-workbench/shared/host-internal/diy';
-import type { HeldNotices } from '../diy/held-notices';
-import { intentActOf } from '../unit/intent-act';
-import { noticeMessage, type AgentsLookup, type NoticeMessage, type NoticeMode } from '../unit/notice';
+import { intentActOf, type IntentActDeps } from '../unit/intent-act';
+import { noticeMessage, type NoticeMessage, type NoticeMode } from '../unit/notice';
 
 export const RECORD_NOTICE_KIND = 'workbench-diy-record';
 
@@ -52,15 +51,7 @@ const NOTICE_MODE: Readonly<Record<RecordIntent, NoticeMode>> = {
 
 const REFUSAL = '当前没有正在进行的录制，无法查看结果或结束。';
 
-export interface RecordActDeps {
-  readonly now?: (() => number) | undefined;
-  readonly notice?:
-    | ((intent: RecordIntent, state: RecordState) => { message: NoticeMessage; summary: string })
-    | undefined;
-  readonly held: HeldNotices;
-  readonly agents: () => AgentsLookup | undefined;
-  readonly store: () => RecordStore | undefined;
-}
+export type RecordActDeps = IntentActDeps<RecordStore, RecordState, RecordIntent>;
 
 async function releaseHeld(
   store: RecordStore,

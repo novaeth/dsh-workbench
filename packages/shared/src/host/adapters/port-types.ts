@@ -29,6 +29,7 @@ import type {
   ReleaseVersionManifestPublicOptions,
 } from '../supply/release/release-options.js';
 import type { BrowserBridgePort } from './browser-bridge.js';
+import type { NpmRef } from '../data/spec.js';
 import type { UnitOwnedFace } from '../unit/face/unit-face.js';
 
 export interface LoggerLike {
@@ -61,10 +62,7 @@ export interface InstalledPluginSite {
   readonly commands: readonly string[];
 }
 
-export interface SupplyNpmRef {
-  readonly name: string;
-  readonly version?: string;
-}
+export type SupplyNpmRef = NpmRef;
 
 export interface SupplyPluginInstallOptions {
   readonly spec: string;

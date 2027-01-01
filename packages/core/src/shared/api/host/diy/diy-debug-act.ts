@@ -1,9 +1,8 @@
 import type { DebugIntent, DebugMove, DebugState, DebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { PostResource } from '@dsh-workbench/shared/host-internal/runtime';
 import { parseDebugIntent } from '@dsh-workbench/shared/host-internal/diy';
-import type { HeldNotices } from './held-notices';
-import { intentActOf } from '../unit/intent-act';
-import { noticeMessage, type AgentsLookup, type NoticeMessage, type NoticeMode } from '../unit/notice';
+import { intentActOf, type IntentActDeps } from '../unit/intent-act';
+import { noticeMessage, type NoticeMessage, type NoticeMode } from '../unit/notice';
 
 export type { NoticeMessage } from '../unit/notice';
 
@@ -52,13 +51,7 @@ const REFUSAL: Readonly<Record<string, string>> = {
   'not-owner': '这场调试不是这个会话的',
 };
 
-export interface DebugActDeps {
-  readonly store: () => DebugStore | undefined;
-  readonly agents: () => AgentsLookup | undefined;
-  readonly held: HeldNotices;
-  readonly now?: (() => number) | undefined;
-  readonly notice?: ((intent: DebugIntent, state: DebugState) => { message: NoticeMessage; summary: string }) | undefined;
-}
+export type DebugActDeps = IntentActDeps<DebugStore, DebugState, DebugIntent>;
 
 export function debugActResource(deps: DebugActDeps): PostResource {
   return intentActOf<DebugIntent, DebugState, DebugStore>(deps, {

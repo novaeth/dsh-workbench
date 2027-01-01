@@ -7,14 +7,14 @@ interface WorkshopSkeletonPaths {
   readonly packages: string;
 }
 
-interface WorkshopSkeletonSpecs {
+export interface Toolchain {
   readonly core: string;
   readonly moduleTools: string;
   readonly shared: string;
 }
 
 interface WorkshopSkeletonTarget {
-  readonly specs: WorkshopSkeletonSpecs;
+  readonly specs: Toolchain;
   readonly primitives: string;
   readonly pnpmPin: string;
 }

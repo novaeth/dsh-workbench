@@ -11,7 +11,7 @@ import {
 } from '@dsh-workbench/shared';
 import { createListeners } from '@/kernel/client/store-kit';
 
-type ActionKind = 'stop' | 'recheck' | 'answer';
+export type ActionKind = 'stop' | 'recheck' | 'answer';
 
 export interface LongTaskBusy {
   readonly kind: ActionKind;

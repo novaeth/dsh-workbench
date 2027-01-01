@@ -1,13 +1,9 @@
-import type { RuntimeCheck } from '@dsh-workbench/shared/host-internal/adapters';
+import type { RuntimePreflightOptions } from '@dsh-workbench/shared/host-internal/adapters';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import { createRuntimePreflight } from '@dsh-workbench/shared/host-internal/adapters';
 import { preflightHandler } from '@dsh-workbench/shared/host-internal/runtime';
 
-export interface PreflightFallbackInput {
-  readonly check?: (() => Promise<RuntimeCheck>) | undefined;
-  readonly label?: string | undefined;
-  readonly log?: ((message: string) => void) | undefined;
-}
+export type PreflightFallbackInput = RuntimePreflightOptions;
 
 import { PREFLIGHT_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
 

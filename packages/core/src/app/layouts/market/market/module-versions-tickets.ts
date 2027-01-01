@@ -1,11 +1,9 @@
+import type { CapabilityProbeState } from '@/shared/hooks/runtime/capability-store';
+
 export type VersionsScope = 'all' | 'modules' | 'plugins';
 export type VersionsPart = Exclude<VersionsScope, 'all'>;
 
-export interface VersionsCheck {
-  readonly checking: boolean;
-  readonly failed: boolean;
-  readonly checkedAt: number | null;
-}
+export type VersionsCheck = CapabilityProbeState;
 
 export interface ReadTicket {
   readonly part: VersionsPart;

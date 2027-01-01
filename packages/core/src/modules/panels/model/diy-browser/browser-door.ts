@@ -1,8 +1,10 @@
 import type { BrowserBridgePort } from '@dsh-workbench/shared/host-internal/adapters';
 
-export interface BridgeHolder {
+export interface Wire {
   readonly bridge?: BrowserBridgePort | undefined;
 }
+
+export type BridgeHolder = Wire;
 
 export function noBridgeText(action: string): string {
   return `当前运行时没有浏览器桥，无法${action}`;

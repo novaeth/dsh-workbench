@@ -1,7 +1,6 @@
-export interface OpencliResult {
-  readonly value: unknown;
-  readonly at: number;
-}
+import type { HandoffValue } from '@dsh-workbench/shared/host-internal/unit';
+
+export type OpencliResult = HandoffValue;
 
 export type OpencliSession = 'persistent' | 'ephemeral' | 'none';
 

@@ -6,6 +6,11 @@ export const DIY_RECORD_ROUTE = 'panels/diy-record';
 
 export const DIY_FLOW_ROUTE = 'panels/diy-flow';
 
+export interface FlowStepView {
+  readonly id: string;
+  readonly title: string;
+}
+
 export type PanelSource = 'default' | 'user';
 
 export interface PanelUnitView {

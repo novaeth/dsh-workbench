@@ -6,7 +6,6 @@ import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite, type Seam, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import type {
   BrowserBridgeOp,
-  BrowserBridgePort,
   BrowserBridgeResult,
   BrowserWindowMode,
 } from '@dsh-workbench/shared/host-internal/adapters';
@@ -14,7 +13,9 @@ import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { PAGE_PROBE, pageProbeReadOf } from '../diy/diy-page-script-protocol';
 import { evalPayloadOf } from '../diy/diy-eval';
 import { payloadOf } from './browser-result';
-import { requireBridge } from './browser-door';
+import { requireBridge, type Wire } from './browser-door';
+
+export type { Wire };
 
 export const LOOK_TIMEOUT_MS = 30000;
 
@@ -29,10 +30,6 @@ export interface BrowserCall {
 
 export function plainLine(command: string, argv: readonly string[]): string {
   return [command, ...argv].map(quoteShellArg).join(' ');
-}
-
-export interface Wire {
-  readonly bridge?: BrowserBridgePort | undefined;
 }
 
 export function wireOf(ctx: DshHostContext): Wire {

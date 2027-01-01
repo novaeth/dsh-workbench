@@ -2,6 +2,7 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { looseRecordOf, text, texts } from '@dsh-workbench/shared/host-internal/guards';
 import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { InstalledPluginSite } from '@dsh-workbench/shared/host-internal/adapters';
 import { OPENCLI_TIMEOUT_MS } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { opencliInstalledSitesOf, opencliResultOf } from '@dsh-workbench/adapter-runtime';
@@ -38,11 +39,7 @@ export interface PluginCommandSet {
   readonly commands: readonly PluginCommand[];
 }
 
-export interface PluginRow {
-  readonly name: string;
-  readonly version: string;
-  readonly commands: readonly string[];
-}
+export type PluginRow = InstalledPluginSite;
 
 export interface CommandRow extends CommandFace {
   readonly site: string;

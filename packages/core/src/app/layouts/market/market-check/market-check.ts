@@ -1,4 +1,5 @@
 import type { ModuleVersion, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { LongTaskProgress } from '@dsh-workbench/shared/contract/long-task/tree';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { VersionsCheck } from '../market/use-module-versions';
 import { useMarketJournal } from '../hooks/use-market-snapshot';
@@ -25,10 +26,7 @@ export interface MarketCheckVersions {
   readonly installedRead: boolean | undefined;
 }
 
-export interface MarketCheckProgress {
-  readonly done: number;
-  readonly total: number;
-}
+export type MarketCheckProgress = LongTaskProgress;
 
 export interface MarketCheckInput {
   readonly capabilities: MarketCheckCapabilities;

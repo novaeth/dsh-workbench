@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import { postWrite } from '../runtime/use-host-write';
 import { useExternalActions } from '../unit/use-external-actions';
-import { createLongTaskActionStore } from './long-task-action-store';
+import { createLongTaskActionStore, type ActionKind } from './long-task-action-store';
 
 export {
   longTaskHandledIntentOf,
@@ -63,7 +63,7 @@ export function useLongTaskActions(t: Translate): LongTaskActions {
   };
 }
 
-export type LongTaskActionKind = 'stop' | 'recheck' | 'answer';
+export type LongTaskActionKind = ActionKind;
 
 export interface LongTaskActionSlotState {
   readonly stopping: string | null;

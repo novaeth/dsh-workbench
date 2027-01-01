@@ -1,9 +1,6 @@
-import type { Translate } from '@dsh-workbench/shared';
+import type { Translate, UnreadableModule } from '@dsh-workbench/shared';
 
-export interface UnreadableModuleRow {
-  readonly pkg: string;
-  readonly reason: string;
-}
+export type UnreadableModuleRow = UnreadableModule;
 
 export function unreadableBadgeText(t: Translate, count: number): string {
   return t(count === 1 ? 'market.unreadable.badge.one' : 'market.unreadable.badge.other', { count: String(count) });

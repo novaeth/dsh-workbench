@@ -1,11 +1,9 @@
 import { messageOf } from '../../contract/guards.js';
+import type { RuntimeCheck } from './port-types.js';
 import type { PreflightSnapshot, PreflightStep } from '../supply/install/preflight.js';
 import { now } from '../runtime/time.js';
 
-export interface RuntimePreflightCheck {
-  readonly ok: boolean;
-  readonly detail: string;
-}
+export type RuntimePreflightCheck = RuntimeCheck;
 
 export interface RuntimePreflightOptions {
   readonly check?: (() => Promise<RuntimePreflightCheck>) | undefined;

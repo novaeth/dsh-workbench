@@ -3,7 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';
 import { workspaceDeclarationIn } from '@dsh-workbench/shared/host-internal/supply';
-import { manifestAt, packageRosterOf } from '@dsh-workbench/shared/host-internal/workspace';
+import { manifestAt, packageRosterOf, type Toolchain } from '@dsh-workbench/shared/host-internal/workspace';
+
+export type { Toolchain };
 
 export interface DiyModule {
   readonly unit: string;
@@ -82,12 +84,6 @@ export function syncStateOf(workspaceRoot: string): SyncState | undefined {
     at: asText(record['at']),
     ...(reason === '' ? {} : { reason }),
   };
-}
-
-export interface Toolchain {
-  readonly core: string;
-  readonly moduleTools: string;
-  readonly shared: string;
 }
 
 export function toolchainOf(workspaceRoot: string): Toolchain | undefined {

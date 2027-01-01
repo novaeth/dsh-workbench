@@ -1,14 +1,12 @@
 import { createElement as h } from 'react';
 import type { PanelWriteBody } from './panel-write-body';
+import type { SelectableUnit } from '../board/board-selection';
 import type { Translate } from '@dsh-workbench/shared';
 
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import styles from './ModulesPage.module.css';
 
-export interface PanelRowUnit {
-  readonly id: string;
-  readonly shown: boolean;
-}
+export type PanelRowUnit = SelectableUnit;
 
 export type PanelRowKind = 'panel' | 'background';
 

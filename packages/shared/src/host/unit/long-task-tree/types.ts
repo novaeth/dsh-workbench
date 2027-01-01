@@ -55,16 +55,12 @@ export interface WaitInflight {
   readonly generation: number;
 }
 
-export interface WaitResolvedOptions {
+export type WaitResolvedOptions = Required<
+  Pick<HumanWaitOptions, 'everyMs' | 'checkTimeoutMs' | 'maxMs' | 'onTimeout' | 'errorsBeforeManual' | 'idleStopMs'>
+> & {
   readonly check: HumanWaitOptions['check'];
-  readonly everyMs: number | ((n: number) => number);
-  readonly checkTimeoutMs: number;
-  readonly maxMs: number;
-  readonly onTimeout: 'manual' | 'return' | 'fail';
-  readonly errorsBeforeManual: number;
-  readonly idleStopMs: number;
   readonly answer: HumanWaitOptions['answer'];
-}
+};
 
 export interface WaitDeferred {
   readonly resolve: (result: HumanWaitResult) => void;

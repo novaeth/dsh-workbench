@@ -50,7 +50,6 @@ packages/core/src/shared/components/long-task/LongTaskSection.tsx|LongTaskSectio
 packages/core/src/shared/hooks/data/resource-view.ts|ResourceState=all
 packages/core/src/shared/hooks/runtime/use-platform.ts|PlatformView=all
 packages/core/src/shared/hooks/data/use-visible-busy.ts|BusyView=all
-packages/core/src/shared/hooks/unit/use-card-summary.ts|CardSummary=all
 packages/core/src/shared/hooks/runtime/use-capability-gate.ts|CapabilityGate=all|CapabilityMapView=all
 packages/core/src/shared/hooks/runtime/use-host-write.ts|HostWrite=all|HostWriteOptions=all
 packages/core/src/shared/hooks/unit/use-unit-board.ts|CardFeed=all|UnitBoardOptions=all|UnitBoard=all

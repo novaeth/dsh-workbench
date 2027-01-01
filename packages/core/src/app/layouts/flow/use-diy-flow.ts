@@ -1,12 +1,9 @@
-import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
+import { DIY_FLOW_ROUTE, type FlowStepView } from '@dsh-workbench/shared/contract/protocol/panels';
 import { useApiResource } from '@/shared/hooks/data/use-api-resource';
 
 export { DIY_FLOW_ROUTE };
 
-export interface DiyFlowStepView {
-  readonly id: string;
-  readonly title: string;
-}
+export type DiyFlowStepView = FlowStepView;
 
 export interface DiyFlowView {
   readonly kind: string;

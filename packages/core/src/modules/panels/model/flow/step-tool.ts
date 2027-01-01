@@ -6,7 +6,7 @@ import { TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { join } from 'node:path';
-import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
+import { DIY_FLOW_ROUTE, type FlowStepView } from '@dsh-workbench/shared/contract/protocol/panels';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
 import { flowPacksOf, stepGuidanceOf } from './step-guidance';
@@ -52,11 +52,6 @@ export function packNoteOf(ctx: DshHostContext, exec: DshToolRunContext, step: s
   const missing = flowPacksOf(step).filter((pack) => !open.has(pack));
   if (missing.length === 0) return '';
   return `这一步需要工具包 ${missing.join(' / ')}，当前未开启。先调用 workbench_toolbox_open（targets: ${JSON.stringify(missing)}），再继续。`;
-}
-
-export interface FlowStepView {
-  readonly id: string;
-  readonly title: string;
 }
 
 export function flowSteps(

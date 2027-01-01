@@ -1,5 +1,6 @@
 import type { SelectFieldOption, Translate } from '@dsh-workbench/shared';
 import type { WorkbenchDiyPresetSource } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
+import type { SettingsPickView } from '../rows/SettingsPickItem';
 
 const BUILT_IN_COPY_KEYS: Readonly<Record<string, string>> = {
   standard: 'presetStandardName',
@@ -20,11 +21,7 @@ export function diyPresetLabelOf(source: WorkbenchDiyPresetSource, official?: Tr
   return source.name ?? builtInNameOf(official, source.id) ?? source.id;
 }
 
-export interface DiyPresetChoices {
-  readonly options: readonly SelectFieldOption[];
-  readonly selected: string;
-  readonly unavailable: boolean;
-}
+export type DiyPresetChoices = SettingsPickView;
 
 export function diyPresetChoicesOf(input: {
   readonly t: Translate;

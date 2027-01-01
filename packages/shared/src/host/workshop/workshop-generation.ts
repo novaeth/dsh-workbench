@@ -7,7 +7,8 @@ import { writeTextFile } from '../runtime/fs/fs-write.js';
 import { epochOf, now as timeNow } from '../runtime/time.js';
 import { sleep } from '../runtime/wait.js';
 import { acquireLock, LOCK_WAIT_MS, releaseLock, startHeartbeat } from './workshop-lock.js';
-import { writeWorkshopSkeleton } from './workshop-skeleton.js';
+import { writeWorkshopSkeleton, type Toolchain } from './workshop-skeleton.js';
+export type { Toolchain } from './workshop-skeleton.js';
 import { messageOf, recordOf } from '../../contract/guards.js';
 import { outcomeOf, readJson } from './workshop-util.js';
 import { systemTimers } from '../../lib/timers.js';
@@ -77,25 +78,13 @@ export interface WorkshopSeedPlan {
   readonly modes: readonly WorkshopSeedPlanMode[];
 }
 
-interface WorkshopSpecs {
-  readonly core: string;
-  readonly moduleTools: string;
-  readonly shared: string;
-}
-
 interface WorkshopTarget {
   readonly shellVersion: string;
   readonly skeletonVersion: string;
-  readonly specs: WorkshopSpecs;
+  readonly specs: Toolchain;
   readonly primitives: string;
   readonly pnpmPin: string;
   readonly repoRoot: string | undefined;
-}
-
-interface WorkshopInstalled {
-  readonly core: string;
-  readonly moduleTools: string;
-  readonly shared: string;
 }
 
 interface WorkshopRuntime {
@@ -226,7 +215,7 @@ function pnpmPinOf(repoRoot: string | undefined): string {
   return typeof pin === 'string' && pin !== '' ? pin : PNPM_FALLBACK;
 }
 
-function specsOf(repoRoot: string | undefined, version: string): WorkshopSpecs {
+function specsOf(repoRoot: string | undefined, version: string): Toolchain {
   if (repoRoot !== undefined) {
     return {
       core: `link:${resolve(join(repoRoot, 'packages', 'core'))}`,
@@ -253,7 +242,7 @@ function targetOf(shellRoot: string, packageRoot: string): WorkshopTarget {
   };
 }
 
-function installedOf(paths: WorkshopPaths): WorkshopInstalled {
+function installedOf(paths: WorkshopPaths): Toolchain {
   const root = join(paths.diy, 'node_modules', '@dsh-workbench');
   return {
     core: versionOf(join(root, 'core', 'package.json')),
@@ -262,7 +251,7 @@ function installedOf(paths: WorkshopPaths): WorkshopInstalled {
   };
 }
 
-function alignedOf(installed: WorkshopInstalled, version: string): boolean {
+function alignedOf(installed: Toolchain, version: string): boolean {
   return installed.core === version && installed.moduleTools === version && installed.shared === version;
 }
 
@@ -434,7 +423,7 @@ async function runSync(runtime: WorkshopRuntime, packageRoot: string): Promise<W
   }
 }
 
-function rewriteManifest(file: string, specs: WorkshopSpecs, primitives: string | undefined): void {
+function rewriteManifest(file: string, specs: Toolchain, primitives: string | undefined): void {
   const manifest = recordOf(JSON.parse(readFileSync(file, 'utf8')));
   if (manifest === undefined) throw new Error('manifest is not an object');
   const want: Record<string, string> = {

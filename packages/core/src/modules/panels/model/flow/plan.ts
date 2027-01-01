@@ -12,7 +12,7 @@ import { DIY_PLAN_TOOL, DIY_STEP_TOOL } from '../../unit';
 import { plainJson } from '../tools/tool-output';
 import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import { argsOf, askOf, pair } from '../approval/approval';
-import type { PanelsToolDescriptor, PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
+import type { PanelsToolDescriptor, PlanFlowInputOf, PlanFlowStep, PlanFlowStepOf } from '../tools/tool-descriptor';
 import {
   nextStepTextOf,
   PLAN_DRAFT_PROPERTIES,
@@ -40,10 +40,7 @@ export interface PlanDraft {
   readonly approval: PlanApproval | undefined;
 }
 
-export interface PlanStepRef {
-  readonly id: string;
-  readonly title?: string | undefined;
-}
+export type PlanStepRef = PlanFlowStep;
 
 interface PlanCallContext {
   readonly record: Readonly<Record<string, unknown>>;

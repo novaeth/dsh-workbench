@@ -5,6 +5,7 @@ import {
   type ReleaseResumeState,
 } from '@dsh-workbench/shared/contract/protocol/release-outcome';
 import { jsonOf } from '../diy-browser/browser-result';
+import type { RunEnd } from '../diy/diy-build';
 
 export interface ReleaseCliShellResult {
   readonly exitCode: number | null;
@@ -17,11 +18,7 @@ export type ReleaseCliNeeds = ReleaseNeedsUser;
 
 export type ReleaseCliResume = ReleaseResumeState;
 
-interface ReleaseCliBase {
-  readonly exitCode: number | null;
-  readonly stdout: string;
-  readonly stderr: string;
-}
+type ReleaseCliBase = RunEnd;
 
 export type ReleaseCliResult = ReleaseCliBase & ReleaseOutcome;
 
