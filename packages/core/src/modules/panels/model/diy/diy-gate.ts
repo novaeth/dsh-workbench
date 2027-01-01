@@ -11,8 +11,9 @@ import {
 } from '@/shared/api/host/diy/diy-gate-pass';
 import { toolchainIn, toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 import type { BuildToolDeps } from './diy-build';
-import { runUnitCli, tailOf, unitToolOf } from './diy-build';
-import { plainJson } from '../tools/tool-output';
+import { runUnitCli, tailOf } from './diy-build';
+import { UNIT_PARAMETERS, unitParseOf } from './diy-unit-param';
+import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { jsonOf } from '../diy-browser/browser-result';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
@@ -112,11 +113,16 @@ const GATE_SPEC = {
 };
 
 export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>[] = [
-  unitToolOf<GateToolRuntime>({
+  {
     name: DIY_GATE_TOOL,
+    writes: true,
     description:
       '发布前运行自动检查：构建、类型、测试、自检、模块检查、设计检查六项；' +
       `结果 ${GATE_PASS_TTL_MINUTES} 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行。发布时会再运行一次。`,
+    parameters: UNIT_PARAMETERS,
+    output: OUTPUT,
+    parse: unitParseOf(DIY_GATE_TOOL),
+    approval: () => ({ kind: 'allow' }),
     async execute(raw, exec, runtime) {
       const { root, found, bin, result } = await runUnitCli(
         runtime.ctx,
@@ -145,7 +151,7 @@ export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>
         text: '自动检查六项都过了：构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查。发布时会再运行一次，这次没有发布。',
       });
     },
-  }),
+  },
 ];
 
 export function gateToolRuntimeOf(

@@ -33,7 +33,7 @@ import {
 import { marketWriteIntentOf, type MarketWriter } from '../market-write/intent';
 import type { PanelsService } from '../service';
 import { DIY_INSTALL_TOOL, DIY_PANEL_TOOL, DIY_RECON_TOOL, DIY_SHOW_TOOL, DIY_STATUS_TOOL } from '../../unit';
-import { requiredTextParse } from '../tools/tool-params';
+import { UNIT_PARAMETERS, unitParseOf } from './diy-unit-param';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 export function verdictOf(change: BundleChange): string {
@@ -67,13 +67,6 @@ async function unitsAt(
   const { root } = await workspaceOf(ctx, exec);
   return { root, units: unitsOf(ctx, root).units };
 }
-
-const UNIT_PARAMETERS = {
-  type: 'object',
-  properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
-  required: ['unit'],
-  additionalProperties: false,
-} as const;
 
 export interface DiyToolRuntimeDeps {
   readonly market: MarketWriter;
@@ -282,7 +275,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
     description: '把已安装的模块显示到当前工作区的看板（不安装）。',
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
-    parse: requiredTextParse(DIY_SHOW_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    parse: unitParseOf(DIY_SHOW_TOOL),
     approval() {
       return { kind: 'allow' };
     },
@@ -310,7 +303,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       '之后改源码只用 workbench_diy_build。',
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
-    parse: requiredTextParse(DIY_INSTALL_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    parse: unitParseOf(DIY_INSTALL_TOOL),
     approval: () => ({ kind: 'allow' }),
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const { ctx, market, panels, installRuns } = runtime;

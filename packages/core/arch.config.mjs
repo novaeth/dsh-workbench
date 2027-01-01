@@ -221,6 +221,13 @@ export default {
           '市场界面作为一个 owner module 统一承载：页面壳、行装配、详情、状态机、检查与共用件各自按角色成目录，' +
           '由 rightbar 迁入后一级子项增多，但每个子目录就是一条既有角色链，不再切碎。',
       },
+      {
+        rule: 'S27',
+        glob: 'src/modules/panels/model/diy/**',
+        reason:
+          'DIY 工坊模型按角色平铺（工具面、构建、检查、发布、报表与单位解析…），文件名即角色；' +
+          'unit 参数 owner 与 build / gate / tools 同属 DIY 工具面，挪出去会把这组工具的描述与解析拆开；等 DIY 内部出现独立子域再分。',
+      },
     ],
   },
 };
