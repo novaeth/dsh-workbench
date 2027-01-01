@@ -21,7 +21,7 @@ describe('walkMarkdown', () => {
   it('只收 .md 文件、递归子目录，缺目录回空', () => {
     const found = inProbe(
       { 'a.md': '# a\n', 'b.txt': 'x', 'sub/c.md': '# c\n' },
-      ({ tmp }) => walkMarkdown(tmp).map((file) => file.slice(tmp.length + 1)).sort(),
+      ({ tmp }) => walkMarkdown(tmp).map((file) => file.slice(tmp.length + 1).replaceAll('\\', '/')).sort(),
     );
     expect(found).toEqual(['a.md', 'sub/c.md']);
     expect(walkMarkdown('/definitely/missing-dir')).toEqual([]);

@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   MarketIndexError,
@@ -104,7 +105,7 @@ describe('索引计划纯规则', () => {
     expect(byDir).toMatchObject({
       ok: true,
       plan: {
-        source: { url: 'https://git.example.com/market.git', localPath: '/tmp/idx' },
+        source: { url: 'https://git.example.com/market.git', localPath: resolve('/tmp/idx') },
         policy: 'artifacts-in-repo',
         origin: 'argument',
       },
