@@ -13,6 +13,7 @@ import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { pageAt } from './diy-page';
+import { SINGLE_HOLD_TAIL } from './diy-page-gate';
 import {
   DIY_DEBUG_PAUSE_TOOL,
   DIY_DEBUG_RESUME_TOOL,
@@ -33,10 +34,7 @@ const EMPTY: Record<string, unknown> = { type: 'object', properties: {}, additio
 export function debugRefusalText(code: DebugRefusal, held?: DebugState): string {
   switch (code) {
     case 'held-by-other':
-      return (
-        `另一场调试仍占用该页面（${held === undefined ? '另一个会话' : held.sessionId}）。` +
-        '一台机器同时只允许一场：让该会话先调用 workbench_diy_debug_stop，或等它结束。'
-      );
+      return `另一场调试仍占用该页面（${held === undefined ? '另一个会话' : held.sessionId}）。${SINGLE_HOLD_TAIL}`;
     case 'already-held':
       return (
         `当前会话已持有一场调试（${held === undefined ? '' : `${held.unit}，${held.phase}`}）。` +

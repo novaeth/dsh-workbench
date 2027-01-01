@@ -1,5 +1,6 @@
 import { noBridgeText } from './browser-door';
 import type { BoardFactState, BoardSituation } from '@dsh-workbench/shared/host-internal/workspace';
+import { debugRefusalOf } from '@dsh-workbench/shared/host-internal/diy';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import type { PageHandshake, WorkbenchPage } from './diy-browser';
 import { unitRequiredText } from '../diy/diy-units';
@@ -64,11 +65,10 @@ function missingPactText(): string {
   );
 }
 
+export const SINGLE_HOLD_TAIL = '一台机器同时只允许一场：让该会话先调用 workbench_diy_debug_stop，或等它结束。';
+
 function foreignPactText(held: DebugState): string {
-  return (
-    `另一场调试正在占用该页面（${held.sessionId} 正在调试 ${held.unit}）。` +
-    '一台机器同时只允许一场：让该会话先调用 workbench_diy_debug_stop，或等它结束。'
-  );
+  return `另一场调试正在占用该页面（${held.sessionId} 正在调试 ${held.unit}）。${SINGLE_HOLD_TAIL}`;
 }
 
 function offBoardText(held: DebugState, situation: BoardSituation): string {
@@ -146,8 +146,9 @@ export function pageGateOf(facts: PageGateFacts): PageGateResult {
         ? refuse('no-pact', missingPactText())
         : refuse('desktop', desktopPageText());
     }
-    if (held.sessionId !== facts.sessionId) return refuse('foreign-pact', foreignPactText(held));
-    if (held.phase === 'paused') return refuse('paused', pausedText(held));
+    const refusal = debugRefusalOf(held, 'pause', facts.sessionId ?? '');
+    if (refusal === 'not-owner') return refuse('foreign-pact', foreignPactText(held));
+    if (refusal === 'already-paused') return refuse('paused', pausedText(held));
   }
   if (handshake === undefined) return allow();
   if (!handshake.ok && options.requireWorkbench !== false && !facts.pageDebug) {
