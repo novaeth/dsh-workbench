@@ -1,3 +1,5 @@
+export { PREFLIGHT_SNAPSHOT_FILE, preflightSnapshotPathOf } from '../../../contract/protocol/preflight.js';
+
 import type { BridgeIssue } from '../../../lib/bridge/bridge-issue-order.js';
 
 export type PreflightStepId = 'toolchain' | 'cli' | 'bridge' | 'runtime' | 'host' | 'diy' | 'warm';

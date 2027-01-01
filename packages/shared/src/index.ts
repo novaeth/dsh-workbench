@@ -74,6 +74,7 @@ export * from './contract/protocol/market-index.js';
 export * from './contract/protocol/panels.js';
 export * from './contract/protocol/platform.js';
 export * from './contract/protocol/preflight-wake.js';
+export * from './contract/protocol/preflight.js';
 export * from './contract/protocol/profile-create.js';
 export * from './contract/protocol/progress-category.js';
 export * from './contract/protocol/provision.js';

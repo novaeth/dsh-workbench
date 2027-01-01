@@ -1,17 +1,12 @@
-import { join } from 'node:path';
-import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import { writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { preflightSnapshotPathOf, type PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 
-export const PREFLIGHT_SNAPSHOT_FILE = 'preflight.json';
+export { preflightSnapshotPathOf };
 
 export const PREFLIGHT_SNAPSHOT_LOG_LIMIT = 50;
 
-export function preflightSnapshotPath(root: string): string {
-  return join(root, PREFLIGHT_SNAPSHOT_FILE);
-}
-
 export function persistPreflightSnapshot(root: string, snapshot: PreflightSnapshot): void {
-  writeJsonFile(preflightSnapshotPath(root), {
+  writeJsonFile(preflightSnapshotPathOf(root), {
     phase: snapshot.phase,
     at: snapshot.at,
     steps: snapshot.steps.map((step) => ({

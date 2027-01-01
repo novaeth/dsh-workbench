@@ -1,7 +1,7 @@
 import type { Translate } from '@dsh-workbench/shared';
-import { createCopyFlash } from '@dsh-workbench/shared';
+import { createCopyFlash, EXTENSIONS_URL } from '@dsh-workbench/shared';
 import type { FixAction, FixCardData, FixLink, FixMethod, FixStep } from './gate-view';
-import { EXTENSIONS_URL, METHOD_MARKERS } from './gate-view';
+import { METHOD_MARKERS } from './gate-view';
 import { BRAND_MARK_GEOMETRY } from '@dsh-workbench/shared';
 
 import styles from './BootGate.module.css';

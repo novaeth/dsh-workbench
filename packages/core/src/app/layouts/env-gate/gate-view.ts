@@ -1,4 +1,4 @@
-import { faultPromptOf, firstLineOf, primaryBridgeIssueOf } from '@dsh-workbench/shared';
+import { faultPromptOf, firstLineOf, preflightEvidencePathOf, primaryBridgeIssueOf } from '@dsh-workbench/shared';
 import type {
   Deployment,
   PromptFacts,
@@ -16,7 +16,6 @@ import type {
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { stepDetailText, stepLabelText } from './step-presentation';
 
-export const EXTENSIONS_URL = 'chrome://extensions';
 export const METHOD_MARKERS = ['①', '②', '③', '④', '⑤'];
 
 export type FixAction = 'retry' | 'skip' | 'wake' | 'agent';
@@ -181,7 +180,7 @@ function evidenceFactsOf(snapshot: PreflightSnapshot): Pick<PromptFacts, 'contex
   return {
     context: {
       ...(snapshot.hostFacts?.profileDir === undefined ? {} : { configDir: snapshot.hostFacts.profileDir }),
-      ...(paths === undefined ? {} : { logDir: `${paths.dshHome}/logs`, evidence: `${paths.workbenchRoot}/preflight.json` }),
+      ...(paths === undefined ? {} : { logDir: `${paths.dshHome}/logs`, evidence: preflightEvidencePathOf(paths.workbenchRoot) }),
     },
   };
 }

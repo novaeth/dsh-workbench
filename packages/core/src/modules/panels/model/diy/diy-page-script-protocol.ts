@@ -1,3 +1,5 @@
+import { HEALTH_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
+import { API_PREFIX } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIY_LOGS_READ_TOOL, DIY_LOGS_WATCH_TOOL } from '../../unit';
 
 export const LOGS_KEY = '__dshDiyLogs';
@@ -77,7 +79,7 @@ export const LOGS_STOP_SCRIPT = `(() => {
 })()`;
 
 export const PAGE_PROBE = `(async () => {
-  const answer = await fetch('/workbench/api/health').then((one) => one.json()).catch(() => null);
+  const answer = await fetch('${API_PREFIX}/${HEALTH_ROUTE}').then((one) => one.json()).catch(() => null);
   const root = document.querySelector('[data-wb-root]');
   const where = root === null ? '' : (root.getAttribute('data-wb-where') ?? '');
   const bar = document.querySelector('[data-wb-rightbar]');

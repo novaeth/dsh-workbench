@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { preflightEvidenceOf, preflightHostOf, readPreflightSnapshot } from '../diag/diag-preflight.js';
+import { preflightEvidenceOf, preflightEvidencePathOf, preflightHostOf, readPreflightSnapshot } from '../diag/diag-preflight.js';
+import { preflightSnapshotPathOf } from '@dsh-workbench/shared/host-internal/supply';
 
 describe('读启动检查快照', () => {
   it('★ 没有文件给 null，不抛', () => {
@@ -60,6 +61,7 @@ describe('启动检查摘要（给 agent 的症状，不带日志）', () => {
     expect(evidence?.paths).toMatchObject({ workbenchRoot: '/tmp/wb' });
     expect(evidence?.bridgeIssues).toEqual(['extension']);
     expect(evidence?.evidence).toBe(path.join('/tmp/wb', 'preflight.json'));
+    expect(preflightEvidencePathOf('/tmp/wb')).toBe(preflightSnapshotPathOf('/tmp/wb'));
     expect(evidence?.from).toBe('unknown');
     expect(evidence?.at).toBe(10);
     expect(JSON.stringify(evidence)).not.toContain('第一行');

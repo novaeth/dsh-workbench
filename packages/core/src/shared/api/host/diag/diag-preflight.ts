@@ -1,14 +1,15 @@
 import { text } from '@dsh-workbench/shared/host-internal/guards';
 import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
+import { preflightEvidencePathOf } from '@dsh-workbench/shared/contract/protocol/preflight';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 
-export const PREFLIGHT_SNAPSHOT_FILE = 'preflight.json';
+export { preflightEvidencePathOf };
 
 export function readPreflightSnapshot(root: string): unknown | null {
   let text: string;
   try {
-    text = readFileSync(join(root, PREFLIGHT_SNAPSHOT_FILE), 'utf8');
+    text = readFileSync(preflightEvidencePathOf(root), 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw error;
@@ -82,7 +83,7 @@ export function preflightEvidenceOf(snapshot: unknown, root: string): PreflightE
     facts: raw.hostFacts,
     paths: raw.paths,
     bridgeIssues: raw.bridgeIssues,
-    evidence: join(root, PREFLIGHT_SNAPSHOT_FILE),
+    evidence: preflightEvidencePathOf(root),
   };
   return Object.fromEntries(Object.entries(full).filter(([, value]) => value !== undefined)) as PreflightEvidence;
 }

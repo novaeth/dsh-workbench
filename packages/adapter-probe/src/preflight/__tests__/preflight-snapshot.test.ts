@@ -2,11 +2,12 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { preflightEvidencePathOf } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import {
   PREFLIGHT_SNAPSHOT_LOG_LIMIT,
   persistPreflightSnapshot,
-  preflightSnapshotPath,
+  preflightSnapshotPathOf,
 } from '../preflight-snapshot.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'wb-preflight-snapshot-'));
@@ -21,10 +22,14 @@ function snapshotOf(extra: Partial<PreflightSnapshot> = {}): PreflightSnapshot {
 function savedOf(name: string, snapshot: PreflightSnapshot): Record<string, unknown> {
   const root = join(ROOT, name);
   persistPreflightSnapshot(root, snapshot);
-  return JSON.parse(readFileSync(preflightSnapshotPath(root), 'utf8')) as Record<string, unknown>;
+  return JSON.parse(readFileSync(preflightSnapshotPathOf(root), 'utf8')) as Record<string, unknown>;
 }
 
 describe('启动检查快照落盘：agent 与维护者要读的证据', () => {
+  it('★ 写方路径与诊断 evidence 路径是同一个 owner', () => {
+    expect(preflightSnapshotPathOf(ROOT)).toBe(preflightEvidencePathOf(ROOT));
+  });
+
   it('★ 缺口、运行时事实、命令与日志都写进去（诊断只读这个文件就够定位）', () => {
     const saved = savedOf(
       'full',

@@ -14,7 +14,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/platform';
 import { pollUntil, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
-import type { DesktopBrowserId, WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
+import { EXTENSIONS_URL, type DesktopBrowserId, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { currentHostOs } from './platform.js';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
@@ -34,7 +34,6 @@ function specOf(id: DesktopBrowserId) {
   return BROWSER_SPECS.find((item) => item.id === id) ?? BROWSER_SPECS[0]!;
 }
 
-const EXTENSIONS_URL = 'chrome://extensions';
 const WAKE_WAIT_MS = 12_000;
 const SHORT_WAIT_MS = 3_000;
 const POLL_MS = 500;
