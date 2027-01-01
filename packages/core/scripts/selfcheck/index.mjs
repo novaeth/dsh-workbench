@@ -36,6 +36,7 @@ import * as timersSeam from './checks/timers-seam.mjs';
 import * as logPrefix from './checks/log-prefix.mjs';
 import * as outputTail from './checks/output-tail.mjs';
 import * as valueGuards from './checks/value-guards.mjs';
+import * as unusedExports from './checks/unused-exports.mjs';
 
 const ENTRY_CHECKS = [
   host,
@@ -81,6 +82,7 @@ const SYSTEM_CHECKS = [
   logPrefix,
   valueGuards,
   outputTail,
+  unusedExports,
 ];
 
 const MODULES = [...ENTRY_CHECKS, ...PANEL_CHECKS, ...SYSTEM_CHECKS];

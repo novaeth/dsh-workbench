@@ -50,10 +50,6 @@ export function createRecordSession(): RecordSession {
 export const trimmedNameOf = (value: string | undefined): string | undefined =>
   value !== undefined && value.trim() !== '' ? value.trim() : undefined;
 
-export interface RetainedTab {
-  readonly tab: string;
-  readonly site: string;
-}
 
 type FormSnapView = RecordSnapRead;
 

@@ -11,7 +11,6 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { WorkshopPaths } from '@dsh-workbench/shared/host-internal/workspace';
 import { runtimeRootOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
-  cmdNameOf,
   hostOsOf,
   pathKeyOf,
   pathWithBinsOf,
@@ -58,9 +57,6 @@ export interface RuntimeSeedOptions {
   readonly log?: SeedLog;
 }
 
-export function opencliBinName(platform?: NodeJS.Platform): string {
-  return cmdNameOf('opencli', platform);
-}
 
 export function runtimeSeedPaths(root: string, platform?: NodeJS.Platform): RuntimeSeedPaths {
   const opencli = opencliRuntimePathsOf({ root: runtimeRootOf('opencli', root), platform });
@@ -111,7 +107,6 @@ export function opencliWrapperScript(
   return `#!/bin/sh\nexport DSH_HOME=${quoteShellArg(home)}\nexec ${quoteShellArg(node)} ${quoteShellArg(script)} "$@"\n`;
 }
 
-export const runtimeWrapperScript = opencliWrapperScript;
 
 export interface SeedCommand {
   readonly file: string;

@@ -1,4 +1,4 @@
-import type { LongTaskDot, ShellLongTaskRow } from '@dsh-workbench/shared';
+import type { ShellLongTaskRow } from '@dsh-workbench/shared';
 import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
 import {
   LONG_TASK_GROUP_ORDER,
@@ -11,7 +11,6 @@ import { createLifetime, type TimerFns } from '@/kernel/client/store-kit';
 
 export const ACK_DWELL_MS = 1500;
 
-export type LongTaskDotState = Extract<StateDotState, LongTaskDot>;
 
 export interface LongTaskFooterModel {
   readonly waiting: boolean;

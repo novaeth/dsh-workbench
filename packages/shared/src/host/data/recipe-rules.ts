@@ -4,14 +4,12 @@ import { authLossProblemsOf } from '../git/auth-loss.js';
 import { timeoutProblemOf } from '../../contract/data-limits.js';
 import {
   bodyProblemOf,
-  DEFAULT_MAX_BYTES,
   MAX_CALLS,
   requestNameProblemOf,
   requestProblemsOf,
   resolvedUrlProblemOf,
 } from './page-probe-runtime.js';
 
-export const DEFAULT_RECIPE_MAX_BYTES = DEFAULT_MAX_BYTES;
 export const MAX_RECIPE_CALLS = MAX_CALLS;
 
 function sourceProblem(value: unknown, origin: string | undefined): string | undefined {

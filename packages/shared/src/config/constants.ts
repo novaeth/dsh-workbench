@@ -20,13 +20,9 @@ export const PANEL_STATE_PATH = "panel-state";
 
 /** DIY 调试动作的路径段；宿主按它登记 `/workbench/api/diy-debug` 前缀。 */
 export const DIY_DEBUG_PATH = "diy-debug";
-/** 调试动作的子路径（`diy-debug/act`）；仓内暂无调用点，动作现走 `DIY_DEBUG_SERVICE`。 */
-export const DIY_DEBUG_ACT_PATH = `${DIY_DEBUG_PATH}/act`;
 
 /** DIY 录制交接的路径段；宿主按它登记 `/workbench/api/diy-record` 前缀。 */
 export const DIY_RECORD_PATH = "diy-record";
-/** 录制动作的子路径（`diy-record/act`）；仓内暂无调用点，录制现走 `DIY_RECORD_SERVICE`。 */
-export const DIY_RECORD_ACT_PATH = `${DIY_RECORD_PATH}/act`;
 
 /** 面板运行态的路由前缀，挂在外壳 API 下：上报口用它，拒报回 report-refused。 */
 export const PANEL_STATE_PREFIX = `${API_PREFIX}/${PANEL_STATE_PATH}`;
@@ -38,8 +34,6 @@ export const CHANNEL_API_VERSION = 1;
 /** 更新检测固定要核的同伴包：工坊工具链不随工作台自更新安装，但缺了会让新旧代错配。 */
 export const WORKBENCH_RELEASE_COMPANIONS = ['@dsh-workbench/module-tools'] as const;
 
-/** 缺陷看板模块的 dsh 服务名（`workbenchIssues`）：模块照它登记自己那份服务。 */
-export const ISSUES_SERVICE = "workbenchIssues";
 
 /** 面板模块的 dsh 服务名（`workbenchPanels`）：宿主经它取模块公布的清单与订阅。 */
 export const PANELS_SERVICE = "workbenchPanels";
@@ -68,8 +62,6 @@ export const DIY_RECORD_SERVICE = "workbenchDiyRecord";
 /** 会话投影服务的 dsh 服务名（`sessionProjections`）：宿主经 `stateOf(session, 'agentPreset')` 读那一档。 */
 export const SESSION_PROJECTIONS_SERVICE = "sessionProjections";
 
-/** 面板清单一次取回的行数上限（条）：外部模块拿它当分页参数。 */
-export const PANEL_LIST_LIMIT = 50;
 
 /** 同时留着的读会话上限（个）：每个会话是运行时容器窗口里的一个标签，等于「同时在读几个站点」。 */
 export const BROWSER_READ_SESSIONS = 8;

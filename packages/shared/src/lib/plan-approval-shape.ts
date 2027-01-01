@@ -9,7 +9,6 @@ export const APPROVAL_PLAN_FIELD_SHAPES = [
 
 export type ApprovalPlanFieldShape = (typeof APPROVAL_PLAN_FIELD_SHAPES)[number];
 
-export type ApprovalPlanFieldKey = ApprovalPlanFieldShape['key'];
 
 export type ApprovalPlanLines = string | readonly string[];
 

@@ -1,8 +1,4 @@
-import { promptlessGitEnvOf, promptlessProcessEnvOf } from '@dsh-workbench/shared/host-internal/platform';
-
-export function gitNoPromptEnv(): Readonly<Record<string, string>> {
-  return promptlessGitEnvOf();
-}
+import { promptlessProcessEnvOf } from '@dsh-workbench/shared/host-internal/platform';
 
 export function gitNoPromptProcessEnv(): Readonly<Record<string, string>> {
   return promptlessProcessEnvOf(process.env);

@@ -34,14 +34,6 @@ export function entryPendingOf(pending: Pending | null, name: string): Pending |
   return pending.id === short ? pending : null;
 }
 
-export function sourceTextOf(t: Translate, version: DiscoverVersionRow): string {
-  if (version.source.type === 'npm') {
-    return t('panels.discover.sourceNpm', {
-      registry: version.source.registry ?? t('panels.discover.sourceNpmDefault'),
-    });
-  }
-  return t('panels.discover.sourceGit', { commit: version.source.commit.slice(0, 7) });
-}
 
 export function MarketIcon({ src, size = ICON }: { readonly src?: string | undefined; readonly size?: number }) {
   const [failed, setFailed] = useState<string | undefined>(undefined);

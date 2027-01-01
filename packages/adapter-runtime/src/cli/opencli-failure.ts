@@ -5,13 +5,6 @@ import { blockerHintOf, blockerOfCode, type FailureBlocker } from '../foundation
 import { OPENCLI_EXIT_SERVICE_UNAVAIL } from './opencli-window.js';
 import { opencliErrorOf } from './opencli-wire.js';
 
-export type OpencliFailureKind =
-  | 'aborted'
-  | 'timeout'
-  | 'browser-not-ready'
-  | 'blocked'
-  | 'command-failed'
-  | 'unclassified';
 
 export type OpencliFailure =
   | { readonly kind: 'aborted'; readonly detail: string }

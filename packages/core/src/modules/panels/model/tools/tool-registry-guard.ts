@@ -45,21 +45,6 @@ export function registerTools(
   return withToolRegistry(ctx, skip, (tools) => registerDefinitions(tools, definitions));
 }
 
-export function readOnlyToolOf(
-  name: string,
-  description: string,
-  output: DshToolDefinition['output'],
-  execute: DshToolDefinition['execute'],
-  properties: Record<string, unknown> = {},
-): DshToolDefinition {
-  return {
-    name,
-    description,
-    parameters: { type: 'object', properties, additionalProperties: false },
-    output,
-    execute,
-  };
-}
 
 export function panelsToolDefinitionOf<Runtime>(
   descriptor: PanelsToolDescriptor<Runtime>,

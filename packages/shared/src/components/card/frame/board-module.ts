@@ -318,12 +318,6 @@ export interface UnitClientFace {
   readonly approval?: UnitApprovalFace | undefined;
 }
 
-/**
- * 带着自己 manifest 的模块面（外壳按 unit 认领时用）。
- */
-export interface UnitOwnedClientFace extends UnitClientFace {
-  readonly manifest: UnitManifest;
-}
 
 /**
  * 一次审批要看的输入：工具名，与它这次收到的参数。

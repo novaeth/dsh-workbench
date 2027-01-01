@@ -35,7 +35,3 @@ export const LIB_CAPABILITIES: readonly LibCapability[] = [
 ];
 
 
-export function importsPreferred(source: string, preferred: string): boolean {
-  const escaped = preferred.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"]${escaped}['"]`).test(source);
-}

@@ -157,17 +157,8 @@ export async function startRecordCapture(
   return live.start({ bridge, session, file, rows });
 }
 
-export function captureLinesOf(file: string): number {
-  return readCaptureLines(file);
-}
 
-export function captureRoundOf(file: string): string {
-  return readCaptureRound(file);
-}
 
-export function captureTextOf(file: string): { readonly text: string; readonly truncated: boolean } {
-  return readCaptureText(file);
-}
 
 export function captureReadOf(file: string): CaptureRead {
   const totalLines = readCaptureLines(file);

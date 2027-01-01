@@ -15,7 +15,6 @@ export function createFactTransportRuntime(): FactTransportRuntime {
 const slot = createRuntimeSlot(createFactTransportRuntime());
 
 export const installFactTransportRuntime = slot.install;
-export const factTransportRuntime = slot.current;
 
 export function factChannel(): FactChannel {
   return slot.current().channel;

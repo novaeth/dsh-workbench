@@ -9,7 +9,6 @@ import {
 } from './long-task-state';
 import styles from './LongTaskDot.module.css';
 
-export type LongTaskHoverProps = LongTaskStateProps;
 
 export const LongTaskHover = ({ sessionId, t }: LongTaskStateProps): JSX.Element | null => {
   const edition = useRuntimeSidebarEdition();

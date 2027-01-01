@@ -9,7 +9,6 @@ import { marketBranchOk, parseSourceConfig } from '@dsh-workbench/shared/host-in
 import type { MarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 
-export const MARKET_SOURCES_ACTION_RESOURCE = MARKET_SOURCES_RESOURCE;
 
 export function marketSourcesRoutes(store: MarketSourcesStore): RouteTable {
   return {

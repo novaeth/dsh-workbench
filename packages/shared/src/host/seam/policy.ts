@@ -3,7 +3,6 @@ import { hostInside } from '../runtime/fs/inside.js';
 import type { DenialScope, SeamMode, SeamModeReason, SeamPolicy, SeamSource, WriteIntent } from './intent.js';
 import { SeamError } from './intent.js';
 
-export const SEAM_MODES: readonly SeamMode[] = ['read-only', 'workspace-write', 'danger-full-access'];
 
 
 export const WINDOWS_MODULE_SANDBOX_ENV = 'DSH_WORKBENCH_WINDOWS_MODULE_SANDBOX';

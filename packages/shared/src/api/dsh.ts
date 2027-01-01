@@ -18,9 +18,8 @@ import type {} from '@deepseek-ai/dsh-user-approval';
 import type {} from '@deepseek-ai/dsh-workspace';
 
 import type { Context } from '@deepseek-ai/cordis';
-import type { Entry } from '@deepseek-ai/cordis-plugin-loader';
 import type { Agent, AgentHandle, AgentOptions, AgentRegistry } from '@deepseek-ai/dsh-agent';
-import type { SubagentActivation, SubagentResult, SubagentRuntime } from '@deepseek-ai/dsh-subagent';
+import type { SubagentRuntime } from '@deepseek-ai/dsh-subagent';
 import type { AgentPresetRegistry, PresetDefinition } from '@deepseek-ai/dsh-agent-preset-registry';
 import type { ProfileContext } from '@deepseek-ai/dsh-app-boot';
 import type { IndexInjection, WebRoute } from '@deepseek-ai/dsh-host-webserver';
@@ -100,8 +99,6 @@ export type DshAgentPresetUnregister = Awaited<ReturnType<AgentPresetRegistry['r
 export type DshAgentPresetRegistry = Pick<AgentPresetRegistry, 'list' | 'readDocument' | 'register'> &
   Partial<Pick<AgentPresetRegistry, 'remoteExportList'>>;
 
-/** dsh loader 里的一行：插件名与它收到的原始 config。 */
-export type DshLoaderEntry = Entry;
 
 /** 要注册进 dsh 的一把工具：模型面 schema、输出声明与执行体。 */
 export type { ToolDefinition as DshToolDefinition };
@@ -161,17 +158,11 @@ export interface DshAttachmentStore {
 /** 宿主侧的 agent 名册（服务名 `agents`）：按会话 id 找活着的 agent，也能自己起一条。 */
 export type DshAgentRegistry = Pick<AgentRegistry, 'get' | 'create'>;
 
-/** 自己起一条 agent 时给的那份：会话 id、会话元数据（目录 / 来源 / 模式）与模型选择。 */
-export type DshCreateAgentOptions = Parameters<AgentRegistry['create']>[0];
 
 /** 子代理服务（服务名 `subagents`）：按 provider 起一条受管子 agent。 */
 export type DshSubagentRuntime = Pick<SubagentRuntime, 'startActivation' | 'getProvider'>;
 
-/** 一条起好的子 agent：身份、结果与收摊。 */
-export type DshSubagentActivation = SubagentActivation;
 
-/** 子 agent 跑完的结果：最后一条回复、可选的结构化值、停止原因。 */
-export type DshSubagentResult = SubagentResult;
 
 /** 一条消息内容块（子 agent 的 prompt 与输出都是它）。 */
 export type DshContentBlock = ContentBlock;

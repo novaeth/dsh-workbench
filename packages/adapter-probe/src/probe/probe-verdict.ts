@@ -49,15 +49,6 @@ function sourceUpdatePlan(
   return undefined;
 }
 
-export function upgradeLine(
-  need: ExtensionNeed,
-  command: string,
-  latest: string,
-  sources: readonly SupplySource[],
-  context: ProbeContext = probeContextOf(),
-): string | undefined {
-  return sourceUpdatePlan(need, command, latest, sources, context)?.command;
-}
 
 function firstResolvable(
   need: ExtensionNeed,

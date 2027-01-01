@@ -182,6 +182,3 @@ export function opencliBrowserCaptureOf(text: string): readonly BrowserCaptureRo
   return out;
 }
 
-export function opencliCaptureLinesOf(rows: readonly BrowserCaptureRow[]): string {
-  return rows.map((one) => JSON.stringify(one)).join('\n');
-}

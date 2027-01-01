@@ -2,18 +2,11 @@ import type { RequestPlan } from '../../contract/readers/data.js';
 import { timeoutProblemOf } from '../../contract/data-limits.js';
 import { authLossProblemsOf } from '../git/auth-loss.js';
 import {
-  DEFAULT_LOOP,
-  DEFAULT_MAX_BYTES,
-  DEFAULT_TIMEOUT_MS,
   MAX_STEPS,
   requestProblemsOf,
   type PageProblem,
 } from './page-probe-runtime.js';
 
-export const PLAN_MAX_STEPS = MAX_STEPS;
-export const PLAN_DEFAULT_TIMEOUT_MS = DEFAULT_TIMEOUT_MS;
-export const PLAN_DEFAULT_LOOP = DEFAULT_LOOP;
-export const PLAN_DEFAULT_MAX_BYTES = DEFAULT_MAX_BYTES;
 
 export interface PlanProblem {
   readonly path: string;

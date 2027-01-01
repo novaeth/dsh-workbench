@@ -1,4 +1,3 @@
-import type { ShellResult } from '../shell/shell.js';
 import type { ShellKind } from '../platform/ops/shell-text.js';
 import type { WriteIntent } from './intent.js';
 
@@ -14,9 +13,6 @@ export type SeamTarget =
   | { readonly argv: readonly string[] }
   | { readonly line: string; readonly shellKind?: SeamShellKind | undefined };
 
-export interface SeamOutcomeWithTarget extends ShellResult {
-  readonly outcome?: 'exited' | 'timed-out' | 'spawn-failed';
-}
 
 export interface SpawnRequest {
   readonly target: SeamTarget;

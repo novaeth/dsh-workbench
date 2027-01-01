@@ -37,11 +37,6 @@ export function stepGuidanceOf(step: string | null): StepGuidance | undefined {
   }
 }
 
-export function stepGuidanceFor(step: string): StepGuidance {
-  const guidance = stepGuidanceOf(step);
-  if (guidance === undefined) throw new Error(`流程步骤没有指引：${step}`);
-  return guidance;
-}
 
 export function flowPacksOf(step: string | null): readonly PackId[] {
   const guidance = stepGuidanceOf(step);

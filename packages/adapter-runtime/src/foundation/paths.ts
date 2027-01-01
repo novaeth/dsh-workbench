@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { OPENCLI_NPM_PACKAGE } from './opencli-identity.js';
 import { opencliRuntimePathsOf } from './opencli-command-face.js';
 
-export const OPENCLI_RUNTIME_ID = 'opencli';
 export { OPENCLI_MANIFEST_FILE } from './opencli-command-face.js';
 export { OPENCLI_NPM_PACKAGE };
 
@@ -24,9 +23,6 @@ export function vendorPeerLink(): { readonly dir: string; readonly parent: strin
 }
 export const libsPrefix = (): string => runtime().libsPrefix;
 export const libsBinDir = (): string => runtime().libsBinDir;
-export function libsBinDirOf(workbenchRoot: string): string {
-  return opencliRuntimePathsOf({ root: join(workbenchRoot, OPENCLI_RUNTIME_ID) }).libsBinDir;
-}
 export const toolchainOpencliDir = (): string => runtime().toolchainPackageDir;
 export const npmCacheDir = (): string => runtime().npmCacheDir;
 export const pnpmStoreDir = (): string => runtime().pnpmStoreDir;

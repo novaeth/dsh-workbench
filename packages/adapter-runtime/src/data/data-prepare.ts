@@ -12,7 +12,6 @@ import {
 } from '@dsh-workbench/shared/host-internal/data';
 import { allFailure, failure } from './result.js';
 
-export type DataPrepareMode = 'request' | 'submit' | 'requestMany' | 'plan' | 'submitPlan';
 
 export interface DataPrepareRecipeInput {
   readonly mode: 'request' | 'submit';

@@ -42,7 +42,6 @@ export interface ProfilePort {
   selfUpdateView(profile: string): WorkbenchSelfUpdate | undefined;
 }
 
-export type SupplyPluginSource = ResolvedPluginSource;
 
 export interface SupplyPackageRoute {
   readonly kind: PluginPackageKind | 'dsh-bundle' | 'dsh-module' | 'neither';

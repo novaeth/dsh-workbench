@@ -1,9 +1,7 @@
 import type { CallOverrides, RequestRecipe } from '../../contract/readers/data.js';
 import { overrideProblemOf, recipeAuthOf, recipeProblemOf } from './recipe-rules.js';
-import type { ResponseSpec } from './page-probe-response.js';
 import { resolvePageRequest, type ResolvedPageRequest } from './page-request.js';
 
-export type RecipeWireResponse = ResponseSpec;
 
 export type RecipeWire = ResolvedPageRequest;
 

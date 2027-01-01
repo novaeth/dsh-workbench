@@ -40,7 +40,6 @@ import { platformOf } from '../platform/facts.js';
 import {
   denialScopeOf,
   moduleCommandPolicyOf,
-  narrowerMode,
   pathsPolicy,
   policyOf,
   productPolicy,
@@ -427,8 +426,5 @@ export function createSeam(ports: SeamPorts): Seam {
   };
 }
 
-export function sealedPolicyOf(policy: SeamPolicy, ceiling: SeamMode): SeamPolicy {
-  return { mode: narrowerMode(ceiling, policy.mode), workspaceRoot: policy.workspaceRoot };
-}
 
 export { pathsPolicy, policyOf, productPolicy, workspacePolicy };

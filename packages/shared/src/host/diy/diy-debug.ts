@@ -1,4 +1,3 @@
-import { clockStampOf } from '../runtime/time.js';
 import { debugRefusalOf } from './hold-refusal.js';
 import { beginMove, createHold } from './hold.js';
 import { releaseBy } from './hold-release.js';
@@ -101,6 +100,3 @@ export function createDebugStore(): DebugStore {
 }
 
 
-export function debugOwnerText(state: DebugState): string {
-  return `会话 ${state.sessionId}（自 ${clockStampOf(state.startedAt)} 起在调试 ${state.unit}）`;
-}

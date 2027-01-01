@@ -17,7 +17,6 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type {} from '@deepseek-ai/dsh-subagent';
 import type { Context } from '@deepseek-ai/cordis';
-import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type { SidebarRenderedSlot } from './sidebar-contract.js';
 import type { PropsRenderSlots, SlotLabel, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots';
 import type { SessionInput as OfficialSessionInput } from '@deepseek-ai/dsh-client-ui-conversation/client';
@@ -225,39 +224,6 @@ export type PanelEntry = {
 export type RenderSlot = PropsRenderSlots<
   SidebarRenderedSlot
 >['renderSlot'];
-
-/**
- * 往 dsh 插槽注册一项要给的参数（官方 register 的第一个位置）。
- */
-export type SlotRegisterOptions = Parameters<SlotRegistry['register']>[0];
-
-/**
- * 起一个新会话时能带的选项；外壳只带 agent 预设这一项。
- */
-export type DshSessionStartOptions = Pick<
-  import('@deepseek-ai/dsh-client-ui-workspace/client').StartSessionOptions,
-  'agentPreset'
->;
-
-/**
- * 工作区写口回的那点事实（新 id 或新标题）；字段都可能缺，缺了按「没写回」算。
- */
-export type DshWorkspaceWritten = Pick<OfficialWorkspaceView, 'workspaceId' | 'title'>;
-
-/**
- * dsh 远端会话写口（`remote:session`）：建会话。
- */
-export type DshSessionsRemote = Pick<DshClientRemoteSession, 'create'>;
-
-type DshClientRemoteSession = import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['session'];
-
-/**
- * remote:agentPresets 写口：给还没开跑的会话挑模式，读名册里的默认模式。
- */
-export type DshAgentPresetsRemote = Pick<
-  import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['agentPresets'],
-  'select' | 'list'
->;
 
 /**
  * 某一个会话的输入框句柄；外壳借它插引用与弹提示，caretSpan 是外壳要的额外一位。

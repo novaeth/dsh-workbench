@@ -178,13 +178,6 @@ function desktopNodeOf(
   return exists(path) ? { desktop: true, path } : { desktop: true };
 }
 
-export function desktopNodeBinary(
-  proc: ToolchainProcess = process,
-  platform: NodeJS.Platform = process.platform,
-  exists: (path: string) => boolean = existsSync,
-): string | undefined {
-  return desktopNodeOf(proc, platform, exists).path;
-}
 
 export function desktopNodeShim(
   proc: ToolchainProcess = process,

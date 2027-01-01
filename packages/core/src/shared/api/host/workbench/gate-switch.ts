@@ -23,6 +23,3 @@ export function gateCredentialSwitch(): GateCredentialSwitch {
   return SNAPSHOT;
 }
 
-export function gateCredentialEnabled(): boolean {
-  return SNAPSHOT.enabled;
-}

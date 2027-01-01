@@ -170,17 +170,7 @@ async function replaceBundleOf(
   return settle(deps, spec, options, await installOnce(deps, spec, options));
 }
 
-export const installDshBundle = (
-  ports: MarketRoutePorts,
-  spec: string,
-  options?: BundleInstallOptions,
-): Promise<BundleInstallOutcome> => installBundleOf(callOf(ports, { spec, options }), spec, options);
 
-export const replaceDshBundle = (
-  ports: MarketRoutePorts,
-  spec: string,
-  options?: BundleInstallOptions,
-): Promise<BundleInstallOutcome> => replaceBundleOf(callOf(ports, { spec, options }), spec, options);
 
 export async function replaceRouted(
   ports: MarketRoutePorts,

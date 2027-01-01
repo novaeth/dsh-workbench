@@ -49,7 +49,7 @@ function noPromptGaps() {
   const exec = read(pkg('src/shared/api/host/git/git-exec.ts'));
   const policy = read(join(SHARED_SRC, 'host/platform/integration/env-policy.ts'));
   if (!runner.includes('gitNoPromptProcessEnv')) gaps.push('git-process 没用共用的禁交互环境');
-  if (!exec.includes('promptlessGitEnvOf') || !exec.includes('promptlessProcessEnvOf')) {
+  if (!exec.includes('promptlessProcessEnvOf')) {
     gaps.push('git-exec 没接 env-policy');
   }
   for (const name of ['GIT_TERMINAL_PROMPT', 'GIT_ASKPASS', 'SSH_ASKPASS_REQUIRE']) {

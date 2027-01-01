@@ -23,9 +23,6 @@ export function dshRouteKindOf(raw: unknown): 'dsh-bundle' | 'workbench-module' 
   return typeof unit === 'string' && unit.trim() !== '' ? 'workbench-module' : undefined;
 }
 
-export function dshMarkersOf(raw: unknown): boolean {
-  return dshRouteKindOf(raw) !== undefined;
-}
 
 export function verdictOf(dir: string, manifestFile: string): PackageVerdict | undefined {
   const plugin = pluginAt(dir, manifestFile);
