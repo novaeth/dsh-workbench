@@ -9,7 +9,7 @@ import type { ApprovalCall, ApprovalFacts, ApprovalPolicy } from '../tool/tool-a
 import type { ParseTable } from '../tool/write-tool.js';
 import type { ValueHandoff } from '../value-handoff.js';
 import type { WorkspaceStore } from '../../runtime/fs/workspace-store.js';
-import type { DataReader } from '../../../contract/readers/data.js';
+import type { UnitDataReader } from './unit-data.js';
 import type { LibReader } from '../../../contract/readers/lib.js';
 import type { HostKit } from './host-kit.js';
 
@@ -37,8 +37,8 @@ export interface UnitMountDeps extends HostKit {
   readonly ownedUnits: () => readonly string[];
   /** 可安装单元 id；没有这个能力时 undefined。 */
   readonly installable?: (() => readonly string[]) | undefined;
-  /** 站点数据读取：request / plan / submitPlan。 */
-  readonly data: DataReader;
+  /** 站点数据读取：read / plan 加配方与写方法。 */
+  readonly data: UnitDataReader;
   /** 工作台编排出的只读环境变量；不要直接改。 */
   readonly env?: Readonly<Record<string, string | undefined>> | undefined;
   /** 共用依赖读取；没有时 undefined。 */

@@ -4,10 +4,9 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { UnitManifest } from '../contract/unit.js';
 import type { ToolDefinition } from '../contract/unit/module-context.js';
-import type { DataError } from '../contract/readers/data.js';
 import type { LibReader } from '../contract/readers/lib.js';
 import type { LongTaskSnapshot, LongTaskTreeDefinition, LongTaskTreeRegistry } from '../contract/long-task/tree.js';
-import { scopedDataReader } from '../host/unit/face/unit-data.js';
+import { missingDataReaderOf, scopedDataReader } from '../host/unit/face/unit-data.js';
 import { createHostKit } from '../host/unit/face/host-kit.js';
 import type { UnitModuleFace, UnitMountDeps, UnitMountResult } from '../host/unit/face/unit-face.js';
 import { UNIT_MOUNT_DEP_NAMES } from '../host/unit/face/unit-mount-deps.js';
@@ -17,7 +16,6 @@ import { hostSurface } from '../host/platform/integration/host-surface.js';
 import type { ModuleStore, WorkspaceStore } from '../host/runtime/fs/workspace-store.js';
 import { createSeam } from '../host/seam/run.js';
 import { createUnitSeam, type UnitSeam } from '../host/seam/unit-seam.js';
-import { createFailingDataReader } from './data.js';
 import { createFakeShell } from './host-fakes.js';
 import { createFakeHostContext } from './module-face-probe.js';
 
@@ -251,11 +249,7 @@ export function probeUnitMount(face: UnitModuleFace, manifest: UnitManifest): Un
       rmSync(probeSeam.root, { recursive: true, force: true });
     }
   };
-  const missingData: DataError = {
-    code: 'invalid-request',
-    message: 'gate: 没有注入 DataReader（模块只能通过 deps.data 读取数据）',
-  };
-  const data = scopedDataReader(createFailingDataReader(missingData), manifest.host.origins, manifest.host.sites);
+  const data = scopedDataReader(missingDataReaderOf(), manifest.host.origins, manifest.host.sites);
   const kit = createHostKit({
     libInstallCommand: () => '',
     surface: hostSurface(),

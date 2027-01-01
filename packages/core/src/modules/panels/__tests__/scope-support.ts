@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
 import type { UnitManifest, UnitTool } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
-import { createNoopDataReader,
+import { createNoopUnitDataReader,
 } from '@dsh-workbench/shared/testing';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { createWorkspaceStore, type WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
@@ -97,7 +97,7 @@ export function gate(
     manifests: () => manifests,
     ownedUnits: () => owned,
     store: createWorkspaceStore({ root }),
-    data: createNoopDataReader(),
+    data: createNoopUnitDataReader(),
     ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
   });
 }

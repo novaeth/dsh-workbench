@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createAdapterSet } from '../index.js';
+import type { RuntimeDataReader } from '@dsh-workbench/adapter-runtime';
 
 const homes: string[] = [];
 
@@ -46,7 +47,7 @@ describe('AdapterSet · 公共通道', () => {
     const home = homeWithCli('2.2.0');
     const { set, fake } = setWith([replyOf()]);
 
-    const result = await set.data.request(COOKIE);
+    const result = await (set.data as RuntimeDataReader).request(COOKIE);
 
     expect(result).toEqual({ ok: true, data: { balance: 3 } });
     const site = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'workbench');

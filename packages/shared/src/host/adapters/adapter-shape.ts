@@ -8,6 +8,11 @@ export const ADAPTER_MEMBERS = [
 
 export type AdapterMember = (typeof ADAPTER_MEMBERS)[number];
 
+export function requiredAdapterMethodsOf(member: Exclude<AdapterMember, 'supply'>, version: number): readonly string[] {
+  if (member === 'data') return version === 2 ? LEGACY_V2_DATA_METHODS : ADAPTER_METHODS.data;
+  return ADAPTER_METHODS[member];
+}
+
 type FlatAdapterMember = Exclude<AdapterMember, 'supply'>;
 
 export type AdapterPortOf<M extends AdapterMember> = Exclude<AdapterSet[M], undefined>;
@@ -16,8 +21,10 @@ type SupplyPortOf = AdapterPortOf<'supply'>;
 
 type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
 
+export const LEGACY_V2_DATA_METHODS = ['read', 'request', 'requestMany', 'submit', 'plan', 'submitPlan'] as const;
+
 export const ADAPTER_METHODS = {
-  data: ['read', 'request', 'requestMany', 'submit', 'plan', 'submitPlan'],
+  data: ['read', 'plan'],
   libs: ['load'],
   browserBridge: ['tools', 'run'],
   profile: ['dirOf', 'selfUpdateView'],

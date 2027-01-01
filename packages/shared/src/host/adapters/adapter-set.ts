@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { DshHostContext } from '../../api/dsh.js';
 import {
-  ADAPTER_SET_API_VERSION,
   SUPPORTED_ADAPTER_API_VERSIONS,
   type AdapterOverride,
   type AdapterSet,
@@ -13,9 +12,9 @@ import {
 import {
   ADAPTER_IDENTITY_TEXT_FIELDS,
   ADAPTER_MEMBERS,
-  ADAPTER_METHODS,
   REQUIRED_ADAPTER_MEMBERS,
   SUPPLY_METHODS,
+  requiredAdapterMethodsOf,
   type AdapterMember,
 } from './adapter-shape.js';
 import { profileDirOf } from '../supply/install/installed-module.js';
@@ -130,7 +129,7 @@ export function validateAdapterSet(value: unknown, spec: string): AdapterSetLoad
   if (version === undefined || !SUPPORTED_ADAPTER_API_VERSIONS.includes(version)) {
     return failure(
       'incompatible-version',
-      `${spec} 的适配器协议版本是 ${String(record['apiVersion'])}，工作台只认 v${ADAPTER_SET_API_VERSION}；v1 集合要补 data.plan 与 data.submitPlan 并升到 v2`,
+      `${spec} 的适配器协议版本是 ${String(record['apiVersion'])}，工作台只认 ${SUPPORTED_ADAPTER_API_VERSIONS.map((one) => `v${String(one)}`).join(' / ')}；v3 只需 data.read 与 data.plan，v2 兼容窗仍按旧六方法校验`,
       spec,
     );
   }
@@ -164,13 +163,13 @@ export function validateAdapterSet(value: unknown, spec: string): AdapterSetLoad
       }
       continue;
     }
-    for (const method of ADAPTER_METHODS[member]) {
+    for (const method of requiredAdapterMethodsOf(member, version)) {
       if (typeof methodOf(record, member, method) !== 'function') missing.push(`${member}.${method}`);
     }
   }
   if (missing.length > 0) {
     const hint = missing.includes('data.submitPlan')
-      ? '（适配器集合要补写计划 data.submitPlan）'
+      ? '（v2 兼容窗适配器集合要补写计划 data.submitPlan）'
       : missing.includes('data.plan')
         ? '（适配器集合要补多跳读取 data.plan）'
         : '';

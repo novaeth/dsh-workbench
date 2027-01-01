@@ -12,7 +12,7 @@ packages/shared/src/host/diy/diy-preset.ts|DiyPresetDeclaration=all
 packages/shared/src/host/runtime/fs/workspace-store.ts|WorkspaceStore=for
 packages/shared/src/host/unit/long-task-host.ts|LongTaskHost=define,treeSnapshots,runs
 packages/shared/src/host/ai/port.ts|AiPort=ask,askJson,askRich,agent
-packages/shared/src/contract/readers/data.ts|DataReader=read,request,requestMany,plan,submitPlan,submit|DataCallOptions=all
+packages/shared/src/contract/readers/data.ts|DataReader=read,plan|DataCallOptions=all
 packages/shared/src/contract/unit/unit-capability.ts|NeedState=required
 packages/shared/src/host/ai/types.ts|AiRequest=prompt,images,schema,signal,onStep,onDelta,model,temperature,retry,timeoutMs,strict
 packages/shared/src/components/card/frame/board-module.ts|BoardModuleProps=all|CardView=loadingRows|CardViewCustomProps=all|ApprovalPlanData=all|ApprovalPlanExtra=all

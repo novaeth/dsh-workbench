@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createNoopDataReader } from '@dsh-workbench/shared/testing';
+import { createNoopUnitDataReader } from '@dsh-workbench/shared/testing';
 import type { HostContext, UnitManifest } from '@dsh-workbench/shared';
 import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
 import { type McpServerPacks } from '@dsh-workbench/shared/host-internal/adapters';
@@ -166,7 +166,7 @@ function mount(
     manifests: () => [panelsUnit, boardUnit, ...extra],
     ownedUnits: () => [panelsUnit.id, 'board-x', ...ownedExtra],
     store: store(),
-    data: createNoopDataReader(),
+    data: createNoopUnitDataReader(),
     ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
   });
   mounted.registerTools();

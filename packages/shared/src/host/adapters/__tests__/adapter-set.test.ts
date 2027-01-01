@@ -226,7 +226,7 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
         run: async () => ({ ok: true, stdout: '', stderr: '', exitCode: 0, timedOut: false, truncated: false }),
       },
     });
-    const loaded = validateAdapterSet({ apiVersion: 2, id: 'only-data', version: '1.0.0', data: fakeAdapterSet().data }, 'only-data');
+    const loaded = validateAdapterSet({ apiVersion: 3, id: 'only-data', version: '1.0.0', data: fakeAdapterSet().data }, 'only-data');
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
     const merged = overlayAdapterSet(defaults, loaded.set);
@@ -330,6 +330,76 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
     const loaded = await loadAdapterSet(ctxOf(dir), 'fixture-set');
     expect(loaded).toMatchObject({ ok: false, failure: 'missing-member' });
     expect(loaded.ok ? '' : loaded.detail).toContain('data.submitPlan');
+  });
+
+  it('v3 集合只要 data.read 与 data.plan，旧四法可省略', () => {
+    const loaded = validateAdapterSet(
+      {
+        apiVersion: 3,
+        id: 'v3-minimal',
+        version: '1.0.0',
+        data: {
+          read: async () => ({ ok: true, data: {} }),
+          plan: async () => ({}),
+        },
+      },
+      'v3-minimal',
+    );
+    expect(loaded.ok).toBe(true);
+  });
+
+  it('v3 集合缺 data.plan 算缺成员，不再要求 request / submitPlan', () => {
+    const loaded = validateAdapterSet(
+      {
+        apiVersion: 3,
+        id: 'v3-no-plan',
+        version: '1.0.0',
+        data: { read: async () => ({ ok: true, data: {} }) },
+      },
+      'v3-no-plan',
+    );
+    expect(loaded).toMatchObject({ ok: false, failure: 'missing-member' });
+    if (!loaded.ok) expect(loaded.detail).toContain('data.plan');
+  });
+
+  it('v2 兼容窗仍要求旧六法：少了 data.request 就拒绝', () => {
+    const loaded = validateAdapterSet(
+      {
+        apiVersion: 2,
+        id: 'v2-no-request',
+        version: '1.0.0',
+        data: {
+          read: async () => ({ ok: true, data: {} }),
+          requestMany: async () => ({}),
+          submit: async () => ({ ok: true, data: {} }),
+          plan: async () => ({}),
+          submitPlan: async () => ({}),
+        },
+      },
+      'v2-no-request',
+    );
+    expect(loaded).toMatchObject({ ok: false, failure: 'missing-member' });
+    if (!loaded.ok) expect(loaded.detail).toContain('data.request');
+  });
+
+  it('v3 集合带旧四法也兼容：多余方法被忽略', () => {
+    const loaded = validateAdapterSet(
+      {
+        apiVersion: 3,
+        id: 'v3-with-legacy-methods',
+        version: '1.0.0',
+        data: {
+          read: async () => ({ ok: true, data: {} }),
+          request: async () => ({ ok: true, data: {} }),
+          requestMany: async () => ({}),
+          submit: async () => ({ ok: true, data: {} }),
+          plan: async () => ({}),
+          submitPlan: async () => ({}),
+        },
+      },
+      'v3-with-legacy-methods',
+    );
+    expect(loaded.ok).toBe(true);
   });
 
   it('data.plan 给了但不是函数，算缺成员', async () => {

@@ -4,7 +4,6 @@ import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type {
   CallOverrides,
   DataCallOptions,
-  DataReader,
   DataRequest,
   DataResult,
   PlanStepResult,
@@ -21,7 +20,7 @@ import { createCommandRead } from './command-read.js';
 import { createSessionLease } from './session-lease.js';
 import { submitPlanOf, type SubmitRun } from './submit-plan.js';
 import { prepareDataOf } from './data-prepare.js';
-import { sessionOf, writeSessionOf, type DataReaderOptions } from './types.js';
+import { sessionOf, writeSessionOf, type DataReaderOptions, type RuntimeDataReader } from './types.js';
 import { allFailure, answerFailureOf, asRecord, failure } from './result.js';
 import { createChannelReader } from './channel.js';
 import { createScriptedPage, recipePageInput } from './scriptedPage.js';
@@ -30,9 +29,9 @@ export * from './channel-plugin.js';
 export * from './legacy-upgrade.js';
 export * from './user-adapters.js';
 export type { QueueWaitEvent } from './session-lease.js';
-export type { DataReaderOptions, SaveBytes, SaveBytesInput } from './types.js';
+export type { DataReaderOptions, RuntimeDataReader, SaveBytes, SaveBytesInput } from './types.js';
 
-export function createDataReader(options: DataReaderOptions = {}): DataReader {
+export function createDataReader(options: DataReaderOptions = {}): RuntimeDataReader {
   const fetchOf = options.fetch ?? globalThis.fetch;
   const command = options.command ?? 'opencli';
   const lease = createSessionLease({

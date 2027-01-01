@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DataReader, RecipeResults, RequestPlan, RequestRecipe } from '../../../contract/readers/data.js';
-import { scopedDataReader } from '../face/unit-data.js';
+import { scopedDataReader, type UnitDataReader } from '../face/unit-data.js';
 
-function readerOf(overrides: Partial<DataReader> = {}): DataReader {
+function readerOf(overrides: Partial<UnitDataReader> = {}): UnitDataReader {
   return {
     read: async <T = unknown>() => ({ ok: true, data: 'read' as T }),
     request: async <T = unknown>() => ({ ok: true, data: 'request' as T }),
@@ -98,6 +98,21 @@ describe('scopedDataReader', () => {
   it('空 origins = 一个都不放行', async () => {
     const scoped = scopedDataReader(readerOf(), []);
     expect(await scoped.plan(plan)).toMatchObject({ one: { ok: false } });
+  });
+
+  it('v3 适配器只有 read + plan 时，配方与写方法回同形失败，不抛', async () => {
+    const narrow: DataReader = {
+      read: async <T = unknown>() => ({ ok: true, data: 'read' as T }),
+      plan: async () => ({ one: { ok: true, data: 2 } }),
+    };
+    const scoped = scopedDataReader(narrow, ['https://a.example.com']);
+    const allowed = { origin: 'https://a.example.com', request: { method: 'GET' as const, path: '/x' } };
+    expect(await scoped.request(allowed)).toMatchObject({ ok: false, error: { code: 'invalid-request' } });
+    expect(await scoped.submit(allowed)).toMatchObject({ ok: false, error: { code: 'invalid-request' } });
+    expect((await scoped.requestMany(allowed, { one: {} }))['one']).toMatchObject({ ok: false });
+    expect(
+      (await scoped.submitPlan(plan, { idempotencyKey: 'k', confirm: () => true }))['one'],
+    ).toMatchObject({ ok: false });
   });
 
   it('submitPlan 也受 origin 约束', async () => {

@@ -9,11 +9,11 @@ describe('适配器契约从形状事实派生', () => {
     expect(adapterContractGaps(fakeAdapterSet(), ctx)).toEqual([]);
   });
 
-  it('缺 data.submitPlan 仍由成员校验点名', () => {
+  it('缺 data.plan 仍由成员校验点名', () => {
     const base = fakeAdapterSet();
-    const data = { ...base.data, submitPlan: undefined };
+    const data = { ...base.data, plan: undefined };
     const gaps = adapterContractGaps(fakeAdapterSet({ data: data as unknown as typeof base.data }), ctx);
-    expect(gaps).toEqual(['成员不全：契约 少了 data.submitPlan（适配器集合要补写计划 data.submitPlan）']);
+    expect(gaps).toEqual(['成员不全：契约 少了 data.plan（适配器集合要补多跳读取 data.plan）']);
   });
 
   it('能力位为真却缺对应端口会点名；能力位为假却塞空桩也会点名', () => {

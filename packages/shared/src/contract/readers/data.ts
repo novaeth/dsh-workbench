@@ -235,32 +235,14 @@ export interface SubmitPlanOptions extends DataCallOptions {
   readonly onStep?: ((step: PlanStep, index: number, result: PlanStepResult<unknown>) => void) | undefined;
 }
 
-/** 站点数据读取：按请求 / 配方 / 计划读，写只走 submit / submitPlan。 */
+export const DATA_READER_MISSING_MESSAGE = '没有注入 DataReader：模块只能走 deps.data 读数据';
+
+/** 宿主数据接缝：直接读一条请求，或跑一份读取计划；配方 / 写计划属于适配器扩展与模块数据端口。 */
 export interface DataReader {
   /** 直接执行一条 DataRequest。 */
   read<T = unknown>(request: DataRequest, options?: DataCallOptions): Promise<DataResult<T>>;
-  /** 按配方读一条；overrides 盖配方里的变量。 */
-  request<T = unknown>(
-    recipe: RequestRecipe,
-    overrides?: CallOverrides,
-    options?: DataCallOptions,
-  ): Promise<DataResult<T>>;
-  /** 同一配方多条调用一起读；只读 GET，写仍走 submit。 */
-  requestMany<T = unknown>(
-    recipe: RequestRecipe,
-    calls: RecipeCalls,
-    options?: DataCallOptions,
-  ): Promise<RecipeResults<T>>;
   /** 跑一个只读计划。 */
   plan(plan: RequestPlan, options?: DataCallOptions): Promise<PlanResults>;
-  /** 跑写计划；confirm 返回 false 就停，idempotencyKey 防重复。 */
-  submitPlan(plan: RequestPlan, options: SubmitPlanOptions): Promise<PlanResults>;
-  /** 按配方写一条。 */
-  submit<T = unknown>(
-    recipe: RequestRecipe,
-    overrides?: CallOverrides,
-    options?: DataCallOptions,
-  ): Promise<DataResult<T>>;
   /** 释放读取器长期持有的资源（空闲回收定时器）；可重复调用。 */
   dispose?(): void;
 }

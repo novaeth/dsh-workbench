@@ -109,7 +109,7 @@ describe('挂载探针：完整 UnitMountDeps', () => {
       ok: false,
       error: {
         code: 'invalid-request',
-        message: 'gate: 没有注入 DataReader（模块只能通过 deps.data 读取数据）',
+        message: '没有注入 DataReader：模块只能走 deps.data 读数据',
       },
     };
     expect(await deps().data.read({ kind: 'http', url: 'https://example.com/x' })).toEqual(expected);

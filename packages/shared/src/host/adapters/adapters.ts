@@ -12,9 +12,9 @@ import type {
 
 export const WORKBENCH_ADAPTERS = 'workbenchAdapters';
 
-export const ADAPTER_SET_API_VERSION = 2;
+export const ADAPTER_SET_API_VERSION = 3;
 
-export const SUPPORTED_ADAPTER_API_VERSIONS: readonly number[] = [ADAPTER_SET_API_VERSION];
+export const SUPPORTED_ADAPTER_API_VERSIONS: readonly number[] = [2, ADAPTER_SET_API_VERSION];
 
 export interface AdapterSet {
   readonly apiVersion: number;

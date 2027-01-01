@@ -8,7 +8,7 @@ import {
   type ToolScopeContext,
   type UnitOwnedFace,
 } from '@dsh-workbench/shared/host-internal/unit';
-import { createFakeShell, createNoopDataReader,
+import { createFakeShell, createNoopUnitDataReader,
 } from '@dsh-workbench/shared/testing';
 import { mountUnits } from '@/kernel/host/mount-units';
 import { createUnitRegistry, type UnitRegistry } from '@/kernel/host/unit-registry';
@@ -159,7 +159,7 @@ export function harnessOf(options: {
     manifests: () => registry.manifests(),
     ownedUnits: () => [],
     store: options.store,
-    data: createNoopDataReader(),
+    data: createNoopUnitDataReader(),
     ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
   });
 

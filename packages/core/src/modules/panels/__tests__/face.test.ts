@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createFakeShell, createNoopDataReader,
+import { createFakeShell, createNoopUnitDataReader,
 } from '@dsh-workbench/shared/testing';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
@@ -57,7 +57,7 @@ function mount(options: {
     manifests: () => options.manifests,
     ownedUnits: () => [panelsUnit.id],
     store: store(),
-    data: createNoopDataReader(),
+    data: createNoopUnitDataReader(),
     ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
     ...(options.installable === undefined ? {} : { installable: options.installable }),
     ...(options.probe === undefined ? {} : { probe: options.probe }),

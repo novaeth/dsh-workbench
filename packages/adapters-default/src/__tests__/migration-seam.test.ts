@@ -6,6 +6,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { WORKBENCH_SEAM, createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeProcesses, createFakeShell, extensionNeedOf } from '@dsh-workbench/shared/testing';
 import { createAdapterSet } from '../index.js';
+import type { RuntimeDataReader } from '@dsh-workbench/adapter-runtime';
 
 const homes: string[] = [];
 const ENV_KEYS = ['PATH', 'Path', 'DSH_WB_NODE', 'DSH_WB_PNPM', 'npm_config_cache'];
@@ -126,7 +127,7 @@ describe('AdapterSet · 旧插件一次性升级', () => {
     expect(fs.existsSync(oldSite(home, 'demo'))).toBe(false);
     expect(fs.existsSync(path.dirname(oldSite(home, 'demo')))).toBe(false);
 
-    const result = await set.data.request(COOKIE);
+    const result = await (set.data as RuntimeDataReader).request(COOKIE);
     expect(result).toEqual({ ok: true, data: { balance: 3 } });
     const [capability] = await set.probe.probeUnits({
       seam,

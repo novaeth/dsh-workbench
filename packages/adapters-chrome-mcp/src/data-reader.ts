@@ -1,16 +1,12 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type {
-  CallOverrides,
   DataCallOptions,
   DataFailure,
   DataReader,
   DataRequest,
   DataResult,
   PlanResults,
-  RecipeCalls,
-  RecipeResults,
   RequestPlan,
-  RequestRecipe,
 } from '@dsh-workbench/shared';
 import { allSame, planResultsOf, scriptOfPlan } from '@dsh-workbench/shared/host';
 import { CHROME_MCP_RUNTIME } from './runtime-port.js';
@@ -52,32 +48,6 @@ export function createMcpDataReader(options: McpDataReaderOptions): DataReader {
 
   return {
     read,
-    async request<T = unknown>(
-      _recipe: RequestRecipe,
-      _overrides?: CallOverrides,
-      _options?: DataCallOptions,
-    ): Promise<DataResult<T>> {
-      return unsupported('recipe');
-    },
-    async requestMany<T = unknown>(
-      recipe: RequestRecipe,
-      calls: RecipeCalls,
-      _options?: DataCallOptions,
-    ): Promise<RecipeResults<T>> {
-      void recipe;
-      const one = unsupported('requestMany');
-      return Object.fromEntries(Object.keys(calls).map((name) => [name, one])) as RecipeResults<T>;
-    },
-    async submit<T = unknown>(
-      _recipe: RequestRecipe,
-      _overrides?: CallOverrides,
-      _options?: DataCallOptions,
-    ): Promise<DataResult<T>> {
-      return unsupported('submit');
-    },
-    async submitPlan(request: RequestPlan): Promise<PlanResults> {
-      return allSame(request, unsupported('submitPlan').error);
-    },
     async plan(request: RequestPlan, _options?: DataCallOptions): Promise<PlanResults> {
       if (request.steps.some((step) => step.response?.saveAs !== undefined)) {
         return allSame(request, {

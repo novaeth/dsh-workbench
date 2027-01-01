@@ -127,8 +127,11 @@ _Avoid_: 脚本、数据源配置、adapter、用户 adapter（那是插件那�
 
 **读取计划（plan）**：一条读里按顺序打多次请求的那份声明 —— 后一跳用 `{{步骤名}}` / `{{步骤名.路径}}`
 引用前一跳的结果。一次 eval、多次 fetch，凭据仍只在页面里；每步一支结果，失败即停、后面的步标 skipped。
-`plan` 是 `DataReader` 的必备成员；支持 `signal`、`authLoss`、每跳 `elapsedMs`、`repeat` / `while` 分页与 `html` 选择器。
+`plan` 是 `DataReader` 与模块数据端口 `UnitDataReader` 的必备成员；支持 `signal`、`authLoss`、每跳 `elapsedMs`、`repeat` / `while` 分页与 `html` 选择器。
 _Avoid_: 多步配方（那是一条请求多格）、脚本、workflow
+
+**模块数据端口（UnitDataReader）**：模块宿主 `mount({ data })` 拿到的 `deps.data`：宿主数据接缝 `DataReader`（`read` + `plan`，可选 `dispose`）再加配方 / 写四法（`request` / `requestMany` / `submit` / `submitPlan`）。默认适配器与 v2 适配器集合实现全套；v3 集合只要求 `read` + `plan`，模块调到缺的配方 / 写方法时 `scopedDataReader` 统一回 `invalid-request`。
+_Avoid_: 把 `DataReader` 说成六法端口（那只是 v2 兼容窗与 `RuntimeDataReader` 内部扩展）
 
 **流程边界（flow limits）**：流程定义里 retry / forEach / poll / ai 的数值合法边界与截断结果，以及步骤 id 的语法（不含 `.`）。
 _Avoid_: 流程常量、flow 限制

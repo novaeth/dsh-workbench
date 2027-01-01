@@ -50,13 +50,14 @@ describe('默认适配器集合', () => {
   it('createAdapterSet 就是 AdapterSet 的一份完整实现', () => {
     tempHome('wb-default-set-');
     const set = createAdapterSet({ get: () => undefined } as never);
-    expect(set.apiVersion).toBe(2);
+    expect(set.apiVersion).toBe(3);
     expect(set.supply.env).not.toBe(set.supply.modules);
     expect('latestVersion' in set.supply.env).toBe(true);
     expect('installedRoster' in set.supply.modules).toBe(true);
     expect(typeof set.probe.probeUnits).toBe('function');
     expect(typeof set.runtime.seed).toBe('function');
-    expect(typeof set.data.submitPlan).toBe('function');
+    expect(typeof set.data.read).toBe('function');
+    expect(typeof set.data.plan).toBe('function');
     expect(typeof set.plugins.createUnits).toBe('function');
   });
 

@@ -7,7 +7,7 @@ import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { createWorkspaceStore, type WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { createHostKit } from '@dsh-workbench/shared/host-internal/unit';
 import { runtimeLayoutOf } from '@dsh-workbench/shared/host-internal/runtime';
-import { createNoopDataReader,
+import { createNoopUnitDataReader,
 } from '@dsh-workbench/shared/testing';
 import { pluginPanelId, resolvePluginPanels } from '../model/config';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
@@ -212,7 +212,7 @@ function mountHost(manifests: readonly UnitManifest[] = []) {
     manifests: () => manifests,
     ownedUnits: () => [],
     store,
-    data: createNoopDataReader(),
+    data: createNoopUnitDataReader(),
     ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
   });
   const dispose = mounted.registerTools?.() ?? [];

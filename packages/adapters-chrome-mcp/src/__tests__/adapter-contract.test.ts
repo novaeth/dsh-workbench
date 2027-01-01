@@ -39,6 +39,8 @@ describe('适配器契约（Chrome MCP 集合）', () => {
 
   it('浏览器读走 MCP 的 tools/call：navigate + evaluate', async () => {
     const data = set().data;
+    expect('request' in data).toBe(false);
+    expect(Object.keys(data).sort()).toEqual(['plan', 'read']);
     const result = await data.read<{ url: string; title: string }>({
       kind: 'browser',
       url: 'https://example.test/',

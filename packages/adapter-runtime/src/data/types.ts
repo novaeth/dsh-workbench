@@ -1,4 +1,5 @@
 import { BROWSER_READ_SESSION, BROWSER_WRITE_SESSION } from '@dsh-workbench/shared/host-internal/data';
+import type { UnitDataReader } from '@dsh-workbench/shared/host-internal/unit';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { SessionDialect } from '../cli/opencli-session.js';
 import type { QueueWaitEvent } from './session-lease.js';
@@ -10,6 +11,8 @@ export interface SaveBytesInput {
 }
 
 export type SaveBytes = (input: SaveBytesInput) => Promise<unknown>;
+
+export type RuntimeDataReader = UnitDataReader;
 
 export interface DataReaderOptions {
   readonly seam?: Seam | undefined;

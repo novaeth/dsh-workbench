@@ -14,6 +14,7 @@ import {
   createHostKit,
   createLongTaskHost,
   declaredEnvOf,
+  missingDataReaderOf,
   scopedDataReader,
 } from '@dsh-workbench/shared/host-internal/unit';
 import { homedir } from 'node:os';
@@ -172,33 +173,7 @@ export function mountUnits(
   },
 ): UnitsPlan {
   const store = deps.store ?? createWorkspaceStore({ root: null });
-  const missingData = async () => ({
-    ok: false as const,
-    error: { code: 'invalid-request' as const, message: '没有注入 DataReader：模块只能走 deps.data 读数据' },
-  });
-  const failEach = async (plan: { readonly steps?: readonly { readonly name: string }[] }) => {
-    const steps = Array.isArray(plan?.steps) ? plan.steps : [];
-    const out: Record<string, Awaited<ReturnType<typeof missingData>>> = Object.create(null) as Record<
-      string,
-      Awaited<ReturnType<typeof missingData>>
-    >;
-    for (const step of steps) {
-      if (typeof step?.name === 'string') out[step.name] = await missingData();
-    }
-    return out;
-  };
-  const data: DataReader = deps.data ?? {
-    read: missingData,
-    request: missingData,
-    requestMany: async (_recipe, calls) => {
-      const out: Record<string, Awaited<ReturnType<typeof missingData>>> = {};
-      for (const name of Object.keys(calls)) out[name] = await missingData();
-      return out;
-    },
-    submit: missingData,
-    plan: failEach,
-    submitPlan: failEach,
-  };
+  const data: DataReader = deps.data ?? missingDataReaderOf();
   const ownedUnits = deps.ownedUnits ?? (() => []);
   const mounted: MountedUnit[] = [];
   const skipped: Array<{ id: string; missing: readonly string[] }> = [];

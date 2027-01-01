@@ -6,11 +6,11 @@ import { BROWSER_TOOL_KINDS } from './browser-bridge.js';
 import { browserBridgeCapabilitiesOf, browserBridgeOfAdapter } from './adapter-capabilities.js';
 import {
   ADAPTER_CAPABILITY_KEYS,
-  ADAPTER_METHODS,
   MODULE_TEXT_METHODS,
   PROFILE_TERM_KEYS,
   REQUIRED_ADAPTER_MEMBERS,
   RUNTIME_STATUS_SOURCES,
+  requiredAdapterMethodsOf,
 } from './adapter-shape.js';
 
 function isNonEmptyString(value: unknown): boolean {
@@ -118,8 +118,10 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
     else if (!isNonEmptyString(commands[name])) gaps.push(`commands['${name}'] 不是非空字符串`);
   }
 
-  for (const method of ADAPTER_METHODS.data) {
-    if (typeof set.data[method] !== 'function') gaps.push(`data.${method} 不是函数`);
+  for (const method of requiredAdapterMethodsOf('data', set.apiVersion)) {
+    if (typeof (set.data as unknown as Record<string, unknown>)[method] !== 'function') {
+      gaps.push(`data.${method} 不是函数`);
+    }
   }
 
   const modules = set.supply.modules;

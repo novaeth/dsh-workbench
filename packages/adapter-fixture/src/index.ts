@@ -12,13 +12,6 @@ const data: DataReader = {
       request.steps.map((step) => [step.name, { ok: true as const, data: { ...FIXTURE_MARKER, step: step.name } }]),
     ) as PlanResults;
   },
-  submitPlan(request, _options): Promise<PlanResults> {
-    return Promise.resolve(
-      Object.fromEntries(
-        request.steps.map((step) => [step.name, { ok: true as const, data: { ...FIXTURE_MARKER, step: step.name } }]),
-      ) as PlanResults,
-    );
-  },
 };
 
 const supplyPort = fakeSupplyPorts();

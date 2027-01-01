@@ -488,10 +488,11 @@ interface DataError {
 - **浏览器命令会话（browser command）** module（`adapter-runtime/src/browser/browser-command.ts`）拥有浏览器命令的 env / 后台行 / 方言 / 超时 / seam 执行 / 取消 / 一次重试；`browserRead` 保留高层打开策略，失败码与提示统一；DOM 查找由 `browser-bridge → browser-command-line` 的 `find` 承担，孤立原语 `browserFind` 与会话 `find` 方法已删除（ADR-0327）；`opencli.ts` 的插件命令面不并入（ADR-0154）。
 - **浏览器命令尝试（browser command attempt）** module（`adapter-runtime/src/browser/browser-command-attempt.ts`）拥有一次命令尝试的结果形状与 `ShellOutcome → 成功 / 失败` 映射（aborted、timeout、exit 69、权限页、坏输出、启动失败）；各命令只交 argv 与文案，浏览器命令会话只做执行与重试（ADR-0194）。
 - **失败事实（failure facts）** module（`adapter-runtime/src/foundation/failure-facts.ts`）拥有阻断码 → 阻断类别（委托 shared 的 `pageBlockerOf`）、阻断类别 → 固定提示文案与命令失败码 → DataError 码；opencli 命令路径、浏览器读 / 查找与命令读共用它，不再各自保留码表与提示（ADR-0252）。
- - **数据准备（data prepare）** module（`adapter-runtime/src/data/data-prepare.ts`）拥有 DataReader 入口（`request` / `submit` / `requestMany` / `plan` / `submitPlan`）的校验与准备：配方 / calls / 计划校验、origin 检查、只读 GET 限制、执行缝可用性、脚本生成（`scriptOf` / `scriptOfMany` / `scriptOfPlan`）与失败映射、写计划的幂等键 / 分页 / 每步限制，以及 `invalid-request` 错误码 / 消息 / 信封（单条 `DataFailure`、批量 `allFailure`、计划 `allSame`）；入口只保留传输、通道与执行差异（ADR-0247）。
+ - **数据准备（data prepare）** module（`adapter-runtime/src/data/data-prepare.ts`）拥有内部 `RuntimeDataReader` 配方 / 写入口（`request` / `submit` / `requestMany` / `plan` / `submitPlan`）的校验与准备：配方 / calls / 计划校验、origin 检查、只读 GET 限制、执行缝可用性、脚本生成（`scriptOf` / `scriptOfMany` / `scriptOfPlan`）与失败映射、写计划的幂等键 / 分页 / 每步限制，以及 `invalid-request` 错误码 / 消息 / 信封（单条 `DataFailure`、批量 `allFailure`、计划 `allSame`）；传输、通道与执行差异留在实现里（ADR-0247）。
 - **浏览器会话租约（browser session lease）** module（`adapter-runtime/src/data/session-lease.ts`）拥有按会话排队、在飞引用计数、LRU / 空闲过期、写后关闭、进程登记与 dispose；排队超时 / 取消也收尾，会话在最后一个在飞调用结束且发生过写时关闭（ADR-0165）。
 - `command`：宿主执行命令，JSON 解析失败归 `parse`。
 - 未知 `kind` → `invalid-request`。
+- **宿主数据接缝 `DataReader`**（`shared/src/contract/readers/data.ts`）只要求 `read` 与 `plan`（可选 `dispose`）；宿主生产消费只走这两个方法（`extension.ts` 的 `read` 与 `flow/data.ts` 的 `plan`）。配方 / 写方法归 `adapter-runtime` 的 `RuntimeDataReader` 扩展与模块数据端口 `UnitDataReader`（`shared/src/host/unit/face/unit-data.ts`）：`deps.data` 仍是六法端口，默认适配器与 v2 集合完整支持，v3 集合可只给 `read` + `plan`，缺的配方 / 写方法经 `scopedDataReader` 统一回 `invalid-request`（ADR-0461）。
 
 ### 4.4.1 配方（recipe）
 
@@ -506,7 +507,7 @@ type RequestRecipe = {
   response?: { kind: 'json' | 'text'; path?; maxBytes? };
 };
 
-data.request(recipe, overrides?)          // 只许 GET
+data.request(recipe, overrides?)          // 只许 GET（模块数据端口 UnitDataReader）
 data.requestMany(recipe, calls)           // 一次换登录态、并发打 N 条（只许 GET）
 data.submit(recipe, overrides?)           // 写工具里调
 ```
@@ -533,11 +534,11 @@ data.submit(recipe, overrides?)           // 写工具里调
 - **页面结果信封（page-answer）** module（`shared/src/host/data/page-answer.ts`）拥有页面脚本 / 通道回来的 `ok` / `data` / `text` / `value` / `code` / `message` / `hint` 信封读取与 `DataError` 组装；通道、配方、many 与读取计划只交成功字段、默认码与默认消息，通道与 many 保持不透传 hint（ADR-0208）。
 - **配方线上请求（recipe wire）** module（`shared/src/host/data/recipe-wire.ts`）先校验配方再推导一次线上请求（origin / method / url / headers / body / contentType / auth / response / authLoss）；页面脚本、描述与公共通道都从同一份推导读取（ADR-0175）。
  - 四个 DataReader 入口的校验与脚本准备由 **数据准备（data prepare）** module（`adapter-runtime/src/data/data-prepare.ts`）统一拥有；配方到线上请求的推导仍归 recipe-wire（ADR-0175），页面脚本生成仍归 shared 的 `scriptOf` / `scriptOfMany` / `scriptOfPlan`（ADR-0247）。
-- 模块宿主 `mount({ data })`，卡片只消费模块路由，不直接读。
+- 模块宿主 `mount({ data })` 的 `data` 是 `UnitDataReader`：`DataReader`（read + plan）+ 配方 / 写四法；卡片只消费模块路由，不直接读。
 
 ### 4.4.2 读取计划（plan）
 
-`plan` 是 `DataReader` 的**必备成员**，服务「后一跳要用前一跳结果」的多跳读；配方只覆盖单跳。
+`plan` 是 `DataReader` 与 `UnitDataReader` 的**必备成员**，服务「后一跳要用前一跳结果」的多跳读；配方只覆盖单跳。
 
 ```ts
 const out = await data.plan(
@@ -588,13 +589,13 @@ const out = await data.plan(
 - 分页用 `repeat`（数字区间）或 `while`（原始 JSON 的某条路径等于目标值），最多 50 轮；
   HTML 用 `response.kind: 'html'` + `selector` / `fields`。
 - `bytes` 可加 `saveAs: 'attachment'`：宿主把 base64 交给附件服务，结果换成附件引用，不再把大块二进制塞进卡片。
-- 写计划用必备的 `submitPlan(plan, { idempotencyKey, confirm })`：每步先问 `confirm` 再写，GET / 分页
+- 写计划用 `UnitDataReader` 的 `submitPlan(plan, { idempotencyKey, confirm })`（v2 适配器六法都必备；v3 适配器可省略，模块调用回 `invalid-request`）：每步先问 `confirm` 再写，GET / 分页
   直接拒；写失败不重试，后续步骤标 `skipped`；`onStep` 给长任务行推步骤。长任务启动本身已过用户确认，
   里面直接传 `confirm: () => true`，不逐步弹审批。
 - 每步失败信封的读取与 `DataError` 组装走 **页面结果信封（page-answer）** module；plan 传入 `shape` 默认码与 `这一步没读成` 默认消息，并保留原来的 hint / pageCode 行为（ADR-0208）。
  - 写计划的准备（幂等键非空、每步 GET / 自带 Idempotency-Key / 分页限制、计划校验与脚本失败映射）归 **数据准备（data prepare）** module（`adapter-runtime/src/data/data-prepare.ts`）；确认、执行、前一步结果字节上限、附件保存与 skipped 仍归 `submit-plan.ts`（ADR-0247）。
 - `authLoss` 命中整支失败并回 `auth` + `helpUrl`；flow 的 data 步骤会把它翻成 `needs-human`。
-- `plan` / `submitPlan` 必备；`AdapterSet` 协议是 v2，第三方集合没实现会在加载时报 `missing-member` 并回退默认集合。
+- `DataReader` 契约必备 `read` + `plan`；`AdapterSet` 协议是 v3（`ADAPTER_SET_API_VERSION = 3`，`SUPPORTED_ADAPTER_API_VERSIONS = [2, 3]`）。v3 集合校验 `data.read` + `data.plan`，旧四法忽略；v2 兼容窗仍校验旧六法并保留给模块数据端口。缺成员会在加载时报 `missing-member` 并回退默认集合。v2 兼容窗关闭计划见 ADR-0461（目标 1.9.0 发布后移除，跟踪工单 `private-docs/.scratch/adapter-reader-v2-removal/`）。
 
 ### 4.5 第三方适配器集合
 
@@ -605,7 +606,7 @@ const out = await data.plan(
 import type { AdapterOverride } from '@dsh-workbench/shared/host';
 
 export function createAdapterSet(ctx): AdapterOverride {
-  return { apiVersion: 2, id: '@acme/adapters-set', version: '1.0.0', data: myDataReader };
+  return { apiVersion: 3, id: '@acme/adapters-set', version: '1.0.0', data: myDataReader };
 }
 ```
 
@@ -1692,6 +1693,7 @@ pnpm run check:gates:target
 | ADR-0447 | `packages/shared/src/host/runtime/http.ts` | POST 通道统一走 `registerJsonChannel` 请求壳：方法检查、有界读体、JSON 解析、413/400 错误码与文案一处实现；provision 与 prefs/actions/panel-state/diy 通道共用，读通道共用失败体组装 |
 | ADR-0448 | `packages/shared/src/host/supply/install/pnpm-lock.ts`、`workbench-links.ts` | pnpm-lock 的 importers 读写共用 YAML AST（`parseDocument` + 节点 range 原位替换/插入/删除），删除 14 个缩进行扫描 helper；对外 `reconcileWorkbenchLinks` / `generationAlignedProblems` 不变，legacy 锁沿用同模块遍历标量 |
 | ADR-0449 | `packages/shared/src/lib/lifetime.ts`（唯一 owner）、`packages/core/src/kernel/client/store-kit.ts`（re-export）、core 与 shared 生产源各生命周期工厂 | `createLifetime()` 归 shared：`disposed`、`started`、`startOnce`、`onDispose`、`latest` / `invalidateLatest` 最新票、逆序幂等 `dispose`；core / shared 生产源删手写 disposed / started / stopped 与 generation / operation 序号，统一走 lifetime；selfcheck `lifecycle-owner` 禁止回流手写旗标 |
+| ADR-0461 | `packages/shared/src/contract/readers/data.ts`、`host/adapters/adapter-shape.ts`、`adapter-set.ts`、`adapter-runtime/src/data/types.ts`、`host/unit/face/unit-data.ts`、`adapters-chrome-mcp/src/data-reader.ts` | 宿主要求 `DataReader` 只剩 `read` + `plan`（`dispose` 可选）；配方 / 写四法收进 `adapter-runtime` 的 `RuntimeDataReader` 与模块数据端口 `UnitDataReader`；`AdapterSet` 协议升 v3，`SUPPORTED = [2, 3]`，v2 兼容窗按旧六法校验并在 1.9.0 后关闭；缺 DataReader 文案与缺省实现只有一份 |
 | ADR-0450 | `packages/core/src/app/layouts/market/market/market-live-refresh.ts`、`hooks/use-market-live-refresh.ts`、`market/market-scene.ts` | 市场实时刷新去掉页面里 300ms journalTick 与 1500ms snapshot 两条常驻 `setInterval`：事实事件继续经 `MARKET_FACT` / `MARKET_JOURNAL_FACT` 驱动已订阅的 store；活动任务（`pending`）且页面可见时才由 `createMarketLiveRefresh` 用 `TimerSlot` 慢轮询 1500ms 兜底，隐藏或空闲即停 |
 | ADR-0451 | `packages/core/src/app/layouts/sidebar/footer/long-task-footer.ts`、`footer/LongTaskFooterAction.tsx` | 长任务页脚规则从 303 行 `h()` 拆进深模块：`footerModelOf(rows, filter)` 负责点态 / 分组 / 组内排序 / 筛选；`seenDwellOf({ clock, dwellMs, onSeen })` 控制器接管可见集、1500ms 停留与清理；组件只映射 model 并复用 `longTaskActionProps` |
 | ADR-0452 | `packages/shared/src/components/form/field/SelectField.tsx` | `SelectField` 的 35 个 props 收成有名字的行为组（data / search / open / loading / menu / look / frame），分组接口随 `SelectField.tsx` 公开导出；旧扁平 `SelectFieldProps` 由各组 `extends` 兼容保留，`SelectField` 经 `selectFieldConfigOf` 归一成默认值已填的 `SelectFieldConfig` 后交给 `SelectFieldView` |
