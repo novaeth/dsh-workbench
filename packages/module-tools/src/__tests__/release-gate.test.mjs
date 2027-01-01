@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { runRelease } from '../release/release.mjs';
+import { runModuleCli } from '../release/release-gate.mjs';
 import { ReleaseError } from '../release/release-util.mjs';
 
 const roots = [];
@@ -42,6 +43,20 @@ const run = (root, calls, statusOf) =>
 
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+describe('发布 CLI runner', () => {
+  it('publish 与 release 共用同一个 CLI runner：argv 带命令、参数与 --cwd', () => {
+    const calls = [];
+    runModuleCli(execOf(calls), '/r', ['check', '--package', '@t/demo'], {
+      cwd: '/r',
+      capture: false,
+      err: () => {},
+    });
+    expect(calls[0]?.[0]).toBe(process.execPath);
+    expect(calls[0]?.[1]).toContain('dsh-wb-module.mjs');
+    expect(calls[0]?.slice(2)).toEqual(['check', '--package', '@t/demo', '--cwd', '/r']);
+  });
 });
 
 describe('release --gate', () => {

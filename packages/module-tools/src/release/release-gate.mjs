@@ -24,7 +24,7 @@ function stage(exec, command, argv, { cwd, capture, err, label }) {
   throw new ReleaseError(`${label} 失败 —— 请先修复错误，不要发布`);
 }
 
-function runCliStage(exec, root, argv, options) {
+export function runModuleCli(exec, root, argv, options) {
   return stage(exec, process.execPath, [CLI, ...argv, '--cwd', root], {
     ...options,
     label: `dsh-wb-module ${argv.join(' ')}`,
@@ -69,7 +69,7 @@ function engineProblemOf(root) {
 
 function runGate(exec, root, options) {
   const engineProblem = engineProblemOf(root);
-  runCliStage(exec, root, ['build', '--no-push'], options);
+  runModuleCli(exec, root, ['build', '--no-push'], options);
   const skipped = [];
   const tools = canRunModuleScripts();
   for (const script of SCRIPTS) {
@@ -86,8 +86,8 @@ function runChecks(exec, root, options) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const name = typeof manifest.name === 'string' ? manifest.name : '';
   const isModule = isWorkbenchModule(manifest);
-  runCliStage(exec, root, isModule && name !== '' ? ['check', '--package', name] : ['check'], options);
-  if (existsSync(join(root, DESIGN_FILE))) runCliStage(exec, root, ['design', 'check'], options);
+  runModuleCli(exec, root, isModule && name !== '' ? ['check', '--package', name] : ['check'], options);
+  if (existsSync(join(root, DESIGN_FILE))) runModuleCli(exec, root, ['design', 'check'], options);
 }
 
 export { runGate, runChecks };
