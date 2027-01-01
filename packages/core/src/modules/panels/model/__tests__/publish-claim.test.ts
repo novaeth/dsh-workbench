@@ -13,6 +13,8 @@ describe('publishClaimDenyOf', () => {
   it('没冲突就不拦', () => {
     expect(publishClaimDenyOf({ state: 'owned', owner: '甲' }, 'x')).toBeUndefined();
     expect(publishClaimDenyOf({ state: 'new' }, 'x')).toBeUndefined();
+    expect(publishClaimDenyOf({ state: 'unowned' }, 'x')).toBeUndefined();
+    expect(publishClaimDenyOf({ state: 'unknown' }, 'x')).toBeUndefined();
     expect(publishClaimDenyOf(undefined, 'x')).toBeUndefined();
   });
 });

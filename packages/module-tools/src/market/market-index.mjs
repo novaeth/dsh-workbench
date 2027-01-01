@@ -35,7 +35,7 @@ import {
   INDEX_UNCONFIGURED_MESSAGE,
   MarketIndexError,
   artifactPushErrorOf,
-  claimProblemText,
+  claimBlockOf,
   failureEnvelopeOf,
   identityOf,
   indexPlanFromArgument,
@@ -68,6 +68,7 @@ import {
 
 export { MarketIndexError };
 export {
+  claimBlockOf,
   claimProblemText,
   identityOf,
   indexEntryOf,
@@ -96,9 +97,8 @@ function readWorktreeIndex(workdir, sourcePath) {
 }
 
 function assertClaimFree(claim, name, unit) {
-  if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
-    throw new MarketIndexError(claimProblemText(name, claim, unit), 'market-owner');
-  }
+  const problem = claimBlockOf(claim, name, unit);
+  if (problem !== undefined) throw new MarketIndexError(problem, 'market-owner');
 }
 
 function ensureClaimFree(workdir, dir, input) {

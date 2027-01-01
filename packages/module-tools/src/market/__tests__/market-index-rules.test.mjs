@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MarketIndexError,
   artifactPushErrorOf,
+  claimBlockOf,
   failureEnvelopeOf,
   indexEntryOf,
   indexPlanFromArgument,
@@ -260,6 +261,18 @@ describe('失败信封与阶段文案纯规则', () => {
       remoteHead: long,
       headSha: short,
     }).message).toBe('初始化提交未能推送：远端 main 是 aaaaaaa，本地是 bbbbbbb');
+  });
+
+
+  it('claimBlockOf 只拦 conflict / unit-taken / path-taken，其余状态放行', () => {
+    expect(claimBlockOf({ state: 'new' }, '@demo/a', 'a')).toBeUndefined();
+    expect(claimBlockOf({ state: 'owned', owner: '甲' }, '@demo/a', 'a')).toBeUndefined();
+    expect(claimBlockOf({ state: 'unowned' }, '@demo/a', 'a')).toBeUndefined();
+    expect(claimBlockOf({ state: 'unknown' }, '@demo/a', 'a')).toBeUndefined();
+    expect(claimBlockOf({ state: 'unit-taken', entry: '@demo/b' }, '@demo/a', 'a')).toContain('@demo/b');
+    expect(claimBlockOf({ state: 'path-taken', entry: '@demo/b' }, '@demo/a', 'a')).toContain('@demo/b');
+    expect(claimBlockOf({ state: 'conflict', owner: '甲' }, '@demo/a', 'a')).toContain('甲');
+    expect(() => claimBlockOf({ state: 'mystery' }, '@demo/a', 'a')).toThrow('未知的 claim 状态');
   });
 
   it('失败信封只给 MarketIndexError 带 code，其它错误照实给 reason', () => {

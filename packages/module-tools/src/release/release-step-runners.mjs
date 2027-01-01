@@ -38,7 +38,7 @@ import {
 import { runGate, runChecks } from './release-gate.mjs';
 import {
   MarketIndexError,
-  claimProblemText,
+  claimBlockOf,
   identityOf,
   marketClaim,
   missingPublisherText,
@@ -155,9 +155,8 @@ async function assertClaimOf({ plan, exec, home, name, unit, publisher, target }
     }
     throw error;
   }
-  if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
-    throw new ReleaseError(claimProblemText(name, claim, unit));
-  }
+  const problem = claimBlockOf(claim, name, unit);
+  if (problem !== undefined) throw new ReleaseError(problem);
 }
 
 function metadataOf(plan) {
@@ -210,9 +209,8 @@ async function claimStep(step, { exec, home, indexPlan, manifest, plan, unit }) 
     } catch (error) {
       throw new ReleaseError(`刷新市场元数据失败：${messageOf(error)}`);
     }
-    if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
-      throw new ReleaseError(`刷新市场元数据失败：${claimProblemText(manifest.name, claim, unit)}`);
-    }
+    const problem = claimBlockOf(claim, manifest.name, unit);
+    if (problem !== undefined) throw new ReleaseError(`刷新市场元数据失败：${problem}`);
     return;
   }
   await assertClaimOf({

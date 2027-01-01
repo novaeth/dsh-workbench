@@ -137,23 +137,42 @@ export function sanitizeManifest(manifest) {
 }
 
 export function claimProblemText(name, claim, unit) {
-  if (claim.state === 'unit-taken') {
-    return (
-      `市场里 ${claim.entry} 已经用了模块标识 ${unit} —— 两个模块不能共用一个标识，安装在一起会冲突。` +
-      '请为该模块更换一个 unit（dsh.workbench.unit）后重新发布；该条目如果已经废弃，请索引维护者删除或更换它的 unit。'
-    );
+  switch (claim.state) {
+    case 'unit-taken':
+      return (
+        `市场里 ${claim.entry} 已经用了模块标识 ${unit} —— 两个模块不能共用一个标识，安装在一起会冲突。` +
+        '请为该模块更换一个 unit（dsh.workbench.unit）后重新发布；该条目如果已经废弃，请索引维护者删除或更换它的 unit。'
+      );
+    case 'path-taken':
+      return (
+        `市场仓库里的 ${marketArtifactRoot(name)} 已被 ${claim.entry} 占用 —— 一个包名对应的产物路径只能由一个条目使用。` +
+        '请更换包名后重新发布；该条目如果已经废弃，请索引维护者先处理。'
+      );
+    case 'conflict':
+      return (
+        `市场里 ${name} 已经有主了（${claim.owner ?? '未署名'}），同一个名称不能再由其他人发布。` +
+        '如需发布，请更换为带团队 scope 的包名；如果你是原作者（仅更换机器或署名），请用 author 参数带上原署名重新发布（CLI 为 --author）；' +
+        '确实需要接手，请索引维护者将该条目的 owner 改为你。'
+      );
+    default:
+      throw new Error(`没有可发布的 claim 文案：${claim.state}`);
   }
-  if (claim.state === 'path-taken') {
-    return (
-      `市场仓库里的 ${marketArtifactRoot(name)} 已被 ${claim.entry} 占用 —— 一个包名对应的产物路径只能由一个条目使用。` +
-      '请更换包名后重新发布；该条目如果已经废弃，请索引维护者先处理。'
-    );
+}
+
+export function claimBlockOf(claim, name, unit) {
+  switch (claim.state) {
+    case 'new':
+    case 'owned':
+    case 'unowned':
+    case 'unknown':
+      return undefined;
+    case 'conflict':
+    case 'unit-taken':
+    case 'path-taken':
+      return claimProblemText(name, claim, unit);
+    default:
+      throw new Error(`未知的 claim 状态：${claim.state}`);
   }
-  return (
-    `市场里 ${name} 已经有主了（${claim.owner ?? '未署名'}），同一个名称不能再由其他人发布。` +
-    '如需发布，请更换为带团队 scope 的包名；如果你是原作者（仅更换机器或署名），请用 author 参数带上原署名重新发布（CLI 为 --author）；' +
-    '确实需要接手，请索引维护者将该条目的 owner 改为你。'
-  );
 }
 
 export function missingPublisherText() {
