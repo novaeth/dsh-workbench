@@ -1,13 +1,9 @@
-interface CheckState {
-  readonly checking: boolean;
-  readonly failed: boolean;
-  readonly checkedAt: number | null;
-}
+import type { VersionsCheck } from './module-versions-tickets';
 
 export function workbenchCheckOf(value: {
-  readonly workbenchCheck: CheckState;
+  readonly workbenchCheck: VersionsCheck;
   readonly allChecking: boolean;
-}): CheckState {
+}): VersionsCheck {
   return {
     ...value.workbenchCheck,
     checking: value.workbenchCheck.checking || value.allChecking,

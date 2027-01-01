@@ -18,6 +18,7 @@ import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
 import { npmrcRegistryOf } from '../npm/npmrc.js';
 import { isPackageName } from '../../data/spec.js';
 import type { InstalledModule, ProfileModule, ProfilePackage } from '../../adapters/adapter-types.js';
+import type { UnreadableModule } from '../../../contract/protocol/bundle-install.js';
 
 export interface UnitDeclarationSource {
   readonly pkg: string;
@@ -118,10 +119,7 @@ function declaredNamesOf(manifest: ProfileManifest): string[] {
   return [...new Set([...manifest.bundles, ...Object.keys(manifest.dependencies)])];
 }
 
-export interface UnreadableModule {
-  readonly pkg: string;
-  readonly reason: string;
-}
+export type { UnreadableModule };
 
 export interface DeclarationGap {
   readonly pkg: string;

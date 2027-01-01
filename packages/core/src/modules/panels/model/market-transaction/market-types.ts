@@ -7,6 +7,7 @@ import type {
   BundleCancellation,
   BundleChange,
   BundleInstalledPlugin,
+  BundleRemovePayload,
   BundleSupplyFailureCause,
   BundleSupplyNeed,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -101,10 +102,7 @@ export type UpdateBundleResult =
   | { readonly kind: 'bundle'; readonly outcome: BundleInstallOutcome }
   | { readonly kind: 'module'; readonly entry?: MarketEntry };
 
-export interface BundleRemoveOutcome {
-  readonly change: BundleChange;
-  readonly keptFor: readonly string[];
-}
+export type BundleRemoveOutcome = BundleRemovePayload;
 
 export interface MarketService {
   list(): Promise<{ readonly modules: MarketEntry[]; readonly shared: readonly SharedDependency[] }>;

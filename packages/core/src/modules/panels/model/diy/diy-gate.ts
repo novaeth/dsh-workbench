@@ -8,6 +8,7 @@ import {
   gatePassStateOf,
   issueGatePass,
   type GatePass,
+  type GatePassScope,
 } from '@/shared/api/host/diy/diy-gate-pass';
 import { toolchainIn, toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 import type { BuildToolDeps } from './diy-build';
@@ -55,11 +56,7 @@ export type GateState =
       readonly at?: number;
     };
 
-export interface GateScopeBase {
-  readonly workspace: string;
-  readonly unit: string;
-  readonly name: string;
-}
+export type GateScopeBase = GatePassScope;
 
 export interface GateScope extends GateScopeBase {
   readonly dir: string;

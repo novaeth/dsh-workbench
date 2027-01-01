@@ -1,7 +1,8 @@
 import type { BundleChange, BundleSupplyPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { MarketAddTaskPhase } from '../market-detail/market-add-task-types';
 import { marketWriteResultOf } from '../market-write-result';
 
-export type AddModuleTaskPhase = 'installing' | 'settled' | 'failed';
+export type AddModuleTaskPhase = MarketAddTaskPhase;
 
 export type AddModuleResultAction = 'remove' | 'close' | 'approve' | 'changeRegistry' | 'retry' | 'retryDeps';
 

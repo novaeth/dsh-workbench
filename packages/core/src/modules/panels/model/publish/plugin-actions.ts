@@ -10,14 +10,12 @@ import type {
   PluginKept,
   PluginUninstallOutcome,
   PluginUpdateOutcome,
+  SupplyInstallOptions,
 } from '../market-transaction/market-types';
 
 export type { PluginKept, PluginUninstallOutcome, PluginUpdateOutcome };
 
-export interface PluginUpdateOptions {
-  readonly approvedBuilds?: readonly string[] | undefined;
-  readonly report?: ActionProgressReport | undefined;
-}
+export type PluginUpdateOptions = SupplyInstallOptions;
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 import type { PluginLedger } from './plugin-ledger';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';

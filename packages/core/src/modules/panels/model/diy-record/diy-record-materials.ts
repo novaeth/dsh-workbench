@@ -1,3 +1,4 @@
+import type { RecordExpect } from '@dsh-workbench/shared/host-internal/diy';
 import type { RecordCall, RecordSnapRead } from './diy-record-page-protocol';
 
 export interface WriteCandidate {
@@ -15,10 +16,7 @@ export interface MaterialsRead {
   readonly missing: readonly string[];
 }
 
-export interface MaterialsExpect {
-  readonly method: string;
-  readonly urlContains: string;
-}
+export type MaterialsExpect = RecordExpect;
 
 const WRITE_WORDS = [
   'save',

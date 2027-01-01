@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
 import 'dayjs/locale/zh-cn';
 import { filterMarketEntries, marketText, sourceCapabilitiesOf } from '@dsh-workbench/shared';
+import type { MarketSourceDisplayState } from '@dsh-workbench/shared';
 import type {
   DiscoverEntry,
   DiscoverSourceRow,
@@ -191,7 +192,7 @@ function withoutTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
-export type DiscoverSourceState = 'writable' | 'read-only';
+export type DiscoverSourceState = MarketSourceDisplayState;
 
 export function sourceStateOf(source: DiscoverSourceRow): DiscoverSourceState {
   return sourceCapabilitiesOf(source).display === 'writable' ? 'writable' : 'read-only';

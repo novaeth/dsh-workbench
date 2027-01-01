@@ -3,8 +3,9 @@ import { unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJsonFile } from '../../runtime/fs/fs-write.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
+import type { SelfUpdateReinstallState } from '../../../contract/protocol/bundle-install.js';
 
-export type ReinstallState = 'pending' | 'failed';
+export type ReinstallState = SelfUpdateReinstallState;
 
 export interface ReinstallRecord {
   readonly schema: 1;
