@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -246,7 +247,7 @@ export async function run(options = {}) {
     if (shown.length < problems.length) {
       notes.push(`还有 ${problems.length - shown.length} 条未列出（运行 dsh-wb-module check --only lint 查看全部）。`);
     }
-    return { status: 'fail', notes, problems: shown };
+    return verdictOf({ problems: shown, notes });
   }
 
   const notes = [
@@ -260,5 +261,5 @@ export async function run(options = {}) {
   if (declared.length < modulePackages.length) {
     notes.push(`其余 ${modulePackages.length - declared.length} 个没有 ${CONFIG_FILE}（不适用）`);
   }
-  return { status: 'pass', notes, problems: [] };
+  return verdictOf({ notes });
 }

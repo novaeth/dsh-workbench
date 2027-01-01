@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { execaSync } from 'execa';
@@ -19,11 +20,7 @@ export async function run(options = {}) {
   const visible = shell === undefined ? undefined : join(shell.dir, 'src');
 
   if (visible === undefined || !existsSync(visible)) {
-    return {
-      status: 'skip',
-      notes: [`当前目录没有 ${SHELL} 的源码（"不得用 @/ 指向工作台"那条判据仍然生效）`],
-      problems: [],
-    };
+    return verdictOf({ skip: [`当前目录没有 ${SHELL} 的源码（"不得用 @/ 指向工作台"那条判据仍然生效）`] });
   }
 
   const modules = modulePackagesOf(options);
@@ -31,11 +28,7 @@ export async function run(options = {}) {
 
   const hidden = join(shell.dir, 'src.hidden');
   if (existsSync(hidden)) {
-    return {
-      status: 'fail',
-      notes: [],
-      problems: [`上次未恢复干净：${hidden} 仍然存在，请手动改回名称后重新运行。`],
-    };
+    return verdictOf({ problems });
   }
 
   const restore = () => {
@@ -82,15 +75,10 @@ export async function run(options = {}) {
   }
 
   if (problems.length > 0) {
-    return {
-      status: 'fail',
-      notes: ['（上述清单即"发布后会失效"的位置：模块只允许依赖已发布的接口）'],
+    return verdictOf({
       problems,
-    };
+      notes: ['（上述清单即"发布后会失效"的位置：模块只允许依赖已发布的接口）'],
+    });
   }
-  return {
-    status: 'pass',
-    notes: [`${modules.length} 个模块包在工作台源码不在场时均可 build + typecheck`],
-    problems: [],
-  };
+  return verdictOf({ notes: [`${modules.length} 个模块包在工作台源码不在场时均可 build + typecheck`] });
 }

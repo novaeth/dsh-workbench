@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { moduleDeclarationProblemsOf } from '../support/module-manifest.mjs';
 
 export async function run(options = {}) {
@@ -19,20 +20,15 @@ export async function run(options = {}) {
   }
 
   if (problems.length > 0) {
-    return {
-      status: 'fail',
-      notes: [`${packages.length} 个包里带 dsh.workbench 声明的已逐个读过`],
+    return verdictOf({
       problems,
-    };
+      notes: [`${packages.length} 个包里带 dsh.workbench 声明的已逐个读过`],
+    });
   }
 
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       declared === 0
         ? '这个工作区里还没有模块（没有带 dsh.workbench 的包）'
         : `${declared} 个模块都声明了协议 v${[...versions].sort().join(' / v')}，静态半形状齐、没有生字段`,
-    ],
-    problems: [],
-  };
+    ] });
 }

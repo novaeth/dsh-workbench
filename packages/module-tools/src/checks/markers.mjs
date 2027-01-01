@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { readFileSync } from 'node:fs';
 import { discoverPackages } from '../support/discover.mjs';
 import { posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
@@ -50,11 +51,7 @@ function configured() {
 export async function run(options = {}) {
   const { markers: extra, problems: configProblems } = configured();
   if (configProblems.length > 0) {
-    return {
-      status: 'fail',
-      notes: [`（${MARKERS_ENV} 形状不正确，本轮未扫描）`],
-      problems: configProblems,
-    };
+    return verdictOf({ problems, notes: [`（${MARKERS_ENV} 形状不正确，本轮未扫描）`] });
   }
   const markers = [...BUILT_IN, ...extra];
   const publicPackages = scopedPackages(
@@ -83,25 +80,16 @@ export async function run(options = {}) {
   }
 
   if (problems.length > 0) {
-    return {
-      status: 'fail',
-      notes: ['（发布前扫描：私有源地址、内网域名、企业内部名都不应出现在公开包中）'],
+    return verdictOf({
       problems,
-    };
+      notes: ['（发布前扫描：私有源地址、内网域名、企业内部名都不应出现在公开包中）'],
+    });
   }
   if (publicPackages.length === 0) {
-    return {
-      status: 'skip',
-      notes: [`没有要发布的公开包（${OWN_SCOPE}* 名下、或声明了 dsh.workbench，且 access=public）—— 没有包需要扫描`],
-      problems: [],
-    };
+    return verdictOf({ skip: [`没有要发布的公开包（${OWN_SCOPE}* 名下、或声明了 dsh.workbench，且 access=public）—— 没有包需要扫描`] });
   }
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       `${publicPackages.length} 个 access=public 的包已扫描` +
         (extra.length === 0 ? `（组织特有标识由 ${MARKERS_ENV} 提供；本次未设置）` : `（另有 ${extra.length} 条来自 ${MARKERS_ENV}）`),
-    ],
-    problems: [],
-  };
+    ] });
 }

@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readDeclaration } from '@dsh-workbench/shared/host-internal/base';
@@ -106,12 +107,10 @@ export async function run(options = {}) {
           `那几条 inject/external 正是因为找不到任何同伴包，才无法解析到依赖图中。`,
       );
     }
-    return { status: 'fail', notes: [...notes, ...warnings.map((one) => `（警告）${one}`)], problems };
+    return verdictOf({ problems, notes: [...notes, ...warnings.map((one) => `（警告）${one}`)] });
   }
 
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       `${declared} 个带 dsh 声明的包（${modules} 个模块）· bundle 落点存在 · ` +
         `inject/external 都能解析到依赖图 · 单元 id 唯一 · 面文件与 peer 均存在 · 各自带有接线自检`,
       ...(scoped === '' ? [] : [scoped]),
@@ -120,7 +119,5 @@ export async function run(options = {}) {
       ...probeNotes,
       ...headlineNotes,
       ...warnings.map((one) => `（警告）${one}`),
-    ],
-    problems: [],
-  };
+    ] });
 }

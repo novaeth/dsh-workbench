@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { readFileSync } from 'node:fs';
 import { isRecord } from '@dsh-workbench/shared/host-internal/base';
 
@@ -121,20 +122,12 @@ export async function run(options = {}) {
   }
 
   if (modulePackages.length === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有执行缝用法需要检查'],
-      problems: [],
-    };
+    return verdictOf({ skip: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有执行缝用法需要检查'] });
   }
-  if (problems.length > 0) return { status: 'fail', notes: [], problems };
-  return {
-    status: 'pass',
-    notes: [
+  if (problems.length > 0) return verdictOf({ problems });
+  return verdictOf({ notes: [
       `${modulePackages.length} 个模块包 · ${scannedUnits} 个宿主面 · ${scanned} 个宿主侧源文件 · ` +
         `${seamUnits} 个模块声明了写入域（不直接取原始 shell / 不直接使用 child_process；` +
         '请求的写入域均在清单中）',
-    ],
-    problems: [],
-  };
+    ] });
 }

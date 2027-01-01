@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { moduleMessagesOf } from '../support/messages.mjs';
@@ -62,15 +63,11 @@ export async function run(options = {}) {
     }
   }
 
-  if (problems.length > 0) return { status: 'fail', notes: [], problems };
+  if (problems.length > 0) return verdictOf({ problems });
   if (checked === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有可检查的模块文案（模块没带 messages，或 client.js 还没构建）—— 先运行 dsh-wb-module build'],
-      problems: [],
-    };
+    return verdictOf({ skip: ['没有可检查的模块文案（模块没带 messages，或 client.js 还没构建）—— 先运行 dsh-wb-module build'] });
   }
   const notes = [`${checked} 个模块的 messages（zh）没有口语词与内部词，Tooltip 文案不超长度上限`];
   if (skipped.length > 0) notes.push(`没带 messages 的模块：${skipped.join(' / ')}`);
-  return { status: 'pass', notes, problems: [] };
+  return verdictOf({ notes });
 }

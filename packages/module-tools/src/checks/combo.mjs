@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 
 function publishableModules(options) {
@@ -17,13 +18,9 @@ export async function run(options = {}) {
   const modules = publishableModules(options);
   const problems = modules.filter((pkg) => pkg.manifest.dsh?.bundle !== undefined).map(problemOf);
 
-  if (problems.length > 0) return { status: 'fail', notes: [], problems };
+  if (problems.length > 0) return verdictOf({ problems });
   if (modules.length === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有可发布的模块包（都是 private 或没有 dsh.workbench）—— 不需要判 dsh.bundle'],
-      problems: [],
-    };
+    return verdictOf({ skip: ['没有可发布的模块包（都是 private 或没有 dsh.workbench）—— 不需要判 dsh.bundle'] });
   }
-  return { status: 'pass', notes: [`${modules.length} 个模块都没有声明 dsh.bundle`], problems: [] };
+  return verdictOf({ notes: [`${modules.length} 个模块都没有声明 dsh.bundle`] });
 }

@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { execaSync } from 'execa';
 import { modulePackagesOf, skipReport } from '../support/scope.mjs';
 
@@ -34,20 +35,15 @@ export async function run(options = {}) {
     }
   }
   if (problems.length > 0) {
-    return {
-      status: 'fail',
-      notes: ['克隆块按模块自己的 jscpd 配置判定；报告用 pnpm run duplication:report 生成'],
+    return verdictOf({
       problems,
-    };
+      notes: ['克隆块按模块自己的 jscpd 配置判定；报告用 pnpm run duplication:report 生成'],
+    });
   }
   if (checked === 0) {
-    return {
-      status: 'skip',
-      notes: [`没有模块声明 ${SCRIPT} 脚本（模板默认带；手写模块可自行补）`],
-      problems: [],
-    };
+    return verdictOf({ skip: [`没有模块声明 ${SCRIPT} 脚本（模板默认带；手写模块可自行补）`] });
   }
   const notes = [`${checked} 个模块的 ${SCRIPT} 通过`];
   if (skipped.length > 0) notes.push(`没有声明该脚本的模块：${skipped.join(' / ')}`);
-  return { status: 'pass', notes, problems: [] };
+  return verdictOf({ notes });
 }

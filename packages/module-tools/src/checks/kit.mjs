@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flagOf, isOnly } from '../support/check-context.mjs';
@@ -194,7 +195,7 @@ export async function run(options = {}) {
   if (problems.length > 0) {
 
     const extra = face.payload === undefined ? {} : { payload: { ...face.payload, problems } };
-    return { status: 'fail', notes: [], problems, ...extra };
+    return verdictOf({ problems, payload: extra });
   }
 
   if (inspected === 0) {
@@ -202,7 +203,7 @@ export async function run(options = {}) {
       modulePackages.length === 0
         ? '没有模块包（没有声明 dsh.workbench 的包）—— 没有产物可对账'
         : `${noArtifact} 个尚未构建产物（跳过）`;
-    return { status: 'skip', notes: [why, ...face.notes], problems: [], ...payload };
+    return verdictOf({ skip: [why, ...face.notes], payload: payload });
   }
 
   const notes = [
@@ -211,5 +212,5 @@ export async function run(options = {}) {
   ];
   if (noArtifact > 0) notes.push(`${noArtifact} 个尚未构建产物（跳过）`);
   if (noShell > 0) notes.push(`${noShell} 个未安装工作台（跳过面差）`);
-  return { status: 'pass', notes: [...notes, ...face.notes], problems: [], ...payload };
+  return verdictOf({ notes: [...notes, ...face.notes], payload: payload });
 }
