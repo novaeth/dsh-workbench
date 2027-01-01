@@ -84,11 +84,11 @@ function resultOfFailure(failure: BrowserCommandFailure, at: number): BrowserRea
     ok: false,
     code: failure.code,
     at,
-    ...(failure.pageCode === undefined ? {} : { pageCode: failure.pageCode }),
+    pageCode: failure.pageCode,
     message: failure.message,
-    ...(failure.hint === undefined ? {} : { hint: failure.hint }),
-    ...(failure.detail === undefined ? {} : { detail: failure.detail }),
-    ...(failure.helpUrl === undefined ? {} : { helpUrl: failure.helpUrl }),
+    hint: failure.hint,
+    detail: failure.detail,
+    helpUrl: failure.helpUrl,
   };
 }
 

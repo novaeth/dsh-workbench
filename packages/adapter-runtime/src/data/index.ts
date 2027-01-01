@@ -1,11 +1,9 @@
 import { BROWSER_READ_SESSIONS, BROWSER_SESSION_IDLE_MS } from '@dsh-workbench/shared/host-internal/base';
 import { allSame, planResultsOf, readPageAnswer } from '@dsh-workbench/shared/host-internal/data';
-import { scriptArgProblemOf } from '@dsh-workbench/shared/host-internal/platform';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type {
   CallOverrides,
   DataCallOptions,
-  DataFailure,
   DataReader,
   DataRequest,
   DataResult,
@@ -17,22 +15,16 @@ import type {
   RequestRecipe,
   SubmitPlanOptions,
 } from '@dsh-workbench/shared/host-internal/base';
-import { browserRead, type BrowserReadResult } from '../browser/index.js';
 import { attachOf } from './attachment.js';
 import { readHttp } from './http.js';
 import { createCommandRead } from './command-read.js';
 import { createSessionLease } from './session-lease.js';
 import { submitPlanOf, type SubmitRun } from './submit-plan.js';
 import { prepareDataOf } from './data-prepare.js';
-import { readSessionOf, sessionOf, writeSessionOf, type DataReaderOptions } from './types.js';
-import {
-  allFailure,
-  answerFailureOf,
-  asRecord,
-  browserFailure,
-  failure,
-} from './result.js';
+import { sessionOf, writeSessionOf, type DataReaderOptions } from './types.js';
+import { allFailure, answerFailureOf, asRecord, failure } from './result.js';
 import { createChannelReader } from './channel.js';
+import { createScriptedPage, recipePageInput } from './scriptedPage.js';
 
 export * from './channel-plugin.js';
 export * from './legacy-upgrade.js';
@@ -62,103 +54,11 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     ...(options.channelInstalled === undefined ? {} : { installed: options.channelInstalled }),
   });
 
-  type BrowserReadInput = Parameters<typeof browserRead>[0];
-
-  function browserCall(input: {
-    readonly seam: Seam;
-    readonly script: string;
-    readonly url?: string | undefined;
-    readonly loginUrl?: string | undefined;
-    readonly session: string;
-    readonly open?: boolean | undefined;
-    readonly timeoutMs?: number | undefined;
-    readonly signal?: AbortSignal | undefined;
-    readonly retry?: boolean | undefined;
-  }): BrowserReadInput {
-    return {
-      seam: input.seam,
-      script: input.script,
-      command,
-      ...(options.dialectOf === undefined ? {} : { dialect: options.dialectOf() }),
-      ...(input.url === undefined ? {} : { url: input.url }),
-      ...(input.loginUrl === undefined || input.loginUrl === '' ? {} : { loginUrl: input.loginUrl }),
-      session: input.session,
-      ...(input.open === undefined ? {} : { open: input.open }),
-      ...(input.timeoutMs === undefined ? {} : { timeoutMs: input.timeoutMs }),
-      ...(input.signal === undefined ? {} : { signal: input.signal }),
-      ...(input.retry === undefined ? {} : { retry: input.retry }),
-    };
-  }
-
-  type Guarded<T> =
-    | { readonly kind: 'done'; readonly value: T }
-    | { readonly kind: 'failed'; readonly result: DataFailure };
-
-  type GuardedPage = { readonly ok: true; readonly value: unknown } | DataFailure;
-
-  async function guardedPageRead(
-    input: Parameters<typeof guardedBrowser>[0],
-    loginUrl?: string,
-  ): Promise<GuardedPage> {
-    const got = await guardedBrowser(input);
-    if (got.kind === 'failed') return got.result;
-    if (!got.value.ok) return browserFailure(got.value, loginUrl);
-    return { ok: true, value: got.value.value };
-  }
-
-  function recipeBrowserInput(
-    recipe: RequestRecipe,
-    script: string,
-    seam: Seam,
-    callOptions: DataCallOptions,
-  ): Parameters<typeof guardedBrowser>[0] {
-    return {
-      seam,
-      script,
-      url: recipe.origin,
-      ...(recipe.loginUrl === undefined ? {} : { loginUrl: recipe.loginUrl }),
-      ...(recipe.session === undefined ? {} : { session: recipe.session }),
-      ...(callOptions.open === undefined ? {} : { open: callOptions.open }),
-      ...(recipe.timeoutMs === undefined ? {} : { timeoutMs: recipe.timeoutMs }),
-      ...(callOptions.signal === undefined ? {} : { signal: callOptions.signal }),
-    };
-  }
-
-  async function guardedBrowser(input: {
-    readonly seam: Seam;
-    readonly script: string;
-    readonly url?: string | undefined;
-    readonly loginUrl?: string | undefined;
-    readonly session?: string | undefined;
-    readonly open?: boolean | undefined;
-    readonly timeoutMs?: number | undefined;
-    readonly signal?: AbortSignal | undefined;
-    readonly retry?: boolean | undefined;
-    readonly purpose?: 'read' | 'write' | undefined;
-    readonly finalSession?: string | undefined;
-  }): Promise<Guarded<BrowserReadResult>> {
-    const argv = scriptArgProblemOf(input.script);
-    if (argv !== undefined) return { kind: 'failed', result: failure('invalid-request', argv) };
-    const write = input.purpose === 'write';
-    const session =
-      input.finalSession ??
-      (write ? writeSessionOf(input.session, input.url) : readSessionOf(input.session, input.url));
-    return serialGuard(
-      session,
-      input.signal,
-      () => browserRead(browserCall({ ...input, session })),
-      write,
-    );
-  }
-
-  async function serialGuard<T>(
-    session: string,
-    signal: AbortSignal | undefined,
-    work: () => Promise<T>,
-    write = false,
-  ): Promise<Guarded<T>> {
-    return lease.guard(session, { write, signal }, work);
-  }
+  const scriptedPage = createScriptedPage({
+    command,
+    ...(options.dialectOf === undefined ? {} : { dialectOf: options.dialectOf }),
+    guard: (session, guardOptions, work) => lease.guard(session, guardOptions, work),
+  });
 
   async function readBrowser(
     request: Extract<DataRequest, { kind: 'browser' }>,
@@ -166,19 +66,15 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
   ): Promise<DataResult<unknown>> {
     if (options.seam === undefined) return failure('invalid-request', '没有执行缝，读不了浏览器');
     const open = callOptions.open ?? request.open;
-    const page = await guardedPageRead(
-      {
-        seam: options.seam as Seam,
-        script: request.script,
-        url: request.url,
-        loginUrl: request.loginUrl,
-        session: request.session,
-        open,
-        timeoutMs: request.timeoutMs,
-        signal: callOptions.signal,
-      },
-      request.loginUrl,
-    );
+    const page = await scriptedPage.run(options.seam as Seam, {
+      script: request.script,
+      url: request.url,
+      loginUrl: request.loginUrl,
+      session: request.session,
+      open,
+      timeoutMs: request.timeoutMs,
+      signal: callOptions.signal,
+    });
     return page.ok ? { ok: true, data: page.value } : page;
   }
 
@@ -202,13 +98,7 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     if (viaChannel !== undefined) return viaChannel;
     const scripted = prepared.scriptOf();
     if (!scripted.ok) return scripted;
-    const page = await guardedPageRead(
-      {
-        ...recipeBrowserInput(recipe, scripted.data, seam, callOptions),
-        ...(mode === 'submit' ? { purpose: 'write' as const } : {}),
-      },
-      recipe.loginUrl,
-    );
+    const page = await scriptedPage.run(seam, recipePageInput(recipe, scripted.data, callOptions, mode));
     if (!page.ok) return page;
     const answer = readPageAnswer(page.value, { successKeys: ['data', 'text'] });
     if (answer.ok) return { ok: true, data: answer.data };
@@ -226,10 +116,7 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     const prepared = prepareDataOf({ mode: 'requestMany', recipe, calls, seam: options.seam });
     if (!prepared.ok) return prepared.result;
     const seam = prepared.seam;
-    const page = await guardedPageRead(
-      recipeBrowserInput(recipe, prepared.script, seam, callOptions),
-      recipe.loginUrl,
-    );
+    const page = await scriptedPage.run(seam, recipePageInput(recipe, prepared.script, callOptions));
     if (!page.ok) return allFailure(names, page.error.code, page.error.message, page.error);
     const box = asRecord(page.value);
     const results = box === undefined ? undefined : asRecord(box['results']);
@@ -289,19 +176,15 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
       const seam = prepared.seam;
       const session = sessionOf(plan.session);
       const names = plan.steps.map((one) => one.name);
-      const page = await guardedPageRead(
-        {
-          seam,
-          script: prepared.script,
-          url: plan.origin,
-          ...(plan.loginUrl === undefined ? {} : { loginUrl: plan.loginUrl }),
-          session,
-          open: callOptions.open ?? false,
-          ...(plan.timeoutMs === undefined ? {} : { timeoutMs: plan.timeoutMs }),
-          ...(callOptions.signal === undefined ? {} : { signal: callOptions.signal }),
-        },
-        plan.loginUrl,
-      );
+      const page = await scriptedPage.run(seam, {
+        script: prepared.script,
+        url: plan.origin,
+        loginUrl: plan.loginUrl,
+        session,
+        open: callOptions.open ?? false,
+        timeoutMs: plan.timeoutMs,
+        signal: callOptions.signal,
+      });
       if (!page.ok) return allSame(plan, page.error);
       const outcome = planResultsOf(page.value, names, {
         ...(plan.loginUrl === undefined ? {} : { loginUrl: plan.loginUrl }),
@@ -324,23 +207,18 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
       if (!prepared.ok) return prepared.result;
       const seam = prepared.seam;
       const session = writeSessionOf(plan.session, plan.origin);
-      const run: SubmitRun = async (script) => {
-        return guardedPageRead(
-          {
-            seam,
-            script,
-            url: plan.origin,
-            ...(plan.loginUrl === undefined ? {} : { loginUrl: plan.loginUrl }),
-            open: submitOptions.open ?? false,
-            ...(plan.timeoutMs === undefined ? {} : { timeoutMs: plan.timeoutMs }),
-            ...(submitOptions.signal === undefined ? {} : { signal: submitOptions.signal }),
-            retry: false,
-            purpose: 'write',
-            finalSession: session,
-          },
-          plan.loginUrl,
-        );
-      };
+      const run: SubmitRun = (script) =>
+        scriptedPage.run(seam, {
+          script,
+          url: plan.origin,
+          loginUrl: plan.loginUrl,
+          open: submitOptions.open ?? false,
+          timeoutMs: plan.timeoutMs,
+          signal: submitOptions.signal,
+          retry: false,
+          purpose: 'write',
+          finalSession: session,
+        });
       return lease.hold(session, () =>
         submitPlanOf(plan, submitOptions, run, prepared.scriptOf, options.saveBytes),
       );

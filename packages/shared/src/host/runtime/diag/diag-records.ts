@@ -190,12 +190,12 @@ export function createDiagRecorder(options: DiagRecorderOptions = {}): DiagRecor
       code: full.code,
       class: full.class,
       area: full.area,
-      ...(full.subject === undefined ? {} : { subject: full.subject }),
-      ...(full.host === undefined ? {} : { host: full.host }),
+      subject: full.subject,
+      host: full.host,
       corrId: full.corrId,
-      ...(full.cause === undefined ? {} : { cause: full.cause }),
-      ...(full.detail === undefined ? {} : { detail: full.detail }),
-      ...(full.droppedDetail === undefined ? {} : { droppedDetail: full.droppedDetail }),
+      cause: full.cause,
+      detail: full.detail,
+      droppedDetail: full.droppedDetail,
     };
     emit(clean);
     sinks.forEach((sink, index) => {
