@@ -10,6 +10,24 @@ vi.mock('../../../lib/react.js', () => ({
   useEffect: () => {},
   useLayoutEffect: () => {},
   useMemo: (compute: () => unknown) => compute(),
+  useReducer: (reducer: (state: Record<string, unknown>, event: unknown) => Record<string, unknown>, initial: Record<string, unknown>) => {
+    const index = hookAt++;
+    const value =
+      states.length > 0
+        ? {
+            ...initial,
+            open: states.shift(),
+            query: states.shift() ?? '',
+            cursor: states.shift() ?? null,
+          }
+        : initial;
+    return [
+      value,
+      (event: unknown) => {
+        writes.push({ index, next: reducer(value, event) });
+      },
+    ];
+  },
   useRef: () => ({ current: null }),
   useState: (initial: unknown) => {
     const index = hookAt++;
@@ -105,7 +123,10 @@ function pressKey(root: unknown, key: string): void {
 }
 
 function cursorWrites(): readonly unknown[] {
-  return writes.filter((one) => one.index === 2).map((one) => one.next);
+  return writes
+    .map((one) => one.next as { readonly cursor?: unknown })
+    .filter((one) => one !== null && typeof one === 'object' && 'cursor' in one)
+    .map((one) => one.cursor);
 }
 
 const OPTIONS = [

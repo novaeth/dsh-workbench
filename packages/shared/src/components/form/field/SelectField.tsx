@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
 import type { MenuEntry, MenuItem } from '@deepseek-ai/dsh-client-ui-primitives';
-import { h, useEffect, useMemo, useRef, useState } from '../../../lib/react.js';
+import { h, useEffect, useMemo, useReducer, useRef } from '../../../lib/react.js';
 import { Menu } from '@deepseek-ai/dsh-client-ui-primitives';
 import { selectLoadingNode, selectSearchNode, selectTriggerNode } from './SelectFieldNodes.js';
 import { useSelectedRowScroll } from './use-select-scroll.js';
 import { Field } from './Field.js';
+import {
+  SELECT_FIELD_INITIAL_STATE,
+  selectFieldClosedOf,
+  selectFieldStateOf,
+} from './select-field-machine.js';
 import { TextField } from './TextField.js';
 import './SelectField.css';
 
@@ -351,18 +356,12 @@ export function selectEntries(
 
 function useSelectState(config: SelectFieldConfig) {
   const { options, filter, emptyText, search: searchEnabled, open: openProp, onOpenChange } = config;
-  const [openState, setOpenState] = useState(false);
-  const [query, setQuery] = useState('');
-  const [cursor, setCursor] = useState<number | null>(null);
+  const [machine, dispatch] = useReducer(selectFieldStateOf, SELECT_FIELD_INITIAL_STATE);
   const boxRef = useRef<HTMLSpanElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const wasOpenRef = useRef(false);
-  const pickedRef = useRef(false);
-  const closedByUsRef = useRef(false);
-
-  const open = openProp ?? openState;
+  const open = openProp ?? machine.open;
   const setOpen = (next: boolean): void => {
-    if (openProp === undefined) setOpenState(next);
+    if (openProp === undefined) dispatch({ kind: 'set-open', open: next });
     onOpenChange?.(next);
   };
 
@@ -373,40 +372,37 @@ function useSelectState(config: SelectFieldConfig) {
 
   useEffect(() => {
     if (open) {
-      wasOpenRef.current = true;
+      dispatch({ kind: 'sync-open' });
       return;
     }
-    if (!wasOpenRef.current) return;
-    wasOpenRef.current = false;
-    const closedByUs = closedByUsRef.current;
-    const picked = pickedRef.current;
-    closedByUsRef.current = false;
-    pickedRef.current = false;
-    if (!closedByUs || picked) return;
-    triggerRef.current?.focus();
-  }, [open]);
+    const outcome = selectFieldClosedOf(machine);
+    if (outcome === null) return;
+    dispatch({ kind: 'settle-close' });
+    if (outcome.refocus) triggerRef.current?.focus();
+  }, [open, machine]);
 
-  const shown = useMemo(() => filterSelectOptions(options, query, filter), [options, query, filter]);
+  const shown = useMemo(() => filterSelectOptions(options, machine.query, filter), [options, machine.query, filter]);
   const close = (picked: boolean): void => {
-    closedByUsRef.current = true;
-    pickedRef.current = picked;
+    dispatch({ kind: 'close', picked });
     setOpen(false);
-    setQuery('');
-    setCursor(null);
   };
 
   return {
     open,
     setOpen,
-    query,
-    cursor,
-    setCursor,
-    setQuery,
+    query: machine.query,
+    cursor: machine.cursor,
+    setCursor: (update: number | null | ((current: number | null) => number | null)): void => {
+      dispatch({ kind: 'cursor', update });
+    },
+    setQuery: (next: string): void => {
+      dispatch({ kind: 'query', query: next });
+    },
     shown,
     close,
     boxRef,
     triggerRef,
-    empty: typeof emptyText === 'function' ? emptyText(query) : emptyText,
+    empty: typeof emptyText === 'function' ? emptyText(machine.query) : emptyText,
   };
 }
 
@@ -563,7 +559,6 @@ function SelectFieldView(config: SelectFieldConfig) {
           query: state.query,
           onQuery: (next) => {
             state.setQuery(next);
-            state.setCursor(null);
           },
           onKey: (event) => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

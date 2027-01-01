@@ -13,6 +13,7 @@ export const useContext = react.useContext;
 
 export const useState = react.useState;
 export const useEffect = react.useEffect;
+export const useReducer = react.useReducer;
 export const useLayoutEffect = react.useLayoutEffect;
 export const useMemo = react.useMemo;
 export const useCallback = react.useCallback;
