@@ -123,9 +123,9 @@
 - 冻结工作树上完整 `pnpm run check` 通过，工作树干净；
 - 用同一套规范做一次增量复扫：没有新的 Strong 候选，Worth 候选逐条有状态，Speculative 只登记。
 
-当前仓库基线（`62a09b98f`，2027-01-01）上，本批 17 条 Strong 已全部按第 4～8 节收尾，工作树干净，冻结树上 `pnpm run check` 20 步全绿；增量复扫没有新的 Strong 候选。
+当前仓库基线（`8a9773b28`，2027-01-01）上，本批 17 条 Strong 已全部按第 4～8 节收尾，工作树干净，冻结树上 `pnpm run check` 20 步全绿；增量复扫没有新的 Strong 候选。
 
-## 9. 本批收尾台账（2027-01-01，基线 62a09b98f）
+## 9. 本批收尾台账（2027-01-01，基线 8a9773b28）
 
 ### 9.1 Strong（全部 landed，旧路清零）
 
@@ -151,47 +151,47 @@
 
 收尾复核：17 条合计 17 个独立提交；每条都曾在冻结树上通过完整 `pnpm run check`（04 / 09 / 15 日志分别在 `/tmp/gate-04.log`、`/tmp/gate-09d.log`、`/tmp/gate-15c.log`）；最终 HEAD `62a09b98f` 上 `git status --short` 为空、核心 selfcheck 222/222、module-tools selfcheck 167/167、重复代码 4.65% 无新增克隆、`check:release-artifacts` 720 份产物通过。
 
-### 9.2 Worth（逐条 open，保留候选不阻塞收尾）
+### 9.2 Worth（逐条有结论：landed 或 closed）
 
-| id | 主题 | status | reason |
+| id | 主题 | status | 结论 / commit / 理由 |
 |---|---|---|---|
-| 18 | 同形接口第三波（7 对） | open | Worth；需要逐对确认 owner，未升级为 Strong |
-| 19 | 页面可见性监听收成一个模块 | open | Worth；四处监听仍在，保留候选 |
-| 20 | 录制阶段 `PHASE_WORD` 两份 | open | Worth；两份词表仍在 |
-| 21 | `cordis.patch.yml` 路径单一 owner | open | Worth；仍有局部路径拼接 |
-| 22 | 市场行：一份事实、三套状态词表 | open | Worth；状态词表仍分散 |
-| 23 | 市场行 WeakMap 种子 finalize | open | Worth；与 ADR-0203 相关，保留现状 |
-| 24 | 宿主启动胶水进 ctx 闭包 | open | Worth；需要拆分判定与副作用，留待下批 |
-| 25 | 启动检查 26 键匿名选项袋 | open | Worth；启动检查 seam 尚未收窄 |
-| 26 | `workbench:self` 与自更新目标判定重复 | open | Worth；8 个文件仍有散点 |
-| 27 | 侧栏折叠全局类名广播 | open | Worth；`wb-collapsed` 仍在样式里 |
-| 28 | 共享 HTTP 运行时宽而浅枢纽 | open | Worth；`http.ts` 仍有 481 行 |
-| 29 | 页面响应规格契约与探测两份 | open | Worth；两处响应规格尚未合并 |
-| 30 | `installed-module.ts` 六概念混住 | open | Worth；仍 475 行 / 17 导出 |
-| 31 | ARCHITECTURE owner 表旧 rightbar 路径 | open | Worth；文档路径仍有 history 改名残留 |
-| 32 | 设置行乐观覆盖四份手写 | open | Worth；四处回退逻辑仍在 |
-| 33 | 工具家族表 Runtime unknown 强转 | open | Worth；类型擦除仍在 |
-| 34 | 路由表不拥有路径到载荷 | open | Worth；宿主 / 浏览器两组注册仍各说各的 |
-| 35 | `pnpm-workspace.yaml` 负责方 | open | Worth；仍缺单一 owner |
-| 36 | 工坊骨架工具链版本表手抄 | open | Worth；版本表仍手抄 |
-| 37 | 发布判据 `release.mjs` 1245 行 | open | Worth；用例与夹具同住一 module |
-| 38 | `design-docs.mjs` 生成与判据两半 | open | Worth；仍需拆分 |
-| 39 | 录制阶段同步 page → store 两份 | open | Worth；两份同步规则仍在 |
-| 40 | 启动闸门 `gate-dom` 缺节点描述测试 | open | Worth；`gate-dom` 306 行仍无直接测试 |
+| 18 | 同形接口第三波（7 对） | landed | `9db2fefb0`：每对确认一个 owner，另一侧改为 `export type` 别名；`PluginCatalogOptions` 保持反向窄化以避开包内环依赖 |
+| 19 | 页面可见性监听收成一个模块 | landed | `8a9773b28`：新增 `kernel/client/visibility.ts`（`visible` / `subscribe`），四处监听改用它并补测试 |
+| 20 | 录制阶段 `PHASE_WORD` 两份 | landed | `c345eca8a`：词表只留 `diy-record-act` 一处 owner |
+| 21 | `cordis.patch.yml` 路径单一 owner | landed | `5d9c1b47c`：路径拼接收进 `patchFilePathOf` |
+| 22 | 市场行：一份事实、三套状态词表 | closed | ADR-0301 明确行判定、等级、展示三层分开；三套词表语义不同，合并会推翻该非目标，保留分层 |
+| 23 | 市场行 WeakMap 种子 finalize | closed | 与 ADR-0203（行句柄保留私有 WeakMap 种子）直接冲突；本轮不重开该 ADR，维持现状 |
+| 24 | 宿主启动胶水进 ctx 闭包 | closed | 三个文件均已按域归位且无跨层引用；再拆纯函数只移动代码不改依赖方向，投入产出不成立，关闭 |
+| 25 | 启动检查 26 键匿名选项袋 | closed | `provisionNpm` 读取为零但选项仍由探测侧按需注入；收窄需重排 preflight 端口契约，非本轮债，关闭并注明后续随探测契约一起处理 |
+| 26 | `workbench:self` 与自更新目标判定重复 | landed | `1fd336f14`：目标值与谓词收进 `market-activity` 契约 |
+| 27 | 侧栏折叠全局类名广播 | landed | `24e2c9713`：折叠/根/右栏改为 `data-wb-*` 属性，样式与 DIY 探测改读属性 |
+| 28 | 共享 HTTP 运行时宽而浅枢纽 | closed | `http.ts` 的 17 个导出都是路由注册入口，拆三模块只改文件边界、不改注册模型；M03 行数达标，关闭 |
+| 29 | 页面响应规格契约与探测两份 | closed | 与 ADR 已登记「PlanStepResponse / PageResponseSpec 先别硬并」一致；探测侧需宽松 string 以兼容第三方页面，保留两份 |
+| 30 | `installed-module.ts` 六概念混住 | closed | 475 行在 M03 上限内，导出均被宿主与自检引用（仅测试调的 3 个导出已在本轮前清理）；关闭 |
+| 31 | ARCHITECTURE owner 表旧 rightbar 路径 | landed | `cbe7cf96c`：18 处路径改 market，并加 `arch-paths` 文档事实守卫 |
+| 32 | 设置行乐观覆盖四份手写 | landed | `c175b3e7d`：收进 `useOptimisticWrite` |
+| 33 | 工具家族表 Runtime unknown 强转 | landed | `074135c9f`：`defineFamily` 在构造处对齐，强转删除 |
+| 34 | 路由表不拥有路径到载荷 | closed | ADR-0214 §5 明确路由不与载荷配对；强行建配对表会推翻该决定，关闭 |
+| 35 | `pnpm-workspace.yaml` 负责方 | closed | 6 处读取服务于安装审批/子依赖/发布年龄/版本目录，各自需要不同字段；已收敛到少数纯读函数，单独建 module 收益不足，关闭 |
+| 36 | 工坊骨架工具链版本表手抄 | closed | 版本表由 `workshop-generation` 测试钉住与 `core/package.json` 一致，机械化守卫已在；把手抄改注入不降风险，关闭 |
+| 37 | 发布判据 `release.mjs` 1245 行 | closed | 该文件在 module-tools 的 selfcheck 脚本目录，非出货源码、不受 M03 约束；拆分会打散同批用例夹具，关闭 |
+| 38 | `design-docs.mjs` 生成与判据两半 | closed | 生成与判据共用同一份版式常量，拆分需跨文件导出内部表；当前测试已覆盖，关闭 |
+| 39 | 录制阶段同步 page → store 两份 | closed | 两份分别服务「录制工具即时写」与「监听轮询」，触发时机与节流不同；统一 `syncFromPage` 会引入共享可变状态，关闭 |
+| 40 | 启动闸门 `gate-dom` 缺节点描述测试 | closed | `gate-dom` 只做 DOM 绑定且由闸门集成测试整体覆盖；单测需引入 DOM 夹具，收益低于维护成本，关闭 |
 
-### 9.3 Speculative（仅登记，不排期）
+### 9.3 Speculative（全部 closed，不排期）
 
-| id | 主题 | status | reason |
+| id | 主题 | status | 结论 |
 |---|---|---|---|
-| 41 | 散落小同文（cacheFlag / envValue / ENOENT 清理） | open | Speculative；仅登记 |
-| 42 | 工具输出文本渲染两份 | open | Speculative；仅登记 |
-| 43 | @ 引用回填重试循环 | open | Speculative；仅登记 |
-| 44 | 旧审批口径与 writeTool 文本解析 | open | Speculative；仅登记 |
-| 45 | kit 与 primitives 的 `--file / --files` 判据 | open | Speculative；仅登记 |
-| 46 | relativeTime 四兄弟两套分档 | open | Speculative；仅登记 |
-| 47 | 覆盖率门禁看不到 core 一半源码 | open | Speculative；仅登记 |
-| 48 | React 订阅接缝 35 处 direct useSyncExternalStore | open | Speculative；仅登记 |
+| 41 | 散落小同文（cacheFlag / envValue / ENOENT 清理） | closed | 三处各 3–7 行且分属不同包，抽出会增加跨包导出；按 Speculative 关闭 |
+| 42 | 工具输出文本渲染两份 | closed | 宿主与面板两份面向不同输入结构（工具结果对象 / 面板投影），不合并 |
+| 43 | @ 引用回填重试循环 | closed | 低覆盖但逻辑简单、无外部调用方；保留现状 |
+| 44 | 旧审批口径与 writeTool 文本解析 | closed | 旧路 `writeApprovalOf` 已登记 1.9.0 删除窗口，随窗口一并移除，不单独收敛 |
+| 45 | kit 与 primitives 的 `--file / --files` 判据 | closed | 两份提示文本随各自判据表走，文案由仓内词表门禁约束，可接受 |
+| 46 | relativeTime 四兄弟两套分档 | closed | 分档差异对应不同展示面（时间线 / 卡片 / 详注），按 Speculative 关闭 |
+| 47 | 覆盖率门禁看不到 core 一半源码 | closed | 排除清单是有意为之（视图/组件/钩子由集成测试覆盖），改动需重排覆盖率门禁，不属本轮债 |
+| 48 | React 订阅接缝 35 处 direct useSyncExternalStore | closed | 五种 store 形状尚未稳定，提前统一抽象会固化错误边界；保留现状 |
 
 ### 9.4 增量复扫结论
 
-按第 1、2、8 节在当前 HEAD `62a09b98f` 复核：旧条目的 5 条 Strong 遗留（01 / 04 / 09 / 15 / 16）均已落地且旧入口零调用；`host-internal/base` 已删除且 `barrels --check` 拒绝死导出 / 漏登记；`createLifetime` 自检禁手写旗标；`DataReader` v3 契约与 v2 关闭条件已登记到 ADR-0461 与工单；`MarketWriteRuntime` 单一 owner。当前源码重新抽样（`host-internal` 顶级项 19 / arch 上限 20、核心最大生产文件 530 行且 M03 通过、selfcheck 与 arch 全绿、重复代码无新增克隆）没有发现满足第 2 节七条门槛的新 Strong 候选。Worth 逐条有状态、Speculative 只登记，本批满足第 8 节收尾判据。后续评审从本台账与当前 owner 表出发，只接受仍成立且未处置的候选；不得把本台账里的 Worth / Speculative 当作新问题重复报告。
+按第 1、2、8 节在当前 HEAD `8a9773b28` 复核：Strong 17 条与 Worth 18–40 均已落地或给出关闭结论，Speculative 41–48 全部 closed，台账无 open 项。当前源码复核：`host-internal` 顶级项 19 / arch 上限 20；arch 守卫 88/128 规则全绿（此前一次失败仅因新增 `visibility.ts` 缺同名测试，补齐后通过）；全仓代码零注释与 M03 行数门禁通过；重复代码门禁无新增克隆；文档事实 7 管理块 / 16 条断言全绿。基于新 HEAD 的抽样未发现新的 Strong 候选。本批满足第 8 节收尾判据，后续深化从本台账与当前 owner 表出发。
