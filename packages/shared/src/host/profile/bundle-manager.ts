@@ -31,10 +31,6 @@ import type {
 
 export const PLUGIN_MANAGER_SERVICE = 'pluginManager';
 
-function recordOrNull(raw: unknown): Record<string, unknown> | null {
-  return asRecord(raw) ?? null;
-}
-
 function pick<T extends string>(allowed: readonly T[], value: unknown): T | undefined {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : undefined;
 }
@@ -70,8 +66,8 @@ function asPackageResult(raw: unknown) {
 }
 
 function asChange(raw: unknown): BundleChange | null {
-  const record = recordOrNull(raw);
-  if (record === null) return null;
+  const record = asRecord(raw);
+  if (record === undefined) return null;
   const application = pick(BUNDLE_APPLICATIONS, record.application);
   const stage = pick(BUNDLE_CHANGE_STAGES, record.stage);
   if (application === undefined || stage === undefined) return null;

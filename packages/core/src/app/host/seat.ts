@@ -1,7 +1,7 @@
 import { runtimeCapabilitiesOf, type AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { NeedProbeInput } from '@dsh-workbench/shared/host-internal/unit';
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { looseRecordOf, messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { PANEL_STATE_SERVICE, PANELS_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { UNITS_SERVICE, needsOf } from '@dsh-workbench/shared/host-internal/unit';
@@ -43,7 +43,6 @@ import { createHostActions, createPanelStateStore, toolUnits, createValueHandoff
 import { createFlowAgentGateway } from '@/shared/api/host/flow/agent';
 import { workbenchStateHost } from '@/modules/panels';
 import { warn } from '@/shared/api/host/host/host-log';
-import { asArgs } from '@/shared/api/host/host/host-args';
 import { capabilityHandler, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { CAPABILITY_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
@@ -144,7 +143,7 @@ export function assembleHostSeat(input: HostSeatInput) {
   function wrote(resource: string, write: PostWrite): void {
     const unit = lifecycle.ownerOf(resource);
     if (unit !== undefined) {
-      facts.bump(callFacts(unit, { source: resource, args: asArgs(write.args), result: write.result }));
+      facts.bump(callFacts(unit, { source: resource, args: looseRecordOf(write.args), result: write.result }));
     }
   }
   const lifecycle = createUnitLifecycle({

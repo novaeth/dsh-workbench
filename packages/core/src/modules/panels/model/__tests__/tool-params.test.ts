@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
-import { asNumber, boxOf, numberOr, numberParamOf, textParamOf } from '../tools/tool-params';
+import { asNumber, numberOr, numberParamOf, textParamOf } from '../tools/tool-params';
 
 describe('工具入参取值：只认能用的值', () => {
-  it('★ boxOf：对象原样，null / 数组 / 标量给空对象', () => {
-    expect(boxOf({ a: 1 })).toEqual({ a: 1 });
-    expect(boxOf(null)).toEqual({});
-    expect(boxOf([1, 2])).toEqual({});
-    expect(boxOf('x')).toEqual({});
-    expect(boxOf(undefined)).toEqual({});
-  });
-
   it('★ text：去空白；空串 / 非串落空串', () => {
     expect(text('  hi  ')).toBe('hi');
     expect(text('   ')).toBe('');

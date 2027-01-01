@@ -35,6 +35,7 @@ import * as lifecycleOwner from './checks/lifecycle-owner.mjs';
 import * as timersSeam from './checks/timers-seam.mjs';
 import * as logPrefix from './checks/log-prefix.mjs';
 import * as outputTail from './checks/output-tail.mjs';
+import * as valueGuards from './checks/value-guards.mjs';
 
 const ENTRY_CHECKS = [
   host,
@@ -78,6 +79,7 @@ const SYSTEM_CHECKS = [
   lifecycleOwner,
   timersSeam,
   logPrefix,
+  valueGuards,
   outputTail,
 ];
 

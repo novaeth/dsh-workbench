@@ -1,10 +1,6 @@
 import { epochOf } from '@dsh-workbench/shared/host-internal/runtime';
-import { looseJsonOf } from '@dsh-workbench/shared/host-internal/guards';
+import { looseJsonOf, recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
-
-function objectOf(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 export function opencliJsonOf(raw: string): unknown {
   return looseJsonOf(raw);
@@ -13,10 +9,10 @@ export function opencliJsonOf(raw: string): unknown {
 export function opencliResultOf(raw: string): unknown {
   const parsed = opencliJsonOf(raw);
   if (parsed === undefined) return undefined;
-  const box = objectOf(parsed);
+  const box = recordOf(parsed);
   if (typeof box['ok'] !== 'boolean') return parsed;
   if (!box['ok']) {
-    const error = objectOf(box['error']);
+    const error = recordOf(box['error']);
     return Object.keys(error).length === 0 ? parsed : error;
   }
   if (!('data' in box)) return parsed;
@@ -57,8 +53,8 @@ function extrasOf(error: Record<string, unknown>): string {
 export function opencliErrorOf(raw: string): OpencliErrorEnvelope | undefined {
   const parsed = opencliJsonOf(raw);
   if (parsed === undefined) return undefined;
-  const box = objectOf(parsed);
-  const error = objectOf(typeof box['ok'] === 'boolean' ? box['error'] : box);
+  const box = recordOf(parsed);
+  const error = recordOf(typeof box['ok'] === 'boolean' ? box['error'] : box);
   const code = typeof error['code'] === 'string' ? error['code'] : '';
   const message = typeof error['message'] === 'string' ? error['message'] : '';
   if (code === '' && message === '') return undefined;
@@ -92,7 +88,7 @@ function wireTextOf(value: unknown): string {
 }
 
 function rowOf(value: unknown): BrowserCaptureRow | null {
-  const row = objectOf(value);
+  const row = recordOf(value);
   const url = row['url'];
   const method = row['method'];
   if (typeof url !== 'string' || url === '') return null;
@@ -116,8 +112,8 @@ function rowOf(value: unknown): BrowserCaptureRow | null {
 }
 
 function capturedOf(value: unknown, lineAt: number): BrowserCaptureRow | null {
-  const row = objectOf(value);
-  const request = objectOf(row['request']);
+  const row = recordOf(value);
+  const request = recordOf(row['request']);
   const requestBody = wireTextOf(request['body']);
   const responseBody = wireTextOf(row['body']);
   const requestFull = numberOf(request['body_full_size']);
@@ -138,7 +134,7 @@ function capturedOf(value: unknown, lineAt: number): BrowserCaptureRow | null {
       responseFullSize: responseFull || responseBody.length,
       requestSizeExact: requestFull > 0,
       responseSizeExact: responseFull > 0,
-      headers: Object.keys(objectOf(request['headers'])).length === 0 ? '' : wireTextOf(request['headers']),
+      headers: Object.keys(recordOf(request['headers'])).length === 0 ? '' : wireTextOf(request['headers']),
     },
   );
 }

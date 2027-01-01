@@ -1,10 +1,10 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { FactLog, ToolUnit, UnitCall } from '@dsh-workbench/shared/host-internal/unit';
+import { looseRecordOf } from '@dsh-workbench/shared/host-internal/guards';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { wroteNow } from '@dsh-workbench/shared/host-internal/unit';
 import { TOOL_NAMES_SERVICE, createToolNameLedger, type ToolNameLedger } from '@/kernel/host/tool-output-budget';
 import { boundToolOutput } from '@/shared/api/host/tool/tool-output-policy';
-import { asArgs } from '@/shared/api/host/host/host-args';
 import { providePort } from '@/kernel/host/host-ports';
 
 export interface ToolResultEffectDeps {
@@ -26,7 +26,7 @@ export function toolResultEffectsOf(ctx: DshHostContext, deps: ToolResultEffectD
     const name = exec?.name === undefined ? undefined : String(exec.name);
       const tool = name === undefined ? undefined : deps.unitsOfTool().get(name);
       if (tool !== undefined && name !== undefined) {
-        const call: UnitCall = { source: name, args: asArgs(exec?.arguments), result };
+        const call: UnitCall = { source: name, args: looseRecordOf(exec?.arguments), result };
         const declared = deps.declaredFactsOf(tool.unit, call);
         if (declared !== undefined) {
           if (declared.length > 0) deps.facts.bump(declared);

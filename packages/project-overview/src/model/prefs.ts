@@ -1,3 +1,4 @@
+import { recordOf } from '@dsh-workbench/shared/contract/guards';
 import { UNIT_ID } from './notes';
 
 export const PREF_FILE = 'prefs.json';
@@ -19,10 +20,6 @@ export interface Prefs {
 }
 
 export const DEFAULT_PREFS: Prefs = { limit: LIMIT_DEFAULT };
-
-function recordOf(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-}
 
 function limitOf(raw: unknown): number | undefined {
   const parsed = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : Number.NaN;

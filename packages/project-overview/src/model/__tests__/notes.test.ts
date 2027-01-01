@@ -11,6 +11,7 @@ describe('notesOf', () => {
     const raw = [
       { id: 'a', text: '一', at: '2026-01-01T00:00:00.000Z' },
       { id: 'b', text: '缺 at' },
+      { id: 'c' },
       ...Array.from({ length: 30 }, (_unused, index) => ({
         id: `n${String(index)}`,
         text: `第 ${String(index)} 条`,

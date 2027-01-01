@@ -10,8 +10,8 @@ import {
 } from '@/shared/api/host/diag/log-sources';
 import type { LogFileInfo, LogSource } from '@/shared/api/host/diag/log-sources';
 import { DIY_OUTPUT as OUTPUT } from './tool-output';
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
-import { boxOf, numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
+import { messageOf, recordOf } from '@dsh-workbench/shared/host-internal/guards';
+import { numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
 import { LOGS_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
@@ -69,7 +69,7 @@ function othersOf(sources: readonly Listing[], shown: readonly Listing[]): reado
 }
 
 async function executeLogs(ctx: DshHostContext, raw: unknown): Promise<Record<string, unknown>> {
-  const box = boxOf(raw);
+  const box = recordOf(raw);
   const asked = optionalTextOf(box, 'source');
   const askedProfile = optionalTextOf(box, 'profile');
   const file = optionalTextOf(box, 'file');

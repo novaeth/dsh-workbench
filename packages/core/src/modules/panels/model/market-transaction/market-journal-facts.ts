@@ -1,10 +1,4 @@
-interface Box {
-  readonly [key: string]: unknown;
-}
-
-function boxOf(value: unknown): Box | undefined {
-  return typeof value === 'object' && value !== null ? (value as Box) : undefined;
-}
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 function textOf(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;
@@ -36,18 +30,18 @@ export interface MarketWriteSettlement {
   readonly pluginPkg?: string | undefined;
 }
 
-function settledBoxOf(result: unknown): Box | undefined {
-  const box = boxOf(result);
+function settledBoxOf(result: unknown): Readonly<Record<string, unknown>> | undefined {
+  const box = looseRecordOrUndefined(result);
   if (box === undefined) return undefined;
-  if (box['kind'] === 'bundle') return boxOf(box['outcome']) ?? box;
-  if (box['kind'] === 'module') return boxOf(box['entry']) ?? box;
+  if (box['kind'] === 'bundle') return looseRecordOrUndefined(box['outcome']) ?? box;
+  if (box['kind'] === 'module') return looseRecordOrUndefined(box['entry']) ?? box;
   return box;
 }
 
-function applicationOf(settled: Box | undefined): MarketWriteApplication {
-  const change = boxOf(settled?.['change']);
+function applicationOf(settled: Readonly<Record<string, unknown>> | undefined): MarketWriteApplication {
+  const change = looseRecordOrUndefined(settled?.['change']);
   if (change === undefined) return {};
-  const packageResult = boxOf(change['packageResult']);
+  const packageResult = looseRecordOrUndefined(change['packageResult']);
   const out: { -readonly [Key in keyof MarketWriteApplication]: MarketWriteApplication[Key] } = {};
   const entries: readonly [TextKey, string | undefined][] = [
     ['application', textOf(change['application'])],
@@ -66,10 +60,10 @@ function applicationOf(settled: Box | undefined): MarketWriteApplication {
 
 type TextKey = 'application' | 'errorCode' | 'errorDetail' | 'command' | 'output';
 
-function versionsOf(settled: Box | undefined): MarketWriteVersions {
+function versionsOf(settled: Readonly<Record<string, unknown>> | undefined): MarketWriteVersions {
   if (settled === undefined) return {};
-  const module = boxOf(settled['module']);
-  const entry = boxOf(settled['entry']);
+  const module = looseRecordOrUndefined(settled['module']);
+  const entry = looseRecordOrUndefined(settled['entry']);
   const version = textOf(settled['version']) ?? textOf(module?.['version']) ?? textOf(entry?.['version']);
   const beforeVersion =
     textOf(settled['beforeVersion']) ??
@@ -82,19 +76,19 @@ function versionsOf(settled: Box | undefined): MarketWriteVersions {
   };
 }
 
-function unitOf(settled: Box | undefined): string | undefined {
+function unitOf(settled: Readonly<Record<string, unknown>> | undefined): string | undefined {
   if (settled === undefined) return undefined;
-  const module = boxOf(settled['module']);
-  const entry = boxOf(settled['entry']);
+  const module = looseRecordOrUndefined(settled['module']);
+  const entry = looseRecordOrUndefined(settled['entry']);
   return textOf(settled['unit']) ?? textOf(module?.['unit']) ?? textOf(entry?.['unit']);
 }
 
-function pluginPkgOf(settled: Box | undefined, fallbackPkg: string | undefined): string | undefined {
+function pluginPkgOf(settled: Readonly<Record<string, unknown>> | undefined, fallbackPkg: string | undefined): string | undefined {
   if (settled === undefined) return fallbackPkg;
-  const plugin = boxOf(settled['plugin']);
+  const plugin = looseRecordOrUndefined(settled['plugin']);
   const pluginPkg = textOf(plugin?.['pkg']);
   if (pluginPkg !== undefined) return pluginPkg;
-  const module = boxOf(settled['module']);
+  const module = looseRecordOrUndefined(settled['module']);
   if (module?.['kind'] === 'plugin') return textOf(module['pkg']) ?? fallbackPkg;
   return fallbackPkg;
 }

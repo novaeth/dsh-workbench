@@ -1,3 +1,5 @@
+import { recordOf } from '@dsh-workbench/shared/contract/guards';
+
 export const UNIT_ID = 'project-overview';
 export const NOTE_FILE = 'notes.json';
 export const NOTES_ROUTE = `${UNIT_ID}/notes`;
@@ -9,10 +11,6 @@ export interface Note {
   readonly id: string;
   readonly text: string;
   readonly at: string;
-}
-
-function recordOf(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
 
 export function notesOf(raw: unknown): Note[] {

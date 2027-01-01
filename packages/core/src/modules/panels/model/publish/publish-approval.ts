@@ -3,6 +3,7 @@ import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workben
 import { publishClaimDenyOf } from './publish-claim';
 import { sourceDeniedOf } from './publish-rule';
 import { publishCoordinateOf, publishRequestOf } from './publish-request';
+import { argsOf } from '../approval/approval-args';
 import { copiesOf } from '../approval/approval-questions';
 import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-version';
 import { publishGapsFor } from './publish-gaps';
@@ -17,11 +18,6 @@ export type {
   PublishPreviewAsk,
   PublishPreviewLookup,
 } from '../tools/tool-descriptor';
-
-function argsOf(call: ApprovalCall): Record<string, unknown> {
-  const raw = call.arguments;
-  return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-}
 
 function pair(zh: string, en: string): ApprovalDetail {
   return { zh, en };

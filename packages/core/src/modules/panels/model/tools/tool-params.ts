@@ -20,12 +20,6 @@ export function numberParamOf(description: string): NumberParam {
   return { type: 'number', description };
 }
 
-export function boxOf(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
 export function numberOr(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }

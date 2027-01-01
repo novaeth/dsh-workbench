@@ -3,9 +3,11 @@ import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workben
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
 import { LONG_TASKS_STOP_TOOL } from '../../unit';
+import { argsOf } from './approval-args';
 
 export type { MarketSourceLookup, PanelsToolApprovalDeps } from '../tools/tool-descriptor';
 
+export { argsOf };
 export { publishVerdictFor } from '../publish/publish-approval';
 export type {
   PublishApprovalPreview,
@@ -80,11 +82,6 @@ export function boardName(scope: string | undefined): Pair {
   return scope === 'machine'
     ? { zh: '机器级默认值', en: 'the machine-level defaults' }
     : { zh: '当前项目的面板', en: "this project's panel" };
-}
-
-export function argsOf(call: ApprovalCall): Record<string, unknown> {
-  const raw = call.arguments;
-  return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
 }
 
 export function askOf(

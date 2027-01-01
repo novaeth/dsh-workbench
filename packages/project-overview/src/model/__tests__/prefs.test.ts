@@ -48,6 +48,7 @@ describe('applyPrefs', () => {
     expect(() => applyPrefs(store, { limit: LIMIT_MIN - 1 })).toThrow('只认');
     expect(() => applyPrefs(store, { limit: 1.5 })).toThrow('只认');
     expect(() => applyPrefs(store, {})).toThrow('没有 limit');
+    expect(() => applyPrefs(store, null)).toThrow('对象');
     expect(store.files.has(PREF_FILE)).toBe(false);
   });
 

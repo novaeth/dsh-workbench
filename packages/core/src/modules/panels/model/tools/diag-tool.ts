@@ -13,8 +13,8 @@ import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { portOf } from '@/kernel/host/host-ports';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag/diag-preflight';
 import { DIY_OUTPUT as OUTPUT } from './tool-output';
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
-import { boxOf, numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
+import { messageOf, recordOf } from '@dsh-workbench/shared/host-internal/guards';
+import { numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
 import { DIAG_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
@@ -81,7 +81,7 @@ export function diagHistoryOf(
 }
 
 function queryOf(raw: unknown): DiagQuery {
-  const box = boxOf(raw);
+  const box = recordOf(raw);
   const host = optionalTextOf(box, 'host');
   const corrId = optionalTextOf(box, 'corrId');
   const code = optionalTextOf(box, 'code');

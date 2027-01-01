@@ -40,7 +40,7 @@ export function clearUpdateJournal(file: string): void {
 export function readUpdateJournal(file: string): UpdateJournalRecord | undefined {
   const raw = readJsonObject(file);
   if (raw === undefined) return undefined;
-  return recordOf(raw);
+  return updateJournalRecordOf(raw);
 }
 
 function countOf(value: unknown): number | undefined {
@@ -95,7 +95,7 @@ function manifestDepsOf(value: unknown): Readonly<Record<string, string | null>>
   return deps;
 }
 
-function recordOf(raw: unknown): UpdateJournalRecord | undefined {
+function updateJournalRecordOf(raw: unknown): UpdateJournalRecord | undefined {
   const record = asRecord(raw);
   if (record === undefined) return undefined;
   const schema = record['schema'];
