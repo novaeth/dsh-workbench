@@ -131,3 +131,49 @@ export function schemaProblemsOf(
   collectProblems(value, schema, options, options.path ?? '$', problems);
   return problems;
 }
+
+export type ProblemSentenceStyle = 'full' | 'field';
+
+export interface ProblemSentenceOptions {
+  readonly style?: ProblemSentenceStyle;
+}
+
+export function problemSentenceOf(
+  problem: JsonSchemaProblem,
+  options: ProblemSentenceOptions = {},
+): string {
+  const style = options.style ?? 'full';
+  switch (problem.kind) {
+    case 'unknown-key':
+      return `不认识的 schema 关键字：${problem.key}`;
+    case 'type':
+      return style === 'full'
+        ? `${problem.path} 要是 ${problem.types.join(' | ')}`
+        : `类型应为 ${problem.types.join(' | ')}`;
+    case 'enum':
+      return style === 'full'
+        ? `${problem.path} 只能是 ${problem.allowed.map((one) => String(one)).join(' / ')}`
+        : '取值不在枚举里';
+    case 'required':
+      return style === 'full' ? `${problem.path}.${problem.key} 要给` : '缺必填字段';
+    default: {
+      const exhaustive: never = problem;
+      return exhaustive;
+    }
+  }
+}
+
+export function problemPathOf(problem: JsonSchemaProblem): string {
+  switch (problem.kind) {
+    case 'required':
+      return `${problem.path}.${problem.key}`;
+    case 'unknown-key':
+    case 'type':
+    case 'enum':
+      return problem.path;
+    default: {
+      const exhaustive: never = problem;
+      return exhaustive;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { schemaProblemsOf } from '../json-schema.js';
+import { problemPathOf, problemSentenceOf, schemaProblemsOf } from '../json-schema.js';
 
 describe('JSON Schema 子集规则', () => {
   it('七种类型各自判定，integer 只收整数', () => {
@@ -112,6 +112,29 @@ describe('JSON Schema 子集规则', () => {
     expect(schemaProblemsOf([1], { type: 'array', items: { type: 'string' } }, { path: '值' })).toEqual([
       { kind: 'type', path: '值[0]', types: ['string'] },
     ]);
+  });
+
+
+  it('problemSentenceOf 全量覆盖四类问题，按展示面显式分叉', () => {
+    const problems = [
+      { kind: 'unknown-key', path: '$', key: 'x-unknown' },
+      { kind: 'type', path: '值.a', types: ['string', 'number'] },
+      { kind: 'enum', path: '值', allowed: ['board', 'once'] },
+      { kind: 'required', path: '值', key: 'summary' },
+    ] as const;
+    expect(problems.map((problem) => problemSentenceOf(problem))).toEqual([
+      '不认识的 schema 关键字：x-unknown',
+      '值.a 要是 string | number',
+      '值 只能是 board / once',
+      '值.summary 要给',
+    ]);
+    expect(problems.map((problem) => problemSentenceOf(problem, { style: 'field' }))).toEqual([
+      '不认识的 schema 关键字：x-unknown',
+      '类型应为 string | number',
+      '取值不在枚举里',
+      '缺必填字段',
+    ]);
+    expect(problems.map(problemPathOf)).toEqual(['$', '值.a', '值', '值.summary']);
   });
 
   it('非对象 schema 不报问题', () => {
