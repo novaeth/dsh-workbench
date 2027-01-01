@@ -212,7 +212,6 @@ export function useMarketViewLive(input: MarketViewLiveInput): {
     [input.readProblems, input.capabilities],
   );
   const journalRead = useMarketJournal(0);
-  useMarketLiveRefresh(input.pending !== null);
   const display = useMarketDisplay({
     rows: input.rows,
     shared: input.shared,
@@ -227,6 +226,7 @@ export function useMarketViewLive(input: MarketViewLiveInput): {
     removing: input.removing,
     names: input.names,
   });
+  useMarketLiveRefresh(input.pending !== null || display.progress.size > 0);
   useMarketReadRequest(display, input.onChanged);
   const displayNotice =
     display.notice === null || display.notice.kind === 'snapshot-error'

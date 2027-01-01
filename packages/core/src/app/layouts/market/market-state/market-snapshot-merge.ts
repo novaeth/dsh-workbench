@@ -4,7 +4,7 @@ export function mergeMarketSnapshot(
   base: MarketSnapshot,
   journal: MarketJournalSnapshot | undefined,
 ): MarketSnapshot {
-  if (journal === undefined || journal.epoch !== base.epoch || journal.revision < base.revision) return base;
+  if (journal === undefined || journal.epoch !== base.epoch || journal.revision <= base.revision) return base;
   return {
     revision: journal.revision,
     epoch: journal.epoch,

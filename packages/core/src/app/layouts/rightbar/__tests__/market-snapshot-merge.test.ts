@@ -32,6 +32,11 @@ describe('合成快照与轻量台账', () => {
     expect(mergeMarketSnapshot(base(), otherEpoch)).toEqual(base());
   });
 
+  it('台账与快照同版本时以快照为准：旧台账不能盖掉刚刷回来的终态', () => {
+    const snapshot = base();
+    expect(mergeMarketSnapshot(snapshot, journal({ revision: 5 }))).toBe(snapshot);
+  });
+
   it('台账更新时只覆盖台账字段，facts 仍来自快照', () => {
     const merged = mergeMarketSnapshot(
       base(),
