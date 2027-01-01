@@ -9,6 +9,11 @@ export function clockOf(value: string | number | Date): string {
 }
 
 
+export function clockStampOf(value: string | number | Date): string {
+  return `${clockOf(value)}Z`;
+}
+
+
 export function epochOf(value: string | number | Date): number {
   return dayjs(value).valueOf();
 }

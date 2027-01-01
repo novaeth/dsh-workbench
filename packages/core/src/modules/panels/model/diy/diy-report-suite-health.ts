@@ -1,7 +1,3 @@
-import dayjs from 'dayjs';
-import utc from 'dayjs/plugin/utc.js';
-
-dayjs.extend(utc);
 import type { UnitHealth } from '@/kernel/host/unit-health';
 
 export interface SuiteHealth {
@@ -39,8 +35,4 @@ export function ageText(at: number, now: number): string {
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${String(minutes)} 分钟前`;
   return `${String(Math.round(minutes / 60))} 小时前`;
-}
-
-export function stampOf(at: number): string {
-  return `${dayjs(at).utc().format('HH:mm:ss')}Z`;
 }

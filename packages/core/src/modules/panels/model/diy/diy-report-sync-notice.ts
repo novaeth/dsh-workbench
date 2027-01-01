@@ -1,7 +1,4 @@
 import dayjs from 'dayjs';
-import utc from 'dayjs/plugin/utc.js';
-
-dayjs.extend(utc);
 import type { SyncState, Toolchain } from '@/shared/api/host/diy/diy-modules';
 import { seedLog, workshopDir } from '@dsh-workbench/shared/host-internal/data';
 import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';

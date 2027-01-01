@@ -9,7 +9,8 @@ import {
   toolchainOf,
 } from '@/shared/api/host/diy/diy-modules';
 import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
-import { healthText, stampOf, type SuiteHealth } from './diy-report-suite-health';
+import { clockStampOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { healthText, type SuiteHealth } from './diy-report-suite-health';
 import { syncNotice } from './diy-report-sync-notice';
 
 export interface ModuleStatus {
@@ -36,8 +37,8 @@ function applyReasonText(reason: string): string {
 
 function applyText(applied: UnitApplyRecord | undefined): string | undefined {
   if (applied === undefined) return undefined;
-  if (applied.state === 'applied') return `已生效（${stampOf(applied.at)}）`;
-  if (applied.state === 'pending') return `未生效（${applyReasonText(applied.reason ?? '原因不明')}，${stampOf(applied.at)}）`;
+  if (applied.state === 'applied') return `已生效（${clockStampOf(applied.at)}）`;
+  if (applied.state === 'pending') return `未生效（${applyReasonText(applied.reason ?? '原因不明')}，${clockStampOf(applied.at)}）`;
   return `无法热换（${applied.reason ?? '原因不明'}）`;
 }
 

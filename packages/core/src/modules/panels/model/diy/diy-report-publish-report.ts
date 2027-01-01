@@ -1,18 +1,10 @@
-import dayjs from 'dayjs';
-import utc from 'dayjs/plugin/utc.js';
-
-dayjs.extend(utc);
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/supply';
-import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
+import { clockStampOf, now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { publishGapsOf } from '@/shared/api/host/publish/publish-gaps';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { publishCoordinateOf } from '../publish/publish-request';
 import type { GateState } from './diy-gate';
-
-function timeOf(ms: number): string {
-  return `${dayjs(ms).utc().format('HH:mm:ss')}Z`;
-}
 
 function destinationOf(preview: PublishPreview): string {
   if (preview.sourcesProblem === 'unreadable') {
@@ -84,7 +76,7 @@ function gateOf(gate: GateState | undefined, now: number): string | undefined {
   if (gate === undefined) return undefined;
   if (gate.state === 'fresh') {
     const left = Math.max(1, Math.ceil((gate.expiresAt - now) / 60000));
-    return `发布前置：自动检查 已过 ${timeOf(gate.at)}（还剩 ${left} 分钟）`;
+    return `发布前置：自动检查 已过 ${clockStampOf(gate.at)}（还剩 ${left} 分钟）`;
   }
   return `发布前置：自动检查 ${gate.problem}`;
 }

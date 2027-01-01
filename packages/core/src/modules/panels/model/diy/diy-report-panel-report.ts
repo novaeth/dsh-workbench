@@ -1,8 +1,9 @@
 import type { PanelUnitReport } from '@dsh-workbench/shared/host-internal/unit';
-import { ageText, healthText, stampOf, type SuiteHealth } from './diy-report-suite-health';
+import { clockStampOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { ageText, healthText, type SuiteHealth } from './diy-report-suite-health';
 
 export function readText(read: PanelUnitReport['cards'][number], now: number): string {
-  const when = `${stampOf(read.at)} · ${ageText(read.at, now)}`;
+  const when = `${clockStampOf(read.at)} · ${ageText(read.at, now)}`;
   if (read.phase === 'ready') return `${read.route} 已读取（${when}）`;
   if (read.phase === 'loading') return `${read.route} 正在读取（${when}）`;
   if (read.phase === 'idle') return `${read.route} 未在取数（${when}）`;
@@ -28,7 +29,7 @@ export function renderPanel(options: {
   const note =
     at === 0
       ? '\n还没有面板运行态上报（面板没有取数或渲染记录）。请用户刷新一次页面后重调 workbench_diy_panel；仍无上报再按「面板未启用模块界面」查。'
-      : `\n面板上有 ${String(board.length)} 个模块界面；运行态来自用户页面（最后一次上报 ${stampOf(at)}，${ageText(at, now)}）`;
+      : `\n面板上有 ${String(board.length)} 个模块界面；运行态来自用户页面（最后一次上报 ${clockStampOf(at)}，${ageText(at, now)}）`;
   const body = rows.map((row) => {
     const title = `—— ${row.unit}${row.name === '' ? '' : `（${row.name}）`} · ${healthText(row.health)}`;
     const report = row.report;
@@ -40,7 +41,7 @@ export function renderPanel(options: {
     const crash =
       report.crash === undefined
         ? '   未发生崩溃'
-        : `   发生过崩溃：${report.crash.reason}（${stampOf(report.crash.at)}，共 ${String(report.crash.count)} 次）`;
+        : `   发生过崩溃：${report.crash.reason}（${clockStampOf(report.crash.at)}，共 ${String(report.crash.count)} 次）`;
     return [title, ...reads, ...more, crash].join('\n');
   });
   return body.length === 0 ? `${head}${note}` : `${head}${note}\n${body.join('\n')}`;

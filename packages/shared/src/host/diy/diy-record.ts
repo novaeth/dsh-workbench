@@ -1,4 +1,4 @@
-import { clockOf } from '../runtime/time.js';
+import { clockStampOf } from '../runtime/time.js';
 import { recordRefusalOf } from './hold-refusal.js';
 import { beginMove, createHold } from './hold.js';
 import { releaseBy } from './hold-release.js';
@@ -146,6 +146,6 @@ export function createRecordStore(): RecordStore {
 
 
 export function recordOwnerText(state: RecordState): string {
-  const at = clockOf(state.startedAt);
-  return `会话 ${state.sessionId}（自 ${at}Z 起在录 ${state.unit} 的「${state.action}」）`;
+  const at = clockStampOf(state.startedAt);
+  return `会话 ${state.sessionId}（自 ${at} 起在录 ${state.unit} 的「${state.action}」）`;
 }

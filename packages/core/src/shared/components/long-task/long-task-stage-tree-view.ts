@@ -47,12 +47,12 @@ export function collapsedOf(stage: LongTaskStage): boolean {
   return stage.state === 'done' && stage.children.length > COLLAPSE_AT;
 }
 
-function clockOf(value: string | undefined): string {
+function localClockOf(value: string | undefined): string {
   return value === undefined ? '' : dayjs(value).format('HH:mm:ss');
 }
 
 export function timeTextOf(stage: LongTaskStage): string {
-  return clockOf(stage.endedAt) || clockOf(stage.startedAt);
+  return localClockOf(stage.endedAt) || localClockOf(stage.startedAt);
 }
 
 export interface LinkRows {
@@ -163,7 +163,7 @@ export function eventRowsOf(events: readonly LongTaskStageEvent[], t: Translate)
       h('span', { className: styles.eventText }, event.text),
       ...links.chips,
       moreChipOf(t, links.rest),
-      h('time', { className: styles.eventAt, dateTime: event.at }, clockOf(event.at) || event.at),
+      h('time', { className: styles.eventAt, dateTime: event.at }, localClockOf(event.at) || event.at),
     );
   });
 }
