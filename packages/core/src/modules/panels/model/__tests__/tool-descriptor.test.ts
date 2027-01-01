@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import { panelsApprovalFor } from '../approval/approval-policy';
 import { panelsParseTable } from '../tools/parse-table';

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
-import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/guards';
 import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
 import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 

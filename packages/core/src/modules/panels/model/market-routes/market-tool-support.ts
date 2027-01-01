@@ -1,15 +1,9 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
-import {
-  depOnlyOutdated,
-  isSupplyKind,
-  installFailureTextOf,
-  installOutcomeOf,
-  installVerdictPhraseOf,
-  marketStatus,
-  text,
-} from '@dsh-workbench/shared/host-internal/base';
+import { text } from '@dsh-workbench/shared/host-internal/guards';
+import { installFailureTextOf, installOutcomeOf, installVerdictPhraseOf, marketStatus } from '@dsh-workbench/shared/host-internal/supply';
+import { depOnlyOutdated, isSupplyKind } from '@dsh-workbench/shared/host-internal/unit';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';

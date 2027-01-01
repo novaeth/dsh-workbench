@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 
@@ -25,7 +25,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
-import type { CallOverrides, RequestRecipe } from '@dsh-workbench/shared/host-internal/base';
+import type { CallOverrides, RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
 import { createDataReader } from '../index.js';
 import { createChannelReader } from '../channel.js';
 

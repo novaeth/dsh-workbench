@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { defaultModelOf, moduleModelCatalogOf, moduleModelOf, mountModuleModels } from '../module/module-model';
 import { WORKBENCH_SETTINGS_SERVICE } from '../workbench/workbench-settings';
 

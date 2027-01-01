@@ -1,7 +1,8 @@
 import type { createMarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
-import { gitAddressOf, gitTransportCandidates, mapWithLimit } from '@dsh-workbench/shared/host-internal/base';
+import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
+import { gitAddressOf, gitTransportCandidates } from '@dsh-workbench/shared/host-internal/supply';
 import { flag, param, visibleLatestVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   DiscoverProblem,

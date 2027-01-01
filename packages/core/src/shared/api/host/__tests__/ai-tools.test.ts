@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AiToolDefinition } from '@dsh-workbench/shared/host-internal/ai';
-import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal/dsh';
 import { registerBridgeTool } from '../tool/ai-tools';
 
 interface Registered {

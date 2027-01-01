@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROBE_TTL_MS } from '@dsh-workbench/shared/host-internal/base';
+import { PROBE_TTL_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createProbePort, type WorkbenchProbePort } from '../../index.js';
 import { binNeedOf } from '@dsh-workbench/shared/testing';

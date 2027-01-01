@@ -1,16 +1,7 @@
-import type {
-  BinNeed,
-  EnvNeed,
-  ExtensionNeed,
-  Need,
-  NeedState,
-  PluginPlanStep,
-  PluginRelease,
-  SupplySource,
-  UnitCapability,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/plugin';
+import type { BinNeed, EnvNeed, ExtensionNeed, Need, NeedState, PluginRelease, SupplySource, UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { binScopeOf, NEED_STATUS_RANK, needIdOf, worstNeedStatusOf } from '@dsh-workbench/shared/host-internal/base';
+import { binScopeOf, NEED_STATUS_RANK, needIdOf, worstNeedStatusOf } from '@dsh-workbench/shared/host-internal/unit';
 import { checkVersionRange } from '@dsh-workbench/shared/host-internal/runtime';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';

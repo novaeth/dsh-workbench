@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';

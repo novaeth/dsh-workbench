@@ -22,11 +22,11 @@ const surface = dshSurfaceFromShared({
 const unitsServiceFromShared = structureLineRule({
   id: 'S87',
   title: '单元服务名只在契约里出现一次',
-  hint: '服务名取 @dsh-workbench/shared/host-internal/base 的 UNITS_SERVICE；工具链源码里不写 `workbenchUnits` 字面量。',
+  hint: '服务名取 @dsh-workbench/shared/host-internal/unit 的 UNITS_SERVICE；工具链源码里不写 `workbenchUnits` 字面量。',
   skip: (record) => TEST.test(record.rel),
   hit: (text) =>
     /['"`][^'"`]*workbenchUnits[^'"`]*['"`]/.test(text)
-      ? ['写死了 workbenchUnits 字面量', '从 @dsh-workbench/shared/host-internal/base 取 UNITS_SERVICE']
+      ? ['写死了 workbenchUnits 字面量', '从 @dsh-workbench/shared/host-internal/unit 取 UNITS_SERVICE']
       : undefined,
 });
 

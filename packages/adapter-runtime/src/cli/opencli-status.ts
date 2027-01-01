@@ -10,7 +10,7 @@ import { OPENCLI_PIN, OPENCLI_PIN_ENV, OPENCLI_SUPPORTED_RANGE } from '../founda
 import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
 import { opencliRuntimePathsOf } from '../foundation/opencli-command-face.js';
 import { channelAdapterSiteDir } from '../data/channel-plugin.js';
-import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { jsonAt } from './json-file.js';
 import { opencliUsableVerdictOf } from './opencli-version.js';
 

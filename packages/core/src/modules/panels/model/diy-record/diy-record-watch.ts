@@ -1,6 +1,6 @@
 import { createLifetime } from '@dsh-workbench/shared/host';
 import { dirname, join } from 'node:path';
-import { type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { type RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { actBrowser } from '../diy-browser/diy-browser-act';

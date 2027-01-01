@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal/base';
+import { README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal/plugin';
 import { DEVELOPING_FILE, STATE_KEYS, skeleton } from './design-docs.mjs';
 import { DESIGN_FILE, readDesignRecord } from './design-record.mjs';
 import {

@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { basename } from 'node:path';
 import type { ProfilePort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshRequest, DshWebRoute } from '@dsh-workbench/shared/host-internal/base';
+import type { DshRequest, DshWebRoute } from '@dsh-workbench/shared/host-internal/dsh';
 import { ACTIONS_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared';
 import { createFakeResponse, createFakeRouteHost } from '@dsh-workbench/shared/testing';
 import {

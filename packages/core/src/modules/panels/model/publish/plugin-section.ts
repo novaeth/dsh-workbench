@@ -1,6 +1,6 @@
 import type { ProgressStage } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { type EnvSupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import { mapWithLimit } from '@dsh-workbench/shared/host-internal/base';
+import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
 import { param, type RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';

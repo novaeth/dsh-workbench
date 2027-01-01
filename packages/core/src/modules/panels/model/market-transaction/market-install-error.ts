@@ -1,8 +1,8 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
 import type { ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleSupplyFailureCause, BundleSupplyNeed } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/unit';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { pendingBuildsOfError } from './market-pending-builds';
 

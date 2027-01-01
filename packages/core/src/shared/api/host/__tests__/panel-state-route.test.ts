@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  DshRequest,
-  DshWebRoute,
-} from '@dsh-workbench/shared/host-internal/base';
-import { ACTIONS_PREFIX, PANEL_STATE_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal/base';
+import type { DshRequest, DshWebRoute } from '@dsh-workbench/shared/host-internal/dsh';
+import { ACTIONS_PREFIX, PANEL_STATE_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal/runtime';
 import { createFakeResponse, createFakeRouteHost } from '@dsh-workbench/shared/testing';
 import { registerPanelState } from '@dsh-workbench/shared/host-internal/runtime';
 import { createPanelStateStore } from '@dsh-workbench/shared/host-internal/unit';

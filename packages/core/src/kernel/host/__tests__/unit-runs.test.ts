@@ -1,23 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  answerRouteOf,
-  longTaskStageById,
-  recheckRouteOf,
-  runsRouteOf,
-  seenRouteOf,
-  stopRouteOf,
-} from '@dsh-workbench/shared/host-internal/base';
+import { answerRouteOf, longTaskStageById, recheckRouteOf, runsRouteOf, seenRouteOf, stopRouteOf } from '@dsh-workbench/shared/host-internal/longtask';
 import { createLongTaskHost } from '@dsh-workbench/shared/host-internal/unit';
-import type {
-  HumanWaitPort,
-  HumanWaitResult,
-  LongTaskSnapshot,
-  LongTaskStage,
-  LongTaskStageContext,
-  LongTaskStageWait,
-  LongTaskTreeDefinition,
-  LongTaskTreeRegistry,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { HumanWaitPort, HumanWaitResult, LongTaskSnapshot, LongTaskStage, LongTaskStageContext, LongTaskStageWait, LongTaskTreeDefinition, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
 import type { LongTaskTreeRuns, UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
 import { withRunsRoute } from '../unit-runs';
 import { facadeOf, snapshotOf, stageOf } from '../../../shared/api/host/__tests__/long-task-fixtures';

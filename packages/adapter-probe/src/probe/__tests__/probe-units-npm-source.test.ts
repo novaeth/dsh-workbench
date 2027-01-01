@@ -6,7 +6,7 @@ import { createProbePort } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
-import type { SupplySource } from '@dsh-workbench/shared/host-internal/base';
+import type { SupplySource } from '@dsh-workbench/shared/host-internal/unit';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'wb-probe-npm-source-'));
 

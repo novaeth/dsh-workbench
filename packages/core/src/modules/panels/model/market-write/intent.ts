@@ -4,7 +4,7 @@ import {
   provisionJournalTargetOf,
   provisionTargetOf,
 } from '@dsh-workbench/shared/host-internal/supply';
-import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/unit';
 import type { ProvisionActionSpec } from '@dsh-workbench/shared/host-internal/supply';
 import type { BundleInstallOptions, MarketService, SupplyInstallOptions } from '../market-transaction/market-types';
 

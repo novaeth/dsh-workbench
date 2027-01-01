@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProbePort, type WorkbenchProbePort } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { type NeedProbeInput } from '@dsh-workbench/shared/host-internal/base';
+import { type NeedProbeInput } from '@dsh-workbench/shared/host-internal/unit';
 import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
 import { createSeam, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { fullPermissionOf } from '../prompt/permission-mode';
 
 const session = { id: 's-1' };

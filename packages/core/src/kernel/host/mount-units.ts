@@ -1,11 +1,11 @@
 import type { HostContext, HostSurface } from '@dsh-workbench/shared';
 import type { AiPort } from '@dsh-workbench/shared/host-internal/ai';
 import type { FlowAgentPort } from '@dsh-workbench/shared/host-internal/flow';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ParseTable } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_NOTE_ARG, WRITE_TOOL_MARK, parseDenyOf } from '@dsh-workbench/shared/host-internal/unit';
-import type { UnitManifest } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
@@ -18,8 +18,8 @@ import {
   scopedDataReader,
 } from '@dsh-workbench/shared/host-internal/unit';
 import { homedir } from 'node:os';
-import type { LongTaskTreeChange } from '@dsh-workbench/shared/host-internal/base';
-import type { DraftStore } from '@dsh-workbench/shared/host-internal/drafts';
+import type { LongTaskTreeChange } from '@dsh-workbench/shared/host-internal/longtask';
+import type { DraftStore } from '@dsh-workbench/shared/host-internal/plugin';
 import type { Seam, UnitSeam } from '@dsh-workbench/shared/host-internal/seam';
 import type {
   LongTaskTreeRuns,
@@ -27,7 +27,7 @@ import type {
   UnitMountDeps,
   UnitMountResult,
 } from '@dsh-workbench/shared/host-internal/unit';
-import type { DataReader } from '@dsh-workbench/shared/host-internal/base';
+import type { DataReader } from '@dsh-workbench/shared/host-internal/data';
 import type { HostUnit } from './unit-registry';
 import { unitReadiness, type UnitReadiness } from './unit-readiness';
 import { withRunsRoute } from './unit-runs';

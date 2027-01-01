@@ -1,6 +1,6 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { FactLog, ToolUnit, UnitCall } from '@dsh-workbench/shared/host-internal/unit';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { wroteNow } from '@dsh-workbench/shared/host-internal/unit';
 import { TOOL_NAMES_SERVICE, createToolNameLedger, type ToolNameLedger } from '@/kernel/host/tool-output-budget';
 import { boundToolOutput } from '@/shared/api/host/tool/tool-output-policy';

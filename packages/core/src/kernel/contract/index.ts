@@ -36,15 +36,7 @@ export type {
   FlowValue,
 } from '@dsh-workbench/shared/host-internal/flow';
 export type { HostKit } from '@dsh-workbench/shared/host-internal/unit';
-export type {
-  HumanWaitOptions,
-  HumanWaitPort,
-  HumanWaitProbeResult,
-  HumanWaitResult,
-  HumanWaitTimeoutError,
-  HumanWaitUnavailableError,
-  HumanWaitUnavailableReason,
-} from '@dsh-workbench/shared/host-internal/base';
+export type { HumanWaitOptions, HumanWaitPort, HumanWaitProbeResult, HumanWaitResult, HumanWaitTimeoutError, HumanWaitUnavailableError, HumanWaitUnavailableReason } from '@dsh-workbench/shared/host-internal/longtask';
 export type { ExtensionCaller, ExtensionCallOptions, ExtensionNeed, ExtensionSession, ExtensionValue, LibReader } from '@dsh-workbench/shared';
 export type {
   BoardModuleProps as BoardProps,

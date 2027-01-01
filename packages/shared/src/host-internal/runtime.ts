@@ -29,3 +29,7 @@ export * from '../host/runtime/version/version-facts.js';
 export * from '../host/runtime/version/version-range.js';
 export * from '../host/runtime/version/version.js';
 export * from '../host/runtime/wait.js';
+export { ACTIONS_PREFIX, API_PREFIX, BROWSER_READ_SESSIONS, BROWSER_SESSION_IDLE_MS, CHANNEL_API_VERSION, DEFAULT_NPM_REGISTRY, DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, EVENTS_PATH, GIT_TIMEOUT_MS, INSTALL_TIMEOUT_MS, MARKET_JOURNAL_SERVICE, MCP_TOOLS_SERVICE, PANELS_SERVICE, PANEL_STATE_PREFIX, PANEL_STATE_SERVICE, PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, PREFS_PREFIX, PROBE_TTL_MS, PROVISION_PREFIX, SESSION_PROJECTIONS_SERVICE, TOOLBOX_SERVICE, WARM_TIMEOUT_MS } from '../config/constants.js';
+export { bridgeIssuesInOrder } from '../lib/bridge/bridge-issue-order.js';
+export { mapWithLimit } from '../lib/concurrency.js';
+export { optionalOf } from '../lib/optional.js';

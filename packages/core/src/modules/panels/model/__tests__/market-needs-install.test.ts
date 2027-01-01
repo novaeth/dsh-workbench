@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
-import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/base';
+import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/unit';
 import { installMissingNeed } from '../market-transaction/market-needs-run';
 import { marketRuntimeOf } from '../../__tests__/market-runtime-fixture';
 

@@ -1,5 +1,5 @@
 import { dirname, join } from 'node:path';
-import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface InstallRecord {

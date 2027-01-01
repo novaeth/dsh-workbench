@@ -1,6 +1,6 @@
 import { bridgeOn } from '../diy-browser/browser-door';
 import { join } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { isBrowserAppName } from '@dsh-workbench/shared/host-internal/platform';
@@ -25,7 +25,7 @@ import { recordEval, type RecordSession } from './diy-record-tab';
 import type { CaptureRows } from './diy-record-capture';
 import type { CaptureRead } from './diy-record-capture-source';
 import type { CaptureEntry } from './diy-record-capture';
-import { domainOfUrl } from '@dsh-workbench/shared/host-internal/base';
+import { domainOfUrl } from '@dsh-workbench/shared/host-internal/workspace';
 import { readDomainsOf, renderRecordDetail } from './diy-record-text';
 import type { RecordCall, RecordPageRead } from './diy-record-page-protocol';
 import type { RecordDetailFacts } from './diy-record-text';

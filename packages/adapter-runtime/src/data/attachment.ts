@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { PlanStep, PlanStepResult } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { PlanStep, PlanStepResult } from '@dsh-workbench/shared/host-internal/data';
 import { failure } from './result.js';
 import type { SaveBytes } from './types.js';
 

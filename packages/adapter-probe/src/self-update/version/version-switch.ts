@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { asRecord, parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
+import { asRecord, parseJsonLoose } from '@dsh-workbench/shared/host-internal/guards';
 import { dependenciesOf } from '@dsh-workbench/shared/host-internal/profile';
 import {
   entrySnapshotOf,

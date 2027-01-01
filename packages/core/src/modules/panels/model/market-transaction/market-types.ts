@@ -1,6 +1,7 @@
 import type { Need } from '@dsh-workbench/shared';
 import type { ActivityKept, ProgressStep } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { PluginPlanStep, ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/plugin';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/unit';
 import type { ProvisionInstallRoute } from '@dsh-workbench/shared/host-internal/supply';
 import type {
   BundleCancellation,
@@ -10,7 +11,7 @@ import type {
   BundleSupplyNeed,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import type { SharedDependency } from './market-dependency';
 
 export type ActionProgress = ProgressStep;

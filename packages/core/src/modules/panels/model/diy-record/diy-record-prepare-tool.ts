@@ -1,5 +1,5 @@
 import { requireBridge } from '../diy-browser/browser-door';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RecordExpect, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
@@ -12,7 +12,7 @@ import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
 import { unitsOf, workspaceOf } from '../diy/diy-units';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
-import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { wireOf } from '../diy-browser/diy-browser';
 import { openRecordWithRetryOf } from './diy-record-open';
 import { armRecordPage, bringBackWorkbench, closeLeftoverTabOf, frontAppNow, raiseBrowserNow, rememberWorkbenchApp } from './diy-record';
@@ -25,7 +25,7 @@ import { RECORD_FLOW_ID, RECORD_SEGMENT_CAP, type RecordFlowPort } from './recor
 import { DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL, DIY_STEP_TOOL } from '../../unit';
 import { captureFileOf, foreignDomainText, releaseQuietly, startRecordCapture } from './diy-record';
 import { RECORD_PREPARE_PARAMS } from './diy-record-params';
-import { recordOf } from '@dsh-workbench/shared/host-internal/base';
+import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import { argumentTextOf } from '../tools/tool-params';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { argsOf, askOf, headlineOf, pair } from '../approval/approval';

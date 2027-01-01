@@ -1,12 +1,6 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
-import {
-  DIY_DEBUG_SERVICE,
-  DIY_RECORD_SERVICE,
-  MCP_TOOLS_SERVICE,
-  PANEL_STATE_SERVICE,
-  TOOLBOX_SERVICE,
-} from '@dsh-workbench/shared/host-internal/base';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, PANEL_STATE_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host-internal/seam';
 import type { AdapterSet, McpToolsPort, ToolboxPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';

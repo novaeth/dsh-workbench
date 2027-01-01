@@ -125,7 +125,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 const require = createRequire(process.env.WB_REPO + "/package.json");
 const shared = (specifier) => import(pathToFileURL(require.resolve(specifier)).href);
-const { readPatchDocument } = await shared("@dsh-workbench/shared/host-internal/patch");
+const { readPatchDocument } = await shared("@dsh-workbench/shared/host-internal/plugin");
 const { writeTextFile } = await shared("@dsh-workbench/shared/host-internal/runtime");
 const block = [
   "# 独立实例的端口：**这个 profile 自己的属性**，不取决于谁把它 boot 起来 ——",

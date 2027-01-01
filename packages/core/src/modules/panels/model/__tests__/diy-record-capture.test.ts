@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import {
   SEGMENT_SLACK_MS,
   captureCallsOf,

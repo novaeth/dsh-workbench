@@ -1,5 +1,5 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import { marketPackageNameOf } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { marketPackageNameOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import { adaptersOf, type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { param, type RouteHandler } from '@dsh-workbench/shared/host-internal/runtime';

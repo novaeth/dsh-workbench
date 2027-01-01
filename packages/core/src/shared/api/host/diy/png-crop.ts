@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { readFileSync } from 'node:fs';
 import { writeBytesFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { decode, encode } from 'fast-png';

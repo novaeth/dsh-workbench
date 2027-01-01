@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import {
   artifactDigestsOf as artifactDigestsFor,
   sourceDigestOf as sourceDigestFor,
-} from '@dsh-workbench/shared/host-internal/module';
+} from '@dsh-workbench/shared/host-internal/plugin';
 
 export const STAMP_FILE = 'dist/build-stamp.json';
 

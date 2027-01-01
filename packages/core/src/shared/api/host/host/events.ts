@@ -1,5 +1,5 @@
-import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/base';
-import { EVENTS_PATH } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/dsh';
+import { EVENTS_PATH } from '@dsh-workbench/shared/host-internal/runtime';
 import type { FactChange, FactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 

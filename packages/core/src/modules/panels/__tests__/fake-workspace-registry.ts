@@ -1,4 +1,4 @@
-import type { DshWorkspaceRecord, DshWorkspaceRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { DshWorkspaceRecord, DshWorkspaceRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 
 export function fakeWorkspaceRegistry(...records: readonly DshWorkspaceRecord[]): DshWorkspaceRegistry {
   const mainDirectory = (id: string): string => id.replace(/^env:/u, '');

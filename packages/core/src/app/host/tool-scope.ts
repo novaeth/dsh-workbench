@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { FLOW_CHILD_HIDDEN_TOOLS, flowChildHiddenNames, type createFlowAgentGateway } from '@/shared/api/host/flow/agent';

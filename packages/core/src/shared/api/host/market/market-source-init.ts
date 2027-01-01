@@ -1,5 +1,5 @@
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import {
   IndexWorkspaceError,
   gitUrlOk,

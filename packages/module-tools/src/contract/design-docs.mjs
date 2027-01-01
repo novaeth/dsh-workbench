@@ -1,11 +1,4 @@
-import {
-  README_COPY_KEYS,
-  README_SECTION_HEADINGS,
-  README_SHOTS_TITLE,
-  README_SOURCE_FILE,
-  SHOT_KINDS,
-  readmeShotLines,
-} from '@dsh-workbench/shared/host-internal/base';
+import { README_COPY_KEYS, README_SECTION_HEADINGS, README_SHOTS_TITLE, README_SOURCE_FILE, SHOT_KINDS, readmeShotLines } from '@dsh-workbench/shared/host-internal/plugin';
 import { callsProblemOf, describeRecipe, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
 import {
   DESIGN_FILE,

@@ -1,4 +1,4 @@
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import { type PluginUnitsPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { type WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';

@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  DshHostContext,
-  DshToolDefinition,
-  DshToolRunContext,
-  LongTaskSnapshot,
-  LongTaskTreeChange,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { LongTaskSnapshot, LongTaskTreeChange } from '@dsh-workbench/shared/host-internal/longtask';
 import type { LongTaskTreeRuns, UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
-import { stopRouteOf } from '@dsh-workbench/shared/host-internal/base';
+import { stopRouteOf } from '@dsh-workbench/shared/host-internal/longtask';
 import { panelsFactsOf } from '../unit/handoff';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
 import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../tools/tool-surface';

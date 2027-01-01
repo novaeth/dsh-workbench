@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/unit';
 
 export { WORKBENCH_API_VERSION };
 

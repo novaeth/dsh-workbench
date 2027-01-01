@@ -1,5 +1,5 @@
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import { readDeclaration, type LibNeed, type UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import { readDeclaration, type LibNeed, type UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { affectedUnitsOf } from '../policy/panels-policy';
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { createMarketEntries, declaredNeedsOf, looseEntryOf, type CapabilityProbe } from './market-entry';

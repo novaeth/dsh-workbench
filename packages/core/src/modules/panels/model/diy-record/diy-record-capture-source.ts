@@ -1,4 +1,5 @@
-import type { BrowserCaptureRow, DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RecordState } from '@dsh-workbench/shared/host-internal/diy';
 import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
 import { captureCallsOf, captureEntriesOf, mergeCalls, segmentOf } from './diy-record-capture';

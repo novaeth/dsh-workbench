@@ -40,11 +40,11 @@ const toolNamesOnlyInManifest = structureLineRule({
 const pluginIdFromShared = structureLineRule({
   id: 'S79',
   title: '工作台插件包名用 PLUGIN_ID',
-  hint: '包名只由 @dsh-workbench/shared/host-internal/base 的 PLUGIN_ID 提供；别在判断、键名或文案里写 `@dsh-workbench/core` 字面量。',
+  hint: '包名只由 @dsh-workbench/shared/host-internal/plugin 的 PLUGIN_ID 提供；别在判断、键名或文案里写 `@dsh-workbench/core` 字面量。',
   skip: (record) => TEST.test(record.rel),
   hit: (text) =>
     PLUGIN_LITERAL.test(text)
-      ? ['写死了工作台插件包名字面量', 'import { PLUGIN_ID } from @dsh-workbench/shared/host-internal/base']
+      ? ['写死了工作台插件包名字面量', 'import { PLUGIN_ID } from @dsh-workbench/shared/host-internal/plugin']
       : undefined,
 });
 

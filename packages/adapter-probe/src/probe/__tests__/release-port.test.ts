@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { RELEASE_PACKAGES } from '@dsh-workbench/shared/host-internal/supply';
 import { createFakeShell, type ShellCall, type ShellReply } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';

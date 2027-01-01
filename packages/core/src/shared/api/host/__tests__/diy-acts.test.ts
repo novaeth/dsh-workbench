@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  DshHostContext,
-  DshRequest,
-  DshResponse,
-  DshWebRoute,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshRequest, DshResponse, DshWebRoute } from '@dsh-workbench/shared/host-internal/dsh';
 import { createDebugStore, createRecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { takeHeldNotices } from '../unit/notice';
 import { createHeldNotices } from '../diy/held-notices';

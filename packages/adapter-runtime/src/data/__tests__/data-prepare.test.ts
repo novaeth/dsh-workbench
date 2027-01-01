@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type RecipeCalls,
-  type RequestPlan,
-  type RequestRecipe,
-} from '@dsh-workbench/shared/host-internal/base';
+import { type RecipeCalls, type RequestPlan, type RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
 import { scriptOf, scriptOfMany, scriptOfPlan } from '@dsh-workbench/shared/host-internal/data';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { prepareDataOf } from '../data-prepare.js';

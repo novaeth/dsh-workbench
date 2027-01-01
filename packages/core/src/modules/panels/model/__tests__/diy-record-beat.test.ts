@@ -1,7 +1,7 @@
 import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
-import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { takeHeldNotices } from '@/shared/api/host/unit/notice';
 import { createDiyRig } from '../../__tests__/diy-harness';

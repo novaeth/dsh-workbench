@@ -1,7 +1,7 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { OPENCLI_MAX_CONCURRENT, OPENCLI_TIMEOUT_MS } from '../foundation/opencli-identity.js';
-import { parseJsonLoose } from '@dsh-workbench/shared/host-internal/base';
+import { parseJsonLoose } from '@dsh-workbench/shared/host-internal/guards';
 import { opencliResultOf } from './opencli-wire.js';
 import { quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';

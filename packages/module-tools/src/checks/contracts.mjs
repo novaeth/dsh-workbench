@@ -1,7 +1,7 @@
 import { verdictOf } from '../support/result.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { readDeclaration } from '@dsh-workbench/shared/host-internal/unit';
 import { discoverPackages, workspaceRootOf } from '../support/discover.mjs';
 import { checkEnvOf } from '../support/check-context.mjs';
 import { scopedPackages, scopeNote } from '../support/scope.mjs';

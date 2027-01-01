@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
-import { declarationProblemsOf } from '@dsh-workbench/shared/host-internal/base';
+import { declarationProblemsOf } from '@dsh-workbench/shared/host-internal/unit';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
 import type {

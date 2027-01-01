@@ -1,18 +1,14 @@
 import { requireBridge } from '../diy-browser/browser-door';
-import type {
-  DshHostContext,
-  DshToolDefinition,
-  DshToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { recordRefusalOf } from '@dsh-workbench/shared/host-internal/diy';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
-import { recordOf } from '@dsh-workbench/shared/host-internal/base';
+import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import { workspaceOf } from '../diy/diy-units';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
-import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { wireOf } from '../diy-browser/diy-browser';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';

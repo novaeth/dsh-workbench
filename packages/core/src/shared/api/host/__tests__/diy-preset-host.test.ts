@@ -1,13 +1,6 @@
 import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  DshAgentPresetDefinition,
-  DshAgentPresetDocument,
-  DshAgentPresetRegistry,
-  DshAgentPresetRow,
-  DshAgentPresetUnregister,
-  DshHostContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgentPresetDefinition, DshAgentPresetDocument, DshAgentPresetRegistry, DshAgentPresetRow, DshAgentPresetUnregister, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { mountDiyPreset } from '../diy-preset/diy-preset-host';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';

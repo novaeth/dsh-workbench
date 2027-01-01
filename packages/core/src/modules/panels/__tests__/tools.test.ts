@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { createValueHandoff, type ValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { panelsHandoffEntry } from '../model/unit/handoff';

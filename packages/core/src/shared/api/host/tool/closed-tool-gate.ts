@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
 import { presetOfSession } from '../prompt/preset-scope';
 import { toolScopeContextOf } from './tool-scope';

@@ -1,5 +1,5 @@
 import { createLifetime } from '@dsh-workbench/shared/host';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import type { DiagHost, DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import { providePort, portOf } from '@/kernel/host/host-ports';

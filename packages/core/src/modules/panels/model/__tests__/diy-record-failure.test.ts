@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createDiyState } from '../runtime-state';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { RECORD_STALE_MS } from '@dsh-workbench/shared/host-internal/diy';
-import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';

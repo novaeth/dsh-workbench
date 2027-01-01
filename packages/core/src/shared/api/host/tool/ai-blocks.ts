@@ -1,5 +1,5 @@
 import { aiError, type AiPart } from '@dsh-workbench/shared/host-internal/ai';
-import type { DshAttachmentStore, DshContentBlock } from '@dsh-workbench/shared/host-internal/base';
+import type { DshAttachmentStore, DshContentBlock } from '@dsh-workbench/shared/host-internal/dsh';
 
 export async function contentBlocksOf(
   parts: readonly AiPart[],

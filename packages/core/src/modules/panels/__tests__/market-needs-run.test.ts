@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Need, NeedState, PluginPlanStep } from '@dsh-workbench/shared';
-import type { ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { ResolvedPluginSource } from '@dsh-workbench/shared/host-internal/plugin';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createNeedsRun } from '../model/market-transaction/market-needs-run';
 import { approvalDirsOf, pendingBuildsOfError } from '../model/market-transaction/market-pending-builds';

@@ -1,8 +1,4 @@
-import type {
-  DataCallOptions,
-  DataFailure,
-  RequestRecipe,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DataCallOptions, DataFailure, RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
 import { scriptArgProblemOf } from '@dsh-workbench/shared/host-internal/platform';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { browserRead } from '../browser/index.js';

@@ -1,7 +1,7 @@
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createSupplyPort as sharedSupplyPort } from '@dsh-workbench/adapter-supply';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
 import {
   OPENCLI_MANIFEST_FILE,

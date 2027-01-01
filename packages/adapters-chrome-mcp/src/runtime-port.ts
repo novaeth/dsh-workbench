@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { RuntimeCapabilities, RuntimePort, RuntimeProfile, Seam } from '@dsh-workbench/shared/host';
 import { createMcpClient, type McpServerOptions } from './mcp-client.js';
 import { packageRootOf } from '@dsh-workbench/shared/host';

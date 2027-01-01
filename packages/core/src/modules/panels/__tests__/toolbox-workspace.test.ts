@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  DshHostContext,
-  DshToolDefinition,
-  DshToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL } from '../unit';
 

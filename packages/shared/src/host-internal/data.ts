@@ -16,3 +16,6 @@ export * from '../host/data/recipe.js';
 export * from '../host/data/script-frame.js';
 export * from '../host/data/site.js';
 export * from '../host/data/spec.js';
+export type { InstallFailure, InstallFailureKind } from '../contract/readers/command.js';
+export type { BrowserCaptureRow, CallOverrides, DataCallOptions, DataError, DataErrorCode, DataFailure, DataReader, DataRequest, DataResult, PlanResults, PlanStep, PlanStepResult, RecipeAuth, RecipeCalls, RecipeResults, RequestPlan, RequestRecipe, SubmitPlanOptions } from '../contract/readers/data.js';
+export type { LibReader } from '../contract/readers/lib.js';

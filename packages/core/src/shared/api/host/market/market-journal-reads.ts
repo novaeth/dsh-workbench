@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { optionalOf } from '@dsh-workbench/shared/host-internal/base';
+import { optionalOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   ProgressReport,

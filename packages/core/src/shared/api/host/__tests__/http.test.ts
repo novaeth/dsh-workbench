@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  DshHostContext,
-  DshRequest,
-  DshWebRoute,
-} from '@dsh-workbench/shared/host-internal/base';
-import { ACTIONS_PREFIX, API_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshRequest, DshWebRoute } from '@dsh-workbench/shared/host-internal/dsh';
+import { ACTIONS_PREFIX, API_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal/runtime';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createFakeResponse, createFakeRouteHost } from '@dsh-workbench/shared/testing';
 import {

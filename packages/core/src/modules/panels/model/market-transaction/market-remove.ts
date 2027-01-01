@@ -1,9 +1,9 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import { sameRegistry } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { sameRegistry } from '@dsh-workbench/shared/host-internal/supply';
 import { join } from 'node:path';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, RegistryNotebook } from '@dsh-workbench/shared/host-internal/adapters';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/plugin';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
 import { registryFailure, scopeOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { hostCommandStep, PlanStepError } from '@dsh-workbench/shared/host-internal/data';

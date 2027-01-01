@@ -1,11 +1,6 @@
 import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  DshAgentPresetDocument,
-  DshAgentPresetRegistry,
-  DshAgentPresetRow,
-  DshHostContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgentPresetDocument, DshAgentPresetRegistry, DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { diyPresetSourcesSnapshotOf } from '../diy-preset/diy-preset-sources';
 
 const PLUGINS = [

@@ -1,4 +1,4 @@
-import { text } from '@dsh-workbench/shared/host-internal/base';
+import { text } from '@dsh-workbench/shared/host-internal/guards';
 import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal/unit';
 import { publishClaimDenyOf } from './publish-claim';
 import { sourceDeniedOf } from './publish-rule';

@@ -16,12 +16,13 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client';
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type {} from '@deepseek-ai/dsh-subagent';
+import type { Context } from '@deepseek-ai/cordis';
 import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type { SidebarRenderedSlot } from './sidebar-contract.js';
 import type { PropsRenderSlots, SlotLabel, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots';
 import type { SessionInput as OfficialSessionInput } from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type { SessionStatus as OfficialSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client';
-import type { SessionSummary as OfficialSessionSummary } from '@deepseek-ai/dsh-api-session-controller/client';
+import type { ISessions, SessionSummary as OfficialSessionSummary } from '@deepseek-ai/dsh-api-session-controller/client';
 import type {
   EnvironmentResource as OfficialEnvironmentResource,
   EnvironmentView as OfficialEnvironmentView,
@@ -30,7 +31,11 @@ import type {
 } from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type { SubagentCatalogEntry as OfficialSubagentCatalogEntry } from '@deepseek-ai/dsh-subagent';
 
-export type { Context as DshClientContext } from '@deepseek-ai/cordis';
+export interface DshClientContext extends Omit<Context, 'sessions'> {
+  readonly sessions: ISessions;
+  get<K extends string & keyof this>(name: K, strict?: boolean): undefined | this[K];
+  get(name: string, strict?: boolean): any;
+}
 export type { ChildrenDecl } from '@deepseek-ai/dsh-client-ui-slots';
 export type {
   FactoryComponentPropsOf,

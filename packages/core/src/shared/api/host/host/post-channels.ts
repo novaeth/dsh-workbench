@@ -1,9 +1,9 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DiagRecorder, PostResource } from '@dsh-workbench/shared/host-internal/runtime';
 import { withDiagProvision } from '../diag/diag-provision.js';
 import { diagHostOf } from '../diag/diag-routes.js';
 import { hostRuntimeOf } from '../runtime/host-runtime.js';
-import { ACTIONS_PREFIX, PREFS_PREFIX, PROVISION_PREFIX } from '@dsh-workbench/shared/host-internal/base';
+import { ACTIONS_PREFIX, PREFS_PREFIX, PROVISION_PREFIX } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   registerActions,
   registerPrefs,

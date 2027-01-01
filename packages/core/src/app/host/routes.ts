@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
 import type { AdapterSet, AdapterSetResolution } from '@dsh-workbench/shared/host-internal/adapters';
 import { runtimeCapabilitiesOf } from '@dsh-workbench/shared/host-internal/adapters';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { dshHome } from '@dsh-workbench/shared/host-internal/data';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';

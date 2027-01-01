@@ -1,8 +1,4 @@
-import type {
-  DshHostContext,
-  DshSessionController,
-  DshWorkspaceRecord,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshSessionController, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal/dsh';
 import { systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';

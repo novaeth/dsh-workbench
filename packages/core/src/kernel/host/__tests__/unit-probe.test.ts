@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Need, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/base';
+import type { Need, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { UnitProbeOptions } from '../unit-probe';
 import { createUnitProbe, probeRosterOf } from '../unit-probe';

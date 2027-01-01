@@ -1,5 +1,5 @@
 import type { PublishRequest } from '../publish/publish-request';
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DebugState, RecordState } from '@dsh-workbench/shared/host-internal/diy';
 import type {
   ApprovalCall,

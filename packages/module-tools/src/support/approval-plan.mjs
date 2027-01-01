@@ -4,11 +4,7 @@ import {
   APPROVAL_HEADLINE_TITLE_LIMIT,
   APPROVAL_QUESTION_LIMIT,
 } from '@dsh-workbench/shared/host-internal/unit';
-import {
-  APPROVAL_PLAN_FIELD_SHAPES,
-  APPROVAL_PLAN_LINES_MAX,
-  isApprovalPlanPlaceholder,
-} from '@dsh-workbench/shared/host-internal/base';
+import { APPROVAL_PLAN_FIELD_SHAPES, APPROVAL_PLAN_LINES_MAX, isApprovalPlanPlaceholder } from '@dsh-workbench/shared/host-internal/flow';
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';

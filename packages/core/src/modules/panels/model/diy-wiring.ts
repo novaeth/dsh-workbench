@@ -1,7 +1,8 @@
 import { bridgeOn } from './diy-browser/browser-door';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import type { ToolboxPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { createDebugStore, createRecordStore, type RecordStore } from '@dsh-workbench/shared/host-internal/diy';

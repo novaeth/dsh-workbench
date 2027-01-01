@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createDebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
-import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
 import { createPanelsService } from '../model/service';
 import { registerPanelsToolSurface } from '../model/tools/tool-surface';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';

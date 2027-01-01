@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { diagnosticsRecords } from '@dsh-workbench/shared/host-internal/data';

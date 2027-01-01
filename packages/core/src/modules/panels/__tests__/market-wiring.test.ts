@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstalledRoster } from '@dsh-workbench/shared/host-internal/supply';
 import type { InstalledPackageReader } from '@/shared/api/host/module/installed-package';

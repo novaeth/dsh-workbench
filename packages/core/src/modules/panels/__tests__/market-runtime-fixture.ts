@@ -37,7 +37,7 @@ export interface MarketRuntimeFixtureOptions {
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   readonly onInstalled?: ((unit: string) => void) | undefined;
   readonly onUninstalled?: ((unit: string) => void) | undefined;
-  readonly installRelease?: ((need: import('@dsh-workbench/shared/host-internal/base').BinNeed, version?: string) => Promise<string>) | undefined;
+  readonly installRelease?: ((need: import('@dsh-workbench/shared/host-internal/unit').BinNeed, version?: string) => Promise<string>) | undefined;
   readonly removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
   readonly runLog?: import('@/shared/api/host/diag/run-log').RunLogStore | undefined;
   readonly run?: InstallRunner['run'];

@@ -1,10 +1,10 @@
 import { isShippedApplication } from '@dsh-workbench/shared/host-internal/profile';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { sharedNameOfTarget } from '@dsh-workbench/shared/host-internal/base';
+import { sharedNameOfTarget } from '@dsh-workbench/shared/host-internal/supply';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import type { DependencyTarget } from './market-dependency';
 
 function failedAs(change: BundleChange, errorCode: string, errorDetail: string): BundleChange {

@@ -1,5 +1,5 @@
-import { domainOfUrl } from '@dsh-workbench/shared/host-internal/base';
-import { stringsOf, text } from '@dsh-workbench/shared/host-internal/base';
+import { domainOfUrl } from '@dsh-workbench/shared/host-internal/workspace';
+import { stringsOf, text } from '@dsh-workbench/shared/host-internal/guards';
 export interface ReconArg {
   readonly name: string;
   readonly type: string;

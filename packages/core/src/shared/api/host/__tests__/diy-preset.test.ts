@@ -1,12 +1,6 @@
 import { stringify } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type {
-  DshAgentPresetDefinition,
-  DshAgentPresetDocument,
-  DshAgentPresetRegistry,
-  DshAgentPresetUnregister,
-  DshHostContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgentPresetDefinition, DshAgentPresetDocument, DshAgentPresetRegistry, DshAgentPresetUnregister, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { registerDiyPreset } from '../diy-preset/diy-preset';
 
 const STANDARD_PLUGINS = [

@@ -1,8 +1,4 @@
-import type {
-  DshHostContext,
-  DshToolDefinition,
-  DshToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';

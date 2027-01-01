@@ -9,7 +9,7 @@ import type {
   BrowserBridgeRequest,
   BrowserToolKind,
 } from '@dsh-workbench/shared/host-internal/adapters';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { opencliBrowserBridge } from '../browser-bridge.js';
 
 const CARD = '#wb-card-demo .wb-card';

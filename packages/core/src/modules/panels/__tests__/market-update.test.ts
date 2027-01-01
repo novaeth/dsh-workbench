@@ -9,7 +9,7 @@ import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundl
 import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { rosterOf } from '@dsh-workbench/shared/host-internal/supply';
 import { createMarketService as createMarketServiceOf, type BundleInstallOutcome, type MarketService } from '../model/market-routes/market';
 import { marketRuntimeOf } from './market-runtime-fixture';

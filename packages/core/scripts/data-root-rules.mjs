@@ -1,4 +1,4 @@
-import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
+import { readPatchDocument } from '@dsh-workbench/shared/host-internal/plugin';
 import { DATA_ROOT_BLOCK_IDS, ownsWorkbenchRoot, staleSandboxOf } from '@dsh-workbench/shared/host-internal/profile';
 
 export {

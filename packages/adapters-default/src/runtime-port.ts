@@ -1,9 +1,9 @@
 import { dirname } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RuntimePort } from '@dsh-workbench/shared/host-internal/adapters';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { packageRootOf } from '@dsh-workbench/shared/host-internal/supply';
-import { workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workshop';
+import { workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workspace';
 import {
   backgroundLine,
   browserExtensionOf,

@@ -1,5 +1,6 @@
-import { localSpecPathOf, marketPackageNameOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { InstallFailure } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { localSpecPathOf, marketPackageNameOf } from '@dsh-workbench/shared/host-internal/supply';
+import type { InstallFailure } from '@dsh-workbench/shared/host-internal/data';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
 import type { BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {

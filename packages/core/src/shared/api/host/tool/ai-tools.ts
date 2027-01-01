@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal/ai';
 import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 

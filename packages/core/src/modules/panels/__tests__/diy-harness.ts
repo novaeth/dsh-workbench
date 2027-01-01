@@ -3,18 +3,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshShell, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { testAdaptersWith } from './test-adapters';
 import type { RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal/adapters';
-import {
-  DIY_DEBUG_SERVICE,
-  DIY_RECORD_SERVICE,
-  PANEL_STATE_SERVICE,
-  UNITS_SERVICE,
-} from '@dsh-workbench/shared/host-internal/base';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, PANEL_STATE_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
 import {
   createDebugStore,
   createRecordStore,

@@ -1,4 +1,5 @@
-import { BROWSER_SESSION_IDLE_MS, type DataFailure } from '@dsh-workbench/shared/host-internal/base';
+import { type DataFailure } from '@dsh-workbench/shared/host-internal/data';
+import { BROWSER_SESSION_IDLE_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import { systemTimers, now as systemNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { backgroundLine, type SessionDialect } from '../cli/index.js';

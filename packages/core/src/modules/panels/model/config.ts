@@ -1,4 +1,4 @@
-import type { UnitManifest } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import type { PanelPluginView, PanelUnitView } from '@dsh-workbench/shared/contract/protocol/panels';
 
 export type PanelList = readonly string[];

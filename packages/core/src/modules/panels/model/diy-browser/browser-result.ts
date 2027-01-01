@@ -1,4 +1,4 @@
-import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/guards';
 
 export interface BrowserResultSource {
   readonly stdout: string;

@@ -7,7 +7,7 @@ import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
-import type { NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { marketRuntimeOf } from './market-runtime-fixture';
 

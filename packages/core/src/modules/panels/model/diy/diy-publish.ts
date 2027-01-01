@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { CHANGELOG_FILE, CHANGELOG_KINDS } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite, workspaceWrite, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
@@ -14,9 +14,9 @@ import {
   prepareStaging,
   releaseReleaseLock,
 } from '@/shared/api/host/diy-recon/diy-release-staging';
-import { recordOf } from '@dsh-workbench/shared/host-internal/base';
+import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
-import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { publishAuthorOf, publishRequestOf, releaseArgvOf, type PublishAuthorHint, type PublishPreviewOf } from '../publish/publish-request';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { DIY_PUBLISH_TOOL } from '../../unit';

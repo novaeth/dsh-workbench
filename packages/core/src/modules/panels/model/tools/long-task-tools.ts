@@ -1,16 +1,9 @@
-import { text as str } from '@dsh-workbench/shared/host-internal/base';
-import type {
-  DshHostContext,
-  DshToolOutputDefinition,
-  DshToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
-import type { LongTaskSnapshot } from '@dsh-workbench/shared/host-internal/base';
+import { text as str } from '@dsh-workbench/shared/host-internal/guards';
+import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { LongTaskSnapshot } from '@dsh-workbench/shared/host-internal/longtask';
 import type { LongTaskStopOutcome, LongTaskTreeRuns } from '@dsh-workbench/shared/host-internal/unit';
-import {
-  longTaskCurrentStage,
-  longTaskDeepestStage,
-  pathWithinFolder,
-} from '@dsh-workbench/shared/host-internal/base';
+import { longTaskCurrentStage, longTaskDeepestStage } from '@dsh-workbench/shared/host-internal/longtask';
+import { pathWithinFolder } from '@dsh-workbench/shared/host-internal/workspace';
 import {
   longTaskStatusWord,
   sessionIdOf,

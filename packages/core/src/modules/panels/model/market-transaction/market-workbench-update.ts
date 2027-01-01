@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { runtimeNodePath } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { BundleManager, EnvSupplyPort } from '@dsh-workbench/shared/host-internal/adapters';

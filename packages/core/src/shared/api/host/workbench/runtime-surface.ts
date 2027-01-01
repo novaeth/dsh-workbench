@@ -1,6 +1,6 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { BrowserBridgePort, RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal/adapters';
-import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
 import { WORKBENCH_ADAPTERS, browserBridgeOfAdapter } from '@dsh-workbench/shared/host-internal/adapters';
 import { portOf } from '@/kernel/host/host-ports';
 

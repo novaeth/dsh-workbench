@@ -1,4 +1,4 @@
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { refusalReason, splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
 import type { EnvSupplyPort, ModulePort, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { createRegistryNotebook, readBundleManager } from '@dsh-workbench/shared/host-internal/profile';

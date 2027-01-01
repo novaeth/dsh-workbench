@@ -1,5 +1,5 @@
 import type { DataError, DataRequest, DataResult, LibRunner } from '@dsh-workbench/shared';
-import { rawText } from '@dsh-workbench/shared/host-internal/base';
+import { rawText } from '@dsh-workbench/shared/host-internal/guards';
 
 export type OpencliRead = (
   request: DataRequest,

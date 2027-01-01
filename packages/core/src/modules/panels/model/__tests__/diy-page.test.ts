@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import type { WorkbenchPage } from '../diy-browser/diy-browser';

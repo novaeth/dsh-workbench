@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { ResolvedPluginSource, SupplySource } from '@dsh-workbench/shared';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { PackageRoute } from '@dsh-workbench/shared/host-internal/supply';
-import { localSpecPathOf } from '@dsh-workbench/shared/host-internal/base';
+import { localSpecPathOf } from '@dsh-workbench/shared/host-internal/supply';
 import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
 import { createPackageRouter } from '@dsh-workbench/shared/host-internal/supply';
 import { OPENCLI_MANIFEST_FILE } from '@dsh-workbench/adapter-runtime';

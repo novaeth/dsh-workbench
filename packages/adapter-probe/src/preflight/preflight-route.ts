@@ -2,13 +2,10 @@ import { existsSync, readdirSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
-import {
-  PREFLIGHT_INSTALL_TIMEOUT_MS,
-  PREFLIGHT_VERSION_TIMEOUT_MS,
-} from '@dsh-workbench/shared/host-internal/base';
+import { PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import { browserStateFile, dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   VERIFIED_DSH,

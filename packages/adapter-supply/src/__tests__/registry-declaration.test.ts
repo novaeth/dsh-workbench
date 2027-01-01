@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { declarationRefusalOf, pathDeclarationOf } from '@dsh-workbench/shared/host-internal/unit';
 import { registryDeclarationOf } from '../index.js';

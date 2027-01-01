@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { clampLines, clampTail } from '@/shared/api/host/diag/log-files';
 import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
 import {
@@ -10,7 +10,7 @@ import {
 } from '@/shared/api/host/diag/log-sources';
 import type { LogFileInfo, LogSource } from '@/shared/api/host/diag/log-sources';
 import { DIY_OUTPUT as OUTPUT } from './tool-output';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { boxOf, numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
 import { LOGS_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';

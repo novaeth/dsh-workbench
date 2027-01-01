@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { createSeam, WORKBENCH_SEAM } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import { createRuntimePort } from '../runtime-port.js';

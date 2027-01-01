@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
-import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { takeHeldNotices } from '@/shared/api/host/unit/notice';

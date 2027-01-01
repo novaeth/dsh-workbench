@@ -1,6 +1,7 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { randomUUID } from 'node:crypto';
-import { progressCategoryOf, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
+import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
+import { progressCategoryOf } from '@dsh-workbench/shared/host-internal/text';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ProgressReport, ProgressStep } from '@dsh-workbench/shared/contract/protocol/market-activity';

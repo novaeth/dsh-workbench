@@ -1,11 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import {
-  CHANNEL_API_VERSION,
-  type CallOverrides,
-  type DataResult,
-  type RecipeAuth,
-  type RequestRecipe,
-} from '@dsh-workbench/shared/host-internal/base';
+import { type CallOverrides, type DataResult, type RecipeAuth, type RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
+import { CHANNEL_API_VERSION } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   PlanStepError,
   readPageAnswer,

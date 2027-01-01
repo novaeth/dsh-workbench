@@ -1,4 +1,4 @@
-import { text } from '@dsh-workbench/shared/host-internal/base';
+import { text } from '@dsh-workbench/shared/host-internal/guards';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';

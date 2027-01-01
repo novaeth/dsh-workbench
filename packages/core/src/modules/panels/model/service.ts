@@ -1,4 +1,4 @@
-import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import {

@@ -4,7 +4,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_RESOURCE, MARKET_SOURCES_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
-import { asRecord } from '@dsh-workbench/shared/host-internal/base';
+import { asRecord } from '@dsh-workbench/shared/host-internal/guards';
 import { marketBranchOk, parseSourceConfig } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';

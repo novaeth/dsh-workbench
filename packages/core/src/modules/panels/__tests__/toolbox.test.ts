@@ -4,15 +4,10 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createNoopUnitDataReader } from '@dsh-workbench/shared/testing';
 import type { HostContext, UnitManifest } from '@dsh-workbench/shared';
-import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal/dsh';
 import { type McpServerPacks } from '@dsh-workbench/shared/host-internal/adapters';
-import {
-  MCP_TOOLS_SERVICE,
-  PANELS_SERVICE,
-  SESSION_PROJECTIONS_SERVICE,
-  TOOLBOX_SERVICE,
-  UNITS_SERVICE,
-} from '@dsh-workbench/shared/host-internal/base';
+import { MCP_TOOLS_SERVICE, PANELS_SERVICE, SESSION_PROJECTIONS_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';

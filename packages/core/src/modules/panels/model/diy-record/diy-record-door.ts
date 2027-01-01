@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RecordState, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { recordRefusalOf } from '@dsh-workbench/shared/host-internal/diy';

@@ -1,5 +1,5 @@
-import type { DshContentBlock, DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import { text } from '@dsh-workbench/shared/host-internal/base';
+import type { DshContentBlock, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { text } from '@dsh-workbench/shared/host-internal/guards';
 import { sessionIdOfAgent } from '@dsh-workbench/shared/host-internal/unit';
 import {
   boundedPreview,

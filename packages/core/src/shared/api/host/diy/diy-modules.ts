@@ -1,4 +1,4 @@
-import { asRecord, text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { asRecord, text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';

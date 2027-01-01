@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitModuleFace } from '@dsh-workbench/shared/host-internal/unit';
-import { unitTitleKey } from '@dsh-workbench/shared/host-internal/base';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal/unit';
 import { createUnitRegistry } from '../unit-registry';
 
 function declaration(unit: string): unknown {

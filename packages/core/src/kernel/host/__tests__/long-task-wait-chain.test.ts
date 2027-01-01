@@ -1,22 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  longTaskStageById,
-  recheckRouteOf,
-  runsRouteOf,
-  stopRouteOf,
-  waitForHuman,
-} from '@dsh-workbench/shared/host-internal/base';
+import { longTaskStageById, recheckRouteOf, runsRouteOf, stopRouteOf, waitForHuman } from '@dsh-workbench/shared/host-internal/longtask';
 import { createLongTaskHost } from '@dsh-workbench/shared/host-internal/unit';
-import type {
-  HumanWaitPort,
-  HumanWaitResult,
-  LongTaskSnapshot,
-  LongTaskStage,
-  LongTaskStageContext,
-  LongTaskTreeChange,
-  LongTaskTreeDefinition,
-  LongTaskTreeRegistry,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { HumanWaitPort, HumanWaitResult, LongTaskSnapshot, LongTaskStage, LongTaskStageContext, LongTaskTreeChange, LongTaskTreeDefinition, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
 import type { UnitMountResult } from '@dsh-workbench/shared/host-internal/unit';
 import { withRunsRoute } from '../unit-runs';
 

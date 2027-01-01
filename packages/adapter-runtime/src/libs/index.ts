@@ -4,11 +4,11 @@ export * from './runner.js';
 import { existsSync, realpathSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { LibNeed } from '@dsh-workbench/shared/host-internal/base';
+import type { LibNeed } from '@dsh-workbench/shared/host-internal/unit';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { libInstallCommand, type NpmSource } from '../foundation/install.js';
 import { opencliRuntimePathsOf } from '../foundation/opencli-command-face.js';
-import type { LibReader } from '@dsh-workbench/shared/host-internal/base';
+import type { LibReader } from '@dsh-workbench/shared/host-internal/data';
 
 export interface LibReaderOptions {
   readonly roots?: readonly string[] | undefined;

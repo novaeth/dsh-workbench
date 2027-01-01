@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { basename, join } from 'node:path';
 import { diagnosticsRuns } from '@dsh-workbench/shared/host-internal/data';
 import { appendTextFile, now, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { unitCatalogWiring } from '../model/unit/unit-catalog';
 
 function fakeCtx(options: { readonly units?: boolean; readonly emit?: boolean } = {}) {

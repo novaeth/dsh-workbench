@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/base';
+import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/dsh';
 import { createFactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { createFactStream } from '../host/events';
 

@@ -2,14 +2,10 @@ import { afterEach } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type {
-  DshHostContext,
-  DshToolDefinition,
-  DshToolRegistry,
-  DshToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
-import { DIY_DEBUG_SERVICE, UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { DIY_DEBUG_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
 import { createDebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { opencliSurface } from './test-adapters';

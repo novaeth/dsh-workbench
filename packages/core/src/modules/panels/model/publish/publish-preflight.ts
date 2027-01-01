@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite, seamOf } from '@dsh-workbench/shared/host-internal/seam';

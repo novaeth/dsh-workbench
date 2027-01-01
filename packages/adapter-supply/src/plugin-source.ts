@@ -6,7 +6,7 @@ import type {
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
-import { gitAddressOf } from '@dsh-workbench/shared/host-internal/base';
+import { gitAddressOf } from '@dsh-workbench/shared/host-internal/supply';
 import { planLineOf, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { npmRegistryOf, pluginManifestOf } from '@dsh-workbench/shared/host-internal/supply';
 import {

@@ -1,5 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';

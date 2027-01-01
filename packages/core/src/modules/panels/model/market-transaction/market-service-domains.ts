@@ -1,4 +1,4 @@
-import { needsOf as needsOfManifest, type UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import { needsOf as needsOfManifest, type UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { dshVersionIn, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { userRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
 import { managerResolvedRegistryOf } from '@/shared/api/host/market/effective-registry';

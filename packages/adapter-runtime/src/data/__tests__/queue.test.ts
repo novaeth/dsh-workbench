@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type DshShell } from '@dsh-workbench/shared/host-internal/base';
+import { type DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createDataReader, type QueueWaitEvent } from '../index.js';
 

@@ -1,8 +1,8 @@
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
-import { installableNeedsIn, needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { installableNeedsIn, needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal/unit';
 import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import type { MarketIndexEntry } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_WORKBENCH_LABEL } from '@dsh-workbench/shared/contract/protocol/market-index';

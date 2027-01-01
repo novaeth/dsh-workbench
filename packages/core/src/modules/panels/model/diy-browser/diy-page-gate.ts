@@ -1,5 +1,5 @@
 import { noBridgeText } from './browser-door';
-import type { BoardFactState, BoardSituation } from '@dsh-workbench/shared/host-internal/base';
+import type { BoardFactState, BoardSituation } from '@dsh-workbench/shared/host-internal/workspace';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import type { PageHandshake, WorkbenchPage } from './diy-browser';
 import { unitRequiredText } from '../diy/diy-units';

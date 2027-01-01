@@ -5,7 +5,7 @@ import type {
   IndexSourceSpec,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { gitFailureKindOf } from '@dsh-workbench/shared/host-internal/base';
+import { gitFailureKindOf } from '@dsh-workbench/shared/host-internal/git';
 import { marketIndexBase, marketSourceDir } from '@dsh-workbench/shared/host-internal/data';
 import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';
 import { marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';

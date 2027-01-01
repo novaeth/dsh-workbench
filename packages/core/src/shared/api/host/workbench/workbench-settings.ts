@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { PostResource, RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
-import { text } from '@dsh-workbench/shared/host-internal/base';
+import { text } from '@dsh-workbench/shared/host-internal/guards';
 import { writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   PrereleaseChannel,

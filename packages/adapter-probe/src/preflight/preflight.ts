@@ -1,13 +1,8 @@
 
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import { type BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
-import {
-  PREFLIGHT_DOCTOR_TIMEOUT_MS,
-  PREFLIGHT_FRESH_MS,
-  PREFLIGHT_INSTALL_TIMEOUT_MS,
-  PREFLIGHT_VERSION_TIMEOUT_MS,
-} from '@dsh-workbench/shared/host-internal/base';
+import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import { hostOsOf, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';

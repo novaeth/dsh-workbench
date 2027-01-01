@@ -1,4 +1,6 @@
-import { PLUGIN_ID, asRecord, registryAddressOf, text } from '@dsh-workbench/shared/host-internal/base';
+import { asRecord, text } from '@dsh-workbench/shared/host-internal/guards';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
+import { registryAddressOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
   forgetUserRegistry,
   isRegistryDependencySpec,

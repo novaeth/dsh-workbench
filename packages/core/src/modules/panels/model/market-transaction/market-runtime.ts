@@ -1,5 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { BinNeed } from '@dsh-workbench/shared/host-internal/base';
+import type { BinNeed } from '@dsh-workbench/shared/host-internal/unit';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
 import type {
   BundleManager,

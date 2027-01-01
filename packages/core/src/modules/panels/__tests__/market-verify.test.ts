@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import type { DependencyTarget } from '../model/market-transaction/market-dependency';
 import {
   dependencyStillBehind,

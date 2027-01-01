@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { DIY_FLOW_SECTION, DIY_FLOW_TEXT, registerDiyFlowPrompt } from '@/modules/panels/model/flow/diy-flow-prompt';
 

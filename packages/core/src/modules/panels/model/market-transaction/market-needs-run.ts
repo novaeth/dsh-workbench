@@ -1,14 +1,6 @@
 import type { Need } from '@dsh-workbench/shared';
-import {
-  isInstallableKind,
-  isSupplyKind,
-  type BinNeed,
-  type NeedState,
-  type PluginPlanStep,
-  type ResolvedPluginSource,
-  type UnitCapability,
-  type UnitManifest,
-} from '@dsh-workbench/shared/host-internal/base';
+import { type PluginPlanStep, type ResolvedPluginSource } from '@dsh-workbench/shared/host-internal/plugin';
+import { isInstallableKind, isSupplyKind, type BinNeed, type NeedState, type UnitCapability, type UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import { mergeInstallCommands, type InstallRunOptions } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
 import { runInstallStep } from './market-pending-builds';

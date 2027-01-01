@@ -1,4 +1,5 @@
-import { gitFailureKindOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { gitFailureKindOf } from '@dsh-workbench/shared/host-internal/git';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { GitProbePayload, GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';

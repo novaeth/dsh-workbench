@@ -6,7 +6,7 @@ import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import type { NeedState, SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { binNeedOf, extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 import { createEnvDropper } from '../model/market-transaction/market-env';

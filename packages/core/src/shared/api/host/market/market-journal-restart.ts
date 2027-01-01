@@ -1,4 +1,4 @@
-import { targetKindOf } from '@dsh-workbench/shared/host-internal/base';
+import { targetKindOf } from '@dsh-workbench/shared/host-internal/supply';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ActivityEntry, RestartRequired } from '@dsh-workbench/shared/contract/protocol/market-activity';
 

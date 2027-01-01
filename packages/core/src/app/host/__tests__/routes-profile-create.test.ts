@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
 import { createFactLog, createHostActions } from '@dsh-workbench/shared/host-internal/unit';
 import { WORKBENCH_SEAM, type Seam } from '@dsh-workbench/shared/host-internal/seam';

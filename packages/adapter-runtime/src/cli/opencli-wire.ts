@@ -1,6 +1,6 @@
 import { epochOf } from '@dsh-workbench/shared/host-internal/runtime';
-import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
-import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
 
 function objectOf(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};

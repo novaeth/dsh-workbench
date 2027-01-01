@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   artifactDigestOf as artifactDigestFor,
   sourceDigestOf as sourceDigestFor,
-} from '@dsh-workbench/shared/host-internal/module';
+} from '@dsh-workbench/shared/host-internal/plugin';
 
 export const GATE_PASS_TTL_MS = 15 * 60 * 1000;
 

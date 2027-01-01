@@ -3,7 +3,7 @@ import utc from 'dayjs/plugin/utc.js';
 
 dayjs.extend(utc);
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
+import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/supply';
 import { publishGapsOf } from '@/shared/api/host/publish/publish-gaps';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { publishCoordinateOf } from '../publish/publish-request';

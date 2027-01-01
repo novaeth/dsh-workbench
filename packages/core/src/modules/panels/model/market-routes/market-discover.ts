@@ -15,8 +15,10 @@ import type {
   MarketIndexVersion,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { DEFAULT_NPM_REGISTRY, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
-import { mapWithLimit, sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
+import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal/runtime';
+import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
+import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
   checkVersionRange,
   prereleaseChannelOf,

@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import { looseRecordOf, text, texts } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { looseRecordOf, text, texts } from '@dsh-workbench/shared/host-internal/guards';
 import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { OPENCLI_TIMEOUT_MS } from '@dsh-workbench/adapter-runtime';

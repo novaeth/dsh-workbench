@@ -1,5 +1,7 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { MARKET_JOURNAL_SERVICE, UNITS_SERVICE, type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
 import { basename } from 'node:path';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';

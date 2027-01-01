@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  DshHostContext,
-  DshToolRunContext,
-  DshWorkspaceRecord,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal/dsh';
 import { unitAmong, unitPickOf, unitRequiredText, workspaceOf } from '../diy/diy-units';
 
 describe('DIY 单元清册：选单与缺失文案', () => {

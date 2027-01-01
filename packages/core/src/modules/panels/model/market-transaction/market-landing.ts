@@ -1,7 +1,7 @@
 import { createLifetime } from '@dsh-workbench/shared/host';
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
-import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
+import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
 import { isNewerVersion, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {

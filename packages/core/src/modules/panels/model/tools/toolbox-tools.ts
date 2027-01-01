@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { DIY_PRESET_ID } from '@/shared/api/diy';

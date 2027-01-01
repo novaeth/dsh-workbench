@@ -1,8 +1,8 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
-import { readPatchDocument, writePatchFile } from '@dsh-workbench/shared/host-internal/patch';
+import { readPatchDocument, writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
 import {
   moduleRowsFrom,
   profileBundlesOf,

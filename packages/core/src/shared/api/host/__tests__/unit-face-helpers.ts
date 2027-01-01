@@ -4,7 +4,7 @@ import type {
   UnitMountResult,
   ToolScopeContext,
 } from '@dsh-workbench/shared/host-internal/unit';
-import { unitTitleKey } from '@dsh-workbench/shared/host-internal/base';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal/unit';
 import type { HostUnit } from '@/kernel/host/unit-registry';
 
 export function manifest(id: string, host: { inject: string[]; optional?: string[]; origins?: string[] }): UnitManifest {

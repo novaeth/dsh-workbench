@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { DiscoverDoc, DiscoverDocKind } from '@dsh-workbench/shared/contract/protocol/market-index';
 
 export const DISCOVER_DOC_FILES: Readonly<Record<DiscoverDocKind, string>> = {

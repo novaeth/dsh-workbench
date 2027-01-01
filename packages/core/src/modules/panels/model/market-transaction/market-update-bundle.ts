@@ -1,7 +1,7 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { basename, join } from 'node:path';
 import type { BundleManager, InstalledModule, ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import {
   hasModuleRow,

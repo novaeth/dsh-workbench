@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import { basename } from 'node:path';
 import { diagnosticsRecords } from '@dsh-workbench/shared/host-internal/data';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type {
   DiagFileSink,
   DiagHost,
@@ -17,9 +17,9 @@ import {
   now,
   originsOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
-import { DIAG_AREAS, DIAG_CLASSES, diagMatches } from '@dsh-workbench/shared/host-internal/base';
+import { DIAG_AREAS, DIAG_CLASSES, diagMatches } from '@dsh-workbench/shared/host-internal/guards';
 import { param } from '@dsh-workbench/shared/host-internal/runtime';
-import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host-internal/base';
+import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host-internal/guards';
 dayjs.extend(utc);
 
 export const DIAG_RECORDS_ROUTE = 'diag/records';

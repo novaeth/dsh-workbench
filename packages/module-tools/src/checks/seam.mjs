@@ -1,6 +1,6 @@
 import { verdictOf } from '../support/result.mjs';
 import { readFileSync } from 'node:fs';
-import { isRecord } from '@dsh-workbench/shared/host-internal/base';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 import { posixRelativeOf } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';

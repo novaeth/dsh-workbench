@@ -1,4 +1,4 @@
-import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
 import type { RecordCall } from './diy-record-page-protocol';
 
 export const SEGMENT_SLACK_MS = 1500;

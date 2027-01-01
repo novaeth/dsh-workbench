@@ -1,6 +1,6 @@
 import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { flush, makeHarness, readPage, runScript, type FakeStorage, type Harness } from '../../__tests__/record-page-harness';
 import { createDiyRig } from '../../__tests__/diy-harness';

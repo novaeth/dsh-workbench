@@ -1,4 +1,5 @@
-import { WARM_TIMEOUT_MS, messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { WARM_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   type PreflightDiyGap,
   type PreflightFailure,

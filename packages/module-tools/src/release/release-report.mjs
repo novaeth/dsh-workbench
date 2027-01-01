@@ -1,8 +1,8 @@
-import { gitInstallSpecOf, gitInstallUrlOf, marketInstallOf } from '@dsh-workbench/shared/host-internal/base';
+import { gitInstallSpecOf, gitInstallUrlOf, marketInstallOf } from '@dsh-workbench/shared/host-internal/supply';
 import { marketArtifactPath } from '@dsh-workbench/shared/host-internal/supply';
 import { shortSha } from '../support/result.mjs';
 
-export { marketInstallOf } from '@dsh-workbench/shared/host-internal/base';
+export { marketInstallOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export function installOf(info, name, version) {
   if (info.kind === 'tarball') return `dsh plugin --profile workbench add ${info.fileOf(version)}`;

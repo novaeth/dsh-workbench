@@ -1,5 +1,5 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/plugin';
 import { installTargets } from '@dsh-workbench/shared/host-internal/supply';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import {

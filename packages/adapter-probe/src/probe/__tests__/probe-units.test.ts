@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { type NeedProbeInput } from '@dsh-workbench/shared/host-internal/base';
+import { type NeedProbeInput } from '@dsh-workbench/shared/host-internal/unit';
 import { createSeam, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { extensionNeedOf, envNeedOf, binNeedOf } from '@dsh-workbench/shared/testing';
-import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/base';
+import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/unit';
 import { createProbePort, type ProbeContext, type WorkbenchProbePort } from '../../index.js';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {

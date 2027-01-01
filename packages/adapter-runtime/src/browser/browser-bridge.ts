@@ -1,4 +1,4 @@
-import { type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import type { BrowserBridgePort, BrowserToolFace } from '@dsh-workbench/shared/host-internal/adapters';
 import { opencliCommandOf, opencliResultOf, opencliRuntimeOf, sessionDialectOf } from '../cli/index.js';

@@ -1,4 +1,4 @@
-import type { DshDefaultModel, DshHostContext, DshLlm } from '@dsh-workbench/shared/host-internal/base';
+import type { DshDefaultModel, DshHostContext, DshLlm } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   WorkbenchModelChoice,

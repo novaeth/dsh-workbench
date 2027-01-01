@@ -1,5 +1,5 @@
 import type { DiscoverProblem } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { clearStaleMarketLock } from './market-source-cache';
 
 export const DEFAULT_REMOTE_TIMEOUT_MS = 15 * 1000;

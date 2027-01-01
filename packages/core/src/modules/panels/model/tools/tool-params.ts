@@ -1,5 +1,5 @@
 import type { Parsed } from '@dsh-workbench/shared/host-internal/unit';
-import { recordOf, text } from '@dsh-workbench/shared/host-internal/base';
+import { recordOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { ok, refuse } from '@dsh-workbench/shared/host-internal/unit';
 
 export interface TextParam {

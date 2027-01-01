@@ -1,11 +1,11 @@
 import { RECORD_READ_PARAMS, RECORD_STOP_PARAMS } from './diy-record-params';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
-import { recordOf } from '@dsh-workbench/shared/host-internal/base';
+import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
-import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { holdNotice, noticeMessage } from '@/shared/api/host/unit/notice';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';

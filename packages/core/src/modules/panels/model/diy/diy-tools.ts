@@ -1,16 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
-import {
-  PANEL_STATE_SERVICE,
-  UNITS_SERVICE,
-  installOutcomeOf,
-  installVerdictPhraseOf,
-} from '@dsh-workbench/shared/host-internal/base';
+import { PANEL_STATE_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { installOutcomeOf, installVerdictPhraseOf } from '@dsh-workbench/shared/host-internal/supply';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
 import { isFailedApplication } from '@dsh-workbench/shared/host-internal/profile';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
 import { gateStateOf } from './diy-gate';
 import type { DiyState } from '../runtime-state';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
@@ -23,7 +20,7 @@ import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type Mo
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
-import { messageOf, recordOf, text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf, recordOf, text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import {

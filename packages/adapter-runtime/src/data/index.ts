@@ -1,19 +1,7 @@
-import { BROWSER_READ_SESSIONS, BROWSER_SESSION_IDLE_MS } from '@dsh-workbench/shared/host-internal/base';
+import { BROWSER_READ_SESSIONS, BROWSER_SESSION_IDLE_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import { allSame, planResultsOf, readPageAnswer } from '@dsh-workbench/shared/host-internal/data';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
-import type {
-  CallOverrides,
-  DataCallOptions,
-  DataRequest,
-  DataResult,
-  PlanStepResult,
-  RecipeCalls,
-  RecipeResults,
-  RequestPlan,
-  PlanResults,
-  RequestRecipe,
-  SubmitPlanOptions,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { CallOverrides, DataCallOptions, DataRequest, DataResult, PlanStepResult, RecipeCalls, RecipeResults, RequestPlan, PlanResults, RequestRecipe, SubmitPlanOptions } from '@dsh-workbench/shared/host-internal/data';
 import { attachOf } from './attachment.js';
 import { readHttp } from './http.js';
 import { createCommandRead } from './command-read.js';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import {
   jsonText,
   sessionWorkspace,

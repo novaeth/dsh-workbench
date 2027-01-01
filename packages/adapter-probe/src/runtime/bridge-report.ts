@@ -1,5 +1,5 @@
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
-import { bridgeIssuesInOrder } from '@dsh-workbench/shared/host-internal/base';
+import { bridgeIssuesInOrder } from '@dsh-workbench/shared/host-internal/runtime';
 import type { PreflightBridgeIssue } from '@dsh-workbench/shared/host-internal/supply';
 import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
 

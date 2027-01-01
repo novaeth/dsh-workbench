@@ -1,5 +1,5 @@
-import { domainOfUrl } from '@dsh-workbench/shared/host-internal/base';
-import { recordOf } from '@dsh-workbench/shared/host-internal/base';
+import { domainOfUrl } from '@dsh-workbench/shared/host-internal/workspace';
+import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { RecordCall } from './diy-record-page-protocol';
 import type {
   RecordExpect,

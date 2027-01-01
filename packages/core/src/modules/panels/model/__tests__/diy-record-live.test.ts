@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 import {

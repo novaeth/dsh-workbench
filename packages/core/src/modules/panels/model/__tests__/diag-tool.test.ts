@@ -2,11 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  DshHostContext,
-  DshToolDefinition,
-  DshToolRegistry,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { diagHistoryOf, DIAG_HISTORY_LIMIT } from '../tools/diag-tool';
 import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../tools/tool-surface';

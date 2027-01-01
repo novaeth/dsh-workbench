@@ -1,10 +1,10 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { createLifetime } from '@dsh-workbench/shared/host';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createHeldNotices, type HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { createWaitNoticers, type WaitNoticers } from '@/shared/api/host/unit/long-task-notice';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { providePort } from '@/kernel/host/host-ports';
 import { createGatePassStore, type GatePassStore } from './diy/diy-gate';
 import { createRecordSession, type RecordSession } from './diy-record/diy-record-tab';

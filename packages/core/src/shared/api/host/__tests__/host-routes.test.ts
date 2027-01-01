@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { WORKBENCH_ADAPTERS, type ProfilePort } from '@dsh-workbench/shared/host-internal/adapters';
 import { createDiagRecorder, type DiagHost } from '@dsh-workbench/shared/host-internal/runtime';
 import { createFactLog } from '@dsh-workbench/shared/host-internal/unit';

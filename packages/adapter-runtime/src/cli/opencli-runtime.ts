@@ -1,9 +1,6 @@
 import { join } from 'node:path';
-import {
-  DEFAULT_NPM_REGISTRY,
-  normalizeRegistry,
-  registryAddressOf,
-} from '@dsh-workbench/shared/host-internal/base';
+import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal/runtime';
+import { normalizeRegistry, registryAddressOf } from '@dsh-workbench/shared/host-internal/supply';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { OPENCLI_REGISTRY_ENV } from '../foundation/opencli-identity.js';
 import { opencliCatalogPathOf } from '../foundation/opencli-command-face.js';
@@ -13,7 +10,7 @@ import {
   libsPrefix,
 } from '../foundation/paths.js';
 import { isolatedOpencliPathOf, opencliPin, toolchainDir } from './opencli-status.js';
-import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { jsonAt } from './json-file.js';
 
 export function toolchainManifestOf(): string {

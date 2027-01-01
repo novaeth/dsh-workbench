@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import {
   GATE_PASS_TTL_MINUTES,
   gatePassInputOf,
@@ -13,7 +13,7 @@ import { toolchainIn, toolchainStampOf } from '@/shared/api/host/diy/diy-toolcha
 import type { BuildToolDeps } from './diy-build';
 import { runUnitCli, tailOf, unitToolOf } from './diy-build';
 import { plainJson } from '../tools/tool-output';
-import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { jsonOf } from '../diy-browser/browser-result';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { DIY_GATE_TOOL } from '../../unit';

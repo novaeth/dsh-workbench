@@ -1,9 +1,5 @@
-import {
-  recordOf,
-  text as asText,
-  type DshHostContext,
-  type DshToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import { type DshHostContext, type DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { recordOf, text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host-internal/unit';
 import { insideRoot, modulesIn, type DiyModule } from '@/shared/api/host/diy/diy-modules';

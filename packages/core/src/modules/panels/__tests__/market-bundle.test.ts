@@ -6,7 +6,7 @@ import type { NeedState, UnitManifest } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { marketRuntimeOf } from './market-runtime-fixture';
 

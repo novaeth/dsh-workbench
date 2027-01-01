@@ -1,5 +1,5 @@
 import type { ProbePort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { createDependencyProbe, type DependencyProbeCallOptions, type DependencyProbeFactoryOptions } from '../probe/dependency-probe.js';
 import { createProbeInstanceState, type ProbeInstanceState } from '../probe/probe-instance.js';
 import { registerPreflight } from '../preflight/preflight-route.js';

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { PRIORITY_SECTION, PRIORITY_TEXT, registerWorkbenchPriority } from '../workbench/workbench-priority';
 
 interface Section {

@@ -1,4 +1,4 @@
-import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { marketWriteIntentFor } from '../market-write/intent';
 import { pluginTermOf } from '@/shared/api/host/prompt/plugin-term';
 import { marketCategoriesToolDescriptors } from './market-categories-tool';

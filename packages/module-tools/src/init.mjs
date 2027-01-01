@@ -3,7 +3,7 @@ import { DESIGN_FILE } from './contract/design-record.mjs';
 import { syncDesignDocs } from './contract/design-sync.mjs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { WORKBENCH_API_VERSION, isUnitId } from '@dsh-workbench/shared/host-internal/base';
+import { WORKBENCH_API_VERSION, isUnitId } from '@dsh-workbench/shared/host-internal/unit';
 import { DSH_UI_SPECIFIER, VERIFIED_DSH } from '@dsh-workbench/shared/host-internal/runtime';
 import { OptionError, parseOptions } from './support/options.mjs';
 

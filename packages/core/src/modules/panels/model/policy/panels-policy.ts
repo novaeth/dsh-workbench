@@ -1,5 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { needIdOf, needsOf, supplyNeedsOf } from '@dsh-workbench/shared/host-internal/base';
+import { needIdOf, needsOf, supplyNeedsOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { PluginLedgerEntry } from '@dsh-workbench/shared/host-internal/supply';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';

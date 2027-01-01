@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDraftStore } from '@dsh-workbench/shared/host-internal/drafts';
-import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/base';
+import { createDraftStore } from '@dsh-workbench/shared/host-internal/plugin';
+import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import { mountUnits } from '@/kernel/host/mount-units';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
 import { ctxWith, face, hostOf, manifest } from './unit-face-helpers';

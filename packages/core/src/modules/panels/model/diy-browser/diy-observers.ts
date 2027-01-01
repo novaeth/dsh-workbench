@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import { join } from 'node:path';
 import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal/data';

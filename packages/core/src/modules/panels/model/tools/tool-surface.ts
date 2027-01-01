@@ -1,4 +1,5 @@
-import type { DshHostContext, LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
 import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { ValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';

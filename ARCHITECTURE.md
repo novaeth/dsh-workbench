@@ -224,7 +224,7 @@ module client
 |---|---|---|
 | `@dsh-workbench/shared` | 浏览器侧、模块、契约 | 契约类型、纯 lib、i18n、哑组件 |
 | `@dsh-workbench/shared/host` | 模块 / 适配器作者（宿主侧） | 显式公开名单（`scripts/host-public.mjs`）：宿主运行值与契约类型 |
-| `@dsh-workbench/shared/host-internal/*` | 仓内实现包（core / adapters / 工具链 / 测试） | 按域分的内部子入口（`adapters` / `data` / `seam` / `supply` 等，加 `base`）；只有该域实现，不面向外部 |
+| `@dsh-workbench/shared/host-internal/*` | 仓内实现包（core / adapters / 工具链 / 测试） | 按概念分的 19 个具名内部子入口（`dsh` / `data` / `guards` / `plugin` / `unit` / `flow` / `runtime` / `supply` / `workspace` 等，无兜底桶）；只有该域实现，不面向外部（ADR-0462） |
 | `@dsh-workbench/shared/testing` | 测试 | 夹具与断言（假集合只收差异、假端口基础、挂载探针、模块两面假宿主探针） |
 | `@dsh-workbench/shared/contract/*` | 插件 / 适配器（仅类型） | 契约子路径；`export` 里的 `./contract/*`，只给类型用 |
 
@@ -1694,6 +1694,7 @@ pnpm run check:gates:target
 | ADR-0448 | `packages/shared/src/host/supply/install/pnpm-lock.ts`、`workbench-links.ts` | pnpm-lock 的 importers 读写共用 YAML AST（`parseDocument` + 节点 range 原位替换/插入/删除），删除 14 个缩进行扫描 helper；对外 `reconcileWorkbenchLinks` / `generationAlignedProblems` 不变，legacy 锁沿用同模块遍历标量 |
 | ADR-0449 | `packages/shared/src/lib/lifetime.ts`（唯一 owner）、`packages/core/src/kernel/client/store-kit.ts`（re-export）、core 与 shared 生产源各生命周期工厂 | `createLifetime()` 归 shared：`disposed`、`started`、`startOnce`、`onDispose`、`latest` / `invalidateLatest` 最新票、逆序幂等 `dispose`；core / shared 生产源删手写 disposed / started / stopped 与 generation / operation 序号，统一走 lifetime；selfcheck `lifecycle-owner` 禁止回流手写旗标 |
 | ADR-0461 | `packages/shared/src/contract/readers/data.ts`、`host/adapters/adapter-shape.ts`、`adapter-set.ts`、`adapter-runtime/src/data/types.ts`、`host/unit/face/unit-data.ts`、`adapters-chrome-mcp/src/data-reader.ts` | 宿主要求 `DataReader` 只剩 `read` + `plan`（`dispose` 可选）；配方 / 写四法收进 `adapter-runtime` 的 `RuntimeDataReader` 与模块数据端口 `UnitDataReader`；`AdapterSet` 协议升 v3，`SUPPORTED = [2, 3]`，v2 兼容窗按旧六法校验并在 1.9.0 后关闭；缺 DataReader 文案与缺省实现只有一份 |
+| ADR-0462 | `packages/shared/scripts/host-internal-domains.mjs`、`packages/shared/scripts/barrels.mjs`、`packages/shared/src/host-internal/*`、`packages/shared/src/lib/dsh-client.ts` | 删除 `host-internal/base` 全量桶，按概念拆成显式具名入口；名字表只登记 workspace 实际引用的 238 个导出，`barrels --check` 拒绝零引用死导出与漏登记；`DshClientContext` 显式固定客户端 `sessions: ISessions` 与 `get` 重载 |
 | ADR-0450 | `packages/core/src/app/layouts/market/market/market-live-refresh.ts`、`hooks/use-market-live-refresh.ts`、`market/market-scene.ts` | 市场实时刷新去掉页面里 300ms journalTick 与 1500ms snapshot 两条常驻 `setInterval`：事实事件继续经 `MARKET_FACT` / `MARKET_JOURNAL_FACT` 驱动已订阅的 store；活动任务（`pending`）且页面可见时才由 `createMarketLiveRefresh` 用 `TimerSlot` 慢轮询 1500ms 兜底，隐藏或空闲即停 |
 | ADR-0451 | `packages/core/src/app/layouts/sidebar/footer/long-task-footer.ts`、`footer/LongTaskFooterAction.tsx` | 长任务页脚规则从 303 行 `h()` 拆进深模块：`footerModelOf(rows, filter)` 负责点态 / 分组 / 组内排序 / 筛选；`seenDwellOf({ clock, dwellMs, onSeen })` 控制器接管可见集、1500ms 停留与清理；组件只映射 model 并复用 `longTaskActionProps` |
 | ADR-0452 | `packages/shared/src/components/form/field/SelectField.tsx` | `SelectField` 的 35 个 props 收成有名字的行为组（data / search / open / loading / menu / look / frame），分组接口随 `SelectField.tsx` 公开导出；旧扁平 `SelectFieldProps` 由各组 `extends` 兼容保留，`SelectField` 经 `selectFieldConfigOf` 归一成默认值已填的 `SelectFieldConfig` 后交给 `SelectFieldView` |

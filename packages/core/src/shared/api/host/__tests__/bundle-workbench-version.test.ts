@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { brokenWorkbench, workbenchVersion } from '../release/bundle-workbench-version';

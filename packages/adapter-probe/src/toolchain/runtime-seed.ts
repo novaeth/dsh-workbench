@@ -7,8 +7,8 @@ import { createRequire } from 'node:module';
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, sep } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import type { WorkshopPaths } from '@dsh-workbench/shared/host-internal/workshop';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { WorkshopPaths } from '@dsh-workbench/shared/host-internal/workspace';
 import { runtimeRootOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   cmdNameOf,
@@ -20,7 +20,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmOnPath } from '@dsh-workbench/shared/host-internal/profile';
 import { majorOf, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
-import { workshopPathsOf, workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workshop';
+import { workshopPathsOf, workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workspace';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   desktopNodeExecutable,

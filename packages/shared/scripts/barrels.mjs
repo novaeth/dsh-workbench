@@ -2,9 +2,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { HOST_INTERNAL_DOMAINS, HOST_INTERNAL_SOURCES } from './host-internal-domains.mjs';
 import { PUBLIC_HOST_NAMES } from './host-public.mjs';
 
-const ROOT = process.env.WB_SHARED_BARRELS_ROOT ?? fileURLToPath(new URL('..', import.meta.url));
+const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = process.env.WB_SHARED_BARRELS_ROOT ?? DEFAULT_ROOT;
+const REPO = join(DEFAULT_ROOT, '..', '..');
 const SRC = join(ROOT, 'src');
 const BARRELS = ['index.ts', 'host.ts'];
 const CHECK = process.argv.includes('--check');
@@ -29,63 +32,6 @@ const INTERNAL = new Set([
   'host/workshop/workshop-util.ts',
 ]);
 
-const HOST_EXTRA = [
-  './config/constants.js',
-  './i18n/validate.js',
-  './api/context-ref.js',
-  './contract/unit/module-context.js',
-  './contract/guards.js',
-  './contract/unit.js',
-  './contract/needs.js',
-  './contract/need-rollup.js',
-  './contract/readers/data.js',
-  './contract/extension.js',
-  './contract/readers/lib.js',
-  './contract/readers/command.js',
-  './contract/unit/unit-board.js',
-  './contract/workbench-contract.js',
-  './contract/blocker.js',
-  './contract/facts.js',
-  './contract/long-task/tree.js',
-  './contract/long-task/row.js',
-  './contract/long-task/presentation.js',
-  './contract/long-task/wait.js',
-  './lib/lifetime.js',
-  './lib/text.js',
-  './lib/loose-json.js',
-  './lib/git-failure.js',
-  './lib/plan-approval-shape.js',
-  './lib/localized.js',
-  './lib/optional.js',
-  './lib/market-shared-target.js',
-  './lib/install-outcome.js',
-  './lib/market-activity-outcome.js',
-  './lib/market-status.js',
-  './lib/market-source-capabilities.js',
-  './lib/progress-category.js',
-  './lib/ui.js',
-  './lib/workspace/workspace-folders.js',
-  './lib/workspace/workspace-name.js',
-  './lib/workspace/board-fact.js',
-  './lib/concurrency.js',
-  './lib/sidebar-contract.js',
-  './lib/site-host.js',
-  './lib/git-address.js',
-  './lib/registry-address.js',
-  './lib/git-install-spec.js',
-  './lib/install-spec-source.js',
-  './lib/plan-approval.js',
-  './lib/bridge/bridge-issue-order.js',
-  './api/blocker-table.js',
-  './contract/unit/unit-declaration.js',
-  './contract/unit/unit-id.js',
-  './contract/unit/unit-capability.js',
-  './contract/plugin-source.js',
-  './contract/protocol/tool-names.js',
-  './contract/readme.js',
-  './contract/readers/cli.js',
-  './api/dsh.js',
-];
 
 function isTestingEntry(rel) {
   return rel === 'testing.ts' || rel.startsWith('testing/');
@@ -220,13 +166,22 @@ const hostModuleFiles = sourceFiles.filter((file) => {
   const rel = relOf(file, SRC);
   return (rel.startsWith('host/') || rel.startsWith('adapters/')) && !isInternal(rel);
 });
-const hostFiles = [...HOST_EXTRA.map((spec) => fileOfSpec(spec, SRC)), ...hostModuleFiles];
+const extraSpecs = [...HOST_INTERNAL_SOURCES].sort();
+const hostFiles = [...extraSpecs.map((rel) => fileOfSpec(rel, SRC)), ...hostModuleFiles];
 const hostExports = collectExportsOf(hostFiles);
+const HOST_DOMAIN_MERGES = {
+  drafts: 'plugin',
+  module: 'plugin',
+  patch: 'plugin',
+  workshop: 'workspace',
+};
 const domainOf = (file) => {
   const rel = relOf(file, SRC);
-  return rel.startsWith('host/') ? rel.split('/')[1] : 'base';
+  if (!rel.startsWith('host/')) return 'base';
+  const dir = rel.split('/')[1];
+  return HOST_DOMAIN_MERGES[dir] ?? dir;
 };
-const domainSpecs = new Map([['base', [...HOST_EXTRA]]]);
+const domainSpecs = new Map();
 for (const file of hostModuleFiles) {
   const domain = domainOf(file);
   const list = domainSpecs.get(domain) ?? [];
@@ -234,7 +189,7 @@ for (const file of hostModuleFiles) {
   domainSpecs.set(domain, list);
 }
 const internalDir = join(SRC, 'host-internal');
-const domains = [...domainSpecs.keys()].sort();
+const domains = [...new Set([...domainSpecs.keys(), ...Object.keys(HOST_INTERNAL_DOMAINS)])].sort();
 if (CHECK) {
   const onDisk = existsSync(internalDir)
     ? readdirSync(internalDir).filter((name) => name.endsWith('.ts')).sort()
@@ -248,13 +203,94 @@ if (CHECK) {
   rmSync(internalDir, { recursive: true, force: true });
   mkdirSync(internalDir, { recursive: true });
 }
-for (const domain of domains) {
-  emit(
-    `host-internal/${domain}.ts`,
-    starBarrel([...domainSpecs.get(domain)].sort().map((spec) => spec.replace(/^\.\//, '../'))),
-  );
+function explicitBarrelOf(domain) {
+  const specs = HOST_INTERNAL_DOMAINS[domain] ?? {};
+  const lines = [];
+  for (const relSpec of Object.keys(specs).sort()) {
+    const spec = `../${relSpec}`;
+    const valueNames = [];
+    const typeNames = [];
+    for (const name of specs[relSpec]) {
+      const entry = hostExports.get(name)?.[0];
+      if (entry === undefined) throw new Error(`host-internal 名字表里的 ${name} 在源码里找不到`);
+      if (entry.spec !== `./${relSpec}`) {
+        throw new Error(`host-internal 名字表把 ${name} 记在 ${relSpec}，实际来源是 ${entry.spec}`);
+      }
+      (entry.value ? valueNames : typeNames).push(name);
+    }
+    if (valueNames.length > 0) lines.push(`export { ${valueNames.join(', ')} } from '${spec}';`);
+    if (typeNames.length > 0) lines.push(`export type { ${typeNames.join(', ')} } from '${spec}';`);
+  }
+  return lines.join('\n');
 }
-const internalCount = [...domainSpecs.values()].reduce((sum, specs) => sum + specs.length, 0);
+function referencedHostInternalByDomain() {
+  const out = new Map();
+  const scanned = [];
+  function walkWorkspace(dir) {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) {
+        if (entry === 'node_modules' || entry === 'dist' || entry === '.verify' || entry === '.git') continue;
+        walkWorkspace(full);
+      } else if (/\.(?:ts|tsx|mjs|js)$/.test(entry)) {
+        scanned.push(full);
+      }
+    }
+  }
+  walkWorkspace(join(REPO, 'packages'));
+  walkWorkspace(join(REPO, 'scripts'));
+  const named = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"][^'"]*host-internal\/([a-z0-9-]+)(?:\.js)?['"]/g;
+  const inline = /import\(['"][^'"]*host-internal\/([a-z0-9-]+)(?:\.js)?['"]\)\.([A-Za-z_$][A-Za-z0-9_$]*)/g;
+  for (const file of scanned) {
+    const text = readFileSync(file, 'utf8');
+    if (!text.includes('host-internal/')) continue;
+    for (const match of text.matchAll(named)) {
+      const domain = match[2];
+      const set = out.get(domain) ?? new Set();
+      for (const raw of match[1].split(',')) {
+        const part = raw.trim().replace(/^type\s+/, '');
+        if (part === '') continue;
+        const name = part.split(/\s+as\s+/)[0].trim();
+        if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) set.add(name);
+      }
+      out.set(domain, set);
+    }
+    for (const match of text.matchAll(inline)) {
+      const domain = match[1];
+      const set = out.get(domain) ?? new Set();
+      set.add(match[2]);
+      out.set(domain, set);
+    }
+  }
+  return out;
+}
+function assertDomainTablesLive() {
+  if (ROOT !== DEFAULT_ROOT) return;
+  const refs = referencedHostInternalByDomain();
+  const dead = [];
+  const missing = [];
+  for (const [domain, specs] of Object.entries(HOST_INTERNAL_DOMAINS)) {
+    const tableNames = Object.values(specs).flat();
+    const used = refs.get(domain) ?? new Set();
+    for (const name of tableNames) if (!used.has(name)) dead.push(`${domain}.${name}`);
+    if (!(domainSpecs.get(domain)?.length > 0)) {
+      for (const name of used) if (!tableNames.includes(name)) missing.push(`${domain}.${name}`);
+    }
+  }
+  if (dead.length > 0) throw new Error(`host-internal 名字表里有零引用死导出：${dead.join('、')}`);
+  if (missing.length > 0) throw new Error(`host-internal 具名入口里漏登记了正在导入的名字：${missing.join('、')}`);
+}
+for (const domain of domains) {
+  const parts = [];
+  const starSpecs = [...(domainSpecs.get(domain) ?? [])].sort().map((spec) => spec.replace(/^\.\//, '../'));
+  if (starSpecs.length > 0) parts.push(starBarrel(starSpecs).trimEnd());
+  const explicit = explicitBarrelOf(domain);
+  if (explicit !== '') parts.push(explicit);
+  emit(`host-internal/${domain}.ts`, parts.join('\n') + '\n');
+}
+if (CHECK) assertDomainTablesLive();
+const internalCount = domains.reduce((sum, domain) => sum + (domainSpecs.get(domain)?.length ?? 0) + Object.keys(HOST_INTERNAL_DOMAINS[domain] ?? {}).length, 0);
 console.log(`  host-internal/：${domains.length} 个域 / ${internalCount} 个模块 / ${hostExports.size} 个导出`);
 
 const publicNames = [...new Set(

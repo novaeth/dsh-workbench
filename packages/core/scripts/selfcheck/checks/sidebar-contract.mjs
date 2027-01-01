@@ -1,12 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  SIDEBAR_CHILD_SLOTS,
-  SIDEBAR_FACTORY_CHILD_SLOTS,
-  diffSidebarContract,
-  parseSidebarContract,
-} from '@dsh-workbench/shared/host-internal/base';
+import { SIDEBAR_CHILD_SLOTS, SIDEBAR_FACTORY_CHILD_SLOTS, diffSidebarContract, parseSidebarContract } from '@dsh-workbench/shared/host-internal/workspace';
 
 const REPO = fileURLToPath(new URL('../../../../../', import.meta.url));
 const SNAPSHOT = JSON.parse(readFileSync(new URL('../sidebar-contract.snapshot.json', import.meta.url), 'utf8'));

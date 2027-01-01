@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { NeedState, UnitManifest } from '@dsh-workbench/shared/host-internal/base';
-import { unitTitleKey } from '@dsh-workbench/shared/host-internal/base';
+import type { NeedState, UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
+import { unitTitleKey } from '@dsh-workbench/shared/host-internal/unit';
 import {
   binNeedOf,
   capabilityOf,

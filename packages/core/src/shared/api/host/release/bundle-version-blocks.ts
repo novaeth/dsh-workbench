@@ -1,6 +1,6 @@
 import type { EnvSupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
-import { declarationApiVersionOf, SUPPORTED_API_VERSIONS } from '@dsh-workbench/shared/host-internal/base';
+import { declarationApiVersionOf, SUPPORTED_API_VERSIONS } from '@dsh-workbench/shared/host-internal/unit';
 import {
   dshCompatibilityOf,
   dshRequirementRecordOf,

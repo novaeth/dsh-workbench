@@ -9,7 +9,7 @@ import {
   releaseRecordPathOf,
   releaseTargetOf,
 } from '@dsh-workbench/shared/host-internal/supply';
-import type { BinNeed } from '@dsh-workbench/shared/host-internal/base';
+import type { BinNeed } from '@dsh-workbench/shared/host-internal/unit';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 
 export interface ReleaseBinInstallerOptions {

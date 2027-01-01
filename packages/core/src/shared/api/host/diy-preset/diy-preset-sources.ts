@@ -1,7 +1,4 @@
-import type {
-  DshAgentPresetRegistry,
-  DshHostContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgentPresetRegistry, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { PresetRosterProblem } from '@dsh-workbench/shared/host-internal/diy';
 import { presetRosterOf } from '@dsh-workbench/shared/host-internal/diy';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';

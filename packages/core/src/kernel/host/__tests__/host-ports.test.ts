@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PANEL_STATE_SERVICE, UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { PANEL_STATE_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
 import { createPanelStateStore } from '@dsh-workbench/shared/host-internal/unit';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { portOf, providePort } from '../host-ports';
 
 describe('宿主具名口：唯一取口与唯一提供口', () => {

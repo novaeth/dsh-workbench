@@ -1,4 +1,4 @@
-import type { DshHostContext, DshIndexRow } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshIndexRow } from '@dsh-workbench/shared/host-internal/dsh';
 
 const GUARD_SCRIPT = `(() => {
   const boot = () => {

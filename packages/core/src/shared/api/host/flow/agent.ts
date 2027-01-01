@@ -4,28 +4,10 @@ import { createDshAi } from '../tool/ai-adapter';
 import { moduleModelOf } from '../module/module-model';
 import { contentBlocksOf } from '../tool/ai-blocks';
 import { imagePartOf } from '@dsh-workbench/shared/host-internal/ai';
-import {
-  LONG_TASKS_STOP_TOOL,
-  TOOLBOX_CLOSE_TOOL,
-  TOOLBOX_LIST_TOOL,
-  TOOLBOX_OPEN_TOOL,
-  messageOf,
-} from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { LONG_TASKS_STOP_TOOL, TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL } from '@dsh-workbench/shared/host-internal/plugin';
 import type { AiPort } from '@dsh-workbench/shared/host-internal/ai';
-import type {
-  DshAgent,
-  DshAgentHandle,
-  DshAgentOptions,
-  DshAgentPresetRegistry,
-  DshAgentRegistry,
-  DshAttachmentStore,
-  DshContentBlock,
-  DshDefaultModel,
-  DshHostContext,
-  DshObjectJsonSchema,
-  DshSessionId,
-  DshSubagentRuntime,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgent, DshAgentHandle, DshAgentOptions, DshAgentPresetRegistry, DshAgentRegistry, DshAttachmentStore, DshContentBlock, DshDefaultModel, DshHostContext, DshObjectJsonSchema, DshSessionId, DshSubagentRuntime } from '@dsh-workbench/shared/host-internal/dsh';
 import type {
   FlowAgentPort,
   FlowAgentRequest,

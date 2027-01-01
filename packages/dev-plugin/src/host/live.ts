@@ -12,11 +12,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { CapabilityRow, InstalledModule, WorkbenchState, World } from '@dsh-workbench/testkit';
-import {
-  activityOutcomeOf,
-  isTerminalActivityStatus,
-  targetKindOf,
-} from '@dsh-workbench/shared/host-internal/base';
+import { activityOutcomeOf, isTerminalActivityStatus, targetKindOf } from '@dsh-workbench/shared/host-internal/supply';
 import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
 import {
   isMarketActionVerb,
@@ -24,7 +20,7 @@ import {
   provisionJournalTargetOf,
   provisionTargetOf,
 } from '@dsh-workbench/shared/host-internal/supply';
-import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/unit';
 
 export interface FlowRead {
   readonly purpose: 'landing' | 'global' | 'verification';

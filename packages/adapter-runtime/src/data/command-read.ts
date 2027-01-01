@@ -1,9 +1,4 @@
-import type {
-  DataCallOptions,
-  DataErrorCode,
-  DataRequest,
-  DataResult,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DataCallOptions, DataErrorCode, DataRequest, DataResult } from '@dsh-workbench/shared/host-internal/data';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createOpencli } from '../cli/index.js';

@@ -1,16 +1,9 @@
 import { createLifetime } from '@dsh-workbench/shared/host';
 import { randomUUID } from 'node:crypto';
 import type { RecentSeatRow, RecentSeatsSnapshot } from '@dsh-workbench/shared';
-import type {
-  DshHostContext,
-  DshSessionController,
-  DshSessionReadFrame,
-  DshSessionStatus,
-  DshTypertGateway,
-  DshWorkspaceRegistry,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshSessionController, DshSessionReadFrame, DshSessionStatus, DshTypertGateway, DshWorkspaceRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
-import { workspaceLabelOf } from '@dsh-workbench/shared/host-internal/base';
+import { workspaceLabelOf } from '@dsh-workbench/shared/host-internal/workspace';
 import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { sessionGroupEntriesOf, type SessionGroupWorkspace } from './session-groups';
 import { sessionAdmittedOf } from './session-admission';

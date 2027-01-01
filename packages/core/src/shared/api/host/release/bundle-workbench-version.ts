@@ -4,7 +4,7 @@ import {
   type EnvSupplyPort,
   type SupplyPort,
 } from '@dsh-workbench/shared/host-internal/adapters';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { dshVersionIn } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';

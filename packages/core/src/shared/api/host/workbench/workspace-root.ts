@@ -1,17 +1,9 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { realpathSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type {
-  DshHostContext,
-  DshWorkspaceRecord,
-  DshWorkspaceRegistry,
-  ToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
-import {
-  folderContainingPath,
-  workspaceDirectoryRootOf,
-  workspaceFoldersOf,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshWorkspaceRecord, DshWorkspaceRegistry } from '@dsh-workbench/shared/host-internal/dsh';
+import type { ToolRunContext } from '@dsh-workbench/shared/host-internal/unit';
+import { folderContainingPath, workspaceDirectoryRootOf, workspaceFoldersOf } from '@dsh-workbench/shared/host-internal/workspace';
 import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host-internal/unit';
 import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 

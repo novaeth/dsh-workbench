@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host-internal/diy';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { stopObservers, withObserverCleanup } from '../diy-browser/diy-observers';

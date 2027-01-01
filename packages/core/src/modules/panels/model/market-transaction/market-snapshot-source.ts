@@ -5,7 +5,7 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { installSpecPackageOf, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
+import { installSpecPackageOf, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
 import { marketSnapshotPluginOf } from '@dsh-workbench/shared/host-internal/profile';
 import { readUserRegistries } from '@dsh-workbench/shared/host-internal/supply';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';

@@ -1,12 +1,6 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import type {
-  DshAgentPresetDefinition,
-  DshAgentPresetDocument,
-  DshAgentPresetRegistry,
-  DshAgentPresetUnregister,
-  DshHostContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgentPresetDefinition, DshAgentPresetDocument, DshAgentPresetRegistry, DshAgentPresetUnregister, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import {
   diyPresetFallbackDescriptionOf,
   diyPresetFrom,

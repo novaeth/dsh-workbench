@@ -7,14 +7,14 @@ import { shippedAdapterSet } from '@/shared/api/host/workbench/shipped-adapter-s
 import { adapterContractProblems, runtimeCapabilitiesOf, resolveAdapterSet, WORKBENCH_ADAPTERS, type AdapterSet, type WorkbenchConfig } from '@dsh-workbench/shared/host-internal/adapters';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { provideToolNames } from '@/shared/api/host/tool/tool-result-effects';
 import { withLibRunners, profileDirOf } from '@dsh-workbench/shared/host-internal/supply';
 import { createFlowAgentGateway } from '@/shared/api/host/flow/agent';
 import { createFactLog, createHostActions, createPanelStateStore, createValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import { workbenchStateHost } from '@/modules/panels';
 import { providePort } from '@/kernel/host/host-ports';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { warn } from '@/shared/api/host/host/host-args';
 import { assembleHostRoutes } from './host/routes';
 import { assembleHostToolScope, type HostGateReader } from './host/tool-scope';

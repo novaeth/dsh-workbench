@@ -4,13 +4,8 @@ import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
 import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.js';
 import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
-import {
-  binScopeOf,
-  isSupplyNeed,
-  NEED_KIND_SPECS,
-  needIdOf,
-  mapWithLimit,
-} from '@dsh-workbench/shared/host-internal/base';
+import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
+import { binScopeOf, isSupplyNeed, NEED_KIND_SPECS, needIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { binDir, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { toolLookupOf } from '@dsh-workbench/shared/host-internal/platform';
 import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
@@ -22,15 +17,7 @@ import {
   releaseRecordPathOf,
   npmRegistryOf,
 } from '@dsh-workbench/shared/host-internal/supply';
-import type {
-  ExtensionNeed,
-  LibNeed,
-  BinNeed,
-  NeedProbeInput,
-  NeedState,
-  PluginRelease,
-  UnitCapability,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { ExtensionNeed, LibNeed, BinNeed, NeedProbeInput, NeedState, PluginRelease, UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { SupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
@@ -38,7 +25,7 @@ import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-ver
 import { nodePlatformOf, type ProbeContext } from './probe-context.js';
 import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
 
-export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
 const KNOWN_RUNTIMES: readonly string[] = ['opencli'];

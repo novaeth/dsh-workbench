@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam, SeamOutcome } from '@dsh-workbench/shared/host-internal/seam';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host-internal/seam';
 import { createPublishPreflight, type PublishPreflightAsk } from '../publish/publish-preflight';

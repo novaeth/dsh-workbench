@@ -1,4 +1,4 @@
-import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/unit';
 import type { ProvisionRequest } from '@dsh-workbench/shared/host-internal/supply';
 import type { BundleCancellation, BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';

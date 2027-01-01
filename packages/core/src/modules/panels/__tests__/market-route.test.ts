@@ -9,10 +9,10 @@ import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host
 import { rosterOf, setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { ProvisionProblem } from '@dsh-workbench/shared/host-internal/base';
+import type { ProvisionProblem } from '@dsh-workbench/shared/host-internal/plugin';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { PlanStepError, refusalReason } from '@dsh-workbench/shared/host-internal/data';
 import { planStepText } from '@dsh-workbench/shared/host-internal/platform';

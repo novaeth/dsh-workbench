@@ -1,6 +1,6 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { join, resolve } from 'node:path';
-import { INSTALL_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/base';
+import { INSTALL_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   PlanCancelledError,
   PlanStepError,
@@ -17,7 +17,7 @@ import {
   storeMismatchIn,
 } from '@dsh-workbench/shared/host-internal/supply';
 import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/plugin';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { gitCredentialEnvOf } from '@dsh-workbench/shared/host-internal/platform';
 import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';

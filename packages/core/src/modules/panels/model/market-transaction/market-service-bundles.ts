@@ -1,6 +1,7 @@
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
-import { marketPackageNameOf, needsOf as needsOfManifest } from '@dsh-workbench/shared/host-internal/base';
+import { marketPackageNameOf } from '@dsh-workbench/shared/host-internal/supply';
+import { needsOf as needsOfManifest } from '@dsh-workbench/shared/host-internal/unit';
 import { hasModuleRow, isEffectiveApplication } from '@dsh-workbench/shared/host-internal/profile';
 import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';

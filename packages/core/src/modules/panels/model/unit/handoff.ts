@@ -1,12 +1,12 @@
-import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
-import { runsRouteOf } from '@dsh-workbench/shared/host-internal/base';
+import { text as textOf } from '@dsh-workbench/shared/host-internal/guards';
+import { runsRouteOf } from '@dsh-workbench/shared/host-internal/longtask';
 import { unitFactScope } from '@dsh-workbench/shared/host-internal/unit';
 import { MARKET_SOURCES_RESOURCE } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { type ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import { type ProvisionAction } from '@dsh-workbench/shared/host-internal/unit';
 import { isDependencyAction, type ProvisionRequest } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitCall } from '@dsh-workbench/shared/host-internal/unit';
 import type { HandoffEntry } from '@dsh-workbench/shared/host-internal/unit';
-import type { UnitManifest } from '@dsh-workbench/shared/host-internal/base';
+import type { UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import {
   CAPABILITY_FACT,
   DIY_DEBUG_FACT,

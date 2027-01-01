@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Need, UnitManifest, UnitManifestRefusal } from '@dsh-workbench/shared';
-import { UNITS_SERVICE, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { UNITS_SERVICE, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host-internal/unit';
 import { corePeerVerdictOf } from '@dsh-workbench/shared/host-internal/runtime';
 import type { UnitDeclarationSource } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host-internal/unit';

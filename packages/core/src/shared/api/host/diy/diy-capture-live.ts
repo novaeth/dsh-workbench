@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import type { BrowserBridgePort, BrowserBridgeResult } from '@dsh-workbench/shared/host-internal/adapters';
-import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
-import { asRecord } from '@dsh-workbench/shared/host-internal/base';
+import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
+import { asRecord } from '@dsh-workbench/shared/host-internal/guards';
 import { systemTimers, appendTextFile, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 

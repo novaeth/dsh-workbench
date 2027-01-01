@@ -1,12 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type {
-  DataFailure,
-  PlanResults,
-  PlanStep,
-  PlanStepResult,
-  RequestPlan,
-  SubmitPlanOptions,
-} from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { DataFailure, PlanResults, PlanStep, PlanStepResult, RequestPlan, SubmitPlanOptions } from '@dsh-workbench/shared/host-internal/data';
 import { planResultsOf } from '@dsh-workbench/shared/host-internal/data';
 import { attachOf } from './attachment.js';
 import type { PlanScriptOf } from './data-prepare.js';

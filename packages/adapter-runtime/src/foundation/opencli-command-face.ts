@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { cmdNameOf } from '@dsh-workbench/shared/host-internal/platform';
 import {
   readJsonObject,

@@ -1,13 +1,6 @@
-import type {
-  Need,
-  NeedState,
-  PluginPlanStep,
-  ProvisionProblem,
-  SupplySource,
-  UnitCapability,
-  UnitManifest,
-} from '@dsh-workbench/shared/host-internal/base';
-import { isSupplyKind, needsOf, sharedNeedBucketsOf } from '@dsh-workbench/shared/host-internal/base';
+import type { PluginPlanStep, ProvisionProblem } from '@dsh-workbench/shared/host-internal/plugin';
+import type { Need, NeedState, SupplySource, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
+import { isSupplyKind, needsOf, sharedNeedBucketsOf } from '@dsh-workbench/shared/host-internal/unit';
 import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 
 export const DEPENDENCY_KINDS = ['extension', 'lib'] as const;

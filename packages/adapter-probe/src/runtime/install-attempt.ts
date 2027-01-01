@@ -1,4 +1,4 @@
-import { type InstallFailureKind } from '@dsh-workbench/shared/host-internal/base';
+import { type InstallFailureKind } from '@dsh-workbench/shared/host-internal/data';
 import { classifyInstallFailure, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 
 const TRANSIENT_FETCH_CODES = [

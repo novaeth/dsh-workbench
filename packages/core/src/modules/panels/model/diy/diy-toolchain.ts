@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam, WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import type { ShellResult } from '@dsh-workbench/shared/host-internal/shell';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';

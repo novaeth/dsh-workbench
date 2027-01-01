@@ -1,13 +1,10 @@
-import type { PlanApproval, ReadmeShot } from '@dsh-workbench/shared/host-internal/base';
+import type { PlanApproval } from '@dsh-workbench/shared/host-internal/flow';
+import type { ReadmeShot } from '@dsh-workbench/shared/host-internal/plugin';
 import type { FlowDefinition, FlowNodeStep } from '@dsh-workbench/shared/host-internal/flow';
-import {
-  PLAN_APPROVAL_FIELDS,
-  README_SECTION_KEYS,
-  SHOT_KINDS,
-  planApprovalOf,
-} from '@dsh-workbench/shared/host-internal/base';
+import { PLAN_APPROVAL_FIELDS, planApprovalOf } from '@dsh-workbench/shared/host-internal/flow';
+import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/plugin';
 
-export type { PlanApproval } from '@dsh-workbench/shared/host-internal/base';
+export type { PlanApproval } from '@dsh-workbench/shared/host-internal/flow';
 import { evalPredicate } from '@dsh-workbench/shared/host-internal/flow';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import {

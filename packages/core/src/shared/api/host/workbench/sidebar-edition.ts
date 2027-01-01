@@ -1,16 +1,16 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { PostResource, RouteHandler } from '@dsh-workbench/shared/host-internal/runtime';
 import type { SidebarEdition, SidebarEditionApplied } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { SIDEBAR_EDITION_RESOURCE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import {
   readPatchDocument,
   withBlockDisabled,
   writePatchFile,
-} from '@dsh-workbench/shared/host-internal/patch';
+} from '@dsh-workbench/shared/host-internal/plugin';
 import { PROFILE_DIR_UNREADABLE, profileManifestOf } from '@dsh-workbench/shared/host-internal/profile';
 import { readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { SHELL_PACKAGE } from '@dsh-workbench/shared/host-internal/shell';

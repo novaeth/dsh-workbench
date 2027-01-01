@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { README_SOURCE_FILE, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal/plugin';
+import { readDeclaration } from '@dsh-workbench/shared/host-internal/unit';
 import { cardTitleFromMessages } from '../support/messages.mjs';
 import {
   DEVELOPING_FILE,

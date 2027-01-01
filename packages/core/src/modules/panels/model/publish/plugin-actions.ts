@@ -1,6 +1,6 @@
 import { pluginRetentionOf, type PluginLedgerEntry } from '@dsh-workbench/shared/host-internal/supply';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/plugin';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { approvalDirsOf, runInstallStep, type BuildApproval } from '../market-transaction/market-pending-builds';

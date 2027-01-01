@@ -1,4 +1,4 @@
-import type { DataErrorCode } from '@dsh-workbench/shared/host-internal/base';
+import type { DataErrorCode } from '@dsh-workbench/shared/host-internal/data';
 import { pageBlockerOf } from '@dsh-workbench/shared/host-internal/data';
 
 export type FailureBlocker = 'auth-required' | 'permission-denied';

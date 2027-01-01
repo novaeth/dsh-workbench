@@ -1,21 +1,16 @@
 import { bridgeOn } from './browser-door';
 import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
-import {
-  boardSituation,
-  DIY_DEBUG_SERVICE,
-  recordOf,
-  type BoardFactState,
-  type BoardProbe,
-  type DshHostContext,
-  type DshToolRunContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import { type DshHostContext, type DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
+import { DIY_DEBUG_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { boardSituation, type BoardFactState, type BoardProbe } from '@dsh-workbench/shared/host-internal/workspace';
 import { boardFactOf } from '@dsh-workbench/shared/host-internal/unit';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { portOf } from '@/kernel/host/host-ports';
 import { unitPickOf, unitsOf, workspaceOf } from '../diy/diy-units';
-import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { readyPageOf, wireOf, type Wire, type WorkbenchPage } from './diy-browser';
 import { pageGateOf, type PageOptions } from './diy-page-gate';
 

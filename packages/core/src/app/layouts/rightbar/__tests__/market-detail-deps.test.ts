@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Need, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { Need, UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import { dependencyRowActions, detailDependenciesOf } from '../../market/market-detail/market-detail-deps';
 
 function capabilityOf(

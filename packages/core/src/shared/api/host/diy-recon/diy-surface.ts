@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { HostCapabilities, HostSurface } from '@dsh-workbench/shared/contract/protocol/platform';
-import { recordOf, text } from '@dsh-workbench/shared/host-internal/base';
+import { recordOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { dshHome } from '@dsh-workbench/shared/host-internal/data';
 import { hostSurface, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';

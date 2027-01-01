@@ -1,5 +1,5 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import type { DiagRecorder, RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type { FactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { bindRosterFacts } from '@/shared/api/host/unit/unit-roster-facts';

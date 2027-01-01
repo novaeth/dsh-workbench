@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  DshHostContext,
-  DshSessionController,
-  DshSessionId,
-  DshWorkspaceRecord,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshSessionController, DshSessionId, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal/dsh';
 import { createManualTimers } from '@dsh-workbench/shared/testing';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import {

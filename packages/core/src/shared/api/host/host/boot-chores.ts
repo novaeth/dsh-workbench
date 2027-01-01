@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { workbenchRoot, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/data';
 import {
   nowIso,

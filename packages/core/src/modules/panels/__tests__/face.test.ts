@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createFakeShell, createNoopUnitDataReader,
 } from '@dsh-workbench/shared/testing';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
+import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { createHostKit } from '@dsh-workbench/shared/host-internal/unit';

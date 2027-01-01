@@ -1,15 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type {
-  CallOverrides,
-  DataFailure,
-  DataResult,
-  PlanResults,
-  PlanStep,
-  RecipeCalls,
-  RecipeResults,
-  RequestPlan,
-  RequestRecipe,
-} from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { CallOverrides, DataFailure, DataResult, PlanResults, PlanStep, RecipeCalls, RecipeResults, RequestPlan, RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   allSame,

@@ -15,3 +15,6 @@ export * from '../host/flow/schema.js';
 export * from '../host/flow/task.js';
 export * from '../host/flow/tool.js';
 export * from '../host/flow/types.js';
+export { APPROVAL_PLAN_FIELD_SHAPES, APPROVAL_PLAN_LINES_MAX, isApprovalPlanPlaceholder } from '../lib/plan-approval-shape.js';
+export { PLAN_APPROVAL_FIELDS, planApprovalMissingOf, planApprovalOf } from '../lib/plan-approval.js';
+export type { PlanApproval } from '../lib/plan-approval.js';

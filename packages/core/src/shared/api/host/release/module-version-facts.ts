@@ -1,10 +1,13 @@
 import { basename, dirname } from 'node:path';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { DshHostContext, UnitTitle } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { UnitTitle } from '@dsh-workbench/shared/host-internal/unit';
 import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
-import { declarationProblemsOf, localizedStrictOf, PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
+import { localizedStrictOf } from '@dsh-workbench/shared/host-internal/text';
+import { declarationProblemsOf } from '@dsh-workbench/shared/host-internal/unit';
 import {
   corePeerBlockOf,
   corePeerOfManifest,

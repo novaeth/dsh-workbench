@@ -1,10 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type {
-  DataCallOptions,
-  DataErrorCode,
-  DataRequest,
-  DataResult,
-} from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { DataCallOptions, DataErrorCode, DataRequest, DataResult } from '@dsh-workbench/shared/host-internal/data';
 import { failure, parse } from './result.js';
 import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 

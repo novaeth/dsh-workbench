@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import type { DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';

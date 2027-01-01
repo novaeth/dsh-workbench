@@ -1,8 +1,8 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { UnitOwnedFace } from '@dsh-workbench/shared/host-internal/unit';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
-import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal/base';
+import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { isShippedApplication } from '@dsh-workbench/shared/host-internal/profile';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';

@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { basename, dirname } from 'node:path';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { acquireUpdateLease, activeHostLeases, pollUntil } from '@dsh-workbench/shared/host-internal/runtime';

@@ -8,13 +8,7 @@ import type {
   AiPart,
   ImageLike,
 } from '@dsh-workbench/shared/host-internal/ai';
-import type {
-  DshAttachmentStore,
-  DshHostContext,
-  DshLlm,
-  DshLlmStreamChunk,
-  DshToolRegistry,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAttachmentStore, DshHostContext, DshLlm, DshLlmStreamChunk, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import type { FlowAgentPort } from '@dsh-workbench/shared/host-internal/flow';
 import {
   aiError,

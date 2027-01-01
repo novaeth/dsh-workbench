@@ -1,4 +1,4 @@
-import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { sessionIdOf, sessionWorkspace, type ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
 
 export interface ApprovalExec {

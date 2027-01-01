@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { LibNeed, NeedState } from '@dsh-workbench/shared/host-internal/base';
+import type { LibNeed, NeedState } from '@dsh-workbench/shared/host-internal/unit';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { SupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { libInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { needIdOf, mapWithLimit } from '@dsh-workbench/shared/host-internal/base';
+import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
+import { needIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { npmSourceOf, npmRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
 import { libDir } from '@dsh-workbench/adapter-runtime';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';

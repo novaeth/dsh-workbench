@@ -1,5 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { DshHostContext, DshHmr } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import type { DshHostContext, DshHmr } from '@dsh-workbench/shared/host-internal/dsh';
 import type { BuildApplyOutcome } from '../unit/unit-builds';
 
 export interface ProfileApply {

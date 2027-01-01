@@ -1,4 +1,4 @@
-import type { DshHostContext, DshSystemPrompt } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshSystemPrompt } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { toolScopeContextOf } from '../tool/tool-scope';
 

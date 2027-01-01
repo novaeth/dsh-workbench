@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AiPart } from '@dsh-workbench/shared/host-internal/ai';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { createDshAi, createDshAiAdapter } from '../tool/ai-adapter';
 
 interface Saved {

@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { opencliFailureOf } from '../cli/opencli-failure.js';
 

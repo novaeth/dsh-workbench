@@ -1,6 +1,7 @@
-import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { text as textOf } from '@dsh-workbench/shared/host-internal/guards';
 export { textOf };
-import { PLUGIN_ID, type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite, type Seam, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import type {

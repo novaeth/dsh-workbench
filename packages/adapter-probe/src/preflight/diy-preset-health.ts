@@ -1,9 +1,5 @@
 import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
-import type {
-  DshAgentPresetRegistry,
-  DshAgentPresetRow,
-  DshHostContext,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshAgentPresetRegistry, DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { presetRosterOf } from '@dsh-workbench/shared/host-internal/diy';
 import { DIY_PRESET_ID } from '@dsh-workbench/shared/contract/protocol/diy';
 

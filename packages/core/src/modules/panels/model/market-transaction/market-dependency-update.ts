@@ -1,4 +1,4 @@
-import type { BinNeed, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/base';
+import type { BinNeed, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import {
   dependencyCommandPlan,
   type DependencyTarget,

@@ -1,10 +1,5 @@
-import { needsOf } from '@dsh-workbench/shared/host-internal/base';
-import type {
-  Need,
-  NeedProbeInput,
-  UnitCapability,
-  UnitManifest,
-} from '@dsh-workbench/shared/host-internal/base';
+import { needsOf } from '@dsh-workbench/shared/host-internal/unit';
+import type { Need, NeedProbeInput, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 
 export interface UnitProbeOptions {

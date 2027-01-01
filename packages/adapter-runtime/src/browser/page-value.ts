@@ -1,4 +1,4 @@
-import { looseRecordOrUndefined as asRecord, text as textOf } from '@dsh-workbench/shared/host-internal/base';
+import { looseRecordOrUndefined as asRecord, text as textOf } from '@dsh-workbench/shared/host-internal/guards';
 export { asRecord, textOf };
 import { opencliResultOf } from '../cli/opencli-wire.js';
 

@@ -2,11 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type {
-  DshHostContext,
-  DshToolDefinition,
-  DshToolRegistry,
-} from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
 import { LOGS_TOOL } from '../../unit';
 

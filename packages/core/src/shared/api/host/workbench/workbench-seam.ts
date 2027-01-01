@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import { providePort } from '@/kernel/host/host-ports';
-import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host-internal/dsh';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   WORKBENCH_SEAM,

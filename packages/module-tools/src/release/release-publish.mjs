@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
+import { looseJsonOf } from '@dsh-workbench/shared/host-internal/guards';
 import { join } from 'node:path';
 
 import {

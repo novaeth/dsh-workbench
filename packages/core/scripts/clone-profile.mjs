@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { readPatchDocument } from '@dsh-workbench/shared/host-internal/patch';
+import { readPatchDocument } from '@dsh-workbench/shared/host-internal/plugin';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { ISOLATION_BLOCK_IDS, PROFILE_NAME, rewriteProfileHome } from '@dsh-workbench/shared/host-internal/profile';
 

@@ -197,10 +197,10 @@ export function patchParseHits() {
 
 function patchDocumentImport(file) {
   const source = read(file);
-  if (source.includes('host-internal/patch')) return true;
+  if (source.includes('host-internal/plugin')) return true;
   for (const match of source.matchAll(/from\s+['"](\.\/[^'"]+)['"]/g)) {
     const target = join(dirname(file), match[1].replace(/^\.\//, ''));
-    if (existsSync(target) && read(target).includes('host-internal/patch')) return true;
+    if (existsSync(target) && read(target).includes('host-internal/plugin')) return true;
   }
   return false;
 }

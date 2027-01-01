@@ -2,11 +2,11 @@ import { realpathSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import which from 'which';
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { splitShellLine } from '@dsh-workbench/shared/host-internal/platform';
 import { appendTextFile, ensureDir } from '@dsh-workbench/shared/host-internal/runtime';
 import { createNodeProcessHost } from '@dsh-workbench/shared/host-internal/seam';
-import { seedWorkshop, workshopPathsOf } from '@dsh-workbench/shared/host-internal/workshop';
+import { seedWorkshop, workshopPathsOf } from '@dsh-workbench/shared/host-internal/workspace';
 
 const RUNNER_PATH = fileURLToPath(import.meta.url);
 const OWN_PACKAGE_ROOT = dirname(dirname(RUNNER_PATH));

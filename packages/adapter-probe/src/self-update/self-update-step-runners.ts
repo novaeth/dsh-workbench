@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { ensureProfileBundle } from '@dsh-workbench/shared/host-internal/profile';

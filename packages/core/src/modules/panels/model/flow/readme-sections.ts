@@ -1,4 +1,4 @@
-import { README_SECTION_KEYS } from '@dsh-workbench/shared/host-internal/base';
+import { README_SECTION_KEYS } from '@dsh-workbench/shared/host-internal/plugin';
 
 export type ReadmeSectionKey = (typeof README_SECTION_KEYS)[number];
 
