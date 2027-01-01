@@ -6,6 +6,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import type { PrereleaseChannel } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { PRERELEASE_CHANNELS } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
+import { useOptimisticWrite } from '../options/use-optimistic-write';
 import { useWorkbenchSettingsRow } from '../options/workbench-settings-section';
 import { SettingsControl } from '../rows/SettingsControl';
 import { SettingsRow } from '../rows/SettingsRow';
@@ -30,21 +31,20 @@ export function UpdatePrereleaseItem({ t }: UpdatePrereleaseItemProps): JSX.Elem
   const settings = useWorkbenchSettingsRow('updatePrerelease', t, t('updatePrerelease.failed'));
   const busy = useVisibleBusy(settings.busy);
   const [open, setOpen] = useState(false);
-  const [override, setOverride] = useState<readonly PrereleaseChannel[] | null>(null);
   const stored = settings.snapshot?.settings.prereleaseChannels;
-  const selected = override ?? stored ?? [];
+  const selected = useOptimisticWrite<readonly PrereleaseChannel[]>({
+    stored: stored ?? [],
+    send: (wanted) => settings.send({ prereleaseChannels: wanted }),
+  });
   const disabled = stored === undefined || busy.busy;
 
   const toggle = (id: string): void => {
     if (!isChannel(id)) return;
-    const wanted = selected.includes(id)
-      ? selected.filter((one) => one !== id)
-      : PRERELEASE_CHANNELS.filter((one) => selected.includes(one) || one === id);
-    const previous = override;
-    setOverride(wanted);
-    void settings.send({ prereleaseChannels: wanted }).then((outcome) => {
-      if (!outcome.ok) setOverride(previous);
-    });
+    const current = selected.value;
+    const wanted = current.includes(id)
+      ? current.filter((one) => one !== id)
+      : PRERELEASE_CHANNELS.filter((one) => current.includes(one) || one === id);
+    selected.choose(wanted);
   };
 
   const items: readonly MenuEntry[] = PRERELEASE_CHANNELS.map((channel) => ({
@@ -63,7 +63,7 @@ export function UpdatePrereleaseItem({ t }: UpdatePrereleaseItemProps): JSX.Elem
             open={open}
             onClose={() => setOpen(false)}
             items={items}
-            selectedIds={selected}
+            selectedIds={selected.value}
             onSelect={toggle}
             portal
             anchor={
@@ -77,9 +77,9 @@ export function UpdatePrereleaseItem({ t }: UpdatePrereleaseItemProps): JSX.Elem
                 onClick={() => setOpen((value) => !value)}
               >
                 <span className={styles.value}>
-                  {selected.length === 0
+                  {selected.value.length === 0
                     ? t('updatePrerelease.none')
-                    : selected.join(t('updatePrerelease.separator'))}
+                    : selected.value.join(t('updatePrerelease.separator'))}
                 </span>
                 <span className={styles.chevron} aria-hidden="true">
                   <IconChevronDownOutlineRegular size={14} />

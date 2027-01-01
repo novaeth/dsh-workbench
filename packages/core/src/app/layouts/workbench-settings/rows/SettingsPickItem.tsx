@@ -5,6 +5,7 @@ import { Note, SelectField } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { useApiResource } from '@/shared/hooks/data/use-api-resource';
+import { useOptimisticWrite } from '../options/use-optimistic-write';
 import { useWorkbenchSettingsRow } from '../options/workbench-settings-section';
 import type { SettingsRowKey } from '../options/workbench-settings-writes';
 import { SettingsRow } from './SettingsRow';
@@ -46,14 +47,17 @@ export interface SettingsPickItemProps<TCatalog> {
 
 export function SettingsPickItem<TCatalog>(props: SettingsPickItemProps<TCatalog>): JSX.Element {
   const [revision, setRevision] = useState(0);
-  const [override, setOverride] = useState<string | undefined>(undefined);
   const settings = useWorkbenchSettingsRow(props.rowKey, props.t, props.saveFailedText);
   const catalog = useApiResource<TCatalog>(props.catalogRoute, {}, revision);
   const settingsFailed = settings.readFailed;
   const catalogFailed = catalog.phase === 'error';
   const storedSettings = settings.snapshot?.settings;
   const stored = storedSettings === undefined ? undefined : props.storedOf(storedSettings);
-  const current = override ?? stored ?? '';
+  const optimistic = useOptimisticWrite<string>({
+    stored: stored ?? '',
+    send: (value) => settings.send(props.requestOf(value)),
+  });
+  const current = optimistic.value;
   const view = props.viewOf({
     t: props.t,
     official: props.official,
@@ -66,13 +70,6 @@ export function SettingsPickItem<TCatalog>(props: SettingsPickItemProps<TCatalog
     props.incomplete?.(catalog.value) === true;
   const failed = settingsFailed || catalogFailed;
 
-  const choose = (value: string): void => {
-    const previous = override;
-    setOverride(value);
-    void settings.send(props.requestOf(value)).then((outcome) => {
-      if (!outcome.ok) setOverride(previous);
-    });
-  };
   const retry = (): void => {
     settings.retry();
     setRevision((value) => value + 1);
@@ -97,7 +94,7 @@ export function SettingsPickItem<TCatalog>(props: SettingsPickItemProps<TCatalog
             value={view.selected}
             options={view.options}
             renderValue={props.renderValue ?? ((option) => option?.label)}
-            onChange={choose}
+            onChange={optimistic.choose}
             disabled={stored === undefined || settings.busy}
             loading={reading}
             loadingText={props.loadingText}

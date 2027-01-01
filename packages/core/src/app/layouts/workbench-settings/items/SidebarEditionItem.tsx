@@ -15,6 +15,7 @@ import { useApiResource } from '@/shared/hooks/data/use-api-resource';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import { runtimeSidebarEdition, subscribeSidebarEdition } from '@/app/layouts/sidebar/edition';
+import { useOptimisticWrite } from '../options/use-optimistic-write';
 import { SettingsRow } from '../rows/SettingsRow';
 
 export interface SidebarEditionItemProps {
@@ -23,7 +24,6 @@ export interface SidebarEditionItemProps {
 
 export function SidebarEditionItem({ t }: SidebarEditionItemProps): JSX.Element {
   const [runtime, setRuntime] = useState<SidebarEdition>(runtimeSidebarEdition);
-  const [applied, setApplied] = useState<SidebarEdition | null>(null);
   const [revision, setRevision] = useState(0);
   const snapshot = useApiResource<SidebarEditionSnapshot>(SIDEBAR_EDITION_ROUTE, {}, revision);
   const write = useHostWrite<SidebarEditionApplied>({
@@ -38,20 +38,16 @@ export function SidebarEditionItem({ t }: SidebarEditionItemProps): JSX.Element 
 
   useEffect(() => subscribeSidebarEdition(() => setRuntime(runtimeSidebarEdition())), []);
 
-  const choose = (next: SidebarEdition): void => {
-    const previous = applied;
-    setApplied(next);
-    void write.send({ edition: next }).then((outcome) => {
-      if (!outcome.ok) {
-        setApplied(previous);
-        return;
-      }
-      setApplied(outcome.value.edition);
-      globalThis.location?.reload();
-    });
-  };
-
-  const current: SidebarEdition = applied ?? stored ?? runtime;
+  const chosen = useOptimisticWrite<SidebarEdition>({
+    stored: stored ?? runtime,
+    send: (next) =>
+      write.send({ edition: next }).then((outcome) => ({
+        ok: outcome.ok,
+        confirmed: outcome.ok ? outcome.value.edition : undefined,
+      })),
+    onConfirmed: () => globalThis.location?.reload(),
+  });
+  const current: SidebarEdition = chosen.value;
   const description = busy.busy
     ? t('sidebarEdition.saving')
     : current === 'official'
@@ -74,7 +70,7 @@ export function SidebarEditionItem({ t }: SidebarEditionItemProps): JSX.Element 
             label={t('sidebarEdition.nav')}
             value={current}
             disabled={stored === undefined || busy.busy}
-            onChange={choose}
+            onChange={chosen.choose}
             options={[
               { value: 'official', label: t('sidebarEdition.official') },
               { value: 'custom', label: t('sidebarEdition.custom') },

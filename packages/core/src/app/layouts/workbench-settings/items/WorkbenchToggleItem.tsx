@@ -1,10 +1,11 @@
-import { createElement as h, useState } from 'react';
+import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { SettingsControl } from '../rows/SettingsControl';
 import { SettingsRow } from '../rows/SettingsRow';
+import { useOptimisticWrite } from '../options/use-optimistic-write';
 import { useWorkbenchSettingsRow } from '../options/workbench-settings-section';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 
@@ -27,17 +28,11 @@ export function WorkbenchToggleItem({
 }: WorkbenchToggleItemProps): JSX.Element {
   const settings = useWorkbenchSettingsRow(field, t, failed);
   const busy = useVisibleBusy(settings.busy);
-  const [override, setOverride] = useState<boolean | null>(null);
   const stored: WorkbenchSettings[WorkbenchToggleField] | undefined = settings.snapshot?.settings[field];
-  const checked = override ?? stored ?? false;
-
-  const toggle = (next: boolean): void => {
-    const previous = override;
-    setOverride(next);
-    void settings.send({ [field]: next }).then((outcome) => {
-      if (!outcome.ok) setOverride(previous);
-    });
-  };
+  const checked = useOptimisticWrite<boolean>({
+    stored: stored ?? false,
+    send: (next) => settings.send({ [field]: next }),
+  });
 
   return (
     <SettingsRow
@@ -47,10 +42,10 @@ export function WorkbenchToggleItem({
       control={
         <SettingsControl t={t} readFailed={settings.readFailed} onRetry={settings.retry}>
           <Switch
-            checked={checked}
+            checked={checked.value}
             disabled={stored === undefined || busy.busy}
             label={title}
-            onChange={toggle}
+            onChange={checked.choose}
           />
         </SettingsControl>
       }
