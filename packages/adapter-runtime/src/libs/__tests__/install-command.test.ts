@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BinNeed, LibNeed } from '@dsh-workbench/shared/host-internal/base';
-import { binInstallCommand, libInstallCommand } from '../../foundation/install.js';
+import { binInstallCommand, libInstallCommand, libUninstallCommand } from '../../foundation/install.js';
 
 const NEED: LibNeed = {
   kind: 'lib',
@@ -42,6 +42,14 @@ describe('共用依赖的安装命令（libs 前缀；store 归执行缝注入�
     expect(command).toContain("'demo-lib@latest'");
     expect(command).not.toContain('--store-dir');
     expect(command).toContain("--allow-build='demo-lib'");
+  });
+
+  it('卸共用依赖也从 libs 前缀里删，命令带上包名', () => {
+    const libs = withHome();
+    const command = libUninstallCommand({ need: NEED });
+
+    expect(command).toContain(`remove --dir '${libs}'`);
+    expect(command).toContain("'demo-lib'");
   });
 
   it('bin 那条同样不写 store（与 lib 同一个来源：执行缝 env）', () => {

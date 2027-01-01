@@ -183,20 +183,11 @@ export default {
       },
       {
         rule: 'D18',
-        glob: 'src/app/layouts/rightbar/shell/ModulesPage.module.css',
+        glob: 'src/app/layouts/{rightbar/shell/ModulesPage,sidebar/session/SessionList}.module.css',
         reason:
-          '拖拽幽灵的阴影就是 tokens/palette.css 里那条 --wb-static-shadow-ghost 的**唯一**用途 ——' +
-          '那份 palette 当初就是为了这个值（以及 darwin 标题栏叠加、mask 端点）才存在的：' +
-          'dsh 没有对应令牌，所以它不是"绕过语义令牌"，而是这个值本来就不语义。' +
+          '拖拽幽灵的阴影（--wb-static-shadow-ghost）与会话列表两端的淡出 mask（--wb-static-mask-opaque，' +
+          '要的是 alpha 恒为 1 的不透明端点）本来就不随主题变色，dsh 没有对应令牌；' +
           '组件样式搬进 .module.css 后（ADR-0029 的 S4）这条豁免跟着搬一次。',
-      },
-      {
-        rule: 'D18',
-        glob: 'src/app/layouts/sidebar/session/SessionList.module.css',
-        reason:
-          '上下文列表两端的淡出 mask 要的是不透明端点（alpha 恒为 1 的黑色），它不随主题变色；' +
-          '这条在原全局表 sidebar-app.css 里用的就是 tokens/palette.css 的 --wb-static-mask-opaque，' +
-          '随样式搬进组件样式模块后按同一条理由保留。',
       },
       {
         rule: 'D05',
