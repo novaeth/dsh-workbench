@@ -1,4 +1,5 @@
 import { createLifetime, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared';
+import { subscribe, visible } from '@/kernel/client/visibility';
 import {
   moduleVersionsCheckedAt,
   moduleVersionsChecking,
@@ -105,27 +106,23 @@ function autoCheckRun(): Promise<void> {
   return runModuleVersionsRead(false);
 }
 
-function documentVisible(): boolean {
-  return typeof document === 'undefined' ? true : document.visibilityState !== 'hidden';
-}
-
 export function startMarketAutoCheck(clock: ClockTimerFns = systemTimers): () => void {
   const auto = createMarketAutoCheck({
     now: () => clock.now(),
     after: (ms, run) => clock.setTimeout(run, ms),
     cancel: (id) => clock.clearTimeout(id),
     run: autoCheckRun,
-    visible: documentVisible,
+    visible,
     lastCheckedAt: () => moduleVersionsCheckedAt(moduleVersionsValue()),
   });
   auto.start();
-  if (typeof document === 'undefined') return () => auto.stop();
+  if (typeof window === 'undefined') return () => auto.stop();
   const wake = (): void => auto.noteVisible();
-  document.addEventListener('visibilitychange', wake);
+  const offVisibility = subscribe(wake);
   window.addEventListener('focus', wake);
   window.addEventListener('pageshow', wake);
   return () => {
-    document.removeEventListener('visibilitychange', wake);
+    offVisibility();
     window.removeEventListener('focus', wake);
     window.removeEventListener('pageshow', wake);
     auto.stop();

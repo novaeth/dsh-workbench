@@ -1,3 +1,5 @@
+import { subscribe, visible } from '@/kernel/client/visibility';
+
 export const LOGIN_RETURN_MIN_MS = 1000;
 
 export type LoginReturnEvent = 'hidden' | 'visible' | 'blur' | 'focus';
@@ -11,15 +13,15 @@ export interface LoginReturnOptions {
 }
 
 function subscribeWindow(listener: (event: LoginReturnEvent) => void): () => void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return () => undefined;
-  const onVisibility = (): void => listener(document.hidden ? 'hidden' : 'visible');
+  if (typeof window === 'undefined') return () => undefined;
+  const onVisibility = (): void => listener(visible() ? 'visible' : 'hidden');
   const onBlur = (): void => listener('blur');
   const onFocus = (): void => listener('focus');
-  document.addEventListener('visibilitychange', onVisibility);
+  const offVisibility = subscribe(onVisibility);
   window.addEventListener('blur', onBlur);
   window.addEventListener('focus', onFocus);
   return () => {
-    document.removeEventListener('visibilitychange', onVisibility);
+    offVisibility();
     window.removeEventListener('blur', onBlur);
     window.removeEventListener('focus', onFocus);
   };
@@ -28,7 +30,7 @@ function subscribeWindow(listener: (event: LoginReturnEvent) => void): () => voi
 export function watchLoginReturn(options: LoginReturnOptions): () => void {
   const now = options.now ?? (() => Date.now());
   const minimumMs = Math.max(0, options.minimumMs ?? LOGIN_RETURN_MIN_MS);
-  const hidden = options.hidden ?? (() => typeof document !== 'undefined' && document.hidden);
+  const hidden = options.hidden ?? (() => !visible());
   let away = hidden();
   let awayAt = now();
   let unlisten: (() => void) | null = null;

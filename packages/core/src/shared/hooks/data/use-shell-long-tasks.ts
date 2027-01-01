@@ -1,3 +1,4 @@
+import { subscribe, visible } from '@/kernel/client/visibility';
 import { systemTimers, longTaskIsLive, longTaskPollMs, type FactTransportMode } from '@dsh-workbench/shared';
 
 import {
@@ -95,7 +96,7 @@ export function createShellLongTasksRuntime(): ShellLongTasksRuntime {
   }
 
   function hidden(): boolean {
-    return typeof document !== 'undefined' && document.hidden;
+    return !visible();
   }
 
   function every(): number {
@@ -121,17 +122,15 @@ export function createShellLongTasksRuntime(): ShellLongTasksRuntime {
   }
 
   function watchVisibility(): void {
-    if (typeof document === 'undefined') return;
     const onChange = (): void => {
-      if (document.hidden) {
+      if (hidden()) {
         clearTimer();
         return;
       }
       read();
       schedule();
     };
-    document.addEventListener('visibilitychange', onChange);
-    stopVisibility = () => document.removeEventListener('visibilitychange', onChange);
+    stopVisibility = subscribe(onChange);
   }
 
   function begin(): void {
