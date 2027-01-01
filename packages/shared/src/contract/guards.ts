@@ -33,6 +33,10 @@ export function asRecord(value: unknown): Readonly<Record<string, unknown>> | un
   return isRecord(value) ? value : undefined;
 }
 
+export function looseRecordOrUndefined(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
+}
+
 export function recordOf(value: unknown): Record<string, unknown> {
   return (asRecord(value) ?? {}) as Record<string, unknown>;
 }

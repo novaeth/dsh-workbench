@@ -1,11 +1,6 @@
-import { text as textOf } from '@dsh-workbench/shared/host-internal/base';
-export { textOf };
+import { looseRecordOrUndefined as asRecord, text as textOf } from '@dsh-workbench/shared/host-internal/base';
+export { asRecord, textOf };
 import { opencliResultOf } from '../cli/opencli-wire.js';
-
-
-export function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
-}
 
 export function urlOf(stdout: string): string {
   const lines = stdout

@@ -5,6 +5,7 @@ import type {
   DataResult,
 } from '@dsh-workbench/shared/host-internal/base';
 import type { PageAnswer } from '@dsh-workbench/shared/host-internal/data';
+import { looseRecordOrUndefined as asRecord } from '@dsh-workbench/shared/host-internal/base';
 import {
   dataCodeOfPage,
   pageErrorOf,
@@ -25,9 +26,7 @@ export function parse(text: string): DataResult<unknown> {
   }
 }
 
-export function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
-}
+export { asRecord };
 
 export function browserFailure(result: BrowserReadResult, loginUrl?: string): DataFailure {
   const pageCode = result.pageCode ?? result.code;

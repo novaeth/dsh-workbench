@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { isRecord } from '@dsh-workbench/shared/host-internal/base';
 
 import { posixRelativeOf } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
@@ -38,9 +39,6 @@ const SEAM_FIX =
 
 const WRITE_SCOPES = ['unit', 'workspace'];
 
-function isRecord(value) {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function rawSeamProblemsOf(name, rel, text, facts = sourceFactsOf(text, rel)) {
   const problems = [];
