@@ -4,7 +4,7 @@ import { gitInstallPackageOf } from './git-install-spec.js';
 
 const PACKED_ARTIFACT = /\.(?:tgz|tar\.gz|tar)$/i;
 const LOCAL_PREFIX = /^(?:link:|file:)/;
-const LOCAL_PATH = /^(?:\.{0,2}\/|\/)/;
+const LOCAL_PATH = /^(?:\.{0,2}[\\/]|[a-z]:[\\/])/i;
 const GIT_SPEC = /^(?:git\+|git:|github:|gitlab:|bitbucket:)/i;
 const OTHER_DIRECT_SPEC = /^(?:https?:|ssh:|workspace:)/i;
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
