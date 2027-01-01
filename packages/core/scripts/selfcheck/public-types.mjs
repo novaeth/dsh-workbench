@@ -33,7 +33,7 @@ packages/shared/src/components/form/layout/FormTypes.ts|FormProps=all
 packages/shared/src/components/form/layout/FormActions.tsx|FormActionsProps=all
 packages/shared/src/components/form/layout/FormRows.tsx|FormRowsProps=all|FormRowProps=all
 packages/shared/src/components/form/layout/SaveBar.tsx|SaveBarProps=all
-packages/shared/src/components/form/field/SelectField.tsx|SelectFieldProps=all|SelectFieldOption=all|SelectFieldFooter=all
+packages/shared/src/components/form/field/SelectField.tsx|SelectFieldProps=all|SelectFieldOption=all|SelectFieldFooter=all|SelectFieldDataProps=all|SelectFieldSearchProps=all|SelectFieldOpenProps=all|SelectFieldLoadingProps=all|SelectFieldMenuProps=all|SelectFieldLookProps=all|SelectFieldFrameProps=all|SelectFieldConfig=all
 packages/shared/src/components/form/field/TextField.tsx|TextFieldProps=all
 packages/shared/src/components/feedback/EmptyIllustration.tsx|EmptyIllustrationProps=all
 packages/shared/src/components/feedback/Note.tsx|NoteProps=all

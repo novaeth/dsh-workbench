@@ -38,24 +38,24 @@ export interface SelectFieldFooter {
   readonly icon?: ReactNode | undefined;
 }
 
-/** `SelectField` 的契约：值、候选、变更回调，外加搜索 / 分组 / 加载 / 空态 / 页脚那一整套开关。 */
-export interface SelectFieldProps {
+/** 值、候选与选中项的样子。 */
+export interface SelectFieldDataProps {
   /** 当前值；在 `options` 里找不到就按"没选"画 `placeholder`。 */
   readonly value: string;
   /** 全量候选；空数组且给了 `fallback` 时改画手填输入框。 */
   readonly options: readonly SelectFieldOption[];
   /** 选中一项后的回调，回的是那一项的 `value`。 */
   readonly onChange: (value: string) => void;
-  /** 没进 `FormRow` 时的标签回退；进了那一行就别再给它和 `hint`，否则会多一个标签。 */
-  readonly label?: ReactNode | undefined;
-  /** 控件下面那行说明；进了 `FormRow` 就别再给，否则会多一行。 */
-  readonly hint?: ReactNode | undefined;
   /** 触发器左侧那枚图标。 */
   readonly icon?: ReactNode | undefined;
   /** 自己渲染触发器上那份当前值；不给就用候选项的 `label`。 */
   readonly renderValue?: ((current: SelectFieldOption | undefined) => ReactNode) | undefined;
   /** 没选中时那句话；不给是 `—`。 */
   readonly placeholder?: ReactNode | undefined;
+}
+
+/** 搜索框与筛选口径。 */
+export interface SelectFieldSearchProps {
   /** 是否可搜（默认 true）；`false` 时不画搜索框、也不自动聚焦。 */
   readonly search?: boolean | undefined;
   /** 搜索框的读屏名；不给用默认。 */
@@ -66,30 +66,44 @@ export interface SelectFieldProps {
   readonly filter?: ((option: SelectFieldOption, query: string) => boolean) | undefined;
   /** 无匹配时的文案，或按查询生成文案的函数（能说"没有匹配 X 的项"）。 */
   readonly emptyText?: string | ((query: string) => string) | undefined;
+}
+
+/** 受控打开与默认高亮。 */
+export interface SelectFieldOpenProps {
   /** 受控打开状态；不给就内部自己管。 */
   readonly open?: boolean | undefined;
   /** 打开 / 关闭时通知；和 `open` 一起用才是受控。 */
   readonly onOpenChange?: ((open: boolean) => void) | undefined;
-  /** 禁用整颗；默认 false。 */
-  readonly disabled?: boolean | undefined;
-  /** 置真标红并写 `aria-invalid`；默认 false。 */
-  readonly invalid?: boolean | undefined;
+  /** 游标还没动时默认高亮哪一项（不给就回退到当前值）；回车也选它，方向键从它那行走。给 `null` 表示明确没有默认目标：不画默认高亮、回车不动作。 */
+  readonly initialSelectedId?: string | null | undefined;
+  /** 打开时把选中的那一项滚进列表可视区；默认开，给 `false` 关掉。 */
+  readonly scrollToSelected?: boolean | undefined;
+}
+
+/** 加载中与无候选的退路。 */
+export interface SelectFieldLoadingProps {
   /** 正在读候选：触发器换成转圈；默认 false。 */
   readonly loading?: boolean | undefined;
   /** 正在读时那句文案；不给是 `正在加载…`。 */
   readonly loadingText?: string | undefined;
   /** 退路：`options` 为空时改成手填（`value` + `onChange`）。 */
   readonly fallback?: SelectFieldFallback | undefined;
+}
+
+/** 菜单底部、选中标记与外部触发判定。 */
+export interface SelectFieldMenuProps {
   /** 菜单底部那一条（如「新建」）；不给不画。 */
   readonly footer?: SelectFieldFooter | undefined;
   /** 点菜单底部那一条做什么。 */
   readonly onFooter?: (() => void) | undefined;
   /** 选中行标记：`fill`（整行底色，默认）或 `check`（行尾勾）。 */
   readonly selection?: 'check' | 'fill' | undefined;
-  /** 游标还没动时默认高亮哪一项（不给就回退到当前值）；回车也选它，方向键从它那行走。给 `null` 表示明确没有默认目标：不画默认高亮、回车不动作。 */
-  readonly initialSelectedId?: string | null | undefined;
-  /** 打开时把选中的那一项滚进列表可视区；默认开，给 `false` 关掉。 */
-  readonly scrollToSelected?: boolean | undefined;
+  /** 指针按在这些节点上时不把菜单当外部点击关掉（菜单里再叠一层菜单时用）。 */
+  readonly isExternalTrigger?: ((node: Node) => boolean) | undefined;
+}
+
+/** 外观、触发器属性与类名。 */
+export interface SelectFieldLookProps {
   /** `boxed`（默认，带边框）或 `ghost`（无边框）。 */
   readonly variant?: 'ghost' | 'boxed' | undefined;
   /** 只画图标、不画当前值；默认 false。 */
@@ -108,8 +122,65 @@ export interface SelectFieldProps {
   readonly className?: string | undefined;
   /** 菜单额外类名。 */
   readonly menuClassName?: string | undefined;
-  /** 指针按在这些节点上时不把菜单当外部点击关掉（菜单里再叠一层菜单时用）。 */
-  readonly isExternalTrigger?: ((node: Node) => boolean) | undefined;
+}
+
+/** 标签、说明与校验状态。 */
+export interface SelectFieldFrameProps {
+  /** 没进 `FormRow` 时的标签回退；进了那一行就别再给它和 `hint`，否则会多一个标签。 */
+  readonly label?: ReactNode | undefined;
+  /** 控件下面那行说明；进了 `FormRow` 就别再给，否则会多一行。 */
+  readonly hint?: ReactNode | undefined;
+  /** 禁用整颗；默认 false。 */
+  readonly disabled?: boolean | undefined;
+  /** 置真标红并写 `aria-invalid`；默认 false。 */
+  readonly invalid?: boolean | undefined;
+}
+
+/** `SelectField` 的契约；兼容旧的扁平 props，按行为分成有名字的组。 */
+export interface SelectFieldProps
+  extends SelectFieldDataProps,
+    SelectFieldSearchProps,
+    SelectFieldOpenProps,
+    SelectFieldLoadingProps,
+    SelectFieldMenuProps,
+    SelectFieldLookProps,
+    SelectFieldFrameProps {}
+
+/** 归一化后的下拉配置：默认值已填，组件只读这一份。 */
+export interface SelectFieldConfig
+  extends Omit<
+    SelectFieldProps,
+    | 'search'
+    | 'filter'
+    | 'scrollToSelected'
+    | 'loading'
+    | 'selection'
+    | 'variant'
+    | 'iconOnly'
+    | 'chevronHidden'
+    | 'disabled'
+    | 'invalid'
+  > {
+  /** 是否可搜（默认 true）。 */
+  readonly search: boolean;
+  /** 自定义匹配（默认 `defaultSelectFilter`）。 */
+  readonly filter: (option: SelectFieldOption, query: string) => boolean;
+  /** 打开时滚动到选中项（默认 true）。 */
+  readonly scrollToSelected: boolean;
+  /** 是否正在加载（默认 false）。 */
+  readonly loading: boolean;
+  /** 选中行标记（默认 `fill`）。 */
+  readonly selection: 'check' | 'fill';
+  /** 触发器外观（默认 `boxed`）。 */
+  readonly variant: 'ghost' | 'boxed';
+  /** 只画图标（默认 false）。 */
+  readonly iconOnly: boolean;
+  /** 箭头留位不画（默认 false）。 */
+  readonly chevronHidden: boolean;
+  /** 禁用（默认 false）。 */
+  readonly disabled: boolean;
+  /** 校验失败（默认 false）。 */
+  readonly invalid: boolean;
 }
 
 const FOOTER_ID = '__wb-select-footer__';
@@ -278,8 +349,8 @@ export function selectEntries(
   return out;
 }
 
-function useSelectState(props: SelectFieldProps) {
-  const { options, filter = defaultSelectFilter, emptyText, open: openProp, onOpenChange } = props;
+function useSelectState(config: SelectFieldConfig) {
+  const { options, filter, emptyText, search: searchEnabled, open: openProp, onOpenChange } = config;
   const [openState, setOpenState] = useState(false);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState<number | null>(null);
@@ -296,9 +367,9 @@ function useSelectState(props: SelectFieldProps) {
   };
 
   useEffect(() => {
-    if (!open || props.search === false) return;
+    if (!open || !searchEnabled) return;
     boxRef.current?.querySelector('input')?.focus();
-  }, [open, props.search]);
+  }, [open, searchEnabled]);
 
   useEffect(() => {
     if (open) {
@@ -398,6 +469,23 @@ function selectStepFrom(
   return stepSelectCursor(shown, fromHighlight ? selectKeyboardOrigin(shown, cursor, highlightId) : cursor, step);
 }
 
+function selectFieldConfigOf(props: SelectFieldProps): SelectFieldConfig {
+  const {
+    search = true,
+    filter = defaultSelectFilter,
+    scrollToSelected = true,
+    loading = false,
+    selection = 'fill',
+    variant = 'boxed',
+    iconOnly = false,
+    chevronHidden = false,
+    disabled = false,
+    invalid = false,
+    ...rest
+  } = props;
+  return { ...rest, search, filter, scrollToSelected, loading, selection, variant, iconOnly, chevronHidden, disabled, invalid };
+}
+
 /**
  * 下拉选择：默认是跟 `TextField` 一套的常规下拉框（不是原生 `<select>`），无边框那种给 `variant: 'ghost'`。
  * `open` 不给就内部自己管（两种接法下 `onOpenChange` 都会通知），`loading` 把触发器换成转圈 + `loadingText`（默认 `正在加载…`），
@@ -405,39 +493,16 @@ function selectStepFrom(
  * @returns 触发器，以及打开时的搜索框与列表。
  */
 export function SelectField(props: SelectFieldProps) {
+  return SelectFieldView(selectFieldConfigOf(props));
+}
+
+function SelectFieldView(config: SelectFieldConfig) {
   const {
-    value,
-    options,
-    onChange,
-    label,
-    hint,
-    icon,
-    renderValue,
-    placeholder,
-    search = true,
-    searchLabel,
-    searchPlaceholder,
-    footer,
-    onFooter,
-    disabled = false,
-    invalid = false,
-    loading = false,
-    loadingText,
-    fallback,
-    selection = 'fill',
-    initialSelectedId,
-    scrollToSelected = true,
-    variant = 'boxed',
-    iconOnly = false,
-    chevronHidden = false,
-    ariaLabel,
-    title,
-    id,
-    name,
-    className,
-    menuClassName,
-  } = props;
-  const state = useSelectState(props);
+    value, options, onChange, icon, renderValue, placeholder, search: searchEnabled, searchLabel, searchPlaceholder,
+    initialSelectedId, scrollToSelected, footer, onFooter, selection, isExternalTrigger, loading, loadingText, fallback,
+    variant, iconOnly, chevronHidden, ariaLabel, title, id, name, className, menuClassName, label, hint, disabled, invalid,
+  } = config;
+  const state = useSelectState(config);
   const markerRef = useSelectedRowScroll(state.open, scrollToSelected, value, state.shown);
   const { preferredId, noTarget, fromHighlight } = selectDefaultTarget(initialSelectedId);
   const highlightId = selectHighlightId(state.shown, state.cursor, state.query, preferredId, noTarget, value);
@@ -487,7 +552,7 @@ export function SelectField(props: SelectFieldProps) {
   });
 
   const anchor =
-    state.open && search
+    state.open && searchEnabled
       ? selectSearchNode({
           boxRef: state.boxRef,
           className: mergeClass('wb-selectSearch', variantClass),
@@ -528,7 +593,7 @@ export function SelectField(props: SelectFieldProps) {
       marker: <span ref={markerRef} hidden />,
       listClassName: mergeClass('wb-selectMenu', menuClassName),
       anchor,
-      isExternalTrigger: props.isExternalTrigger,
+      isExternalTrigger,
       selection,
       selectedId: highlightId,
       items: selectEntries(state.shown, state.empty, { groups: state.query.trim() === '' }),
