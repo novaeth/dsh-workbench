@@ -1,7 +1,6 @@
 import { asRecord, text as asText } from '@dsh-workbench/shared/host-internal/guards';
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';
+import { hostInside, readJsonValue } from '@dsh-workbench/shared/host-internal/runtime';
 import { workspaceDeclarationIn } from '@dsh-workbench/shared/host-internal/supply';
 import { manifestAt, packageRosterOf, type Toolchain } from '@dsh-workbench/shared/host-internal/workspace';
 
@@ -50,13 +49,7 @@ export function modulesIn(root: string, installed: readonly string[] = []): read
 }
 
 export function readDesignOfModule(dir: string): unknown {
-  const file = join(dir, 'design.json');
-  if (!existsSync(file)) return undefined;
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'));
-  } catch {
-    return undefined;
-  }
+  return readJsonValue(join(dir, 'design.json'));
 }
 
 export interface SyncState {
@@ -67,12 +60,7 @@ export interface SyncState {
 }
 
 export function syncStateOf(workspaceRoot: string): SyncState | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(join(workspaceRoot, '.sync.json'), 'utf8'));
-  } catch {
-    return undefined;
-  }
+  const parsed = readJsonValue(join(workspaceRoot, '.sync.json'));
   if (typeof parsed !== 'object' || parsed === null) return undefined;
   const record = parsed as Record<string, unknown>;
   const state = asText(record['state']);
@@ -87,19 +75,13 @@ export function syncStateOf(workspaceRoot: string): SyncState | undefined {
 }
 
 export function toolchainOf(workspaceRoot: string): Toolchain | undefined {
-  const versionOf = (name: string): string => {
-    try {
-      const parsed = JSON.parse(
-        readFileSync(join(workspaceRoot, 'node_modules', '@dsh-workbench', name, 'package.json'), 'utf8'),
-      ) as { readonly version?: unknown };
-      return asText(parsed.version);
-    } catch {
-      return '';
-    }
+  const base = join(workspaceRoot, 'node_modules', '@dsh-workbench');
+  const versionOf = (name: string): string => asText(manifestAt(join(base, name))?.['version']);
+  const versions = {
+    core: versionOf('core'),
+    moduleTools: versionOf('module-tools'),
+    shared: versionOf('shared'),
   };
-  const core = versionOf('core');
-  const moduleTools = versionOf('module-tools');
-  const shared = versionOf('shared');
-  if (core === '' || moduleTools === '' || shared === '') return undefined;
-  return { core, moduleTools, shared };
+  if (Object.values(versions).includes('')) return undefined;
+  return versions;
 }

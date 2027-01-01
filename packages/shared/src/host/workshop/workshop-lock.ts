@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
 import { claimLockDir, lockDirStaleOf, lockFieldOf, removeLockDir } from '../runtime/dir-lock.js';
 import { recordOf } from '../../contract/guards.js';
-import { outcomeOf, readJson } from './workshop-util.js';
+import { readJsonValue } from '../runtime/fs/read-json.js';
+import { outcomeOf } from './workshop-util.js';
 import { systemTimers, type IntervalTimerFns } from '../../lib/timers.js';
 
 const LOCK_STALE_MINUTES = 15;
@@ -38,7 +39,7 @@ function processAliveOutcomeOf(pid: number): { readonly ok: true } | { readonly 
 }
 
 function legacyLockHeld(lock: string): boolean {
-  const parsed = recordOf(readJson(lock));
+  const parsed = recordOf(readJsonValue(lock));
   const pid = parsed?.['pid'];
   if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return false;
   const alive = processAliveOutcomeOf(pid);

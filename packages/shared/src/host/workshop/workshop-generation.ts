@@ -10,7 +10,8 @@ import { acquireLock, LOCK_WAIT_MS, releaseLock, startHeartbeat } from './worksh
 import { writeWorkshopSkeleton, type Toolchain } from './workshop-skeleton.js';
 export type { Toolchain } from './workshop-skeleton.js';
 import { messageOf, recordOf } from '../../contract/guards.js';
-import { outcomeOf, readJson } from './workshop-util.js';
+import { readJsonValue } from '../runtime/fs/read-json.js';
+import { outcomeOf } from './workshop-util.js';
 import { systemTimers } from '../../lib/timers.js';
 
 export type WorkshopSeedMode = 'entry' | 'full' | 'sync';
@@ -174,7 +175,7 @@ function noop(version?: string): WorkshopSeedResult {
 }
 
 function versionOf(file: string): string {
-  const manifest = recordOf(readJson(file));
+  const manifest = recordOf(readJsonValue(file));
   const version = manifest?.['version'];
   return typeof version === 'string' ? version : '';
 }
@@ -202,7 +203,7 @@ function repoRootOf(packageRoot: string): string | undefined {
 
 function primitivesOf(shellRoot: string, packageRoot: string): string {
   const root = shellRoot !== '' && existsSync(join(shellRoot, 'package.json')) ? shellRoot : packageRoot;
-  const manifest = recordOf(readJson(join(root, 'package.json')));
+  const manifest = recordOf(readJsonValue(join(root, 'package.json')));
   const dev = recordOf(manifest?.['devDependencies']);
   const pinned = dev?.['@deepseek-ai/dsh-client-ui-primitives'];
   return typeof pinned === 'string' ? pinned : '';
@@ -210,7 +211,7 @@ function primitivesOf(shellRoot: string, packageRoot: string): string {
 
 function pnpmPinOf(repoRoot: string | undefined): string {
   if (repoRoot === undefined) return PNPM_FALLBACK;
-  const manifest = recordOf(readJson(join(repoRoot, 'package.json')));
+  const manifest = recordOf(readJsonValue(join(repoRoot, 'package.json')));
   const pin = manifest?.['packageManager'];
   return typeof pin === 'string' && pin !== '' ? pin : PNPM_FALLBACK;
 }
@@ -265,7 +266,7 @@ function envOf(runtime: WorkshopRuntime): Readonly<Record<string, string>> {
 }
 
 function backoffActive(stateFile: string, version: string, now: number): boolean {
-  const state = recordOf(readJson(stateFile));
+  const state = recordOf(readJsonValue(stateFile));
   if (state?.['state'] !== 'failed' || state['version'] !== version) return false;
   const at = state['at'];
   if (typeof at !== 'string') return false;
