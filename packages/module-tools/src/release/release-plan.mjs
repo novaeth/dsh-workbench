@@ -197,6 +197,255 @@ function versionOfFacts(facts, mode, manifest, askedVersion, frozenVersion) {
   throw new ReleaseError('发布版本决策失败 —— 请重新确认 --version');
 }
 
+function resumeCheckOf(facts, resumeFlag, askedTarget, askedVersion) {
+  const { journal } = facts;
+  if (resumeFlag && askedTarget !== undefined && askedTarget !== journal?.target) {
+    throw new ReleaseError(`这条继续运行的记录属于出口 ${String(journal?.target)}，和 --target ${askedTarget} 不一致`);
+  }
+  if (resumeFlag && askedVersion !== undefined && typeof journal?.version === 'string' && askedVersion !== journal.version) {
+    throw new ReleaseError(
+      `这条继续运行的记录版本是 ${journal.version}，和 --version ${askedVersion} 不一致`,
+      2,
+    );
+  }
+}
+
+function earlyOf(ctx) {
+  const { mode, dryRun, preflight, askedVersion, isRegistry, state, target, manifest, targetInfo, releaseVersion } = ctx;
+  const earlyRegistry =
+    (mode === 'publish' || mode === 'resume' || mode === 'index-only') &&
+    !dryRun &&
+    !preflight &&
+    askedVersion === undefined &&
+    isRegistry &&
+    state?.status === 'published' &&
+    state.target === target &&
+    state.name === manifest.name &&
+    state.version === manifest.version;
+  const earlyGit =
+    (mode === 'publish' || mode === 'resume' || mode === 'index-only') &&
+    !dryRun &&
+    !preflight &&
+    askedVersion === undefined &&
+    target === 'git' &&
+    state?.target === 'git' &&
+    state.status === 'committed' &&
+    state.tag === targetInfo?.tagOf?.(String(state.version ?? ''));
+  const early = earlyRegistry || earlyGit;
+  const version = early ? (earlyRegistry ? manifest.version : String(state.version)) : releaseVersion;
+  return { early, earlyGit, version };
+}
+
+function manifestOf(ctx) {
+  const {
+    early,
+    mode,
+    isRegistry,
+    baseAuthor,
+    manifest,
+    releaseVersion,
+    targetInfo,
+    facts,
+    changelogChange,
+    target,
+  } = ctx;
+  if (early) {
+    const finalManifest = cloneOf(baseAuthor);
+    return { finalManifest, marketManifest: cloneOf(finalManifest), registryChanges: [] };
+  }
+  if (mode === 'verify') {
+    const finalManifest = cloneOf(manifest);
+    return { finalManifest, marketManifest: cloneOf(finalManifest), registryChanges: [] };
+  }
+  if (isRegistry) {
+    const nextManifest = { ...baseAuthor };
+    const registryChanges = [];
+    if (ctx.authorChange !== undefined) registryChanges.push(ctx.authorChange);
+    if (facts.license !== undefined && nextManifest.license !== facts.license) {
+      nextManifest.license = facts.license;
+      registryChanges.push(`license → ${facts.license}`);
+    }
+    if (nextManifest.repository === undefined && facts.repository !== undefined) {
+      nextManifest.repository = facts.repository;
+      registryChanges.push('repository ← git remote');
+    }
+    const publishConfig = {
+      ...(nextManifest.publishConfig ?? {}),
+      registry: targetInfo.registry,
+      access: targetInfo.access,
+    };
+    if (!isDeepStrictEqual(publishConfig, nextManifest.publishConfig ?? {})) {
+      nextManifest.publishConfig = publishConfig;
+      registryChanges.push(`publishConfig → ${targetInfo.registry}（${targetInfo.access}）`);
+    }
+    if (nextManifest.private === true) {
+      delete nextManifest.private;
+      registryChanges.push('移除 private');
+    }
+    if (releaseVersion !== nextManifest.version) {
+      nextManifest.version = releaseVersion;
+      registryChanges.push(`version → ${releaseVersion}`);
+    }
+    if (changelogChange !== undefined) registryChanges.push(changelogChange);
+    return { finalManifest: nextManifest, marketManifest: nextManifest, registryChanges };
+  }
+  if (mode === 'refresh') {
+    const finalManifest = manifestAtVersionOf(baseAuthor, releaseVersion);
+    return {
+      finalManifest,
+      marketManifest: titledManifestOf(finalManifest, facts.cardTitle),
+      registryChanges: [],
+    };
+  }
+  const finalManifest = manifestAtVersionOf(baseAuthor, releaseVersion);
+  return {
+    finalManifest,
+    marketManifest: target === 'market' ? titledManifestOf(finalManifest, facts.cardTitle) : finalManifest,
+    registryChanges: [],
+  };
+}
+
+function changesOf(ctx) {
+  const {
+    early,
+    mode,
+    isRegistry,
+    registryChanges,
+    explicitAuthor,
+    labelsChange,
+    categoryChange,
+    authorChange,
+    releaseVersion,
+    manifest,
+    changelogChange,
+  } = ctx;
+  if (early || mode === 'verify') return [];
+  if (isRegistry) return registryChanges;
+  if (mode === 'refresh') {
+    return definedListOf(
+      '市场元数据已刷新',
+      explicitAuthor === undefined ? undefined : 'author ← --author',
+      labelsChange,
+      categoryChange,
+    );
+  }
+  return definedListOf(
+    authorChange,
+    labelsChange,
+    categoryChange,
+    releaseVersion === manifest.version ? undefined : `version → ${releaseVersion}`,
+    changelogChange,
+  );
+}
+
+function stepsOf(ctx) {
+  const {
+    mode,
+    target,
+    workspaceOnly,
+    verify,
+    dryRun,
+    preflight,
+    early,
+    earlyGit,
+    authorApplied,
+    tracking,
+    indexOnly,
+    writesIndex,
+    indexPlan,
+    resumeMatchesTree,
+    releaseVersion,
+    isRegistry,
+  } = ctx;
+  const steps = [];
+  if (mode === 'refresh') {
+    if (writesIndex) steps.push({ kind: 'claim', ...(preflight ? {} : { wrapError: true }) });
+    if (preflight) {
+      steps.push({ kind: 'preflight', refresh: true });
+      steps.push({ kind: 'finish' });
+    } else {
+      steps.push({ kind: 'refresh' });
+      if (authorApplied) steps.push({ kind: 'writeManifest' });
+      steps.push({ kind: 'finish' });
+    }
+    return steps;
+  }
+  if (writesIndex && !workspaceOnly && !verify && !dryRun) steps.push({ kind: 'claim' });
+  if (mode === 'publish' || mode === 'resume' || mode === 'preflight') {
+    steps.push({ kind: 'changelogGate', ...(early ? { version: releaseVersion } : {}) });
+  }
+  if (tracking && !indexOnly) steps.push({ kind: 'journal' });
+  if (early) {
+    if ((mode === 'publish' || mode === 'resume') && authorApplied) steps.push({ kind: 'writeManifest' });
+    if (earlyGit) steps.push({ kind: 'publish', early: true, pushOnly: true });
+    steps.push({ kind: 'verify', early: true });
+    if (indexPlan !== undefined) steps.push({ kind: 'index', early: true });
+    steps.push({ kind: 'finish' });
+    return steps;
+  }
+  if (mode === 'verify') {
+    steps.push({ kind: 'verify' });
+    steps.push({ kind: 'finish' });
+    return steps;
+  }
+  if (
+    !resumeMatchesTree &&
+    (mode === 'publish' || mode === 'resume' || mode === 'preflight' || mode === 'dry-run')
+  ) {
+    steps.push({ kind: 'acceptanceGate' });
+  }
+  if (
+    isRegistry &&
+    (mode === 'publish' ||
+      mode === 'resume' ||
+      mode === 'preflight' ||
+      mode === 'dry-run' ||
+      mode === 'index-only')
+  ) {
+    steps.push({ kind: 'licenseGate' });
+    steps.push({ kind: 'loginGate' });
+  }
+  if (mode === 'preflight') {
+    steps.push({ kind: 'preflight' });
+    steps.push({ kind: 'finish' });
+    return steps;
+  }
+  if (mode === 'publish' || mode === 'resume') steps.push({ kind: 'writeChangelog' });
+  if (!resumeMatchesTree && (mode === 'publish' || mode === 'resume' || mode === 'dry-run')) {
+    steps.push({ kind: 'gate' });
+  }
+  if (mode === 'publish' || mode === 'resume' || mode === 'dry-run' || mode === 'index-only') {
+    const runChecks =
+      !resumeMatchesTree && (mode === 'publish' || mode === 'resume' || (mode === 'dry-run' && isRegistry));
+    steps.push({ kind: 'checks', pack: true, runChecks });
+  }
+  for (const kind of tailKindsOf({ mode, target, workspaceOnly, indexPlan })) {
+    steps.push({ kind });
+  }
+  return steps;
+}
+
+function planOf(ctx) {
+  return {
+    mode: ctx.mode,
+    target: ctx.target,
+    version: ctx.version,
+    publisher: ctx.publisher,
+    authorChange: ctx.authorChange,
+    labels: ctx.labels,
+    category: ctx.category,
+    tracking: ctx.tracking,
+    resumeMatchesTree: ctx.resumeMatchesTree,
+    indexOnly: ctx.indexOnly,
+    workspaceOnly: ctx.workspaceOnly,
+    manifest: ctx.finalManifest,
+    marketManifest: ctx.marketManifest,
+    rollbackManifest: ctx.rollbackManifest,
+    changes: ctx.changes,
+    steps: ctx.steps,
+  };
+}
+
 export function releasePlanOf(facts) {
   const { manifest, state, journal, indexPlan } = facts;
   const booleanFlags = Object.fromEntries(
@@ -215,15 +464,7 @@ export function releasePlanOf(facts) {
   const askedLabels = Array.isArray(rawLabels) ? [...new Set(rawLabels.map((one) => String(one).trim()))] : [];
   const changelogNote = typeof askedValue(facts, 'changelogNote') === 'string' ? askedValue(facts, 'changelogNote').trim() : '';
   const resumeFlag = resume || indexOnly;
-  if (resumeFlag && askedTarget !== undefined && askedTarget !== journal?.target) {
-    throw new ReleaseError(`这条继续运行的记录属于出口 ${String(journal?.target)}，和 --target ${askedTarget} 不一致`);
-  }
-  if (resumeFlag && askedVersion !== undefined && typeof journal?.version === 'string' && askedVersion !== journal.version) {
-    throw new ReleaseError(
-      `这条继续运行的记录版本是 ${journal.version}，和 --version ${askedVersion} 不一致`,
-      2,
-    );
-  }
+  resumeCheckOf(facts, resumeFlag, askedTarget, askedVersion);
   const target = targetOfFacts(facts, { verify, indexOnly, resume });
   const modeFlags = [refresh, verify, preflight, indexOnly, dryRun, resumeFlag];
   const mode = target === 'local' ? 'local' : (MODE_NAMES[modeFlags.findIndex(Boolean)] ?? 'publish');
@@ -232,7 +473,8 @@ export function releasePlanOf(facts) {
   const authored = facts.authored ?? {};
   const publisher = explicitAuthor ?? (authorTextOf(manifest) || authored.author || '');
   if (mode === 'local') {
-    return {
+    const copy = cloneOf(manifest);
+    return planOf({
       mode,
       target,
       version: manifest.version,
@@ -244,12 +486,12 @@ export function releasePlanOf(facts) {
       resumeMatchesTree: false,
       indexOnly,
       workspaceOnly,
-      manifest: cloneOf(manifest),
+      finalManifest: copy,
       marketManifest: cloneOf(manifest),
       rollbackManifest: cloneOf(manifest),
       changes: [],
       steps: [{ kind: 'finish' }],
-    };
+    });
   }
   marketIndexGuardOf(target, indexPlan);
   if (refresh) {
@@ -276,27 +518,8 @@ export function releasePlanOf(facts) {
   const releaseVersion = versionOfFacts(facts, mode, manifest, askedVersion, frozenVersion);
   const targetInfo = facts.targetInfo;
   const isRegistry = targetInfo?.kind === 'registry' || target === 'public' || target === 'team';
-  const earlyRegistry =
-    (mode === 'publish' || mode === 'resume' || mode === 'index-only') &&
-    !dryRun &&
-    !preflight &&
-    askedVersion === undefined &&
-    isRegistry &&
-    state?.status === 'published' &&
-    state.target === target &&
-    state.name === manifest.name &&
-    state.version === manifest.version;
-  const earlyGit =
-    (mode === 'publish' || mode === 'resume' || mode === 'index-only') &&
-    !dryRun &&
-    !preflight &&
-    askedVersion === undefined &&
-    target === 'git' &&
-    state?.target === 'git' &&
-    state.status === 'committed' &&
-    state.tag === targetInfo?.tagOf?.(String(state.version ?? ''));
-  const early = earlyRegistry || earlyGit;
-  const version = early ? (earlyRegistry ? manifest.version : String(state.version)) : releaseVersion;
+  const earlyCtx = { mode, dryRun, preflight, askedVersion, isRegistry, state, target, manifest, targetInfo, releaseVersion };
+  const { early, earlyGit, version } = earlyOf(earlyCtx);
   const authorChange =
     mode === 'verify'
       ? undefined
@@ -325,151 +548,40 @@ export function releasePlanOf(facts) {
     resumeFlag &&
     frozenVersion !== undefined &&
     (indexOnly || journal?.run?.fingerprint === (facts.fingerprint ?? ''));
-  let finalManifest;
-  let marketManifest;
-  let changes;
-  if (early) {
-    finalManifest = cloneOf(baseAuthor);
-    marketManifest = cloneOf(finalManifest);
-    changes = [];
-  } else if (mode === 'verify') {
-    finalManifest = cloneOf(manifest);
-    marketManifest = cloneOf(finalManifest);
-    changes = [];
-  } else if (isRegistry) {
-    const nextManifest = { ...baseAuthor };
-    const registryChanges = [];
-    if (authorChange !== undefined) registryChanges.push(authorChange);
-    if (facts.license !== undefined && nextManifest.license !== facts.license) {
-      nextManifest.license = facts.license;
-      registryChanges.push(`license → ${facts.license}`);
-    }
-    if (nextManifest.repository === undefined && facts.repository !== undefined) {
-      nextManifest.repository = facts.repository;
-      registryChanges.push('repository ← git remote');
-    }
-    const publishConfig = {
-      ...(nextManifest.publishConfig ?? {}),
-      registry: targetInfo.registry,
-      access: targetInfo.access,
-    };
-    if (!isDeepStrictEqual(publishConfig, nextManifest.publishConfig ?? {})) {
-      nextManifest.publishConfig = publishConfig;
-      registryChanges.push(`publishConfig → ${targetInfo.registry}（${targetInfo.access}）`);
-    }
-    if (nextManifest.private === true) {
-      delete nextManifest.private;
-      registryChanges.push('移除 private');
-    }
-    if (releaseVersion !== nextManifest.version) {
-      nextManifest.version = releaseVersion;
-      registryChanges.push(`version → ${releaseVersion}`);
-    }
-    if (changelogChange !== undefined) registryChanges.push(changelogChange);
-    finalManifest = nextManifest;
-    marketManifest = nextManifest;
-    changes = registryChanges;
-  } else if (mode === 'refresh') {
-    finalManifest = manifestAtVersionOf(baseAuthor, releaseVersion);
-    marketManifest = titledManifestOf(finalManifest, facts.cardTitle);
-    changes = definedListOf(
-      '市场元数据已刷新',
-      explicitAuthor === undefined ? undefined : 'author ← --author',
-      labelsChange,
-      categoryChange,
-    );
-  } else {
-    finalManifest = manifestAtVersionOf(baseAuthor, releaseVersion);
-    marketManifest = target === 'market' ? titledManifestOf(finalManifest, facts.cardTitle) : finalManifest;
-    changes = definedListOf(
-      authorChange,
-      labelsChange,
-      categoryChange,
-      releaseVersion === manifest.version ? undefined : `version → ${releaseVersion}`,
-      changelogChange,
-    );
-  }
-  const steps = [];
-  if (mode === 'refresh') {
-    if (writesIndex) steps.push({ kind: 'claim', ...(preflight ? {} : { wrapError: true }) });
-    if (preflight) {
-      steps.push({ kind: 'preflight', refresh: true });
-      steps.push({ kind: 'finish' });
-    } else {
-      steps.push({ kind: 'refresh' });
-      if (authorApplied) steps.push({ kind: 'writeManifest' });
-      steps.push({ kind: 'finish' });
-    }
-    return {
-      mode,
-      target,
-      version,
-      publisher,
-      authorChange,
-      labels,
-      category,
-      tracking,
-      resumeMatchesTree,
-      indexOnly,
-      workspaceOnly,
-      manifest: finalManifest,
-      marketManifest,
-      rollbackManifest,
-      changes,
-      steps,
-    };
-  }
-  if (writesIndex && !workspaceOnly && !verify && !dryRun) steps.push({ kind: 'claim' });
-  if (mode === 'publish' || mode === 'resume' || mode === 'preflight') {
-    steps.push({ kind: 'changelogGate', ...(early ? { version: releaseVersion } : {}) });
-  }
-  if (tracking && !indexOnly) steps.push({ kind: 'journal' });
-  if (early) {
-    if ((mode === 'publish' || mode === 'resume') && authorApplied) steps.push({ kind: 'writeManifest' });
-    if (earlyGit) steps.push({ kind: 'publish', early: true, pushOnly: true });
-    steps.push({ kind: 'verify', early: true });
-    if (indexPlan !== undefined) steps.push({ kind: 'index', early: true });
-    steps.push({ kind: 'finish' });
-  } else if (mode === 'verify') {
-    steps.push({ kind: 'verify' });
-    steps.push({ kind: 'finish' });
-  } else {
-    if (
-      !resumeMatchesTree &&
-      (mode === 'publish' || mode === 'resume' || mode === 'preflight' || mode === 'dry-run')
-    ) {
-      steps.push({ kind: 'acceptanceGate' });
-    }
-    if (
-      isRegistry &&
-      (mode === 'publish' ||
-        mode === 'resume' ||
-        mode === 'preflight' ||
-        mode === 'dry-run' ||
-        mode === 'index-only')
-    ) {
-      steps.push({ kind: 'licenseGate' });
-      steps.push({ kind: 'loginGate' });
-    }
-    if (mode === 'preflight') {
-      steps.push({ kind: 'preflight' });
-      steps.push({ kind: 'finish' });
-    } else {
-      if (mode === 'publish' || mode === 'resume') steps.push({ kind: 'writeChangelog' });
-      if (!resumeMatchesTree && (mode === 'publish' || mode === 'resume' || mode === 'dry-run')) {
-        steps.push({ kind: 'gate' });
-      }
-      if (mode === 'publish' || mode === 'resume' || mode === 'dry-run' || mode === 'index-only') {
-        const runChecks =
-          !resumeMatchesTree && (mode === 'publish' || mode === 'resume' || (mode === 'dry-run' && isRegistry));
-        steps.push({ kind: 'checks', pack: true, runChecks });
-      }
-      for (const kind of tailKindsOf({ mode, target, workspaceOnly, indexPlan })) {
-        steps.push({ kind });
-      }
-    }
-  }
-  return {
+  const manifestCtx = { early, mode, isRegistry, baseAuthor, manifest, releaseVersion, targetInfo, facts, changelogChange, authorChange, target };
+  const { finalManifest, marketManifest, registryChanges } = manifestOf(manifestCtx);
+  const changes = changesOf({
+    early,
+    mode,
+    isRegistry,
+    registryChanges,
+    explicitAuthor,
+    labelsChange,
+    categoryChange,
+    authorChange,
+    releaseVersion,
+    manifest,
+    changelogChange,
+  });
+  const steps = stepsOf({
+    mode,
+    target,
+    workspaceOnly,
+    verify,
+    dryRun,
+    preflight,
+    early,
+    earlyGit,
+    authorApplied,
+    tracking,
+    indexOnly,
+    writesIndex,
+    indexPlan,
+    resumeMatchesTree,
+    releaseVersion,
+    isRegistry,
+  });
+  return planOf({
     mode,
     target,
     version,
@@ -481,10 +593,10 @@ export function releasePlanOf(facts) {
     resumeMatchesTree,
     indexOnly,
     workspaceOnly,
-    manifest: finalManifest,
+    finalManifest,
     marketManifest,
     rollbackManifest,
     changes,
     steps,
-  };
+  });
 }

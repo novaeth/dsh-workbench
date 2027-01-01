@@ -1682,3 +1682,4 @@ pnpm run check:gates:target
 | ADR-0437 | `shared/src/contract/workbench-contract.ts`、`core/.../diy/diy-units.ts`、`diy-record-tab.ts`、`market-row-types.ts`、`diy-record-open.ts`、`shared/src/host/data/recipe-wire.ts`、`panel-state-report.ts` | 七对跨接缝同形接口各留单一 owner，另一侧 type 别名/交叉派生，旧名保持 |
 | ADR-0438 | `packages/core/src/app/layouts/market/**`（迁入 rightbar 市场目录与共用件）、`arch.config.mjs`、`scripts/selfcheck/checks/wiring.mjs` | 市场界面归单一 market owner module；rightbar 只留 shell/挂载并单向依赖 market；selfcheck 守卫反向依赖 |
 | ADR-0439 | `packages/core/src/modules/panels/model/diy/diy-report-*.ts`、`diy-report.ts` | DIY 报告按输出拆成同步提示 / 健康 / 面板 / 模块状态与清单 / 发布五个模块，入口只做显式 re-export |
+| ADR-0440 | `packages/module-tools/src/release/release-plan.mjs` | `releasePlanOf` 拆出命名决策（resumeCheck/early/manifest/changes/steps/planOf），对外仍只有一个计划入口 |
