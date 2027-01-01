@@ -148,6 +148,7 @@
 | 15 | `host-internal/base` 拆成 19 个按概念具名入口，死导出清零 | `62a09b98f` | ADR-0462 | landed |
 | 16 | 市场写路径收拢为单一 `MarketWriteRuntime` | `7b158b4fb` | ARCHITECTURE owner 段 | landed |
 | 17 | 六个模块级单例收进运行时对象 | `52fd1bdc2` | ARCHITECTURE owner 段 | landed |
+| 49 | spec 目标指向的包名收进 shared 唯一出口 | `43b0b4209` | ADR-0463 | landed |
 
 收尾复核：17 条合计 17 个独立提交；每条都曾在冻结树上通过完整 `pnpm run check`（04 / 09 / 15 日志分别在 `/tmp/gate-04.log`、`/tmp/gate-09d.log`、`/tmp/gate-15c.log`）；最终 HEAD `62a09b98f` 上 `git status --short` 为空、核心 selfcheck 222/222、module-tools selfcheck 167/167、重复代码 4.65% 无新增克隆、`check:release-artifacts` 720 份产物通过。
 
@@ -178,6 +179,9 @@
 | 38 | `design-docs.mjs` 生成与判据两半 | closed | 生成与判据共用同一份版式常量，拆分需跨文件导出内部表；当前测试已覆盖，关闭 |
 | 39 | 录制阶段同步 page → store 两份 | closed | 两份分别服务「录制工具即时写」与「监听轮询」，触发时机与节流不同；统一 `syncFromPage` 会引入共享可变状态，关闭 |
 | 40 | 启动闸门 `gate-dom` 缺节点描述测试 | closed | `gate-dom` 只做 DOM 绑定且由闸门集成测试整体覆盖；单测需引入 DOM 夹具，收益低于维护成本，关闭 |
+| 50 | 自更新轮询计时器改走 timers 接缝并补防回流守卫 | landed | `5f4fe5a86`：`useSelfUpdateBusyRefresh` 加可注入 timers；新增 selfcheck 判据 `timers-seam`；`createManualTimers` 周期任务保持句柄稳定 |
+| 51 | DIY 工具的 unit 参数与解析提示唯一 owner | landed | `deee07db6`：新增 `diy-unit-param`，show / install / build / gate / publish 共用；拆掉 `unitToolOf`；`diy` 目录登记 S27 例外 |
+| 52 | 同形接口第四波（9 对） | landed | `104a0994c`：每对确认 owner，另一侧改为 `export type` 别名（旧名旧路径不变）；`workbench-check` 的私有 `CheckState` 删除直用 `VersionsCheck` |
 
 ### 9.3 Speculative（全部 closed，不排期）
 
@@ -191,6 +195,7 @@
 | 46 | relativeTime 四兄弟两套分档 | closed | 分档差异对应不同展示面（时间线 / 卡片 / 详注），按 Speculative 关闭 |
 | 47 | 覆盖率门禁看不到 core 一半源码 | closed | 排除清单是有意为之（视图/组件/钩子由集成测试覆盖），改动需重排覆盖率门禁，不属本轮债 |
 | 48 | React 订阅接缝 35 处 direct useSyncExternalStore | closed | 五种 store 形状尚未稳定，提前统一抽象会固化错误边界；保留现状 |
+| 53 | pending 的 requestIds 归一 | landed | `7dee44c03`：`pendingRequestIdsOf` 统一三处（requestIds 非空优先，否则回退单条 requestId，否则空数组）；补五类用例 |
 
 ### 9.4 增量复扫结论
 
