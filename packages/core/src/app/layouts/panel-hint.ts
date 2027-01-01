@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { createListeners } from '@/kernel/client/store-kit';
+import { bindRuntimeSlot } from '@/kernel/client/runtime-slot';
 
 export type PanelHintTone = 'warning' | 'danger';
 
@@ -11,8 +12,12 @@ export interface PanelHint {
   readonly params?: Readonly<Record<string, string | number>>;
 }
 
-const hints = new Map<string, PanelHint>();
-const listeners = createListeners();
+export interface PanelHintsRuntime {
+  publish(id: string, hint: PanelHint | null): void;
+  hintOf(id: string | null): PanelHint | null;
+  subscribe(listener: () => void): () => void;
+  dispose(): void;
+}
 
 function sameParams(
   left: Readonly<Record<string, string | number>> | undefined,
@@ -38,20 +43,41 @@ function sameHint(left: PanelHint | null, right: PanelHint | null): boolean {
   );
 }
 
-export function publishPanelHint(id: string, hint: PanelHint | null): void {
-  if (sameHint(hints.get(id) ?? null, hint)) return;
+export function createPanelHintsRuntime(): PanelHintsRuntime {
+  let hints = new Map<string, PanelHint>();
+  const listeners = createListeners();
+  return {
+    publish: (id, hint) => {
+      if (sameHint(hints.get(id) ?? null, hint)) return;
+      if (hint === null) hints.delete(id);
+      else hints.set(id, hint);
+      listeners.notify();
+    },
+    hintOf: (id) => (id === null ? null : (hints.get(id) ?? null)),
+    subscribe: (listener) => listeners.subscribe(listener),
+    dispose: () => {
+      listeners.clear();
+      hints = new Map<string, PanelHint>();
+    },
+  };
+}
 
-  if (hint === null) hints.delete(id);
-  else hints.set(id, hint);
-  listeners.notify();
+const slot = bindRuntimeSlot(createPanelHintsRuntime());
+
+export const installPanelHintsRuntime = (next: PanelHintsRuntime): void => {
+  slot.install(next);
+};
+
+export function publishPanelHint(id: string, hint: PanelHint | null): void {
+  slot.methods.publish(id, hint);
 }
 
 export function panelHintOf(id: string | null): PanelHint | null {
-  return id === null ? null : (hints.get(id) ?? null);
+  return slot.methods.hintOf(id);
 }
 
 export function subscribePanelHints(listener: () => void): () => void {
-  return listeners.subscribe(listener);
+  return slot.methods.subscribe(listener);
 }
 
 export function usePanelHint(id: string | null): PanelHint | null {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { hostHeldNotices, type HeldNotices, type NoticeMessage, type NoticeSource } from '../diy/held-notices';
+import type { HeldNotices, NoticeMessage, NoticeSource } from '../diy/held-notices';
 
 export type { NoticeMessage } from '../diy/held-notices';
 
@@ -51,12 +51,12 @@ export type NoticeMode = 'wake' | 'hold' | 'drop';
 
 export type NoticeDelivery = 'followup' | 'inject' | 'held' | 'none' | 'skipped-idle';
 
-export function holdNotice(sessionId: string, message: NoticeMessage, held: HeldNotices = hostHeldNotices()): void {
+export function holdNotice(sessionId: string, message: NoticeMessage, held: HeldNotices): void {
   const checked = requireNoticeMessage(message);
   held.hold(sessionId, checked);
 }
 
-export function takeHeldNotices(sessionId: string, held: HeldNotices = hostHeldNotices()): NoticeMessage[] {
+export function takeHeldNotices(sessionId: string, held: HeldNotices): NoticeMessage[] {
   return held.take(sessionId);
 }
 
@@ -65,7 +65,7 @@ export function deliverDebugNotice(
   sessionId: string,
   message: NoticeMessage,
   mode: NoticeMode = 'wake',
-  held: HeldNotices = hostHeldNotices(),
+  held: HeldNotices,
 ): NoticeDelivery {
   const notice = requireNoticeMessage(message);
   const agent = agents?.get(sessionId);

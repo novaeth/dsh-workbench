@@ -41,7 +41,7 @@ export interface WatchFinishDeps {
   readonly captureFile: string;
   readonly wire?: Wire;
   readonly deployment?: 'web' | 'desktop';
-  readonly held?: HeldNotices | undefined;
+  readonly held: HeldNotices;
 }
 
 async function releaseLeftoversOf(input: WatchFinishDeps): Promise<void> {

@@ -13,7 +13,6 @@ import {
   bundleRegistriesHandler,
   moduleVersionsHandler as moduleVersionsHandlerOf,
   packageRegistryProbeHandler,
-  resetRefusalLog,
 } from '../release/bundle-routes';
 
 const moduleVersionsHandler = (
@@ -1074,7 +1073,6 @@ describe('已装模块的最新版（打开市场页问一次 registry）', () =
   });
 
   it('★ 装上了却用不了：技术细节落在日志里，而且同一份原因只报一次（市场页会反复问）', async () => {
-    resetRefusalLog();
     const { dir, cleanup } = profileWith('0.1.2');
     const warned: string[] = [];
     const ctx = fakeContext({ ...MANAGER }, dir, { warn: (message) => warned.push(message) });

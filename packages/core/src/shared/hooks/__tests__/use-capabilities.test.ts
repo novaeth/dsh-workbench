@@ -54,7 +54,7 @@ const store = vi.hoisted(() => {
   return state;
 });
 
-vi.mock('../runtime/capability-store', () => ({ capabilityStore: store }));
+vi.mock('../runtime/capability-store', () => ({ currentCapabilityStore: () => store }));
 
 import { shouldForce, useCapabilities, useCapabilityProbe } from '../runtime/use-capabilities';
 

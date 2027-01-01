@@ -20,7 +20,6 @@ import {
 import { DIAG_AREAS, DIAG_CLASSES, diagMatches } from '@dsh-workbench/shared/host-internal/base';
 import { param } from '@dsh-workbench/shared/host-internal/runtime';
 import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host-internal/base';
-import { setHeldNoticesDiag } from '../diy/held-notices';
 dayjs.extend(utc);
 
 export const DIAG_RECORDS_ROUTE = 'diag/records';
@@ -146,35 +145,36 @@ export function diagRecordsHandler(deps: DiagRoutesDeps): RouteHandler {
   };
 }
 
-interface DiagEntry {
-  readonly deps: DiagRoutesDeps;
-  readonly box: { host: DiagHost };
+export interface DiagRouteCache {
+  routesOf(root: string, host?: DiagHost): DiagRoutesDeps;
+  dispose(): void;
 }
 
-const BY_ROOT = new Map<string, DiagEntry>();
-
-export function resetDiagRoutes(): void {
-  BY_ROOT.clear();
-}
-
-export function diagRoutesOf(root: string, host?: DiagHost): DiagRoutesDeps {
-  const effective: DiagHost = host ?? { profile: 'unknown', deployment: 'unknown', pid: process.pid };
-  const hit = BY_ROOT.get(root);
-  if (hit !== undefined) {
-    if (host !== undefined) hit.box.host = host;
-    return hit.deps;
-  }
-  const box = { host: effective };
-  const files = createDiagFileSink({ dir: diagnosticsRecords(root), profile: () => box.host.profile });
-  const recorder = createDiagRecorder({ sinks: [files.sink], host: () => box.host });
-  setHeldNoticesDiag(recorder);
-  const made: DiagRoutesDeps = {
-    recorder,
-    readDisk: (day) => files.readDay(day),
-    host: effective,
-    hostOf: () => box.host,
-    sink: files,
+export function createDiagRouteCache(): DiagRouteCache {
+  const byRoot = new Map<string, { readonly deps: DiagRoutesDeps; readonly box: { host: DiagHost } }>();
+  return {
+    routesOf(root: string, host?: DiagHost): DiagRoutesDeps {
+      const effective: DiagHost = host ?? { profile: 'unknown', deployment: 'unknown', pid: process.pid };
+      const hit = byRoot.get(root);
+      if (hit !== undefined) {
+        if (host !== undefined) hit.box.host = host;
+        return hit.deps;
+      }
+      const box = { host: effective };
+      const files = createDiagFileSink({ dir: diagnosticsRecords(root), profile: () => box.host.profile });
+      const recorder = createDiagRecorder({ sinks: [files.sink], host: () => box.host });
+      const made: DiagRoutesDeps = {
+        recorder,
+        readDisk: (day) => files.readDay(day),
+        host: effective,
+        hostOf: () => box.host,
+        sink: files,
+      };
+      byRoot.set(root, { deps: made, box });
+      return made;
+    },
+    dispose(): void {
+      byRoot.clear();
+    },
   };
-  BY_ROOT.set(root, { deps: made, box });
-  return made;
 }

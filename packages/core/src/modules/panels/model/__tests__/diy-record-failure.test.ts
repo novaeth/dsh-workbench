@@ -1,3 +1,5 @@
+import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -22,6 +24,9 @@ const writeCapture = (path: string, text: string): void => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text, 'utf8');
 };
+
+
+const heldNotices = createHeldNotices();
 
 describe('录制交接：半路失败与实话（每一档都单独说）', () => {
   const rig = createDiyRig();
@@ -310,7 +315,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     expect(out.timedOut).toBe(true);
     expect(out.text).toContain('录制中');
     expect(record.live(Date.now())?.phase).toBe('recording');
-    const queued = takeHeldNotices('s1');
+    const queued = takeHeldNotices('s1', hostRuntimeOf(built.ctx as unknown as DshHostContext).heldNotices);
     expect(queued).toHaveLength(1);
     expect(queued[0]?.content[0]?.text).toContain('尚未结束');
     expect(queued[0]?.source.kind).toBe('workbench-diy');
@@ -375,6 +380,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       store: record,
       url: URL2,
       captureFile,
+      held: heldNotices,
     });
     const done = await watchFinishStepOf({
       live: diyState.live,
@@ -385,6 +391,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       store: record,
       url: URL2,
       captureFile,
+      held: heldNotices,
     });
 
     expect(waiting.stop).toBe(false);
@@ -392,7 +399,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     expect(done.stop).toBe(true);
     expect(record.live(Date.now())?.phase).toBe('finished');
     expect(record.live(Date.now())?.t1).toBe(at + 1000);
-    const queued = takeHeldNotices('s1');
+    const queued = takeHeldNotices('s1', heldNotices);
     expect(queued).toHaveLength(1);
     expect(queued[0]?.content[0]?.text).toContain('结束录制');
     expect(queued[0]?.source.kind).toBe('workbench-diy');
@@ -418,6 +425,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       store: record,
       url: URL2,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(record.live(Date.now())).toBeNull();
@@ -445,6 +453,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       store: record,
       url: URL2,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(step.stop).toBe(true);

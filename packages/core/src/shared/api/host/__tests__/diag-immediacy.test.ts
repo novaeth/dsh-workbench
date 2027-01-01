@@ -10,14 +10,14 @@ import type {
   DshWebRoute,
 } from '@dsh-workbench/shared/host-internal/base';
 import { API_PREFIX } from '@dsh-workbench/shared/host-internal/base';
-import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { registerApi } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   registerPanelsToolSurface,
   type PanelsToolSurfaceDeps,
 } from '@/modules/panels/model/tools/tool-surface';
 import { diagClientAction } from '../diag/diag-client-act';
-import { diagHostOf, diagRecordsHandler, diagRoutesOf, resetDiagRoutes } from '../diag/diag-routes';
+import { createDiagRouteCache, diagRecordsHandler } from '../diag/diag-routes';
+import { hostRuntimeOf } from '../runtime/host-runtime';
 
 function fakeCtx(): { ctx: DshHostContext; routes: DshWebRoute[]; tools: DshToolDefinition[] } {
   const routes: DshWebRoute[] = [];
@@ -62,7 +62,7 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
     const root = mkdtempSync(join(tmpdir(), 'wb-diag-e2e-'));
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
     const { ctx, routes, tools } = fakeCtx();
-    const recorder = diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder;
+    const recorder = hostRuntimeOf(ctx).recorder();
     registerApi(
       ctx,
       {
@@ -96,7 +96,7 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
     const root = mkdtempSync(join(tmpdir(), 'wb-diag-client-'));
     vi.stubEnv('DSH_WORKBENCH_HOME', root);
     const { ctx, tools } = fakeCtx();
-    const recorder = diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder;
+    const recorder = hostRuntimeOf(ctx).recorder();
     diagClientAction(recorder).handle({
       corrId: 'beef1234',
       screen: '面板',
@@ -119,24 +119,25 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
 
   it('★★ 重挂之后记录用这一代的 host 元数据，宿主 recorder 不被插件关掉', async () => {
     const root = mkdtempSync(join(tmpdir(), 'wb-diag-remount-'));
-    resetDiagRoutes();
+    const cache = createDiagRouteCache();
     try {
-      const first = diagRoutesOf(root, { profile: 'one', deployment: 'web', pid: 111 });
+      const first = cache.routesOf(root, { profile: 'one', deployment: 'web', pid: 111 });
       first.recorder.record({ code: 'READ_FAILED', cause: { message: '先这一代' } });
 
-      const again = diagRoutesOf(root, { profile: 'two', deployment: 'desktop', pid: 222 });
+      const again = cache.routesOf(root, { profile: 'two', deployment: 'desktop', pid: 222 });
       again.recorder.record({ code: 'READ_FAILED', cause: { message: '后这一代' } });
-      const untouched = diagRoutesOf(root);
+      const untouched = cache.routesOf(root);
 
       expect(again).toBe(first);
       expect(untouched).toBe(first);
+      expect(again.hostOf?.().pid).toBe(222);
       expect(again.recorder.recent().map((one) => one.host?.pid)).toEqual([111, 222]);
       const payload = (await diagRecordsHandler(again)(new URLSearchParams())) as {
         host: { pid: number; profile: string; deployment: string };
       };
       expect(payload.host).toMatchObject({ pid: 222, profile: 'two', deployment: 'desktop' });
     } finally {
-      resetDiagRoutes();
+      cache.dispose();
       rmSync(root, { recursive: true, force: true });
     }
   });

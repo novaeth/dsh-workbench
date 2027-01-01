@@ -11,7 +11,7 @@ import { userRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { InstalledRoster } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
-import { probeGitAddressCached } from '@/shared/api/host/git/git-probe';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
 import { dependencyReader } from '@/shared/api/host/workbench/profile-dependencies';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
@@ -152,7 +152,7 @@ export function assembleMarket(input: MarketWiringInput) {
     isNewer: supply.modules.isNewerVersion,
     preferred: (host) => marketSources.read().transports?.[host],
     readPrereleaseChannels,
-    probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000, runGit: input.git }).then((one) => one.status),
+    probeGit: (url) => hostRuntimeOf(input.ctx).gitProbe.probe(url, { timeoutMs: 4000, runGit: input.git }).then((one) => one.status),
     probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
     plugins: () => installedPlugins({ ledger, check: false, supply: supply.env, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(seam === undefined ? {} : { seam }) }),
     selfUpdate: () => adaptersOf(ctx).profile?.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,

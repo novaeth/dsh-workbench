@@ -1,3 +1,4 @@
+import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/base';
@@ -18,12 +19,15 @@ const recording = (extra: Record<string, unknown> = {}): string =>
 const finishedPage = (at: number): string =>
   JSON.stringify({ ok: true, phase: 'finished', t0: at, t1: at + 5, calls: [POST()] });
 
+
+const heldNotices = createHeldNotices();
+
 describe('录制交接的轮询：一轮一条 eval，页面说结束了就做收尾那一拍', () => {
   const rig = createDiyRig();
 
   beforeEach(() => {
     rig.scaffold('demo');
-    takeHeldNotices('s1');
+    takeHeldNotices('s1', heldNotices);
   });
 
   const deps = (built: ReturnType<ReturnType<typeof createDiyRig>['harness']>, record: ReturnType<typeof heldStore>) => ({
@@ -35,6 +39,7 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
     store: record,
     url: URL,
     captureFile: captureFixture(),
+    held: heldNotices,
   });
 
   const settle = async (): Promise<void> => {
@@ -99,6 +104,7 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out.stop).toBe(false);

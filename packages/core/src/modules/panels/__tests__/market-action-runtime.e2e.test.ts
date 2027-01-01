@@ -16,8 +16,9 @@ import {
 } from '@/app/layouts/market/market-state/market-action-runtime';
 import { marketActOf } from '@/app/layouts/market/market-state/market-act';
 import {
+  createMarketTransientRuntime,
+  installMarketTransientRuntime,
   marketTransientFacts,
-  resetMarketTransient,
   setMarketConfirming,
   setMarketFailed,
   setMarketNotice,
@@ -109,7 +110,7 @@ function beginOf(runtime: ReturnType<typeof harness>['runtime'], requestId: stri
 
 describe('市场动作运行时 × 真 journal：按 requestId 对账', () => {
   beforeEach(() => {
-    resetMarketTransient();
+    installMarketTransientRuntime(createMarketTransientRuntime());
     while (marketToasts().length > 0) dequeueMarketToast();
   });
 

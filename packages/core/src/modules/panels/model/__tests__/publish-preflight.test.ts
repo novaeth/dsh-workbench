@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam, SeamOutcome } from '@dsh-workbench/shared/host-internal/seam';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host-internal/seam';
-import { createPublishPreflight, resetSupportedCache, type PublishPreflightAsk } from '../publish/publish-preflight';
+import { createPublishPreflight, type PublishPreflightAsk } from '../publish/publish-preflight';
 import { createGatePassStore } from '../diy/diy-gate';
 import { toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 import { gatePassInputOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
@@ -102,7 +102,6 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
   afterEach(() => {
     gates.clear();
-    resetSupportedCache();
     vi.unstubAllEnvs();
     fs.rmSync(root, { recursive: true, force: true });
   });

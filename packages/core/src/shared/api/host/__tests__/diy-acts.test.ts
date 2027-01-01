@@ -7,6 +7,7 @@ import type {
 } from '@dsh-workbench/shared/host-internal/base';
 import { createDebugStore, createRecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { takeHeldNotices } from '../unit/notice';
+import { createHeldNotices } from '../diy/held-notices';
 import { registerDiyActs } from '../diy/diy-acts';
 
 interface FakeServer {
@@ -90,11 +91,13 @@ const pact = {
   now: Date.now(),
 };
 
+const held = createHeldNotices();
+
 describe('两族的用户键：各自一条写前缀，接上与拆掉都成对', () => {
   it('★★ 一次注册两条前缀（调试 + 录制交接），dispose 把两条都拆掉', () => {
     const server = fakeServer();
 
-    const dispose = registerDiyActs(server.ctx, { bump: (names) => server.bumps.push([...names]) });
+    const dispose = registerDiyActs(server.ctx, { bump: (names) => server.bumps.push([...names]) }, held);
 
     expect([...server.routes.keys()].sort()).toEqual([
       '/workbench/api/diy-debug',
@@ -122,7 +125,7 @@ describe('两族的用户键：各自一条写前缀，接上与拆掉都成对'
       get: (name: string) => (name === 'workbenchDiyRecord' ? withRelease : undefined),
     } as unknown as DshHostContext;
 
-    const dispose = registerDiyActs(ctx, { bump: (names) => server.bumps.push([...names]) });
+    const dispose = registerDiyActs(ctx, { bump: (names) => server.bumps.push([...names]) }, held);
     const answer = await drive(server, '/workbench/api/diy-record', { intent: 'stop' });
 
     expect(answer['ok']).toBe(true);
@@ -135,7 +138,7 @@ describe('两族的用户键：各自一条写前缀，接上与拆掉都成对'
   it('★★ 调试那一族挂的是同一份注册：store 拿不到就当场拒（不抛、也不静默）', async () => {
     const server = fakeServer();
 
-    const dispose = registerDiyActs(server.ctx, { bump: () => {} });
+    const dispose = registerDiyActs(server.ctx, { bump: () => {} }, held);
     const answer = await drive(server, '/workbench/api/diy-debug', { intent: 'stop' });
 
     expect(answer['ok']).toBe(false);
@@ -173,13 +176,13 @@ describe('两族的用户键：各自一条写前缀，接上与拆掉都成对'
       },
     } as unknown as DshHostContext;
 
-    const dispose = registerDiyActs(ctx, { bump: () => {} });
+    const dispose = registerDiyActs(ctx, { bump: () => {} }, held);
     const answer = await drive(server, '/workbench/api/diy-debug', { intent: 'pause' });
 
     expect(answer['ok']).toBe(true);
     expect(debug.live(Date.now())?.phase).toBe('paused');
     expect(sent).toHaveLength(0);
-    const queued = takeHeldNotices('s1');
+    const queued = takeHeldNotices('s1', held);
     expect(queued).toHaveLength(1);
     expect(JSON.stringify(queued[0])).toContain('暂停');
     dispose();
@@ -194,7 +197,7 @@ describe('两族的用户键：各自一条写前缀，接上与拆掉都成对'
       get: (name: string) => (name === 'workbenchDiyRecord' ? store : undefined),
     } as unknown as DshHostContext;
 
-    const dispose = registerDiyActs(ctx, { bump: () => {} });
+    const dispose = registerDiyActs(ctx, { bump: () => {} }, held);
     const answer = await drive(server, '/workbench/api/diy-record', { intent: 'cancel' });
 
     expect(answer['ok']).toBe(false);

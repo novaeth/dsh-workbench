@@ -5,7 +5,8 @@ import type { DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host-inte
 import { diagMatches, optionalOf } from '@dsh-workbench/shared/host-internal/base';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { diagSummary, now, originsOf } from '@dsh-workbench/shared/host-internal/runtime';
-import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
+import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import type { UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { portOf } from '@/kernel/host/host-ports';
@@ -140,7 +141,7 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
     output: OUTPUT,
     execute(raw: unknown, _exec: unknown, runtime: DiagToolRuntime) {
       const { ctx } = runtime;
-      const routes = diagRoutesOf(workbenchRoot(), diagHostOf(ctx));
+      const routes = hostRuntimeOf(ctx).diagRoutesOf(diagHostOf(ctx));
       const current = routes.host?.profile ?? 'unknown';
       const asked = queryOf(raw);
       const view = asked.host === undefined || asked.host === current ? 'current' : asked.host === '*' ? 'all' : 'other';

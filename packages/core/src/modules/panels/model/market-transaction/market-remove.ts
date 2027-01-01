@@ -24,17 +24,25 @@ export interface RemoveBundleOptions {
   readonly profileDir?: string | null | undefined;
   readonly registryFix: RegistryFixDeps;
   readonly logger?: { warn?(message: string): void } | undefined;
+  readonly queue?: MarketRemoveQueue | undefined;
 }
 
-let chain: Promise<unknown> = Promise.resolve();
+export interface MarketRemoveQueue {
+  run<T>(operation: () => Promise<T>): Promise<T>;
+}
 
-function serialized<T>(operation: () => Promise<T>): Promise<T> {
-  const run = chain.then(operation, operation);
-  chain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
+export function createMarketRemoveQueue(): MarketRemoveQueue {
+  let chain: Promise<unknown> = Promise.resolve();
+  return {
+    run: <T>(operation: () => Promise<T>) => {
+      const run = chain.then(operation, operation);
+      chain = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      return run;
+    },
+  };
 }
 
 function forgetSource(options: RemoveBundleOptions): void {
@@ -82,7 +90,8 @@ async function removeOnce(options: RemoveBundleOptions): Promise<BundleChange> {
 }
 
 export function removeDshBundle(options: RemoveBundleOptions): Promise<BundleChange> {
-  return serialized(async () => {
+  const queue = options.queue ?? createMarketRemoveQueue();
+  return queue.run(async () => {
     const restore = swapScopeFor(options);
     try {
       return await removeOnce(options);

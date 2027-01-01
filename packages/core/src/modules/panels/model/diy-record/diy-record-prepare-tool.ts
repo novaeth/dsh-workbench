@@ -95,7 +95,7 @@ export interface RecordToolRuntime {
   readonly record: RecordSession;
   readonly flow: RecordFlowPort | undefined;
   readonly deployment: 'web' | 'desktop';
-  readonly notices: HeldNotices | undefined;
+  readonly notices: HeldNotices;
   readonly segments: Map<string, number>;
 }
 

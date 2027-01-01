@@ -78,20 +78,3 @@ export function createHeldNotices(options: HeldNoticeOptions = {}): HeldNotices 
     },
   };
 }
-
-let hostDiag: DiagRecorder | undefined;
-
-const HOST = createHeldNotices({ diag: () => hostDiag });
-
-export function hostHeldNotices(): HeldNotices {
-  return HOST;
-}
-
-export function setHeldNoticesDiag(diag: DiagRecorder | undefined): void {
-  hostDiag = diag;
-}
-
-export function resetHeldNotices(): void {
-  HOST.clear();
-  hostDiag = undefined;
-}

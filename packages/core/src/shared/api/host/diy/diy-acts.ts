@@ -12,8 +12,8 @@ import type { HeldNotices } from './held-notices';
 export function registerDiyActs(
   ctx: DshHostContext,
   facts: { bump(names: readonly string[]): unknown },
+  held: HeldNotices,
   diag?: DiagRecorder | undefined,
-  held?: HeldNotices | undefined,
 ): () => void {
   const log = { bump: (names: readonly string[]) => facts.bump(names) };
   const agents = (): AgentsLookup | undefined => ctx.get('agents') as AgentsLookup | undefined;

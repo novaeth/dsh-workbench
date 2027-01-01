@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { apply } from '../client';
-import { entryIssues, resetEntryIssues } from '@/shared/hooks/runtime/entry-report';
+import {
+  createEntryReportRuntime,
+  entryIssues,
+  installEntryReportRuntime,
+} from '@/shared/hooks/runtime/entry-report';
 
 interface Recorder {
   readonly injected: string[];
@@ -137,7 +141,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 正常环境：入口跑完、槽都注册上，没有任何跳过记录', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const { ctx, seen } = fakeCtx();
     expect(() => apply(ctx)).not.toThrow();
     expect(entryIssues()).toEqual([]);
@@ -146,7 +150,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 快照 adapter 的根 hook 交给槽：environments 与 workbenchWorkspaces', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const { ctx, seen } = fakeCtx();
     apply(ctx);
     const hooks = Object.assign({}, ...seen.rootHooks);
@@ -156,7 +160,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 一个座位在这一代 dsh 上没了：其余座位照常注册，入口不抛、只记一条跳过', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const { ctx, seen } = fakeCtx({ throwOn: 'conversation.input.dock' });
     expect(() => apply(ctx)).not.toThrow();
     expect(seen.injected).toContain('conversation.approval.detail');
@@ -166,7 +170,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 某一代少了可选能力（输入触发源没登记口）：入口照样跑完，只记一条跳过', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const { ctx, seen } = fakeCtx({ withoutTriggerSource: true });
     expect(() => apply(ctx)).not.toThrow();
     expect(entryIssues().map((item) => item.label)).toContain('context-chips');
@@ -175,7 +179,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 卸载时右栏要是我们开着的就收起：别给 dsh 留一条空轨', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const { ctx, seen } = fakeCtx();
     apply(ctx);
     const cleanup = seen.cleanups.get('dsh-workbench: 卸载时收起工作台自己开着的右栏');
@@ -185,7 +189,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 工作台占着右栏时，上游关掉轨道后按工作台展示重新撑开；交还后不再抢', async () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const { ctx, seen } = fakeCtx();
     apply(ctx);
     expect(seen.rightbarInject).toBeTypeOf('function');
@@ -213,7 +217,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 工坊目录只是次要文件夹：构建模块只提示设为同一工作区主文件夹，不启动会话也不改 environment', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const workshop = '/Users/you/.dsh/workbench/diy';
     const items = [
       {
@@ -249,7 +253,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
   });
 
   it('★ 工坊目录是主文件夹：构建模块照常带 DIY 预设启动会话', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const workshop = '/Users/you/.dsh/workbench/diy';
     const items = [
       {

@@ -1,6 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
-import { createHeldNotices, hostHeldNotices, type HeldNotices } from '@/shared/api/host/diy/held-notices';
+import { createHeldNotices, type HeldNotices } from '@/shared/api/host/diy/held-notices';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { createWaitNoticers, type WaitNoticers } from '@/shared/api/host/unit/long-task-notice';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { providePort } from '@/kernel/host/host-ports';
@@ -26,6 +27,7 @@ declare module '@/kernel/host/host-ports' {
 
 export interface WorkbenchStateOptions {
   readonly logger?: { warn?(message: string): void } | undefined;
+  readonly fallbackHeld?: HeldNotices | undefined;
 }
 
 export function createWorkbenchState(options: WorkbenchStateOptions = {}): WorkbenchState {
@@ -33,6 +35,7 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
   const live = createLiveCaptures();
   const record = createRecordSession();
   const held = createHeldNotices();
+  const fallbackHeld = options.fallbackHeld;
   const noticers = createWaitNoticers(held);
   let disposed = false;
   const quiet = (what: string, run: () => void): void => {
@@ -58,7 +61,7 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
         record.forget();
       });
       quiet('转交待投递通知', () => {
-        held.flushInto(hostHeldNotices());
+        held.flushInto(fallbackHeld ?? createHeldNotices());
       });
       quiet('清空长任务提醒', () => {
         noticers.clear();
@@ -78,7 +81,7 @@ export function mountWorkbenchState(
   ctx: DshHostContext,
   options: WorkbenchStateOptions = {},
 ): WorkbenchState {
-  const state = createWorkbenchState(options);
+  const state = createWorkbenchState({ ...options, fallbackHeld: options.fallbackHeld ?? hostRuntimeOf(ctx).heldNotices });
   providePort(ctx, WORKBENCH_STATE, state);
   ctx.effect(() => () => state.dispose(), 'dsh-workbench: 卸载时收起插件实例状态');
   return state;

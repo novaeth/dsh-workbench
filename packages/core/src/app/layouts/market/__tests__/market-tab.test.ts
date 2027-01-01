@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  createMarketTabRuntime,
+  installMarketTabRuntime,
   marketTabValue,
-  resetMarketTab,
   setMarketTab,
   subscribeMarketTab,
 } from '../market/market-tab';
 
 afterEach(() => {
-  resetMarketTab();
+  installMarketTabRuntime(createMarketTabRuntime());
 });
 
 describe('市场页的 tab：和 dsh 插件页一样，切走再回来停在原来那一格', () => {
@@ -33,9 +34,9 @@ describe('市场页的 tab：和 dsh 插件页一样，切走再回来停在原�
     off();
   });
 
-  it('reset 回到「已安装」', () => {
+  it('换一份新现场回到「已安装」', () => {
     setMarketTab('discover');
-    resetMarketTab();
+    installMarketTabRuntime(createMarketTabRuntime());
     expect(marketTabValue()).toBe('installed');
   });
 });

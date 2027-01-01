@@ -8,7 +8,7 @@ import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import { RELEASE_PACKAGES } from '@dsh-workbench/shared/host-internal/supply';
 import { SELF_UPDATE_STATES } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { moduleVersionsHandler as moduleVersionsHandlerOf, resetHoldLog } from '../release/bundle-routes';
+import { moduleVersionsHandler as moduleVersionsHandlerOf } from '../release/bundle-routes';
 import { fakeSeamOf } from './seam-fake';
 
 const moduleVersionsHandler = (
@@ -33,7 +33,6 @@ const moduleVersionsHandler = (
   );
 
 beforeEach(() => {
-  resetHoldLog();
 });
 
 afterEach(() => {
@@ -335,8 +334,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
   });
 
   it('★ 只有外壳这一份上去了（同批平台包还没铺到这一版）→ 不给「更新」，只记一次日志', async () => {
-    resetHoldLog();
-    const { dir, cleanup } = coreProfile({});
+      const { dir, cleanup } = coreProfile({});
     const { seam } = shellWith({
       [CORE]: ['0.1.19'],
       ...Object.fromEntries(SIBLINGS.map((name) => [name, ['0.1.18']])),
@@ -374,8 +372,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
   });
 
   it('★ 这次没探通（5xx / 超时）→ 不写「还不完整」，也不给「更新」', async () => {
-    resetHoldLog();
-    const { dir, cleanup } = coreProfile({});
+      const { dir, cleanup } = coreProfile({});
     const { seam } = shellWith(released('0.1.19'));
     const warned: string[] = [];
     const ctx = fakeContext({ ...MANAGER }, dir, { warn: (message) => warned.push(message) });
@@ -402,8 +399,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
   });
 
   it('★ 发布完整之后（点「重新检查」强制复探）→ 「更新」回来', async () => {
-    resetHoldLog();
-    const { dir, cleanup } = coreProfile({});
+      const { dir, cleanup } = coreProfile({});
     const source: Record<string, string[]> = {
       [CORE]: ['0.1.19'],
       ...Object.fromEntries(SIBLINGS.map((name) => [name, ['0.1.18']])),

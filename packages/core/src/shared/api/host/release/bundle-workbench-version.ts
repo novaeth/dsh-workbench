@@ -39,6 +39,7 @@ export async function workbenchVersion(supply: SupplyPort, input: {
   readonly running?: string | undefined;
   readonly followUp?: WorkbenchMigrationFollowUp | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
+  readonly holdLog: Map<string, string>;
 }): Promise<WorkbenchVersion | undefined> {
   const roster = supply.modules.installedRoster(input.dir);
   const read = roster.packageOf(PLUGIN_ID).profilePackage;
@@ -80,6 +81,7 @@ export async function workbenchVersion(supply: SupplyPort, input: {
               force: input.force,
               ...(seen.candidate === seen.probed ? { rootReady: true } : {}),
               logger: input.logger,
+              holdLog: input.holdLog,
             }),
       blockedOf: (one, seen) => {
         const listedEntry = seen.visible.find((entry) => entry.version === one);

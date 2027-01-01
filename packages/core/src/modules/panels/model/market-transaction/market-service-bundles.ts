@@ -10,7 +10,7 @@ import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { noteInstalled } from './market-adopt';
 import { createInstallControl } from './market-install-run';
 import { rememberInstalledSource, type RegistryFixDeps } from './market-registry';
-import { removeDshBundle, removeWorkbenchModule } from './market-remove';
+import { createMarketRemoveQueue, removeDshBundle, removeWorkbenchModule } from './market-remove';
 import type {
   BundleInstallOptions,
   BundleInstallOutcome,
@@ -80,6 +80,7 @@ export function createMarketBundles(
     sweepPlugins,
   } = deps;
   const installControl = createInstallControl();
+  const removeQueue = createMarketRemoveQueue();
   const registryFix: RegistryFixDeps = {
     ...(registries === undefined ? {} : { registries }),
     ...(profileDir === undefined || profileDir === null ? {} : { profileDir }),
@@ -90,7 +91,7 @@ export function createMarketBundles(
     return syncModuleRows({ profileDir, modules: modules?.() ?? [] });
   };
   const removeAt = (manager: BundleManager, pkg: string): Promise<BundleChange> =>
-    removeDshBundle({ manager, pkg, profileDir, registryFix, ...(logger === undefined ? {} : { logger }) });
+    removeDshBundle({ manager, pkg, profileDir, registryFix, queue: removeQueue, ...(logger === undefined ? {} : { logger }) });
   const routeDeps = (manager: BundleManager): ReplaceBundleDeps => ({
     manager,
     command,

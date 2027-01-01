@@ -1,6 +1,6 @@
 import type { BoardProbe } from '@dsh-workbench/shared';
 import { createListeners } from '@/kernel/client/store-kit';
-import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
+import { bindRuntimeSlot } from '@/kernel/client/runtime-slot';
 
 export const BOARD_PROBE_UNKNOWN: BoardProbe = {
   workbench: true,
@@ -53,20 +53,9 @@ export function createBoardFactRuntime(): BoardFactRuntime {
   };
 }
 
-const slot = createRuntimeSlot(createBoardFactRuntime());
+const slot = bindRuntimeSlot(createBoardFactRuntime());
 
-export function installBoardFactRuntime(runtime: BoardFactRuntime): void {
-  slot.install(runtime);
-}
-
-export function boardProbe(): BoardProbe {
-  return slot.current().probe();
-}
-
-export function publishBoardProbe(next: BoardProbe): void {
-  slot.current().publish(next);
-}
-
-export function subscribeBoardProbe(listener: () => void): () => void {
-  return slot.current().subscribe(listener);
-}
+export const installBoardFactRuntime = (next: BoardFactRuntime): void => slot.install(next);
+export const boardProbe = (): BoardProbe => slot.methods.probe();
+export const publishBoardProbe = (next: BoardProbe): void => slot.methods.publish(next);
+export const subscribeBoardProbe = (listener: () => void): (() => void) => slot.methods.subscribe(listener);

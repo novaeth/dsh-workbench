@@ -55,7 +55,7 @@ const REFUSAL: Readonly<Record<string, string>> = {
 export interface DebugActDeps {
   readonly store: () => DebugStore | undefined;
   readonly agents: () => AgentsLookup | undefined;
-  readonly held?: HeldNotices | undefined;
+  readonly held: HeldNotices;
   readonly now?: (() => number) | undefined;
   readonly notice?: ((intent: DebugIntent, state: DebugState) => { message: NoticeMessage; summary: string }) | undefined;
 }

@@ -8,7 +8,7 @@ import type { LibNeed } from '@dsh-workbench/shared/host-internal/base';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { isolatedInstallCommand, libInstallCommand } from '@dsh-workbench/adapter-runtime';
 import { OPENCLI_MANIFEST_FILE } from '@dsh-workbench/adapter-runtime';
-import { LOCAL_PLUGIN_ENV, packageRouteOf, pluginInstallPlan, resetPackageRouteCache } from '../index.js';
+import { createPackageRoute, LOCAL_PLUGIN_ENV, pluginInstallPlan } from '../index.js';
 
 const DSH_HOME = '/tmp/dshhome';
 const PREFIX = path.join(DSH_HOME, 'workbench', 'opencli', 'plugins-npm');
@@ -92,8 +92,9 @@ afterEach(() => {
 });
 
 describe('按内容决定走哪条路', () => {
+  let packageRouteOf: ReturnType<typeof createPackageRoute>['packageRouteOf'];
   beforeEach(() => {
-    resetPackageRouteCache();
+    packageRouteOf = createPackageRoute().packageRouteOf;
   });
 
   it('本地目录：插件清单 + 命令文件 → 我们的路', () => {
@@ -171,6 +172,23 @@ describe('按内容决定走哪条路', () => {
 
     expect(first).toBeGreaterThan(1);
     expect(commands).toHaveLength(first);
+  });
+
+  it('★ clear 清掉结论缓存：同一个 spec 会重新判定', async () => {
+    const route = createPackageRoute();
+    const { seam, commands } = shellWith({
+      view: '{}',
+      files: { 'package.json': '{"name":"@t/clear-demo"}', 'opencli-plugin.json': '{"name":"clear-demo"}', 'list.js': 'x' },
+    });
+
+    await route.packageRouteOf({ seam, spec: '@t/clear-demo@1.0.0', registry: REGISTRY });
+    const first = commands.length;
+    await route.packageRouteOf({ seam, spec: '@t/clear-demo@1.0.0', registry: REGISTRY });
+    expect(commands).toHaveLength(first);
+
+    route.clear();
+    await route.packageRouteOf({ seam, spec: '@t/clear-demo@1.0.0', registry: REGISTRY });
+    expect(commands.length).toBeGreaterThan(first);
   });
 
   it('★ 没有源 / 没有执行缝 → 不去猜，交给 dsh（猜错比不判更坏）', async () => {

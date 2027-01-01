@@ -1,3 +1,4 @@
+import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
@@ -10,6 +11,9 @@ import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 
 const pageOf = (extra: Record<string, unknown> = {}): string =>
   JSON.stringify({ ok: true, phase: 'recording', t0: 1, t1: null, calls: [POST()], shots: 0, ...extra });
+
+
+const heldNotices = createHeldNotices();
 
 describe('他自己按「截图」：一次按一次落图，不按不落', () => {
   const rig = createDiyRig();
@@ -27,6 +31,7 @@ describe('他自己按「截图」：一次按一次落图，不按不落', () =
     store: record,
     url: URL,
     captureFile: captureFixture(),
+    held: heldNotices,
   });
 
   it('★★ 计数涨了 ⇒ 一条 `screenshot` 落成 rec-shot-<unit>-<n>.png，记账跟到那一个数', async () => {

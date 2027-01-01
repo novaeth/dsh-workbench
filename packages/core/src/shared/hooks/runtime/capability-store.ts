@@ -3,6 +3,7 @@ import type { ApiResponse, CapabilityPayload } from '@dsh-workbench/shared';
 import { readCapabilityTransport } from '../data/fact-transports';
 import { createRetrySchedule } from '../data/retry-schedule';
 import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
+import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 import { createCapabilityReadBook } from './capability-read-book';
 
 export type CapabilityMap = Record<string, CapabilityPayload>;
@@ -41,6 +42,7 @@ export interface CapabilityStore {
   dropCapabilityConclusion(unit: string): void;
   scheduleCapabilityReprobe(delayMs?: number): void;
   reset(): void;
+  dispose(): void;
 }
 
 const NO_PROBE: CapabilityProbeState = { checkedAt: null, checking: false, failed: false };
@@ -232,27 +234,36 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
     dropCapabilityConclusion,
     scheduleCapabilityReprobe,
     reset,
+    dispose: reset,
   };
 }
 
-export const capabilityStore = createCapabilityStore();
+const slot = createRuntimeSlot(createCapabilityStore());
+
+export function installCapabilityStore(store: CapabilityStore): void {
+  slot.install(store);
+}
+
+export function currentCapabilityStore(): CapabilityStore {
+  return slot.current();
+}
 
 export function readCapabilities(options: CapabilityReadOptions): Promise<void> {
-  return capabilityStore.readCapabilities(options);
+  return slot.current().readCapabilities(options);
 }
 
 export function invalidateCapabilities(): void {
-  capabilityStore.invalidateCapabilities();
+  slot.current().invalidateCapabilities();
 }
 
 export function markNextProbeSilent(): void {
-  capabilityStore.markNextProbeSilent();
+  slot.current().markNextProbeSilent();
 }
 
 export function dropCapabilityConclusion(unit: string): void {
-  capabilityStore.dropCapabilityConclusion(unit);
+  slot.current().dropCapabilityConclusion(unit);
 }
 
 export function scheduleCapabilityReprobe(delayMs?: number): void {
-  capabilityStore.scheduleCapabilityReprobe(delayMs);
+  slot.current().scheduleCapabilityReprobe(delayMs);
 }

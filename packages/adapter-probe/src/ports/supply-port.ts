@@ -19,7 +19,7 @@ import {
   vendorPrefix,
 } from '@dsh-workbench/adapter-runtime';
 import {
-  packageRouteOf,
+  createPackageRoute,
   pluginInstallPlan,
   readPluginSites,
   registryDeclarationOf,
@@ -40,6 +40,7 @@ export interface ProbeSupplyOptions {
 export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
   const seam = options.seam;
   const instance = options.instance ?? createProbeInstanceState();
+  const routes = createPackageRoute();
   return sharedSupplyPort({
     isolatedRoot,
     isolatedHome,
@@ -71,7 +72,7 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
     },
     registryDeclarationOf,
     pluginInstallPlan,
-    packageRouteOf,
+    packageRouteOf: routes.packageRouteOf,
     resolvePluginSource,
     latestVersion: instance.release.latestVersion,
     missingReleaseParts: instance.release.missingReleaseParts,

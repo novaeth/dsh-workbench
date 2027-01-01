@@ -8,13 +8,12 @@ import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { createMarketJournal } from '../market/market-journal';
-import { moduleVersionFactsOf, resetRefusalLog } from '../release/module-version-facts';
+import { moduleVersionFactsOf } from '../release/module-version-facts';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 
 const temps: string[] = [];
 
 afterEach(() => {
-  resetRefusalLog();
   vi.unstubAllEnvs();
   for (const dir of temps.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -319,8 +318,7 @@ describe('moduleVersionFactsOf：一次版本事实读取的领域推进', () =>
   });
 
   it('拒因日志只在变化时 warn 一次', async () => {
-    resetRefusalLog();
-    const dir = profileWith({ declared: { ...DECLARED, apiVersion: undefined } });
+      const dir = profileWith({ declared: { ...DECLARED, apiVersion: undefined } });
     const warned: string[] = [];
     const ctx = ctxOf({
       dir,

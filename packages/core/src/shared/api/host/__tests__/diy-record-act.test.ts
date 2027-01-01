@@ -5,6 +5,7 @@ import {
   type RecordPact,
 } from '@dsh-workbench/shared/host-internal/diy';
 import { recordActResource, recordNoticeText } from '../diy-recon/diy-record-act';
+import { createHeldNotices } from '../diy/held-notices';
 import { takeHeldNotices, type NoticeAgent, type NoticeMessage } from '../unit/notice';
 
 const pact = (sessionId = 's1', now = 1000, unit = 'inventory'): RecordPact => ({
@@ -32,6 +33,8 @@ function agentOf(status = 'idle'): { agent: NoticeAgent; sent: Array<[string, No
   };
 }
 
+const held = createHeldNotices();
+
 describe('用户自己按的三个键：给 agent 一条 notice，状态那一半按意图分工', () => {
   it('★ 意图词表只此一份（认不出就当场说清）', () => {
     expect(parseRecordIntent('peek')).toBe('peek');
@@ -39,7 +42,7 @@ describe('用户自己按的三个键：给 agent 一条 notice，状态那一�
     expect(parseRecordIntent('stop')).toBe('stop');
     expect(parseRecordIntent('cancel')).toBeNull();
 
-    const resource = recordActResource({ store: () => createRecordStore(), agents: () => undefined });
+    const resource = recordActResource({ held, store: () => createRecordStore(), agents: () => undefined });
     return Promise.resolve(resource.handle({ intent: 'cancel' })).then((out) => {
       expect(out).toMatchObject({ ok: false });
     });
@@ -55,6 +58,7 @@ describe('用户自己按的三个键：给 agent 一条 notice，状态那一�
     store.started('s1', 1000, 1000);
     store.finished('s1', 2000, 2000);
     const resource = recordActResource({
+    held,
       store: () => store,
       agents: () => ({ get: () => agent }),
       now: () => 3000,
@@ -72,7 +76,7 @@ describe('用户自己按的三个键：给 agent 一条 notice，状态那一�
   });
 
   it('★ 没有那一场 ⇒ 拒（没什么可停的），一条命令都不发', async () => {
-    const resource = recordActResource({ store: () => createRecordStore(), agents: () => undefined });
+    const resource = recordActResource({ held, store: () => createRecordStore(), agents: () => undefined });
 
     expect(await resource.handle({ intent: 'stop' })).toMatchObject({ ok: false });
   });
@@ -83,7 +87,7 @@ describe('用户自己按的三个键：给 agent 一条 notice，状态那一�
     store.begin(pact());
     store.started('s1', 1000, 1000);
     store.finished('s1', 2000, 2000);
-    const resource = recordActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 3000 });
+    const resource = recordActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 3000 });
 
     const result = (await resource.handle({ intent: 'peek' })) as { ok: boolean; delivered?: string };
 
@@ -97,18 +101,18 @@ describe('用户自己按的三个键：给 agent 一条 notice，状态那一�
     expect(message.source.form).toBe('notice');
     expect(message.source.summary).toContain('查看结果');
     expect(message.content[0]?.text).toContain('workbench_diy_record_read');
-    expect(takeHeldNotices('s1')).toHaveLength(0);
+    expect(takeHeldNotices('s1', held)).toHaveLength(0);
   });
 
   it('★ 会话不在（没有 agent）⇒ 挂进待投队列，等它下次活动再收到', async () => {
     const store = createRecordStore();
     store.begin(pact());
-    const resource = recordActResource({ store: () => store, agents: () => undefined, now: () => 3000 });
+    const resource = recordActResource({ held, store: () => store, agents: () => undefined, now: () => 3000 });
 
     const result = (await resource.handle({ intent: 'peek' })) as { ok: boolean; delivered?: string };
 
     expect(result.delivered).toBe('held');
-    expect(takeHeldNotices('s1')).toHaveLength(1);
+    expect(takeHeldNotices('s1', held)).toHaveLength(1);
   });
 
   it('★★ 「停」：会话空着也唤（他等着），话里钉死"先 read 再 stop"', async () => {
@@ -116,7 +120,7 @@ describe('用户自己按的三个键：给 agent 一条 notice，状态那一�
     const store = createRecordStore();
     store.begin(pact());
     store.started('s1', 1000, 1000);
-    const resource = recordActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
+    const resource = recordActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
 
     const result = (await resource.handle({ intent: 'halt' })) as { ok: boolean; delivered?: string };
 
@@ -140,6 +144,7 @@ describe('用户自己按的三个键：给 agent 一条 notice，状态那一�
       },
     };
     const resource = recordActResource({
+    held,
       store: () => withRelease,
       agents: () => ({ get: () => agent }),
       now: () => 4000,

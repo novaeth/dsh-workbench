@@ -1,28 +1,23 @@
 import { useSyncExternalStore } from 'react';
-import { createStore } from '@/kernel/client/store-kit';
+import { createRuntimeValueSlot, type RuntimeValueStore } from '@/kernel/client/runtime-slot';
 import type { MarketTab } from './market-header';
 
-const store = createStore<MarketTab>('installed');
+export type MarketTabRuntime = RuntimeValueStore<MarketTab>;
 
-export function marketTabValue(): MarketTab {
-  return store.snapshot();
-}
+const tabSlot = createRuntimeValueSlot<MarketTab>('installed');
 
-export function subscribeMarketTab(listener: () => void): () => void {
-  return store.subscribe(listener);
-}
-
-export function setMarketTab(next: MarketTab): void {
-  store.set(next);
-}
-
-export function resetMarketTab(): void {
-  setMarketTab('installed');
-}
+export const createMarketTabRuntime = tabSlot.create;
+export const installMarketTabRuntime = tabSlot.install;
+export const subscribeMarketTab = (listener: () => void) => tabSlot.subscribe(listener);
+export const marketTabValue = tabSlot.value;
+export const setMarketTab = (next: MarketTab) => tabSlot.set(next);
 
 export function useMarketTab(): {
   readonly tab: MarketTab;
   readonly setTab: (next: MarketTab) => void;
 } {
-  return { tab: useSyncExternalStore(subscribeMarketTab, marketTabValue), setTab: setMarketTab };
+  return {
+    tab: useSyncExternalStore(subscribeMarketTab, marketTabValue, marketTabValue),
+    setTab: setMarketTab,
+  };
 }

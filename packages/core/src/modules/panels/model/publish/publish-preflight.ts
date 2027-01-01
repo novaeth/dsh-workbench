@@ -4,6 +4,7 @@ import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite, seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { moduleFactOf } from '@/shared/api/host/publish/publish-readiness';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { toolchainArgvOf, toolchainIn, toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
 import type { GatePassStore } from '../diy/diy-gate';
 import { gatePassInputOf, gatePassKeyOf, gatePassProblemOf } from '@/shared/api/host/diy/diy-gate-pass';
@@ -24,14 +25,8 @@ export const PREFLIGHT_TIMEOUT_MS = 5 * 60 * 1000;
 
 const PROBE_TIMEOUT_MS = 20 * 1000;
 
-const supported = new Map<string, true>();
-
 function supportedKeyOf(bin: string): string {
   return [bin, process.env['PATH'] ?? '', process.env['DSH_WB_TOOLCHAIN'] ?? '', toolchainStampOf(bin)].join('\u0000');
-}
-
-export function resetSupportedCache(): void {
-  supported.clear();
 }
 
 export interface PublishPreflightDeps {
@@ -60,7 +55,7 @@ function needsExtraOf(needs: ReleaseCliNeeds): readonly string[] {
   return [`命令：${needs.command}`];
 }
 
-async function preflightSupported(seam: Seam, bin: string, root: string): Promise<boolean> {
+async function preflightSupported(seam: Seam, bin: string, root: string, supported: Set<string>): Promise<boolean> {
   const key = supportedKeyOf(bin);
   if (supported.has(key)) return true;
   const probe = await seam.run({
@@ -70,7 +65,7 @@ async function preflightSupported(seam: Seam, bin: string, root: string): Promis
     timeoutMs: PROBE_TIMEOUT_MS,
   });
   const found = `${probe.stdout}\n${probe.stderr}`.includes('--preflight');
-  if (found) supported.set(key, true);
+  if (found) supported.add(key);
   return found;
 }
 
@@ -124,7 +119,7 @@ async function preflight(
     );
     if (passProblem !== undefined) return reasonOf(passProblem, ask.unit);
   }
-  if (!(await preflightSupported(seam, bin, root))) return undefined;
+  if (!(await preflightSupported(seam, bin, root, hostRuntimeOf(ctx).publishSupported()))) return undefined;
   const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, ask.unit);
   const argv = releaseArgvOf(bin, fact.dir, request, author, 'preflight');
   const result = await seam.run({

@@ -57,7 +57,7 @@ export interface RecordActDeps {
   readonly notice?:
     | ((intent: RecordIntent, state: RecordState) => { message: NoticeMessage; summary: string })
     | undefined;
-  readonly held?: HeldNotices | undefined;
+  readonly held: HeldNotices;
   readonly agents: () => AgentsLookup | undefined;
   readonly store: () => RecordStore | undefined;
 }

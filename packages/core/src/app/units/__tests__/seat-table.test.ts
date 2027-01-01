@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshClientContext, Translate } from '@dsh-workbench/shared';
-import { entryIssues, resetEntryIssues } from '@/shared/hooks/runtime/entry-report';
+import {
+  createEntryReportRuntime,
+  entryIssues,
+  installEntryReportRuntime,
+} from '@/shared/hooks/runtime/entry-report';
 import { mountColumn, mountSeat, seatOf } from '../seat-table';
 
 const Inner = (props: { readonly t?: Translate }): null => (void props, null);
@@ -88,7 +92,7 @@ describe('mountSeat：座位装配只走这一处', () => {
   });
 
   it('★ 槽不存在时吞进入口问题清单，不往上抛；清理仍可安全调用', () => {
-    resetEntryIssues();
+    installEntryReportRuntime(createEntryReportRuntime());
     const fail = vi.fn(() => {
       throw new Error('no such slot');
     });

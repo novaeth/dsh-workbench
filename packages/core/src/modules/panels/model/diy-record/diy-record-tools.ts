@@ -8,6 +8,7 @@ import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
 import { holdNotice, noticeMessage } from '@/shared/api/host/unit/notice';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { doorOf, stopPageOf } from './diy-record-door';
 import { recordDetailToolDescriptor } from './diy-record-detail-tool';
@@ -325,7 +326,7 @@ export function recordToolRuntimeOf(
     record,
     flow,
     deployment,
-    notices,
+    notices: notices ?? hostRuntimeOf(ctx).heldNotices,
     segments: new Map<string, number>(),
   };
 }

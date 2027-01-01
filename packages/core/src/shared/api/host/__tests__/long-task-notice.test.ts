@@ -7,6 +7,7 @@ import {
   notifyLongTaskTreeChange,
 } from '../unit/long-task-notice';
 import { snapshotOf, stageOf } from './long-task-fixtures';
+import { createHeldNotices } from '../diy/held-notices';
 
 function changeOf(over: Partial<LongTaskTreeChange>): LongTaskTreeChange {
   return { kind: 'stage', snapshot: snapshotOf(), ...over };
@@ -37,6 +38,8 @@ function agentsOf(seen: string[]): Parameters<typeof notifyLongTaskTreeChange>[0
     }),
   } as unknown as Parameters<typeof notifyLongTaskTreeChange>[0];
 }
+
+const held = createHeldNotices();
 
 describe('长任务通知：停止与等待都从阶段树取', () => {
   it('★★ 停止：stopping 才发，自己发起的不发', () => {
@@ -85,9 +88,9 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     expect(longTaskWaitNotice('demo', changeOf({ kind: 'settle', snapshot }))).toBeNull();
     const seen: string[] = [];
     const agents = agentsOf(seen);
-    const noticers = createWaitNoticers();
-    notifyLongTaskTreeChange(agents, 'demo', change, { noticers });
-    notifyLongTaskTreeChange(agents, 'demo', change, { noticers });
+    const noticers = createWaitNoticers(held);
+    notifyLongTaskTreeChange(agents, 'demo', change, { noticers, held });
+    notifyLongTaskTreeChange(agents, 'demo', change, { noticers, held });
     expect(seen).toHaveLength(1);
   });
 
@@ -107,7 +110,7 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     expect(autoBlock?.type === 'text' ? autoBlock.text : '').toContain('处理完不用回工作台操作');
     expect(autoBlock?.type === 'text' ? autoBlock.text : '').not.toContain('按「我已处理」');
     const seenWait: string[] = [];
-    notifyLongTaskTreeChange(agentsOf(seenWait), 'demo-wait', change, { noticers: createWaitNoticers() });
+    notifyLongTaskTreeChange(agentsOf(seenWait), 'demo-wait', change, { noticers: createWaitNoticers(held), held });
     expect(seenWait).toHaveLength(1);
 
     const legacy = stageOf({
@@ -121,7 +124,7 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     const legacyChange = changeOf({ kind: 'stage', snapshot: legacySnapshot, stageId: 'legacy' });
     expect(longTaskWaitNotice('demo', legacyChange)).not.toBeNull();
     const seenLegacy: string[] = [];
-    notifyLongTaskTreeChange(agentsOf(seenLegacy), 'demo-legacy', legacyChange, { noticers: createWaitNoticers() });
+    notifyLongTaskTreeChange(agentsOf(seenLegacy), 'demo-legacy', legacyChange, { noticers: createWaitNoticers(held), held });
     expect(seenLegacy).toHaveLength(1);
   });
 
@@ -136,12 +139,12 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     const snapshot = snapshotOf({ status: 'needs-human', session: 's1', stages: [waiting] });
     const change = changeOf({ kind: 'stage', snapshot, stageId: 'gray' });
     const seen: string[] = [];
-    const first = createWaitNoticers();
-    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: first });
-    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: first });
+    const first = createWaitNoticers(held);
+    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: first, held });
+    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: first, held });
     expect(seen).toHaveLength(1);
 
-    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: createWaitNoticers() });
+    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: createWaitNoticers(held), held });
     expect(seen).toHaveLength(2);
   });
 });

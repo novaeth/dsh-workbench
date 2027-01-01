@@ -12,23 +12,26 @@ import { resolvePluginSource } from './plugin-source.js';
 export const LOCAL_PLUGIN_ENV = 'DSH_WB_OPENCLI_PLUGIN_PATH';
 export const PLUGIN_REGISTRY_ENV = 'DSH_WB_OPENCLI_PLUGIN_REGISTRY';
 
-const router = createPackageRouter({
-  manifestFile: OPENCLI_MANIFEST_FILE,
-  scratchRoot: (seam) => (seam.runtimeRoot === undefined ? undefined : join(seam.runtimeRoot, 'tmp')),
-  dshLookup: (options) => registryDshOf(options),
-});
-
-export async function packageRouteOf(options: {
-  readonly spec: string;
-  readonly seam?: Seam | undefined;
-  readonly registry?: string | undefined;
-  readonly force?: boolean;
-}): Promise<PackageRoute | undefined> {
-  return router.packageRouteOf(options);
+export interface PackageRouteService {
+  packageRouteOf(options: {
+    readonly spec: string;
+    readonly seam?: Seam | undefined;
+    readonly registry?: string | undefined;
+    readonly force?: boolean;
+  }): Promise<PackageRoute | undefined>;
+  clear(): void;
 }
 
-export function resetPackageRouteCache(): void {
-  router.reset();
+export function createPackageRoute(): PackageRouteService {
+  const router = createPackageRouter({
+    manifestFile: OPENCLI_MANIFEST_FILE,
+    scratchRoot: (seam) => (seam.runtimeRoot === undefined ? undefined : join(seam.runtimeRoot, 'tmp')),
+    dshLookup: (options) => registryDshOf(options),
+  });
+  return {
+    packageRouteOf: (options) => router.packageRouteOf(options),
+    clear: () => router.reset(),
+  };
 }
 
 export function pluginInstallPlan(options: {

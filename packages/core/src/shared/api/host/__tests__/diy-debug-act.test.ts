@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host-internal/diy';
+import { createHeldNotices } from '../diy/held-notices';
 import {
   debugActResource,
   debugNoticeText,
@@ -35,12 +36,14 @@ function agentOf(status = 'idle'): { agent: NoticeAgent; sent: Array<[string, No
   };
 }
 
+const held = createHeldNotices();
+
 describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（不伪造用户消息）', () => {
   it('★★ 暂停（会话空着）：不叫醒 —— 挂进待投队列，等它下次活动再收到', () => {
     const { agent, sent } = agentOf('idle');
     const store = createDebugStore();
     store.begin(pact());
-    const resource = debugActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
+    const resource = debugActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
 
     const result = resource.handle({ intent: 'pause' }) as { ok: boolean; delivered?: string };
 
@@ -48,7 +51,7 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
     expect(result.delivered).toBe('held');
     expect(store.live(2000)?.phase).toBe('paused');
     expect(sent).toHaveLength(0);
-    const queued = takeHeldNotices('s1');
+    const queued = takeHeldNotices('s1', held);
     expect(queued).toHaveLength(1);
     const message = queued[0] as NoticeMessage;
     expect(message.role).toBe('user');
@@ -56,14 +59,14 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
     expect(message.source.form).toBe('notice');
     expect(message.source.summary).toContain('用户按了暂停');
     expect(message.content[0]?.text).toContain('现在不要再看该页面');
-    expect(takeHeldNotices('s1')).toHaveLength(0);
+    expect(takeHeldNotices('s1', held)).toHaveLength(0);
   });
 
   it('★★ 继续（会话空着）：**要唤醒**（叫醒它接着看屏）', () => {
     const { agent, sent } = agentOf('idle');
     const store = createDebugStore();
     store.begin(pact());
-    const resource = debugActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
+    const resource = debugActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
     resource.handle({ intent: 'pause' });
 
     const resumed = resource.handle({ intent: 'resume' }) as { delivered?: string };
@@ -71,14 +74,14 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
     expect(resumed.delivered).toBe('followup');
     expect(sent).toHaveLength(1);
     expect(sent[0]?.[0]).toBe('followup');
-    expect(takeHeldNotices('s1')).toHaveLength(1);
+    expect(takeHeldNotices('s1', held)).toHaveLength(1);
   });
 
   it('★★ 结束（会话空着）：一条都不发', async () => {
     const { agent, sent } = agentOf('idle');
     const store = createDebugStore();
     store.begin(pact());
-    const resource = debugActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
+    const resource = debugActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
 
     const stopped = (await resource.handle({ intent: 'stop' })) as { delivered?: string };
 
@@ -90,15 +93,15 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
   it('★★ 会话没在跑（拿不到 agent）：暂停先挂起来，结束不发', async () => {
     const pauseStore = createDebugStore();
     pauseStore.begin(pact());
-    const pause = debugActResource({ store: () => pauseStore, agents: () => undefined, now: () => 2000 });
+    const pause = debugActResource({ held, store: () => pauseStore, agents: () => undefined, now: () => 2000 });
     expect((pause.handle({ intent: 'pause' }) as { delivered?: string }).delivered).toBe('held');
-    expect(takeHeldNotices('s1')).toHaveLength(1);
+    expect(takeHeldNotices('s1', held)).toHaveLength(1);
 
     const stopStore = createDebugStore();
     stopStore.begin(pact());
-    const stop = debugActResource({ store: () => stopStore, agents: () => undefined, now: () => 2000 });
+    const stop = debugActResource({ held, store: () => stopStore, agents: () => undefined, now: () => 2000 });
     expect(((await stop.handle({ intent: 'stop' })) as { delivered?: string }).delivered).toBe('none');
-    expect(takeHeldNotices('s1')).toHaveLength(0);
+    expect(takeHeldNotices('s1', held)).toHaveLength(0);
   });
 
   it('★★ 结束要等"收观察"那一拍落地（用户按的结束也不能漏收）；暂停 / 继续不等', async () => {
@@ -112,7 +115,7 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
       },
     };
     const { agent } = agentOf('running');
-    const resource = debugActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
+    const resource = debugActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
 
     await resource.handle({ intent: 'pause' });
     expect(settledCalls).toEqual([]);
@@ -127,21 +130,21 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
       const store = createDebugStore();
       store.begin(pact());
       if (intent === 'resume') store.pause('s1', 2000);
-      const resource = debugActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
+      const resource = debugActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
 
       const result = (await resource.handle({ intent })) as { delivered?: string };
 
       expect(result.delivered).toBe('inject');
       expect(sent).toHaveLength(1);
       expect(sent[0]?.[0]).toBe('inject');
-      expect(takeHeldNotices('s1')).toHaveLength(0);
+      expect(takeHeldNotices('s1', held)).toHaveLength(0);
     }
   });
 
   it('★★ 按不动就说清为什么，而且一条消息都不投、也不挂队', () => {
     const { agent, sent } = agentOf('idle');
     const store = createDebugStore();
-    const resource = debugActResource({ store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
+    const resource = debugActResource({ held, store: () => store, agents: () => ({ get: () => agent }), now: () => 2000 });
 
     expect(resource.handle({ intent: 'pause' })).toEqual({
       ok: false,
@@ -158,7 +161,7 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
     expect(again.ok).toBe(false);
     expect(again.text).toBe('这一场已经是暂停态了');
     expect(sent).toHaveLength(0);
-    expect(takeHeldNotices('s1')).toHaveLength(0);
+    expect(takeHeldNotices('s1', held)).toHaveLength(0);
   });
 
   it('★★ 三句通知正文都交底：现在什么状态、接下来怎么办', () => {
@@ -187,28 +190,28 @@ describe('用户自己按的三个键：改状态 + 给 agent 一条 notice（�
     const second = noticeMessage('二', '二');
     const third = noticeMessage('三', '三');
 
-    expect(deliverDebugNotice(undefined, 'cold', noticeMessage('冷', '冷'), 'drop')).toBe('none');
-    expect(deliverDebugNotice(undefined, 'cold', noticeMessage('冷', '冷'), 'hold')).toBe('held');
-    expect(deliverDebugNotice({ get: () => idle.agent }, 's1', first, 'wake')).toBe('followup');
-    expect(deliverDebugNotice({ get: () => busy.agent }, 's1', second, 'hold')).toBe('inject');
-    expect(deliverDebugNotice({ get: () => idle.agent }, 's2', third, 'drop')).toBe('skipped-idle');
+    expect(deliverDebugNotice(undefined, 'cold', noticeMessage('冷', '冷'), 'drop', held)).toBe('none');
+    expect(deliverDebugNotice(undefined, 'cold', noticeMessage('冷', '冷'), 'hold', held)).toBe('held');
+    expect(deliverDebugNotice({ get: () => idle.agent }, 's1', first, 'wake', held)).toBe('followup');
+    expect(deliverDebugNotice({ get: () => busy.agent }, 's1', second, 'hold', held)).toBe('inject');
+    expect(deliverDebugNotice({ get: () => idle.agent }, 's2', third, 'drop', held)).toBe('skipped-idle');
     expect(idle.sent).toEqual([['followup', first]]);
     expect(busy.sent).toEqual([['inject', second]]);
-    expect(takeHeldNotices('cold')).toHaveLength(1);
+    expect(takeHeldNotices('cold', held)).toHaveLength(1);
   });
 
   it('★★ 裸字符串当场拒（dsh 只要 UserMessage 形状；一条字符串进去就把这场会话写坏）', () => {
     const { agent, sent } = agentOf('idle');
 
-    expect(() => deliverDebugNotice({ get: () => agent }, 's1', '他按了「结束录制」' as never, 'wake')).toThrow(
+    expect(() => deliverDebugNotice({ get: () => agent }, 's1', '他按了「结束录制」' as never, 'wake', held)).toThrow(
       'UserMessage 形状',
     );
-    expect(() => holdNotice('s1', '他按了「结束录制」' as never)).toThrow('UserMessage 形状');
+    expect(() => holdNotice('s1', '他按了「结束录制」' as never, held)).toThrow('UserMessage 形状');
     expect(sent).toHaveLength(0);
-    expect(takeHeldNotices('s1')).toHaveLength(0);
+    expect(takeHeldNotices('s1', held)).toHaveLength(0);
 
     const good = noticeMessage('他按了「结束录制」', '工作台 DIY：他按了「结束录制」');
-    expect(deliverDebugNotice({ get: () => agent }, 's1', good, 'wake')).toBe('followup');
+    expect(deliverDebugNotice({ get: () => agent }, 's1', good, 'wake', held)).toBe('followup');
     expect(sent).toEqual([['followup', good]]);
   });
 });

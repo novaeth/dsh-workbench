@@ -14,6 +14,7 @@ import { diyFlowPromptHost } from '@/modules/panels';
 import { takeHeldNotices } from '@/shared/api/host/unit/notice';
 import { registerFactStream } from '@/shared/api/host/host/events';
 import { registerPanelState } from '@dsh-workbench/shared/host-internal/runtime';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { registerDiyActs } from '@/shared/api/host/diy/diy-acts';
 import { registerApi } from '@dsh-workbench/shared/host-internal/runtime';
 import { warn } from '@/shared/api/host/host/host-args';
@@ -123,7 +124,7 @@ export const HOST_EFFECTS: readonly HostEffectEntry[] = [
         ctx,
         injector,
         apply: (agent) => toolScope.apply(agent),
-        held: (agentId) => [...workbenchState.held.take(agentId), ...takeHeldNotices(agentId)],
+        held: (agentId) => [...workbenchState.held.take(agentId), ...takeHeldNotices(agentId, hostRuntimeOf(ctx).heldNotices)],
       }),
   },
   {
@@ -137,7 +138,7 @@ export const HOST_EFFECTS: readonly HostEffectEntry[] = [
   {
     label: `${PLUGIN_ID}: DIY 的两族键（用户按的）`,
     run: ({ ctx, facts, diagRecorder, workbenchState }) =>
-      registerDiyActs(ctx, { bump: (names) => facts.bump(names) }, diagRecorder, workbenchState.held),
+      registerDiyActs(ctx, { bump: (names) => facts.bump(names) }, workbenchState.held, diagRecorder),
   },
   {
     label: `${PLUGIN_ID}: HTTP 投影`,

@@ -1,20 +1,17 @@
 import { useSyncExternalStore } from 'react';
 import type { SidebarEdition } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
-import { createStore } from '@/kernel/client/store-kit';
+import { createRuntimeValueSlot, type RuntimeValueStore } from '@/kernel/client/runtime-slot';
 
-const store = createStore<SidebarEdition>('official');
+export type SidebarEditionRuntime = RuntimeValueStore<SidebarEdition>;
 
-export function subscribeSidebarEdition(listener: () => void): () => void {
-  return store.subscribe(listener);
-}
+const editionSlot = createRuntimeValueSlot<SidebarEdition>('official');
 
-export function runtimeSidebarEdition(): SidebarEdition {
-  return store.snapshot();
-}
-
-export function setRuntimeSidebarEdition(next: SidebarEdition): void {
-  store.set(next);
-}
+export const createSidebarEditionRuntime = (): SidebarEditionRuntime => editionSlot.create();
+export const installSidebarEditionRuntime = (runtime: SidebarEditionRuntime): void =>
+  editionSlot.install(runtime);
+export const subscribeSidebarEdition = editionSlot.subscribe;
+export const runtimeSidebarEdition = editionSlot.value;
+export const setRuntimeSidebarEdition = editionSlot.set;
 
 export function useRuntimeSidebarEdition(): SidebarEdition {
   return useSyncExternalStore(subscribeSidebarEdition, runtimeSidebarEdition, runtimeSidebarEdition);

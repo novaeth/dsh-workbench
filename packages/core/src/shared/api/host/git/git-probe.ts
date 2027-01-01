@@ -36,46 +36,52 @@ export async function probeGitAddress(url: string, options: GitProbeOptions = {}
 
 const PROBE_CACHE_MS = 60 * 1000;
 const PROBE_CACHE_MAX = 100;
-const probeCache = new Map<string, { readonly at: number; readonly payload: GitProbePayload }>();
-const inFlight = new Map<string, Promise<GitProbePayload>>();
 
-export function resetGitProbeCache(): void {
-  probeCache.clear();
-  inFlight.clear();
+export interface GitProbeCache {
+  probe(url: string, options?: GitProbeOptions): Promise<GitProbePayload>;
+  clear(): void;
 }
 
-function rememberProbe(url: string, payload: GitProbePayload): void {
-  while (probeCache.size >= PROBE_CACHE_MAX) {
-    let oldest = '';
-    let oldestAt = Number.POSITIVE_INFINITY;
-    for (const [key, value] of probeCache) {
-      if (value.at < oldestAt) {
-        oldest = key;
-        oldestAt = value.at;
+export function createGitProbeCache(): GitProbeCache {
+  const probeCache = new Map<string, { readonly at: number; readonly payload: GitProbePayload }>();
+  const inFlight = new Map<string, Promise<GitProbePayload>>();
+
+  function rememberProbe(url: string, payload: GitProbePayload): void {
+    while (probeCache.size >= PROBE_CACHE_MAX) {
+      let oldest = '';
+      let oldestAt = Number.POSITIVE_INFINITY;
+      for (const [key, value] of probeCache) {
+        if (value.at < oldestAt) {
+          oldest = key;
+          oldestAt = value.at;
+        }
       }
+      if (oldest === '') break;
+      probeCache.delete(oldest);
     }
-    if (oldest === '') break;
-    probeCache.delete(oldest);
+    probeCache.set(url, { at: now(), payload });
   }
-  probeCache.set(url, { at: now(), payload });
-}
 
-export async function probeGitAddressCached(
-  url: string,
-  options: GitProbeOptions = {},
-): Promise<GitProbePayload> {
-  const hit = probeCache.get(url);
-  if (hit !== undefined && now() - hit.at < PROBE_CACHE_MS) return hit.payload;
-  const running = inFlight.get(url);
-  if (running !== undefined) return running;
-  const promise = probeGitAddress(url, options)
-    .then((payload) => {
-      rememberProbe(url, payload);
-      return payload;
-    })
-    .finally(() => {
-      if (inFlight.get(url) === promise) inFlight.delete(url);
-    });
-  inFlight.set(url, promise);
-  return promise;
+  return {
+    probe(url: string, options: GitProbeOptions = {}): Promise<GitProbePayload> {
+      const hit = probeCache.get(url);
+      if (hit !== undefined && now() - hit.at < PROBE_CACHE_MS) return Promise.resolve(hit.payload);
+      const running = inFlight.get(url);
+      if (running !== undefined) return running;
+      const promise = probeGitAddress(url, options)
+        .then((payload) => {
+          rememberProbe(url, payload);
+          return payload;
+        })
+        .finally(() => {
+          if (inFlight.get(url) === promise) inFlight.delete(url);
+        });
+      inFlight.set(url, promise);
+      return promise;
+    },
+    clear(): void {
+      probeCache.clear();
+      inFlight.clear();
+    },
+  };
 }

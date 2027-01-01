@@ -95,7 +95,7 @@ export type LongTaskWaitNotifier = (
   change: LongTaskTreeChange,
 ) => NoticeDelivery | null;
 
-export function createLongTaskWaitNotifier(held?: HeldNotices | undefined): LongTaskWaitNotifier {
+export function createLongTaskWaitNotifier(held: HeldNotices): LongTaskWaitNotifier {
   const seen = new Set<string>();
   return (agents, unit, change) => {
     const notice = longTaskWaitNotice(unit, change);
@@ -119,7 +119,7 @@ export interface WaitNoticers {
   clear(): void;
 }
 
-export function createWaitNoticers(held?: HeldNotices | undefined): WaitNoticers {
+export function createWaitNoticers(held: HeldNotices): WaitNoticers {
   const noticers = new Map<string, LongTaskWaitNotifier>();
   return {
     forUnit(unit: string): LongTaskWaitNotifier {
@@ -140,7 +140,7 @@ export function notifyLongTaskTreeChange(
   agents: AgentsLookup | undefined,
   unit: string,
   change: LongTaskTreeChange,
-  deps: { readonly noticers: WaitNoticers; readonly held?: HeldNotices | undefined },
+  deps: { readonly noticers: WaitNoticers; readonly held: HeldNotices },
 ): void {
   const stop = longTaskStopNotice(unit, change);
   if (stop !== null) deliverDebugNotice(agents, stop.session, stop.message, 'drop', deps.held);

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  createMarketTransientRuntime,
+  installMarketTransientRuntime,
   marketTransientFacts,
-  resetMarketTransient,
   setMarketConfirming,
   setMarketFailed,
   setMarketNotice,
@@ -12,7 +13,7 @@ import type { Pending } from '../../market/market-rows/market-pending-rows';
 const UPGRADE: Pending = { id: 'hello', action: 'update', since: 1 };
 
 afterEach(() => {
-  resetMarketTransient();
+  installMarketTransientRuntime(createMarketTransientRuntime());
 });
 
 describe('市场页的动作状态：切到会话再回来，正在升级的那一条还在', () => {
@@ -53,7 +54,7 @@ describe('市场页的动作状态：切到会话再回来，正在升级的那�
     setMarketPending(UPGRADE);
     expect(hits).toBe(1);
 
-    resetMarketTransient();
+    installMarketTransientRuntime(createMarketTransientRuntime());
     expect(hits).toBe(2);
     expect(marketTransientFacts().pending).toBeNull();
 

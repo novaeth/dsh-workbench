@@ -3,7 +3,7 @@ import type { AdapterSet, AdapterSetResolution } from '@dsh-workbench/shared/hos
 import { runtimeCapabilitiesOf } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host-internal/base';
-import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { dshHome } from '@dsh-workbench/shared/host-internal/data';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type { FactLog } from '@dsh-workbench/shared/host-internal/unit';
@@ -21,7 +21,8 @@ import { createProfileApply } from '@/shared/api/host/workbench/profile-apply';
 import { mountSidebarEdition, sidebarEditionHandler } from '@/shared/api/host/workbench/sidebar-edition';
 import { workspaceFolderPathsOf } from '@/shared/api/host/workbench/workspace-root';
 import { mountWorkbenchModuleRows } from '@/shared/api/host/workbench/workbench-module-rows';
-import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
+import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { diagnoseModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { warn } from '@/shared/api/host/host/host-args';
 
@@ -66,12 +67,12 @@ export function assembleHostRoutes(input: HostRoutesInput) {
     running: input.running,
     profile: input.profile,
     journal: () => portOf(ctx, MARKET_JOURNAL_SERVICE)?.reads,
-    diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
+    diag: hostRuntimeOf(ctx).diagRoutesOf(diagHostOf(ctx)),
     runGit: input.runGit,
   });
   routes[WORKSPACE_FOLDERS_ROUTE] = () => workspaceFolderPathsOf(ctx);
   mountRecentSeats({ ctx, routes, bump: (names) => facts.bump(names) });
-  const diagRecorder = diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder;
+  const diagRecorder = hostRuntimeOf(ctx).diagRoutesOf(diagHostOf(ctx)).recorder;
   const baseHealth = routes.health;
   const adapterFailure = loaded.ok || loaded.failure === 'not-configured' ? null : loaded.failure;
   const adapterSpec = loaded.spec ?? null;

@@ -3,7 +3,7 @@ import { CAPABILITY_FACT } from '@dsh-workbench/shared/contract/facts';
 
 import { useFactRevision } from '../data/use-facts';
 import {
-  capabilityStore,
+  currentCapabilityStore,
   type CapabilityMap,
   type CapabilityProbeState,
 } from './capability-store';
@@ -17,20 +17,22 @@ export function shouldForce(refreshToken: number, previousToken: number): boolea
 }
 
 export function useCapabilities(refreshToken: number, reloadToken = 0): CapabilityMap | null {
-  const value = useSyncExternalStore(capabilityStore.subscribe, capabilityStore.getSnapshot);
+  const store = currentCapabilityStore();
+  const value = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const previous = useRef(refreshToken);
   const factRev = useFactRevision(CAPABILITY_FACT);
 
   useEffect(() => {
     const force = shouldForce(refreshToken, previous.current);
     previous.current = refreshToken;
-    const silent = capabilityStore.consumeNextProbeSilent();
-    void capabilityStore.readCapabilities({ mode: force ? 'force' : 'cache', silent });
-  }, [refreshToken, factRev, reloadToken]);
+    const silent = store.consumeNextProbeSilent();
+    void store.readCapabilities({ mode: force ? 'force' : 'cache', silent });
+  }, [refreshToken, factRev, reloadToken, store]);
 
   return value;
 }
 
 export function useCapabilityProbe(): CapabilityProbeState {
-  return useSyncExternalStore(capabilityStore.subscribeProbe, capabilityStore.getProbeSnapshot);
+  const store = currentCapabilityStore();
+  return useSyncExternalStore(store.subscribeProbe, store.getProbeSnapshot);
 }

@@ -20,12 +20,14 @@ import { assembleHostRoutes } from './host/routes';
 import { assembleHostToolScope, type HostGateReader } from './host/tool-scope';
 import { assembleHostSeat, type HostSeat } from './host/seat';
 import { assembleHostEffects } from './host/effects';
+import { installHostRuntime } from '@/shared/api/host/runtime/host-runtime';
 
 export const name = 'dsh-workbench';
 export const inject = ['webServer'];
 
 export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Promise<void> {
   const reinstallDeadline = await waitOutReinstall((message) => warn(ctx, message));
+  installHostRuntime(ctx);
   const seam = provideWorkbenchSeam(ctx);
   const workbenchState = workbenchStateHost.mount(ctx, { ...(ctx.logger === undefined ? {} : { logger: ctx.logger }) });
   const runGit = seam === undefined ? runGitProcess : createGitRunner(seam);

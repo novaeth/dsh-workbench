@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createHeldNotices, hostHeldNotices, resetHeldNotices } from '@/shared/api/host/diy/held-notices';
+import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { noticeMessage } from '@/shared/api/host/unit/notice';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { createDiyState, createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE } from '../runtime-state';
@@ -55,15 +56,15 @@ describe('DiyState：插件实例状态容器', () => {
   });
 
   it('★★ 卸载时把挂起的通知转交宿主，remount 后只取一次', () => {
-    resetHeldNotices();
-    const state = createWorkbenchState();
+    const fallback = createHeldNotices();
+    const state = createWorkbenchState({ fallbackHeld: fallback });
     state.held.hold('s1', noticeMessage('调试通知', '调试'));
 
     state.dispose();
 
-    expect(hostHeldNotices().take('s1')).toHaveLength(1);
-    expect(hostHeldNotices().take('s1')).toHaveLength(0);
-    const next = createWorkbenchState();
+    expect(fallback.take('s1')).toHaveLength(1);
+    expect(fallback.take('s1')).toHaveLength(0);
+    const next = createWorkbenchState({ fallbackHeld: fallback });
     expect(next.held.take('s1')).toHaveLength(0);
     next.dispose();
   });
@@ -79,7 +80,6 @@ describe('DiyState：插件实例状态容器', () => {
   });
 
   it('★★ apply 生命周期：mount → unmount → remount，门禁清空、挂起通知转交', () => {
-    resetHeldNotices();
     const a = lifecycleCtx();
     const first = mountWorkbenchState(a.ctx);
     first.gates.set('k', {} as never);
@@ -91,9 +91,9 @@ describe('DiyState：插件实例状态容器', () => {
     const b = lifecycleCtx();
     const second = mountWorkbenchState(b.ctx);
     expect(second.gates.get('k')).toBeUndefined();
-    const queued = [...second.held.take('s1'), ...hostHeldNotices().take('s1')];
+    const queued = [...second.held.take('s1'), ...hostRuntimeOf(a.ctx).heldNotices.take('s1')];
     expect(queued).toHaveLength(1);
-    expect(hostHeldNotices().take('s1')).toHaveLength(0);
+    expect(hostRuntimeOf(a.ctx).heldNotices.take('s1')).toHaveLength(0);
     b.run();
   });
 

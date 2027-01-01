@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import type { Pending } from '../market-rows/market-pending-rows';
 import { createStore } from '@/kernel/client/store-kit';
+import { bindRuntimeSlot } from '@/kernel/client/runtime-slot';
 import type { MarketFailure } from '../market-rows/market-row-types';
 
 export interface MarketTransient {
@@ -15,11 +16,21 @@ export interface MarketTransient {
   readonly setNotice: (next: string | null) => void;
 }
 
-interface MarketTransientFacts {
+export interface MarketTransientFacts {
   readonly pending: Pending | null;
   readonly confirming: string | null;
   readonly failed: MarketFailure | null;
   readonly notice: string | null;
+}
+
+export interface MarketTransientRuntime {
+  facts(): MarketTransientFacts;
+  subscribe(listener: () => void): () => void;
+  setPending(next: Pending | null): void;
+  setConfirming(next: string | null): void;
+  setFailed(next: MarketFailure | null): void;
+  setNotice(next: string | null): void;
+  dispose(): void;
 }
 
 const IDLE: MarketTransientFacts = {
@@ -38,33 +49,35 @@ function sameFacts(left: MarketTransientFacts, right: MarketTransientFacts): boo
   );
 }
 
-const store = createStore<MarketTransientFacts>(IDLE, sameFacts);
-
-export function marketTransientFacts(): MarketTransientFacts {
-  return store.snapshot();
-}
-
-export function subscribeMarketTransient(listener: () => void): () => void {
-  return store.subscribe(listener);
-}
-
-export function resetMarketTransient(): void {
-  store.set(IDLE);
-}
-
-function setterOf<K extends keyof MarketTransientFacts>(key: K): (next: MarketTransientFacts[K]) => void {
-  return (next) => {
-    store.set({ ...store.snapshot(), [key]: next });
+export function createMarketTransientRuntime(): MarketTransientRuntime {
+  const store = createStore<MarketTransientFacts>(IDLE, sameFacts);
+  const setterOf = <K extends keyof MarketTransientFacts>(
+    key: K,
+  ): ((next: MarketTransientFacts[K]) => void) => {
+    return (next) => {
+      store.set({ ...store.snapshot(), [key]: next });
+    };
+  };
+  return {
+    facts: () => store.snapshot(),
+    subscribe: (listener) => store.subscribe(listener),
+    setPending: setterOf('pending'),
+    setConfirming: setterOf('confirming'),
+    setFailed: setterOf('failed'),
+    setNotice: setterOf('notice'),
+    dispose: () => store.set(IDLE),
   };
 }
 
-export const setMarketPending = setterOf('pending');
+const slot = bindRuntimeSlot(createMarketTransientRuntime());
 
-export const setMarketConfirming = setterOf('confirming');
-
-export const setMarketFailed = setterOf('failed');
-
-export const setMarketNotice = setterOf('notice');
+export const installMarketTransientRuntime = slot.install;
+export const marketTransientFacts = slot.methods.facts;
+export const subscribeMarketTransient = slot.methods.subscribe;
+export const setMarketPending = slot.methods.setPending;
+export const setMarketConfirming = slot.methods.setConfirming;
+export const setMarketFailed = slot.methods.setFailed;
+export const setMarketNotice = slot.methods.setNotice;
 
 export function useMarketTransient(input: {
   readonly onPending?: ((pending: boolean) => void) | undefined;

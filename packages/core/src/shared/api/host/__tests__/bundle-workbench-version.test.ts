@@ -58,6 +58,7 @@ describe('工作台新版探测的并发', () => {
       force: true,
       check: true,
       prereleaseChannels: [],
+      holdLog: new Map(),
     });
     for (let turn = 0; turn < 20 && events.length < 2; turn += 1) {
       await new Promise((resolve) => setTimeout(resolve, 0));

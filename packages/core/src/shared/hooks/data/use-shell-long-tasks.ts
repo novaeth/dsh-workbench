@@ -9,7 +9,7 @@ import { requestResource } from './use-api-resource';
 import { factTransportMode, subscribeFactTransportMode } from './fact-transport';
 import { subscribeFactRevision } from './use-facts';
 import { armTimer, cancelTimer, createSharedStore, createTimerSlot, type SharedStore } from '@/kernel/client/store-kit';
-import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
+import { bindRuntimeSlot } from '@/kernel/client/runtime-slot';
 import { useSharedValue } from '../runtime/use-shared-store';
 
 const SSE_HEARTBEAT_MS = 30_000;
@@ -174,15 +174,17 @@ export function createShellLongTasksRuntime(): ShellLongTasksRuntime {
   };
 }
 
-const slot = createRuntimeSlot(createShellLongTasksRuntime());
+const slot = bindRuntimeSlot(createShellLongTasksRuntime());
+const api = slot.methods;
 
-export function installShellLongTasksRuntime(runtime: ShellLongTasksRuntime): void {
-  slot.install(runtime);
-}
+export const installShellLongTasksRuntime = slot.install;
 
-export function lastShellLongTaskRow(unit: string, id: string): ShellLongTaskRow | undefined {
-  return slot.current().lastRow(unit, id);
-}
+export const lastShellLongTaskRow = (unit: string, id: string): ShellLongTaskRow | undefined =>
+  api.lastRow(unit, id);
+
+export const retryShellLongTasks = (): void => {
+  api.retry();
+};
 
 export function useShellLongTasks(): readonly ShellLongTaskRow[] {
   return useSharedValue(slot.current().store).rows;
@@ -190,8 +192,4 @@ export function useShellLongTasks(): readonly ShellLongTaskRow[] {
 
 export function useShellLongTasksState(): ShellLongTasksState {
   return useSharedValue(slot.current().store);
-}
-
-export function retryShellLongTasks(): void {
-  slot.current().retry();
 }

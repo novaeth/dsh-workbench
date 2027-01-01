@@ -11,7 +11,12 @@ import {
 } from '../../market/market-state/market-action-runtime';
 import { createMarketToastRuntime, installMarketToastRuntime } from '../../market/market-state/market-action-toast';
 import { currentToast } from '../../market/market-state/market-toast';
-import { resetMarketTransient, marketTransientFacts, setMarketPending } from '../../market/market-state/market-transient-state';
+import {
+  createMarketTransientRuntime,
+  installMarketTransientRuntime,
+  marketTransientFacts,
+  setMarketPending,
+} from '../../market/market-state/market-transient-state';
 
 type Answer = MarketActionPayload | 'throw';
 
@@ -58,7 +63,7 @@ function runtimeOf(answers: Record<string, Answer>) {
 describe('市场动作运行时：按 requestId 对账三档', () => {
   beforeEach(() => {
     installMarketToastRuntime(createMarketToastRuntime());
-    resetMarketTransient();
+    installMarketTransientRuntime(createMarketTransientRuntime());
   });
 
   it('在跑 → 保持登记与页面锁，不弹提示', async () => {
@@ -198,7 +203,7 @@ describe('市场动作运行时：按 requestId 对账三档', () => {
 describe('市场动作运行时：dispose 后安静', () => {
   beforeEach(() => {
     installMarketToastRuntime(createMarketToastRuntime());
-    resetMarketTransient();
+    installMarketTransientRuntime(createMarketTransientRuntime());
   });
 
   it('dispose 之后不再查询、不再弹提示', async () => {

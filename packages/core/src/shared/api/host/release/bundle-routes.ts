@@ -17,8 +17,6 @@ import { managerDefaultRegistryOf, managerRegistriesOf } from '../market/effecti
 import { bundlePreflightOf } from './bundle-preflight.js';
 import { moduleVersionFactsOf } from './module-version-facts.js';
 
-export { resetHoldLog } from './bundle-version-blocks.js';
-export { resetRefusalLog } from './module-version-facts.js';
 
 function registryOf(search: URLSearchParams): BundleRegistry | undefined {
   const raw = param(search, 'registry');

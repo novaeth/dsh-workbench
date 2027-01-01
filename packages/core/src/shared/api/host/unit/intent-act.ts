@@ -12,7 +12,7 @@ import type { HeldNotices } from '../diy/held-notices';
 export interface IntentActDeps<TStore, S, I extends string> {
   readonly store: () => TStore | undefined;
   readonly agents: () => AgentsLookup | undefined;
-  readonly held?: HeldNotices | undefined;
+  readonly held: HeldNotices;
   readonly now?: (() => number) | undefined;
   readonly notice?: ((intent: I, state: S) => { message: NoticeMessage; summary: string }) | undefined;
 }

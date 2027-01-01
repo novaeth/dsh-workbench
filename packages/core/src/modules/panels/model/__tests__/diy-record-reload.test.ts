@@ -1,3 +1,4 @@
+import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
@@ -17,6 +18,9 @@ const armedPage = (storage?: FakeStorage): Harness => {
 };
 
 const reloadedFrom = (first: Harness): Harness => makeHarness({ storage: first.storage });
+
+
+const heldNotices = createHeldNotices();
 
 describe('页面一刷新：浮条和钩子跟着文档一起没了，可那一份台账还在 sessionStorage 里', () => {
   it('★★★ 刷完先读：状态还在、录到的请求还在，但这页上没有浮条也没有钩子', async () => {
@@ -80,6 +84,7 @@ describe('宿主守夜时发现文档被换掉：自己把浮条装回去，不�
     store: record,
     url: URL,
     captureFile: captureFixture(),
+    held: heldNotices,
   });
 
   const stalePage = (): string =>

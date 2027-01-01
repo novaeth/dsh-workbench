@@ -1,13 +1,13 @@
 import { messageOf } from '@dsh-workbench/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ApiError, ApiResponse, Query } from '@dsh-workbench/shared';
-import { apiGet } from '@dsh-workbench/shared';
 import { factOfRoute } from '@dsh-workbench/shared';
 
 import { useFactRevision } from './use-facts';
 import { reportPanelRead, unitOfRoute } from '../runtime/panel-state-report';
 import { IDLE, LOADING, failureViewOf, resourceViewOf, type ResourceState, type TaggedState } from './resource-view';
 import { dataReadGateOpen, subscribeDataReadGate } from './data-read-gate';
+import { requestRuntimeResource } from './api-resource-runtime';
 
 /**
  * 一次读的状态：`idle` 没开读 · `loading` 在飞 · `ready` 有值 · `error` 失败；`value` 是 `ApiResponse<T>`、
@@ -40,14 +40,6 @@ function requestKeyOf(route: string, query: Query): string {
   return `${route}?${search.toString()}`;
 }
 
-interface Flight {
-  readonly task: Promise<ApiResponse<unknown>>;
-  readonly controller: AbortController;
-  waiters: number;
-}
-
-const inflight = new Map<string, Flight>();
-
 /**
  * 非 hook 的取数本体（要自己管缓存时才直接调）：同一个 `key` 只发一次，并发调用共享同一个 `task`；
  * 用它就一定要 `release`（一般放 `finally`），最后一个 `release` 才 abort，否则那条请求永不取消。
@@ -57,30 +49,7 @@ export function requestResource<T>(
   query: Query,
   key: string,
 ): { task: Promise<ApiResponse<T>>; release: () => void } {
-  const pending = inflight.get(key);
-  if (pending !== undefined) {
-    pending.waiters += 1;
-    return { task: pending.task as Promise<ApiResponse<T>>, release: () => release(key, pending) };
-  }
-
-  const controller = new AbortController();
-  const entry = {
-    task: apiGet<T>(route, query, { signal: controller.signal }).finally(() => {
-      if (inflight.get(key) === entry) inflight.delete(key);
-    }) as Promise<ApiResponse<unknown>>,
-    controller,
-    waiters: 1,
-  };
-  inflight.set(key, entry);
-  return { task: entry.task as Promise<ApiResponse<T>>, release: () => release(key, entry) };
-}
-
-function release(key: string, entry: Flight): void {
-  if (inflight.get(key) !== entry) return;
-  entry.waiters -= 1;
-  if (entry.waiters > 0) return;
-  inflight.delete(key);
-  entry.controller.abort();
+  return requestRuntimeResource<T>(route, query, key);
 }
 
 /** `useApiResource` 的开关。 */

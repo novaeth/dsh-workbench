@@ -14,6 +14,7 @@ import {
   isValidVersion,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
+import { hostRuntimeOf } from '../runtime/host-runtime.js';
 import { portOf } from '@/kernel/host/host-ports';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import type {
@@ -59,12 +60,6 @@ export interface ModuleVersionsFacts {
   readonly selfUpdate?: WorkbenchSelfUpdate;
 }
 
-const refusalLog = new Map<string, string>();
-
-export function resetRefusalLog(): void {
-  refusalLog.clear();
-}
-
 function titleOf(raw: unknown): UnitTitle | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   return localizedStrictOf((raw as Readonly<Record<string, unknown>>).title);
@@ -72,6 +67,8 @@ function titleOf(raw: unknown): UnitTitle | undefined {
 
 export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Promise<ModuleVersionsFacts> {
   const { ctx, seam, diag, journal, running, options } = input;
+  const runtime = hostRuntimeOf(ctx);
+  const refusalLog = runtime.refusalLog();
   const supply: SupplyPort = adaptersOf(ctx).supply;
   const channelsNow = input.readPrereleaseChannels();
   const manager = supply.modules.readBundleManager(ctx);
@@ -254,6 +251,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
       ...(running === undefined ? {} : { running }),
       ...(followUp === undefined ? {} : { followUp }),
       logger: ctx.logger,
+      holdLog: runtime.holdLog(),
     });
     const [modules, workbench] = await Promise.all([modulesTask, workbenchTask]);
     const facts: ModuleVersionsFacts = {

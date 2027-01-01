@@ -1,3 +1,4 @@
+import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -80,6 +81,9 @@ function recordingShell(plan: readonly ProbeStep[], order: string[], snap = '{"o
   } as unknown as DshShell;
 }
 
+
+const heldNotices = createHeldNotices();
+
 describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () => {
   const rig = createDiyRig();
   const session = createRecordSession();
@@ -88,7 +92,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
   beforeEach(() => {
     session.forget();
     rig.scaffold('demo');
-    takeHeldNotices('s1');
+    takeHeldNotices('s1', heldNotices);
   });
 
   const held = () => {
@@ -126,11 +130,12 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
     expect(order).toEqual(['cmd:eval', 'cmd:eval', 'notice']);
-    expect(takeHeldNotices('s1')).toHaveLength(1);
+    expect(takeHeldNotices('s1', heldNotices)).toHaveLength(1);
   });
 
   it('★★ 读到的 finished 比这一场还早（上一场留在 sessionStorage 里）⇒ 不算结束，先擦掉重注入', async () => {
@@ -166,6 +171,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out).toEqual({ stop: false, delivered: false });
@@ -194,6 +200,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out.stop).toBe(true);
@@ -224,6 +231,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile,
+      held: heldNotices,
     });
 
     expect(existsSync(captureFile)).toBe(true);
@@ -268,6 +276,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
@@ -342,6 +351,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: held(),
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(boom).toEqual({ stop: true, delivered: true });
@@ -392,6 +402,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
@@ -430,6 +441,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
@@ -461,6 +473,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile,
+      held: heldNotices,
     });
 
     expect(out).toEqual({ stop: true, delivered: false });
@@ -484,6 +497,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile: captureFixture(),
+      held: heldNotices,
     });
 
     expect(out).toEqual({ stop: true, delivered: false });
@@ -520,6 +534,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       store: record,
       url: URL,
       captureFile,
+      held: heldNotices,
     });
 
     expect(order).toEqual(['cmd:eval', 'cmd:eval']);

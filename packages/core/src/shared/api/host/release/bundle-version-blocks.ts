@@ -8,12 +8,6 @@ import {
 } from '@dsh-workbench/shared/host-internal/runtime';
 import type { BundleIncompatible, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
-const holdLog = new Map<string, string>();
-
-export function resetHoldLog(): void {
-  holdLog.clear();
-}
-
 export function updateBlockOf(raw: unknown, problems: readonly string[]): ModuleUpdateBlock | undefined {
   if (problems.length === 0) return undefined;
   const declared = declarationApiVersionOf(raw);
@@ -73,6 +67,7 @@ export async function latestIfReleaseReady(
     readonly force: boolean;
     readonly rootReady?: boolean | undefined;
     readonly logger?: { warn?(message: string): void } | undefined;
+    readonly holdLog: Map<string, string>;
   },
 ): Promise<string | undefined> {
   const check = await supply.missingReleaseParts({
@@ -84,15 +79,15 @@ export async function latestIfReleaseReady(
     ...(input.rootReady === true ? { rootReady: true } : {}),
   });
   if (check.missing.length === 0 && check.unconfirmed.length === 0) {
-    holdLog.delete(input.pkg);
+    input.holdLog.delete(input.pkg);
     return input.version;
   }
   const line =
     check.missing.length > 0
       ? `missing|${input.version}|${check.missing.join('、')}`
       : `unconfirmed|${input.version}|${check.unconfirmed.join('、')}`;
-  if (holdLog.get(input.pkg) !== line) {
-    holdLog.set(input.pkg, line);
+  if (input.holdLog.get(input.pkg) !== line) {
+    input.holdLog.set(input.pkg, line);
     input.logger?.warn?.(
       check.missing.length > 0
     ? `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这一份发布还不完整（${check.missing.join('、')} 在这个版本上还拉不到）—— 先不提示更新；点「重新检查」可以再探一次。`

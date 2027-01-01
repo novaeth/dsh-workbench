@@ -16,7 +16,11 @@ import {
   createMarketAddTask,
   type MarketAddTaskOutcome,
 } from '../market-state/market-add-task';
-import { marketTransientFacts, resetMarketTransient } from '../market-state/market-transient-state';
+import {
+  createMarketTransientRuntime,
+  installMarketTransientRuntime,
+  marketTransientFacts,
+} from '../market-state/market-transient-state';
 import { addTaskStatusOf } from '../add/use-add-task';
 
 const OUTCOME: MarketAddTaskOutcome = {
@@ -92,7 +96,7 @@ async function flush(): Promise<void> {
 }
 
 beforeEach(() => {
-  resetMarketTransient();
+  installMarketTransientRuntime(createMarketTransientRuntime());
 });
 
 describe('添加模块：安装任务进市场动作运行时', () => {

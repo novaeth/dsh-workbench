@@ -1,10 +1,9 @@
 import { messageOf } from '@dsh-workbench/shared';
+import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 export interface EntryIssue {
   readonly label: string;
   readonly message: string;
 }
-
-const issues: EntryIssue[] = [];
 
 interface BootScope {
   readonly __DSH_BOOT__?: { readonly release?: { readonly version?: unknown } | undefined } | undefined;
@@ -30,18 +29,39 @@ export function entryReportLine(
   return `[dsh-workbench] 客户端入口${kind}：${fields.join(' / ')}`;
 }
 
-function remember(kind: '失败' | '跳过', label: string, error: unknown, version?: string | undefined): string {
-  const message = entryReportLine(kind, label, reasonOf(error), version);
-  issues.push({ label, message });
-  return message;
+export interface EntryReportRuntime {
+  remember(kind: '失败' | '跳过', label: string, error: unknown, version?: string | undefined): string;
+  issues(): readonly EntryIssue[];
+  dispose(): void;
+}
+
+export function createEntryReportRuntime(): EntryReportRuntime {
+  const issues: EntryIssue[] = [];
+  return {
+    remember: (kind, label, error, version) => {
+      const message = entryReportLine(kind, label, reasonOf(error), version);
+      issues.push({ label, message });
+      return message;
+    },
+    issues: () => issues,
+    dispose: () => {
+      issues.length = 0;
+    },
+  };
+}
+
+const slot = createRuntimeSlot(createEntryReportRuntime());
+
+export function installEntryReportRuntime(runtime: EntryReportRuntime): void {
+  slot.install(runtime);
 }
 
 export function reportEntrySkip(label: string, error: unknown, version?: string | undefined): void {
-  console.warn(remember('跳过', label, error, version));
+  console.warn(slot.current().remember('跳过', label, error, version));
 }
 
 export function reportEntryFailure(label: string, error: unknown, version?: string | undefined): void {
-  console.error(remember('失败', label, error, version), error);
+  console.error(slot.current().remember('失败', label, error, version), error);
 }
 
 export function attemptEntry(label: string, step: () => void): boolean {
@@ -64,9 +84,5 @@ export function guardedEffect(label: string, body: () => (() => void) | undefine
 }
 
 export function entryIssues(): readonly EntryIssue[] {
-  return issues;
-}
-
-export function resetEntryIssues(): void {
-  issues.length = 0;
+  return slot.current().issues();
 }
