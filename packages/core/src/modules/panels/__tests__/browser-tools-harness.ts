@@ -14,7 +14,7 @@ import { createDebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { opencliSurface } from './test-adapters';
 import { fakeBrowserBridgeOf } from './fake-browser-bridge';
-import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface } from '../model/tools/tool-surface';
 import type { RecordSession } from '../model/diy-record/diy-record-tab';
 import { fakeWorkspace, fakeWorkspaceRegistry } from './fake-workspace-registry';
 
@@ -162,7 +162,7 @@ export function createBrowserRig() {
       },
       logger: { info: () => {}, warn: () => {} },
     } as unknown as DshHostContext;
-    const disposers = registerPanelsToolFamilies(
+    const disposers = registerPanelsToolSurface(
       ctx,
       { state: { record: plan.record } } as never,
       ['browser'],

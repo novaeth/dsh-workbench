@@ -76,7 +76,6 @@ export interface PanelsToolApprovalDeps {
   readonly planInputOf?: PlanFlowInputOf | undefined;
 }
 
-export type PanelsToolRuntimeDeps = Readonly<Record<string, unknown>>;
 
 export type PanelsToolDescription<Runtime> = string | ((runtime: Runtime) => string);
 

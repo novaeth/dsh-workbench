@@ -10,7 +10,7 @@ import type { LongTaskTreeRuns, UnitMountResult } from '@dsh-workbench/shared/ho
 import { stopRouteOf } from '@dsh-workbench/shared/host-internal/base';
 import { panelsFactsOf } from '../unit/handoff';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { stageOf } from '../../../../shared/api/host/__tests__/long-task-fixtures';
 import { withRunsRoute } from '../../../../kernel/host/unit-runs';
@@ -111,7 +111,7 @@ function harness(
       key === 'tools' ? registry : key === 'workspaceRegistry' ? workspaceRegistry : undefined,
     logger: { info: () => {}, warn: () => {} },
   } as unknown as DshHostContext;
-  registerPanelsToolFamilies(
+  registerPanelsToolSurface(
     ctx,
     { ...(runs === undefined ? {} : { longTaskRuns: runs }) } as unknown as PanelsToolSurfaceDeps,
     ['longTask'],
@@ -382,7 +382,7 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
     const ctx = { get: () => undefined, logger: { info: () => {}, warn: () => {} } } as unknown as DshHostContext;
 
     expect(
-      registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['longTask']),
+      registerPanelsToolSurface(ctx, {} as unknown as PanelsToolSurfaceDeps, ['longTask']),
     ).toEqual([]);
   });
 });

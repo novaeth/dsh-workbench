@@ -24,7 +24,7 @@ import {
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createPanelStateStore, type PanelStateStore } from '@dsh-workbench/shared/host-internal/unit';
 import {
-  registerPanelsToolFamilies,
+  registerPanelsToolSurface,
   type PanelsToolSurfaceDeps,
 } from '../model/tools/tool-surface';
 import type { RecordFlowPort } from '../model/diy-record/record-flow-port';
@@ -334,7 +334,7 @@ export function createDiyRig() {
       ...(options.recordFlow === undefined ? {} : { recordFlow: options.recordFlow }),
       ...(options.installRuns === undefined ? {} : { installRuns: options.installRuns }),
     } as unknown as PanelsToolSurfaceDeps;
-    const disposers = registerPanelsToolFamilies(ctx as never, surfaceDeps, [
+    const disposers = registerPanelsToolSurface(ctx as never, surfaceDeps, [
       'diy',
       'surface',
       'spec',

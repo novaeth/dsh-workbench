@@ -5,7 +5,7 @@ import { createDebugStore } from '@dsh-workbench/shared/host-internal/diy';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/base';
 import { createPanelsService } from '../model/service';
-import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface } from '../model/tools/tool-surface';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
 import { panelsParseTable } from '../model/tools/parse-table';
 
@@ -387,7 +387,7 @@ describe('workbench_diy · 降级', () => {
       logger: { info: () => {}, warn: () => {} },
     };
     const panels = createPanelsService({ manifests: () => [panelsUnit, demoUnit], store: createWorkspaceStore({ root: rig.root() }) });
-    registerPanelsToolFamilies(
+    registerPanelsToolSurface(
       ctx as never,
       {
         market: { installBundle: async () => rig.outcomeOf('applied') },

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstalledRoster } from '@dsh-workbench/shared/host-internal/supply';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { moduleSupplyApproval } from '../model/market-routes/market-tool-support';
 import { panelsUnit } from '../unit';
 import {
@@ -328,7 +328,7 @@ describe('workbench_modules_*：一个动词一把工具', () => {
     const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [unit('issues', 'demo')] });
 
     expect(
-      registerPanelsToolFamilies(
+      registerPanelsToolSurface(
         ctx as never,
         {
           market,

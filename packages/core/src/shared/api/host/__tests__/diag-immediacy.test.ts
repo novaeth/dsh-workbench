@@ -13,7 +13,7 @@ import { API_PREFIX } from '@dsh-workbench/shared/host-internal/base';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { registerApi } from '@dsh-workbench/shared/host-internal/runtime';
 import {
-  registerPanelsToolFamilies,
+  registerPanelsToolSurface,
   type PanelsToolSurfaceDeps,
 } from '@/modules/panels/model/tools/tool-surface';
 import { diagClientAction } from '../diag/diag-client-act';
@@ -77,7 +77,7 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
       res,
     );
     const body = JSON.parse(state.body) as { diag: { corrId: string } };
-    registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
+    registerPanelsToolSurface(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
     const tool = tools.find((one) => one.name === 'workbench_diag');
     const result = (await tool?.execute({ corrId: body.diag.corrId }, {} as never)) as Record<string, unknown>;
     vi.stubEnv('DSH_WORKBENCH_HOME', '');
@@ -103,7 +103,7 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
       step: 'suite',
       reason: '渲染炸了\n第二行',
     });
-    registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
+    registerPanelsToolSurface(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
     const tool = tools.find((one) => one.name === 'workbench_diag');
     const result = (await tool?.execute({ corrId: 'beef1234' }, {} as never)) as Record<string, unknown>;
     vi.stubEnv('DSH_WORKBENCH_HOME', '');

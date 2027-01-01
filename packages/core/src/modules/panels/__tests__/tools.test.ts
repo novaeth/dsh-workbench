@@ -9,7 +9,7 @@ import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtim
 import { panelsHandoffEntry } from '../model/unit/handoff';
 import { panelsParseTable } from '../model/tools/parse-table';
 import { WRITE_TOOLS, panelsUnit } from '../unit';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService } from '../model/service';
 import {
   PANELS_FOLLOW_TOOL,
@@ -68,7 +68,7 @@ function harness(values?: ValueHandoff, workspaceRegistry?: unknown) {
   };
   const store = createWorkspaceStore({ root: dir });
   const panels = createPanelsService({ manifests: () => UNITS, store });
-  const disposers = registerPanelsToolFamilies(
+  const disposers = registerPanelsToolSurface(
     ctx as never,
     {
       panels,
@@ -211,7 +211,7 @@ describe('workbench_panels_*：一个动词一把工具', () => {
     const panels = createPanelsService({ manifests: () => UNITS, store: createWorkspaceStore({ root: dir }) });
 
     expect(
-      registerPanelsToolFamilies(ctx as never, { panels } as unknown as PanelsToolSurfaceDeps, ['panel']),
+      registerPanelsToolSurface(ctx as never, { panels } as unknown as PanelsToolSurfaceDeps, ['panel']),
     ).toEqual([]);
   });
 });

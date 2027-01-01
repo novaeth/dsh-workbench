@@ -5,7 +5,7 @@ import { marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { PUBLISH_TIMEOUT_MS } from '../model/diy/diy-publish';
-import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface } from '../model/tools/tool-surface';
 import { createGatePassStore } from '../model/diy/diy-gate';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
@@ -1056,7 +1056,7 @@ describe('workbench_diy_publish · 注册', () => {
       },
     };
     const ctx = { get: (key: string) => (key === 'tools' ? tools : undefined) } as never;
-    registerPanelsToolFamilies(
+    registerPanelsToolSurface(
       ctx,
       {
         state: { gates: createGatePassStore() },

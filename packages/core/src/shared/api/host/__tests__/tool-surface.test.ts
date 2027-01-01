@@ -7,7 +7,6 @@ import type {
 import { createToolbox } from '@/modules/panels/model/tools/toolbox';
 import {
   PANELS_TOOL_FAMILY_IDS,
-  registerPanelsToolFamilies,
   registerPanelsToolSurface,
   type PanelsToolFamilyId,
   type PanelsToolSurfaceDeps,
@@ -123,7 +122,7 @@ function registered(surface: Surface): DshToolDefinition[] {
     diagnose: ['diag', 'diagnoseLog'],
   };
   if (surface === 'diy') registerPanelsToolSurface(ctx, deps);
-  else registerPanelsToolFamilies(ctx, deps, familyOf[surface]);
+  else registerPanelsToolSurface(ctx, deps, familyOf[surface]);
   if (surface !== 'diy') return seen;
   const family = new Set<string>(DIY_PACK_TOOLS);
   return seen.filter((tool) => family.has(tool.name));

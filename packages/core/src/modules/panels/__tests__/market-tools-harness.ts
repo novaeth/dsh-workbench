@@ -23,7 +23,7 @@ import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import type { MarketSourceGateway } from '../model/market-routes/market-tools';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 
 const WORKBENCH_DEPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   '@dsh-workbench/core': {
@@ -275,7 +275,7 @@ export function harness(options: {
     registered,
     fake,
     warnings,
-    disposers: registerPanelsToolFamilies(
+    disposers: registerPanelsToolSurface(
       ctx as never,
       {
         market,

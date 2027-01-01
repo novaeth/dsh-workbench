@@ -9,7 +9,7 @@ import type {
 } from '@dsh-workbench/shared/host-internal/base';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { diagHistoryOf, DIAG_HISTORY_LIMIT } from '../tools/diag-tool';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
 import type { DiagHost, DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host-internal/runtime';
 
 function recordOf(ts: number, code = 'MODULE_UNREADABLE', corrId = `c-${String(ts)}`): DiagRecord {
@@ -19,7 +19,7 @@ function recordOf(ts: number, code = 'MODULE_UNREADABLE', corrId = `c-${String(t
 const DESKTOP: DiagHost = { profile: 'desktop', deployment: 'desktop', pid: 999 };
 
 function diagToolsOf(ctx: DshHostContext): Array<() => void> {
-  return registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
+  return registerPanelsToolSurface(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diag']);
 }
 
 function withHost(record: DiagRecord, host: DiagHost): DiagRecord {

@@ -9,7 +9,7 @@ import { PLAN_APPROVAL_FIELDS, README_SECTION_KEYS, SHOT_KINDS } from '@dsh-work
 import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES, planBaselineOf } from '../model/flow/definitions';
 import { confirmVerdictFor, planStep } from '../model/flow/plan';
 import { createDiyFlowRuns } from '../model/flow/runs';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { panelsParseTable } from '../model/tools/parse-table';
 import { DIY_PLAN_TOOL } from '../unit';
 
@@ -56,7 +56,7 @@ function rig(
     flow: DIY_BOARD_FLOW,
     onEnd: () => {},
   });
-  registerPanelsToolFamilies(ctx, { diyRuns: wrap(runs) } as unknown as PanelsToolSurfaceDeps, ['plan']);
+  registerPanelsToolSurface(ctx, { diyRuns: wrap(runs) } as unknown as PanelsToolSurfaceDeps, ['plan']);
   const exec = { agent: { session: { id: 's-1' } } } as unknown as DshToolRunContext;
   return { tool: registered[0], runs, exec };
 }

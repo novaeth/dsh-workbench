@@ -4,7 +4,7 @@ import type {
   DshToolDefinition,
   DshToolRunContext,
 } from '@dsh-workbench/shared/host-internal/base';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL } from '../unit';
 
 function setup() {
@@ -62,7 +62,7 @@ function setup() {
     closedPackOf: () => undefined,
     deniedTools: () => [],
   };
-  registerPanelsToolFamilies(ctx, { toolbox } as unknown as PanelsToolSurfaceDeps, ['toolbox']);
+  registerPanelsToolSurface(ctx, { toolbox } as unknown as PanelsToolSurfaceDeps, ['toolbox']);
   const exec = {
     agent: { session: { id: 's1', header: { cwd: '/w/proj/sub' } } },
   } as unknown as DshToolRunContext;

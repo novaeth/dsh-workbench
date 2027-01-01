@@ -2,7 +2,7 @@ import type { DshHostContext, LongTaskTreeRegistry } from '@dsh-workbench/shared
 import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { ValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { PanelsToolDescriptor, PanelsToolRuntimeDeps, AnyPanelsToolDescriptor, LongTaskRunsLookup } from './tool-descriptor';
+import type { PanelsToolDescriptor, AnyPanelsToolDescriptor, LongTaskRunsLookup } from './tool-descriptor';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { panelsToolDefinitionsOf, registerDefinitions, withToolRegistry } from './tool-registry-guard';
@@ -222,27 +222,8 @@ export const PANELS_TOOL_FAMILY_IDS: readonly PanelsToolFamilyId[] = Object.keys
   PANELS_TOOL_FAMILIES,
 ) as PanelsToolFamilyId[];
 
-function bindDescriptor<Runtime>(
-  descriptor: PanelsToolDescriptor<Runtime>,
-  deps: PanelsToolRuntimeDeps,
-): PanelsToolDescriptor<Runtime> {
-  const runtime = deps as unknown as Runtime;
-  return {
-    ...descriptor,
-    description:
-      typeof descriptor.description === 'function' ? descriptor.description(runtime) : descriptor.description,
-    parameters:
-      typeof descriptor.parameters === 'function' ? descriptor.parameters(runtime) : descriptor.parameters,
-    execute: (raw, exec) => descriptor.execute(raw, exec, runtime),
-  };
-}
-
-export function panelsToolDescriptorsOf(deps?: PanelsToolRuntimeDeps): readonly AnyPanelsToolDescriptor[] {
-  const families = PANELS_TOOL_FAMILY_IDS.map((id) => PANELS_TOOL_FAMILIES[id]);
-  if (deps === undefined) return families.flat();
-  return families.flatMap((family) =>
-    (family as readonly PanelsToolDescriptor<PanelsToolRuntimeDeps>[]).map((descriptor) => bindDescriptor(descriptor, deps)),
-  );
+export function panelsToolDescriptorsOf(): readonly AnyPanelsToolDescriptor[] {
+  return PANELS_TOOL_FAMILY_IDS.flatMap((id) => PANELS_TOOL_FAMILIES[id]);
 }
 
 interface PanelsToolSurfaceEntry {
@@ -274,14 +255,10 @@ function surfaceEntriesOf(
   ).map((entry) => ({ descriptors: entry.descriptors, runtime: entry.runtimeOf(ctx, deps) }));
 }
 
-export function registerPanelsToolSurface(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): Array<() => void> {
-  return compilePanelsToolSurface(ctx, '跳过面板工具注册', surfaceEntriesOf(ctx, deps));
-}
-
-export function registerPanelsToolFamilies(
+export function registerPanelsToolSurface(
   ctx: DshHostContext,
   deps: PanelsToolSurfaceDeps,
-  families: readonly PanelsToolFamilyId[],
+  families?: readonly PanelsToolFamilyId[],
 ): Array<() => void> {
   return compilePanelsToolSurface(ctx, '跳过面板工具注册', surfaceEntriesOf(ctx, deps, families));
 }

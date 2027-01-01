@@ -7,7 +7,7 @@ import type {
   DshToolDefinition,
   DshToolRegistry,
 } from '@dsh-workbench/shared/host-internal/base';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../tools/tool-surface';
 import { LOGS_TOOL } from '../../unit';
 
 const RUN = 'run-20261213T023433691Z-1-1.log';
@@ -67,7 +67,7 @@ function toolWith(): DshToolDefinition {
     },
     logger: { warn: () => {} },
   } as unknown as DshHostContext;
-  registerPanelsToolFamilies(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diagnoseLog']);
+  registerPanelsToolSurface(ctx, {} as unknown as PanelsToolSurfaceDeps, ['diagnoseLog']);
   return registered[0] as DshToolDefinition;
 }
 

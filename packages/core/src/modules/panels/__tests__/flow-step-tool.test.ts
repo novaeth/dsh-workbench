@@ -8,7 +8,7 @@ import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/base
 import { DIY_BOARD_FLOW, DIY_TWEAK_FLOW, DIY_WRITE_RECORD_FLOW, type DiyFlow } from '../model/flow/definitions';
 import { nextStepTextOf } from '../model/flow/definitions';
 import { createDiyFlowRuns } from '../model/flow/runs';
-import { registerPanelsToolFamilies, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
+import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 
 const exec = { agent: { session: { id: 's-1' } } } as unknown as DshToolRunContext;
 const BASELINE = {
@@ -37,7 +37,7 @@ function rig(moduleDirectoryOf?: (unit: string) => Promise<string | null>, flow:
   const ctx = {
     get: (key: string) => (key === 'tools' ? { register: (tool: unknown) => { registered.push(tool); return () => {}; } } : undefined),
   } as never;
-  registerPanelsToolFamilies(
+  registerPanelsToolSurface(
     ctx,
     {
       diyRuns: runs,
