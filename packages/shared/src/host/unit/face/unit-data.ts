@@ -80,14 +80,22 @@ export function scopedDataReader(
   };
   const denyOf = (value: string, write = false): DataFailure =>
     originOf(value) === undefined ? unreadable(value) : denied(value, write);
-  const shapedPlan = (plan: RequestPlan): string | undefined =>
-    typeof plan === 'object' && plan !== null && Array.isArray(plan.steps) ? undefined : '计划要是对象且带 steps';
+  const checkedRecipeOf = (
+    recipe: RequestRecipe,
+    write = false,
+  ): { readonly recipe: RequestRecipe } | { readonly failure: DataFailure } => {
+    const resolved = resolveRecipeOf(recipe, sites);
+    if (!resolved.ok) return { failure: unresolved(resolved.problem) };
+    if (!allows(resolved.value.origin)) return { failure: denyOf(resolved.value.origin, write) };
+    return { recipe: resolved.value };
+  };
   const planInputOf = (
     plan: RequestPlan,
     write: boolean,
   ): { readonly plan: RequestPlan } | { readonly failure: PlanResults } => {
-    const bad = shapedPlan(plan);
-    if (bad !== undefined) return { failure: allSame(plan, { code: 'invalid-request', message: bad }) };
+    if (typeof plan !== 'object' || plan === null || !Array.isArray(plan.steps)) {
+      return { failure: allSame(plan, { code: 'invalid-request', message: '计划要是对象且带 steps' }) };
+    }
     const resolved = resolvePlanOf(plan, sites);
     if (!resolved.ok) return { failure: allSame(plan, unresolved(resolved.problem).error) };
     if (!allows(resolved.value.origin)) return { failure: planDenied(plan, resolved.value.origin, write) };
@@ -107,20 +115,14 @@ export function scopedDataReader(
       return data.read<T>(request, options);
     },
     request: <T = unknown>(recipe: RequestRecipe, overrides?: CallOverrides, options?: DataCallOptions) => {
-      const resolved = resolveRecipeOf(recipe, sites);
-      if (!resolved.ok) return Promise.resolve(unresolved(resolved.problem));
-      if (!allows(resolved.value.origin)) return Promise.resolve(denyOf(resolved.value.origin));
-      return data.request<T>(resolved.value, overrides, options);
+      const checked = checkedRecipeOf(recipe);
+      if ('failure' in checked) return Promise.resolve(checked.failure);
+      return data.request<T>(checked.recipe, overrides, options);
     },
     requestMany: <T = unknown>(recipe: RequestRecipe, calls: RecipeCalls, options?: DataCallOptions) => {
-      const resolved = resolveRecipeOf(recipe, sites);
-      if (!resolved.ok) {
-        return Promise.resolve(failuresOf(calls, unresolved(resolved.problem).error));
-      }
-      if (!allows(resolved.value.origin)) {
-        return Promise.resolve(failuresOf(calls, denyOf(resolved.value.origin).error));
-      }
-      return data.requestMany<T>(resolved.value, calls, options);
+      const checked = checkedRecipeOf(recipe);
+      if ('failure' in checked) return Promise.resolve(failuresOf(calls, checked.failure.error));
+      return data.requestMany<T>(checked.recipe, calls, options);
     },
     plan: (plan: RequestPlan, options?: DataCallOptions) => {
       const input = planInputOf(plan, false);
@@ -128,16 +130,16 @@ export function scopedDataReader(
       return data.plan(input.plan, options);
     },
     submit: <T = unknown>(recipe: RequestRecipe, overrides?: CallOverrides, options?: DataCallOptions) => {
-      const resolved = resolveRecipeOf(recipe, sites);
-      if (!resolved.ok) return Promise.resolve(unresolved(resolved.problem));
-      if (!allows(resolved.value.origin)) return Promise.resolve(denyOf(resolved.value.origin, true));
-      return data.submit<T>(resolved.value, overrides, options);
+      const checked = checkedRecipeOf(recipe, true);
+      if ('failure' in checked) return Promise.resolve(checked.failure);
+      return data.submit<T>(checked.recipe, overrides, options);
     },
     submitPlan: (plan: RequestPlan, options: SubmitPlanOptions) => {
       const input = planInputOf(plan, true);
       if ('failure' in input) return Promise.resolve(input.failure);
       return data.submitPlan(input.plan, options);
     },
+    ...(data.dispose === undefined ? {} : { dispose: () => data.dispose?.() }),
   };
   return scoped;
 }

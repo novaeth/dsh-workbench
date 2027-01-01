@@ -65,29 +65,46 @@ export async function confirmEachStep(
   return out as PlanResults;
 }
 
-export function createFailingDataReader(
-  error: DataError,
-  options: { readonly confirmFirstStep?: boolean } = {},
-): DataReader {
-  const failure: DataFailure = { ok: false, error };
+interface ReaderBehaviour {
+  read<T = unknown>(request: DataRequest, index: number): Promise<DataResult<T>>;
+  request<T = unknown>(recipe: RequestRecipe, overrides: CallOverrides | undefined, index: number): Promise<DataResult<T>>;
+  requestMany<T = unknown>(recipe: RequestRecipe, calls: RecipeCalls, index: number): Promise<RecipeResults<T>>;
+  submit<T = unknown>(recipe: RequestRecipe, overrides: CallOverrides | undefined, index: number): Promise<DataResult<T>>;
+  plan(request: RequestPlan, index: number): Promise<PlanResults>;
+  submitPlan(request: RequestPlan, options: SubmitPlanOptions): Promise<PlanResults>;
+}
+
+function readerOf(behaviour: ReaderBehaviour): DataReader {
+  let count = 0;
+  const next = (): number => {
+    count += 1;
+    return count - 1;
+  };
   return {
-    async read<T = unknown>(): Promise<DataResult<T>> {
-      return failure;
-    },
-    async request<T = unknown>(): Promise<DataResult<T>> {
-      return failure;
-    },
-    async requestMany<T = unknown>(_recipe: RequestRecipe, calls: RecipeCalls): Promise<RecipeResults<T>> {
-      return filled(Object.keys(calls), failure) as RecipeResults<T>;
-    },
-    async submit<T = unknown>(): Promise<DataResult<T>> {
-      return failure;
-    },
-    async plan(request: RequestPlan): Promise<PlanResults> {
-      return allSame(request, error);
-    },
-    async submitPlan(request: RequestPlan, submitOptions: SubmitPlanOptions): Promise<PlanResults> {
-      if (options.confirmFirstStep === true) {
+    read: <T = unknown>(request: DataRequest) => behaviour.read<T>(request, next()),
+    request: <T = unknown>(recipe: RequestRecipe, overrides?: CallOverrides) =>
+      behaviour.request<T>(recipe, overrides, next()),
+    requestMany: <T = unknown>(recipe: RequestRecipe, calls: RecipeCalls) =>
+      behaviour.requestMany<T>(recipe, calls, next()),
+    submit: <T = unknown>(recipe: RequestRecipe, overrides?: CallOverrides) =>
+      behaviour.submit<T>(recipe, overrides, next()),
+    plan: (request: RequestPlan) => behaviour.plan(request, next()),
+    submitPlan: (request: RequestPlan, options: SubmitPlanOptions) => behaviour.submitPlan(request, options),
+  };
+}
+
+function failingReaderBehaviour(error: DataError, confirmFirstStep: boolean): ReaderBehaviour {
+  const failure: DataFailure = { ok: false, error };
+  const failed = async <T>(): Promise<DataResult<T>> => failure;
+  return {
+    read: failed,
+    request: failed,
+    requestMany: async <T>(_recipe: RequestRecipe, calls: RecipeCalls) =>
+      filled(Object.keys(calls), failure) as RecipeResults<T>,
+    submit: failed,
+    plan: async (request: RequestPlan) => allSame(request, error),
+    submitPlan: async (request: RequestPlan, submitOptions: SubmitPlanOptions) => {
+      if (confirmFirstStep) {
         const first = request.steps[0];
         if (first !== undefined) await submitOptions.confirm(first, 0);
       }
@@ -96,32 +113,27 @@ export function createFailingDataReader(
   };
 }
 
+export function createFailingDataReader(
+  error: DataError,
+  options: { readonly confirmFirstStep?: boolean } = {},
+): DataReader {
+  return readerOf(failingReaderBehaviour(error, options.confirmFirstStep === true));
+}
+
 export function createNoopDataReader(): DataReader {
   return createFailingDataReader(NO_DATA.error, { confirmFirstStep: true });
 }
 
 export function createMarkerDataReader(marker: unknown): DataReader {
   const success = <T>(): DataResult<T> => ({ ok: true, data: marker as unknown as T });
-  return {
-    async read<T = unknown>(_request: DataRequest): Promise<DataResult<T>> {
-      return success<T>();
-    },
-    async request<T = unknown>(_recipe: RequestRecipe): Promise<DataResult<T>> {
-      return success<T>();
-    },
-    async requestMany<T = unknown>(_recipe: RequestRecipe, _calls: RecipeCalls): Promise<RecipeResults<T>> {
-      return {};
-    },
-    async submit<T = unknown>(_recipe: RequestRecipe): Promise<DataResult<T>> {
-      return success<T>();
-    },
-    async plan(): Promise<PlanResults> {
-      return {};
-    },
-    submitPlan(request: RequestPlan, submitOptions: SubmitPlanOptions): Promise<PlanResults> {
-      return confirmEachStep(request, submitOptions.confirm, () => marker);
-    },
-  };
+  return readerOf({
+    read: async () => success(),
+    request: async () => success(),
+    requestMany: async () => ({}),
+    submit: async () => success(),
+    plan: async () => ({}),
+    submitPlan: (request, submitOptions) => confirmEachStep(request, submitOptions.confirm, () => marker),
+  });
 }
 
 export function createFakeDataReader(
@@ -133,35 +145,31 @@ export function createFakeDataReader(
 } {
   const requests: DataRequest[] = [];
   const calls: RecipeCall[] = [];
-  const answer = (call: RecipeCall): unknown =>
-    typeof recipeReply === 'function' ? recipeReply(call, calls.length - 1) : recipeReply;
-  const reader = {
-    async read(request: DataRequest): Promise<unknown> {
+  const answerOf = (call: RecipeCall, index: number): unknown =>
+    typeof recipeReply === 'function' ? recipeReply(call, index) : recipeReply;
+  const record = (kind: RecipeCall['kind'], recipe: RequestRecipe, record_?: Partial<RecipeCall>): RecipeCall => {
+    const call: RecipeCall = { kind, recipe, ...record_ };
+    calls.push(call);
+    return call;
+  };
+  const reader = readerOf({
+    read: async <T = unknown>(request: DataRequest, index: number): Promise<DataResult<T>> => {
       requests.push(request);
-      return typeof reply === 'function' ? reply(request, requests.length - 1) : reply;
+      return (typeof reply === 'function' ? reply(request, index) : reply) as DataResult<T>;
     },
-    async request(recipe: RequestRecipe, overrides?: CallOverrides): Promise<unknown> {
-      calls.push({ kind: 'request', recipe, overrides });
-      return answer(calls[calls.length - 1] as RecipeCall);
+    request: async <T = unknown>(recipe: RequestRecipe, overrides: CallOverrides | undefined, index: number) =>
+      answerOf(record('request', recipe, { overrides }), index) as DataResult<T>,
+    requestMany: async <T = unknown>(recipe: RequestRecipe, plan: RecipeCalls, index: number) => {
+      const answered = answerOf(record('many', recipe, { calls: plan }), index);
+      return (typeof answered === 'object' && answered !== null && !('ok' in answered)
+        ? answered
+        : filled(Object.keys(plan), answered)) as RecipeResults<T>;
     },
-    async requestMany(recipe: RequestRecipe, plan: RecipeCalls): Promise<RecipeResults> {
-      calls.push({ kind: 'many', recipe, calls: plan });
-      const answered = answer(calls[calls.length - 1] as RecipeCall);
-      return typeof answered === 'object' && answered !== null && !('ok' in answered)
-        ? (answered as RecipeResults)
-        : filled(Object.keys(plan), answered);
-    },
-    async submit(recipe: RequestRecipe, overrides?: CallOverrides): Promise<unknown> {
-      calls.push({ kind: 'submit', recipe, overrides });
-      return answer(calls[calls.length - 1] as RecipeCall);
-    },
-    async plan(request: RequestPlan): Promise<PlanResults> {
-      return Object.fromEntries(request.steps.map((step) => [step.name, { ok: true, data: null }]));
-    },
-    submitPlan(request: RequestPlan, submitOptions: SubmitPlanOptions): Promise<PlanResults> {
-      return confirmEachStep(request, submitOptions.confirm, () => null);
-    },
-  } as unknown as DataReader;
+    submit: async <T = unknown>(recipe: RequestRecipe, overrides: CallOverrides | undefined, index: number) =>
+      answerOf(record('submit', recipe, { overrides }), index) as DataResult<T>,
+    plan: async (request) => Object.fromEntries(request.steps.map((step) => [step.name, { ok: true, data: null }])),
+    submitPlan: (request, submitOptions) => confirmEachStep(request, submitOptions.confirm, () => null),
+  }) as unknown as DataReader & { requests: DataRequest[]; calls: RecipeCall[] };
   return Object.assign(reader, { requests, calls });
 }
 
