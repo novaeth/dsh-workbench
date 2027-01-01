@@ -3,6 +3,34 @@ export interface LifetimeTicket {
   current(): boolean;
 }
 
+export interface LatestTicketSequence {
+  latest(): LifetimeTicket;
+  invalidate(): void;
+  reset(): void;
+  currentId(): number;
+}
+
+export function createLatestTicketSequence(): LatestTicketSequence {
+  let seq = 0;
+  let newest: LifetimeTicket | null = null;
+  return {
+    latest() {
+      seq += 1;
+      const ticket: LifetimeTicket = { id: seq, current: () => newest === ticket };
+      newest = ticket;
+      return ticket;
+    },
+    invalidate() {
+      newest = null;
+    },
+    reset() {
+      newest = null;
+      seq = 0;
+    },
+    currentId: () => newest?.id ?? seq,
+  };
+}
+
 export interface Lifetime {
   readonly disposed: boolean;
   readonly started: boolean;
@@ -16,8 +44,7 @@ export interface Lifetime {
 export function createLifetime(): Lifetime {
   let disposed = false;
   let started = false;
-  let seq = 0;
-  let newest: LifetimeTicket | null = null;
+  const tickets = createLatestTicketSequence();
   const cleanups: (() => void)[] = [];
   return {
     get disposed() {
@@ -44,21 +71,16 @@ export function createLifetime(): Lifetime {
       };
     },
     latest() {
-      seq += 1;
-      const ticket: LifetimeTicket = {
-        id: seq,
-        current: () => !disposed && newest === ticket,
-      };
-      if (!disposed) newest = ticket;
-      return ticket;
+      const ticket = tickets.latest();
+      return { id: ticket.id, current: () => !disposed && ticket.current() };
     },
     invalidateLatest() {
-      newest = null;
+      tickets.invalidate();
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      newest = null;
+      tickets.invalidate();
       for (const fn of cleanups.splice(0).reverse()) fn();
     },
   };

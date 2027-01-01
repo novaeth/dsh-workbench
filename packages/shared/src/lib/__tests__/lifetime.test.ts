@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLifetime } from '../lifetime';
+import { createLatestTicketSequence, createLifetime } from '../lifetime';
 
 describe('createLifetime', () => {
   it('startOnce 只跑一次，dispose 逆序清理且幂等', () => {
@@ -46,5 +46,23 @@ describe('createLifetime', () => {
     lifetime.dispose();
     expect(third.current()).toBe(false);
     expect(lifetime.latest().current()).toBe(false);
+  });
+});
+
+describe('createLatestTicketSequence', () => {
+  it('新票作废旧票，invalidate 与 reset 让序号归零', () => {
+    const tickets = createLatestTicketSequence();
+    const first = tickets.latest();
+    const second = tickets.latest();
+    expect(first.current()).toBe(false);
+    expect(second.current()).toBe(true);
+    expect([first.id, second.id]).toEqual([1, 2]);
+    expect(tickets.currentId()).toBe(2);
+    tickets.invalidate();
+    expect(second.current()).toBe(false);
+    expect(tickets.currentId()).toBe(2);
+    tickets.reset();
+    expect(tickets.currentId()).toBe(0);
+    expect(tickets.latest().id).toBe(1);
   });
 });

@@ -1,7 +1,6 @@
 import { browserTimers, type TimerFns } from '@/kernel/client/store-kit';
-import { messageOf, writeFailureOf } from '@dsh-workbench/shared';
+import { createLifetime, messageOf, writeFailureOf } from '@dsh-workbench/shared';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
-import { createLatestTickets } from './latest-ticket';
 
 export type ReadOutcome<T> =
   | { readonly kind: 'ok'; readonly value: T }
@@ -32,7 +31,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
   const clock: ReadClock = options.clock ?? browserTimers;
   let controller: AbortController | null = null;
   let timeout: unknown | null = null;
-  const tickets = createLatestTickets();
+  const tickets = createLifetime();
 
   const clearTimer = (): void => {
     if (timeout === null) return;
@@ -53,7 +52,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
     },
     async run(read) {
       abortCurrent();
-      const id = tickets.open();
+      const ticket = tickets.latest();
       const current = new AbortController();
       controller = current;
       if (options.timeoutMs !== undefined) {
@@ -61,14 +60,14 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
       }
       try {
         const response = await read(current.signal);
-        if (!id.current()) return { kind: 'aborted', timedOut: false, message: '' };
+        if (!ticket.current()) return { kind: 'aborted', timedOut: false, message: '' };
         if (response === undefined) return { kind: 'empty' };
         if (response.ok) return { kind: 'ok', value: response as unknown as T };
         const failure = writeFailureOf(response);
         return { kind: 'error', error: errorWithDiagOf(failure) };
       } catch (error) {
         const message = messageOf(error);
-        if (!id.current()) return { kind: 'aborted', timedOut: false, message };
+        if (!ticket.current()) return { kind: 'aborted', timedOut: false, message };
         if (current.signal.aborted) return { kind: 'aborted', timedOut: true, message };
         return { kind: 'error', error: { code: 'network', message } };
       } finally {
@@ -79,7 +78,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
       }
     },
     cancel() {
-      tickets.invalidate();
+      tickets.invalidateLatest();
       abortCurrent();
     },
   };

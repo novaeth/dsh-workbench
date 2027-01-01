@@ -1,6 +1,6 @@
+import { createLifetime } from '@dsh-workbench/shared';
 import { createRetrySchedule } from './retry-schedule';
 import { createListeners } from '@/kernel/client/store-kit';
-import { createLatestTickets } from './latest-ticket';
 
 export interface FactBackedStore<T> {
   subscribe(listener: () => void): () => void;
@@ -32,7 +32,7 @@ export function createFactBackedStore<T>(options: FactBackedStoreOptions<T>): Fa
   let watchers = 0;
   let running = false;
   let stopFact: (() => void) | null = null;
-  const runs = createLatestTickets();
+  const runs = createLifetime();
   const retry = options.retry;
   const schedule =
     retry === undefined
@@ -51,7 +51,7 @@ export function createFactBackedStore<T>(options: FactBackedStoreOptions<T>): Fa
   };
   const run = async (): Promise<void> => {
     schedule?.clear();
-    const ticket = runs.open();
+    const ticket = runs.latest();
     const outcome = await options.refresh();
     if (!running || !ticket.current()) return;
     if (outcome === false) {
@@ -73,7 +73,7 @@ export function createFactBackedStore<T>(options: FactBackedStoreOptions<T>): Fa
   const stop = (): void => {
     if (!running) return;
     running = false;
-    runs.invalidate();
+    runs.invalidateLatest();
     schedule?.reset();
     stopFact?.();
     stopFact = null;

@@ -1,4 +1,4 @@
-import { createLatestTickets } from '../data/latest-ticket';
+import { createLatestTicketSequence } from '@dsh-workbench/shared';
 
 export interface CapabilityReadTicket {
   readonly force: boolean;
@@ -17,14 +17,14 @@ export interface CapabilityReadBook {
 }
 
 export function createCapabilityReadBook(): CapabilityReadBook {
-  const epochs = createLatestTickets();
-  const reads = createLatestTickets();
+  const epochs = createLatestTicketSequence();
+  const reads = createLatestTicketSequence();
   let newestForceSeq = -1;
   let lastForceDone = 0;
   let shared: { readonly force: boolean; readonly epoch: number; readonly promise: Promise<unknown> } | null = null;
 
   function open(force: boolean): CapabilityReadTicket {
-    const seq = reads.open().id;
+    const seq = reads.latest().id;
     if (force) newestForceSeq = seq;
     return { force, seq, epoch: epochs.currentId() };
   }
@@ -54,7 +54,7 @@ export function createCapabilityReadBook(): CapabilityReadBook {
 
   function reset(): void {
     shared = null;
-    epochs.open();
+    epochs.latest();
     reads.reset();
     newestForceSeq = -1;
     lastForceDone = 0;
@@ -67,7 +67,7 @@ export function createCapabilityReadBook(): CapabilityReadBook {
     share,
     epoch: () => epochs.currentId(),
     bumpEpoch: () => {
-      epochs.open();
+      epochs.latest();
     },
     reset,
   };

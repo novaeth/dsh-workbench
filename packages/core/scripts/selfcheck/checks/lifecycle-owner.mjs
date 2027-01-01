@@ -9,6 +9,7 @@ const ALLOWED = new Set([
 ]);
 
 const FLAG = /\blet\s+(?:disposed|started|stopped|cancelled)\b/;
+const LOCAL_TICKET = /\b(?:interface|type)\s+LatestTicket\b|\bcreateLatestTickets\s*\(/;
 
 function sourceFiles() {
   const out = [];
@@ -31,7 +32,7 @@ function findings() {
     if (ALLOWED.has(rel)) continue;
     const source = readFileSync(file, 'utf8');
     source.split('\n').forEach((line, index) => {
-      if (FLAG.test(line)) out.push(`${rel}:${index + 1}`);
+      if (FLAG.test(line) || LOCAL_TICKET.test(line)) out.push(`${rel}:${index + 1}`);
     });
   }
   return out;
