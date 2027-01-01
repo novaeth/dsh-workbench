@@ -1,10 +1,8 @@
 import { basename } from 'node:path';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
-import { needsOf as needsOfManifest } from '@dsh-workbench/shared/host-internal/base';
-import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
+import { marketPackageNameOf, needsOf as needsOfManifest } from '@dsh-workbench/shared/host-internal/base';
 import { hasModuleRow, isEffectiveApplication } from '@dsh-workbench/shared/host-internal/profile';
-import { marketSpecPackage } from '@dsh-workbench/shared/host-internal/supply';
 import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { noteInstalled } from './market-adopt';
@@ -119,7 +117,7 @@ export function createMarketBundles(
   ): Promise<BundleInstallOutcome> {
     logger?.info?.(`[dsh-workbench] ${mode === 'install' ? '安装' : '替换'}组合包：${spec}`);
     const manager = requireBundles();
-    const pkg = marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? '';
+    const pkg = marketPackageNameOf(spec);
     let installedForRegistry: { readonly registry?: string | undefined } | undefined;
     if (pkg !== '') {
       if (mode === 'install') {

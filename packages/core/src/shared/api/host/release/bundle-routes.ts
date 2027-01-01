@@ -1,4 +1,5 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { marketPackageNameOf } from '@dsh-workbench/shared/host-internal/base';
 import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import { adaptersOf, type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { param, type RouteHandler } from '@dsh-workbench/shared/host-internal/runtime';
@@ -96,7 +97,7 @@ export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
         error: { code: 'workbench/bad-inspection', message: '插件管理器回的预检结果看不懂。' },
       };
     }
-    const pkg = supply.env.splitNpmSpec(spec)?.name ?? '';
+    const pkg = marketPackageNameOf(spec);
     const profileDir = supply.modules.profileDirOf(ctx);
     const installedRegistry = (() => {
       if (pkg === '') return undefined;

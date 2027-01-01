@@ -1,8 +1,7 @@
 import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { PackageRoute } from '@dsh-workbench/shared/host-internal/supply';
-import { splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
-import { marketSpecPackage } from '@dsh-workbench/shared/host-internal/supply';
+import { marketPackageNameOf } from '@dsh-workbench/shared/host-internal/base';
 import type { BundleInstallOptions } from '../market-transaction/market-types';
 
 export type RoutePlanMode = 'install' | 'replace';
@@ -39,7 +38,7 @@ export interface RoutePlanSource {
 }
 
 export function pkgNameOf(spec: string): string {
-  return marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? spec.trim();
+  return marketPackageNameOf(spec);
 }
 
 function probeOf(

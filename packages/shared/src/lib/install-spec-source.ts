@@ -148,3 +148,7 @@ export function installSpecPackageOf(spec: string): string | undefined {
   if (source.kind === 'other') return pathPackageOf(text)?.replace(/\.(?:tgz|tar\.gz|tar)$/iu, '');
   return body;
 }
+
+export function marketPackageNameOf(spec: string): string {
+  return installSpecPackageOf(spec) ?? spec.trim();
+}

@@ -1,4 +1,4 @@
-import { installSpecPackageOf, localSpecPathOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { localSpecPathOf, marketPackageNameOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstallFailure, PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
@@ -72,7 +72,7 @@ export interface BundleInstallDeps {
 
 export function bundleNameOf(change: BundleChange, spec: string): string {
   if (change.bundle !== undefined && change.bundle !== '') return change.bundle;
-  return installSpecPackageOf(spec) ?? spec;
+  return marketPackageNameOf(spec);
 }
 
 function installedPluginName(spec: string, pkg: string, files: PluginFiles | undefined): string | undefined {
