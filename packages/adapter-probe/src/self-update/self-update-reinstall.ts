@@ -1,7 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { basename, dirname } from 'node:path';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
-import { acquireUpdateLease, activeHostLeases } from '@dsh-workbench/shared/host-internal/runtime';
+import { acquireUpdateLease, activeHostLeases, pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
 import { type ProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import {
   clearReinstallRecord,
@@ -41,7 +41,6 @@ export async function reinstallProfileWhenIdle(
   if (install === undefined) return 'not-needed';
   const log = deps.log ?? (() => undefined);
   const now = deps.now ?? (() => new Date().toISOString());
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const file = reinstallRecordFile(dirname(plan.markerPath));
   const prior = readReinstallRecord(file);
   if (prior === undefined) writeRecord(file, 'pending', plan, now(), log);
@@ -49,14 +48,20 @@ export async function reinstallProfileWhenIdle(
     log(`profile 重装已经连续失败 ${String(prior?.attempts)} 次，先不再自动重试`);
     return 'failed';
   }
-  const deadline = Date.parse(now()) + (deps.waitMs ?? SELF_UPDATE_REINSTALL_WAIT_MS);
   let idle = 0;
-  for (;;) {
-    idle = activeHostLeases(plan.profileDir).length === 0 ? idle + 1 : 0;
-    if (idle >= SELF_UPDATE_REINSTALL_IDLE_POLLS) break;
-    if (Date.parse(now()) >= deadline) return 'pending';
-    await sleep(deps.pollMs ?? SELF_UPDATE_REINSTALL_POLL_MS);
-  }
+  const reached = await pollUntil(
+    () => {
+      idle = activeHostLeases(plan.profileDir).length === 0 ? idle + 1 : 0;
+      return idle >= SELF_UPDATE_REINSTALL_IDLE_POLLS;
+    },
+    {
+      waitMs: deps.waitMs ?? SELF_UPDATE_REINSTALL_WAIT_MS,
+      pollMs: deps.pollMs ?? SELF_UPDATE_REINSTALL_POLL_MS,
+      now: () => Date.parse(now()),
+      ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
+    },
+  );
+  if (reached === 'timeout') return 'pending';
   let lease;
   try {
     lease = acquireUpdateLease({ root: dirname(plan.markerPath), pid: process.pid, kind: 'reinstall' });

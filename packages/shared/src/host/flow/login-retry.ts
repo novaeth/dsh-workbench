@@ -1,5 +1,6 @@
 import type { FlowAction, FlowActionContext } from './types.js';
 import { now } from '../runtime/time.js';
+import { sleep as waitMs } from '../runtime/wait.js';
 
 
 export interface LoginRetryOptions {
@@ -34,22 +35,9 @@ function defaultLoginUrl(error: unknown): string | undefined {
   return /^https?:\/\//i.test(direct) ? direct : undefined;
 }
 
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(new Error('已停止'));
-      return;
-    }
-    const onAbort = (): void => {
-      clearTimeout(timer);
-      reject(new Error('已停止'));
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, Math.max(0, ms));
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
+async function pauseUntil(ms: number, signal: AbortSignal): Promise<void> {
+  await waitMs(ms, { signal });
+  if (signal.aborted) throw new Error('已停止');
 }
 
 function waitForAbort(signal: AbortSignal): Promise<never> {
@@ -72,7 +60,7 @@ export function withLoginRetry(
   const isAuthError = options.isAuthError ?? defaultIsAuthError;
   const loginUrlOf = options.loginUrlOf ?? defaultLoginUrl;
   const announce = options.announce ?? defaultAnnounce;
-  const pause = options.sleep ?? sleep;
+  const pause = options.sleep ?? pauseUntil;
 
   return async (input, context: FlowActionContext) => {
     const startedAt = now();

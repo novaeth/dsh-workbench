@@ -25,3 +25,4 @@ export * from '../host/runtime/version/verified-dsh.js';
 export * from '../host/runtime/version/version-facts.js';
 export * from '../host/runtime/version/version-range.js';
 export * from '../host/runtime/version/version.js';
+export * from '../host/runtime/wait.js';

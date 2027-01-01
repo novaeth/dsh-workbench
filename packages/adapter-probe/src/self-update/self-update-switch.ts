@@ -1,6 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { basename, dirname } from 'node:path';
-import { activeHostLeases, dshRequirementRecordOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { activeHostLeases, dshRequirementRecordOf, pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   clearReinstallRecord,
   ensureReleaseAge,
@@ -69,25 +69,42 @@ async function waitOutInUse(
   deps: SelfUpdateStepContext['deps'],
   now: () => string,
 ): Promise<{ readonly ok: true; readonly waited: boolean } | { readonly ok: false; readonly detail: string }> {
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const deadline = Date.parse(now()) + (deps.inUseWaitMs ?? SELF_UPDATE_INUSE_WAIT_MS);
+  let failed: unknown;
   let waited = false;
-  for (;;) {
-    try {
-      run();
-      return { ok: true, waited };
-    } catch (error) {
-      if (!inUse(error)) return { ok: false, detail: `切换失败：${messageOf(error)}` };
-      if (Date.parse(now()) >= deadline) {
-        return {
-          ok: false,
-          detail: '更新需要先退出正在运行的 Desktop；等待超时仍未退出。请退出后再次点击「更新」。',
-        };
-      }
-      waited = true;
-      await sleep(deps.inUsePollMs ?? SELF_UPDATE_INUSE_POLL_MS);
-    }
+  const waitMs = deps.inUseWaitMs ?? SELF_UPDATE_INUSE_WAIT_MS;
+  const pollMs = deps.inUsePollMs ?? SELF_UPDATE_INUSE_POLL_MS;
+  const reached = await pollUntil(
+    () =>
+      Promise.resolve()
+        .then(() => {
+          run();
+        })
+        .then(
+          () => true,
+          (error: unknown) => {
+            if (!inUse(error)) {
+              failed = error;
+              return true;
+            }
+            waited = true;
+            return false;
+          },
+        ),
+    {
+      waitMs,
+      pollMs,
+      now: () => Date.parse(now()),
+      ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
+    },
+  );
+  if (failed !== undefined) return { ok: false, detail: `切换失败：${messageOf(failed)}` };
+  if (reached === 'timeout') {
+    return {
+      ok: false,
+      detail: '更新需要先退出正在运行的 Desktop；等待超时仍未退出。请退出后再次点击「更新」。',
+    };
   }
+  return { ok: true, waited };
 }
 
 async function applySwitch(step: SelfUpdateSwitchStep, ctx: SelfUpdateStepContext): Promise<StepOutcome> {

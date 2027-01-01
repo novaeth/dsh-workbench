@@ -4,6 +4,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { isBrowserAppName } from '@dsh-workbench/shared/host-internal/platform';
+import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   LIVE_TAIL_LINES,
   keepCaptureFile,
@@ -118,9 +119,7 @@ export async function bringBackWorkbench(
   return bringBackOnce(ctx, session);
 }
 
-export const pauseFor = (ms: number) => new Promise<void>((resolve) => {
-  setTimeout(resolve, ms);
-});
+export const pauseFor = (ms: number) => sleep(ms);
 
 export function waitOf(value: unknown): number {
   const raw = typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : 0;

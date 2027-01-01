@@ -3,6 +3,7 @@ import type { AiPort } from '../ai/port.js';
 import type { HumanWaitPort } from '../../contract/long-task/wait.js';
 import { HumanWaitUnavailableError } from '../../contract/long-task/wait.js';
 import { now as clockNow } from '../runtime/time.js';
+import { sleep as waitMs } from '../runtime/wait.js';
 import { agentStopReasonText, agentSummaryOf } from './agent.js';
 import { flowShapeOf, flowShapeSupports, flowTargetOf, flowStepDecisionOf } from './cursor.js';
 import { dataActionOf } from './data.js';
@@ -51,21 +52,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal.aborted) {
-      resolve();
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    function onAbort(): void {
-      clearTimeout(timer);
-      resolve();
-    }
-    signal.addEventListener('abort', onAbort, { once: true });
-  });
+  return waitMs(ms, { signal });
 }
 
 function forEachPort(): HumanWaitPort {

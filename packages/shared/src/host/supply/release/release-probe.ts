@@ -12,6 +12,7 @@ import {
   VERSION_CHECK_UNCONFIRMED_TTL_MS,
   WORKBENCH_RELEASE_COMPANIONS,
 } from '../../../config/constants.js';
+import { sleep } from '../../runtime/wait.js';
 import { isNewerVersion } from '../../runtime/version/version.js';
 import { parseJsonLoose } from '../../../lib/text.js';
 import { mapWithLimit } from '../../../lib/concurrency.js';
@@ -307,16 +308,10 @@ function headOnce(url: string): Promise<ReleaseProbeVerdict> {
     });
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
 async function defaultHead(url: string): Promise<ReleaseProbeVerdict> {
   let verdict = await headOnce(url);
   for (let attempt = 1; attempt < HEAD_ATTEMPTS && verdict === 'unknown'; attempt += 1) {
-    await wait(HEAD_RETRY_WAIT_MS);
+    await sleep(HEAD_RETRY_WAIT_MS);
     verdict = await headOnce(url);
   }
   return verdict;

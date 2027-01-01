@@ -3,6 +3,7 @@ import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters
 import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
 import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import type { MarketEntry } from './market-types';
 
 export type CapabilityProbe = (
@@ -87,7 +88,7 @@ export async function probeBeforeInstall(
   const before = await capabilityOf(unit, true, declared);
   if (installableNeedsOf(declared).length === 0) return before;
   if (before.needs.length > 0 && before.status !== 'unchecked') return before;
-  await new Promise((resolve) => setTimeout(resolve, PROBE_RETRY_MS));
+  await sleep(PROBE_RETRY_MS);
   return capabilityOf(unit, true, declared);
 }
 

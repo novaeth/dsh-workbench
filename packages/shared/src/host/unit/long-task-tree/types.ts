@@ -1,3 +1,4 @@
+import { sleep } from '../../runtime/wait.js';
 import type {
   PresentationArtifact as LongTaskArtifact,
   PresentationIntervention as LongTaskIntervention,
@@ -134,27 +135,10 @@ export function abortError(): Error {
   return error;
 }
 
-export function sleepMs(ms: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.reject(abortError());
-  const cancel = new AbortController();
-  const wake = new Promise<void>((resolve) => {
-    const handle = setTimeout(() => {
-      cancel.abort();
-      resolve();
-    }, Math.max(0, ms));
-    cancel.signal.addEventListener('abort', () => clearTimeout(handle), { once: true });
-  });
-  const stop = new Promise<never>((_, reject) => {
-    signal.addEventListener(
-      'abort',
-      () => {
-        cancel.abort();
-        reject(abortError());
-      },
-      { once: true },
-    );
-  });
-  return Promise.race([wake, stop]);
+export async function sleepMs(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) throw abortError();
+  await sleep(ms, { signal });
+  if (signal.aborted) throw abortError();
 }
 
 export function assertTitle(title: string, where: string): void {

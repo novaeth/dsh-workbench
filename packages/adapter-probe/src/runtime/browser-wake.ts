@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import {
   BROWSER_SPECS,
   bridgeFixOf,
@@ -13,7 +12,7 @@ import {
   hostOsOf,
   quoteShellArgFor,
 } from '@dsh-workbench/shared/host-internal/platform';
-import { now, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { pollUntil, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { DesktopBrowserId, WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { currentHostOs } from './platform.js';
@@ -117,12 +116,9 @@ export function createDesktopBrowser(options: {
   }
 
   async function waitConnected(ms: number): Promise<boolean> {
-    const deadline = now() + ms;
-    for (;;) {
-      if ((await daemonStatus()) === 'connected') return true;
-      if (now() >= deadline) return false;
-      await delay(Math.min(pollMs, Math.max(0, deadline - now())));
-    }
+    return (
+      (await pollUntil(async () => (await daemonStatus()) === 'connected', { waitMs: ms, pollMs })) === 'met'
+    );
   }
 
   function pickTarget(now: readonly DesktopBrowserId[]): DesktopBrowserId | undefined {

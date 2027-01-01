@@ -1,4 +1,5 @@
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
+import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   opencliRuntimeOf,
@@ -56,24 +57,6 @@ export interface BrowserSession {
   openPage(url: string, options: BrowserOpenOptions): Promise<BrowserCommandFailure | undefined>;
   currentUrl(): Promise<string>;
   settle(ms: number): Promise<void>;
-}
-
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal?.aborted === true) {
-      resolve();
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    function onAbort(): void {
-      clearTimeout(timer);
-      resolve();
-    }
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
 }
 
 const READ_ATTEMPT_TEXTS: BrowserCommandAttemptTexts = {
@@ -144,7 +127,7 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
   ): Promise<BrowserCommandOutcome> {
     const first = await work();
     if (first.ok || !retry || !retryableFailureOf(first)) return first;
-    await sleep(retryMs, signal);
+    await sleep(retryMs, { signal });
     if (signal?.aborted === true) return abortedCommandFailure();
     return work();
   }
@@ -186,7 +169,7 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
     openPage,
     currentUrl,
     async settle(ms) {
-      await sleep(ms, signal);
+      await sleep(ms, { signal });
     },
   };
 }

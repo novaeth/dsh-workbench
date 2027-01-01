@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { INSTALL_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/base';
 import { PlanCancelledError, PlanStepError, runPlan } from '@dsh-workbench/shared/host-internal/data';
 import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
-import { hostInside, removePath } from '@dsh-workbench/shared/host-internal/runtime';
+import { hostInside, removePath, sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 import {
   diagnoseInstallFailure,
@@ -61,12 +61,6 @@ const SLOW_COMMAND_ENV = 'DSH_WB_SLOW_COMMAND_MS';
 function slowCommandMs(): number {
   const value = Number(process.env[SLOW_COMMAND_ENV] ?? '');
   return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 }
 
 export function createInstallRunner(deps: InstallRunDeps): InstallRunner {

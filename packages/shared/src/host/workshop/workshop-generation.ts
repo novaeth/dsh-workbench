@@ -5,6 +5,7 @@ import { binDir, dshHomeOf, seedLog, workbenchRootOf, workshopDir } from '../dat
 import type { RootEnv } from '../data/data-root.js';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
 import { epochOf, now as timeNow } from '../runtime/time.js';
+import { sleep } from '../runtime/wait.js';
 import { acquireLock, LOCK_WAIT_MS, releaseLock, startHeartbeat } from './workshop-lock.js';
 import { writeWorkshopSkeleton } from './workshop-skeleton.js';
 import { messageOf, recordOf } from '../../contract/guards.js';
@@ -158,7 +159,7 @@ export async function seedWorkshop(input: SeedWorkshopInput): Promise<WorkshopSe
     shellRoot,
     log: input.log ?? (() => {}),
     now: input.now ?? (() => timeNow()),
-    sleep: input.sleep ?? defaultSleep,
+    sleep: input.sleep ?? sleep,
     waitMs: input.waitMs ?? LOCK_WAIT_MS,
     install: input.install,
     detachSync: input.detachSync,
@@ -176,13 +177,6 @@ function resolveShellRoot(input: SeedWorkshopInput): string {
   const configured = input.env?.['DSH_WB_SHELL_ROOT'];
   if (typeof configured === 'string') return configured;
   return process.env['DSH_WB_SHELL_ROOT'] ?? '';
-}
-
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise((resolveSleep) => {
-    if (ms <= 0) resolveSleep();
-    else setTimeout(resolveSleep, ms);
-  });
 }
 
 function noop(version?: string): WorkshopSeedResult {

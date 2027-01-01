@@ -5,6 +5,7 @@ import type { Wire } from '../diy-browser/diy-browser';
 import { runForegroundStep } from '../diy-browser/diy-browser';
 import { OPEN_TIMEOUT_MS, SETTLE_MS, releaseQuietly, type RecordRelease } from './diy-record';
 import { RECORD_ARM_BAR_SCRIPT } from './diy-record-bar-scripts';
+import { pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
 
 export function samePageOf(here: string, want: string): boolean {
   const norm = (one: string): string => one.replace(/[?#].*$/, '').replace(/\/+$/, '');
@@ -19,12 +20,19 @@ async function waitPageOf(
   },
   url: string,
 ): Promise<{ readonly href: string; readonly why: string }> {
-  const deadline = Date.now() + SETTLE_MS;
   let seen = await paintAtOf(input);
-  while (!samePageOf(seen.href, url) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    seen = await paintAtOf(input);
-  }
+  let first = true;
+  await pollUntil(
+    async () => {
+      if (first) {
+        first = false;
+        return samePageOf(seen.href, url);
+      }
+      seen = await paintAtOf(input);
+      return samePageOf(seen.href, url);
+    },
+    { waitMs: SETTLE_MS, pollMs: 120 },
+  );
   return seen;
 }
 

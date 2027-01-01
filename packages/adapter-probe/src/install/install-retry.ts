@@ -1,3 +1,4 @@
+import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
 
 const TRANSIENT_ATTEMPTS = 3;
@@ -15,12 +16,6 @@ const SETTLED = '安装完成';
 const UNRESOLVED_AGAIN = '仍无法读取';
 
 const FAILED_AGAIN = '重新安装仍然失败';
-
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
 
 export interface InstallAttempt {
   readonly ok: boolean;
@@ -75,7 +70,7 @@ export async function installWithRetry(
     deps.log?.(
       `${LOG_PREFIX}${wording.what} 临时抓不到（第 ${String(tries)} 次）：源上可能还没铺开，${String((TRANSIENT_WAIT_MS * tries) / 1000)} 秒后重试`,
     );
-    await wait((deps.waitMs ?? TRANSIENT_WAIT_MS) * tries);
+    await sleep((deps.waitMs ?? TRANSIENT_WAIT_MS) * tries);
     first = await deps.run(command);
   }
   const storeMismatch = mismatchOf(first);

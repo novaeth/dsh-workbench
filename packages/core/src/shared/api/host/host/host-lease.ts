@@ -3,6 +3,7 @@ import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import {
   acquireHostLease,
   now,
+  pollUntil,
   readUpdateLease,
   updateLeaseActive,
 } from '@dsh-workbench/shared/host-internal/runtime';
@@ -14,19 +15,20 @@ export async function waitOutReinstall(log: (message: string) => void, deadline?
   const end = deadline ?? now() + REINSTALL_WAIT_MS;
   if (now() >= end) return end;
   let warned = false;
-  for (;;) {
-    const lease = readUpdateLease(root);
-    if (lease?.kind !== 'reinstall' || !updateLeaseActive(root)) return end;
-    if (!warned) {
-      log('另一个窗口正在重装依赖，等它结束再启动…');
-      warned = true;
-    }
-    if (now() >= end) {
-      log('依赖重装还没结束，先继续启动（可能短暂缺包）。');
-      return end;
-    }
-    await new Promise<void>((resolve) => setTimeout(resolve, 1000));
-  }
+  const outcome = await pollUntil(
+    () => {
+      const lease = readUpdateLease(root);
+      if (lease?.kind !== 'reinstall' || !updateLeaseActive(root)) return true;
+      if (!warned) {
+        log('另一个窗口正在重装依赖，等它结束再启动…');
+        warned = true;
+      }
+      return false;
+    },
+    { waitMs: end - now(), pollMs: 1000, now },
+  );
+  if (outcome === 'timeout') log('依赖重装还没结束，先继续启动（可能短暂缺包）。');
+  return end;
 }
 
 export interface HostLeaseInput {

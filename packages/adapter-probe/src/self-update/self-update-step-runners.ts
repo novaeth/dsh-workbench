@@ -1,4 +1,5 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { ensureProfileBundle } from '@dsh-workbench/shared/host-internal/profile';
 import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/supply';
@@ -61,33 +62,33 @@ async function verifyStep(step: SelfUpdateVerifyStep): Promise<StepOutcome> {
 async function expectBootStep(step: SelfUpdateExpectBootStep, ctx: SelfUpdateStepContext): Promise<StepOutcome> {
   const { plan, deps, now, log, flippedAt } = ctx;
   const { boot } = step;
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const deadline = Date.parse(now()) + boot.windowMs;
-  for (;;) {
-    const verdict = bootVerdict({
+  const verdictOf = () =>
+    bootVerdict({
       target: boot.target,
       since: flippedAt,
       boot: readBootRecord(boot.file),
       up: readBootRecord(boot.upFile),
       now: now(),
     });
-    if (verdict === 'confirmed') {
-      try {
-        writeSelfUpdateMarker(
-          plan.markerPath,
-          { kind: 'ok', version: boot.target, at: now(), phase: 'committed', committed: true },
-          plan.marker,
-        );
-      } catch (error) {
-        log(`状态文件没写成（${messageOf(error)}），当前版本已经启动`);
-      }
-      return { ok: true, detail: `${boot.target} 已经启动，当前版本确认可用` };
+  const reached = await pollUntil(() => verdictOf() === 'confirmed', {
+    waitMs: boot.windowMs,
+    pollMs: boot.pollMs,
+    now: () => Date.parse(now()),
+    ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
+  });
+  if (reached === 'met') {
+    try {
+      writeSelfUpdateMarker(
+        plan.markerPath,
+        { kind: 'ok', version: boot.target, at: now(), phase: 'committed', committed: true },
+        plan.marker,
+      );
+    } catch (error) {
+      log(`状态文件没写成（${messageOf(error)}），当前版本已经启动`);
     }
-    if (Date.parse(now()) >= deadline) {
-      return { ok: true, detail: `还没重启过，${boot.target} 先留着（重启后生效）`, state: 'pending' };
-    }
-    await sleep(boot.pollMs);
+    return { ok: true, detail: `${boot.target} 已经启动，当前版本确认可用` };
   }
+  return { ok: true, detail: `还没重启过，${boot.target} 先留着（重启后生效）`, state: 'pending' };
 }
 
 async function pruneStep(step: SelfUpdatePruneStep): Promise<StepOutcome> {
