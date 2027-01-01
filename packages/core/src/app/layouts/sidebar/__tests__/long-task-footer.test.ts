@@ -6,7 +6,7 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
-const APP_CSS = read('../../../shared/styles/sidebar-app.css');
+const APP_CSS = read('Sidebar.module.css');
 const CSS = read('footer/LongTaskFooterAction.module.css');
 
 describe('左栏底部长任务入口的登记常量', () => {
@@ -18,7 +18,7 @@ describe('左栏底部长任务入口的登记常量', () => {
 
 describe('长任务入口的样式口径', () => {
   it('★ 底部状态行在侧栏外壳里按 footerActions 对齐，入口内还有座位样式', () => {
-    expect(APP_CSS).toContain('[class$=_footerActions]');
+    expect(APP_CSS).toContain("[class$='_footerActions']");
     expect(CSS).toContain('.seat {');
   });
 

@@ -92,10 +92,10 @@ export function SessionSearchResults({
         )
       ) : null}
       {!search.skeleton && hits.length === 0 && search.status === 'unavailable' ? (
-        <div className="wb-empty">{t('session.search.unavailable')}</div>
+        <div className={styles.empty}>{t('session.search.unavailable')}</div>
       ) : null}
       {!search.skeleton && hits.length === 0 && (search.status === 'ready' || search.status === 'error') ? (
-        <div className="wb-empty" role="status">{t('session.search.empty')}</div>
+        <div className={styles.empty} role="status">{t('session.search.empty')}</div>
       ) : null}
     </>
   );

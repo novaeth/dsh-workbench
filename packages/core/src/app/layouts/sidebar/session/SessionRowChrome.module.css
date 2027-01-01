@@ -42,3 +42,12 @@
   font-size: var(--dsw-font-xxs-12-font-size);
   line-height: var(--wb-line-20);
 }
+
+.visuallyHidden {
+  position: absolute;
+  width: var(--wb-len-1);
+  height: var(--wb-len-1);
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

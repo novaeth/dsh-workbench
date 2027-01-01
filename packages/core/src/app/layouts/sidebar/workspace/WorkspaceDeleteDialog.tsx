@@ -35,7 +35,7 @@ export function WorkspaceDeleteDialog({ workspace, t, onClose, onConfirm }: Work
             type="button"
             variant="outline"
             size="md"
-            className="wb-dangerAction"
+            className={styles.dangerAction}
             disabled={busy}
             aria-busy={busy}
             onClick={submit}

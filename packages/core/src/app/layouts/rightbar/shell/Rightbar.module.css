@@ -4,7 +4,20 @@
   right: 0;
   bottom: 0;
   z-index: var(--wb-z-10);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+  border-left: 0.5px solid var(--dsw-alias-border-l2);
+  container-type: inline-size;
   visibility: hidden;
+}
+
+.panel :is(button, [role='tab']):focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
 }
 
 .panel[data-fullscreen] {
@@ -48,10 +61,39 @@
 
 .panelHeader {
   box-sizing: border-box;
+  flex: none;
+  height: var(--wb-len-38);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
 
 .tabStrip {
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--wb-len-4);
+  height: var(--wb-len-38);
+  padding: var(--wb-len-5) var(--wb-len-6) var(--wb-len-5) var(--wb-len-10);
+}
+
+.stripFill {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.stripChrome {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-len-8);
+  flex: none;
+  margin-left: var(--wb-len-4);
+}
+
+.panelBody {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 :global(html[data-platform='darwin']) .panel[data-fullscreen] .panelHeader {

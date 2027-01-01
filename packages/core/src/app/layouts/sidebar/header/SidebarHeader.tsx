@@ -1,5 +1,5 @@
 import { Fragment, createElement as h, useEffect, useState } from 'react';
-import type { DshShortcutEntry, RenderSlot, Translate } from '@dsh-workbench/shared';
+import { cx, type DshShortcutEntry, type RenderSlot, type Translate } from '@dsh-workbench/shared';
 
 import { IconBrandMark } from '@dsh-workbench/shared';
 import { IconPanelLeftOutlineRegular, isDarwinDesktop } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -35,11 +35,11 @@ export function SidebarHeader(props: SidebarHeaderProps) {
   const darwin = useDarwinDesktop();
 
   const identity = (
-    <span className="wb-brandIdentity">
-      <span className="wb-brandMark">
+    <span className={styles.brandIdentity}>
+      <span className={styles.brandMark}>
         {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
       </span>
-      <span className="wb-brandName">
+      <span className={styles.brandName}>
         {renderSlot('sidebar.brand.name', {}, { fallback: t('brand.name') })}
       </span>
     </span>
@@ -50,17 +50,17 @@ export function SidebarHeader(props: SidebarHeaderProps) {
     <Tip label={toggleLabel} shortcutKeys={props.toggleShortcut?.keys}>
       <button
         type="button"
-        className="wb-iconButton wb-toggle"
+        className={cx('wb-iconButton', styles.toggle)}
         aria-label={toggleLabel}
         aria-keyshortcuts={props.toggleShortcut?.aria}
         onClick={props.onToggle}
       >
         {!wide ? (
-          <span className="wb-railMark" aria-hidden="true">
+          <span className={styles.railMark} aria-hidden="true">
             {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
           </span>
         ) : null}
-        <span className="wb-panelIcon">
+        <span className={styles.panelIcon}>
           <IconPanelLeftOutlineRegular size={wide ? 16 : 18} />
         </span>
         {!wide ? renderSlot('sidebar.toggle.badge', { attention }) : null}
@@ -75,15 +75,15 @@ export function SidebarHeader(props: SidebarHeaderProps) {
           {toggle}
         </div>
       ) : null}
-      <div className={`wb-logoRow ${styles.logoRow}`} data-window-drag>
+      <div className={styles.logoRow} data-window-drag>
         {wide ? (
           darwin ? (
-            <span className="wb-brand">{identity}</span>
+            <span className={styles.brand}>{identity}</span>
           ) : (
             <Tip label={t('panel.conversation')}>
               <button
                 type="button"
-                className="wb-brand"
+                className={styles.brand}
                 onClick={() => props.onSelectPanel(null)}
               >
                 {identity}

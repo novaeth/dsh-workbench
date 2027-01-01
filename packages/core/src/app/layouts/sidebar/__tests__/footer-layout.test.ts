@@ -5,12 +5,12 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const SHELL = read('footer/FooterAction.module.css');
-const SHELL_SHEET = read('../../../shared/styles/sidebar.css');
+const SHELL_SHEET = read('Sidebar.module.css');
 
 describe('左栏底部那两颗状态：各占一行的样式', () => {
   it('★★ 录制与调试各占一行（同一格外壳：那一格撑满一行 + 外壳容器可换行）', () => {
     expect(SHELL, '那一格的 .slot 要撑满一行').toMatch(/\.slot\s*\{[^}]*flex:\s*0 0 100%/);
     expect(SHELL, '那一格里的块也要撑满一行').toMatch(/\.slot > \*\s*\{[^}]*flex:\s*0 0 100%/);
-    expect(SHELL_SHEET).toContain('.wb-footerActions{display:flex;flex-wrap:wrap');
+    expect(SHELL_SHEET).toMatch(/\.footerActions \{[^}]*display: flex;[^}]*flex-wrap: wrap/);
   });
 });

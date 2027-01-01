@@ -29,7 +29,7 @@ export function SessionLeading({
         renderSlot('sidebar.session.row.leading', { sessionId: node.id as SessionId })
       )}
       {statuses.map((status) => (
-        <span className="wb-visuallyHidden" key={status.label}>
+        <span className={styles.visuallyHidden} key={status.label}>
           {status.label}
         </span>
       ))}

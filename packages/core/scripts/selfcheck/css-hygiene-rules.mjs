@@ -10,9 +10,9 @@ import {
 } from '../../../module-tools/src/build/css-facts.mjs';
 
 const CEILING = [
-  ['rightbar.css', 10],
-  ['sidebar.css', 48],
-  ['sidebar-app.css', 43],
+  ['rightbar.css', 0],
+  ['sidebar.css', 0],
+  ['sidebar-app.css', 0],
 ];
 
 const ANIMATION_KEYWORDS = new Set(

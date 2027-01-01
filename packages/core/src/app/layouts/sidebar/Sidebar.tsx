@@ -26,6 +26,7 @@ import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-
 import { useSidebarSearch } from './search/use-sidebar-search';
 import { usePanelEntries } from './panel/use-panel-entries';
 import { cx } from '@dsh-workbench/shared';
+import styles from './Sidebar.module.css';
 
 import { PanelList } from './panel/PanelNav';
 import { ProjectSwitcher } from './workspace/ProjectSwitcher';
@@ -138,7 +139,7 @@ export function Sidebar(props: SidebarProps) {
   const wide = !collapsed;
 
   return (
-    <div className={cx('wb-root', collapsed && 'wb-collapsed')} data-wb-where={context.root ?? undefined}>
+    <div className={cx('wb-root', collapsed && 'wb-collapsed', styles.root, collapsed && styles.collapsed)} data-wb-where={context.root ?? undefined}>
       <SidebarHeader
         collapsed={collapsed}
         wide={wide}
@@ -217,12 +218,12 @@ export function Sidebar(props: SidebarProps) {
         )}
       />
       {wide && creating ? (
-        <p className="wb-workspaceBusy" role="status">
+        <p className={styles.workspaceBusy} role="status">
           <Spinner size={12} />{t('project.add.busy')}
         </p>
       ) : null}
-      {wide && createFailed ? <p className="wb-workspaceError">{t('project.add.failed')}</p> : null}
-      <div className="wb-regionArea">
+      {wide && createFailed ? <p className={styles.workspaceError}>{t('project.add.failed')}</p> : null}
+      <div className={styles.regionArea}>
         {wide ? (
           <SessionList
             workspace={displayUngrouped ? ungroupedWorkspace : current} workspaces={listWorkspaces} pinnedIds={pinnedIds}
@@ -237,9 +238,9 @@ export function Sidebar(props: SidebarProps) {
         ) : null}
       </div>
 
-      <div className="wb-footArea">
-        <div className="wb-footerActions">{renderSlot('sidebar.footer.action', { wide })}</div>
-        <div className="wb-settingsArea">{renderSlot('sidebar.settings', { wide })}</div>
+      <div className={styles.footArea}>
+        <div className={styles.footerActions}>{renderSlot('sidebar.footer.action', { wide })}</div>
+        <div className={styles.settingsArea}>{renderSlot('sidebar.settings', { wide })}</div>
       </div>
       {installationPrompt !== null ? (
         <WorkspaceInstallationDialog

@@ -178,7 +178,7 @@ export function MarketRowControls({
                 type="button"
                 size="sm"
                 variant="outline"
-                className={danger ? 'wb-dangerAction' : update ? rightStyles.marketUpdateAction : undefined}
+                className={danger ? rightStyles.dangerAction : update ? rightStyles.marketUpdateAction : undefined}
                 icon={danger ? <IconTrashOutlineRegular size={13} /> : undefined}
                 aria-label={
                   danger ? t('panels.market.uninstallLabel', { name: marketRowTitle(row, t) }) : undefined

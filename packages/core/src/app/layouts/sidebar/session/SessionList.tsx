@@ -26,6 +26,7 @@ import { useScrollEdges } from './use-scroll-edges';
 import { useSessionSearch } from '../search/use-session-search';
 import { useSessionWatermark } from './use-session-watermark';
 import { scrollActiveRowIntoView } from './scroll-active-row';
+import styles from './SessionList.module.css';
 
 export interface SessionListProps {
   workspace: WorkspaceView | null;
@@ -126,7 +127,7 @@ export function SessionList({
   return (
     <div
       ref={listRef}
-      className={cx('wb-sessions', edges.canScrollUp && 'wb-fadeTop', edges.canScrollDown && 'wb-fadeBottom')}
+      className={cx(styles.sessions, edges.canScrollUp && styles.fadeTop, edges.canScrollDown && styles.fadeBottom)}
       role="tree"
       aria-label={search.searching ? t('session.search.results') : t('session.list.label')}
     >

@@ -9,7 +9,7 @@
   padding: 0 var(--wb-len-12) var(--wb-len-2);
 }
 
-:global(html[data-platform='darwin']:not([data-fullscreen])) .topStrip [class~='wb-toggle'] {
+:global(html[data-platform='darwin']:not([data-fullscreen])) .topStrip .toggle {
   transform: translateX(var(--wb-len-4));
 }
 
@@ -21,4 +21,143 @@
   margin-top: calc(-1 * var(--wb-len-12));
   margin-bottom: 0;
   padding-left: var(--wb-len-8);
+}
+
+.logoRow {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wb-len-8);
+  height: var(--wb-len-60);
+  margin-bottom: var(--wb-len-4);
+  padding: var(--wb-len-8) 0 var(--wb-len-8) var(--wb-len-4);
+  overflow: hidden;
+}
+
+:global(.wb-collapsed) .logoRow {
+  justify-content: flex-start;
+  height: var(--wb-len-36);
+  margin-bottom: var(--wb-len-12);
+  padding: 0;
+  overflow: visible;
+}
+
+:global([data-windows-titlebar]) :global(.wb-root) .logoRow {
+  height: var(--wb-len-40);
+  margin: 0;
+  padding: 0;
+}
+
+:global([data-windows-titlebar]) :global(.wb-collapsed) .logoRow {
+  height: 0;
+}
+
+.brand {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+:global([data-platform='darwin']) .brand {
+  cursor: default;
+}
+
+:global([data-windows-titlebar]) :global(.wb-root:not(.wb-collapsed)) .brand {
+  padding-left: var(--wb-len-4);
+}
+
+.brandIdentity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-len-5);
+  min-width: 0;
+  height: var(--wb-len-24);
+}
+
+.brandMark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brandName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-len-6);
+  min-width: 0;
+  height: var(--wb-len-24);
+  font-size: var(--wb-font-18);
+  font-weight: 600;
+  line-height: var(--wb-line-24);
+  letter-spacing: var(--wb-track-brand);
+}
+
+:global([data-windows-titlebar]) .brandIdentity {
+  transform: translateY(1px);
+}
+
+:global([data-windows-titlebar]) .brandMark {
+  transform: translate(1px);
+}
+
+:global([data-windows-titlebar]) .brandName {
+  font-weight: 400;
+}
+
+.panelIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.railMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggle {
+  position: relative;
+}
+
+:global(.wb-collapsed) .toggle .panelIcon {
+  display: none;
+}
+
+:global(.wb-collapsed) .toggle:hover .panelIcon {
+  display: inline-flex;
+}
+
+:global(.wb-collapsed) .toggle:hover .railMark {
+  display: none;
+}
+
+:global([data-windows-titlebar]) .toggle {
+  position: fixed;
+  top: calc((var(--dsh-windows-titlebar-height) - var(--wb-len-28)) / 2);
+  left: var(--wb-len-12);
+  z-index: var(--wb-z-30);
+  -webkit-app-region: no-drag;
+}
+
+:global([data-windows-titlebar]) :global(.wb-collapsed) .toggle {
+  width: var(--wb-len-28);
+  height: var(--wb-len-28);
+  border-radius: 50%;
+  corner-shape: round;
+  color: var(--dsw-alias-label-secondary);
+}
+
+:global([data-windows-titlebar]) :global(.wb-collapsed) .toggle .panelIcon {
+  display: inline-flex;
 }

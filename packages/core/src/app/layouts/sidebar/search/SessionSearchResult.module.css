@@ -88,3 +88,9 @@
     var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: var(--wb-len-neg-2);
 }
+
+.empty {
+  padding: var(--wb-len-16) var(--wb-len-12);
+  font-size: var(--dsw-font-xs-13-font-size);
+  color: var(--dsw-alias-label-tertiary);
+}

@@ -15,7 +15,7 @@ import {
   CenteredState,
   Spinner,
 } from '@dsh-workbench/shared';
-import type { ModuleSummary, PanelStep, SuiteWorld } from '@dsh-workbench/shared';
+import { cx, type ModuleSummary, type PanelStep, type SuiteWorld } from '@dsh-workbench/shared';
 import { IconBrandMark } from '@dsh-workbench/shared';
 
 import { Breadcrumbs } from '../board/Breadcrumbs';
@@ -36,6 +36,7 @@ import { useBoardProbePublish } from '../board/use-board-probe';
 import { reportPanelCrash, setPanelWorkspace } from '@/shared/hooks/runtime/panel-state-report';
 import { Button, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives';
 import styles from './Rightbar.module.css';
+import stripStyles from './StripButton.module.css';
 import { useRightbarPresentation } from './use-rightbar-presentation';
 
 export interface RightbarProps {
@@ -102,8 +103,8 @@ function PanelHeader({
   workspace,
 }: PanelHeaderProps) {
   return (
-      <header className={`wb-panelHeader ${styles.panelHeader}`} data-window-drag>
-        <div className={`wb-tabStrip ${styles.tabStrip}`}>
+      <header className={styles.panelHeader} data-window-drag>
+        <div className={styles.tabStrip}>
           <Breadcrumbs
             trail={scene.trail}
             onGoTo={rightbar.store.goTo}
@@ -113,8 +114,8 @@ function PanelHeader({
               ? { detail: { label: t('longTask.detail.title'), onClose: rightbar.store.closeDetail } }
               : {})}
           />
-          <span className="wb-stripFill" />
-          <div className="wb-stripChrome">
+          <span className={styles.stripFill} />
+          <div className={styles.stripChrome}>
             {readStale ? (
               <StaleMark
                 label={t('panels.refreshFailed')}
@@ -137,7 +138,7 @@ function PanelHeader({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className={`wb-stripButton${refreshing ? ' wb-spinning' : ''}`}
+                className={cx(stripStyles.button, refreshing && 'wb-spinning')}
                 aria-label={refreshing ? t('rightbar.refreshing') : t('rightbar.refresh')}
                 disabled={refreshing || !refreshEnabled}
                 icon={<IconRefreshOutlineRegular size={16} />}
@@ -162,10 +163,10 @@ function PanelHeader({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="wb-stripButton"
+                className={stripStyles.button}
                 aria-label={t('rightbar.collapse')}
                 icon={
-                  <span className="wb-stripIconFlip">
+                  <span className={stripStyles.flip}>
                     <IconPanelLeftOutlineRegular size={16} />
                   </span>
                 }
@@ -440,7 +441,7 @@ function PanelBody({
 }) {
   const detailOpen = detail !== null;
   return (
-    <div className="wb-panelBody">
+    <div className={styles.panelBody}>
       <div
         className={styles.boardLayer}
         data-hidden={detailOpen ? '' : undefined}

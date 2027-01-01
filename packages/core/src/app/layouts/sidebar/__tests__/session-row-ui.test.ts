@@ -5,7 +5,7 @@ import { scrollEdgesOf } from '@/modules/sessions';
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const CSS = read('../../../shared/styles/sidebar-app.css');
+const CSS = read('session/SessionList.module.css');
 const ROW_CSS = read('session/SessionRow.module.css');
 const CHROME_CSS = read('session/SessionRowChrome.module.css');
 
@@ -50,16 +50,16 @@ describe('会话行的样式跟 dsh 官方那一行一致', () => {
   });
 
   it('★ 行仍然不被压缩：flex 列里的每一项（HoverCard 的壳）都是 flex: none', () => {
-    expect(ruleOf(CSS, '.wb-sessions > *')).toMatch(/flex:\s*none/);
+    expect(ruleOf(CSS, '.sessions > *')).toMatch(/flex:\s*none/);
     expect(ruleOf(ROW_CSS, '.row')).toMatch(/flex:\s*none/);
   });
 });
 
 describe('滚动区两端的淡出：跟 dsh 的 TurnNavigator 同一套 24px mask', () => {
   it('★ mask 三条齐（只上 / 只下 / 两端都有），淡出宽度 24px，不透明端用 --wb-static-mask-opaque', () => {
-    const top = ruleOf(CSS, '.wb-sessions.wb-fadeTop');
-    const bottom = ruleOf(CSS, '.wb-sessions.wb-fadeBottom');
-    const both = ruleOf(CSS, '.wb-sessions.wb-fadeTop.wb-fadeBottom');
+    const top = ruleOf(CSS, '.sessions.fadeTop');
+    const bottom = ruleOf(CSS, '.sessions.fadeBottom');
+    const both = ruleOf(CSS, '.sessions.fadeTop.fadeBottom');
 
     expect(top).toContain('transparent 0');
     expect(top).toMatch(/var\(--wb-static-mask-opaque\) var\(--wb-len-24\)/);
@@ -72,7 +72,7 @@ describe('滚动区两端的淡出：跟 dsh 的 TurnNavigator 同一套 24px ma
   });
 
   it('★ 两端都没得滚时列表上没有 mask 类（内容短于视口 = 一点淡出都不该有）', () => {
-    expect(ruleOf(CSS, '.wb-sessions')).not.toContain('mask-image');
+    expect(ruleOf(CSS, '.sessions')).not.toContain('mask-image');
     expect(scrollEdgesOf({ scrollTop: 0, scrollHeight: 200, clientHeight: 300 })).toEqual({
       canScrollUp: false,
       canScrollDown: false,
