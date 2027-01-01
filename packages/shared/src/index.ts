@@ -144,6 +144,7 @@ export * from './lib/registry-address.js';
 export * from './lib/sidebar-contract.js';
 export * from './lib/site-host.js';
 export * from './lib/text.js';
+export * from './lib/timers.js';
 export * from './lib/ui.js';
 export * from './lib/workspace/board-fact.js';
 export * from './lib/workspace/workspace-folders.js';

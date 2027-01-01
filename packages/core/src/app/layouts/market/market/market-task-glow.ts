@@ -7,6 +7,7 @@ import {
   type GlowBeadSpec,
   type GlowTrack,
 } from './market-task-glow-geometry';
+import { systemTimers } from '@dsh-workbench/shared';
 
 export interface GlowBeadClasses {
   readonly head: string | undefined
@@ -148,14 +149,14 @@ export function createBorderGlowController(
       const onTransitionEnd = (event: TransitionEvent): void => {
         if (event.target === glow && event.propertyName === 'opacity' && !active) cancel()
       }
-      const timer = setTimeout(() => {
+      const timer = systemTimers.setTimeout(() => {
         
         if (!active) cancel()
       }, fadeMs + GLOW.fadeFallbackExtraMs)
       glow.addEventListener('transitionend', onTransitionEnd)
       clearFadeWait = (): void => {
         glow.removeEventListener('transitionend', onTransitionEnd)
-        clearTimeout(timer)
+        systemTimers.clearTimeout(timer)
       }
     },
     dispose(): void {

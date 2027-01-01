@@ -2,6 +2,7 @@ import type { DshShell, DshShellSandboxPolicy } from '../../api/dsh.js';
 
 export type { DshShellSandboxPolicy };
 import { GIT_TIMEOUT_MS } from '../../config/constants.js';
+import { systemTimers } from '../../lib/timers.js';
 
 export interface ShellSandboxFacts {
   readonly mode?: string | undefined;
@@ -38,14 +39,14 @@ function stalledResult(): ShellResult {
 }
 
 async function settleWithin<T>(work: Promise<T>, limitMs: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: unknown | undefined;
   const guard = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), limitMs);
+    timer = systemTimers.setTimeout(() => resolve(null), limitMs);
   });
   try {
     return await Promise.race([work, guard]);
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) systemTimers.clearTimeout(timer);
   }
 }
 

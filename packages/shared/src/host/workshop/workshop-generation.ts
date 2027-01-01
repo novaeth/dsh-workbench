@@ -10,6 +10,7 @@ import { acquireLock, LOCK_WAIT_MS, releaseLock, startHeartbeat } from './worksh
 import { writeWorkshopSkeleton } from './workshop-skeleton.js';
 import { messageOf, recordOf } from '../../contract/guards.js';
 import { outcomeOf, readJson } from './workshop-util.js';
+import { systemTimers } from '../../lib/timers.js';
 
 export type WorkshopSeedMode = 'entry' | 'full' | 'sync';
 
@@ -428,7 +429,7 @@ async function runSync(runtime: WorkshopRuntime, packageRoot: string): Promise<W
     runtime.log(`→ ⚠️ 自愈失败：${reason}`);
     return { exitCode: 1, action: 'failed', version: shellVersion };
   } finally {
-    if (heartbeat !== undefined) clearInterval(heartbeat);
+    if (heartbeat !== undefined) systemTimers.clearInterval(heartbeat);
     releaseLock(runtime.paths.syncLock, owner);
   }
 }

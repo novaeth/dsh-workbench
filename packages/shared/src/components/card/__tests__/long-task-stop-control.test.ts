@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/rules-of-hooks */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const cells = vi.hoisted(() => ({
   values: [] as unknown[],
@@ -44,11 +44,14 @@ import {
   useLongTaskStopControl,
   type LongTaskStopControl,
 } from '../long-task/long-task-stop-arm.js';
+import { createManualTimers, type ManualTimers } from '../../../testing/timers.js';
+
+let timers: ManualTimers;
 
 function render(busy: boolean, onStop: () => void): LongTaskStopControl {
   cells.cursor = 0;
   cells.pending = [];
-  const value = useLongTaskStopControl({ busy, onStop });
+  const value = useLongTaskStopControl({ busy, onStop, timers });
   const pending = cells.pending;
   cells.pending = [];
   for (const effect of pending) effect();
@@ -60,15 +63,11 @@ beforeEach(() => {
   cells.deps = [];
   cells.pending = [];
   cells.cursor = 0;
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
+  timers = createManualTimers();
 });
 
 describe('两按停止控制', () => {
-  it('★ 第一下上膛、三秒后自己落膛：不发停止请求', async () => {
+  it('★ 第一下上膛、三秒后自己落膛：不发停止请求', () => {
     const onStop = vi.fn();
     let control = render(false, onStop);
     expect(control.stage).toBe('idle');
@@ -82,7 +81,7 @@ describe('两按停止控制', () => {
     expect(control.bind['data-stop-state']).toBe('armed');
     expect(onStop).not.toHaveBeenCalled();
 
-    await vi.advanceTimersByTimeAsync(3000);
+    timers.advance(3000);
     control = render(false, onStop);
     expect(control.armed).toBe(false);
     expect(control.stage).toBe('idle');

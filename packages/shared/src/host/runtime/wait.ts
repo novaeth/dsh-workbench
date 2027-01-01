@@ -1,3 +1,4 @@
+import { systemTimers } from '../../lib/timers.js';
 export interface WaitOptions {
   readonly signal?: AbortSignal | undefined;
 }
@@ -15,11 +16,11 @@ export function sleep(ms: number, options: WaitOptions = {}): Promise<void> {
   if (ms <= 0 || signal?.aborted === true) return Promise.resolve();
   return new Promise((resolve) => {
     const done = (): void => {
-      clearTimeout(timer);
+      systemTimers.clearTimeout(timer);
       signal?.removeEventListener('abort', done);
       resolve();
     };
-    const timer = setTimeout(done, ms);
+    const timer = systemTimers.setTimeout(done, ms);
     signal?.addEventListener('abort', done, { once: true });
   });
 }

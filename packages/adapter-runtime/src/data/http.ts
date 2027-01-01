@@ -6,6 +6,7 @@ import type {
   DataResult,
 } from '@dsh-workbench/shared/host-internal/base';
 import { failure, parse } from './result.js';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const DEFAULT_TIMEOUT_MS = 20_000;
 
@@ -17,7 +18,7 @@ export async function readHttp(
   if (fetchOf === undefined) return failure('invalid-request', '这个运行时没有 fetch');
   const timeoutMs = request.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = systemTimers.setTimeout(() => controller.abort(), timeoutMs);
   const signal =
     callOptions.signal === undefined ? controller.signal : AbortSignal.any([callOptions.signal, controller.signal]);
   try {
@@ -41,6 +42,6 @@ export async function readHttp(
     if (controller.signal.aborted) return failure('timeout', `读超时（${timeoutMs}ms）`);
     return failure('http', messageOf(error));
   } finally {
-    clearTimeout(timer);
+    systemTimers.clearTimeout(timer);
   }
 }

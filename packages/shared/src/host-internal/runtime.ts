@@ -19,6 +19,7 @@ export * from '../host/runtime/lease.js';
 export * from '../host/runtime/outcome.js';
 export * from '../host/runtime/process-alive.js';
 export * from '../host/runtime/time.js';
+export * from '../host/runtime/timers.js';
 export * from '../host/runtime/version/changelog.js';
 export * from '../host/runtime/version/core-peer.js';
 export * from '../host/runtime/version/dsh-compat.js';

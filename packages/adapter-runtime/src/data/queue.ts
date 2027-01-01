@@ -1,3 +1,4 @@
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 export type QueueOutcome = 'acquired' | 'aborted' | 'timeout';
 
 interface Waiter {
@@ -38,7 +39,7 @@ export function createSessionQueue(): SessionQueue {
         const finish = (outcome: QueueOutcome): void => {
           if (settled) return;
           settled = true;
-          clearTimeout(timer);
+          systemTimers.clearTimeout(timer);
           signal?.removeEventListener('abort', onAbort);
           const at = slot.waiters.indexOf(waiter);
           if (at >= 0) slot.waiters.splice(at, 1);
@@ -48,7 +49,7 @@ export function createSessionQueue(): SessionQueue {
         const onAbort = (): void => finish('aborted');
         const waiter: Waiter = { finish };
         slot.waiters.push(waiter);
-        const timer = setTimeout(() => finish('timeout'), waitMs);
+        const timer = systemTimers.setTimeout(() => finish('timeout'), waitMs);
         signal?.addEventListener('abort', onAbort, { once: true });
       });
     },

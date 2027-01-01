@@ -1,4 +1,4 @@
-import { longTaskIsLive, longTaskPollMs, type FactTransportMode } from '@dsh-workbench/shared';
+import { systemTimers, longTaskIsLive, longTaskPollMs, type FactTransportMode } from '@dsh-workbench/shared';
 
 import {
   LONG_TASKS_ROUTE,
@@ -105,13 +105,13 @@ export function createShellLongTasksRuntime(): ShellLongTasksRuntime {
   }
 
   function clearTimer(): void {
-    cancelTimer(timer, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+    cancelTimer(timer, (handle) => systemTimers.clearTimeout(handle as unknown));
   }
 
   function schedule(): void {
     clearTimer();
     if (!active || hidden()) return;
-    armTimer(timer, (fire, ms) => setTimeout(fire, ms), every(), tick);
+    armTimer(timer, (fire, ms) => systemTimers.setTimeout(fire, ms), every(), tick);
   }
 
   function tick(): void {

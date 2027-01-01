@@ -4,7 +4,7 @@ import {
   IconRefreshOutlineRegular,
   IconRightUpOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import { ActivityAction, IconConversation, Link } from '@dsh-workbench/shared';
+import { systemTimers, ActivityAction, IconConversation, Link } from '@dsh-workbench/shared';
 import type { CardViewAction, Translate } from '@dsh-workbench/shared';
 import { addContextChip } from '@/shared/api/context-chips';
 
@@ -34,7 +34,7 @@ function SchemaChatAction({ action, t }: { action: CardViewAction; t: Translate 
   const onClick = (): void => {
     if (addContextChip(action.chip, chipLabel) === 'unavailable') {
       setFailed(true);
-      setTimeout(() => setFailed(false), 2000);
+      systemTimers.setTimeout(() => setFailed(false), 2000);
     }
   };
   if (action.iconOnly === true) {

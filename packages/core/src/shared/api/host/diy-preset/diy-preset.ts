@@ -14,7 +14,7 @@ import {
   presetRosterOf,
   presetSourceNameOf,
 } from '@dsh-workbench/shared/host-internal/diy';
-import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
 import { warnDiyPresetProblem } from './diy-preset-sources';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
@@ -49,7 +49,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
   }
   const dir = skillsDir;
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: unknown | undefined;
   let stopped = false;
   let gaveUp = false;
   let active: { readonly source: string; readonly off: DshAgentPresetUnregister } | undefined;
@@ -67,7 +67,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
       );
       return;
     }
-    timer = setTimeout(() => {
+    timer = systemTimers.setTimeout(() => {
       timer = undefined;
       request();
     }, RETRY_MS);
@@ -190,7 +190,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     return () => {
       stopped = true;
       offWatch();
-      if (timer !== undefined) clearTimeout(timer);
+      if (timer !== undefined) systemTimers.clearTimeout(timer);
       const current = active;
       active = undefined;
       if (current !== undefined) void current.off();

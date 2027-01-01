@@ -1,3 +1,5 @@
+import { armTimer, cancelTimer, createTimerSlot, systemTimers, type TimerFns } from '@dsh-workbench/shared';
+
 export interface RetrySchedule {
   schedule(): void;
   clear(): void;
@@ -6,6 +8,7 @@ export interface RetrySchedule {
 
 export interface RetryScheduleOptions {
   readonly repeat?: boolean | undefined;
+  readonly timers?: TimerFns | undefined;
 }
 
 export function createRetrySchedule(
@@ -13,23 +16,21 @@ export function createRetrySchedule(
   onRetry: () => void,
   options: RetryScheduleOptions = {},
 ): RetrySchedule {
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timers = options.timers ?? systemTimers;
+  const slot = createTimerSlot();
   let attempt = 0;
   const clear = (): void => {
-    if (timer === null) return;
-    clearTimeout(timer);
-    timer = null;
+    cancelTimer(slot, (handle) => timers.clearTimeout(handle));
   };
   return {
     schedule() {
-      if (timer !== null) return;
+      if (slot.active) return;
       const delay = options.repeat ? delays[attempt % delays.length] : delays[attempt];
       if (delay === undefined) return;
-      timer = setTimeout(() => {
-        timer = null;
+      armTimer(slot, (run, wait) => timers.setTimeout(run, wait), delay, () => {
         attempt += 1;
         onRetry();
-      }, delay);
+      });
     },
     clear,
     reset() {

@@ -5,7 +5,7 @@ import type {
   SessionsSnapshot,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { DIY_PRESET_SOURCE_DEFAULT, LOCALE_NS, presetSourceNameOf } from '@dsh-workbench/shared';
+import { systemTimers, DIY_PRESET_SOURCE_DEFAULT, LOCALE_NS, presetSourceNameOf } from '@dsh-workbench/shared';
 import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
 import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
 import { currentSessionId } from '@/modules/sessions';
@@ -23,7 +23,7 @@ export function installWorkshopPreset(
   const pending = new Set<string>();
   const failures = new Map<string, number>();
   const retryAt = new Map<string, number>();
-  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const timers = new Map<string, unknown>();
   const notified = new Set<string>();
   const presets = ctx.remote.agentPresets;
   let defaultPreset: string | undefined;
@@ -52,7 +52,7 @@ export function installWorkshopPreset(
     console.warn(`[dsh-workbench] 工坊会话未切换到 DIY 模式：${reasonOf(error)}`);
     const delay = Math.min(1000 * 2 ** (count - 1), 8000);
     retryAt.set(sessionId, Date.now() + delay);
-    const timer = setTimeout(() => {
+    const timer = systemTimers.setTimeout(() => {
       timers.delete(sessionId);
       retryAt.delete(sessionId);
       upgrade();
@@ -115,7 +115,7 @@ export function installWorkshopPreset(
           retryAt.delete(sessionId);
           pending.delete(sessionId);
           const timer = timers.get(sessionId);
-          if (timer !== undefined) clearTimeout(timer);
+          if (timer !== undefined) systemTimers.clearTimeout(timer);
           timers.delete(sessionId);
           return;
         }
@@ -135,7 +135,7 @@ export function installWorkshopPreset(
     offSessions();
     offWorkspaces();
     offEnvironments();
-    for (const timer of timers.values()) clearTimeout(timer);
+    for (const timer of timers.values()) systemTimers.clearTimeout(timer);
     timers.clear();
     retryAt.clear();
   };

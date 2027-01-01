@@ -17,6 +17,7 @@ import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_READ_TOOL } from '../../unit';
 import { armRecordPage, bringBackWorkbench, releaseQuietly } from './diy-record';
 import { recordEval, takeSnapOf, type RecordSession } from './diy-record-tab';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 function shotFileOf(captureFile: string, unit: string, n: number, seg: number): string {
   const stamp = Number.isFinite(seg) && seg > 0 ? `-${Math.floor(seg / 1000).toString(36)}` : '';
@@ -206,10 +207,10 @@ export async function watchRoundOf(input: WatchFinishDeps): Promise<WatchRoundOu
 export function watchRecordFinish(input: WatchFinishDeps): () => void {
   let misses = 0;
   let stopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: unknown | undefined;
   const later = (fn: () => void, ms: number): void => {
     if (stopped) return;
-    timer = setTimeout(fn, ms);
+    timer = systemTimers.setTimeout(fn, ms);
   };
   const tick = (): void => {
     if (stopped) return;
@@ -226,6 +227,6 @@ export function watchRecordFinish(input: WatchFinishDeps): () => void {
   later(tick, 0);
   return () => {
     stopped = true;
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) systemTimers.clearTimeout(timer);
   };
 }

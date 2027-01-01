@@ -1,5 +1,5 @@
 import type { DshClientContext, DshReferenceInsert, DshSessionInput, SessionId } from '@dsh-workbench/shared';
-import { buildMarker, decodeLenient, encodeRef, markerBody, type ContextRef } from '@dsh-workbench/shared';
+import { systemTimers, buildMarker, decodeLenient, encodeRef, markerBody, type ContextRef } from '@dsh-workbench/shared';
 import { createListeners } from '@/kernel/client/store-kit';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 
@@ -106,7 +106,7 @@ export function createContextChipsRuntime(): ContextChipsRuntime {
       } catch {
       }
       if (left > 0) {
-        setTimeout(() => attempt(left - 1), INSERT_RETRY_DELAY_MS);
+        systemTimers.setTimeout(() => attempt(left - 1), INSERT_RETRY_DELAY_MS);
       }
     };
     attempt(INSERT_RETRY_MAX);

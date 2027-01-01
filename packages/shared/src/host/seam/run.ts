@@ -50,6 +50,7 @@ import {
   workspacePolicy,
 } from './policy.js';
 import { createNodeProcessHost } from './process.js';
+import { systemTimers } from '../../lib/timers.js';
 
 export interface SeamRequest {
   readonly command?: string | undefined;
@@ -247,7 +248,7 @@ export function createSeam(ports: SeamPorts): Seam {
     };
     child.stdout?.onData((chunk) => append('stdout', chunk));
     child.stderr?.onData((chunk) => append('stderr', chunk));
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: unknown | undefined;
     let timedOut = false;
     let aborted = false;
     let settled = false;
@@ -264,7 +265,7 @@ export function createSeam(ports: SeamPorts): Seam {
     };
     signal?.addEventListener('abort', onAbort, { once: true });
     if (request.timeoutMs !== undefined) {
-      timer = setTimeout(() => {
+      timer = systemTimers.setTimeout(() => {
         if (settled) return;
         timedOut = true;
         stopTree();
@@ -282,7 +283,7 @@ export function createSeam(ports: SeamPorts): Seam {
       });
     });
     settled = true;
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) systemTimers.clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
     return {
       exitCode: exit.code,

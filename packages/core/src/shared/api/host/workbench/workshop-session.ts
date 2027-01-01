@@ -4,7 +4,7 @@ import type {
   DshWorkspaceRecord,
   DshWorkspaceRegistry,
 } from '@dsh-workbench/shared/host-internal/base';
-import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';
 import { workshopPathOf } from '../diy/diy';
@@ -51,7 +51,7 @@ function open(ctx: DshHostContext, path: string, createSession: boolean): void {
   const attempt = (): void => {
     void ensureWorkshopFirstSession({ registry, sessions }, path).catch((error: unknown) => {
       if (presetNotReady(error) && now() < deadline) {
-        setTimeout(attempt, RETRY_MS);
+        systemTimers.setTimeout(attempt, RETRY_MS);
         return;
       }
       fail(ctx, error);

@@ -9,6 +9,7 @@ import {
   roundRobinIndexes,
   type BoardSlot,
 } from './board-columns';
+import { systemTimers } from '@dsh-workbench/shared';
 
 export interface BoardSplit {
   readonly root: { current: HTMLDivElement | null };
@@ -39,11 +40,11 @@ export function useBoardSplit(keys: readonly string[], columns: number): BoardSp
       sizesRef.current.clear();
       widthRef.current = width;
     }
-    let quiet: ReturnType<typeof setTimeout> | null = null;
-    let deadline: ReturnType<typeof setTimeout> | null = null;
+    let quiet: unknown | null = null;
+    let deadline: unknown | null = null;
     const stop = (): void => {
-      if (quiet !== null) clearTimeout(quiet);
-      if (deadline !== null) clearTimeout(deadline);
+      if (quiet !== null) systemTimers.clearTimeout(quiet);
+      if (deadline !== null) systemTimers.clearTimeout(deadline);
       quiet = null;
       deadline = null;
     };
@@ -76,8 +77,8 @@ export function useBoardSplit(keys: readonly string[], columns: number): BoardSp
       assign();
     };
     const schedule = (): void => {
-      if (quiet !== null) clearTimeout(quiet);
-      quiet = setTimeout(settle, BOARD_SPLIT_QUIET_MS);
+      if (quiet !== null) systemTimers.clearTimeout(quiet);
+      quiet = systemTimers.setTimeout(settle, BOARD_SPLIT_QUIET_MS);
     };
     const measure = (cell: Element): boolean => {
       const key = cell.getAttribute('data-wb-cell');
@@ -110,7 +111,7 @@ export function useBoardSplit(keys: readonly string[], columns: number): BoardSp
       assign();
     }
     schedule();
-    deadline = setTimeout(settle, BOARD_SPLIT_DEADLINE_MS);
+    deadline = systemTimers.setTimeout(settle, BOARD_SPLIT_DEADLINE_MS);
     return () => {
       stop();
       observer?.disconnect();

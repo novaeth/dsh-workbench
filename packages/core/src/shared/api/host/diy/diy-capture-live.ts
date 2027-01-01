@@ -2,7 +2,7 @@ import { existsSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
 import type { BrowserBridgePort, BrowserBridgeResult } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/base';
 import { asRecord } from '@dsh-workbench/shared/host-internal/base';
-import { appendTextFile, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, appendTextFile, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 
 export const LIVE_POLL_MS = 3000;
@@ -22,7 +22,7 @@ interface LiveCapture {
   readonly bridge: BrowserBridgePort;
   readonly session: string;
   readonly rows: CaptureRowReader | undefined;
-  timer: ReturnType<typeof setTimeout> | undefined;
+  timer: unknown | undefined;
   stopped: boolean;
 }
 
@@ -53,10 +53,10 @@ export function createLiveCaptures(): LiveCaptures {
   let closed = false;
 
   function scheduleTick(entry: LiveCapture): void {
-    entry.timer = setTimeout(() => {
+    entry.timer = systemTimers.setTimeout(() => {
       void runTick(entry);
     }, LIVE_POLL_MS);
-    entry.timer.unref?.();
+    systemTimers.unref?.(entry.timer);
   }
 
   async function runTick(entry: LiveCapture): Promise<void> {
@@ -81,7 +81,7 @@ export function createLiveCaptures(): LiveCaptures {
     for (const suffix of ['.pid', '.reaper', '.round']) rmSync(`${file}${suffix}`, { force: true });
     if (entry !== undefined) {
       entry.stopped = true;
-      if (entry.timer !== undefined) clearTimeout(entry.timer);
+      if (entry.timer !== undefined) systemTimers.clearTimeout(entry.timer);
       live.delete(file);
     }
     return entry !== undefined || existsSync(`${file}.last`) || existsSync(`${file}.first`);

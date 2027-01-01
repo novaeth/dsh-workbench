@@ -25,6 +25,7 @@ import {
 import { contentBlocksOf } from './ai-blocks';
 import { registerBridgeTool } from './ai-tools';
 import { defaultModelOf, moduleModelOf } from '../module/module-model';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 function selectionOf(
   ctx: DshHostContext,
@@ -107,7 +108,7 @@ export function createDshAiAdapter(ctx: DshHostContext, agentOf: () => FlowAgent
       const outward = request.signal ?? new AbortController().signal;
       const effective = budgeted === undefined ? outward : AbortSignal.any([outward, budgeted.signal]);
       const budgetTimer =
-        budgeted === undefined ? undefined : setTimeout(() => { budgeted.abort(); }, budgetMs);
+        budgeted === undefined ? undefined : systemTimers.setTimeout(() => { budgeted.abort(); }, budgetMs);
       try {
         const toolFilter = {
           ...(request.agent.tools?.allow === undefined
@@ -154,7 +155,7 @@ export function createDshAiAdapter(ctx: DshHostContext, agentOf: () => FlowAgent
         }
         throw error;
       } finally {
-        if (budgetTimer !== undefined) clearTimeout(budgetTimer);
+        if (budgetTimer !== undefined) systemTimers.clearTimeout(budgetTimer);
         bridge?.dispose();
       }
     },

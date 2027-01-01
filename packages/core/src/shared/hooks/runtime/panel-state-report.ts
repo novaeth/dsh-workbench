@@ -1,4 +1,4 @@
-import { PANEL_STATE_PATH, apiPost } from '@dsh-workbench/shared';
+import { systemTimers, PANEL_STATE_PATH, apiPost } from '@dsh-workbench/shared';
 import type { PanelCardError, PanelCardPhase, PanelCardRead } from '@dsh-workbench/shared/host-internal/unit';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 
@@ -32,7 +32,7 @@ export function unitOfRoute(route: string): string | null {
 
 export function createPanelStateRuntime(): PanelStateRuntime {
   let workspace: string | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let timer: unknown | null = null;
   const pending = new Map<string, PendingRead>();
 
   function flush(): void {
@@ -60,7 +60,7 @@ export function createPanelStateRuntime(): PanelStateRuntime {
         ...(input.error === undefined ? {} : { error: input.error }),
       });
       if (timer !== null) return;
-      timer = setTimeout(flush, FLUSH_MS);
+      timer = systemTimers.setTimeout(flush, FLUSH_MS);
     },
     reportCrash: (input) => {
       const target = workspace;
@@ -73,7 +73,7 @@ export function createPanelStateRuntime(): PanelStateRuntime {
       }).catch(() => undefined);
     },
     dispose: () => {
-      if (timer !== null) clearTimeout(timer);
+      if (timer !== null) systemTimers.clearTimeout(timer);
       timer = null;
       pending.clear();
       workspace = null;

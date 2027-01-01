@@ -1,4 +1,4 @@
-import { now } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   DshAgentPresetRegistry,
   DshAgentPresetRow,
@@ -80,7 +80,7 @@ export function createDiyPresetProbe(
         return verdict;
       }
       if (now() >= until) return undefined;
-      await new Promise((resolve) => setTimeout(resolve, everyMs));
+      await new Promise<void>((resolve) => systemTimers.setTimeout(() => resolve(), everyMs));
     }
   };
 }

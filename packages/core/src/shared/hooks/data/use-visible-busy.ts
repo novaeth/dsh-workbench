@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { holdBusy } from '@dsh-workbench/shared';
+import { systemTimers, holdBusy } from '@dsh-workbench/shared';
 
 /**
  * 读数的相位：`idle` 还没开读 · `loading` 在飞 · `ready` 有值 · `error` 失败。
@@ -53,8 +53,8 @@ export function useVisibleBusy(active: boolean, floorMs: number): BusyView {
       setVisible(false);
       return undefined;
     }
-    const timer = setTimeout(() => setVisible(false), held.releaseInMs);
-    return () => clearTimeout(timer);
+    const timer = systemTimers.setTimeout(() => setVisible(false), held.releaseInMs);
+    return () => systemTimers.clearTimeout(timer);
   }, [active, floorMs]);
 
   return busyView(active, visible);

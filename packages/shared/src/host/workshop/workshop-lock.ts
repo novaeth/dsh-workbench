@@ -5,6 +5,7 @@ import { writeTextFile } from '../runtime/fs/fs-write.js';
 import { claimLockDir, lockDirStaleOf, lockFieldOf, removeLockDir } from '../runtime/dir-lock.js';
 import { recordOf } from '../../contract/guards.js';
 import { outcomeOf, readJson } from './workshop-util.js';
+import { systemTimers, type IntervalTimerFns } from '../../lib/timers.js';
 
 const LOCK_STALE_MINUTES = 15;
 const LOCK_STALE_MS = LOCK_STALE_MINUTES * 60 * 1000;
@@ -98,15 +99,19 @@ function secondsOf(ms: number): string {
   return String(ms / 1000);
 }
 
-export function startHeartbeat(lock: string, owner: string): ReturnType<typeof setInterval> {
-  const timer = setInterval(() => {
+export function startHeartbeat(
+  lock: string,
+  owner: string,
+  timers: IntervalTimerFns = systemTimers,
+): unknown {
+  const timer = timers.setInterval(() => {
     if (lockFieldOf(lock, 'owner') !== owner) {
-      clearInterval(timer);
+      timers.clearInterval(timer);
       return;
     }
-    if (!outcomeOf(() => writeTextFile(join(lock, 'heartbeat'), '')).ok) clearInterval(timer);
+    if (!outcomeOf(() => writeTextFile(join(lock, 'heartbeat'), '')).ok) timers.clearInterval(timer);
   }, HEARTBEAT_MS);
-  timer.unref();
+  timers.unref?.(timer);
   return timer;
 }
 

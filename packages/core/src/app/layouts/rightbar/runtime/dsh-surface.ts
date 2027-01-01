@@ -1,3 +1,4 @@
+import { systemTimers } from '@dsh-workbench/shared';
 export const DSH_SEAT_ATTRIBUTE = 'data-sidebar-right-session';
 
 export interface DshSeatHost {
@@ -21,12 +22,12 @@ export function createDshSurfaceWatch(
   onReady: () => void,
   intervalMs: number,
 ): DshSurfaceWatch {
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let timer: unknown | undefined;
   let observer: MutationObserver | undefined;
 
   const disarm = (): void => {
     if (timer !== undefined) {
-      clearInterval(timer);
+      systemTimers.clearInterval(timer);
       timer = undefined;
     }
     observer?.disconnect();
@@ -55,7 +56,7 @@ export function createDshSurfaceWatch(
   return {
     arm() {
       if (timer !== undefined) return;
-      timer = setInterval(tick, intervalMs);
+      timer = systemTimers.setInterval(tick, intervalMs);
       observe();
     },
     disarm,

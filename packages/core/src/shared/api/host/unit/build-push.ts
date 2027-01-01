@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync, watch } from 'node:fs';
 import { join } from 'node:path';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
-import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { buildPushOf, buildPushDirOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { BuildPush } from '@dsh-workbench/shared/host-internal/unit';
@@ -47,7 +47,7 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
   }
 
   const seen = stampsOf(dir, options.logger);
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let timer: unknown | null = null;
   let closed = false;
 
   const drain = (): void => {
@@ -77,8 +77,8 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
 
   const schedule = (): void => {
     if (closed) return;
-    if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(() => {
+    if (timer !== null) systemTimers.clearTimeout(timer);
+    timer = systemTimers.setTimeout(() => {
       timer = null;
       if (!closed) drain();
     }, settleMs);
@@ -98,7 +98,7 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
 
   return () => {
     closed = true;
-    if (timer !== null) clearTimeout(timer);
+    if (timer !== null) systemTimers.clearTimeout(timer);
     watcher.close();
   };
 }

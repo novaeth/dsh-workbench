@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useState } from 'react';
-import { marketSourceOf, type Translate } from '@dsh-workbench/shared';
+import { systemTimers, marketSourceOf, type Translate } from '@dsh-workbench/shared';
 import { StaleMark } from '@/shared/components/StaleMark';
 import {
   Button,
@@ -40,8 +40,8 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
 
   useEffect(() => {
     if (text === query) return undefined;
-    const timer = setTimeout(() => setQuery(text), TEXT_DELAY_MS);
-    return () => clearTimeout(timer);
+    const timer = systemTimers.setTimeout(() => setQuery(text), TEXT_DELAY_MS);
+    return () => systemTimers.clearTimeout(timer);
   }, [text, query, setQuery]);
 
   return (

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rosterOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 export type BuildApplyOutcome =
   | { readonly ran: true; readonly pending?: readonly PendingModule[] | undefined }
@@ -72,15 +73,15 @@ export function createBuildApplier(options: BuildApplierOptions): BuildApplier {
   const now = options.now ?? Date.now;
   const queued = new Set<string>();
   const warned = new Set<string>();
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let timer: unknown | null = null;
   let running = false;
   let failures = 0;
   let closed = false;
 
   const schedule = (delayMs: number): void => {
     if (closed) return;
-    if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(() => {
+    if (timer !== null) systemTimers.clearTimeout(timer);
+    timer = systemTimers.setTimeout(() => {
       timer = null;
       void run();
     }, delayMs);
@@ -155,7 +156,7 @@ export function createBuildApplier(options: BuildApplierOptions): BuildApplier {
     },
     dispose() {
       closed = true;
-      if (timer !== null) clearTimeout(timer);
+      if (timer !== null) systemTimers.clearTimeout(timer);
     },
   };
 }

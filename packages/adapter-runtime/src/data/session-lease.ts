@@ -1,5 +1,5 @@
 import { BROWSER_SESSION_IDLE_MS, type DataFailure } from '@dsh-workbench/shared/host-internal/base';
-import { now as systemNow } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, now as systemNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { backgroundLine, type SessionDialect } from '../cli/index.js';
 import { createSessionPool } from './session-pool.js';
@@ -112,9 +112,9 @@ export function createSessionLease(input: SessionLeaseOptions): SessionLease {
     }
   })();
 
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let timer: unknown | undefined;
   if (idleMs > 0) {
-    timer = setInterval(() => {
+    timer = systemTimers.setInterval(() => {
       void (async () => {
         for (const session of pool.expire(idleMs)) {
           opened.delete(session);
@@ -122,7 +122,7 @@ export function createSessionLease(input: SessionLeaseOptions): SessionLease {
         }
       })();
     }, Math.min(idleMs, 60_000));
-    timer.unref?.();
+    systemTimers.unref?.(timer);
   }
 
   async function guard<T>(
@@ -171,7 +171,7 @@ export function createSessionLease(input: SessionLeaseOptions): SessionLease {
 
   async function dispose(): Promise<void> {
     if (timer !== undefined) {
-      clearInterval(timer);
+      systemTimers.clearInterval(timer);
       timer = undefined;
     }
     const sessions = [...opened];

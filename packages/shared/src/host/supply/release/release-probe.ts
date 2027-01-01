@@ -40,6 +40,7 @@ export type {
   ReleaseProbePublicOptions,
   ReleaseVersionManifestPublicOptions,
 } from './release-options.js';
+import { systemTimers } from '../../../lib/timers.js';
 
 interface CacheEntry {
   readonly value: string | undefined;
@@ -294,7 +295,7 @@ function verdictOf(response: Response): ReleaseProbeVerdict {
 
 function headOnce(url: string): Promise<ReleaseProbeVerdict> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), HEAD_ATTEMPT_TIMEOUT_MS);
+  const timer = systemTimers.setTimeout(() => controller.abort(), HEAD_ATTEMPT_TIMEOUT_MS);
   const authorization = authHeaderOf(url);
   return fetch(url, {
     method: 'HEAD',
@@ -304,7 +305,7 @@ function headOnce(url: string): Promise<ReleaseProbeVerdict> {
     .then(verdictOf)
     .catch((): ReleaseProbeVerdict => 'unknown')
     .finally(() => {
-      clearTimeout(timer);
+      systemTimers.clearTimeout(timer);
     });
 }
 

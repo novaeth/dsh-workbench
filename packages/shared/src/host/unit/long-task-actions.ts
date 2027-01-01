@@ -6,6 +6,7 @@ import {
 import type { HumanWaitProbeResult } from '../../contract/long-task/wait.js';
 import type { LongTaskStage, LongTaskStageWait } from '../../contract/long-task/tree.js';
 import type { LongTaskTreeRuns } from './long-task-host.js';
+import { systemTimers } from '../../lib/timers.js';
 
 type LongTaskWaitFailure =
   | { readonly kind: 'missing-id' }
@@ -64,14 +65,14 @@ async function probeWithin(
   probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult>,
   capMs: number,
 ): Promise<HumanWaitProbeResult | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: unknown | undefined;
   try {
     const timeout = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), capMs);
+      timer = systemTimers.setTimeout(() => resolve(null), capMs);
     });
     return await Promise.race([Promise.resolve(probe), timeout]);
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) systemTimers.clearTimeout(timer);
   }
 }
 

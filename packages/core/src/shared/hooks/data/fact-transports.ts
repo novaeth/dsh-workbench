@@ -1,4 +1,4 @@
-import { parseFactFrame, type ApiResponse, type CapabilityPayload, type FactTransport } from '@dsh-workbench/shared';
+import { systemTimers, parseFactFrame, type ApiResponse, type CapabilityPayload, type FactTransport } from '@dsh-workbench/shared';
 import { apiGet } from '@dsh-workbench/shared';
 import { EVENTS_PATH, PANEL_POLL_MS } from '@dsh-workbench/shared';
 
@@ -7,7 +7,7 @@ function sseTransport(options: { readonly onGiveUp: () => void }): FactTransport
     start({ onFrame, cursor, onMode }) {
       let stopped = false;
       let source: EventSource | null = null;
-      let timer: ReturnType<typeof setTimeout> | undefined;
+      let timer: unknown | undefined;
       let attempts = 0;
 
       const open = (): void => {
@@ -27,14 +27,14 @@ function sseTransport(options: { readonly onGiveUp: () => void }): FactTransport
             options.onGiveUp();
             return;
           }
-          timer = setTimeout(open, 1000);
+          timer = systemTimers.setTimeout(open, 1000);
         };
       };
 
       open();
       return () => {
         stopped = true;
-        if (timer !== undefined) clearTimeout(timer);
+        if (timer !== undefined) systemTimers.clearTimeout(timer);
         source?.close();
       };
     },
@@ -45,7 +45,7 @@ function pollTransport(): FactTransport {
   return {
     start({ onFrame, cursor, onMode }) {
       let stopped = false;
-      let timer: ReturnType<typeof setTimeout> | undefined;
+      let timer: unknown | undefined;
 
       onMode?.('polling');
 
@@ -61,13 +61,13 @@ function pollTransport(): FactTransport {
           if (frame !== null) onFrame(frame);
         }
         if (stopped) return;
-        timer = setTimeout(() => void tick(), PANEL_POLL_MS);
+        timer = systemTimers.setTimeout(() => void tick(), PANEL_POLL_MS);
       };
 
       void tick();
       return () => {
         stopped = true;
-        if (timer !== undefined) clearTimeout(timer);
+        if (timer !== undefined) systemTimers.clearTimeout(timer);
       };
     },
   };

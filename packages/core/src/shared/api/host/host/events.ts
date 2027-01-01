@@ -1,6 +1,7 @@
 import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host-internal/base';
 import { EVENTS_PATH } from '@dsh-workbench/shared/host-internal/base';
 import type { FactChange, FactLog } from '@dsh-workbench/shared/host-internal/unit';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 const HEARTBEAT_MS = 25_000;
 
@@ -63,10 +64,10 @@ export function createFactStream(log: FactLog): FactStream {
       res.write(': connected\n\n');
       res.write(frame({ type: 'sync', ...opening }));
       connections.add(res);
-      const timer = setInterval(() => res.write?.(': ping\n\n'), HEARTBEAT_MS);
+      const timer = systemTimers.setInterval(() => res.write?.(': ping\n\n'), HEARTBEAT_MS);
       const unsubscribe = log.subscribe((change: FactChange) => res.write?.(frame({ type: 'bump', ...change })));
       cleanups.set(res, () => {
-        clearInterval(timer);
+        systemTimers.clearInterval(timer);
         unsubscribe();
       });
       res.on?.('close', () => drop(res));

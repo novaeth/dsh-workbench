@@ -5,6 +5,7 @@ import { createRetrySchedule } from '../data/retry-schedule';
 import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 import { createCapabilityReadBook } from './capability-read-book';
+import { systemTimers } from '@dsh-workbench/shared';
 
 export type CapabilityMap = Record<string, CapabilityPayload>;
 
@@ -197,15 +198,15 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   }
 
   function scheduleCapabilityReprobe(delayMs: number = REPROBE_MS): void {
-    cancelTimer(reprobeTimer, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
-    armTimer(reprobeTimer, (fire, ms) => setTimeout(fire, ms), delayMs, reprobe);
+    cancelTimer(reprobeTimer, (handle) => systemTimers.clearTimeout(handle as unknown));
+    armTimer(reprobeTimer, (fire, ms) => systemTimers.setTimeout(fire, ms), delayMs, reprobe);
   }
 
   function reset(): void {
     silentNextProbe = false;
     clearUncheckedRetry();
     clearFailureRetry();
-    cancelTimer(reprobeTimer, (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+    cancelTimer(reprobeTimer, (handle) => systemTimers.clearTimeout(handle as unknown));
     probing = 0;
     probe = NO_PROBE;
     current = null;

@@ -23,6 +23,7 @@ import {
   type RecentSeatState,
   type RecentSeatsInput,
 } from './recent-seats';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 type RecentSeatWorkspace = SessionGroupWorkspace;
 
@@ -243,8 +244,8 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
   const readings = new Map<string, RecentSeatReading>();
   const pending = new Set<string>();
   let disposed = false;
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+  let timer: unknown | null = null;
+  let pendingTimer: unknown | null = null;
 
   const refreshPending = (): void => {
     const gateway = ctx.get('typertGateway') as DshTypertGateway | undefined;
@@ -297,7 +298,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
 
   function schedule(delay = 0): void {
     if (disposed || timer !== null) return;
-    timer = setTimeout(() => {
+    timer = systemTimers.setTimeout(() => {
       timer = null;
       recompute();
     }, delay);
@@ -353,8 +354,8 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
 
   ctx.effect(() => () => {
     disposed = true;
-    if (timer !== null) clearTimeout(timer);
-    if (pendingTimer !== null) clearTimeout(pendingTimer);
+    if (timer !== null) systemTimers.clearTimeout(timer);
+    if (pendingTimer !== null) systemTimers.clearTimeout(pendingTimer);
     timer = null;
     pendingTimer = null;
   }, 'dsh-workbench: 最近分组停止重算');
@@ -392,8 +393,8 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
       schedule();
     });
     const offPaused = ctx.on?.('agent/paused', () => {
-      if (pendingTimer !== null) clearTimeout(pendingTimer);
-      pendingTimer = setTimeout(() => {
+      if (pendingTimer !== null) systemTimers.clearTimeout(pendingTimer);
+      pendingTimer = systemTimers.setTimeout(() => {
         pendingTimer = null;
         refreshPending();
       }, PENDING_REFRESH_DELAY_MS);

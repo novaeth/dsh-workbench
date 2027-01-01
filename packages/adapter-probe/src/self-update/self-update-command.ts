@@ -1,5 +1,6 @@
 import type { ProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import type { SelfUpdateInstallStep } from './self-update-steps.js';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface SelfUpdateCommandDeps {
   readonly processes: ProcessHost;
@@ -13,13 +14,13 @@ export function runSelfUpdateCommand(
   return new Promise((resolve) => {
     let output = '';
     let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let grace: ReturnType<typeof setTimeout> | undefined;
+    let timer: unknown | undefined;
+    let grace: unknown | undefined;
     const done = (code: number | null): void => {
       if (settled) return;
       settled = true;
-      if (timer !== undefined) clearTimeout(timer);
-      if (grace !== undefined) clearTimeout(grace);
+      if (timer !== undefined) systemTimers.clearTimeout(timer);
+      if (grace !== undefined) systemTimers.clearTimeout(grace);
       resolve({ code, output });
     };
     const child = deps.processes.spawn({
@@ -46,17 +47,17 @@ export function runSelfUpdateCommand(
       done(event.code);
     });
     if (deps.timeoutMs !== undefined) {
-      timer = setTimeout(() => {
+      timer = systemTimers.setTimeout(() => {
         try {
           if (child.killTree !== undefined) child.killTree('SIGTERM');
           else child.kill('SIGTERM');
         } catch {
           // 进程可能已经退出
         }
-        grace = setTimeout(() => done(null), 2_000);
-        grace.unref?.();
+        grace = systemTimers.setTimeout(() => done(null), 2_000);
+        systemTimers.unref?.(grace);
       }, deps.timeoutMs);
-      timer.unref?.();
+      systemTimers.unref?.(timer);
     }
   });
 }

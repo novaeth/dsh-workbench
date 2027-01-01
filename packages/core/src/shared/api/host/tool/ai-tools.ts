@@ -1,6 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal/ai';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface BridgeTool {
   readonly name: string;
@@ -52,7 +53,7 @@ export function registerBridgeTool(
       }
       const scoped = new AbortController();
       const timer =
-        timeoutMsPerTool > 0 ? setTimeout(() => { scoped.abort(); }, timeoutMsPerTool) : undefined;
+        timeoutMsPerTool > 0 ? systemTimers.setTimeout(() => { scoped.abort(); }, timeoutMsPerTool) : undefined;
       const forward = (): void => { scoped.abort(); };
       signal?.addEventListener('abort', forward, { once: true });
       exec.signal?.addEventListener('abort', forward, { once: true });
@@ -63,7 +64,7 @@ export function registerBridgeTool(
         if (scoped.signal.aborted) throw aiError('timeout', `子工具 ${toolName} 超时或被中止`);
         return { ok: false, error: messageOf(error) };
       } finally {
-        if (timer !== undefined) clearTimeout(timer);
+        if (timer !== undefined) systemTimers.clearTimeout(timer);
         signal?.removeEventListener('abort', forward);
         exec.signal?.removeEventListener('abort', forward);
       }
