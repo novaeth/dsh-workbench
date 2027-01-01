@@ -149,34 +149,37 @@ export function MarketBody({
         </div>
       ) : null}
       <MarketSection
-        {...common}
-        rows={self === undefined ? [] : [self]}
-        failureOf={(id) => {
-          const own = failureOf(id);
-          if (own !== null) return own;
-          return cards.selfFailure !== null && id === cards.selfFailure.id ? cards.selfFailure : null;
+        view={{
+          ...common,
+          failureOf: (id: string) => {
+            const own = failureOf(id);
+            if (own !== null) return own;
+            return cards.selfFailure !== null && id === cards.selfFailure.id ? cards.selfFailure : null;
+          },
+          rechecking: cards.selfRechecking,
+          check:
+            onCheckWorkbench === undefined
+              ? undefined
+              : {
+                  onCheck: onCheckWorkbench,
+                  checking: workbenchCheck?.checking === true,
+                  failed: workbenchCheck?.failed === true,
+                },
         }}
-        rechecking={cards.selfRechecking}
-        check={
-          onCheckWorkbench === undefined
-            ? undefined
-            : {
-                onCheck: onCheckWorkbench,
-                checking: workbenchCheck?.checking === true,
-                failed: workbenchCheck?.failed === true,
-              }
-        }
+        section={{ rows: self === undefined ? [] : [self] }}
       />
       {failureSeat(t, cards.selfCard, onRecheck)}
       {failureSeat(t, cards.list, onRecheck)}
       {readFailure !== null && installedRows.length === 0 ? null : (
         <MarketSection
-          {...common}
-          titleKey="panels.market.sectionInstalled"
-          rows={installedRows}
-          keepHead
-          titleNote={h(MarketUnreadableBadge, { t, rows: unreadable })}
-          headAction={checkNodes.modules}
+          view={common}
+          section={{
+            titleKey: 'panels.market.sectionInstalled',
+            rows: installedRows,
+            keepHead: true,
+            titleNote: h(MarketUnreadableBadge, { t, rows: unreadable }),
+            headAction: checkNodes.modules,
+          }}
         />
       )}
       {installedRows.length === 0 && readFailure === null && pendingSection === undefined ? (
@@ -186,23 +189,24 @@ export function MarketBody({
       ) : null}
       {pendingSection === undefined ? null : (
         <MarketSection
-          {...common}
-          titleKey={pendingSection.titleKey}
-          rows={pendingSection.rows}
+          view={common}
+          section={{ titleKey: pendingSection.titleKey, rows: pendingSection.rows }}
         />
       )}
       {runtimePluginMarket === false ? null : (
         <MarketSection
-          {...common}
-          titleKey="panels.market.sectionPlugins"
-          rows={pluginSection?.rows ?? pluginRows}
-          keepHead={cards.plugins.kind === 'card'}
-          headAction={
-            <Fragment>
-              {checkNodes.plugins}
-              {h(UpdateAllPlugins, { t, rows: updatablePlugins(pluginRows), act, pending })}
-            </Fragment>
-          }
+          view={common}
+          section={{
+            titleKey: 'panels.market.sectionPlugins',
+            rows: pluginSection?.rows ?? pluginRows,
+            keepHead: cards.plugins.kind === 'card',
+            headAction: (
+              <Fragment>
+                {checkNodes.plugins}
+                {h(UpdateAllPlugins, { t, rows: updatablePlugins(pluginRows), act, pending })}
+              </Fragment>
+            ),
+          }}
         />
       )}
       {failureSeat(t, cards.plugins, onRecheck)}

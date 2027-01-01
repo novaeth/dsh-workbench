@@ -44,11 +44,9 @@ const unit: UnitManifest = {
 function controls(row: MarketRow, compact: boolean): string {
   return renderToStaticMarkup(
     h(MarketRowControls, {
-      t,
       row,
       compact,
-      pending: null,
-      onRequest: () => undefined,
+      view: { t, pending: null, onRequest: () => undefined },
     }),
   );
 }

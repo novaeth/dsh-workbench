@@ -115,13 +115,15 @@ export function MarketDetail({
       variant="installed"
       end={
         <MarketRowControls
-          t={t}
           row={row}
-          pending={pending}
-          {...(progress === undefined ? {} : { progress })}
-          boardBusy={boardBusy}
-          onRequest={onRequest}
-          onDefault={onDefault}
+          view={{
+            t,
+            pending,
+            ...(progress === undefined ? {} : { progress }),
+            boardBusy,
+            onRequest,
+            onDefault,
+          }}
         />
       }
       title={marketDetailTitle({

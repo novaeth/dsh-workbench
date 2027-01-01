@@ -40,16 +40,18 @@ function section(
 ): string {
   return renderToStaticMarkup(
     h(MarketSection, {
-      t,
-      rows: [row],
-      pending,
-      failureOf: () => null,
-      act,
-      onConfirming: () => undefined,
-      onRecheck: () => undefined,
-      rechecking: false,
-      ...(progressOf === undefined ? {} : { progressOf }),
-      ...(terminalOf === undefined ? {} : { terminalOf }),
+      view: {
+        t,
+        pending,
+        failureOf: () => null,
+        act,
+        onConfirming: () => undefined,
+        onRecheck: () => undefined,
+        rechecking: false,
+        ...(progressOf === undefined ? {} : { progressOf }),
+        ...(terminalOf === undefined ? {} : { terminalOf }),
+      },
+      section: { rows: [row] },
     }),
   );
 }

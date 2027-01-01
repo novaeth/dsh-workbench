@@ -19,16 +19,8 @@ const act: MarketAct = Object.assign(async () => undefined, { many: async () => 
 function head(): string {
   return renderToStaticMarkup(
     h(MarketSection, {
-      t,
-      titleKey: 'panels.market.sectionPlugins',
-      rows: [],
-      pending: null,
-      failureOf: () => null,
-      act,
-      onConfirming: () => undefined,
-      onRecheck: () => undefined,
-      rechecking: false,
-      keepHead: true,
+      view: { t, pending: null, failureOf: () => null, act, onConfirming: () => undefined, onRecheck: () => undefined, rechecking: false },
+      section: { titleKey: 'panels.market.sectionPlugins', rows: [], keepHead: true },
     }),
   );
 }

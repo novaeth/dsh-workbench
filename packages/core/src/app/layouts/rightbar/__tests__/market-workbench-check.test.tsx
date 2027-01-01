@@ -48,15 +48,11 @@ function section(
 ): string {
   return renderToStaticMarkup(
     h(MarketSection, {
-      t,
-      rows: [row],
-      pending: null,
-      failureOf: () => null,
-      act,
-      onConfirming: () => undefined,
-      onRecheck: () => undefined,
-      rechecking: false,
-      ...(onCheckRow === undefined ? {} : { check: { onCheck: onCheckRow, checking, failed } }),
+      view: { t, pending: null, failureOf: () => null, act, onConfirming: () => undefined, onRecheck: () => undefined, rechecking: false },
+      section: {
+        rows: [row],
+        ...(onCheckRow === undefined ? {} : { check: { onCheck: onCheckRow, checking, failed } }),
+      },
     }),
   );
 }
@@ -133,10 +129,10 @@ describe('工作台那一行右侧的「检查更新」', () => {
     }));
     const selfSection = findFirst(tree, MarketSection);
     const props = selfSection?.props as
-      | { check?: { onCheck?: () => void; checking?: boolean } }
+      | { view?: { check?: { onCheck?: () => void; checking?: boolean } } }
       | undefined;
-    expect(props?.check?.checking).toBe(true);
-    props?.check?.onCheck?.();
+    expect(props?.view?.check?.checking).toBe(true);
+    props?.view?.check?.onCheck?.();
     expect(onCheckWorkbench).toHaveBeenCalledWith();
   });
 });

@@ -30,6 +30,7 @@ import { MarketDefaultSwitch } from './MarketDefaultSwitch';
 import { MarketRowCheck, type MarketRowCheckControl } from './market-row-check';
 import { copyAgentPromptOf } from '../market-rows/market-view-text';
 import type { Pending } from '../market-rows/market-pending-rows';
+import type { MarketActionsView } from './market-view-state';
 import { CopyAgentButton } from '../market-detail/market-copy-button';
 import { packageIcon, marketRowKind } from '../market-rows/market-row-icon';
 import { BuildApproval } from '../failure/BuildApproval';
@@ -92,20 +93,8 @@ function ActionLabel({
   return <>{t(actionLabelKey(row, action))}</>;
 }
 
-export function MarketRowControls({
-  t,
-  row,
-  pending,
-  progress,
-  boardBusy,
-  onRequest,
-  onRetry,
-  check,
-  onDefault,
-  compact = false,
-}: {
+export interface MarketRowControlsView {
   readonly t: Translate;
-  readonly row: MarketRow;
   readonly pending: Pending | null;
   readonly progress?: MarketProgress | undefined;
   readonly boardBusy?: boolean | undefined;
@@ -113,8 +102,18 @@ export function MarketRowControls({
   readonly onRetry?: (() => void) | undefined;
   readonly check?: MarketRowCheckControl | undefined;
   readonly onDefault?: ((next: boolean) => void) | undefined;
+}
+
+export function MarketRowControls({
+  row,
+  view,
+  compact = false,
+}: {
+  readonly row: MarketRow;
+  readonly view: MarketRowControlsView;
   readonly compact?: boolean | undefined;
 }) {
+  const { t, pending, progress, boardBusy, onRequest, onRetry, check, onDefault } = view;
   const awaitingRestart = row.signals.includes('pending-restart');
   const running = pending !== null && pending.id === row.id ? pending : null;
   const locked = pending !== null || progress !== undefined;
@@ -230,39 +229,63 @@ export function MarketRowControls({
   );
 }
 
-function MarketLine({
-  t,
-  row,
-  snapshotLoading,
-  pending,
-  progress,
-  terminal,
-  failure,
-  onAct,
-  onApprove,
-  onDefault,
-  onOpenDetail,
-  check,
-  boardBusy,
-  onRecheck,
-  rechecking,
-}: {
-  t: Translate;
-  row: MarketRow;
-  snapshotLoading?: boolean | undefined;
-  pending: Pending | null;
-  progress?: MarketProgress | undefined;
-  terminal?: TerminalState | undefined;
-  failure: MarketFailure | null;
-  onAct: (action: MarketRowAction) => void;
-  onApprove?: (() => void) | undefined;
-  onDefault?: ((next: boolean) => void) | undefined;
-  onOpenDetail?: ((id: string) => void) | undefined;
-  check?: MarketRowCheckControl | undefined;
-  boardBusy?: boolean | undefined;
-  onRecheck: () => void;
-  rechecking: boolean;
-}) {
+export interface MarketViewCommon {
+  readonly t: Translate;
+  readonly snapshotLoading?: boolean | undefined;
+  readonly progressOf?: ((row: MarketRow) => MarketProgress | undefined) | undefined;
+  readonly terminalOf?: ((row: MarketRow) => TerminalState | undefined) | undefined;
+  readonly onDefault?: ((id: string, next: boolean) => void) | undefined;
+  readonly boardBusy?: boolean | undefined;
+  readonly pending: Pending | null;
+  readonly failureOf: (id: string) => MarketFailure | null;
+  readonly act: MarketActionsView['act'];
+  readonly onConfirming: (id: string | null) => void;
+  readonly onOpenDetail?: ((id: string) => void) | undefined;
+  readonly check?: MarketRowCheckControl | undefined;
+  readonly onRecheck: () => void;
+  readonly rechecking: boolean;
+}
+
+export interface MarketSectionSpec {
+  readonly titleKey?: string | undefined;
+  readonly rows: readonly MarketRow[];
+  readonly check?: MarketRowCheckControl | undefined;
+  readonly failureOf?: ((id: string) => MarketFailure | null) | undefined;
+  readonly onRecheck?: (() => void) | undefined;
+  readonly rechecking?: boolean | undefined;
+  readonly headAction?: ReactNode;
+  readonly titleNote?: ReactNode;
+  readonly keepHead?: boolean;
+}
+
+function MarketLine({ row, view }: { readonly row: MarketRow; readonly view: MarketViewCommon }) {
+  const {
+    t,
+    snapshotLoading,
+    pending,
+    progressOf,
+    terminalOf,
+    failureOf,
+    act,
+    onConfirming,
+    onDefault,
+    onOpenDetail,
+    check,
+    boardBusy,
+    onRecheck,
+    rechecking,
+  } = view;
+  const progress = progressOf?.(row);
+  const terminal = terminalOf?.(row);
+  const failure = failureOf(row.id);
+  const onAct = (action: MarketRowAction): void => {
+    if (actionSpecOf(action).confirm.kind === 'page') onConfirming(row.id);
+    else void act(row.id, action);
+  };
+  const onApprove = (): void => {
+    const approval = marketApprovalOf(failure);
+    if (approval !== null) void act(row.id, approval.action, { approvedBuilds: approval.approvedBuilds });
+  };
   const title = marketRowTitle(row, t);
   const running = pending !== null && pending.id === row.id;
   const quiet =
@@ -325,15 +348,17 @@ function MarketLine({
 
       <div className={styles.marketEnd}>
         <MarketRowControls
-          t={t}
           row={row}
-          pending={pending}
-          progress={progress}
-          boardBusy={boardBusy}
-          check={check}
-          onDefault={(next) => onDefault?.(next)}
-          onRequest={(action) => onAct(action)}
-          onRetry={onRecheck}
+          view={{
+            t,
+            pending,
+            progress,
+            boardBusy,
+            check,
+            onDefault: onDefault === undefined ? undefined : (next) => onDefault(row.id, next),
+            onRequest: onAct,
+            onRetry: onRecheck,
+          }}
           compact
         />
       </div>
@@ -361,51 +386,22 @@ function MarketLine({
 }
 
 export function MarketSection({
-  t,
-  snapshotLoading,
-  titleKey,
-  rows,
-  pending,
-  progressOf,
-  terminalOf,
-  failureOf,
-  act,
-  onConfirming,
-  onDefault,
-  onOpenDetail,
-  check,
-  boardBusy,
-  headAction,
-  titleNote,
-  keepHead,
-  onRecheck,
-  rechecking,
+  view,
+  section,
 }: {
-  readonly t: Translate;
-  readonly snapshotLoading?: boolean | undefined;
-  readonly titleKey?: string;
-  readonly rows: readonly MarketRow[];
-  readonly pending: Pending | null;
-  readonly progressOf?: ((row: MarketRow) => MarketProgress | undefined) | undefined;
-  readonly terminalOf?: ((row: MarketRow) => TerminalState | undefined) | undefined;
-  readonly failureOf: (id: string) => MarketFailure | null;
-  readonly act: (id: string, action: MarketRowAction, options?: { approvedBuilds?: readonly string[] | undefined }) => Promise<void>;
-  readonly onDefault?: ((id: string, next: boolean) => void) | undefined;
-  readonly onOpenDetail?: ((id: string) => void) | undefined;
-  readonly check?: MarketRowCheckControl | undefined;
-  readonly boardBusy?: boolean | undefined;
-  readonly onConfirming: (id: string | null) => void;
-  readonly headAction?: ReactNode;
-  readonly titleNote?: ReactNode;
-  readonly keepHead?: boolean;
-  readonly onRecheck: () => void;
-  readonly rechecking: boolean;
+  readonly view: MarketViewCommon;
+  readonly section: MarketSectionSpec;
 }) {
+  const { titleKey, rows, check, failureOf, onRecheck, rechecking, headAction, titleNote, keepHead } = section;
   if (rows.length === 0 && keepHead !== true) return null;
-  const request = (id: string, action: MarketRowAction): void => {
-    if (actionSpecOf(action).confirm.kind === 'page') onConfirming(id);
-    else void act(id, action);
+  const rowView: MarketViewCommon = {
+    ...view,
+    ...(check === undefined ? {} : { check }),
+    ...(failureOf === undefined ? {} : { failureOf }),
+    ...(onRecheck === undefined ? {} : { onRecheck }),
+    ...(rechecking === undefined ? {} : { rechecking }),
   };
+  const { t } = rowView;
   return (
     <section className={styles.marketSection}>
       {titleKey === undefined ? null : (
@@ -420,30 +416,7 @@ export function MarketSection({
       {rows.length === 0 ? null : (
         <ul className={styles.marketList}>
           {rows.map((row) => (
-            <MarketLine
-              key={row.id}
-              t={t}
-              row={row}
-              snapshotLoading={snapshotLoading}
-              pending={pending}
-              progress={progressOf?.(row)}
-              terminal={terminalOf?.(row)}
-              failure={failureOf(row.id)}
-              onAct={(action) => request(row.id, action)}
-              onApprove={() => {
-                const failed = failureOf(row.id);
-                const approval = marketApprovalOf(failed);
-                if (approval !== null) {
-                  void act(row.id, approval.action, { approvedBuilds: approval.approvedBuilds });
-                }
-              }}
-              onDefault={(next) => onDefault?.(row.id, next)}
-              onOpenDetail={onOpenDetail}
-              check={check}
-              boardBusy={boardBusy}
-              onRecheck={onRecheck}
-              rechecking={rechecking}
-            />
+            <MarketLine key={row.id} row={row} view={rowView} />
           ))}
         </ul>
       )}

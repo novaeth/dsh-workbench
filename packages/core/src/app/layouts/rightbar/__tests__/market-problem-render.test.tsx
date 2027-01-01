@@ -42,14 +42,8 @@ const act: MarketAct = Object.assign(async () => undefined, { many: async () => 
 function section(rows: readonly MarketRow[], failureOf: (id: string) => MarketFailure | null = () => null): string {
   return renderToStaticMarkup(
     h(MarketSection, {
-      t,
-      rows,
-      pending: null,
-      failureOf,
-      act,
-      onConfirming: () => undefined,
-      onRecheck: () => undefined,
-      rechecking: false,
+      view: { t, pending: null, failureOf, act, onConfirming: () => undefined, onRecheck: () => undefined, rechecking: false },
+      section: { rows },
     }),
   );
 }
@@ -241,14 +235,16 @@ describe('市场页上的进行中分组（渲染）', () => {
     });
     const html = renderToStaticMarkup(
       h(MarketSection, {
-        t,
-        rows: [row],
-        pending: { id: 'a', action: 'update' },
-        failureOf: () => null,
-        act,
-        onConfirming: () => undefined,
-        onRecheck: () => undefined,
-        rechecking: false,
+        view: {
+          t,
+          pending: { id: 'a', action: 'update' },
+          failureOf: () => null,
+          act,
+          onConfirming: () => undefined,
+          onRecheck: () => undefined,
+          rechecking: false,
+        },
+        section: { rows: [row] },
       }),
     );
     expect(html).toMatch(/正在更新/);

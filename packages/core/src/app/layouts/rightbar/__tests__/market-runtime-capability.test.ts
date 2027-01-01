@@ -37,7 +37,8 @@ function titles(node: unknown, out: string[] = []): string[] {
   const element = node as { props?: Record<string, unknown> };
   const props = element.props;
   if (props === undefined) return out;
-  const titleKey = props['titleKey'];
+  const section = props['section'] as { readonly titleKey?: unknown } | undefined;
+  const titleKey = section?.titleKey;
   if (typeof titleKey === 'string') out.push(titleKey);
   titles(props['children'], out);
   return out;

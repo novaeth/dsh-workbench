@@ -1668,3 +1668,4 @@ pnpm run check:gates:target
 | ADR-0423 | `packages/module-tools/src/market/market-index.mjs` | updateMarketIndex 拆成 resumedUpdateOf / artifactSourceOf / publishSourceFor / writeIndexEntryOf / verifyUpdatedIndexOf，主函数只留流程编排；返回形状、phase 名与错误 envelope 不变 |
 | ADR-0424 | `packages/shared/src/contract/guards.ts` | 新增 rawText / textOrUndefined / looseRecordOf / stringsOf / nonEmptyStringsOf，17 个文件的本地副本收口为导入；wireTextOf / manifestStringsOf 保留但显式命名 |
 | ADR-0425 | `packages/shared/src/api/dsh.ts` | dsh 宿主服务句柄表补齐 DshLlm / DshLlmStreamChunk / DshSystemPrompt / DshToolRegistryView / DshDefaultModel / DshAttachmentStore，消费方去影子 interface 与 as unknown as |
+| ADR-0426 | `packages/core/src/app/layouts/rightbar/market-sections/market-section.tsx` | 市场右栏 MarketSection / MarketLine / MarketRowControls 改收 MarketViewCommon / MarketSectionSpec / 行 view 对象，props 收至 2~3 格 |
