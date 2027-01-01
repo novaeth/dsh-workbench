@@ -52,7 +52,25 @@ describe('发布审批的预检', () => {
     if (verdict?.kind !== 'ask') return;
     expect(await verdict.preflight?.()).toBe('发布前检查未通过，这次发布没有发起审批：团队源尚未登录');
     expect(seen).toEqual([
-      { unit: 'demo', workspace: '/w/repo', arguments: { unit: 'demo', category: '任务与协作', version: '0.1.0' } },
+      {
+        unit: 'demo',
+        workspace: '/w/repo',
+        arguments: { unit: 'demo', category: '任务与协作', version: '0.1.0' },
+        request: {
+          target: '',
+          source: '',
+          version: '0.1.0',
+          license: '',
+          changelogNote: '',
+          changelogType: '',
+          labels: [],
+          category: '任务与协作',
+          author: '',
+          verify: false,
+          resume: false,
+          refresh: false,
+        },
+      },
     ]);
   });
 
