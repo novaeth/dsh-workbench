@@ -20,8 +20,9 @@ const GUARD_SCRIPT = `(() => {
   else boot();
 })();`;
 
-export function registerBootThemeGuard(ctx: DshHostContext): void {
-  ctx.on?.('webserver/index-inject', (table: DshIndexRow[]) => {
+export function registerBootThemeGuard(ctx: DshHostContext): () => void {
+  const off = ctx.on?.('webserver/index-inject', (table: DshIndexRow[]) => {
     table.push({ kind: 'script', placement: 'body', text: GUARD_SCRIPT });
   });
+  return () => off?.();
 }

@@ -21,10 +21,9 @@ export function provideToolNames(ctx: DshHostContext): ToolNameLedger {
   return names;
 }
 
-export function installToolResultEffects(ctx: DshHostContext, deps: ToolResultEffectDeps): void {
-  ctx.effect(() => {
-    const off = ctx.on?.('tools/post-execute', (exec, result, next) => {
-      const name = exec?.name === undefined ? undefined : String(exec.name);
+export function toolResultEffectsOf(ctx: DshHostContext, deps: ToolResultEffectDeps): () => void {
+  const offFacts = ctx.on?.('tools/post-execute', (exec, result, next) => {
+    const name = exec?.name === undefined ? undefined : String(exec.name);
       const tool = name === undefined ? undefined : deps.unitsOfTool().get(name);
       if (tool !== undefined && name !== undefined) {
         const call: UnitCall = { source: name, args: asArgs(exec?.arguments), result };
@@ -37,22 +36,24 @@ export function installToolResultEffects(ctx: DshHostContext, deps: ToolResultEf
       }
       return next();
     });
-    return () => off?.();
-  }, `${PLUGIN_ID}: 事实归属（读工具与写工具同一处声明）`);
+  const offBudget = ctx.on?.('tools/post-execute', async (exec, result, next) => {
+    const decision = await next();
+    const name = exec?.name === undefined ? undefined : String(exec.name);
+    if (name === undefined || !deps.toolNames.has(name) || decision.kind !== 'accept') return decision;
+    if (Object.hasOwn(decision, 'value')) return decision;
+    const bounded = await boundToolOutput(ctx, exec, decision.content ?? result.content);
+    if (bounded === undefined) return decision;
+    const replacement = { kind: 'accept' as const, content: bounded };
+    return decision.additionalContexts === undefined
+      ? replacement
+      : { ...replacement, additionalContexts: decision.additionalContexts };
+  });
+  return () => {
+    offFacts?.();
+    offBudget?.();
+  };
+}
 
-  ctx.effect(() => {
-    const off = ctx.on?.('tools/post-execute', async (exec, result, next) => {
-      const decision = await next();
-      const name = exec?.name === undefined ? undefined : String(exec.name);
-      if (name === undefined || !deps.toolNames.has(name) || decision.kind !== 'accept') return decision;
-      if (Object.hasOwn(decision, 'value')) return decision;
-      const bounded = await boundToolOutput(ctx, exec, decision.content ?? result.content);
-      if (bounded === undefined) return decision;
-      const replacement = { kind: 'accept' as const, content: bounded };
-      return decision.additionalContexts === undefined
-        ? replacement
-        : { ...replacement, additionalContexts: decision.additionalContexts };
-    });
-    return () => off?.();
-  }, `${PLUGIN_ID}: 工具输出按预算兜底（只认工作台注册的工具）`);
+export function installToolResultEffects(ctx: DshHostContext, deps: ToolResultEffectDeps): void {
+  ctx.effect(() => toolResultEffectsOf(ctx, deps), `${PLUGIN_ID}: 工具结果（事实归属 + 输出预算）`);
 }

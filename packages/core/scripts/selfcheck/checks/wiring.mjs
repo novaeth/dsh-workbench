@@ -1,4 +1,17 @@
-import { pkg, read, sourceIndex } from '../lib.mjs';
+import { appHostSource, pkg, read, sourceIndex, walk } from '../lib.mjs';
+
+const HOST_EFFECT_EXCEPTIONS = new Set([
+  'installLogDir',
+  'installRunLogStore',
+  'installToolResultEffects',
+  'installedBuildTargets',
+  'registerBridgeTool',
+  'registerDiyPreset',
+  'registerPromptSection',
+  'registerPromptText',
+  'registeredToolNames',
+  'registeredWorkspacePathOf',
+]);
 
 const marketPanel = () => read(pkg('src/app/layouts/market/panel.tsx'));
 const marketScene = () => read(pkg('src/app/layouts/market/market/market-scene.ts'));
@@ -22,6 +35,26 @@ function sharedSourceCheck(title, path, label) {
 }
 
 export const checks = [
+  {
+    title: '★ 宿主 effect 导出器必须在装配根被引用（漏接 = 守卫/注册器静默不生效）',
+    run(_ctx, report) {
+      const host = appHostSource();
+      const names = new Set();
+      for (const file of walk(pkg('src/shared/api/host'))) {
+        if (!file.endsWith('.ts')) continue;
+        const source = read(file);
+        for (const match of source.matchAll(/^\s*export\s+(?:async\s+)?(?:function|const|class)\s+((?:register|install)[A-Za-z0-9_]*)/gm)) {
+          names.add(match[1]);
+        }
+      }
+      const missing = [...names].filter((name) => !HOST_EFFECT_EXCEPTIONS.has(name) && !host.includes(name)).sort();
+      report(
+        '★ 宿主 effect 导出器必须在装配根被引用（漏接 = 守卫/注册器静默不生效）',
+        missing.length === 0,
+        missing.length === 0 ? `${names.size - HOST_EFFECT_EXCEPTIONS.size} 个注册器都在 app/host 装配根被引用` : `未接线：${missing.join(' · ')}`,
+      );
+    },
+  },
   {
     title: '★ 卡片的 ⟳ 都要能转（refreshing → wb-spinning，两个套件同一颗按钮不许长得不一样）',
     provides: ['sources'],
