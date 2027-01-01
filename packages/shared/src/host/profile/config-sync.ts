@@ -1,4 +1,5 @@
 import { text, messageOf } from '../../contract/guards.js';
+import { patchFilePathOf } from '../patch/patch.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
@@ -107,11 +108,11 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
       reason: PROFILE_DIR_UNREADABLE,
     };
   }
-  const own = readPatchBlocks(join(deps.profileDir, 'cordis.patch.yml'));
+  const own = readPatchBlocks(patchFilePathOf(deps.profileDir));
   const emptyProviders = own.ok && !own.blocks.some((block) => block.key.startsWith('id:llm-'));
   const ownBlocks = own.ok ? own.blocks : [];
   const profiles: ConfigSyncProfile[] = others.map((name) => {
-    const read = readPatchBlocks(join(profilesDir, name, 'cordis.patch.yml'));
+    const read = readPatchBlocks(patchFilePathOf(join(profilesDir, name)));
     const blocks = read.ok
       ? read.blocks
           .filter(syncable)
@@ -137,7 +138,7 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
     ? (asked ?? '')
     : preferredProfileSource(others.map((name) => ({ name, current: false })));
   const sourceDir = join(profilesDir, source);
-  const read = readPatchBlocks(join(sourceDir, 'cordis.patch.yml'));
+  const read = readPatchBlocks(patchFilePathOf(sourceDir));
   if (!read.ok) {
     return {
       ...base,
@@ -146,7 +147,7 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
       rows: [],
       emptyProviders,
       reason: read.reason,
-      unreadablePath: join(sourceDir, 'cordis.patch.yml'),
+      unreadablePath: patchFilePathOf(sourceDir),
     };
   }
   if (!own.ok) {
@@ -157,7 +158,7 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
       rows: [],
       emptyProviders,
       reason: own.reason,
-      unreadablePath: join(deps.profileDir, 'cordis.patch.yml'),
+      unreadablePath: patchFilePathOf(deps.profileDir),
     };
   }
   const sourceManifest = profileManifestOf(sourceDir);
@@ -194,9 +195,9 @@ export async function configSyncApply(
   if (!profileNamesOf(profilesDir).includes(source)) return { ok: false, text: `没有这个 profile：${source}` };
   if (source === deps.self) return { ok: false, text: '来源不能是工作台自己' };
   const sourceDir = join(profilesDir, source);
-  const read = readPatchBlocks(join(sourceDir, 'cordis.patch.yml'));
+  const read = readPatchBlocks(patchFilePathOf(sourceDir));
   if (!read.ok) return { ok: false, text: `读不到 ${source} 的配置：${read.reason}` };
-  const own = readPatchBlocks(join(deps.profileDir, 'cordis.patch.yml'));
+  const own = readPatchBlocks(patchFilePathOf(deps.profileDir));
   if (!own.ok) return { ok: false, text: `读不到工作台自己的配置：${own.reason}` };
   if (read.blocks.some((block) => block.insert && keys.has(block.key))) {
     return { ok: false, text: '插件行不同步：先把插件装到工作台这边，再同步它的设置' };
@@ -209,7 +210,7 @@ export async function configSyncApply(
   }
   const merged = mergeBlocks(own.text, picked, overwrite);
   if (!merged.ok) return { ok: false, text: merged.reason };
-  const patchPath = join(deps.profileDir, 'cordis.patch.yml');
+  const patchPath = patchFilePathOf(deps.profileDir);
   const patchChanged = merged.text !== own.text;
   try {
     if (patchChanged) writePatchFile(patchPath, merged.text);

@@ -7,6 +7,7 @@ import type { SidebarEdition, SidebarEditionApplied } from '@dsh-workbench/share
 import { SIDEBAR_EDITION_RESOURCE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import {
+  patchFilePathOf,
   readPatchDocument,
   withBlockDisabled,
   writePatchFile,
@@ -35,7 +36,7 @@ function documentOf(text: string) {
 }
 
 function patchPathOf(deps: SidebarEditionDeps): string | null {
-  return deps.profileDir === null ? null : join(deps.profileDir, 'cordis.patch.yml');
+  return deps.profileDir === null ? null : patchFilePathOf(deps.profileDir);
 }
 
 export function editionOfPatch(text: string): SidebarEdition {

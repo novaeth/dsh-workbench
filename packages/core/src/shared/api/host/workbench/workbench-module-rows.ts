@@ -1,12 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
-import { writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
+import { patchFilePathOf, writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
 import { setModuleRowsDisabled } from '@dsh-workbench/shared/host-internal/profile';
 import { workbenchWanted, type SidebarEditionDeps } from './sidebar-edition';
 
 function patchPathOf(deps: SidebarEditionDeps): string | null {
-  return deps.profileDir === null ? null : join(deps.profileDir, 'cordis.patch.yml');
+  return deps.profileDir === null ? null : patchFilePathOf(deps.profileDir);
 }
 
 function toggle(deps: SidebarEditionDeps, disabled: boolean): boolean {

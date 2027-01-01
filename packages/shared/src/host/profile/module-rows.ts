@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { patchFilePathOf } from '../patch/patch.js';
 import {
   MODULE_ROW_PREFIX,
   readPatchDocument,
@@ -43,7 +43,7 @@ export function setModuleRowsDisabled(text: string, disabled: boolean): string {
 }
 
 export function hasModuleRow(profileDir: string, pkg: string): boolean {
-  const file = join(profileDir, 'cordis.patch.yml');
+  const file = patchFilePathOf(profileDir);
   if (!existsSync(file)) return false;
   try {
     return moduleRowsIn(readFileSync(file, 'utf8')).some((row) => row.name === pkg);

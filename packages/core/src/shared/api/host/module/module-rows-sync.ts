@@ -1,8 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { type ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
-import { readPatchDocument, writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
+import { patchFilePathOf, readPatchDocument, writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
 import {
   moduleRowsFrom,
   profileBundlesOf,
@@ -27,7 +26,7 @@ export function syncModuleRows(input: SyncModuleRowsInput): SyncModuleRowsResult
   if (input.profileDir === null) {
     return { changed: false, rows: [], added: [], removed: [], stuck: [], legacy: [] };
   }
-  const path = join(input.profileDir, 'cordis.patch.yml');
+  const path = patchFilePathOf(input.profileDir);
   const present = existsSync(path);
   const text = present ? readFileSync(path, 'utf8') : '';
   const read = readPatchDocument(text);
@@ -75,7 +74,7 @@ export type ModuleRowsHealth = { readonly ok: true } | { readonly ok: false; rea
 
 export function diagnoseModuleRows(profileDir: string | null): ModuleRowsHealth {
   if (profileDir === null) return { ok: true };
-  const path = join(profileDir, 'cordis.patch.yml');
+  const path = patchFilePathOf(profileDir);
   if (!existsSync(path)) return { ok: true };
   try {
     const read = readPatchDocument(readFileSync(path, 'utf8'));

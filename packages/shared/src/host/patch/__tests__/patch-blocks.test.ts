@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readPatchDocument } from '../patch-document.js';
 import { patchBlocks, spannedBlocks } from '../patch-blocks.js';
+import { patchFilePathOf } from '../patch.js';
 
 const LF = ['- insert:', '  - id: ui-sidebar', '- id: ui-shell', '  name: shell', ''].join('\n');
 
@@ -62,5 +64,11 @@ describe('patch 分块：YAML 节点区间', () => {
     if (!read.ok) return;
     expect(read.document.blocks().map((one) => one.key)).toEqual(['id:a', 'id:b']);
     expect(readPatchDocument('- id: [').ok).toBe(false);
+  });
+});
+
+describe('patchFilePathOf：profile 下补丁文件路径单一 owner', () => {
+  it('拼出 profile 目录下的 cordis.patch.yml', () => {
+    expect(patchFilePathOf('/tmp/profile')).toBe(join('/tmp/profile', 'cordis.patch.yml'));
   });
 });
