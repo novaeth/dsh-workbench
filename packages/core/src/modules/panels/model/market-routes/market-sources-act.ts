@@ -17,6 +17,12 @@ export function marketSourcesRoutes(store: MarketSourcesStore): RouteTable {
   };
 }
 
+function requiredIdOf(record: Readonly<Record<string, unknown>>, message: string): string {
+  const id = record['id'];
+  if (typeof id !== 'string' || id.trim() === '') throw new Error(message);
+  return id.trim();
+}
+
 export function parseMarketSourcesAction(payload: unknown): MarketSourcesAction {
   const record = asRecord(payload);
   if (record === undefined) throw new Error('模块来源写入需要一个对象：{ action, source? , id? }');
@@ -27,28 +33,21 @@ export function parseMarketSourcesAction(payload: unknown): MarketSourcesAction 
     return { action, source: parsed.source, ...(record['select'] === true ? { select: true } : {}) };
   }
   if (action === 'remove') {
-    const id = record['id'];
-    if (typeof id !== 'string' || id.trim() === '') throw new Error('remove 需要 id');
-    return { action, id: id.trim() };
+    return { action, id: requiredIdOf(record, 'remove 需要 id') };
   }
   if (action === 'select') {
-    const id = record['id'];
-    if (id === null) return { action, id: null };
-    if (typeof id !== 'string' || id.trim() === '') throw new Error('select 需要 id 或 null');
-    return { action, id: id.trim() };
+    if (record['id'] === null) return { action, id: null };
+    return { action, id: requiredIdOf(record, 'select 需要 id 或 null') };
   }
   if (action === 'read-only') {
-    const id = record['id'];
-    if (typeof id !== 'string' || id.trim() === '') throw new Error('read-only 需要 id');
-    return { action, id: id.trim() };
+    return { action, id: requiredIdOf(record, 'read-only 需要 id') };
   }
   if (action === 'init') {
-    const id = record['id'];
-    if (typeof id !== 'string' || id.trim() === '') throw new Error('init 需要 id');
+    const id = requiredIdOf(record, 'init 需要 id');
     const ref = typeof record['ref'] === 'string' ? record['ref'].trim() : '';
     if (ref !== '' && !marketBranchOk(ref)) throw new Error(`分支名不合格：${ref}`);
     const stampOnly = record['stampOnly'] === true;
-    return { action, id: id.trim(), ...(ref === '' ? {} : { ref }), ...(stampOnly ? { stampOnly } : {}) };
+    return { action, id, ...(ref === '' ? {} : { ref }), ...(stampOnly ? { stampOnly } : {}) };
   }
   throw new Error(`不认识的模块来源动作：${String(action)}`);
 }

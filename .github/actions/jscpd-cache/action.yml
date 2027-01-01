@@ -1,0 +1,44 @@
+name: jscpd-cache
+description: 恢复 jscpd 语义克隆的模型与向量缓存；模型缺失时下载
+
+outputs:
+  cache-root:
+    description: 当前系统的 jscpd 缓存根目录
+    value: ${{ steps.cache-dir.outputs.root }}
+  embeddings-key:
+    description: 本次运行的向量缓存键（保存时使用）
+    value: ${{ steps.embeddings.outputs.cache-primary-key }}
+  embeddings-hit:
+    description: 向量缓存是否精确命中
+    value: ${{ steps.embeddings.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve jscpd cache dir
+      id: cache-dir
+      shell: bash
+      run: |
+        case "$RUNNER_OS" in
+          macOS) root="$HOME/Library/Caches/jscpd" ;;
+          Windows) root="$LOCALAPPDATA/jscpd/cache" ;;
+          *) root="${XDG_CACHE_HOME:-$HOME/.cache}/jscpd" ;;
+        esac
+        echo "root=$root" >> "$GITHUB_OUTPUT"
+    - name: Cache jscpd semantic model
+      id: model
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.cache-dir.outputs.root }}/models
+        key: jscpd-model-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+    - name: Download jscpd semantic model
+      if: steps.model.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm exec jscpd --semantic-download
+    - name: Restore jscpd embeddings cache
+      id: embeddings
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.cache-dir.outputs.root }}/embeddings
+        key: jscpd-embeddings-${{ runner.os }}-${{ github.run_id }}
+        restore-keys: jscpd-embeddings-${{ runner.os }}-

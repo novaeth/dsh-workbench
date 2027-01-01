@@ -68,17 +68,10 @@ function seamCalls(source) {
   return out;
 }
 
+const RAW_SHELL_PATTERNS = [/\brunShell\s*\(/, /\bshellOf\s*\(/, /\bwithSandboxPolicy\s*\(/];
+
 export function rawShellHits() {
-  const hits = [];
-  for (const file of hostFiles()) {
-    if (allowed(file, SEAM_OWN)) continue;
-    const source = read(file);
-    for (const pattern of [/\brunShell\s*\(/, /\bshellOf\s*\(/, /\bwithSandboxPolicy\s*\(/]) {
-      const match = pattern.exec(source);
-      if (match !== null) hits.push(`${rel(file)}:${String(lineOf(source, match.index))}`);
-    }
-  }
-  return hits;
+  return scanHits(RAW_SHELL_PATTERNS, ownSkip(SEAM_OWN));
 }
 
 export function intentHits() {
@@ -109,22 +102,15 @@ export function swallowHits() {
 const EXEC_OWN = ['packages/shared/src/host/seam/process.ts'];
 
 export function execEntryHits() {
-  const hits = [];
-  const patterns = [
-    /^\s*import[^\n]*from\s+['"]execa['"]/m,
-    /^\s*import[^\n]*from\s+['"]node:child_process['"]/m,
-    /require\s*\(\s*['"]node:child_process['"]\s*\)/,
-    /\bexeca(?:Sync)?\s*\(/,
-  ];
-  for (const file of hostFiles()) {
-    if (allowed(file, EXEC_OWN)) continue;
-    const source = read(file);
-    for (const pattern of patterns) {
-      const match = pattern.exec(source);
-      if (match !== null) hits.push(`${rel(file)}:${String(lineOf(source, match.index))}`);
-    }
-  }
-  return hits;
+  return scanHits(
+    [
+      /^\s*import[^\n]*from\s+['"]execa['"]/m,
+      /^\s*import[^\n]*from\s+['"]node:child_process['"]/m,
+      /require\s*\(\s*['"]node:child_process['"]\s*\)/,
+      /\bexeca(?:Sync)?\s*\(/,
+    ],
+    ownSkip(EXEC_OWN),
+  );
 }
 
 const WRITE_ENTRY = 'packages/shared/src/host/runtime/fs/fs-write.ts';
@@ -205,16 +191,24 @@ function patchDocumentImport(file) {
   return false;
 }
 
-function firstHostHit(skip, pattern) {
+const ownSkip = (own) => (file) => allowed(file, own);
+
+function scanHits(patterns, skip, hostOnly = false) {
   const hits = [];
   for (const file of hostFiles()) {
     const name = rel(file);
-    if (!hostSide(name) || skip(file, name)) continue;
+    if ((hostOnly && !hostSide(name)) || skip(file, name)) continue;
     const source = read(file);
-    const match = pattern.exec(source);
-    if (match !== null) hits.push(`${name}:${String(lineOf(source, match.index))}`);
+    for (const pattern of patterns) {
+      const match = pattern.exec(source);
+      if (match !== null) hits.push(`${name}:${String(lineOf(source, match.index))}`);
+    }
   }
   return hits;
+}
+
+function firstHostHit(skip, pattern) {
+  return scanHits([pattern], skip, true);
 }
 
 export function envEntryHits() {
@@ -243,33 +237,18 @@ export function writeEntryHits() {
 }
 
 export function hostCapabilityHits() {
-  const hits = [];
   const allowHostFiles = ['packages/core/src/shared/api/host/workbench/workbench-seam.ts', 'packages/shared/src/host/seam/', 'packages/shared/src/testing/seam-fake.ts'];
-  for (const file of hostFiles()) {
-    if (allowed(file, allowHostFiles)) continue;
-    const source = read(file);
-    const match = /\ballowHost\b/.exec(source);
-    if (match !== null) hits.push(`${rel(file)}:${String(lineOf(source, match.index))}`);
-  }
-  return hits;
+  return scanHits([/\ballowHost\b/], ownSkip(allowHostFiles));
 }
 
+const ROOT_PATTERNS = [
+  /(?:homePath|dshHomePath)\(\s*['"]workbench/,
+  /join\(\s*dshHome\(\)\s*,\s*['"]workbench['"]/,
+  /join\(\s*dshHome\s*,\s*['"]workbench['"]/,
+];
+
 export function productRootHits() {
-  const hits = [];
-  const patterns = [
-    /(?:homePath|dshHomePath)\(\s*['"]workbench/,
-    /join\(\s*dshHome\(\)\s*,\s*['"]workbench['"]/,
-    /join\(\s*dshHome\s*,\s*['"]workbench['"]/,
-  ];
-  for (const file of hostFiles()) {
-    if (allowed(file, ROOT_OWN)) continue;
-    const source = read(file);
-    for (const pattern of patterns) {
-      const match = pattern.exec(source);
-      if (match !== null) hits.push(`${rel(file)}:${String(lineOf(source, match.index))}`);
-    }
-  }
-  return hits;
+  return scanHits(ROOT_PATTERNS, ownSkip(ROOT_OWN));
 }
 
 function reportOne(report, title, gaps, okText) {

@@ -125,6 +125,24 @@ function closedText(toolbox: Toolbox, session: string, preset: string | null, cl
   return parts.join('\n');
 }
 
+async function targetsAction(
+  raw: unknown,
+  exec: DshToolRunContext,
+  runtime: ToolboxToolRuntime,
+  close: boolean,
+): Promise<{ readonly text: string } & Record<string, unknown>> {
+  const preset = presetOf(runtime.ctx, exec);
+  const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
+  const plan = targetPlan(raw, exec, runtime.toolbox, close, preset, workspace);
+  if ('error' in plan) return { text: plan.error };
+  if (close) {
+    const closed = runtime.toolbox.close(plan.session, plan.packs, preset);
+    return { packs: [...plan.packs], closed: [...closed], text: closedText(runtime.toolbox, plan.session, preset, closed) };
+  }
+  const newly = runtime.toolbox.open(plan.session, plan.packs, preset);
+  return { packs: [...plan.packs], newly: [...newly], text: openedText(runtime.toolbox, plan.session, preset, newly) };
+}
+
 export interface ToolboxToolRuntime {
   readonly ctx: DshHostContext;
   readonly toolbox: Toolbox;
@@ -157,16 +175,8 @@ export const toolboxToolDescriptors: readonly PanelsToolDescriptor<ToolboxToolRu
       'DIY 模式默认开启 diy-flow，且不提供 manage。',
     parameters: targetParams,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
-      const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
-      const plan = targetPlan(raw, exec, runtime.toolbox, false, presetOf(runtime.ctx, exec), workspace);
-      if ('error' in plan) return { text: plan.error };
-      const newly = runtime.toolbox.open(plan.session, plan.packs, presetOf(runtime.ctx, exec));
-      return {
-        packs: [...plan.packs],
-        newly: [...newly],
-        text: openedText(runtime.toolbox, plan.session, presetOf(runtime.ctx, exec), newly),
-      };
+    execute(raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
+      return targetsAction(raw, exec, runtime, false);
     },
   },
   {
@@ -175,16 +185,8 @@ export const toolboxToolDescriptors: readonly PanelsToolDescriptor<ToolboxToolRu
     description: '关闭工作台工具包，把其中的工具移出本次会话上下文。',
     parameters: targetParams,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
-      const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
-      const plan = targetPlan(raw, exec, runtime.toolbox, true, presetOf(runtime.ctx, exec), workspace);
-      if ('error' in plan) return { text: plan.error };
-      const closed = runtime.toolbox.close(plan.session, plan.packs, presetOf(runtime.ctx, exec));
-      return {
-        packs: [...plan.packs],
-        closed: [...closed],
-        text: closedText(runtime.toolbox, plan.session, presetOf(runtime.ctx, exec), closed),
-      };
+    execute(raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
+      return targetsAction(raw, exec, runtime, true);
     },
   },
 ];

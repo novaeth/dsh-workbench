@@ -27,5 +27,9 @@
   "failOnNewClones": 0,
   "failOnEmpty": true,
   "ignoreIdentifiers": true,
-  "ignoreLiterals": true
+  "ignoreLiterals": true,
+  "ignoreAnnotations": true,
+  "maxGapLines": 3,
+  "similarity": 0.8,
+  "semantic": true
 }

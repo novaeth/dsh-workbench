@@ -1440,9 +1440,11 @@ TS / JS，不含测试、构建产物与词典）在 `.jscpd.json` —— 词典
 由 `scripts/check-duplication.mjs` 在比对前滤掉；整段只有 `import` / `export` 的命中区（import 块）同样滤掉。
 这两类看着像克隆，实则没有可抽的东西。
 
-覆盖两档克隆：**完全相同**（Type-1）与**改了名**（Type-2，`ignoreIdentifiers` + `ignoreLiterals`）。
-Type-2 不是全能的：一段整体改名、结构又短的代码可能漏过，所以它比只查 Type-1 强，但不是保证。
-Type-3（结构相似）与 Type-4（语义）没开门禁。
+覆盖四档克隆：**完全相同**（Type-1）、**改了名**（Type-2，`ignoreIdentifiers` + `ignoreLiterals` +
+`ignoreAnnotations`）、**结构相似**（Type-3，`maxGapLines` 合并断档 + `similarity` 函数级 AST）与
+**语义**（Type-4，`semantic`，实验性 CodeRankEmbed 模型，本机先跑一次 `pnpm exec jscpd --semantic-download`，
+CI 恢复模型与向量缓存）。Type-2 不是全能的：一段整体改名、结构又短的代码可能漏过；Type-3 / Type-4
+会报出相关但并非复制的配对，存量靠基线冻结，新增照常红。
 
 目标门禁：
 

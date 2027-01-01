@@ -1,7 +1,7 @@
-import { randomUUID } from 'node:crypto';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { encodeRef, scanMarkers, type ContextRef } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ContextRenderer } from '@dsh-workbench/shared/host-internal/unit';
+import { noticeMessage } from '../unit/notice';
 
 export const CONTEXT_SOURCE_KIND = 'workbench';
 
@@ -31,12 +31,7 @@ export function collectContextRefs(messages: readonly ScannableMessage[]): Conte
 }
 
 export function buildContextMessage(text: string, summary: string): unknown {
-  return {
-    role: 'user',
-    id: randomUUID(),
-    content: [{ type: 'text', text }],
-    source: { kind: CONTEXT_SOURCE_KIND, form: 'notice', summary },
-  };
+  return noticeMessage(text, summary, CONTEXT_SOURCE_KIND);
 }
 
 export function installContextInject(options: {

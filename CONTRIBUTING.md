@@ -185,8 +185,13 @@ hooks for a one-off commit.
 `scripts/` (TypeScript / JavaScript; tests and build output excluded, see `.jscpd.json`) in
 baseline mode: the clones recorded in `.jscpd-baseline.json` are accepted, and anything
 outside the baseline fails the gate with the new clones printed as `file:line ~ file:line`.
-It catches both identical clones and renamed ones (`ignoreIdentifiers` + `ignoreLiterals`),
-which is not exhaustive: a short block whose names all differ can slip through.
+It catches all four clone types: exact (Type-1), renamed (Type-2, `ignoreIdentifiers` +
+`ignoreLiterals` + `ignoreAnnotations`), similar (Type-3, `maxGapLines` + `similarity`) and
+semantic (Type-4, `semantic`). It is still not exhaustive: a short block whose names all
+differ can slip through, and the semantic pass is experimental and pairs related code as
+well as copies. The semantic pass needs the local CodeRankEmbed model (548 MB) once per
+machine: run `pnpm exec jscpd --semantic-download`; CI restores the model and the embedding
+cache from GitHub Actions cache and downloads the model when it is missing.
 
 Known noise: flat data tables (state maps, word lists) match themselves under the renamed
 mode, so editing such a table reports a same-file clone. When the new-clone list contains

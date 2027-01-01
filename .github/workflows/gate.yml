@@ -32,6 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      - name: jscpd semantic cache
+        id: jscpd-cache
+        uses: ./.github/actions/jscpd-cache
       - name: Full gate (整条链，与本地 `pnpm run check` 同一条)
         shell: bash
         run: |
@@ -43,6 +46,12 @@ jobs:
             exit 1
           fi
           tail -n 3 gate.log
+      - name: Save jscpd embeddings cache
+        if: always() && steps.jscpd-cache.outputs.embeddings-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.jscpd-cache.outputs.cache-root }}/embeddings
+          key: ${{ steps.jscpd-cache.outputs.embeddings-key }}
       - name: 判据要在全新机器上也绿（dsh 现场指到空目录再跑一遍 selfcheck）
         shell: bash
         run: |
