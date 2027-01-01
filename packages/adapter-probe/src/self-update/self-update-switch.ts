@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { basename, dirname } from 'node:path';
 import { activeHostLeases, dshRequirementRecordOf } from '@dsh-workbench/shared/host-internal/runtime';
@@ -69,7 +70,7 @@ async function waitOutInUse(
   deps: SelfUpdateStepContext['deps'],
   now: () => string,
 ): Promise<{ readonly ok: true; readonly waited: boolean } | { readonly ok: false; readonly detail: string }> {
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const sleep = deps.sleep ?? delay;
   const deadline = Date.parse(now()) + (deps.inUseWaitMs ?? SELF_UPDATE_INUSE_WAIT_MS);
   let waited = false;
   for (;;) {

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { basename, dirname } from 'node:path';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
@@ -41,7 +42,7 @@ export async function reinstallProfileWhenIdle(
   if (install === undefined) return 'not-needed';
   const log = deps.log ?? (() => undefined);
   const now = deps.now ?? (() => new Date().toISOString());
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const sleep = deps.sleep ?? delay;
   const file = reinstallRecordFile(dirname(plan.markerPath));
   const prior = readReinstallRecord(file);
   if (prior === undefined) writeRecord(file, 'pending', plan, now(), log);

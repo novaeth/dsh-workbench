@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { ensureProfileBundle } from '@dsh-workbench/shared/host-internal/profile';
@@ -61,7 +62,7 @@ async function verifyStep(step: SelfUpdateVerifyStep): Promise<StepOutcome> {
 async function expectBootStep(step: SelfUpdateExpectBootStep, ctx: SelfUpdateStepContext): Promise<StepOutcome> {
   const { plan, deps, now, log, flippedAt } = ctx;
   const { boot } = step;
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const sleep = deps.sleep ?? delay;
   const deadline = Date.parse(now()) + boot.windowMs;
   for (;;) {
     const verdict = bootVerdict({
