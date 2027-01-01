@@ -4,6 +4,7 @@ import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data
 import { asRecord } from '@dsh-workbench/shared/host-internal/guards';
 import { systemTimers, appendTextFile, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
+import { createLifetime } from '@dsh-workbench/shared/host';
 
 export const LIVE_POLL_MS = 3000;
 export const LIVE_ARM_MS = 2000;
@@ -50,7 +51,10 @@ export function liveCaptureOf(live: LiveCaptures, file: string): boolean {
 
 export function createLiveCaptures(): LiveCaptures {
   const live = new Map<string, LiveCapture>();
-  let closed = false;
+  const lifetime = createLifetime();
+  lifetime.onDispose(() => {
+    for (const file of [...live.keys()]) stop(file);
+  });
 
   function scheduleTick(entry: LiveCapture): void {
     entry.timer = systemTimers.setTimeout(() => {
@@ -89,7 +93,7 @@ export function createLiveCaptures(): LiveCaptures {
 
   return {
     async start(input: LiveCaptureInput): Promise<boolean> {
-      if (closed) throw new Error('工作台录制状态已卸载，不能再开始捕获');
+      if (lifetime.disposed) throw new Error('工作台录制状态已卸载，不能再开始捕获');
       const { bridge, session, file } = input;
       stop(file);
       writeTextFile(file, '');
@@ -97,7 +101,7 @@ export function createLiveCaptures(): LiveCaptures {
       try {
         const arm = await networkStepOf(bridge, session, 'network-watch', LIVE_ARM_MS);
         if (!arm.timedOut && arm.exitCode !== 0) return false;
-        if (closed) return false;
+        if (lifetime.disposed) return false;
         const text = input.rows === undefined ? arm.stdout.trim() : normalizedOf(input.rows, arm.stdout).trim();
         if (text !== '') appendTextFile(file, `${text}\n`);
       } catch {
@@ -111,9 +115,8 @@ export function createLiveCaptures(): LiveCaptures {
     stop,
     has: (file) => live.has(file),
     stopAll(): number {
-      closed = true;
       const count = live.size;
-      for (const file of [...live.keys()]) stop(file);
+      lifetime.dispose();
       return count;
     },
   };

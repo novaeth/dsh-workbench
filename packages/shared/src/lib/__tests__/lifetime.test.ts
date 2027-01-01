@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLatestTicketSequence, createLifetime } from '../lifetime';
+import { createLatestTicketSequence, createLifetime, onceOf } from '../lifetime';
 
 describe('createLifetime', () => {
   it('startOnce 只跑一次，dispose 逆序清理且幂等', () => {
@@ -64,5 +64,23 @@ describe('createLatestTicketSequence', () => {
     tickets.reset();
     expect(tickets.currentId()).toBe(0);
     expect(tickets.latest().id).toBe(1);
+  });
+});
+
+describe('onceOf', () => {
+  it('run 只执行一次，close 封口后不再执行', () => {
+    const once = onceOf();
+    let calls = 0;
+    expect(once.done).toBe(false);
+    expect(once.run(() => { calls += 1; })).toBe(true);
+    expect(once.run(() => { calls += 1; })).toBe(false);
+    expect(once.done).toBe(true);
+    expect(calls).toBe(1);
+
+    const sealed = onceOf();
+    sealed.close();
+    expect(sealed.done).toBe(true);
+    expect(sealed.run(() => { calls += 1; })).toBe(false);
+    expect(calls).toBe(1);
   });
 });

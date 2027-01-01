@@ -1,15 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { relative } from 'node:path';
 import { REPO, SHARED_SRC, SRC, reportFindings, walk } from '../lib.mjs';
 
-const TITLE = '★ 一次性生命周期与最新票守卫只走共享 createLifetime（不得再手写 disposed / started / stopped）';
+const TITLE = '★ 一次性生命周期与最新票守卫只走共享 createLifetime / onceOf（不得再手写生命周期旗标）';
 
 const ALLOWED = new Set([
   'packages/shared/src/lib/lifetime.ts',
 ]);
 
-const FLAG = /\blet\s+(?:disposed|started|stopped|cancelled)\b/;
-const LOCAL_TICKET = /\b(?:interface|type)\s+LatestTicket\b|\bcreateLatestTickets\s*\(/;
+const FLAGS = new Set(['disposed', 'started', 'stopped', 'cancelled', 'closed', 'finished', 'alive']);
+const EXEMPT = new Set(['packages/core/src/app/layouts/market/registry/PackageRegistryDialog.tsx|alive']);
 
 function sourceFiles() {
   const out = [];
@@ -30,10 +31,35 @@ function findings() {
   for (const file of sourceFiles()) {
     const rel = relative(REPO, file).split('\\').join('/');
     if (ALLOWED.has(rel)) continue;
-    const source = readFileSync(file, 'utf8');
-    source.split('\n').forEach((line, index) => {
-      if (FLAG.test(line) || LOCAL_TICKET.test(line)) out.push(`${rel}:${index + 1}`);
-    });
+    const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const text = readFileSync(file, 'utf8');
+    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+    const record = (node) => {
+      const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+      out.push(`${rel}:${line}`);
+    };
+    const visit = (node) => {
+      if (ts.isVariableDeclarationList(node) && (node.flags & ts.NodeFlags.Let) !== 0) {
+        for (const declaration of node.declarations) {
+          if (
+            ts.isIdentifier(declaration.name) &&
+            FLAGS.has(declaration.name.text) &&
+            !EXEMPT.has(`${rel}|${declaration.name.text}`)
+          ) {
+            record(declaration);
+          }
+        }
+      } else if (
+        (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
+        node.name.text === 'LatestTicket'
+      ) {
+        record(node);
+      } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'createLatestTickets') {
+        record(node);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
   }
   return out;
 }

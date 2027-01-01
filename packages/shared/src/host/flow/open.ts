@@ -1,4 +1,4 @@
-import { createLifetime } from '../../lib/lifetime.js';
+import { createLifetime, onceOf } from '../../lib/lifetime.js';
 import type { FlowOpenOptions, FlowResult, FlowSession, FlowStepEvent, FlowStepPosition } from './types.js';
 import { flowStepDecisionOf, flowTargetOf } from './cursor.js';
 import { schemaProblem } from './schema.js';
@@ -9,7 +9,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
   let schemaOfCurrent: unknown;
   let pendingStepId: string | null = null;
   const lifetime = createLifetime();
-  let finished = false;
+  const finished = onceOf();
   let settle: (result: FlowResult) => void = () => {};
 
   const emit = (event: FlowStepEvent): void => {
@@ -24,12 +24,12 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
   });
 
   const finish = (): void => {
-    if (finished) return;
-    finished = true;
-    settle({
-      status: lifetime.disposed ? 'stopped' : 'ok',
-      target: flowTargetOf(options.flow, { in: options.input, steps }),
-      steps,
+    finished.run(() => {
+      settle({
+        status: lifetime.disposed ? 'stopped' : 'ok',
+        target: flowTargetOf(options.flow, { in: options.input, steps }),
+        steps,
+      });
     });
   };
 
@@ -74,7 +74,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
       return { ok: true, next: current };
     },
     abort() {
-      if (lifetime.disposed || finished) return;
+      if (lifetime.disposed || finished.done) return;
       lifetime.dispose();
       pendingStepId = null;
       finish();

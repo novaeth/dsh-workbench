@@ -3,6 +3,7 @@ import { basename, join } from 'node:path';
 import { diagnosticsRuns } from '@dsh-workbench/shared/host-internal/data';
 import { appendTextFile, now, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { listLogFiles, readLogTail, type LogFileEntry, type LogRead, type LogReadOptions } from './log-files';
+import { onceOf } from '@dsh-workbench/shared/host';
 import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const RUN_LOG_CAP_BYTES = 512 * 1024;
@@ -103,10 +104,10 @@ export function createRunLogStore(options: RunLogStoreOptions): RunLogStore {
       writeTextFile(path, header, { mode: MODE });
       prune();
       let bytes = Buffer.byteLength(header);
-      let finished = false;
+      const finished = onceOf();
       let capped = false;
       const append = (chunk: string): void => {
-        if (finished || capped || chunk === '') return;
+        if (finished.done || capped || chunk === '') return;
         const size = Buffer.byteLength(chunk);
         try {
           if (bytes + size > cap) {
@@ -117,23 +118,23 @@ export function createRunLogStore(options: RunLogStoreOptions): RunLogStore {
           appendTextFile(path, chunk);
           bytes += size;
         } catch (error) {
-          finished = true;
+          finished.close();
           process.emitWarning(logLineOf(`运行日志写不进去，已停止写这一份：${messageOf(error)}`),
           );
         }
       };
       const finish = (result: RunLogFinish = {}): void => {
-        if (finished) return;
-        finished = true;
-        const tail = result.exitCode === undefined || result.exitCode === null
-          ? (result.ok === false ? '# 失败' : '# 完成')
-          : `# 退出码 ${String(result.exitCode)}`;
-        try {
-          appendTextFile(path, `\n${tail}\n`);
-        } catch (error) {
-          process.emitWarning(logLineOf(`运行日志结束时写不进去：${messageOf(error)}`),
-          );
-        }
+        finished.run(() => {
+          const tail = result.exitCode === undefined || result.exitCode === null
+            ? (result.ok === false ? '# 失败' : '# 完成')
+            : `# 退出码 ${String(result.exitCode)}`;
+          try {
+            appendTextFile(path, `\n${tail}\n`);
+          } catch (error) {
+            process.emitWarning(logLineOf(`运行日志结束时写不进去：${messageOf(error)}`),
+            );
+          }
+        });
       };
       return { name, path, append, finish };
     } catch (error) {

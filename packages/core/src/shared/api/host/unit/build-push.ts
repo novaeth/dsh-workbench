@@ -8,6 +8,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { BuildPush } from '@dsh-workbench/shared/host-internal/unit';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { createBuildApplier, installedBuildTargets, type BuildApplyOutcome } from './unit-builds';
+import { createLifetime } from '@dsh-workbench/shared/host';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 const KEEP_FILE = '.keep';
@@ -49,7 +50,7 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
 
   const seen = stampsOf(dir, options.logger);
   let timer: unknown | null = null;
-  let closed = false;
+  const lifetime = createLifetime();
 
   const drain = (): void => {
     const current = stampsOf(dir, options.logger);
@@ -77,11 +78,11 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
   };
 
   const schedule = (): void => {
-    if (closed) return;
+    if (lifetime.disposed) return;
     if (timer !== null) systemTimers.clearTimeout(timer);
     timer = systemTimers.setTimeout(() => {
       timer = null;
-      if (!closed) drain();
+      if (!lifetime.disposed) drain();
     }, settleMs);
   };
 
@@ -96,11 +97,13 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
     options.logger?.warn?.('构建推送监听出错：' + String(error));
   });
   watcher.on('change', schedule);
-
-  return () => {
-    closed = true;
+  lifetime.onDispose(() => {
     if (timer !== null) systemTimers.clearTimeout(timer);
     watcher.close();
+  });
+
+  return () => {
+    lifetime.dispose();
   };
 }
 

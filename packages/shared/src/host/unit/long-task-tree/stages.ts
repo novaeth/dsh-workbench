@@ -10,6 +10,7 @@ import type {
   PresentationLink,
 } from '../../../contract/long-task/presentation.js';
 import { interventionHasBody } from '../../../contract/long-task/presentation.js';
+import { createLifetime } from '../../../lib/lifetime.js';
 import { epochOf } from '../../runtime/time.js';
 import { derive, hasFailedChild, hasOpenChild, statusOf } from './derive.js';
 import { activeWait, clearWait, clearWaits, portOf } from './waiting.js';
@@ -66,9 +67,9 @@ export function makeContext<S>(
   run: TreeRun<S>,
   node: TreeNode,
 ): { ctx: LongTaskStageContext<S>; close: () => void } {
-  let closed = false;
+  const lifetime = createLifetime();
   const guard = (): void => {
-    if (closed) throw new Error('阶段已经结束，不能再写');
+    if (lifetime.disposed) throw new Error('阶段已经结束，不能再写');
     if (isTerminal(node.own)) throw new Error('阶段已经结束，不能再写');
   };
   const ctx: LongTaskStageContext<S> = {
@@ -83,7 +84,7 @@ export function makeContext<S>(
   return {
     ctx,
     close: () => {
-      closed = true;
+      lifetime.dispose();
     },
   };
 }

@@ -2,7 +2,7 @@ import { browserTimers } from '@/kernel/client/store-kit';
 import type { Query, RuntimeProfile, Translate } from '@dsh-workbench/shared';
 import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host-internal/supply';
 import styles from './BootGate.module.css';
-import { apiGet } from '@dsh-workbench/shared';
+import { apiGet, createLifetime } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import { runtimeProfileValue } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { readRuntimeCapabilities } from '@/shared/hooks/data/runtime-queries';
@@ -89,18 +89,19 @@ export function createBootGate(
   if (root !== null) root.inert = true;
 
   let bootHintShown = true;
-  let closed = false;
   let lastSnapshot: PreflightSnapshot | null = null;
   let runtimeProfile: RuntimeProfile | undefined;
   let session: PreflightSession | null = null;
-
-  function close(): void {
-    if (closed) return;
-    closed = true;
+  const lifetime = createLifetime();
+  lifetime.onDispose(() => {
     session?.stop();
     overlay.remove();
     if (root !== null) root.inert = previousInert;
     openDataReadGate();
+  });
+
+  function close(): void {
+    lifetime.dispose();
   }
 
   interface StepRow {

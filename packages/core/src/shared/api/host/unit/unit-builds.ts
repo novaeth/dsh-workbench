@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rosterOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
+import { createLifetime } from '@dsh-workbench/shared/host';
 import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 export type BuildApplyOutcome =
@@ -76,10 +77,13 @@ export function createBuildApplier(options: BuildApplierOptions): BuildApplier {
   let timer: unknown | null = null;
   let running = false;
   let failures = 0;
-  let closed = false;
+  const lifetime = createLifetime();
+  lifetime.onDispose(() => {
+    if (timer !== null) systemTimers.clearTimeout(timer);
+  });
 
   const schedule = (delayMs: number): void => {
-    if (closed) return;
+    if (lifetime.disposed) return;
     if (timer !== null) systemTimers.clearTimeout(timer);
     timer = systemTimers.setTimeout(() => {
       timer = null;
@@ -88,7 +92,7 @@ export function createBuildApplier(options: BuildApplierOptions): BuildApplier {
   };
 
   const run = async (): Promise<void> => {
-    if (closed || running) return;
+    if (lifetime.disposed || running) return;
     const batch = [...queued];
     queued.clear();
     if (batch.length === 0) return;
@@ -115,7 +119,7 @@ export function createBuildApplier(options: BuildApplierOptions): BuildApplier {
       outcome = { ran: false, reason: 'error', detail };
     }
     running = false;
-    if (closed || known.length === 0) {
+    if (lifetime.disposed || known.length === 0) {
       if (queued.size > 0) schedule(settleMs);
       return;
     }
@@ -155,8 +159,7 @@ export function createBuildApplier(options: BuildApplierOptions): BuildApplier {
       schedule(settleMs);
     },
     dispose() {
-      closed = true;
-      if (timer !== null) systemTimers.clearTimeout(timer);
+      lifetime.dispose();
     },
   };
 }

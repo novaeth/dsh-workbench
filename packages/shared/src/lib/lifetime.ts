@@ -85,3 +85,27 @@ export function createLifetime(): Lifetime {
     },
   };
 }
+
+export interface OnceGate {
+  readonly done: boolean;
+  run(action: () => void): boolean;
+  close(): void;
+}
+
+export function onceOf(): OnceGate {
+  let done = false;
+  return {
+    get done() {
+      return done;
+    },
+    run(action) {
+      if (done) return false;
+      done = true;
+      action();
+      return true;
+    },
+    close() {
+      done = true;
+    },
+  };
+}
