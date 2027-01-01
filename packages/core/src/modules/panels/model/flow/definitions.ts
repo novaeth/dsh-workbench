@@ -14,6 +14,7 @@ import {
 } from '../../unit';
 import { stepGuidanceOf } from './step-guidance';
 import { readmeSectionOf } from './readme-sections';
+import { UNIT_STEP } from '../diy/diy-unit-param';
 
 export interface DiyFlow extends Omit<FlowDefinition, 'steps'> {
   readonly steps: readonly FlowNodeStep[];
@@ -115,7 +116,6 @@ const PLAN_SCHEMA = schemaOf([...README_SECTION_KEYS], {
 const lockedTools = { deny: [...WRITE] } as const;
 const openTools = {} as const;
 
-const UNIT_PROPERTY = { type: 'string', description: '模块标识。' };
 const wrongToolHint = `这一步用 ${DIY_STEP_TOOL} 提交`;
 
 function stepSpecEntryOf(
@@ -155,14 +155,14 @@ export const STEP_SPECS: Readonly<Record<StepId, StepSpec>> = {
   build: stepSpecEntryOf(
     ['unit'],
     { unit: { type: 'string' } },
-    { unit: UNIT_PROPERTY },
+    { unit: UNIT_STEP },
     () => '写界面前先查 workbench_diy_surface（组件与令牌），完成后提交 { unit }',
   ),
   install: stepSpecEntryOf(
     ['unit', 'installed'],
     { unit: { type: 'string' }, installed: { type: 'boolean' } },
     {
-      unit: UNIT_PROPERTY,
+      unit: UNIT_STEP,
       installed: { type: 'boolean', description: '是否安装成功。' },
     },
     ({ destination }) =>

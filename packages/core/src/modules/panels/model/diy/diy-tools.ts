@@ -33,7 +33,7 @@ import {
 import { marketWriteIntentOf, type MarketWriter } from '../market-write/intent';
 import type { PanelsService } from '../service';
 import { DIY_INSTALL_TOOL, DIY_PANEL_TOOL, DIY_RECON_TOOL, DIY_SHOW_TOOL, DIY_STATUS_TOOL } from '../../unit';
-import { UNIT_PARAMETERS, unitParseOf } from './diy-unit-param';
+import { UNIT_OPTIONAL_LIST, UNIT_OPTIONAL_PANEL, UNIT_PARAMETERS, unitParseOf } from './diy-unit-param';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 export function verdictOf(change: BundleChange): string {
@@ -81,6 +81,8 @@ export interface DiyToolRuntime extends DiyToolRuntimeDeps {
   readonly supply: ModulePort;
 }
 
+const allowApproval = () => ({ kind: 'allow' as const });
+
 export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[] = [
   {
     name: DIY_STATUS_TOOL,
@@ -90,7 +92,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
     parameters: {
       type: 'object',
       properties: {
-        unit: { type: 'string', description: '模块标识；不填列出全部。' },
+        unit: UNIT_OPTIONAL_LIST,
         source: {
           type: 'string',
           description: '来源 id（见「可发布的来源」）。',
@@ -100,9 +102,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       additionalProperties: false,
     },
     output: OUTPUT,
-    approval() {
-      return { kind: 'allow' };
-    },
+    approval: allowApproval,
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const { ctx, panels } = runtime;
       const { root, units } = await unitsAt(ctx, exec);
@@ -166,14 +166,12 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
     description: '看板状态：每个模块界面的取数是否成功、是否崩溃过。用户说「卡片不对」或「一片空白」时先调。',
     parameters: {
       type: 'object',
-      properties: { unit: { type: 'string', description: '模块标识；不填查看全部。' } },
+      properties: { unit: UNIT_OPTIONAL_PANEL },
       required: [],
       additionalProperties: false,
     },
     output: OUTPUT,
-    approval() {
-      return { kind: 'allow' };
-    },
+    approval: allowApproval,
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const { ctx, panels } = runtime;
       const { root } = await workspaceOf(ctx, exec);
@@ -233,9 +231,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
       additionalProperties: false,
     },
     output: OUTPUT,
-    approval() {
-      return { kind: 'allow' };
-    },
+    approval: allowApproval,
     async execute(raw: unknown, _exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const args = recordOf(raw);
       const surface = surfaceOf(runtime.ctx);
@@ -276,9 +272,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
     parse: unitParseOf(DIY_SHOW_TOOL),
-    approval() {
-      return { kind: 'allow' };
-    },
+    approval: allowApproval,
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const { panels } = runtime;
       const { root, units } = await unitsAt(runtime.ctx, exec);
@@ -304,7 +298,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
     parse: unitParseOf(DIY_INSTALL_TOOL),
-    approval: () => ({ kind: 'allow' }),
+    approval: allowApproval,
     async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const { ctx, market, panels, installRuns } = runtime;
       const { root } = await workspaceOf(ctx, exec);

@@ -1,4 +1,6 @@
-export const UNIT_PROP = { type: 'string', description: '模块标识；不填 = 当前工作区唯一的模块。' };
+import { UNIT_OPTIONAL_WORKSPACE } from './diy-unit-param';
+
+export const UNIT_PROP = UNIT_OPTIONAL_WORKSPACE;
 export const SESSION_PROP = { type: 'string', description: '会话名；默认 workbench。' };
 
 export function pageSchema(

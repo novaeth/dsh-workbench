@@ -22,7 +22,7 @@ import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import { clearGatePass, type GatePassStore } from './diy-gate';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
-import { UNIT_PARAMETER, unitParseOf } from './diy-unit-param';
+import { UNIT_REQUIRED, unitParseOf } from './diy-unit-param';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { publishVerdictFor } from '../publish/publish-approval';
 import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-version';
@@ -250,7 +250,7 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
     parameters: {
       type: 'object',
       properties: {
-        unit: UNIT_PARAMETER,
+        unit: UNIT_REQUIRED,
         changelogNote: {
           type: 'string',
           description: '这个版本改了什么，一行一条；缺更新日志时必填（会先建文件）。',

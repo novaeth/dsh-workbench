@@ -13,6 +13,7 @@ import {
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { passParse } from './tool-params';
+import { UNIT_LONG_TASK } from '../diy/diy-unit-param';
 import type { LongTaskRunsLookup, PanelsToolDescriptor } from './tool-descriptor';
 import { readOnlyPanelsToolOf } from './tool-registry-guard';
 import { stopVerdictFor } from '../approval/approval';
@@ -179,7 +180,7 @@ export const longTaskToolDescriptors: readonly PanelsToolDescriptor<LongTaskTool
     parameters: {
       type: 'object',
       properties: {
-        unit: { type: 'string', description: '长任务所属的模块标识（如 inventory）。' },
+        unit: UNIT_LONG_TASK,
         id: { type: 'string', description: '长任务 id（列表中 id= 后的值）。' },
       },
       required: ['unit', 'id'],

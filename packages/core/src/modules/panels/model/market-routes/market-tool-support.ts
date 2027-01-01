@@ -204,10 +204,10 @@ export interface MarketToolRuntime {
 
 export const noParams = { type: 'object', properties: {}, additionalProperties: false };
 
-export function idParameters(description: string): DshToolDefinition['parameters'] {
+export function idParameters(idSchema: Record<string, unknown>): DshToolDefinition['parameters'] {
   return {
     type: 'object',
-    properties: { id: { type: 'string', description } },
+    properties: { id: idSchema },
     required: ['id'],
     additionalProperties: false,
   };

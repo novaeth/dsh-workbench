@@ -9,6 +9,7 @@ import {
 } from './market-source-tools';
 import { MODULE_MARKET_OUTPUT } from '../tools/tool-output';
 import { passParse, requiredTextParse } from '../tools/tool-params';
+import { UNIT_ID_ISSUES, UNIT_ID_ISSUES_PARSE_HINT } from '../diy/diy-unit-param';
 import {
   argsOf,
   askOf,
@@ -96,9 +97,9 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
     writes: true,
     description: (runtime) =>
       `按模块标识安装模块声明的${pluginTermOf(runtime.ctx)}与库，不替换模块包本身。`,
-    parameters: idParameters('模块标识（如 issues）。'),
+    parameters: idParameters(UNIT_ID_ISSUES),
     output: MODULE_MARKET_OUTPUT,
-    parse: requiredTextParse(MODULES_INSTALL_TOOL, 'id', '模块标识，如 issues'),
+    parse: requiredTextParse(MODULES_INSTALL_TOOL, 'id', UNIT_ID_ISSUES_PARSE_HINT),
     precheck: modulePrecheck,
     approval: moduleSupplyApproval(true),
     async execute(raw: unknown, _exec: DshToolRunContext, runtime: MarketToolRuntime) {
@@ -112,9 +113,9 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
     writes: true,
     description: (runtime) =>
       `按模块标识更新模块声明的${pluginTermOf(runtime.ctx)}与库，不替换模块包本身。`,
-    parameters: idParameters('模块标识（如 issues）。'),
+    parameters: idParameters(UNIT_ID_ISSUES),
     output: MODULE_MARKET_OUTPUT,
-    parse: requiredTextParse(MODULES_UPDATE_TOOL, 'id', '模块标识，如 issues'),
+    parse: requiredTextParse(MODULES_UPDATE_TOOL, 'id', UNIT_ID_ISSUES_PARSE_HINT),
     precheck: modulePrecheck,
     approval: moduleSupplyApproval(false),
     async execute(raw: unknown, _exec: DshToolRunContext, runtime: MarketToolRuntime) {
@@ -127,9 +128,9 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
     name: MODULES_UNINSTALL_TOOL,
     writes: true,
     description: '卸载模块：连同模块包一起卸载（只动工作台安装的那一份）；要更换实现先卸载再安装。',
-    parameters: idParameters('模块标识（如 issues）。'),
+    parameters: idParameters(UNIT_ID_ISSUES),
     output: MODULE_MARKET_OUTPUT,
-    parse: requiredTextParse(MODULES_UNINSTALL_TOOL, 'id', '模块标识，如 issues'),
+    parse: requiredTextParse(MODULES_UNINSTALL_TOOL, 'id', UNIT_ID_ISSUES_PARSE_HINT),
     precheck: modulePrecheck,
     approval(call) {
       const raw = argsOf(call);
@@ -207,7 +208,7 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
     name: MODULES_UPDATE_DEPENDENCY_TOOL,
     writes: true,
     description: '更新共用依赖（工作台自用的那份）；只支持更新，按依赖 id 指定。',
-    parameters: idParameters('共用依赖 id（extension:demo / lib:demo）。'),
+    parameters: idParameters({ type: 'string', description: '共用依赖 id（extension:demo / lib:demo）。' }),
     output: MODULE_MARKET_OUTPUT,
     parse: requiredTextParse(MODULES_UPDATE_DEPENDENCY_TOOL, 'id', '共用依赖 id，如 extension:demo / lib:demo'),
     approval(call) {

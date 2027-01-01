@@ -10,6 +10,7 @@ import { BOARD_TARGETS, DEFAULT_BOARD_TARGET, type BoardTarget, type PanelEntry 
 import type { PanelsService } from '../service';
 import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import { argumentTextOf } from './tool-params';
+import { UNIT_ID_INVENTORY, UNIT_ID_ISSUES_PARSE_HINT } from '../diy/diy-unit-param';
 import {
   PANELS_FOLLOW_TOOL,
   PANELS_HIDE_TOOL,
@@ -39,7 +40,7 @@ const SCOPE_PARAM = {
   enum: [...BOARD_TARGETS],
 };
 
-const ID_PARAM = { type: 'string', description: '模块标识（如 inventory）。' };
+const ID_PARAM = UNIT_ID_INVENTORY;
 
 const ID_SCOPE_PARAMS = {
   type: 'object',
@@ -112,41 +113,51 @@ function scopeProblemOf(record: Record<string, unknown>): string | undefined {
   return `无法识别的 scope：${String(scope)}（可用值：workspace / machine）`;
 }
 
+function scopeVerdictOf(record: Record<string, unknown>): Parsed<unknown> | undefined {
+  const scopeProblem = scopeProblemOf(record);
+  return scopeProblem === undefined ? undefined : refuse(scopeProblem);
+}
+
 function panelSwitchParse(tool: string) {
   return (raw: unknown): Parsed<unknown> => {
     const record = recordOf(raw);
-    if (argumentTextOf(record, 'id') === '') return refuse(`${tool} 缺少 id（模块标识，如 issues）。`);
-    const scopeProblem = scopeProblemOf(record);
-    return scopeProblem === undefined ? ok(raw) : refuse(scopeProblem);
+    if (argumentTextOf(record, 'id') === '') return refuse(`${tool} 缺少 id（${UNIT_ID_ISSUES_PARSE_HINT}）。`);
+    return scopeVerdictOf(record) ?? ok(raw);
   };
 }
 
-function panelMoveParse(raw: unknown): Parsed<unknown> {
+function scopedParseOf(raw: unknown, tool: string | undefined, machineRefusal: string): Parsed<unknown> | undefined {
   const record = recordOf(raw);
-  if (argumentTextOf(record, 'id') === '') return refuse(`${PANELS_MOVE_TOOL} 缺少 id（模块标识，如 issues）。`);
-  const scopeProblem = scopeProblemOf(record);
-  if (scopeProblem !== undefined) return refuse(scopeProblem);
-  if (argumentTextOf(record, 'scope') === 'machine') {
-    return refuse(
-      '机器级默认板没有顺序这一说：它只回答"默认开哪几行"。顺序是每个工作区自己的 —— 要排顺序就用默认作用域的那一次 move（或面板里拖动）。',
-    );
+  if (tool !== undefined && argumentTextOf(record, 'id') === '') {
+    return refuse(`${tool} 缺少 id（${UNIT_ID_ISSUES_PARSE_HINT}）。`);
   }
-  return ok(raw);
+  const scopeVerdict = scopeVerdictOf(record);
+  if (scopeVerdict !== undefined) return scopeVerdict;
+  return argumentTextOf(record, 'scope') === 'machine' ? refuse(machineRefusal) : undefined;
+}
+
+function panelMoveParse(raw: unknown): Parsed<unknown> {
+  return (
+    scopedParseOf(
+      raw,
+      PANELS_MOVE_TOOL,
+      '机器级默认板没有顺序这一说：它只回答"默认开哪几行"。顺序是每个工作区自己的 —— 要排顺序就用默认作用域的那一次 move（或面板里拖动）。',
+    ) ?? ok(raw)
+  );
 }
 
 function panelResetParse(raw: unknown): Parsed<unknown> {
-  const scopeProblem = scopeProblemOf(recordOf(raw));
-  return scopeProblem === undefined ? ok(raw) : refuse(scopeProblem);
+  return scopeVerdictOf(recordOf(raw)) ?? ok(raw);
 }
 
 function panelFollowParse(raw: unknown): Parsed<unknown> {
-  const record = recordOf(raw);
-  const scopeProblem = scopeProblemOf(record);
-  if (scopeProblem !== undefined) return refuse(scopeProblem);
-  if (argumentTextOf(record, 'scope') === 'machine') {
-    return refuse('机器级默认值没有"恢复跟随"这一操作；它本身就是默认值，直接用 show / hide 写入。');
-  }
-  return ok(raw);
+  return (
+    scopedParseOf(
+      raw,
+      undefined,
+      '机器级默认值没有"恢复跟随"这一操作；它本身就是默认值，直接用 show / hide 写入。',
+    ) ?? ok(raw)
+  );
 }
 
 function switchPrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps): string | undefined {

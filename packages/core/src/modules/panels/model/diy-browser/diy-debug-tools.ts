@@ -21,6 +21,7 @@ import {
   DIY_DEBUG_STOP_TOOL,
 } from '../../unit';
 import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
+import { UNIT_OPTIONAL_SOLE } from '../diy/diy-unit-param';
 import { passParse, argumentTextOf } from '../tools/tool-params';
 import type {
   PanelApprovalProbes,
@@ -173,7 +174,7 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
     description: '开始调试：占用用户当前页面，需用户批准一次。没有调试约定时页面工具一律拒绝。',
     parameters: {
       type: 'object',
-      properties: { unit: { type: 'string', description: '模块标识；不填时仅在只有一个已安装模块时可用。' } },
+      properties: { unit: UNIT_OPTIONAL_SOLE },
       required: [],
       additionalProperties: false,
     },
