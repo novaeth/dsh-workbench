@@ -1,6 +1,7 @@
 import { browserTimers, type TimerFns } from '@/kernel/client/store-kit';
 import { messageOf } from '@dsh-workbench/shared';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
+import { createLatestTickets } from './latest-ticket';
 
 export type ReadOutcome<T> =
   | { readonly kind: 'ok'; readonly value: T }
@@ -25,7 +26,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
   const clock: ReadClock = options.clock ?? browserTimers;
   let controller: AbortController | null = null;
   let timeout: unknown | null = null;
-  let ticket = 0;
+  const tickets = createLatestTickets();
 
   const clearTimer = (): void => {
     if (timeout === null) return;
@@ -46,7 +47,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
     },
     async run(read) {
       abortCurrent();
-      const id = (ticket += 1);
+      const id = tickets.open();
       const current = new AbortController();
       controller = current;
       if (options.timeoutMs !== undefined) {
@@ -54,13 +55,13 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
       }
       try {
         const response = await read(current.signal);
-        if (id !== ticket) return { kind: 'aborted', timedOut: false, message: '' };
+        if (!id.current()) return { kind: 'aborted', timedOut: false, message: '' };
         if (response === undefined) return { kind: 'empty' };
         if (response.ok) return { kind: 'ok', value: response as unknown as T };
         return { kind: 'error', error: response.error };
       } catch (error) {
         const message = messageOf(error);
-        if (id !== ticket) return { kind: 'aborted', timedOut: false, message };
+        if (!id.current()) return { kind: 'aborted', timedOut: false, message };
         if (current.signal.aborted) return { kind: 'aborted', timedOut: true, message };
         return { kind: 'error', error: { code: 'network', message } };
       } finally {
@@ -71,7 +72,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
       }
     },
     cancel() {
-      ticket += 1;
+      tickets.invalidate();
       abortCurrent();
     },
   };
