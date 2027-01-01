@@ -8,7 +8,7 @@ import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/c
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { createPackageRouter } from '@dsh-workbench/shared/host-internal/supply';
-import { installRouted, type BundleInstallDeps } from '../model/market-routes/market-route';
+import { installRouted, type LegacyRouteDeps } from './market-runtime-fixture';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 
 const HOME = '/tmp/wb-market-home/workbench/opencli/home';
@@ -82,11 +82,11 @@ function rig(options: {
   readonly spec: string;
   readonly root: string;
   readonly run?: (ledger: PluginLedger, commands: string[]) => Promise<void>;
-}): { deps: BundleInstallDeps; ledger: PluginLedger; commands: string[]; seen: (string | undefined)[] } {
+}): { deps: LegacyRouteDeps; ledger: PluginLedger; commands: string[]; seen: (string | undefined)[] } {
   const ledger = ledgerAt(options.root);
   const commands: string[] = [];
   const seen: (string | undefined)[] = [];
-  const deps: BundleInstallDeps = {
+  const deps: LegacyRouteDeps = {
     spec: options.spec,
     command: 'opencli',
     supply: pluginSupply(),

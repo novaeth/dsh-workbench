@@ -19,13 +19,9 @@ import type { MarketService } from '../model/market-routes/market';
 import { createPackageRouter, createReleaseProbe } from '@dsh-workbench/shared/host-internal/supply';
 import { selfUpdatePathsOf } from './market-tools-harness';
 import { MARKET_WRITE_BINDINGS } from '../model/market-write/actions';
+import { marketRuntimeOf } from './market-runtime-fixture';
 
-const createMarketService = (
-  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
-    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
-  },
-) =>
-  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+const createMarketService = createMarketServiceOf;
 
 const WRITER_METHODS = [
   'install',
@@ -175,12 +171,12 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
 
   it('按 action 分发：老的 install 照旧走供给安装', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeOf('missing'),
       seam: fakeSeamOf(fake.shell),
-    });
+    }));
 
     const result = await dispatchMarket(market, { action: 'install', unit: 'issues' });
 
@@ -216,7 +212,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
         }
         return { stdout: '' };
       });
-      const market = createMarketService({
+      const market = createMarketService(marketRuntimeOf({
         supply: pluginSupply(),
       command: 'opencli',        manifests: [unit('issues')],
         probe: probeOf('missing'),
@@ -238,7 +234,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
           paths: selfUpdatePathsOf(request.dshHome),
           forward: '',
         }),
-      });
+      }));
       const result = await dispatchMarket(market, cases[action]);
       fs.rmSync(root, { recursive: true, force: true });
 
@@ -273,7 +269,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
       if (call.command.includes('dist.tarball')) return { stdout: 'https://r.example/pkg.tgz\n' };
       return call.command.startsWith('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' };
     });
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
 
       command: 'opencli',      manifests: [],
       bundles: fakeBundles(),
@@ -283,7 +279,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
       dshHome: () => '/tmp/dsh-home',
       profileName: () => 'workbench',
       selfUpdate: (request) => ({ started: true, paths: selfUpdatePathsOf(request.dshHome), forward: '' }),
-    });
+    }));
 
     await expect(dispatchMarket(market, { action: 'update-workbench', name: 'left-pad' })).rejects.toThrow(
       /只更新工作台自身/,
@@ -296,13 +292,13 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
   });
 
   it('★ 读不到 profile 里装的那份 / 读出来是源码目录那份 → 抛一句能照做的（不假装升了）', async () => {
-    const missing = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: fakeBundles(), workbench: () => undefined });
-    const local = createMarketService({ supply: fakeSupplyPort(),
+    const missing = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: fakeBundles(), workbench: () => undefined }));
+    const local = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: fakeBundles(),
       workbench: (pkg) => ({ pkg, version: '0.1.18', local: true }),
-    });
+    }));
 
     await expect(dispatchMarket(missing, { action: 'update-workbench', name: '' })).rejects.toThrow(/读不到/);
     await expect(dispatchMarket(local, { action: 'update-workbench', name: '' })).rejects.toThrow(/源码目录/);
@@ -310,7 +306,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
 
   it('装模块包：registry 与 approvedBuilds 从请求体传到管理器（HTTP 只做形状校验）', async () => {
     const seen: unknown[] = [];
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: {
@@ -321,7 +317,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
         },
       },
       installed: (pkg) => ({ kind: 'unknown', pkg }),
-    });
+    }));
 
     const result = await dispatchMarket(market, {
       action: 'install-bundle',

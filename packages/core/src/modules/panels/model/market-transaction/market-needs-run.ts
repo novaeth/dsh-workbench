@@ -9,40 +9,61 @@ import {
   type UnitCapability,
   type UnitManifest,
 } from '@dsh-workbench/shared/host-internal/base';
-import { mergeInstallCommands, type InstallRunOptions, type InstallRunner } from './market-install-run';
+import { mergeInstallCommands, type InstallRunOptions } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
-import { runInstallStep, type BuildApproval } from './market-pending-builds';
+import { runInstallStep } from './market-pending-builds';
+import type { MarketInstallPorts, MarketWriteRuntime } from './market-runtime';
 import { supplyStepError } from './market-install-error';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
 import { supplyUpdateStillBehind } from './market-verify';
 import type { ActionProgressReport, MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
 
 function stepRunnerOf(
-  deps: NeedsRunDeps,
+  ports: Pick<MarketInstallPorts, 'runAll' | 'run'>,
   report: ActionProgressReport | undefined,
 ): { run(steps: readonly PluginPlanStep[]): Promise<void>; runLine(line: string): Promise<void> } {
   if (report === undefined) {
     return {
-      run: (steps) => deps.runAll(steps),
-      runLine: (line) => deps.run(line).then(() => undefined),
+      run: (steps) => ports.runAll(steps),
+      runLine: (line) => ports.run(line).then(() => undefined),
     };
   }
   const options: InstallRunOptions = { report };
   return {
-    run: (steps) => deps.runAll(steps, options),
-    runLine: (line) => deps.runAll([{ kind: 'run', line }], options).then(() => undefined),
+    run: (steps) => ports.runAll(steps, options),
+    runLine: (line) => ports.runAll([{ kind: 'run', line }], options).then(() => undefined),
   };
 }
 
-export function createNeedsRun(deps: NeedsRunDeps) {
-  const { capabilityOf, looseEntry, logger } = deps;
+interface NeedsRunCore {
+  readonly requireKnown: (unit: string) => void;
+  readonly capabilityOf: CapabilityProbe;
+  readonly looseEntry: (
+    unit: string,
+    capability?: UnitCapability,
+    declared?: readonly Need[] | undefined,
+  ) => Promise<MarketEntry>;
+  readonly probeSharing: (request: {
+    readonly action: MarketAction;
+    readonly unit?: string | undefined;
+    readonly id?: string | undefined;
+  }) => Promise<void>;
+  readonly pluginUpdatePlan: (plugin: string) => ResolvedPluginSource;
+}
+
+export function createNeedsRun(core: NeedsRunCore, runtime: MarketWriteRuntime) {
+  const { capabilityOf, looseEntry, pluginUpdatePlan, probeSharing, requireKnown } = core;
+  const { installPorts, approvalBuild, logging } = runtime;
+  const { installRelease } = installPorts;
+  const { buildApproval, beforeLib, afterLib } = approvalBuild;
+  const { logger, onInstalled } = logging;
 
   async function install(
     unit: string,
     declared: readonly Need[] | undefined,
     options?: SupplyInstallOptions,
   ): Promise<MarketEntry> {
-    deps.requireKnown(unit);
+    requireKnown(unit);
     const before = await probeBeforeInstall(unit, declared, capabilityOf);
     logger?.info?.(
       `[dsh-workbench] 安装依赖：unit=${unit} 声明=${installableNeedsOf(declared).map((need) => `${need.kind}:${need.name}`).join(',') || '无'} 状态=${before.status} 缺=${before.needs.filter((state) => state.status === 'missing').map((state) => `${state.kind}:${state.name}`).join(',') || '无'}`,
@@ -51,36 +72,35 @@ export function createNeedsRun(deps: NeedsRunDeps) {
       (state) => state.status === 'missing' && isInstallableKind(state.kind),
     );
     if (absent.length === 0) {
-      deps.onInstalled?.(unit);
+      onInstalled?.(unit);
       return looseEntry(unit, undefined, declared);
     }
-    const steps = stepRunnerOf(deps, options?.report);
+    const steps = stepRunnerOf(installPorts, options?.report);
     for (let index = 0; index < absent.length; index += 1) {
       const state = absent[index];
       if (state === undefined) continue;
       try {
-        await installMissingNeed(state, {
-          declared,
-          installRelease: deps.installRelease,
-          approvedBuilds: options?.approvedBuilds,
-          buildApproval: deps.buildApproval,
-          run: steps.runLine,
-          runAll: steps.run,
-          beforeLib: deps.beforeLib,
-          afterLib: deps.afterLib,
-          ...(logger === undefined ? {} : { logger }),
-        });
+        await installMissingNeed(
+          state,
+          {
+            declared,
+            approvedBuilds: options?.approvedBuilds,
+            run: steps.runLine,
+            runAll: steps.run,
+          },
+          runtime,
+        );
       } catch (error) {
         if (state.required === false) {
           logger?.info?.(`[dsh-workbench] 可选依赖没装上：${state.kind}:${state.name}，继续装其余的`);
           continue;
         }
-        throw supplyStepError(error, state, absent.slice(index + 1), declared, deps.installRelease !== undefined);
+        throw supplyStepError(error, state, absent.slice(index + 1), declared, installRelease !== undefined);
       }
     }
-    await deps.probeSharing({ action: 'install', unit });
+    await probeSharing({ action: 'install', unit });
     const after = await capabilityOf(unit, true, declared);
-    deps.onInstalled?.(unit);
+    onInstalled?.(unit);
     logger?.info?.(`[dsh-workbench] 依赖装完：unit=${unit} 结论=${after.status}`);
     return looseEntry(unit, after, declared);
   }
@@ -90,10 +110,10 @@ export function createNeedsRun(deps: NeedsRunDeps) {
     declared: readonly Need[] | undefined,
     options?: SupplyInstallOptions,
   ): Promise<MarketEntry> {
-    deps.requireKnown(unit);
+    requireKnown(unit);
     const approved = options?.approvedBuilds;
-    const buildApproval = deps.buildApproval;
-    const steps = stepRunnerOf(deps, options?.report);
+    
+    const steps = stepRunnerOf(installPorts, options?.report);
     const runLine = (line: string): Promise<void> =>
       runInstallStep({ command: line }, approved, buildApproval, { run: steps.runLine, runAll: steps.run });
     const before = await capabilityOf(unit, true, declared);
@@ -110,7 +130,7 @@ export function createNeedsRun(deps: NeedsRunDeps) {
           ...(state.steps === undefined ? {} : { steps: state.steps }),
         };
       }
-      const plan = deps.pluginUpdatePlan(state.name);
+      const plan = pluginUpdatePlan(state.name);
       if (!plan.ok) throw new Error('没有可执行的更新命令（这份更新没声明可用的方式）');
       return { command: plan.line, steps: plan.steps };
     };
@@ -123,7 +143,7 @@ export function createNeedsRun(deps: NeedsRunDeps) {
       const merged = plans.every(singleRun)
         ? mergeInstallCommands(plans.map((plan) => plan.command))
         : undefined;
-      if (withLibs) deps.beforeLib();
+      if (withLibs) beforeLib();
       try {
         if (merged !== undefined) {
           await runLine(merged);
@@ -139,7 +159,7 @@ export function createNeedsRun(deps: NeedsRunDeps) {
           }
         }
       } finally {
-        if (withLibs) deps.afterLib();
+        if (withLibs) afterLib();
       }
       for (const state of states) logger?.info?.(`[dsh-workbench] 已更新 ${state.name}`);
     };
@@ -154,7 +174,7 @@ export function createNeedsRun(deps: NeedsRunDeps) {
     if (stale.length === 0 && before.status === 'outdated') {
       throw new Error(`没有可执行的更新命令（这一格还是旧的样子：${before.detail ?? ''}）`);
     }
-    await deps.probeSharing({ action: 'update', unit });
+    await probeSharing({ action: 'update', unit });
     const entry = await looseEntry(unit, undefined, declared);
     const behind = supplyUpdateStillBehind(entry.capability);
     if (behind !== undefined) throw new Error(behind);
@@ -162,42 +182,6 @@ export function createNeedsRun(deps: NeedsRunDeps) {
   }
 
   return { install, update };
-}
-
-export interface NeedsRunDeps {
-  readonly requireKnown: (unit: string) => void;
-  readonly capabilityOf: CapabilityProbe;
-  readonly looseEntry: (
-    unit: string,
-    capability?: UnitCapability,
-    declared?: readonly Need[] | undefined,
-  ) => Promise<MarketEntry>;
-  readonly probeSharing: (request: {
-    readonly action: MarketAction;
-    readonly unit?: string | undefined;
-    readonly id?: string | undefined;
-  }) => Promise<void>;
-  readonly installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
-  readonly buildApproval: BuildApproval;
-  readonly pluginUpdatePlan: (plugin: string) => ResolvedPluginSource;
-  readonly run: (line: string, quiet?: boolean) => Promise<unknown>;
-  readonly runAll: InstallRunner['runAll'];
-  readonly beforeLib: () => void;
-  readonly afterLib: () => void;
-  readonly onInstalled?: ((unit: string) => void) | undefined;
-  readonly logger?: { info?(message: string): void } | undefined;
-}
-
-export interface MissingNeedsDeps {
-  readonly declared: readonly Need[] | undefined;
-  readonly installRelease: ((need: BinNeed) => Promise<string>) | undefined;
-  readonly approvedBuilds: readonly string[] | undefined;
-  readonly buildApproval: BuildApproval;
-  readonly run: (command: string, quiet?: boolean) => Promise<unknown>;
-  readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
-  readonly beforeLib: () => void;
-  readonly afterLib: () => void;
-  readonly logger?: { info?(message: string): void } | undefined;
 }
 
 export function releaseBinOf(
@@ -222,32 +206,43 @@ function releaseNeedOf(declared: readonly Need[] | undefined, name: string): Bin
   return need;
 }
 
-export async function installMissingNeed(state: NeedState, deps: MissingNeedsDeps): Promise<void> {
-  const release = releaseNeedOf(deps.declared, state.name);
+export async function installMissingNeed(
+  state: NeedState,
+  input: {
+    readonly declared: readonly Need[] | undefined;
+    readonly approvedBuilds: readonly string[] | undefined;
+    readonly run: (command: string, quiet?: boolean) => Promise<unknown>;
+    readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
+  },
+  runtime: Pick<MarketWriteRuntime, 'installPorts' | 'approvalBuild' | 'logging'>,
+): Promise<void> {
+  const { installPorts, approvalBuild, logging } = runtime;
+  const { logger } = logging;
+  const release = releaseNeedOf(input.declared, state.name);
   if (release !== undefined) {
-    if (deps.installRelease === undefined) {
+    if (installPorts.installRelease === undefined) {
       throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
     }
-    deps.logger?.info?.(`[dsh-workbench] 装发布产物：${release.name}`);
-    await deps.installRelease(release);
+    logger?.info?.(`[dsh-workbench] 装发布产物：${release.name}`);
+    await installPorts.installRelease(release);
     return;
   }
-  const need = (deps.declared ?? []).find((item) => item.name === state.name);
+  const need = (input.declared ?? []).find((item) => item.name === state.name);
   if (state.provision !== undefined && state.provision !== 'ready') {
     throw new Error(sourceProblemText(state.provision, sourceEnvOf(need)));
   }
   if (state.command === undefined) {
     throw new Error(`没有可执行的安装命令（${state.detail}）`);
   }
-  deps.logger?.info?.(`[dsh-workbench] 跑安装命令：${state.kind}:${state.name} → ${state.command}`);
+  logger?.info?.(`[dsh-workbench] 跑安装命令：${state.kind}:${state.name} → ${state.command}`);
   const step = { command: state.command, ...(state.steps === undefined ? {} : { steps: state.steps }) };
-  if (state.kind === 'lib') deps.beforeLib();
+  if (state.kind === 'lib') approvalBuild.beforeLib();
   try {
-    await runInstallStep(step, deps.approvedBuilds, deps.buildApproval, {
-      run: (line) => deps.run(line).then(() => undefined),
-      runAll: deps.runAll,
+    await runInstallStep(step, input.approvedBuilds, approvalBuild.buildApproval, {
+      run: (line) => input.run(line).then(() => undefined),
+      runAll: input.runAll,
     });
   } finally {
-    if (state.kind === 'lib') deps.afterLib();
+    if (state.kind === 'lib') approvalBuild.afterLib();
   }
 }

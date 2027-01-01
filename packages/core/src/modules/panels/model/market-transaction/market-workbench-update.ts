@@ -2,16 +2,9 @@ import { join } from 'node:path';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import { runtimeNodePath } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
-import type {
-  BundleManager,
-  EnvSupplyPort,
-  InstalledModule,
-  ProfilePackage,
-  SupplyPort,
-} from '@dsh-workbench/shared/host-internal/adapters';
-import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host-internal/adapters';
+import type { BundleManager, EnvSupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleInstallOutcome } from './market-types';
-import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
+import type { MarketWriteRuntime, WorkbenchFollowUpDeps } from './market-runtime';
 import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
 import {
   migrateWorkbench,
@@ -19,6 +12,7 @@ import {
   type MigrationRunResult,
 } from '@/shared/api/host/migrate/migrate-workbench';
 import { dismissFollowUp } from '@/shared/api/host/migrate/follow-up-dismiss';
+export type { WorkbenchFollowUpDeps } from './market-runtime';
 
 export const UNPROBED_VERSION_PROBLEM =
   '这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。';
@@ -55,27 +49,43 @@ export async function resolveWorkbenchReleasePackages(
   return check.packages;
 }
 
-export interface WorkbenchUpdateDeps {
+export interface WorkbenchUpdateInput {
   readonly asked: string;
-  readonly workbench?: ((pkg: string) => ProfilePackage | undefined) | undefined;
-  readonly seam?: Seam | undefined;
-  readonly installed?: ((pkg: string) => InstalledModule) | undefined;
-  readonly dshHome?: (() => string) | undefined;
-  readonly profileDir?: string | null | undefined;
   readonly profileRegistry?: (() => Promise<string | undefined>) | undefined;
-  readonly profileName?: (() => string | null) | undefined;
-  readonly selfUpdate?:
-    | ((request: SelfUpdateRequest, onError: (message: string) => void) => SelfUpdateStart)
-    | undefined;
-  readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly running?: string | undefined;
   readonly dshVersion?: (() => string | undefined) | undefined;
-  readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
-  readonly supply: SupplyPort;
   readonly manager?: BundleManager | undefined;
 }
 
-export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<BundleInstallOutcome> {
+function workbenchCallOf(
+  runtime: Pick<MarketWriteRuntime, 'profileSupply' | 'logging'>,
+  input: WorkbenchUpdateInput,
+) {
+  const { profileSupply, logging } = runtime;
+  return {
+    asked: input.asked,
+    workbench: profileSupply.workbench,
+    seam: profileSupply.seam,
+    installed: profileSupply.installed,
+    dshHome: profileSupply.dshHome,
+    profileDir: profileSupply.profileDir,
+    profileRegistry: input.profileRegistry,
+    profileName: profileSupply.profileName,
+    selfUpdate: profileSupply.selfUpdate,
+    readPrereleaseChannels: profileSupply.readPrereleaseChannels,
+    running: input.running,
+    dshVersion: input.dshVersion,
+    logger: logging.logger,
+    supply: profileSupply.supply,
+    manager: input.manager,
+  };
+}
+
+export async function updateWorkbenchOnce(
+  runtime: Pick<MarketWriteRuntime, 'profileSupply' | 'logging'>,
+  input: WorkbenchUpdateInput,
+): Promise<BundleInstallOutcome> {
+  const deps = workbenchCallOf(runtime, input);
   const supply = deps.supply;
   const asked = deps.asked.trim();
   const target = asked === '' ? PLUGIN_ID : asked;
@@ -179,14 +189,6 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
 }
 
 const MIGRATION_TIMEOUT_MS = 120_000;
-
-export interface WorkbenchFollowUpDeps {
-  readonly dshHome: (() => string) | undefined;
-  readonly profileName: (() => string | null) | undefined;
-  readonly workbench: ((pkg: string) => ProfilePackage | undefined) | undefined;
-  readonly seam?: Seam | undefined;
-  readonly runMigration?: ((input: MigrationRunInput) => Promise<MigrationRunResult>) | undefined;
-}
 
 export interface WorkbenchFollowUpActions {
   migrateWorkbench(): Promise<{ readonly added: number; readonly files: number }>;

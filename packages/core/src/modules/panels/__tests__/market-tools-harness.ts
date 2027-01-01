@@ -24,6 +24,7 @@ import type { SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adap
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import type { MarketSourceGateway } from '../model/market-routes/market-tools';
 import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
+import { marketRuntimeOf } from './market-runtime-fixture';
 
 const WORKBENCH_DEPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   '@dsh-workbench/core': {
@@ -247,7 +248,7 @@ export function harness(options: {
       isNewerVersion,
     },
   } as unknown as SupplyPort;
-  const market = createMarketService({
+  const market = createMarketService(marketRuntimeOf({
     supply,
     command: 'opencli',
     manifests: options.manifests,
@@ -270,7 +271,7 @@ export function harness(options: {
       selfUpdates.push(request);
       return { started: true, paths: selfUpdatePathsOf(request.dshHome), forward: '' };
     },
-  });
+  }));
   return {
     registered,
     fake,

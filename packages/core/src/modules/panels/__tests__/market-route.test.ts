@@ -20,17 +20,13 @@ import { diagnoseInstallFailure } from '@dsh-workbench/shared/host-internal/supp
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { sourceProblemText } from '../model/market-transaction/market-dependency';
 import { installError } from '../model/market-transaction/market-install-error';
-import { bundleNameOf, installRouted, replaceRouted, type BundleInstallDeps, type ReplaceBundleDeps } from '../model/market-routes/market-route';
+import { bundleNameOf } from '../model/market-routes/market-route';
 import type { BundleInstallOutcome } from '../model/market-transaction/market-types';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
+import { installRouted, marketRuntimeOf, replaceRouted, type LegacyRouteDeps } from './market-runtime-fixture';
 
 const REGISTRY = 'https://npm.example.com/team/';
-const createMarketService = (
-  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
-    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
-  },
-) =>
-  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+const createMarketService = createMarketServiceOf;
 
 const roots: string[] = [];
 
@@ -164,7 +160,7 @@ function rig(options: {
   readonly registry?: string | undefined;
   readonly ledger?: PluginLedger | undefined;
   readonly supply?: SupplyPort | undefined;
-}): { deps: BundleInstallDeps; install: ReturnType<typeof vi.fn>; commands: string[] } {
+}): { deps: LegacyRouteDeps; install: ReturnType<typeof vi.fn>; commands: string[] } {
   const commands: string[] = [];
   const { manager, install } = bundlesOf();
   return {
@@ -471,13 +467,13 @@ describe('接线：市场那条路交给路由，且没有插件管理器时还�
     const at = pluginFixture();
     const fake = createFakeShell([{ stdout: '' }]);
     const { manager, install } = bundlesOf();
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [],
       seam: fakeSeamOf(fake.shell),
       bundles: manager,
       supply: pluginSupply(() => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' })),
-    });
+    }));
 
     const outcome = await market.installBundle(at);
 
@@ -487,7 +483,7 @@ describe('接线：市场那条路交给路由，且没有插件管理器时还�
   });
 
   it('★ 没有插件管理器 → 还是先抛那句人话（路由不许把老错误吞掉）', async () => {
-    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [] });
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(), command: 'opencli', manifests: [] }));
 
     await expect(market.installBundle('@a/b')).rejects.toThrow(/没有插件管理器/);
   });
@@ -499,7 +495,7 @@ describe('接线：市场那条路交给路由，且没有插件管理器时还�
     const made = path.join(at, 'made');
     const fake = createFakeShell([{ stdout: '' }]);
     const { manager } = bundlesOf();
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [],
       seam: fakeSeamOf(fake.shell),
@@ -521,7 +517,7 @@ describe('接线：市场那条路交给路由，且没有插件管理器时还�
           packageRouteOf: async () => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' }),
         },
       } as unknown as SupplyPort,
-    });
+    }));
 
     await market.installBundle(at);
 
@@ -559,7 +555,7 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
     const fake = createFakeShell([{ stdout: '' }]);
     const reconcile = vi.fn(async () => ({ applied: true }));
     const { manager } = bundlesOf();
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [
         { id: 'a', titleKey: 'dsh-workbench.unit.a.title', card: { order: 10 }, tools: [], host: { inject: [] } },
@@ -580,7 +576,7 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
       modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
       installed: () => ({ kind: 'module', pkg: '@t/module-a', unit: 'a', version: '1.2.0' }),
       reconcile,
-    });
+    }));
 
     const outcome = await market.replaceBundle('@t/module-a@1.2.0');
 
@@ -592,7 +588,7 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
     const dir = profileWithModule();
     setUserRegistry(dir, '@t/module-a', 'https://mine.example/');
     const { manager, install } = bundlesOf();
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [
         { id: 'a', titleKey: 'dsh-workbench.unit.a.title', card: { order: 10 }, tools: [], host: { inject: [] } },
@@ -610,7 +606,7 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
       modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
       installed: () => ({ kind: 'module', pkg: '@t/module-a', unit: 'a', version: '1.2.0' }),
       reconcile: async () => ({ applied: true }),
-    });
+    }));
 
     await market.replaceBundle('@t/module-a@1.2.0');
 
@@ -621,7 +617,7 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
     const dir = profileWithModule();
     const fake = createFakeShell([{ stdout: '' }]);
     const { manager } = bundlesOf();
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [],
       seam: fakeSeamOf(fake.shell, { allowHost: true }),
@@ -640,7 +636,7 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
       modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
       installed: () => ({ kind: 'module', pkg: '@t/module-a', unit: 'a', version: '1.2.0' }),
       reconcile: async () => ({ applied: false, reason: 'no-hmr' }),
-    });
+    }));
 
     const outcome = await market.replaceBundle('@t/module-a@1.2.0');
 
@@ -1374,7 +1370,7 @@ describe('模块安装遇到被拦的构建脚本：记账、可批准、批准�
 });
 
 describe('替换/更新也认路线：模块走 pnpm + 行，组合包照旧叫 dsh', () => {
-  function replaceDeps(deps: BundleInstallDeps): ReplaceBundleDeps {
+  function replaceDeps(deps: LegacyRouteDeps): LegacyRouteDeps {
     return {
       ...deps,
       remove: async () => ({ application: 'applied', stage: 'remove', changed: true, target: '@t/module-a' }),
@@ -1469,7 +1465,7 @@ describe('接线：安装也走有效来源', () => {
     setUserRegistry(dir, '@t/plugin-a', 'https://mine.example/');
     const seen: (string | undefined)[] = [];
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [],
       seam: fakeSeamOf(fake.shell),
@@ -1488,7 +1484,7 @@ describe('接线：安装也走有效来源', () => {
           packageRouteOf: async () => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' }),
         },
       } as unknown as SupplyPort,
-    });
+    }));
 
     await market.installBundle('@t/plugin-a');
 

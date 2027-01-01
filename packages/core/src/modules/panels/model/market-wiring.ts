@@ -2,7 +2,7 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import { MARKET_JOURNAL_SERVICE, UNITS_SERVICE, type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { basename } from 'node:path';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
-import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
+import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { dshInstallAnchorOf, cliCommandOf } from '@dsh-workbench/shared/host-internal/runtime';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
@@ -35,7 +35,7 @@ import type { GatePassStore } from './diy/diy-gate';
 import type { PluginLedger } from './publish/plugin-ledger';
 import type { PanelsService } from './service';
 import { createMarketService } from './market-routes/market';
-import type { MarketServiceOptions } from './market-transaction/market-service-core';
+import { createMarketWriteRuntime } from './market-transaction/market-runtime';
 import { createPublishPreflight } from './publish/publish-preflight';
 import { createMarketLanding } from './market-transaction/market-landing';
 import { marketDiscoverRoutes } from './market-routes/market-discover-routes';
@@ -87,7 +87,7 @@ export interface MarketWiringInput {
   readonly supply: SupplyPort;
   readonly panels: PanelsService;
   readonly ledger: PluginLedger;
-  readonly bundles: MarketServiceOptions['bundles'];
+  readonly bundles: BundleManager | undefined;
   readonly seam: Seam | undefined;
   readonly git: GitRunner;
   readonly profileDir: string | null;
@@ -101,43 +101,50 @@ export interface MarketWiringInput {
 
 export function assembleMarket(input: MarketWiringInput) {
   const { ctx, supply, panels, ledger, profileDir, roster, readPrereleaseChannels, bundles, seam, probe } = input;
-  const market = createMarketService({
-    manifests: input.moduleManifests(),
-    manifestsNow: input.moduleManifests,
-    ...(probe === undefined ? {} : { probe }),
-    seam,
-    command: cliCommandOf(ctx),
-    supply,
-    bundles,
-    installRelease: createReleaseBinInstaller(),
-    removeReleaseBin: createReleaseBinRemover(),
-    installed: (pkg) => roster().packageOf(pkg).module,
-    modules: () => roster().modules(),
-    workbench: (pkg) => roster().packageOf(pkg).profilePackage,
-    readPrereleaseChannels,
-    reconcile: input.reconcile,
-    registries: supply.modules.createRegistryNotebook(profileDir),
-    profileDir,
-    installAnchor: dshInstallAnchorOf(ctx),
-    ledger,
-    references: () => {
-      const gaps = roster().gaps();
-      return gaps === undefined
-        ? { trustworthy: false, unreadable: [] }
-        : { trustworthy: gaps.length === 0, unreadable: gaps.map((gap: { pkg: string }) => gap.pkg) };
+  const runtime = createMarketWriteRuntime({
+    profileSupply: {
+      command: cliCommandOf(ctx),
+      supply,
+      manifests: input.moduleManifests(),
+      manifestsNow: input.moduleManifests,
+      probe,
+      seam,
+      bundles,
+      installed: (pkg) => roster().packageOf(pkg).module,
+      modules: () => roster().modules(),
+      workbench: (pkg) => roster().packageOf(pkg).profilePackage,
+      readPrereleaseChannels,
+      reconcile: input.reconcile,
+      registries: supply.modules.createRegistryNotebook(profileDir),
+      profileDir,
+      installAnchor: dshInstallAnchorOf(ctx),
+      ledger,
+      references: () => {
+        const gaps = roster().gaps();
+        return gaps === undefined
+          ? { trustworthy: false, unreadable: [] }
+          : { trustworthy: gaps.length === 0, unreadable: gaps.map((gap: { pkg: string }) => gap.pkg) };
+      },
+      isReleased: (unit) => panels.isReleased(unit),
+      dshHome: () => dshHome(),
+      profileName: () => (profileDir === null ? null : basename(profileDir)),
     },
-    onUninstalled: (unit) => {
-      panels.release(unit);
+    ports: {
+      installRelease: createReleaseBinInstaller(),
+      removeReleaseBin: createReleaseBinRemover(),
+      runLog: installRunLogStore(profileDir),
     },
-    onInstalled: (unit) => {
-      panels.accept(unit);
+    logging: {
+      logger: input.logger,
+      onUninstalled: (unit) => {
+        panels.release(unit);
+      },
+      onInstalled: (unit) => {
+        panels.accept(unit);
+      },
     },
-    isReleased: (unit) => panels.isReleased(unit),
-    dshHome: () => dshHome(),
-    profileName: () => (profileDir === null ? null : basename(profileDir)),
-    logger: input.logger,
-    runLog: installRunLogStore(profileDir),
   });
+  const market = createMarketService(runtime);
   const marketRoot = workbenchRoot();
   const marketJournal = wireMarketJournal({ ctx, bumpFacts: input.bumpFacts });
   const marketWithJournal = withMarketJournal(market, marketJournal.write);

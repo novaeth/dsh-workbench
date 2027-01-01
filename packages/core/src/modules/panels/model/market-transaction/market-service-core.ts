@@ -1,63 +1,16 @@
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import { readDeclaration, type BinNeed, type LibNeed, type UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import { readDeclaration, type LibNeed, type UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import { affectedUnitsOf } from '../policy/panels-policy';
-import type {
-  BundleManager,
-  InstalledModule,
-  ProfileModule,
-  ProfilePackage,
-  RegistryNotebook,
-  SelfUpdateRequest,
-  SelfUpdateStart,
-  SupplyPort,
-} from '@dsh-workbench/shared/host-internal/adapters';
-import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
-import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { createMarketEntries, declaredNeedsOf, looseEntryOf, type CapabilityProbe } from './market-entry';
-import { approvalDirsOf, type BuildApproval } from './market-pending-builds';
-import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
-import type { RunLogStore } from '@/shared/api/host/diag/run-log';
-import { createInstallRunner, type InstallRunner } from './market-install-run';
-import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
+import type { BuildApproval } from './market-pending-builds';
+import type { InstallRunner } from './market-install-run';
 import { createNeedsRun } from './market-needs-run';
 import { createEnvDropper, type EnvDropper } from './market-env';
 import { createSupplyAfter } from './market-install-finish';
 import { sourceProblemText } from './market-dependency';
-import type { WorkbenchFollowUpDeps } from './market-workbench-update';
-import type { PluginReferences } from '../publish/plugin-actions';
-import type { PluginLedger } from '../publish/plugin-ledger';
 import type { MarketAction, MarketEntry } from './market-types';
-
-export interface MarketServiceOptions {
-  manifests: readonly UnitManifest[];
-  manifestsNow?: (() => readonly UnitManifest[]) | undefined;
-  probe?: UnitMountDeps['probe'];
-  seam?: Seam | undefined;
-  command: string;
-  onInstalled?: (unit: string) => void;
-  onUninstalled?: (unit: string) => void;
-  isReleased?: (unit: string) => boolean;
-  bundles?: BundleManager | undefined;
-  installed?: ((pkg: string) => InstalledModule) | undefined;
-  modules?: (() => readonly ProfileModule[]) | undefined;
-  workbench?: ((pkg: string) => ProfilePackage | undefined) | undefined;
-  registries?: RegistryNotebook | undefined;
-  profileDir?: string | null | undefined;
-  installAnchor?: string | null | undefined;
-  ledger?: PluginLedger | undefined;
-  references?: (() => PluginReferences) | undefined;
-  dshHome?: (() => string) | undefined;
-  profileName?: (() => string | null) | undefined;
-  selfUpdate?: ((request: SelfUpdateRequest, onError: (message: string) => void) => SelfUpdateStart) | undefined;
-  readPrereleaseChannels: PrereleaseChannelsOf;
-  reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
-  runMigration?: WorkbenchFollowUpDeps['runMigration'];
-  logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
-  supply: SupplyPort;
-  installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
-  removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
-  runLog?: RunLogStore | undefined;
-}
+import type { MarketWriteRuntime } from './market-runtime';
 
 export interface MarketCore {
   readonly command: string;
@@ -89,31 +42,27 @@ export interface MarketCore {
   readonly requireBundles: () => BundleManager;
 }
 
-export function createMarketCore(options: MarketServiceOptions): MarketCore {
-  const { command, supply } = options;
+export function createMarketCore(runtime: MarketWriteRuntime): MarketCore {
+  const { profileSupply, installPorts, approvalBuild, logging } = runtime;
+  const { command, supply } = profileSupply;
   const {
     manifests,
     manifestsNow,
     probe,
-    seam,
-    logger,
-    onInstalled,
-    isReleased,
-    bundles,
     modules,
     profileDir,
     ledger,
     references,
-    installRelease,
-    removeReleaseBin,
-  } = options;
+    isReleased,
+  } = profileSupply;
+  const { removeReleaseBin, run, runAll, outputOf } = installPorts;
+  const { buildApproval, beforeLib, afterLib } = approvalBuild;
+  const { logger } = logging;
   const catalog = (): readonly UnitManifest[] => manifestsNow?.() ?? manifests;
-  const buildApproval = approvalDirsOf(profileDir, supply.modules.buildPolicyDirs?.() ?? []);
   const { capabilityOf, requireEntry, entryOf } = createMarketEntries({
     catalog,
     ...(probe === undefined ? {} : { probe }),
   });
-  const { run, runAll, outputOf } = createInstallRunner({ seam, supply: supply.modules, runLog: options.runLog });
   const manifestOf = (unit: string): UnitManifest | undefined =>
     catalog().find((item) => item.id === unit);
   const requireKnown = (unit: string): UnitManifest | undefined => {
@@ -155,22 +104,17 @@ export function createMarketCore(options: MarketServiceOptions): MarketCore {
   }): Promise<void> {
     for (const unit of affectedUnitsOf(catalog(), request)) await capabilityOf(unit, true);
   }
-  const needsRun = createNeedsRun({
-    requireKnown,
-    capabilityOf,
-    looseEntry,
-    probeSharing,
-    installRelease,
-    buildApproval,
-    pluginUpdatePlan: (plugin) =>
-      supply.env.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'update' }),
-    run,
-    runAll,
-    beforeLib: () => supply.modules.beforeLibInstall(),
-    afterLib: () => supply.modules.afterLibInstall(),
-    onInstalled,
-    ...(logger === undefined ? {} : { logger }),
-  });
+  const needsRun = createNeedsRun(
+    {
+      requireKnown,
+      capabilityOf,
+      looseEntry,
+      probeSharing,
+      pluginUpdatePlan: (plugin) =>
+        supply.env.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'update' }),
+    },
+    runtime,
+  );
   const envDropper = createEnvDropper({
     catalog,
     ...(isReleased === undefined ? {} : { isReleased }),
@@ -189,8 +133,8 @@ export function createMarketCore(options: MarketServiceOptions): MarketCore {
     },
     libUninstallCommand: (need) => supply.env.libUninstallCommand({ need: need as LibNeed }),
     ...(removeReleaseBin === undefined ? {} : { removeReleaseBin }),
-    beforeLibCommand: () => supply.modules.beforeLibInstall(),
-    afterLibCommand: () => supply.modules.afterLibInstall(),
+    beforeLibCommand: beforeLib,
+    afterLibCommand: afterLib,
     ...(logger === undefined ? {} : { logger }),
   });
   const supplyAfter = createSupplyAfter({
@@ -200,8 +144,8 @@ export function createMarketCore(options: MarketServiceOptions): MarketCore {
       needsRun.install(unit, declared ?? declaredNeeds(unit), installOptions),
   });
   const requireBundles = (): BundleManager => {
-    if (bundles === undefined) throw new Error('这份工作台配置中没有插件管理器，无法安装模块包。');
-    return bundles;
+    if (profileSupply.bundles === undefined) throw new Error('这份工作台配置中没有插件管理器，无法安装模块包。');
+    return profileSupply.bundles;
   };
   return {
     command,

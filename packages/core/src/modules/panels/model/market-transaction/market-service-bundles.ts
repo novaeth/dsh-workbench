@@ -1,4 +1,3 @@
-import { basename } from 'node:path';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host-internal/adapters';
 import { marketPackageNameOf, needsOf as needsOfManifest } from '@dsh-workbench/shared/host-internal/base';
@@ -18,65 +17,41 @@ import type {
 } from './market-types';
 import { updateModuleBundle } from './market-update-bundle';
 import type { PluginActions } from '../publish/plugin-actions';
-import { installRouted, replaceRouted, type ReplaceBundleDeps, type SyncRowsSnapshot } from '../market-routes/market-route';
-import type { MarketCore, MarketServiceOptions } from './market-service-core';
+import { installRouted, replaceRouted, type MarketRoutePorts, type SyncRowsSnapshot } from '../market-routes/market-route';
+import type { MarketCore } from './market-service-core';
+import type { MarketWriteRuntime } from './market-runtime';
 
-export type MarketBundlesDeps = Pick<
-  MarketServiceOptions,
-  | 'modules'
-  | 'installed'
-  | 'seam'
-  | 'registries'
-  | 'profileDir'
-  | 'reconcile'
-  | 'dshHome'
-  | 'profileName'
-  | 'readPrereleaseChannels'
-  | 'onInstalled'
-  | 'onUninstalled'
-  | 'logger'
-  | 'ledger'
-> & {
+interface MarketBundleActions {
   readonly updateUnit: (unit: string, options?: SupplyInstallOptions) => Promise<MarketEntry>;
   readonly sweepPlugins: PluginActions['sweep'];
-};
+}
 
 export function createMarketBundles(
   core: MarketCore,
-  deps: MarketBundlesDeps,
+  runtime: MarketWriteRuntime,
+  actions: MarketBundleActions,
 ): Pick<MarketService, 'installBundle' | 'replaceBundle' | 'removeBundle' | 'cancelInstall' | 'updateBundle'> {
+  const coreApi = core;
   const {
-    command,
-    supply,
     catalog,
     capabilityOf,
     declaredNeeds,
     needsDeclaredBy,
-    runAll,
-    outputOf,
     needsRun,
-    buildApproval,
     envDropper,
-    supplyAfter,
     requireBundles,
-  } = core;
+  } = coreApi;
+  const { profileSupply, installPorts, logging } = runtime;
   const {
     modules,
     installed,
-    seam,
     registries,
     profileDir,
     reconcile,
-    dshHome,
-    profileName,
-    readPrereleaseChannels,
-    onInstalled,
-    onUninstalled,
-    logger,
-    ledger,
-    updateUnit,
-    sweepPlugins,
-  } = deps;
+  } = profileSupply;
+  const { runAll } = installPorts;
+  const { onInstalled, onUninstalled, logger } = logging;
+  const { updateUnit, sweepPlugins } = actions;
   const installControl = createInstallControl();
   const removeQueue = createMarketRemoveQueue();
   const registryFix: RegistryFixDeps = {
@@ -90,24 +65,14 @@ export function createMarketBundles(
   };
   const removeAt = (manager: BundleManager, pkg: string): Promise<BundleChange> =>
     removeDshBundle({ manager, pkg, profileDir, registryFix, queue: removeQueue, ...(logger === undefined ? {} : { logger }) });
-  const routeDeps = (manager: BundleManager): ReplaceBundleDeps => ({
+  const routePortsOf = (manager: BundleManager): MarketRoutePorts => ({
+    runtime,
     manager,
-    command,
-    supply,
-    runAll,
-    outputOf,
-    profileDir,
-    buildApproval,
     syncRows,
-    supplyAfter,
-    reconcile,
+    supplyAfter: core.supplyAfter,
     rememberSource: (installedManager, pkg, registry, version) =>
       rememberInstalledSource(registryFix, installedManager, pkg, registry, version),
     remove: (pkg) => removeAt(manager, pkg),
-    ...(seam === undefined ? {} : { seam }),
-    ...(installed === undefined ? {} : { installed }),
-    ...(ledger === undefined ? {} : { ledger }),
-    ...(logger === undefined ? {} : { logger }),
   });
 
   async function runBundleRoute(
@@ -136,16 +101,15 @@ export function createMarketBundles(
     });
     const watched = installControl.attach(options?.requestId, options);
     try {
-      const deps = routeDeps(manager);
+      const ports = routePortsOf(manager);
       const outcome =
         mode === 'install'
-          ? await installRouted({
-              ...deps,
+          ? await installRouted(ports, {
               spec,
               ...(watched === undefined ? {} : { options: watched }),
               ...(registry === undefined ? {} : { registry }),
             })
-          : await replaceRouted(deps, spec, {
+          : await replaceRouted(ports, spec, {
               ...(watched === undefined ? {} : watched),
               ...(registry === undefined ? {} : { registry }),
             });
@@ -212,21 +176,10 @@ export function createMarketBundles(
 
     async updateBundle(unit, options) {
       const manager = requireBundles();
-      const home = dshHome?.();
-      const profile = profileName?.() ?? (profileDir === undefined || profileDir === null ? undefined : basename(profileDir));
-      const outcome = await updateModuleBundle(unit, {
-        supply,
-        modules,
-        installed,
-        seam,
+      const outcome = await updateModuleBundle(unit, runtime, {
         manager,
-        ...(profile === undefined ? {} : { profile, profileName: profile }),
-        ...(profileDir === undefined || profileDir === null ? {} : { profileDir }),
-        ...(home === undefined ? {} : { dshHome: home }),
-        readPrereleaseChannels,
+        routePorts: routePortsOf(manager),
         ...(options?.approvedBuilds === undefined ? {} : { approvedBuilds: options.approvedBuilds }),
-        buildApproval,
-        routeDeps: routeDeps(manager),
         ...(options?.report === undefined ? {} : { report: options.report }),
         declaredOnDisk: needsDeclaredBy,
         sweep: async () => {
@@ -235,7 +188,6 @@ export function createMarketBundles(
         refreshSupply: async (id, declared) => {
           await needsRun.update(id, declared ?? declaredNeeds(id));
         },
-        ...(logger === undefined ? {} : { logger }),
       });
       if (outcome !== null) return { kind: 'bundle' as const, outcome };
       const known = catalog().some((item) => item.id === unit);

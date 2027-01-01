@@ -22,14 +22,10 @@ import {
 import { call, cleanupRoots, fakeBundles, harness, ledgerWith, libUnit, unit } from './market-tools-harness';
 import { panelsParseTable } from '../model/tools/parse-table';
 import { fakeAdapterSet, fakeSupplyPort } from '@dsh-workbench/shared/testing';
+import { marketRuntimeOf } from './market-runtime-fixture';
 
 const table = panelsParseTable();
-const createMarketService = (
-  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
-    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
-  },
-) =>
-  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+const createMarketService = createMarketServiceOf;
 
 
 function parseOf(name: string) {
@@ -325,7 +321,7 @@ describe('workbench_modules_*：一个动词一把工具', () => {
 
   it('★ 没有 tools 服务 → 不注册也不抛（降级）', async () => {
     const ctx = { get: () => undefined, logger: { info: () => {}, warn: () => {} } };
-    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [unit('issues', 'demo')] });
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(), command: 'opencli', manifests: [unit('issues', 'demo')] }));
 
     expect(
       registerPanelsToolSurface(

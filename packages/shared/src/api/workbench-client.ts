@@ -71,17 +71,19 @@ export function writeFailureOf(value: unknown): (WriteFailure & { readonly text?
   const corrId = typeof rawDiag?.['corrId'] === 'string' && rawDiag['corrId'] !== '' ? rawDiag['corrId'] : undefined;
   const requestId = typeof box['requestId'] === 'string' && box['requestId'] !== '' ? box['requestId'] : undefined;
   const text = typeof box['text'] === 'string' && box['text'] !== '' ? box['text'] : undefined;
+  const extras = Object.fromEntries(
+    [
+      ['detail', detail],
+      ['hint', hint],
+      ['helpUrl', helpUrl],
+      ['project', project],
+      ['failure', failure],
+      ['pendingBuilds', pendingBuilds],
+    ].filter(([, value]) => value !== undefined),
+  );
   return {
     ok: false,
-    error: {
-      ...error,
-      ...(detail === undefined ? {} : { detail }),
-      ...(hint === undefined ? {} : { hint }),
-      ...(helpUrl === undefined ? {} : { helpUrl }),
-      ...(project === undefined ? {} : { project }),
-      ...(failure === undefined ? {} : { failure }),
-      ...(pendingBuilds === undefined ? {} : { pendingBuilds }),
-    },
+    error: { ...error, ...extras },
     ...(corrId === undefined ? {} : { diag: { corrId } }),
     ...(box['journaled'] === true ? { journaled: true } : {}),
     ...(requestId === undefined ? {} : { requestId }),

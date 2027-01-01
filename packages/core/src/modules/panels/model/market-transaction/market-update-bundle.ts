@@ -1,7 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import { join } from 'node:path';
-import type { BundleManager, InstalledModule, ModulePort, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
+import { basename, join } from 'node:path';
+import type { BundleManager, InstalledModule, ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import {
@@ -17,38 +16,70 @@ import {
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { readSelfUpdateMarkerFile, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 import type { Need } from '@dsh-workbench/shared';
-import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { approveBuildsOrProblem, approvalDirsOf, type BuildApproval } from './market-pending-builds';
-import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';
+import { approveBuildsOrProblem } from './market-pending-builds';
+import { replaceRouted, type MarketRoutePorts } from '../market-routes/market-route';
+import type { MarketWriteRuntime } from './market-runtime';
 import { verifyBundleUpdate } from './market-verify';
-import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { UNPROBED_VERSION_PROBLEM, resolveWorkbenchReleasePackages } from './market-workbench-update';
 import type { ActionProgressReport, BundleInstallOutcome } from './market-types';
 
-export interface BundleUpdateDeps {
-  readonly modules: (() => readonly ProfileModule[]) | undefined;
-  readonly installed: ((pkg: string) => InstalledModule) | undefined;
-  readonly seam: Seam | undefined;
+export interface BundleUpdateInput {
   readonly manager: BundleManager;
-  readonly routeDeps: ReplaceBundleDeps;
+  readonly routePorts: MarketRoutePorts;
   readonly sweep: () => Promise<void>;
   readonly refreshSupply: (unit: string, declared?: readonly Need[] | undefined) => Promise<void>;
   readonly declaredOnDisk?: ((pkg: string) => readonly Need[] | undefined) | undefined;
-  readonly logger?: { warn?(message: string): void } | undefined;
-  readonly supply: SupplyPort;
-  readonly profile?: string | undefined;
-  readonly profileDir?: string | null | undefined;
-  readonly dshHome?: string | undefined;
-  readonly profileName?: string | undefined;
-  readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly approvedBuilds?: readonly string[] | undefined;
-  readonly buildApproval?: BuildApproval | undefined;
   readonly report?: ActionProgressReport | undefined;
   readonly swapWaitMs?: number | undefined;
   readonly swapPollMs?: number | undefined;
   readonly runningVersion?: string | undefined;
+  readonly profile?: string | undefined;
 }
+
+function updateCallOf(runtime: MarketWriteRuntime, input: BundleUpdateInput) {
+  const { profileSupply, approvalBuild, logging } = runtime;
+  const {
+    supply,
+    modules,
+    installed,
+    seam,
+    profileDir,
+    profileName,
+    dshHome,
+    readPrereleaseChannels,
+  } = profileSupply;
+  const profile =
+    input.profile ??
+    profileName?.() ??
+    (profileDir === undefined || profileDir === null ? undefined : basename(profileDir));
+  return {
+    supply,
+    modules,
+    installed,
+    seam,
+    manager: input.manager,
+    routeDeps: input.routePorts,
+    sweep: input.sweep,
+    refreshSupply: input.refreshSupply,
+    declaredOnDisk: input.declaredOnDisk,
+    logger: logging.logger,
+    profile,
+    profileDir,
+    dshHome: dshHome?.(),
+    profileName: profile,
+    readPrereleaseChannels,
+    approvedBuilds: input.approvedBuilds,
+    buildApproval: approvalBuild.buildApproval,
+    report: input.report,
+    swapWaitMs: input.swapWaitMs,
+    swapPollMs: input.swapPollMs,
+    runningVersion: input.runningVersion,
+  };
+}
+
+type UpdateCall = ReturnType<typeof updateCallOf>;
 
 function stillStuck(change: BundleChange, after: InstalledModule, before: string | undefined): boolean {
   if (!isShippedApplication(change.application)) return true;
@@ -56,7 +87,7 @@ function stillStuck(change: BundleChange, after: InstalledModule, before: string
 }
 
 function remedyOf(
-  deps: BundleUpdateDeps,
+  deps: UpdateCall,
   change: BundleChange,
   before: string | undefined,
   afterVersion: string | undefined,
@@ -80,7 +111,7 @@ async function restoreRemovedBundle(
   pkg: string,
   before: string | undefined,
   registry: string | undefined,
-  deps: BundleUpdateDeps,
+  deps: UpdateCall,
 ): Promise<string | undefined> {
   if (before === undefined) return undefined;
   try {
@@ -104,7 +135,7 @@ async function restoreRemovedBundle(
   return undefined;
 }
 
-function bundleDropped(deps: BundleUpdateDeps, pkg: string): boolean {
+function bundleDropped(deps: UpdateCall, pkg: string): boolean {
   const dir = deps.profileDir;
   if (dir === undefined || dir === null) return false;
   try {
@@ -114,7 +145,7 @@ function bundleDropped(deps: BundleUpdateDeps, pkg: string): boolean {
   }
 }
 
-async function reEnableBundle(pkg: string, deps: BundleUpdateDeps): Promise<boolean> {
+async function reEnableBundle(pkg: string, deps: UpdateCall): Promise<boolean> {
   if (!bundleDropped(deps, pkg)) return false;
   if (deps.manager.setEnabled === undefined) return false;
   const change = await deps.manager.setEnabled(pkg, true).catch(() => null);
@@ -129,11 +160,12 @@ async function reEnableBundle(pkg: string, deps: BundleUpdateDeps): Promise<bool
 
 export async function updateModuleBundle(
   unit: string,
-  deps: BundleUpdateDeps,
+  runtime: MarketWriteRuntime,
+  input: BundleUpdateInput,
 ): Promise<BundleInstallOutcome | null> {
+  const deps = updateCallOf(runtime, input);
   const supply = deps.supply;
-  const approval =
-    deps.buildApproval ?? approvalDirsOf(deps.profileDir, deps.supply.modules.buildPolicyDirs?.() ?? []);
+  const approval = deps.buildApproval;
   const problem = approveBuildsOrProblem(deps.approvedBuilds, approval);
   if (problem !== undefined) throw new Error(problem);
   const found = (deps.modules?.() ?? []).find((item) => item.unit === unit);
@@ -237,7 +269,9 @@ export async function updateModuleBundle(
     deps.profileName !== undefined;
   let swap: InstalledModule | undefined;
   if (swapWanted) {
-    if (deps.seam === undefined || registry === undefined || latest === undefined) {
+    const swapHome = deps.dshHome;
+    const swapProfile = deps.profileName;
+    if (swapHome === undefined || swapProfile === undefined || deps.seam === undefined || registry === undefined || latest === undefined) {
       throw new Error(UNPROBED_VERSION_PROBLEM);
     }
     const packages = await resolveWorkbenchReleasePackages(supply.env, {
@@ -248,7 +282,7 @@ export async function updateModuleBundle(
     });
     swap = await swapExternally(
       Object.assign(
-        { supply: supply.modules, installed: deps.installed, dshHome: deps.dshHome, profile: deps.profileName },
+        { supply: supply.modules, installed: deps.installed, dshHome: swapHome, profile: swapProfile },
         deps.logger === undefined ? {} : { logger: deps.logger },
         deps.swapWaitMs === undefined ? {} : { waitMs: deps.swapWaitMs },
         deps.swapPollMs === undefined ? {} : { pollMs: deps.swapPollMs },

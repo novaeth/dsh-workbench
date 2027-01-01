@@ -3,19 +3,33 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { call, fakeBundles, harness } from './market-tools-harness';
-import { updateWorkbenchOnce as updateWorkbenchOnceOf } from '../model/market-transaction/market-workbench-update';
+import { updateWorkbenchOnce as updateWorkbenchOnceOf, type WorkbenchUpdateInput } from '../model/market-transaction/market-workbench-update';
+import { marketRuntimeOf, type MarketRuntimeFixtureOptions } from './market-runtime-fixture';
 import { type SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
 import { setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { MODULES_UPDATE_WORKBENCH_TOOL } from '../unit';
 
-const updateWorkbenchOnce = (
-  options: Omit<Parameters<typeof updateWorkbenchOnceOf>[0], 'readPrereleaseChannels'> & {
-    readPrereleaseChannels?: Parameters<typeof updateWorkbenchOnceOf>[0]['readPrereleaseChannels'];
-  },
-) =>
-  updateWorkbenchOnceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+type LegacyWorkbenchOptions = MarketRuntimeFixtureOptions &
+  Pick<WorkbenchUpdateInput, 'asked' | 'profileRegistry' | 'running' | 'dshVersion'> & {
+    readonly manager?: WorkbenchUpdateInput['manager'];
+  };
+
+const updateWorkbenchOnce = (options: LegacyWorkbenchOptions) =>
+  updateWorkbenchOnceOf(
+    marketRuntimeOf({
+      ...options,
+      readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []),
+    }),
+    {
+      asked: options.asked,
+      profileRegistry: options.profileRegistry,
+      running: options.running,
+      dshVersion: options.dshVersion,
+      manager: options.manager,
+    },
+  );
 
 const CLOSURE = [
   '@dsh-workbench/adapter-probe',

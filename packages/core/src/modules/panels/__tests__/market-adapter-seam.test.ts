@@ -8,14 +8,10 @@ import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeShell, extensionNeedOf, fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
+import { marketRuntimeOf } from './market-runtime-fixture';
 
 const homes: string[] = [];
-const createMarketService = (
-  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
-    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
-  },
-) =>
-  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+const createMarketService = createMarketServiceOf;
 
 
 afterEach(() => {
@@ -101,7 +97,7 @@ describe('市场 · 多模块共享一份扩展', () => {
         },
       ],
     });
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests,
       probe,
@@ -110,7 +106,7 @@ describe('市场 · 多模块共享一份扩展', () => {
       references: () => ({ trustworthy: true, unreadable: [] }),
       isReleased: (id) => released.has(id),
       onUninstalled: (id) => released.add(id),
-    });
+    }));
 
     const first = await market.uninstall('issues');
     expect(first.keptFor).toContain('builds');

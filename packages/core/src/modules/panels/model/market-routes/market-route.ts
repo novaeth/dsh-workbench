@@ -1,8 +1,6 @@
 import { localSpecPathOf, marketPackageNameOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
-import type { InstallFailure, PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import type { InstallFailure } from '@dsh-workbench/shared/host-internal/base';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
-import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   hostCommandStep,
@@ -14,61 +12,22 @@ import {
 import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { profileBundlesOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
 import { rosterOf, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
-import { type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import { approveBuildsOrProblem, approvalDirsOf, type BuildApproval } from '../market-transaction/market-pending-builds';
+import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';
 import { installedNameOf } from '../market-transaction/market-entry';
-import type { PluginLedger } from '../publish/plugin-ledger';
 import type {
   ActionProgressReport,
   BundleInstallOptions,
   BundleInstallOutcome,
-  BundleSupply,
-  SupplyInstallOptions,
 } from '../market-transaction/market-types';
 import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from '../market-transaction/market-install-run';
 import { pkgNameOf, planRouteOf } from './route-plan';
+import { callOf, type MarketRoutePorts, type RouteCall } from './route-call';
 
 export { routePlanOf, type BundleRoutePlan, type ModuleRoutePlan, type PluginRoutePlan, type RefuseRoutePlan, type RoutePlan, type RoutePlanMode } from './route-plan';
 
-export interface SyncRowsSnapshot {
-  readonly added: readonly string[];
-  readonly removed: readonly string[];
-  readonly rows: readonly { readonly id: string; readonly name: string }[];
-}
-
-export interface BundleInstallDeps {
-  readonly spec: string;
-  readonly options?: BundleInstallOptions | undefined;
-  readonly pkgHint?: string | undefined;
-  readonly modules?: (() => readonly { readonly pkg: string }[]) | undefined;
-  readonly registry?: string | undefined;
-  readonly command: string;
-  readonly seam?: Seam | undefined;
-  readonly supply: SupplyPort;
-  readonly manager: BundleManager;
-  readonly installed?: ((pkg: string) => InstalledModule) | undefined;
-  readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
-  readonly ledger?: PluginLedger | undefined;
-  readonly runAll: (
-    steps: readonly PluginPlanStep[],
-    options?: { readonly signal?: AbortSignal | undefined; readonly report?: ActionProgressReport | undefined },
-  ) => Promise<void>;
-  readonly supplyAfter: (module: InstalledModule, change: BundleChange, options?: SupplyInstallOptions) => Promise<BundleSupply>;
-  readonly rememberSource: (
-    manager: BundleManager,
-    pkg: string,
-    registry: string | undefined,
-    version?: string | undefined,
-  ) => Promise<void>;
-  readonly remove?: ((pkg: string) => Promise<BundleChange>) | undefined;
-  readonly profileDir?: string | null | undefined;
-  readonly buildApproval?: BuildApproval | undefined;
-  readonly syncRows?: (() => SyncRowsSnapshot | undefined) | undefined;
-  readonly reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
-  readonly outputOf?: (() => string) | undefined;
-}
+export type { MarketRoutePorts, SyncRowsSnapshot } from './route-call';
 
 export function bundleNameOf(change: BundleChange, spec: string): string {
   if (change.bundle !== undefined && change.bundle !== '') return change.bundle;
@@ -81,7 +40,7 @@ function installedPluginName(spec: string, pkg: string, files: PluginFiles | und
 }
 
 function outcomeOf(
-  deps: BundleInstallDeps,
+  deps: RouteCall,
   pkg: string,
   change: BundleChange,
   plugin?: BundleInstalledPlugin,
@@ -119,12 +78,12 @@ function outputOfError(error: unknown): string {
   return [failureDetailOf(error), typeof record['output'] === 'string' ? record['output'] : ''].join('\n');
 }
 
-function routedCancelled(deps: BundleInstallDeps, pkg: string): BundleInstallOutcome {
+function routedCancelled(deps: RouteCall, pkg: string): BundleInstallOutcome {
   return outcomeOf(deps, pkg, { application: 'cancelled', stage: 'install', changed: false, target: pkg });
 }
 
 function routedFailure(
-  deps: BundleInstallDeps,
+  deps: RouteCall,
   pkg: string,
   errorDetail: string,
   pendingBuilds: readonly string[] = [],
@@ -155,7 +114,7 @@ function routedFailure(
 }
 
 function routedFailureOf(
-  deps: BundleInstallDeps,
+  deps: RouteCall,
   pkg: string,
   error: unknown,
   pendingBuilds: readonly string[] = [],
@@ -172,7 +131,7 @@ function routedFailureOf(
   );
 }
 
-function pendingFrom(deps: BundleInstallDeps, output: string): readonly string[] {
+function pendingFrom(deps: RouteCall, output: string): readonly string[] {
   try {
     return recordPendingBuilds(deps.profileDir ?? null, output);
   } catch (error) {
@@ -183,20 +142,16 @@ function pendingFrom(deps: BundleInstallDeps, output: string): readonly string[]
   }
 }
 
-export async function installDshBundle(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
+async function installBundleOf(
+  deps: RouteCall,
   spec: string,
   options?: BundleInstallOptions,
 ): Promise<BundleInstallOutcome> {
   return settle(deps, spec, options, await installOnce(deps, spec, options));
 }
 
-export type ReplaceBundleDeps = Omit<BundleInstallDeps, 'spec' | 'options' | 'remove'> & {
-  readonly remove: (pkg: string) => Promise<BundleChange>;
-};
-
-export async function replaceDshBundle(
-  deps: ReplaceBundleDeps,
+async function replaceBundleOf(
+  deps: RouteCall,
   spec: string,
   options?: BundleInstallOptions,
 ): Promise<BundleInstallOutcome> {
@@ -214,25 +169,37 @@ export async function replaceDshBundle(
   return settle(deps, spec, options, await installOnce(deps, spec, options));
 }
 
+export const installDshBundle = (
+  ports: MarketRoutePorts,
+  spec: string,
+  options?: BundleInstallOptions,
+): Promise<BundleInstallOutcome> => installBundleOf(callOf(ports, { spec, options }), spec, options);
+
+export const replaceDshBundle = (
+  ports: MarketRoutePorts,
+  spec: string,
+  options?: BundleInstallOptions,
+): Promise<BundleInstallOutcome> => replaceBundleOf(callOf(ports, { spec, options }), spec, options);
+
 export async function replaceRouted(
-  deps: ReplaceBundleDeps,
+  ports: MarketRoutePorts,
   spec: string,
   options?: BundleInstallOptions,
 ): Promise<BundleInstallOutcome> {
-  const { remove: _remove, ...rest } = deps;
+  const deps = callOf(ports, { spec, options });
   const plan = await planRouteOf(
     'replace',
     { modules: deps.supply.modules, seam: deps.seam, registry: deps.registry },
     spec,
     options,
   );
-  if (plan.kind === 'module') return installAsModule(rest, spec, options, plan.pkg);
+  if (plan.kind === 'module') return installAsModule(deps, spec, options, plan.pkg);
   const withHint = plan.kind === 'bundle' && plan.via === 'probe' ? { ...deps, pkgHint: plan.pkgHint } : deps;
   return retryBundle(withHint, spec, options, true);
 }
 
 async function installOnce(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
+  deps: RouteCall,
   spec: string,
   options: BundleInstallOptions | undefined,
 ): Promise<BundleChange> {
@@ -247,7 +214,7 @@ async function installOnce(
 }
 
 async function settle(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
+  deps: RouteCall,
   spec: string,
   options: BundleInstallOptions | undefined,
   change: BundleChange,
@@ -275,20 +242,18 @@ function withSource(
 }
 
 function retryBundle(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
+  deps: RouteCall,
   spec: string,
   options: BundleInstallOptions | undefined,
   replace: boolean,
 ): Promise<BundleInstallOutcome> {
   const attempt =
-    replace
-      ? replaceDshBundle(deps as ReplaceBundleDeps, spec, options)
-      : installDshBundle(deps, spec, options);
+    replace ? replaceBundleOf(deps, spec, options) : installBundleOf(deps, spec, options);
   return attempt.then((outcome) => retryAsModule(deps, spec, options, outcome));
 }
 
 function installAsModule(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
+  deps: RouteCall,
   spec: string,
   options: BundleInstallOptions | undefined,
   pkg: string = options?.pkg ?? pkgNameOf(spec),
@@ -296,7 +261,7 @@ function installAsModule(
   return installModuleRow({ ...deps, spec, ...(options === undefined ? {} : { options }) }, spec, pkg);
 }
 
-async function wireModule(deps: Omit<BundleInstallDeps, 'spec' | 'options'>, pkg: string): Promise<void> {
+async function wireModule(deps: RouteCall, pkg: string): Promise<void> {
   const dir = deps.profileDir;
   if (dir === undefined || dir === null) return;
   const wanted = rosterOf(dir).packageOf(pkg).shipsBundle;
@@ -321,7 +286,7 @@ async function wireModule(deps: Omit<BundleInstallDeps, 'spec' | 'options'>, pkg
 }
 
 async function reloadRows(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
+  deps: RouteCall,
   pkg: string,
   rows: readonly string[],
 ): Promise<ProfileReload> {
@@ -338,7 +303,7 @@ async function reloadRows(
 
 
 async function retryAsModule(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
+  deps: RouteCall,
   spec: string,
   options: BundleInstallOptions | undefined,
   outcome: BundleInstallOutcome,
@@ -357,7 +322,7 @@ async function retryAsModule(
 }
 
 async function installModuleRow(
-  deps: BundleInstallDeps,
+  deps: RouteCall,
   spec: string,
   candidate: string,
   source = 'module-install',
@@ -372,7 +337,7 @@ async function installModuleRow(
   const approved = deps.options?.approvedBuilds;
   if (approved !== undefined && approved.length > 0) {
     try {
-      const approval = deps.buildApproval ?? approvalDirsOf(profileDir, deps.supply.modules.buildPolicyDirs?.() ?? []);
+      const approval = deps.buildApproval;
       const problem = approveBuildsOrProblem(approved, approval);
       if (problem !== undefined) return routedFailure(deps, pkg, problem);
     } catch (error) {
@@ -466,7 +431,16 @@ async function installModuleRow(
   return { change, module, supply: await deps.supplyAfter(module, change, deps.options) };
 }
 
-export async function installRouted(deps: BundleInstallDeps): Promise<BundleInstallOutcome> {
+export async function installRouted(
+  ports: MarketRoutePorts,
+  input: {
+    readonly spec: string;
+    readonly options?: BundleInstallOptions | undefined;
+    readonly registry?: string | undefined;
+    readonly pkgHint?: string | undefined;
+  },
+): Promise<BundleInstallOutcome> {
+  const deps = callOf(ports, input);
   const { spec, options } = deps;
   const plan = await planRouteOf('install', { modules: deps.supply.modules, seam: deps.seam, registry: deps.registry }, spec, options);
   if (plan.kind === 'module') return installModuleRow(deps, spec, plan.pkg);
@@ -487,7 +461,7 @@ export async function installRouted(deps: BundleInstallDeps): Promise<BundleInst
 }
 
 async function installPluginRouted(
-  deps: BundleInstallDeps,
+  deps: RouteCall,
   spec: string,
   pkg: string,
   pluginName: string | undefined,

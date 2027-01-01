@@ -4,6 +4,17 @@ import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { dependencyStillBehind } from '../model/market-transaction/market-verify';
 import { updateDependencyRow } from '../model/market-transaction/market-dependency-update';
+import type { DependencyRowInput } from '../model/market-transaction/market-dependency-update';
+import { marketRuntimeOf } from './market-runtime-fixture';
+import type { InstallRunner } from '../model/market-transaction/market-types';
+
+function update(
+  target: Parameters<typeof updateDependencyRow>[0],
+  input: DependencyRowInput & { readonly runAll?: InstallRunner['runAll'] },
+) {
+  const { runAll, ...rest } = input;
+  return updateDependencyRow(target, marketRuntimeOf(runAll === undefined ? {} : { runAll }), rest);
+}
 import { findDependency } from '../model/market-transaction/market-dependency';
 
 const unit: UnitManifest = {
@@ -37,7 +48,7 @@ describe('共用依赖那一跳：跑完要强探，仍落后就抛', () => {
     if (target === undefined) throw new Error('找不到目标');
     let ran = false;
 
-    const shared = await updateDependencyRow(target, {
+    const shared = await update(target, {
   
       capabilityOf: async () => state(ran ? 'ok' : 'outdated'),
       runAll: async (commands) => {
@@ -56,7 +67,7 @@ describe('共用依赖那一跳：跑完要强探，仍落后就抛', () => {
     if (target === undefined) throw new Error('找不到目标');
 
     await expect(
-      updateDependencyRow(target, {
+      update(target, {
         capabilityOf: async () => state('outdated'),
         runAll: async () => undefined,
         snapshot: async () => [],
@@ -74,7 +85,7 @@ describe('共用依赖那一跳：跑完要强探，仍落后就抛', () => {
     };
 
     await expect(
-      updateDependencyRow(target, {
+      update(target, {
         capabilityOf: async () => {
           const base = state('outdated');
           return { ...base, needs: base.needs.map(({ command: _command, ...rest }) => rest) };
@@ -89,7 +100,7 @@ describe('共用依赖那一跳：跑完要强探，仍落后就抛', () => {
     let ran = false;
 
     await expect(
-      updateDependencyRow(
+      update(
         {
           id: 'extension:demo',
           kind: 'extension',
@@ -126,7 +137,7 @@ describe('共用依赖那一跳：装前只强探一次，装完每份都强探'
     const forces: boolean[] = [];
     let ran = false;
 
-    await updateDependencyRow(target, {
+    await update(target, {
       capabilityOf: async (_unit, force) => {
         forces.push(force === true);
         return state(ran ? 'ok' : 'outdated');
@@ -148,7 +159,7 @@ describe('共用依赖那一跳：装前只强探一次，装完每份都强探'
     let ran = false;
 
     await expect(
-      updateDependencyRow(target, {
+      update(target, {
         capabilityOf: async (id, force = false) => {
           const cached = force ? undefined : memo.get(id);
           if (cached !== undefined) return cached;

@@ -13,9 +13,26 @@ import type {
   ProfileModule,
   SelfUpdateRequest,
 } from '@dsh-workbench/shared/host-internal/adapters';
-import type { ReplaceBundleDeps } from '../model/market-routes/market-route';
+import type { MarketRoutePorts } from '../model/market-routes/market-route';
+import { marketRuntimeOf } from './market-runtime-fixture';
 import type { ActionProgressReport, MarketEntry } from '../model/market-transaction/market-types';
-import { updateModuleBundle } from '../model/market-transaction/market-update-bundle';
+import { updateModuleBundle as updateModuleBundleOf } from '../model/market-transaction/market-update-bundle';
+import type { BundleUpdateInput } from '../model/market-transaction/market-update-bundle';
+
+interface LegacyRouteOverride {
+  readonly manager?: BundleManager;
+  readonly supply?: SupplyPort;
+  readonly profileDir?: string;
+  readonly runAll?: MarketRoutePorts['runtime']['installPorts']['runAll'];
+  readonly syncRows?: MarketRoutePorts['syncRows'];
+  readonly supplyAfter?: MarketRoutePorts['supplyAfter'];
+  readonly rememberSource?: MarketRoutePorts['rememberSource'];
+  readonly remove?: MarketRoutePorts['remove'];
+}
+
+function updateBundleOf(unit: string, deps: ReturnType<typeof depsOf>) {
+  return updateModuleBundleOf(unit, deps.runtime, deps.input);
+}
 
 const PKG = '@a/mod';
 const CORE = '@dsh-workbench/core';
@@ -68,9 +85,31 @@ function depsOf(input: {
   readonly swapWaitMs?: number;
   readonly swapPollMs?: number;
   readonly runningVersion?: string;
-  readonly route?: Partial<ReplaceBundleDeps>;
+  readonly route?: LegacyRouteOverride;
   readonly report?: ActionProgressReport;
 }) {
+  const setEnabled =
+    input.setEnabled ??
+    (async (pkg: string, enabled: boolean) => {
+      const dir = input.profileDir;
+      if (dir === undefined) return change({ stage: 'enable', target: pkg });
+      const file = join(dir, 'package.json');
+      const data = JSON.parse(readFileSync(file, 'utf8')) as {
+        dsh?: { profile?: { bundles?: string[] } };
+      };
+      const bundles = new Set(data.dsh?.profile?.bundles ?? []);
+      if (enabled) bundles.add(pkg);
+      else bundles.delete(pkg);
+      writeFileSync(
+        file,
+        JSON.stringify({
+          ...data,
+          dsh: { ...data.dsh, profile: { ...data.dsh?.profile, bundles: [...bundles] } },
+        }),
+        'utf8',
+      );
+      return change({ stage: 'enable', target: pkg });
+    });
   const manager: BundleManager = {
     registries: async () => null,
     inspect: async () => null,
@@ -78,43 +117,59 @@ function depsOf(input: {
     remove: async () => change({ stage: 'remove' }),
     cancel: async () => 'not-running',
     ...(input.updateBundle === undefined ? {} : { updateBundle: input.updateBundle }),
-    ...(input.setEnabled === undefined ? {} : { setEnabled: input.setEnabled }),
+    setEnabled,
   };
-  const routeDeps: ReplaceBundleDeps = {
-    manager,
-    command: 'opencli',
-    runAll: async () => undefined,
-    rememberSource: async () => undefined,
-    supplyAfter: async () => ({ state: 'no-needs' }),
-    remove: async () => change({ stage: 'remove' }),
-    supply: fakeSupplyPort(),
-    ...(input.route === undefined ? {} : input.route),
-  };
-  return {
+  const route = input.route ?? {};
+  const fallback = fakeSupplyPort();
+  const chosenSupply = route.supply ?? input.supply;
+  const mergedSupply =
+    chosenSupply === undefined
+      ? fallback
+      : {
+          ...fallback,
+          ...chosenSupply,
+          env: { ...fallback.env, ...chosenSupply.env },
+          modules: { ...fallback.modules, ...chosenSupply.modules },
+        };
+  const runtime = marketRuntimeOf({
     modules: input.modules ?? (() => [{ pkg: PKG, unit: 'mod', version: '0.1.0' }]),
     readPrereleaseChannels: () => [],
     installed: input.installed,
     seam: input.seam,
-    supply: input.supply ?? fakeSupplyPort(),
+    supply: mergedSupply,
+    ...(route.profileDir ?? input.profileDir) === undefined
+      ? {}
+      : { profileDir: route.profileDir ?? input.profileDir },
+    ...input.profileName === undefined ? {} : { profileName: () => input.profileName ?? null },
+    ...input.dshHome === undefined ? {} : { dshHome: () => input.dshHome ?? '' },
+    ...route.runAll === undefined ? {} : { runAll: route.runAll },
+  });
+  const routePorts: MarketRoutePorts = {
+    runtime,
+    manager: route.manager ?? manager,
+    syncRows: route.syncRows ?? (() => undefined),
+    rememberSource: route.rememberSource ?? (async () => undefined),
+    supplyAfter: route.supplyAfter ?? (async () => ({ state: 'no-needs' })),
+    remove: route.remove ?? (async () => change({ stage: 'remove' })),
+  };
+  const bundleInput: BundleUpdateInput = {
+    manager,
+    routePorts,
+    sweep: async () => undefined,
+    refreshSupply: async () => undefined,
     ...(input.profile === undefined ? {} : { profile: input.profile }),
-    ...(input.profileDir === undefined ? {} : { profileDir: input.profileDir }),
-    ...(input.profileName === undefined ? {} : { profileName: input.profileName }),
-    ...(input.dshHome === undefined ? {} : { dshHome: input.dshHome }),
     ...(input.swapWaitMs === undefined ? {} : { swapWaitMs: input.swapWaitMs }),
     ...(input.swapPollMs === undefined ? {} : { swapPollMs: input.swapPollMs }),
     ...(input.runningVersion === undefined ? {} : { runningVersion: input.runningVersion }),
     ...(input.report === undefined ? {} : { report: input.report }),
-    manager,
-    routeDeps,
-    sweep: async () => undefined,
-    refreshSupply: async () => undefined,
   };
+  return { runtime, input: bundleInput };
 }
 
 describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('★ 版本真动了 → applied + 盘上那一版', async () => {
     let version = '0.1.0';
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version }),
@@ -132,7 +187,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   });
 
   it('★ 版本没动 → failed + no-change（界面不许再回「更新」按钮）', async () => {
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0' }),
@@ -153,7 +208,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
     const dir = mkdtempSync(join(tmpdir(), 'wb-swap-'));
     const marker = join(dir, 'self-update.json');
     const seen: SelfUpdateRequest[] = [];
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version, registry: 'https://r.example/' }),
@@ -187,7 +242,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   });
 
   it('★ 第三方模块卸不掉 → 不碰工作台的版本目录，回落成命令（模块版本号不等于工作台版本号）', async () => {
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0' }),
@@ -213,7 +268,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('★ 外部那一步没把版本换掉 → 回落成失败 + 给命令（不假装成功）', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'wb-swap-'));
     const marker = join(dir, 'self-update.json');
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version: '0.1.0', registry: 'https://r.example/' }),
@@ -244,7 +299,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('★ 外部换版前先解析目标发布：缺包就不启动，错误口径不变', async () => {
     let started = 0;
     await expect(
-      updateModuleBundle(
+      updateBundleOf(
         'mod',
         depsOf({
           installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version: '0.1.0', registry: 'https://r.example/' }),
@@ -270,7 +325,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('★ 外部换版前探不到目标版本 → 不启动，仍给可照做的错误', async () => {
     let started = 0;
     await expect(
-      updateModuleBundle(
+      updateBundleOf(
         'mod',
         depsOf({
           installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version: '0.1.0' }),
@@ -295,7 +350,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
 
   it('本地那份不给升；不在花名册里回 null', async () => {
     await expect(
-      updateModuleBundle(
+      updateBundleOf(
         'mod',
         depsOf({
           installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0' }),
@@ -306,7 +361,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
     ).rejects.toThrow(/本地/);
 
     await expect(
-      updateModuleBundle(
+      updateBundleOf(
         'nope',
         depsOf({
           installed: () => ({ kind: 'unknown', pkg: PKG }),
@@ -341,7 +396,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('★ 源上的新版要更新的协议 → 不装，直接说清', async () => {
     let installs = 0;
     await expect(
-      updateModuleBundle(
+      updateBundleOf(
         'mod',
         depsOf({
           installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0', registry: 'https://r.test/' }),
@@ -359,7 +414,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
 
   it('★ 源上的新版能认 → 照常装', async () => {
     let installs = 0;
-    await updateModuleBundle(
+    await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0', registry: 'https://r.test/' }),
@@ -377,7 +432,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('★ 源上的新版要求更高工作台（core peer）→ 先拒，一个包都不碰', async () => {
     let installs = 0;
     await expect(
-      updateModuleBundle(
+      updateBundleOf(
         'mod',
         depsOf({
           installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0', registry: 'https://r.test/' }),
@@ -397,7 +452,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('★ registry 装的行优先走 dsh 的 updateBundle（拿到 check/回滚），不再走自己的换包一跳', async () => {
     let version = '0.1.0';
     const calls: unknown[] = [];
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version, registry: 'https://r.test/' }),
@@ -429,7 +484,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
       needs: [],
       capability: { unit: 'mod', status: 'ok', needs: [] },
     };
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version, registry: 'https://r.test/' }),
@@ -466,7 +521,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
       );
     write([]);
     const enabled: string[] = [];
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0', registry: 'https://r.test/' }),
@@ -506,7 +561,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   it('dsh 说这行不归它管（invalid-spec）→ 回退到自己的换包路径', async () => {
     let installs = 0;
     let version = '0.1.0';
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version, registry: 'https://r.test/' }),
@@ -532,7 +587,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
   });
 
   it('★ dsh 在 check 阶段就判不兼容 → 不装、也不触发外部换包，失败带上 incompatible', async () => {
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0', registry: 'https://r.test/' }),
@@ -635,7 +690,7 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
       },
     });
 
-    const outcome = await updateModuleBundle('mod', deps);
+    const outcome = await updateBundleOf('mod', deps);
 
     expect(updated).toEqual([]);
     expect(installedCalls).toEqual([]);
@@ -658,7 +713,7 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
       supply: supplyWith('1.3.0', 'dsh-bundle'),
     });
 
-    await updateModuleBundle('mod', deps);
+    await updateBundleOf('mod', deps);
 
     expect(updated).toEqual([PKG]);
   });
@@ -666,7 +721,7 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
   it('★ 源上最新比已装旧 → 不更新（不许把降级当更新）', async () => {
     const updated: string[] = [];
     const installs: string[] = [];
-    const outcome = await updateModuleBundle(
+    const outcome = await updateBundleOf(
       'mod',
       depsOf({
         modules: () => [{ pkg: PKG, unit: 'mod', version: '1.4.0' }],
@@ -712,7 +767,7 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
       },
     });
 
-    await updateModuleBundle('mod', deps);
+    await updateBundleOf('mod', deps);
 
     expect(received).toEqual({ report, source: 'module-install' });
   });

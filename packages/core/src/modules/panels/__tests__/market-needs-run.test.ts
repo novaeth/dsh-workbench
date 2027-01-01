@@ -6,6 +6,7 @@ import { createNeedsRun } from '../model/market-transaction/market-needs-run';
 import { approvalDirsOf, pendingBuildsOfError } from '../model/market-transaction/market-pending-builds';
 import { supplyFailureOf } from '../model/market-transaction/market-install-error';
 import type { MarketEntry } from '../model/market-transaction/market-types';
+import { marketRuntimeOf } from './market-runtime-fixture';
 
 const coding: Need = { kind: 'extension', runtime: 'opencli', name: 'coding', purpose: '测试' };
 
@@ -41,24 +42,42 @@ function depsOf(input: {
   const libs: string[] = [];
   const installed: string[] = [];
   const deps = {
-    requireKnown: () => undefined,
-    capabilityOf: input.capabilityOf,
-    looseEntry: input.looseEntry ?? (async () => entry),
-    probeSharing: async () => undefined,
-    buildApproval: approvalDirsOf(undefined, []),
-    pluginUpdatePlan: (plugin: string): ResolvedPluginSource => {
-      const line = `'opencli' plugin update '${plugin}'`;
-      return { ok: true, steps: [{ kind: 'run', line }], line };
+    core: {
+      requireKnown: () => undefined,
+      capabilityOf: input.capabilityOf,
+      looseEntry: input.looseEntry ?? (async () => entry),
+      probeSharing: async () => undefined,
+      pluginUpdatePlan: (plugin: string): ResolvedPluginSource => {
+        const line = `'opencli' plugin update '${plugin}'`;
+        return { ok: true, steps: [{ kind: 'run', line }], line };
+      },
     },
-    run: async (line: string) => {
-      lines.push(line);
-    },
-    runAll: input.runAll ?? (async () => undefined),
-    beforeLib: () => libs.push('before'),
-    afterLib: () => libs.push('after'),
-    onInstalled: (unit: string) => installed.push(unit),
+    runtime: marketRuntimeOf({
+      buildApproval: approvalDirsOf(undefined, []),
+      run: async (line: string) => {
+        lines.push(line);
+      },
+      runAll: input.runAll ?? (async () => undefined),
+      beforeLib: () => libs.push('before'),
+      afterLib: () => libs.push('after'),
+      onInstalled: (unit: string) => installed.push(unit),
+    }),
   };
   return { deps, lines, libs, installed };
+}
+
+function needsRunOf(
+  deps: ReturnType<typeof depsOf>['deps'],
+  overrides: { readonly run?: (line: string) => Promise<void> } = {},
+) {
+  const runtime =
+    overrides.run === undefined
+      ? deps.runtime
+      : {
+          ...deps.runtime,
+          installPorts: { ...deps.runtime.installPorts, run: overrides.run },
+        };
+  return createNeedsRun(deps.core, runtime);
 }
 
 describe('按一份声明装 / 更新依赖', () => {
@@ -67,7 +86,7 @@ describe('按一份声明装 / 更新依赖', () => {
       stateOf('extension', 'coding', 'missing', { command: "'opencli' plugin install 'git@x:coding.git'" }),
     ]);
     const { deps, lines, installed } = depsOf({ capabilityOf: async () => missing });
-    const run = createNeedsRun(deps);
+    const run = needsRunOf(deps);
 
     expect(await run.install('gitops', [coding])).toEqual(entry);
     expect(lines).toEqual(["'opencli' plugin install 'git@x:coding.git'"]);
@@ -76,7 +95,7 @@ describe('按一份声明装 / 更新依赖', () => {
 
   it('没有缺的 → 一条命令都不跑，只记一次装好', async () => {
     const { deps, lines, installed } = depsOf({ capabilityOf: async () => capability('ok', []) });
-    const run = createNeedsRun(deps);
+    const run = needsRunOf(deps);
 
     expect(await run.install('gitops', [coding])).toEqual(entry);
     expect(lines).toEqual([]);
@@ -90,7 +109,7 @@ describe('按一份声明装 / 更新依赖', () => {
       stateOf('extension', 'demo', 'outdated'),
     ]);
     const { deps, lines, libs } = depsOf({ capabilityOf: async () => outdated });
-    const run = createNeedsRun(deps);
+    const run = needsRunOf(deps);
 
     expect(await run.update('gitops', [lib, coding])).toEqual(entry);
     expect(libs).toEqual(['before', 'after']);
@@ -102,7 +121,7 @@ describe('按一份声明装 / 更新依赖', () => {
 
   it('状态是旧了、却一条能跑的命令都没有 → 直说这一格没更新命令', async () => {
     const { deps } = depsOf({ capabilityOf: async () => capability('outdated', []) });
-    const run = createNeedsRun(deps);
+    const run = needsRunOf(deps);
 
     await expect(run.update('gitops', [coding])).rejects.toThrow(/没有可执行的更新命令/);
   });
@@ -122,7 +141,7 @@ describe('按一份声明装 / 更新依赖', () => {
         ran.push(value);
       },
     });
-    const run = createNeedsRun(deps);
+    const run = needsRunOf(deps);
 
     await run.update('gitops', [coding]);
 
@@ -149,8 +168,7 @@ describe('补装依赖失败时的结构化结论', () => {
       stateOf('extension', 'coding', 'missing', { command: 'cmd-coding' }),
     ]);
     const { deps, lines } = depsOf({ capabilityOf: async () => missing });
-    const run = createNeedsRun({
-      ...deps,
+    const run = needsRunOf(deps, {
       run: async (line) => {
         lines.push(line);
         throw new Error('（退出码 1）：boom');
@@ -176,8 +194,7 @@ describe('补装依赖失败时的结构化结论', () => {
     ]);
     const ran: string[] = [];
     const { deps, installed } = depsOf({ capabilityOf: async () => missing });
-    const run = createNeedsRun({
-      ...deps,
+    const run = needsRunOf(deps, {
       run: async (line) => {
         ran.push(line);
         if (line === 'cmd-optional') throw new Error('可选依赖装不上');
@@ -203,8 +220,7 @@ describe('补装依赖失败时的结构化结论', () => {
         return probes === 1 ? missingBoth : onlyCoding;
       },
     });
-    const run = createNeedsRun({
-      ...deps,
+    const run = needsRunOf(deps, {
       run: async (line) => {
         attempts.push(line);
         if (line === 'cmd-lib') throw new Error('第一次失败');
@@ -222,7 +238,7 @@ describe('补装依赖失败时的结构化结论', () => {
       stateOf('lib', 'opencli-workflow', 'missing', { command: 'cmd-lib', provision: 'env-missing' }),
     ]);
     const envDeps = depsOf({ capabilityOf: async () => envMissing });
-    const envRun = createNeedsRun(envDeps.deps);
+    const envRun = needsRunOf(envDeps.deps);
     const envCaught = await caughtOf(envRun.install('gitops', [lib]));
     expect(supplyFailureOf(envCaught)).toMatchObject({ cause: 'env-missing' });
     expect(envDeps.lines).toEqual([]);
@@ -235,7 +251,7 @@ describe('补装依赖失败时的结构化结论', () => {
     };
     const binMissing = capability('missing', [stateOf('bin', 'tool', 'missing')]);
     const binDeps = depsOf({ capabilityOf: async () => binMissing });
-    const binRun = createNeedsRun(binDeps.deps);
+    const binRun = needsRunOf(binDeps.deps);
     const binCaught = await caughtOf(binRun.install('gitops', [tool]));
     expect(supplyFailureOf(binCaught)).toMatchObject({ cause: 'no-install-method' });
 
@@ -243,8 +259,7 @@ describe('补装依赖失败时的结构化结论', () => {
       stateOf('lib', 'opencli-workflow', 'missing', { command: 'cmd-lib' }),
     ]);
     const blockedDeps = depsOf({ capabilityOf: async () => blockedMissing });
-    const blockedRun = createNeedsRun({
-      ...blockedDeps.deps,
+    const blockedRun = needsRunOf(blockedDeps.deps, {
       run: async () => {
         throw new WorkbenchDataError('build-blocked', 'Ignored build scripts', { pendingBuilds: ['sharp'] });
       },

@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
 import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/base';
-import { installMissingNeed, type MissingNeedsDeps } from '../market-transaction/market-needs-run';
+import { installMissingNeed } from '../market-transaction/market-needs-run';
+import { marketRuntimeOf } from '../../__tests__/market-runtime-fixture';
+
+interface LegacyMissingDeps {
+  readonly declared?: readonly Need[];
+  readonly installRelease?: ((need: Need) => Promise<string>) | undefined;
+  readonly buildApproval?: { readonly dirs: readonly string[] };
+  readonly approvedBuilds?: readonly string[] | undefined;
+  readonly run?: (line: string) => Promise<void>;
+  readonly runAll?: () => Promise<void>;
+  readonly beforeLib?: () => void;
+  readonly afterLib?: () => void;
+  readonly logger?: { info?: (line: string) => void } | undefined;
+}
 
 const stateOf = (patch: Partial<NeedState>): NeedState => ({
   id: 'bin:gh',
@@ -12,15 +25,14 @@ const stateOf = (patch: Partial<NeedState>): NeedState => ({
   ...patch,
 });
 
-function depsOf(patch: Partial<MissingNeedsDeps> = {}): MissingNeedsDeps & { ran: string[] } {
+function depsOf(patch: LegacyMissingDeps = {}) {
   const ran: string[] = [];
-  return {
-    ran,
+  const merged = {
     declared: [],
     installRelease: undefined,
     approvedBuilds: undefined,
     buildApproval: { dirs: [] },
-    run: async (line) => {
+    run: async (line: string) => {
       ran.push(line);
     },
     runAll: async () => {},
@@ -28,6 +40,28 @@ function depsOf(patch: Partial<MissingNeedsDeps> = {}): MissingNeedsDeps & { ran
     afterLib: () => {},
     ...patch,
   };
+  return {
+    ran,
+    input: {
+      declared: merged.declared,
+      approvedBuilds: merged.approvedBuilds,
+      run: merged.run,
+      runAll: merged.runAll,
+    },
+    runtime: marketRuntimeOf({
+      installRelease: merged.installRelease,
+      buildApproval: merged.buildApproval,
+      beforeLib: merged.beforeLib,
+      afterLib: merged.afterLib,
+    }),
+  };
+}
+
+function runNeed(
+  state: NeedState,
+  deps: ReturnType<typeof depsOf>,
+): Promise<void> {
+  return installMissingNeed(state, deps.input, deps.runtime);
 }
 
 const GH: Need = binNeedOf('gh', {
@@ -51,7 +85,7 @@ describe('installMissingNeed：缺的那条依赖怎么补上', () => {
       },
     });
 
-    await installMissingNeed(stateOf({}), deps);
+    await runNeed(stateOf({}), deps);
 
     expect(installed).toEqual(['gh']);
     expect(deps.ran).toEqual([]);
@@ -60,7 +94,7 @@ describe('installMissingNeed：缺的那条依赖怎么补上', () => {
   it('★ 声明了 release 却没人接上安装 → 说清楚，而不是偷偷跑空', async () => {
     const deps = depsOf({ declared: [GH], installRelease: undefined });
 
-    await expect(installMissingNeed(stateOf({}), deps)).rejects.toThrow('没有接上二进制安装');
+    await expect(runNeed(stateOf({}), deps)).rejects.toThrow('没有接上二进制安装');
   });
 
   it('★ 有命令的依赖照旧跑那条命令；lib 前后各调一次钩子', async () => {
@@ -74,7 +108,7 @@ describe('installMissingNeed：缺的那条依赖怎么补上', () => {
       },
     });
 
-    await installMissingNeed(
+    await runNeed(
       stateOf({ id: 'lib:opencli-workflow', kind: 'lib', name: 'opencli-workflow', command: 'pnpm add opencli-workflow@1.1.31' }),
       deps,
     );
@@ -84,9 +118,9 @@ describe('installMissingNeed：缺的那条依赖怎么补上', () => {
 
   it('★ 拿不到来源 / 没有命令 → 各自一句人话，不吞', async () => {
     const missingCommand = depsOf();
-    await expect(installMissingNeed(stateOf({}), missingCommand)).rejects.toThrow('没有可执行的安装命令');
+    await expect(runNeed(stateOf({}), missingCommand)).rejects.toThrow('没有可执行的安装命令');
 
     const problem = depsOf();
-    await expect(installMissingNeed(stateOf({ provision: 'env-missing' }), problem)).rejects.toThrow();
+    await expect(runNeed(stateOf({ provision: 'env-missing' }), problem)).rejects.toThrow();
   });
 });

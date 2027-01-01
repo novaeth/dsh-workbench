@@ -3,6 +3,7 @@ import { binNeedOf } from '@dsh-workbench/shared/testing';
 import type { UnitManifest } from '@dsh-workbench/shared/host-internal/base';
 import { updateDependency, type DependencyUpdateInput } from '../market-transaction/market-dependency-update';
 import { releaseBinOf } from '../market-transaction/market-needs-run';
+import { marketRuntimeOf } from '../../__tests__/market-runtime-fixture';
 
 const GH = binNeedOf('gh', {
   install: {
@@ -23,10 +24,21 @@ const MANIFEST: UnitManifest = {
   needs: [GH],
 };
 
-function inputOf(patch: Partial<DependencyUpdateInput> = {}) {
+type LegacyUpdatePatch = Partial<DependencyUpdateInput> & {
+  readonly buildApproval?: { readonly dirs: readonly string[] };
+  readonly installRelease?: ((need: { readonly name: string }, version?: string) => Promise<string>) | undefined;
+  readonly logger?: { info?: (line: string) => void } | undefined;
+};
+
+function inputOf(patch: LegacyUpdatePatch = {}) {
   const installed: string[] = [];
   const reprobed: string[] = [];
   const resolved: string[] = [];
+  const { buildApproval, installRelease, logger, ...inputPatch } = patch;
+  const defaultInstall = async (need: { readonly name: string }, version?: string) => {
+    installed.push(version === undefined ? need.name : `${need.name}@${version}`);
+    return '/w/bin/gh';
+  };
   const input: DependencyUpdateInput = {
     id: 'bin:gh',
     options: undefined,
@@ -36,19 +48,20 @@ function inputOf(patch: Partial<DependencyUpdateInput> = {}) {
       return { id, declarers: [MANIFEST] } as never;
     },
     capabilityOf: async () => ({ unit: 'coding', status: 'ok' as const, needs: [] }),
-    runAll: async () => {},
     snapshot: async () => [],
-    buildApproval: { dirs: [] },
-    installRelease: async (need, version) => {
-      installed.push(version === undefined ? need.name : `${need.name}@${version}`);
-      return '/w/bin/gh';
-    },
     reprobe: async () => {
       reprobed.push('probe');
     },
-    ...patch,
+    ...inputPatch,
   };
-  return { input, installed, reprobed, resolved };
+  const runtime = marketRuntimeOf({
+    buildApproval: buildApproval ?? { dirs: [] },
+    ...(Object.hasOwn(patch, 'installRelease')
+      ? { installRelease: installRelease ?? undefined }
+      : { installRelease: defaultInstall }),
+    logger,
+  });
+  return { input, runtime, installed, reprobed, resolved };
 }
 
 describe('releaseBinOf：从依赖 id 找回那条发布产物声明', () => {
@@ -72,9 +85,9 @@ describe('releaseBinOf：从依赖 id 找回那条发布产物声明', () => {
 
 describe('updateDependency：旧了的那份命令怎么更新', () => {
   it('★ 走发布产物安装器重装，然后重探一次', async () => {
-    const { input, installed, reprobed, resolved } = inputOf();
+    const { input, runtime, installed, reprobed, resolved } = inputOf();
 
-    await updateDependency(input);
+    await updateDependency(input, runtime);
 
     expect(installed).toEqual(['gh']);
     expect(reprobed).toEqual(['probe']);
@@ -82,7 +95,7 @@ describe('updateDependency：旧了的那份命令怎么更新', () => {
   });
 
   it('★ 源上有更新的版本 → 按那一版装，不是照声明重装一遍', async () => {
-    const { input, installed } = inputOf({
+    const { input, runtime, installed } = inputOf({
       capabilityOf: async () => ({
         unit: 'coding',
         status: 'outdated' as const,
@@ -100,21 +113,21 @@ describe('updateDependency：旧了的那份命令怎么更新', () => {
       }),
     });
 
-    await updateDependency(input);
+    await updateDependency(input, runtime);
 
     expect(installed).toEqual(['gh@2.107.0']);
   });
 
   it('★ 没人接上安装器 → 说明白，不去跑一条不存在的命令', async () => {
-    const { input } = inputOf({ installRelease: undefined });
+    const { input, runtime } = inputOf({ installRelease: undefined });
 
-    await expect(updateDependency(input)).rejects.toThrow('没有接上二进制安装');
+    await expect(updateDependency(input, runtime)).rejects.toThrow('没有接上二进制安装');
   });
 
   it('★ 不是发布产物 → 照旧走依赖目标（不抢 lib 的那条路）', async () => {
-    const { input, resolved } = inputOf({ id: 'lib:opencli-workflow' });
+    const { input, runtime, resolved } = inputOf({ id: 'lib:opencli-workflow' });
 
-    await updateDependency(input);
+    await updateDependency(input, runtime);
 
     expect(resolved).toEqual(['lib:opencli-workflow']);
   });

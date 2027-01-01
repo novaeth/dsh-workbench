@@ -12,13 +12,9 @@ import { binNeedOf, extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workben
 import { createEnvDropper } from '../model/market-transaction/market-env';
 import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { createPluginLedger } from '../model/publish/plugin-ledger';
+import { marketRuntimeOf } from './market-runtime-fixture';
 
-const createMarketService = (
-  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
-    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
-  },
-) =>
-  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+const createMarketService = createMarketServiceOf;
 
 function unit(id: string, plugin: string, sources?: readonly SupplySource[]): UnitManifest {
   return {
@@ -67,14 +63,14 @@ afterEach(() => {
 describe('模块放手（卸掉一个模块）时，它带来的那份安装谁说了算', () => {
   it('★ 别的模块也**放手**了（卸过）→ 那份安装才真的删掉（死角就没了）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo'), unit('builds', 'demo')],
       probe: probeOf({ issues: 'ok', builds: 'ok' }),
       seam: fakeSeamOf(fake.shell),
       references: () => ({ trustworthy: true, unreadable: [] }),
       isReleased: (id) => id === 'builds',
-    });
+    }));
 
     const { keptFor } = await market.uninstall('issues');
 
@@ -94,14 +90,14 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
       ],
     };
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [twoNeeds, unit('builds', 'demo')],
       probe: probeOf({ issues: 'ok', builds: 'ok' }, ['demo', 'deploy']),
       seam: fakeSeamOf(fake.shell),
       references: () => ({ trustworthy: true, unreadable: [] }),
       isReleased: () => false,
-    });
+    }));
 
     const { keptFor } = await market.uninstall('issues');
 
@@ -111,13 +107,13 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
 
   it('独占插件 → 真的卸', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
       seam: fakeSeamOf(fake.shell),
       references: () => ({ trustworthy: true, unreadable: [] }),
-    });
+    }));
 
     await market.uninstall('issues');
 
@@ -127,14 +123,14 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
   it('★ 引用不可信 → 模块放手也不动文件，并说清为什么（今天这台机器就是这一档）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const logs: string[] = [];
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
       seam: fakeSeamOf(fake.shell),
       references: () => ({ trustworthy: false, unreadable: ['@a/mod'] }),
       logger: { info: (message) => logs.push(message) },
-    });
+    }));
 
     await market.uninstall('issues');
 
@@ -154,7 +150,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
     ledger.complete('opencli-plugin-demo', 'demo');
     const fake = createFakeShell([{ stdout: '' }]);
     const logs: string[] = [];
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -162,7 +158,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
       ledger,
       references: () => ({ trustworthy: true, unreadable: [] }),
       logger: { info: (message) => logs.push(message) },
-    });
+    }));
 
     await market.uninstall('issues');
 
@@ -180,7 +176,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
     ledger.release('opencli-plugin-deploy');
     const fake = createFakeShell([{ stdout: '' }]);
     const logs: string[] = [];
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -188,7 +184,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
       ledger,
       references: () => ({ trustworthy: true, unreadable: [] }),
       logger: { info: (message) => logs.push(message) },
-    });
+    }));
 
     await market.uninstall('issues');
 
@@ -431,7 +427,7 @@ describe('自动清的另一个时机：模块更新（它的声明可能变了�
     ledger.complete('opencli-plugin-deploy', 'deploy');
     ledger.release('opencli-plugin-deploy');
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -453,7 +449,7 @@ describe('自动清的另一个时机：模块更新（它的声明可能变了�
       },
       installed: () => ({ kind: 'unknown', pkg: '@a/issues' }),
       modules: () => [{ pkg: '@a/issues', unit: 'issues', version: '0.1.0' }],
-    });
+    }));
 
     await market.updateBundle('issues');
 
@@ -498,13 +494,13 @@ describe('装 / 升 / 卸共用库：命令跑之前先拆 peer 链接，跑完�
     const order: string[] = [];
     const fake = createFakeShell([{ stdout: '' }]);
     const missing = needStateOf(LODASH, 'missing', { command: `pnpm add --dir '${LIBS}' 'lodash'` });
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [libUnit()],
       probe: async () => ({ unit: 'issues', status: 'missing', needs: [missing] }),
       seam: fakeSeamOf(fake.shell),
       supply: supplyWith(order),
-    });
+    }));
 
     await market.install('issues');
 
@@ -520,7 +516,7 @@ describe('装 / 升 / 卸共用库：命令跑之前先拆 peer 链接，跑完�
       installed: '1.0.0',
     });
     let calls = 0;
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [libUnit()],
       probe: async () => {
@@ -531,7 +527,7 @@ describe('装 / 升 / 卸共用库：命令跑之前先拆 peer 链接，跑完�
       },
       seam: fakeSeamOf(fake.shell),
       supply: supplyWith(order),
-    });
+    }));
 
     await market.update('issues');
 

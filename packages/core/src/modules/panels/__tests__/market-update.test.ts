@@ -12,13 +12,9 @@ import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import { rosterOf } from '@dsh-workbench/shared/host-internal/supply';
 import { createMarketService as createMarketServiceOf, type BundleInstallOutcome, type MarketService } from '../model/market-routes/market';
+import { marketRuntimeOf } from './market-runtime-fixture';
 
-const createMarketService = (
-  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
-    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
-  },
-) =>
-  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+const createMarketService = createMarketServiceOf;
 
 async function bundleOutcomeOf(market: MarketService, unit: string): Promise<BundleInstallOutcome> {
   const result = await market.updateBundle(unit);
@@ -69,7 +65,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   it('★ 出过包的模块 → 拿包名装最新版（不带版本号 = 让源决定最新）', async () => {
     const asked: string[] = [];
     let version = '0.1.0';
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -81,7 +77,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       }),
       installed: () => ({ ...isModule('issues'), version }),
       modules: () => roster(),
-    });
+    }));
 
     const outcome = await bundleOutcomeOf(market, 'issues');
 
@@ -95,7 +91,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
     const did: string[] = [];
     let present = true;
     let version = '0.1.0';
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -117,7 +113,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
           ? { ...isModule('issues'), version }
           : { kind: 'unknown', pkg: '@dsh-workbench/module-issues' },
       modules: () => roster(),
-    });
+    }));
 
     const outcome = await bundleOutcomeOf(market, 'issues');
 
@@ -131,7 +127,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   });
 
   it('★ 跑完版本没动 → 不许回 applied，照实给 no-change（界面拿它说「更新失败」）', async () => {
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -139,7 +135,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       }),
       installed: () => isModule('issues'),
       modules: () => roster(),
-    });
+    }));
 
     const outcome = await bundleOutcomeOf(market, 'issues');
 
@@ -151,7 +147,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   it('★ 新版没装成、盘上还读不到它了 → 把旧版装回去，别让一次更新把模块弄丢', async () => {
     const asked: string[] = [];
     let present = true;
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -174,7 +170,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
           ? isModule('issues')
           : { kind: 'unknown', pkg: '@dsh-workbench/module-issues' },
       modules: () => roster(),
-    });
+    }));
 
     const outcome = await bundleOutcomeOf(market, 'issues');
 
@@ -186,7 +182,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
 
   it('★ 旧版卸不掉 → 不硬装第二遍，照实把卸载那一步的失败交出去', async () => {
     const did: string[] = [];
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -201,7 +197,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       }),
       installed: () => isModule('issues'),
       modules: () => roster(),
-    });
+    }));
 
     const outcome = await bundleOutcomeOf(market, 'issues');
 
@@ -211,7 +207,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
 
   it('★ 装得进去（这份 profile 没开热更新）→ 一条卸载都不发', async () => {
     const did: string[] = [];
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -226,7 +222,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       }),
       installed: () => isModule('issues'),
       modules: () => roster(),
-    });
+    }));
 
     await market.updateBundle('issues');
 
@@ -234,7 +230,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   });
 
   it('★ 装了本地那一份（link:）的模块不给升：升它就等于把 link 换成源上那份', async () => {
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -243,7 +239,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
         },
       }),
       modules: () => roster({ local: true }),
-    });
+    }));
 
     await expect(market.updateBundle('issues')).rejects.toThrow(/本地/);
   });
@@ -251,7 +247,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   it('★ 模块自己声明了源 → 带上那个源 + 查到的版本（不带源就会去默认源找内网包，必然找不到）', async () => {
     const asked: { spec: string; registry?: string | null }[] = [];
     const fake = createFakeShell([{ stdout: '0.1.3' }]);
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -269,7 +265,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       }),
       modules: () => roster(),
       seam: fakeSeamOf(fake.shell),
-    });
+    }));
 
     const outcome = await bundleOutcomeOf(market, 'issues');
 
@@ -282,7 +278,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
 
   it('★ 升模块也把它的供给一起升（供给有新版本不该留在那儿）', async () => {
     const fake = createFakeShell([{ stdout: '0.1.3' }, { stdout: '' }]);
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [
         {
@@ -330,7 +326,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
         version: '0.1.2',
       }),
       modules: () => roster(),
-    });
+    }));
 
     await market.updateBundle('issues');
 
@@ -338,7 +334,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   });
 
   it('★ 升模块顺带刷新依赖失败 → 结果里带 depRefresh，不装作成功', async () => {
-    const market = createMarketService({ supply: fakeSupplyPort(),
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       probe: async () => ({
@@ -356,7 +352,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
         version: '0.1.2',
       }),
       modules: () => roster(),
-    });
+    }));
 
     const outcome = await bundleOutcomeOf(market, 'issues');
 
@@ -365,12 +361,12 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   });
 
   it('没出包的老模块 → 交回 null（由分发走老路：升它的 opencli 供给）', async () => {
-    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: bundlesOf(), modules: () => [] });
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: bundlesOf(), modules: () => [] }));
     expect(await market.updateBundle('issues')).toMatchObject({ kind: 'module' });
   });
 
   it('连模块花名册都没有 → 也是 null（不是抛）', async () => {
-    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: bundlesOf() });
+    const market = createMarketService(marketRuntimeOf({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: bundlesOf() }));
     expect(await market.updateBundle('issues')).toMatchObject({ kind: 'module' });
   });
 });
@@ -455,7 +451,7 @@ describe('更新到新版：新版清单里新加的依赖要跟着装上', () =
         isolatedHome: () => join(tmpdir(), 'wb-update-supply-home'),
       },
     } as unknown as SupplyPort;
-    const market = createMarketService({
+    const market = createMarketService(marketRuntimeOf({
       command: 'opencli',
       manifests: [
         { id: UNIT, titleKey: 'gitops.mine', card: { order: 10 }, tools: [], host: { inject: [] } },
@@ -467,7 +463,7 @@ describe('更新到新版：新版清单里新加的依赖要跟着装上', () =
       modules: () => rosterOf(dir).modules(),
       profileDir: dir,
       supply,
-    });
+    }));
 
     const outcome = await market.replaceBundle(`${PKG}@1.1.0`);
 

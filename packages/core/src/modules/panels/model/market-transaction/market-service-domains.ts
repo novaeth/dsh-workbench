@@ -1,4 +1,4 @@
-import { needsOf as needsOfManifest, optionalOf, type UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import { needsOf as needsOfManifest, type UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import { dshVersionIn, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { userRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
 import { managerResolvedRegistryOf } from '@/shared/api/host/market/effective-registry';
@@ -14,19 +14,16 @@ import { createPluginActions, type PluginActions } from '../publish/plugin-actio
 import { approveBuildsOrProblem } from './market-pending-builds';
 import { createWorkbenchFollowUps, updateWorkbenchOnce } from './market-workbench-update';
 import { updateDependency } from './market-dependency-update';
-import type { MarketCore, MarketServiceOptions } from './market-service-core';
-
-export type MarketPluginsDeps = Pick<
-  MarketServiceOptions,
-  'ledger' | 'seam' | 'references' | 'readPrereleaseChannels' | 'profileDir' | 'logger' | 'isReleased'
->;
+import type { MarketCore } from './market-service-core';
+import type { MarketWriteRuntime } from './market-runtime';
 
 export function createMarketPlugins(
   core: MarketCore,
-  deps: MarketPluginsDeps,
+  runtime: Pick<MarketWriteRuntime, 'profileSupply' | 'logging'>,
 ): Pick<MarketService, 'updatePlugin' | 'uninstallPlugin'> & { readonly sweep: PluginActions['sweep'] } {
   const { catalog, command, probeSharing, runAll, supply, buildApproval } = core;
-  const { ledger, seam, references, readPrereleaseChannels, profileDir, logger, isReleased } = deps;
+  const { ledger, seam, references, readPrereleaseChannels, profileDir, isReleased } = runtime.profileSupply;
+  const { logger } = runtime.logging;
   const plugins = createPluginActions({
     ...(ledger === undefined ? {} : { ledger }),
     ...(seam === undefined ? {} : { seam }),
@@ -68,40 +65,18 @@ export function createMarketPlugins(
   };
 }
 
-export type MarketWorkbenchDeps = Pick<
-  MarketServiceOptions,
-  | 'profileDir'
-  | 'installAnchor'
-  | 'workbench'
-  | 'seam'
-  | 'installed'
-  | 'dshHome'
-  | 'profileName'
-  | 'bundles'
-  | 'selfUpdate'
-  | 'readPrereleaseChannels'
-  | 'runMigration'
-  | 'logger'
->;
-
 export function createMarketWorkbench(
   core: MarketCore,
-  deps: MarketWorkbenchDeps,
+  runtime: Pick<MarketWriteRuntime, 'profileSupply' | 'logging'>,
 ): Pick<MarketService, 'updateWorkbench' | 'migrateWorkbench' | 'dismissFollowUp'> {
   const {
-    profileDir,
     installAnchor,
     workbench,
     seam,
-    installed,
     dshHome,
     profileName,
-    bundles,
-    selfUpdate,
-    readPrereleaseChannels,
     runMigration,
-    logger,
-  } = deps;
+  } = runtime.profileSupply;
   const followUps = createWorkbenchFollowUps({
     dshHome,
     profileName,
@@ -114,22 +89,12 @@ export function createMarketWorkbench(
     async updateWorkbench(pkg, installOptions) {
       const problem = approveBuildsOrProblem(installOptions?.approvedBuilds, core.buildApproval);
       if (problem !== undefined) throw new Error(problem);
-      return updateWorkbenchOnce({
-        supply: core.supply,
+      return updateWorkbenchOnce(runtime, {
         asked: pkg,
-        profileDir,
-        ...optionalOf('workbench', workbench),
-        ...optionalOf('seam', seam),
-        ...optionalOf('installed', installed),
-        ...optionalOf('dshHome', dshHome),
-        ...optionalOf('profileName', profileName),
-        ...optionalOf('manager', bundles),
+        manager: runtime.profileSupply.bundles,
         profileRegistry: () => managerResolvedRegistryOf(core.requireBundles()),
-        ...(selfUpdate === undefined ? {} : { selfUpdate }),
-        readPrereleaseChannels,
         running: runningVersionOf(import.meta.url),
         dshVersion: () => dshVersionIn(installAnchor),
-        ...(logger === undefined ? {} : { logger }),
       });
     },
 
@@ -143,16 +108,15 @@ export function createMarketWorkbench(
   };
 }
 
-export interface MarketUnitsDeps extends Pick<
-  MarketServiceOptions,
-  'modules' | 'onUninstalled' | 'isReleased' | 'installRelease' | 'logger'
-> {
-  readonly removeBundle: (pkg: string, options?: SupplyInstallOptions) => Promise<BundleRemoveOutcome>;
-  readonly sweepPlugins: PluginActions['sweep'];
-}
-
 export function createMarketUnits(
-  {
+  core: MarketCore,
+  runtime: Pick<MarketWriteRuntime, 'profileSupply' | 'installPorts' | 'approvalBuild' | 'logging'>,
+  actions: {
+    readonly removeBundle: (pkg: string, options?: SupplyInstallOptions) => Promise<BundleRemoveOutcome>;
+    readonly sweepPlugins: PluginActions['sweep'];
+  },
+): Pick<MarketService, 'list' | 'install' | 'update' | 'uninstall' | 'updateDependency'> {
+  const {
     capabilityOf,
     catalog,
     declaredNeeds,
@@ -163,20 +127,11 @@ export function createMarketUnits(
     needsRun,
     probeSharing,
     requireKnown,
-    runAll,
-    buildApproval,
     supply,
-  }: MarketCore,
-  {
-    installRelease,
-    isReleased,
-    logger,
-    modules,
-    onUninstalled,
-    removeBundle,
-    sweepPlugins,
-  }: MarketUnitsDeps,
-): Pick<MarketService, 'list' | 'install' | 'update' | 'uninstall' | 'updateDependency'> {
+  } = core;
+  const { isReleased, modules } = runtime.profileSupply;
+  const { onUninstalled } = runtime.logging;
+  const { removeBundle, sweepPlugins } = actions;
 
   async function snapshot(force = false): Promise<{ modules: MarketEntry[]; shared: SharedDependency[] }> {
     const modules = await Promise.all(catalog().map((manifest) => entryOf(manifest.id, force)));
@@ -201,19 +156,18 @@ export function createMarketUnits(
   }
 
   function updateDependencyRow(id: string, options?: SupplyInstallOptions): Promise<readonly SharedDependency[]> {
-    return updateDependency({
-      id,
-      options,
-      catalog,
-      requireDependency,
-      capabilityOf,
-      runAll,
-      installRelease,
-      snapshot: async () => (await snapshot()).shared,
-      buildApproval,
-      reprobe: () => probeSharing({ action: 'update-dependency', id }),
-      ...(logger === undefined ? {} : { logger }),
-    });
+    return updateDependency(
+      {
+        id,
+        options,
+        catalog,
+        requireDependency,
+        capabilityOf,
+        snapshot: async () => (await snapshot()).shared,
+        reprobe: () => probeSharing({ action: 'update-dependency', id }),
+      },
+      runtime,
+    );
   }
 
   return {

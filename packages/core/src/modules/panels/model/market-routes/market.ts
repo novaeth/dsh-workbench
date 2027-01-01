@@ -1,10 +1,10 @@
 import type { MarketService } from '../market-transaction/market-types';
-import type { MarketServiceOptions } from '../market-transaction/market-service-core';
 import { createMarketCore } from '../market-transaction/market-service-core';
 import { createMarketBundles } from '../market-transaction/market-service-bundles';
 import { createMarketUnits } from '../market-transaction/market-service-domains';
 import { createMarketPlugins } from '../market-transaction/market-service-domains';
 import { createMarketWorkbench } from '../market-transaction/market-service-domains';
+import type { MarketWriteRuntime } from '../market-transaction/market-runtime';
 
 export type { SharedDependency } from '../market-transaction/market-dependency';
 export type {
@@ -18,20 +18,18 @@ export type {
   UninstallResult,
 } from '../market-transaction/market-types';
 
-export function createMarketService(options: MarketServiceOptions): MarketService {
-  const core = createMarketCore(options);
-  const plugins = createMarketPlugins(core, options);
-  const bundles = createMarketBundles(core, {
-    ...options,
+export function createMarketService(runtime: MarketWriteRuntime): MarketService {
+  const core = createMarketCore(runtime);
+  const plugins = createMarketPlugins(core, runtime);
+  const bundles = createMarketBundles(core, runtime, {
     updateUnit: (unit, installOptions) => units.update(unit, installOptions),
     sweepPlugins: plugins.sweep,
   });
-  const units = createMarketUnits(core, {
-    ...options,
+  const units = createMarketUnits(core, runtime, {
     removeBundle: (pkg, removeOptions) => bundles.removeBundle(pkg, removeOptions),
     sweepPlugins: plugins.sweep,
   });
-  const workbench = createMarketWorkbench(core, options);
+  const workbench = createMarketWorkbench(core, runtime);
   const service: MarketService = {
     list: units.list,
     install: units.install,
