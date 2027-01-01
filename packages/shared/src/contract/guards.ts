@@ -45,6 +45,25 @@ export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Error 取 `message`，字符串原样，其余走 `JSON.stringify`（失败回退 `String`）；`Error('')` 会回空串。
+ * @param error - 抛出来的任意值。
+ * @returns 一句原因文本。
+ */
+export function errorReasonOf(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return typeof error === 'string' ? error : JSON.stringify(error) ?? String(error);
+}
+
+/**
+ * 只取 `Error` 的 `message`；不是 `Error` 或 message 为空时回空串。
+ * @param error - 抛出来的任意值。
+ * @returns `Error.message` 或空串。
+ */
+export function errorMessageOf(error: unknown): string {
+  return error instanceof Error ? error.message : '';
+}
+
 export function outsideKeys(value: Readonly<Record<string, unknown>>, allowed: readonly string[]): string[] {
   return Object.keys(value).filter((key) => !allowed.includes(key));
 }

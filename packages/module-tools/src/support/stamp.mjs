@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
@@ -37,7 +38,7 @@ export function stampProblemOf(root, onBroken) {
   try {
     stamp = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
-    onBroken?.(`构建戳读不出来（${error instanceof Error ? error.message : String(error)}）：这次按没有构建戳处理`);
+    onBroken?.(`构建戳读不出来（${messageOf(error)}）：这次按没有构建戳处理`);
     return undefined;
   }
   if (stamp?.version !== STAMP_VERSION || typeof stamp?.source !== 'string') {

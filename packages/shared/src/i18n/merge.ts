@@ -1,4 +1,5 @@
 import type { Dictionaries } from './index.js';
+import { messageOf } from '../contract/guards.js';
 import { messagesProblemsOf } from './validate.js';
 
 /** 一个模块交上来的词表：`unit` 是模块 id（也是键前缀），`messages` 缺省表示这次不参与合并。 */
@@ -70,11 +71,6 @@ export interface MessagesMerge {
   readonly problems: readonly MessagesProblem[];
 }
 
-function reasonOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return typeof error === 'string' ? error : String(error);
-}
-
 /** 逐份试合、坏的跳过：一份贡献不合规只记进 `problems`，不影响其余模块与已有词表。 */
 export function mergeMessagesSkipping(
   base: Dictionaries,
@@ -87,7 +83,7 @@ export function mergeMessagesSkipping(
     try {
       applyContribution(state, item);
     } catch (error) {
-      problems.push({ unit: item.unit, reason: reasonOf(error) });
+      problems.push({ unit: item.unit, reason: messageOf(error) });
     }
   }
 

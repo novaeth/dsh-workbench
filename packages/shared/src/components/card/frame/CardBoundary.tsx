@@ -9,6 +9,9 @@ import { Note } from '../../feedback/Note.js';
 import { FormActions } from '../../form/layout/FormActions.js';
 import styles from './CardBoundary.module.css';
 import { logLineOf } from '../../../lib/log-line.js';
+import { errorReasonOf } from '../../../contract/guards.js';
+
+export { errorReasonOf };
 
 /**
  * `CardBoundary` 的契约：被守的 unit、重来键与失败回调。
@@ -35,16 +38,6 @@ export interface CardBoundaryState {
   readonly reason: string | null;
   readonly detailsOpen: boolean;
   readonly copied: boolean;
-}
-
-/**
- * 把抛出来的任何东西收成一句人能看的失败原因，上报与展示都用它。
- * @param error - 抛出来的值：`Error` 取 `message`，字符串原样，其余走 JSON。
- * @returns 一句原因文本；`Error('')` 这种没带 message 的会回空串（调用点别把它当"一定有话"）。
- */
-export function errorReasonOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return typeof error === 'string' ? error : JSON.stringify(error) ?? String(error);
 }
 
 /**

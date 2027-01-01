@@ -5,7 +5,7 @@ import type {
   SessionsSnapshot,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { systemTimers, DIY_PRESET_SOURCE_DEFAULT, LOCALE_NS, presetSourceNameOf, logLineOf } from '@dsh-workbench/shared';
+import { systemTimers, DIY_PRESET_SOURCE_DEFAULT, LOCALE_NS, errorReasonOf, presetSourceNameOf, logLineOf } from '@dsh-workbench/shared';
 import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
 import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
 import { currentSessionId } from '@/modules/sessions';
@@ -35,9 +35,6 @@ export function installWorkshopPreset(
   const workshopOf = (): WorkspaceView | undefined =>
     findWorkshop(snapshots.workspaces.getSnapshot().items, environmentsOf())?.workspace;
 
-  const reasonOf = (error: unknown): string =>
-    error instanceof Error ? error.message : JSON.stringify(error) ?? String(error);
-
   const notice = (sessionId: string): void => {
     if (notified.has(sessionId)) return;
     notified.add(sessionId);
@@ -49,7 +46,7 @@ export function installWorkshopPreset(
     const count = (failures.get(sessionId) ?? 0) + 1;
     failures.set(sessionId, count);
     if (count >= 3) notice(sessionId);
-    console.warn(logLineOf(`工坊会话未切换到 DIY 模式：${reasonOf(error)}`));
+    console.warn(logLineOf(`工坊会话未切换到 DIY 模式：${errorReasonOf(error)}`));
     const delay = Math.min(1000 * 2 ** (count - 1), 8000);
     retryAt.set(sessionId, Date.now() + delay);
     const timer = systemTimers.setTimeout(() => {

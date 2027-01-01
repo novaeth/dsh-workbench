@@ -1,5 +1,6 @@
 import type { LongTaskChildStage, LongTaskStageContext } from '../../contract/long-task/tree.js';
 import type { PresentationIntervention } from '../../contract/long-task/presentation.js';
+import { errorMessageOf } from '../../contract/guards.js';
 import type { FlowHost } from './kit.js';
 import { flowStepIdProblem } from './limits.js';
 import type { FlowActionRegistry, FlowDefinition, FlowResult, FlowStepEvent } from './types.js';
@@ -125,7 +126,8 @@ function loginInterventionOf(event: FlowStepEvent): PresentationIntervention {
 }
 
 function failureOf(result: FlowResult): string {
-  if (result.error instanceof Error && result.error.message !== '') return result.error.message;
+  const message = errorMessageOf(result.error);
+  if (message !== '') return message;
   if (result.failedStep !== undefined) return '流程失败在 ' + result.failedStep;
   return '流程失败';
 }

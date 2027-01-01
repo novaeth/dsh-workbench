@@ -6,12 +6,8 @@ import type {
   UnitCall,
   UnitMountResult,
 } from '@dsh-workbench/shared/host-internal/unit';
-import {
-  declaredNotesOf,
-  failureReasonOf,
-  type MountedUnit,
-  type UnitsPlan,
-} from './mount-units';
+import { declaredNotesOf, type MountedUnit, type UnitsPlan } from './mount-units';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { claimsOf, createClaimTable } from './unit-claims';
 import type { HostUnit } from './unit-registry';
 import { LOG_PREFIX, logLineOf } from '@dsh-workbench/shared/host-internal/text';
@@ -200,7 +196,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       if (item.treeRuns !== undefined) longTaskRuns.set(unit, item.treeRuns);
     } catch (error) {
       release(true);
-      recordFailure(item.host, failureReasonOf(error), 'register');
+      recordFailure(item.host, messageOf(error), 'register');
       return;
     }
     mounted.set(item.host.unit, {
@@ -231,7 +227,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
     try {
       plan = deps.mount(host, longTaskRuns);
     } catch (error) {
-      recordFailure(host, failureReasonOf(error), 'mount');
+      recordFailure(host, messageOf(error), 'mount');
       return;
     }
     for (const item of plan.skipped) {
@@ -272,7 +268,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       try {
         channelUndo.push(binding.register());
       } catch (error) {
-        warn(logLineOf(`${binding.label} 这条写通道没接上：${failureReasonOf(error)}`));
+        warn(logLineOf(`${binding.label} 这条写通道没接上：${messageOf(error)}`));
       }
     }
   }

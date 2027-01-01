@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { dirname, join, resolve } from 'node:path';
@@ -58,7 +59,7 @@ function parsedRootOf(css, onBroken) {
   try {
     return postcss.parse(css);
   } catch (error) {
-    onBroken(error instanceof Error ? error.message : String(error));
+    onBroken(messageOf(error));
     return null;
   }
 }
@@ -331,7 +332,7 @@ function tokenTableOf(file) {
     if (dsw === undefined || wb === undefined) return { kind: 'unreadable', detail: '清单缺少 dsw 或 wb 列表' };
     return { dsw, wb, fontSizes, source: typeof parsed.source === 'string' ? parsed.source : file };
   } catch (error) {
-    return { kind: 'unreadable', detail: error instanceof Error ? error.message : String(error) };
+    return { kind: 'unreadable', detail: messageOf(error) };
   }
 }
 

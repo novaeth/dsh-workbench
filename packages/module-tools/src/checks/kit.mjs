@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -117,7 +118,7 @@ function faceNotes(asked, shells, context) {
       },
     };
   } catch (error) {
-    return { notes: [`（无法读取这份工作台的 kit 面：${error instanceof Error ? error.message : String(error)}）`] };
+    return { notes: [`（无法读取这份工作台的 kit 面：${messageOf(error)}）`] };
   }
 }
 
@@ -152,7 +153,7 @@ export async function run(options = {}) {
           kit = shellKitOf(shellClient);
         } catch (error) {
           problems.push(
-            `${name}: 无法读取这份工作台的 kit（${shellClient}）—— ${error instanceof Error ? error.message : String(error)}。` +
+            `${name}: 无法读取这份工作台的 kit（${shellClient}）—— ${messageOf(error)}。` +
               `执行产物是这份判据唯一可信的数据来源；无法理解时不要搁置不管`,
           );
           kit = undefined;

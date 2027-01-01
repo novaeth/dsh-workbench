@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import {
   chmodSync,
   copyFileSync,
@@ -40,7 +41,6 @@ import {
   indexPlanFromArgument,
   indexPlanFromSources,
   indexPushErrorOf,
-  messageOf,
   missingPublisherText,
   publishSourceOf,
   pushVerifyErrorOf,

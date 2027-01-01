@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,8 +24,6 @@ const HOW_TO_JOIN =
   '  `rootDir` 是给 typescript-eslint 钉 tsconfigRootDir 的（一个进程里同时有多份 eslint 配置时必需；\n' +
   '  模块单独运行一份配置时可以省略）。规则与阈值只有这一份（随 @dsh-workbench/module-tools 同代）；\n' +
   '  需要添加例外时，通过 moduleLint({ ignores, rules, rootDir }) 的参数配置。';
-
-const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
 const TEXT_LIMIT = 200;
 function oneLine(text) {

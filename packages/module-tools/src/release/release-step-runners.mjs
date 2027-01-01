@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -207,7 +208,7 @@ async function claimStep(step, { exec, home, indexPlan, manifest, plan, unit }) 
         publisher: plan.publisher,
       });
     } catch (error) {
-      throw new ReleaseError(`刷新市场元数据失败：${error instanceof Error ? error.message : String(error)}`);
+      throw new ReleaseError(`刷新市场元数据失败：${messageOf(error)}`);
     }
     if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
       throw new ReleaseError(`刷新市场元数据失败：${claimProblemText(manifest.name, claim, unit)}`);
@@ -439,7 +440,7 @@ async function verifyStep(step, context) {
           commit,
         });
       } catch (error) {
-        throw new ReleaseError(error instanceof Error ? error.message : String(error));
+        throw new ReleaseError(messageOf(error));
       }
       checkPublished(checked.files, manifestForVersion(manifest, version));
       context.verifySummary = verifiedSummaryOf(plan.target, manifest, version, {

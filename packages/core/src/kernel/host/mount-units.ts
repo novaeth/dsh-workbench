@@ -5,6 +5,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ParseTable } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_NOTE_ARG, WRITE_TOOL_MARK, parseDenyOf } from '@dsh-workbench/shared/host-internal/unit';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
@@ -131,11 +132,6 @@ export interface UnitsPlan {
   readonly failed: readonly UnitFailure[];
 }
 
-export function failureReasonOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return typeof error === 'string' ? error : String(error);
-}
-
 function unitSeamOf(seam: Seam | undefined, unit: string, manifest: UnitManifest): UnitSeam | undefined {
   const declared = manifest.host.writes ?? [];
   if (seam === undefined || declared.length === 0) return undefined;
@@ -243,7 +239,7 @@ export function mountUnits(
     } catch (error) {
       failed.push({
         id: unit,
-        reason: failureReasonOf(error),
+        reason: messageOf(error),
         host,
         release: () => {
           for (const dispose of toolJournal.splice(0)) dispose();

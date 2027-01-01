@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { errorMessageOf, messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { localSpecPathOf, marketPackageNameOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { InstallFailure } from '@dsh-workbench/shared/host-internal/data';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
@@ -63,7 +63,7 @@ function failureCommandOf(failure: unknown): string | undefined {
 
 function failureDetailOf(error: unknown): string {
   const lines: string[] = [];
-  const message = error instanceof Error ? error.message : '';
+  const message = errorMessageOf(error);
   if (message !== '') lines.push(message);
   if (error instanceof WorkbenchDataError) {
     const command = failureCommandOf(error.failure);

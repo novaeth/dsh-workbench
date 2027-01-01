@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -116,7 +117,7 @@ function faceOf(modulePackages, context) {
   } catch (error) {
     return {
       notes: [
-        `已安装 ${PRIMITIVES_SPECIFIER}@${installed.version}，但无法读取类型面：${error instanceof Error ? error.message : String(error)}`,
+        `已安装 ${PRIMITIVES_SPECIFIER}@${installed.version}，但无法读取类型面：${messageOf(error)}`,
         `  上游可能更改了 emit 形状 —— 请先打开 ${join(typesDir, 'index.d.ts')} 查看，再修改 ../primitives-surface.mjs`,
       ],
       payload: { installed: { version: installed.version, dir: installed.dir }, pinned: pinned ?? null, modules, error: String(error) },

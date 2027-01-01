@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal/plugin';
@@ -58,7 +59,7 @@ export function readUserSourceRecord(root) {
     const parsed = JSON.parse(readFileSync(file, 'utf8'));
     return { ok: true, value: typeof parsed === 'object' && parsed !== null ? parsed : undefined };
   } catch (error) {
-    return { ok: false, problem: error instanceof Error ? error.message : String(error) };
+    return { ok: false, problem: messageOf(error) };
   }
 }
 

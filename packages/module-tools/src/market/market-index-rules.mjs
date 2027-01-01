@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import {
@@ -19,10 +20,6 @@ export class MarketIndexError extends Error {
     this.step = step;
     this.command = command;
   }
-}
-
-export function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function shortOf(value) {

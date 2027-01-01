@@ -13,7 +13,7 @@ lib/plan-approval.js PLAN_APPROVAL_FIELDS PlanApproval planApprovalMissingOf pla
 lib/git-failure.js gitFailureKindOf
 [guards]
 contract/blocker.js DIAG_AREAS DIAG_CLASSES DiagArea DiagClass diagMatches
-contract/guards.js asRecord isRecord looseRecordOf looseRecordOrUndefined messageOf nonEmptyStringsOf rawText recordOf stringsOf text textOrUndefined texts
+contract/guards.js asRecord errorMessageOf isRecord looseRecordOf looseRecordOrUndefined messageOf nonEmptyStringsOf rawText recordOf stringsOf text textOrUndefined texts
 i18n/validate.js messagesProblemsOf
 lib/loose-json.js looseJsonOf
 lib/text.js parseJsonLoose

@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useState } from 'react';
-import type { Translate } from '@dsh-workbench/shared';
+import { errorMessageOf, type Translate } from '@dsh-workbench/shared';
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { DiscoverDoc, DiscoverDocKind } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readMarketDoc } from '@/shared/hooks/data/market-queries';
@@ -40,7 +40,7 @@ export async function loadDiscoverDoc(
   });
   return readMarketDoc(name, version, kind).then(
     (response) => (response.ok ? response.doc : unavailable(response.error.message)),
-    (error: unknown) => unavailable(error instanceof Error ? error.message : ''),
+    (error: unknown) => unavailable(errorMessageOf(error)),
   );
 }
 

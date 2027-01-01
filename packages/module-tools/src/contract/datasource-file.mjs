@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import {
   callsProblemOf,
   envelopePathOf,
@@ -38,7 +39,7 @@ function expandedCallsOf(calls, envelope) {
       try {
         return [name, { ...call, response: expandedResponseOf(call.response, envelope) }];
       } catch (error) {
-        throw new Error(`calls.${name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+        throw new Error(`calls.${name}: ${messageOf(error)}`, { cause: error });
       }
     }),
   );
@@ -85,7 +86,7 @@ export function datasourceEntriesOf(design, sites) {
             : (siteName === '' ? undefined : sites?.[siteName]?.envelope);
         return { ...one, recipe, ...(one.calls === undefined ? {} : { calls: expandedCallsOf(one.calls, envelope) }) };
       } catch (error) {
-        throw new Error(`${one.key}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+        throw new Error(`${one.key}: ${messageOf(error)}`, { cause: error });
       }
     });
   const seen = new Set();

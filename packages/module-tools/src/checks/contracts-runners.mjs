@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -107,7 +108,7 @@ function catalogBySite(env, onBroken = () => {}) {
   try {
     parsed = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
-    onBroken(`${file}：opencli 的 cli-manifest.json 读不出来（${error instanceof Error ? error.message : String(error)}）`);
+    onBroken(`${file}：opencli 的 cli-manifest.json 读不出来（${messageOf(error)}）`);
     return undefined;
   }
   if (!Array.isArray(parsed)) return undefined;
@@ -719,7 +720,7 @@ export async function writeToolContractOf(pkg, ctx) {
         clientFace = loadRegisteredClientFace(join(pkg.dir, 'client.js'));
       } catch (error) {
         problems.push(
-          `${name}: 客户端产物无法加载：${error instanceof Error ? error.message : String(error)} —— ` +
+          `${name}: 客户端产物无法加载：${messageOf(error)} —— ` +
             '写工具的审批详情在浏览器侧，无法检查 approval.tools / approval.plan',
         );
       }

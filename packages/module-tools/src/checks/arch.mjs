@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,7 +33,7 @@ function baselineOf(path) {
   try {
     return { snapshot: JSON.parse(readFileSync(path, 'utf8')) };
   } catch (error) {
-    return { snapshot: null, reason: error instanceof Error ? error.message : String(error) };
+    return { snapshot: null, reason: messageOf(error) };
   }
 }
 
@@ -63,7 +64,7 @@ export async function run(options = {}) {
         ...(updateCoverage ? { updateCoverage: true } : {}),
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = messageOf(error);
       problems.push(
         `${name}: ${CONFIG_FILE} 无法运行 —— ${message}（请先确认这份配置可以 import、没有语法错误，` +
           '再确认它 import 的内容在工作区内可以解析）',

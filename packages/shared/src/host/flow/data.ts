@@ -1,3 +1,4 @@
+import { errorMessageOf } from '../../contract/guards.js';
 import type { DataError, PlanResults, RequestPlan } from '../../contract/readers/data.js';
 import { planProblemOf } from '../data/data-plan.js';
 import { withLoginRetry } from './login-retry.js';
@@ -69,9 +70,10 @@ function timingTextOf(outcome: PlanResults, plan: RequestPlan): string | undefin
 }
 
 function announceAuth(url: string, error: unknown, context: FlowActionContext): void {
+  const hint = errorMessageOf(error);
   context.need({
     title: '需要登录',
-    ...(error instanceof Error && error.message !== '' ? { hint: error.message } : {}),
+    ...(hint === '' ? {} : { hint }),
     actions: [{ kind: 'open-url', url }],
   });
 }

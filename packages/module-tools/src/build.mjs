@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync, statSync, watch, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { builtinModules } from 'node:module';
@@ -203,7 +204,7 @@ export async function watchBuild({ root }) {
     try {
       await buildOnce({ root });
     } catch (error) {
-      console.error(`✖ ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`✖ ${messageOf(error)}`);
     }
     running = false;
     if (again) {

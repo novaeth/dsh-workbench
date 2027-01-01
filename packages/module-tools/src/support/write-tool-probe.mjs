@@ -1,11 +1,8 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { probeCallOf } from './approval-plan.mjs';
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function errorText(error) {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function parseOutcome(spec, args) {
@@ -13,7 +10,7 @@ function parseOutcome(spec, args) {
   try {
     return spec.parse(args);
   } catch (error) {
-    return { kind: 'refuse', reason: errorText(error) };
+    return { kind: 'refuse', reason: messageOf(error) };
   }
 }
 

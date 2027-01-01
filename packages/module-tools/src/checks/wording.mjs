@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +31,7 @@ export async function run(options = {}) {
     try {
       messages = moduleMessagesOf(pkg.dir, unit);
     } catch (error) {
-      problems.push(`${pkg.manifest.name}: client.js 无法加载（${error instanceof Error ? error.message : String(error)}）—— 文案无法检查，先运行 dsh-wb-module build`);
+      problems.push(`${pkg.manifest.name}: client.js 无法加载（${messageOf(error)}）—— 文案无法检查，先运行 dsh-wb-module build`);
       continue;
     }
     if (messages === undefined) {

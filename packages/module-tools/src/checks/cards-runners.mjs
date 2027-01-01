@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -373,7 +374,7 @@ function runSchemaProbe(modulePackages, shellDictionaries, problems, rows, footn
     });
     kit = shellKitOf(shellClient, { react: fakeReact(), dshPackage: fakeDshPackage() });
   } catch (error) {
-    footnotes.push(`schema 卡探针跳过：取不出工作台（${error instanceof Error ? error.message : String(error)}）`);
+    footnotes.push(`schema 卡探针跳过：取不出工作台（${messageOf(error)}）`);
     return false;
   }
   if (typeof schemaCard !== 'function') {
@@ -572,7 +573,7 @@ export async function dictionariesOf() {
     return {
       dictionaries: undefined,
       footnote:
-        `（取不出 @dsh-workbench/shared 的字典：${error instanceof Error ? error.message : String(error)}）` +
+        `（取不出 @dsh-workbench/shared 的字典：${messageOf(error)}）` +
         ' —— 逐态部分跳过（单次全桩渲染仍会运行），因为裸键名判定需要模块与工作台两份字典',
     };
   }
@@ -734,7 +735,7 @@ export function cardModuleOf(pkg, { shellDictionaries } = {}) {
     try {
       realKit = shellKitOf(shellClient, { react: fakeReact(), dshPackage: fakeDshPackage() });
     } catch (error) {
-      shellProblem = error instanceof Error ? error.message : String(error);
+      shellProblem = messageOf(error);
     }
   }
 
@@ -807,7 +808,7 @@ export function cardModuleOf(pkg, { shellDictionaries } = {}) {
     try {
       schemaCard = shellSchemaCardOf(shellClient, { react: fakeReact(), dshPackage: fakeDshPackage() });
     } catch (error) {
-      shellProblem = error instanceof Error ? error.message : String(error);
+      shellProblem = messageOf(error);
     }
   }
 

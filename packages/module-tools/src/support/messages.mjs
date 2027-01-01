@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { messagesProblemsOf as validateMessages } from '@dsh-workbench/shared/host-internal/guards';
+import { messagesProblemsOf as validateMessages, messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { loadRegisteredClientFace } from './client-face.mjs';
 import { join } from 'node:path';
 
@@ -44,7 +44,7 @@ export function messagesProblemsOf(dir, unit) {
   try {
     face = loadRegisteredClientFace(at);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     return [`客户端产物 client.js 无法加载（${reason}）—— 模块文案无法检查`];
   }
   const messages = face?.messages;

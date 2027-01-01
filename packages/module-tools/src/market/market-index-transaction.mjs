@@ -14,7 +14,7 @@ import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 
 import { MarketIndexError } from './market-index-rules.mjs';
 
-export { MarketIndexError, failureEnvelopeOf, messageOf, shortOf } from './market-index-rules.mjs';
+export { MarketIndexError, failureEnvelopeOf, shortOf } from './market-index-rules.mjs';
 export { tailOf };
 
 const errorOf = (message, code, command) => new MarketIndexError(message, code, command);

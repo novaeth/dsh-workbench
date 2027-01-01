@@ -1,3 +1,4 @@
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -146,7 +147,7 @@ export async function runRelease({
       clean.done();
     } catch (error) {
       clean.restore();
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = messageOf(error);
       if (json) out(JSON.stringify({ ok: false, gate: true, name: manifest.name, unit, reason }));
       throw new ReleaseError(reason, 1);
     }
