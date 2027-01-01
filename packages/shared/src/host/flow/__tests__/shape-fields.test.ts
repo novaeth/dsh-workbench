@@ -15,12 +15,12 @@ const flowOf = (steps: readonly FlowStep[]): FlowDefinition => ({
 describe('FLOW_SHAPE_FIELDS', () => {
   it('每种形状允许的字段只在这一张表', () => {
     expect(FLOW_SHAPE_FIELDS).toEqual({
-      none: ['when', 'retry', 'poll', 'forEach', 'schema', 'tools'],
-      flow: ['when', 'with'],
-      data: ['when', 'retry'],
-      agent: ['when', 'retry', 'forEach'],
-      ai: ['when', 'retry', 'forEach'],
-      action: ['when', 'with', 'retry', 'poll', 'forEach'],
+      none: { when: true, with: false, retry: true, poll: true, forEach: true, schema: true, tools: true },
+      flow: { when: true, with: true, retry: false, poll: false, forEach: false, schema: false, tools: false },
+      data: { when: true, with: false, retry: true, poll: false, forEach: false, schema: false, tools: false },
+      agent: { when: true, with: false, retry: true, poll: false, forEach: true, schema: false, tools: false },
+      ai: { when: true, with: false, retry: true, poll: false, forEach: true, schema: false, tools: false },
+      action: { when: true, with: true, retry: true, poll: true, forEach: true, schema: false, tools: false },
     });
     expect(flowShapeSupports('action', 'poll')).toBe(true);
     expect(flowShapeSupports('agent', 'poll')).toBe(false);

@@ -43,29 +43,55 @@ export interface FlowForEach {
   readonly max: number;
 }
 
+export interface FlowStepWhen {
+  readonly when?: FlowPredicate | undefined;
+}
+
+export interface FlowStepRetry {
+  readonly retry?: FlowRetry | undefined;
+}
+
+export interface FlowStepPoll {
+  readonly poll?: FlowPoll | undefined;
+}
+
+export interface FlowStepForEach {
+  readonly forEach?: FlowForEach | undefined;
+}
+
+export interface FlowStepSchema {
+  readonly schema?: Readonly<Record<string, unknown>> | undefined;
+}
+
+export interface FlowStepTools {
+  readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] } | undefined;
+}
+
+export type FlowStepPolicy = FlowStepWhen &
+  FlowStepRetry &
+  FlowStepPoll &
+  FlowStepForEach &
+  FlowStepSchema &
+  FlowStepTools;
+
 /**
  * 一步：调用一个注册表里的动作，可选重试、轮询、逐项展开。
  */
-export interface FlowActionStep {
+export interface FlowActionStep extends FlowStepWhen, FlowStepRetry, FlowStepPoll, FlowStepForEach {
   readonly id: string;
   readonly title?: string | undefined;
   readonly action: string;
   readonly with?: Readonly<Record<string, FlowValue>> | undefined;
-  readonly when?: FlowPredicate | undefined;
-  readonly retry?: FlowRetry | undefined;
-  readonly poll?: FlowPoll | undefined;
-  readonly forEach?: FlowForEach | undefined;
 }
 
 /**
  * 一步：跑另一条流程；`with` 求出来的对象就是子流程的 `in`，结果挂在 `steps.<id>` 下。
  */
-export interface FlowSubFlowStep {
+export interface FlowSubFlowStep extends FlowStepWhen {
   readonly id: string;
   readonly title?: string | undefined;
   readonly flow: FlowDefinition;
   readonly with?: Readonly<Record<string, FlowValue>> | undefined;
-  readonly when?: FlowPredicate | undefined;
 }
 
 export interface FlowAgentTuning {
@@ -92,13 +118,10 @@ export interface FlowAgentSpec extends FlowAgentTuning {
  * 一步：让一个子 agent 读与判断。结果进 `steps.<id>`：没 `schema` 是文本，有 `schema` 是那个对象。
  * 不给 `poll` —— agent 不是可轮询的读口；要等就写在动作步骤里。
  */
-export interface FlowAgentStep {
+export interface FlowAgentStep extends FlowStepWhen, FlowStepRetry, FlowStepForEach {
   readonly id: string;
   readonly title?: string | undefined;
   readonly agent: FlowAgentSpec;
-  readonly when?: FlowPredicate | undefined;
-  readonly retry?: FlowRetry | undefined;
-  readonly forEach?: FlowForEach | undefined;
 }
 
 /**
@@ -115,26 +138,21 @@ export interface FlowAiSpec {
 }
 
 /** 一步：让模型读与判断，不起子 agent。 */
-export interface FlowAiStep {
+export interface FlowAiStep extends FlowStepWhen, FlowStepRetry, FlowStepForEach {
   readonly id: string;
   readonly title?: string | undefined;
   readonly ai: FlowAiSpec;
-  readonly when?: FlowPredicate | undefined;
-  readonly retry?: FlowRetry | undefined;
-  readonly forEach?: FlowForEach | undefined;
 }
 
 /**
  * 一步：按一份内联的读取计划读数据；结果摊平后挂在 `steps.<id>`，失败时这一步失败。
  * 不支持 `poll` / `forEach`：要循环让计划自己表达。
  */
-export interface FlowDataStep {
+export interface FlowDataStep extends FlowStepWhen, FlowStepRetry {
   readonly id: string;
   readonly title?: string | undefined;
   readonly data: RequestPlan;
   readonly open?: boolean | undefined;
-  readonly when?: FlowPredicate | undefined;
-  readonly retry?: FlowRetry | undefined;
 }
 
 /**
@@ -149,15 +167,9 @@ export interface FlowDataPort {
  * `retry` / `poll` / `forEach` / `schema` / `tools` 都归外部执行体读，引擎只做校验：
  * 它们是这一步的约定，不是引擎要执行的指令。
  */
-export interface FlowNodeStep {
+export interface FlowNodeStep extends FlowStepPolicy {
   readonly id: string;
   readonly title?: string | undefined;
-  readonly when?: FlowPredicate | undefined;
-  readonly retry?: FlowRetry | undefined;
-  readonly poll?: FlowPoll | undefined;
-  readonly forEach?: FlowForEach | undefined;
-  readonly schema?: Readonly<Record<string, unknown>> | undefined;
-  readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] } | undefined;
 }
 
 /**

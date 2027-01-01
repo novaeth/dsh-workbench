@@ -1,6 +1,6 @@
 import { planProblemOf } from '../data/data-plan.js';
-import { FLOW_SHAPE_FIELDS, flowShapeOf, flowShapeSupports } from './cursor.js';
-import type { FlowShapeField, FlowShapeKind, FlowStepShape } from './cursor.js';
+import { FLOW_SHAPE_FIELD_NAMES, FLOW_SHAPE_FIELDS, flowShapeOf, flowShapeSupports } from './cursor.js';
+import type { FlowShapeKind, FlowStepShape } from './cursor.js';
 import { flowUses } from './scan.js';
 import { FLOW_LIMITS, flowRangeProblemOf, flowStepIdProblem } from './limits.js';
 import { checkFlowPredicate, checkFlowValue } from './flow-expr.js';
@@ -16,23 +16,13 @@ import type {
   FlowForEach,
   FlowNodeStep,
   FlowPoll,
-  FlowPredicate,
   FlowProblem,
   FlowRetry,
+  FlowStepPolicy,
   FlowValue,
 } from './types.js';
 
 type AddProblem = FlowProblemSink;
-
-const SHAPE_FIELDS: readonly FlowShapeField[] = [
-  'when',
-  'with',
-  'retry',
-  'poll',
-  'forEach',
-  'schema',
-  'tools',
-];
 
 function checkRetry(retry: FlowRetry | undefined, at: string, add: AddProblem): void {
   if (retry === undefined) return;
@@ -83,25 +73,16 @@ function checkPoll(
 
 function checkUnsupportedFields(shape: FlowStepShape, at: string, add: AddProblem): void {
   const allowed = FLOW_SHAPE_FIELDS[shape.kind];
-  for (const field of SHAPE_FIELDS) {
-    if (!(field in shape.step) || allowed.includes(field)) continue;
+  for (const field of FLOW_SHAPE_FIELD_NAMES) {
+    if (!(field in shape.step) || allowed[field]) continue;
     if (shape.kind === 'none' && field === 'with') add(at, '没有执行体的步骤不能带 with');
     else add(`${at}.${field}`, `${shape.kind} 步骤不支持 ${field}`);
   }
 }
 
-interface FlowStepFields {
-  readonly when?: FlowPredicate | undefined;
-  readonly retry?: FlowRetry | undefined;
-  readonly poll?: FlowPoll | undefined;
-  readonly forEach?: FlowForEach | undefined;
-  readonly schema?: Readonly<Record<string, unknown>> | undefined;
-  readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] } | undefined;
-}
-
 function checkStepRules(
   kind: FlowShapeKind,
-  step: FlowStepFields,
+  step: FlowStepPolicy,
   at: string,
   seen: ReadonlySet<string>,
   add: AddProblem,

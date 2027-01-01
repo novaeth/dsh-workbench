@@ -21,19 +21,23 @@ export type FlowStepDecision = 'run' | 'skip' | 'stop';
 
 export type FlowShapeKind = FlowStepShape['kind'];
 
-export type FlowShapeField = 'when' | 'with' | 'retry' | 'poll' | 'forEach' | 'schema' | 'tools';
+export const FLOW_SHAPE_FIELD_NAMES = ['when', 'with', 'retry', 'poll', 'forEach', 'schema', 'tools'] as const;
 
-export const FLOW_SHAPE_FIELDS: Readonly<Record<FlowShapeKind, readonly FlowShapeField[]>> = {
-  none: ['when', 'retry', 'poll', 'forEach', 'schema', 'tools'],
-  flow: ['when', 'with'],
-  data: ['when', 'retry'],
-  agent: ['when', 'retry', 'forEach'],
-  ai: ['when', 'retry', 'forEach'],
-  action: ['when', 'with', 'retry', 'poll', 'forEach'],
+export type FlowShapeField = (typeof FLOW_SHAPE_FIELD_NAMES)[number];
+
+export const FLOW_SHAPE_FIELDS: Readonly<
+  Record<FlowShapeKind, Readonly<Record<FlowShapeField, boolean>>>
+> = {
+  none: { when: true, with: false, retry: true, poll: true, forEach: true, schema: true, tools: true },
+  flow: { when: true, with: true, retry: false, poll: false, forEach: false, schema: false, tools: false },
+  data: { when: true, with: false, retry: true, poll: false, forEach: false, schema: false, tools: false },
+  agent: { when: true, with: false, retry: true, poll: false, forEach: true, schema: false, tools: false },
+  ai: { when: true, with: false, retry: true, poll: false, forEach: true, schema: false, tools: false },
+  action: { when: true, with: true, retry: true, poll: true, forEach: true, schema: false, tools: false },
 };
 
 export function flowShapeSupports(kind: FlowShapeKind, field: FlowShapeField): boolean {
-  return FLOW_SHAPE_FIELDS[kind].includes(field);
+  return FLOW_SHAPE_FIELDS[kind][field];
 }
 
 export function flowShapeOf(step: FlowStep): FlowStepShape {
