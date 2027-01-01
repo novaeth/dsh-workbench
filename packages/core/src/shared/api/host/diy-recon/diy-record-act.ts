@@ -13,7 +13,7 @@ const INTENT_WORD: Readonly<Record<RecordIntent, string>> = {
   stop: '结束录制',
 };
 
-const PHASE_WORD: Readonly<Record<RecordState['phase'], string>> = {
+export const PHASE_WORD: Readonly<Record<RecordState['phase'], string>> = {
   armed: '已就绪，等待开始',
   recording: '录制中',
   finished: '录制已完成',

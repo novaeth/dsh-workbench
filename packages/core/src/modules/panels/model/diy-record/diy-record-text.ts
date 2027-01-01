@@ -8,6 +8,7 @@ import type {
   RecordState,
 } from '@dsh-workbench/shared/host-internal/diy';
 import { stepGuidanceOf } from '../flow/step-guidance';
+import { PHASE_WORD } from '@/shared/api/host/diy-recon/diy-record-act';
 
 import {
   DIY_RECORD_PREPARE_TOOL,
@@ -57,12 +58,6 @@ export function probeCommandOf(calls: readonly RecordCall[]): string {
 export function bodyMissingOf(calls: readonly RecordCall[]): boolean {
   return calls.length > 0 && calls.every((one) => one.body === '');
 }
-
-const PHASE_WORD: Readonly<Record<RecordState['phase'], string>> = {
-  armed: '已就绪，等待开始',
-  recording: '录制中',
-  finished: '录制已完成',
-};
 
 export function recordRefusalText(code: RecordRefusal, held?: RecordState): string {
   switch (code) {
