@@ -137,9 +137,10 @@ export async function installVersionDir(input: {
   readonly command: string;
   readonly deps: VersionInstallDeps;
   readonly packages: readonly string[];
+  readonly writeProject?: boolean | undefined;
 }): Promise<InstallRetryResult> {
   const { packages } = input;
-  writeVersionProject(input.project);
+  if (input.writeProject !== false) writeVersionProject(input.project);
   return installWithRetry(
     {
       run: input.deps.run,

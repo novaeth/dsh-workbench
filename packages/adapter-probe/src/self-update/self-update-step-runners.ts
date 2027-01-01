@@ -1,8 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import { join } from 'node:path';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { ensureProfileBundle } from '@dsh-workbench/shared/host-internal/profile';
-import { removePath } from '@dsh-workbench/shared/host-internal/runtime';
 import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/supply';
 import type {
   SelfUpdateBundlesStep,
@@ -21,10 +19,9 @@ import type {
 } from './self-update-step-types.js';
 import { bootVerdict, readBootRecord } from './self-update-boot.js';
 import { pruneVersions } from './self-update-prune.js';
-import { versionMissingOf, versionSelfCheck, writeVersionProject } from './version/version-dir.js';
+import { installVersionDir, versionMissingOf, versionSelfCheck, writeVersionProject } from './version/version-dir.js';
 import { runSelfUpdateCommand } from './self-update-command.js';
 import { switchStep } from './self-update-switch.js';
-import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
 
 async function versionStep(step: SelfUpdateVersionStep): Promise<StepOutcome> {
   writeVersionProject(step.project);
@@ -33,27 +30,25 @@ async function versionStep(step: SelfUpdateVersionStep): Promise<StepOutcome> {
 
 async function installStep(step: SelfUpdateInstallStep, ctx: SelfUpdateStepContext): Promise<StepOutcome> {
   const { plan, deps, log } = ctx;
-  const first = await runSelfUpdateCommand(step, deps);
-  if (first.code !== 0) {
-    return {
-      ok: false,
-      detail: `装这一版没成（退出码 ${first.code === null ? '拿不到' : String(first.code)}）：${tailLines(first.output, 8)}`,
-    };
+  const result = await installVersionDir({
+    project: { dir: plan.versionDir, manifest: '', workspace: '' },
+    version: plan.version,
+    command: 'pnpm install',
+    writeProject: false,
+    packages: plan.packages,
+    deps: {
+      run: async () => {
+        const attempt = await runSelfUpdateCommand(step, deps);
+        return { ok: attempt.code === 0, detail: tailLines(attempt.output, 8) };
+      },
+      log,
+    },
+  });
+  if (!result.ok) {
+    const still = versionMissingOf({ versionDir: plan.versionDir, version: plan.version, packages: plan.packages });
+    return { ok: false, detail: still.length > 0 ? `装了两遍还是不全（${still.join('、')}）：${result.detail}` : result.detail };
   }
-  const missing = versionMissingOf({ versionDir: plan.versionDir, version: plan.version, packages: plan.packages });
-  const recovery = recoveryOf(installFailureFactsOf(first.output, missing.length > 0), 'self-update');
-  if (recovery !== 'clear-store') return { ok: true, detail: `安装完成：${plan.version}` };
-  log(`装完少了 ${String(missing.length)} 个包（${missing.join('、')}），清掉 node_modules 重装一遍`);
-  removePath(join(plan.versionDir, 'node_modules'));
-  const second = await runSelfUpdateCommand(step, deps);
-  const still = versionMissingOf({ versionDir: plan.versionDir, version: plan.version, packages: plan.packages });
-  if (second.code !== 0 || still.length > 0) {
-    return {
-      ok: false,
-      detail: `装了两遍还是不全（${still.length > 0 ? still.join('、') : 'pnpm 退出码不对'}）：${tailLines(second.output, 6)}`,
-    };
-  }
-  return { ok: true, detail: `重装一遍补齐了：${plan.version}` };
+  return { ok: true, detail: result.reinstalled ? result.detail : `安装完成：${plan.version}` };
 }
 
 async function verifyStep(step: SelfUpdateVerifyStep): Promise<StepOutcome> {

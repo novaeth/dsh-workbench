@@ -385,7 +385,7 @@ describe('自更新：runner 按步骤跑，失败只落在 marker 上', () => {
       log: (line) => lines.push(line),
     });
     expect(result.state).toBe('pending');
-    expect(lines.join('\n')).toContain('重装一遍补齐了');
+    expect(lines.join('\n')).toContain('重装后安装完成');
     expect(existsSync(join(plan.profileDir, 'node_modules', CORE))).toBe(true);
   });
 

@@ -158,7 +158,7 @@ describe('自更新一步一个 runner', () => {
       contextOf(plan, installing(plan.packages, paths.versionsDir, TO, { exitCode: 1, stdout: 'ERR_PNPM' }).host),
     );
     expect(failed.ok).toBe(false);
-    expect(failed.detail).toContain('装这一版没成（退出码 1）');
+    expect(failed.detail).toContain('ERR_PNPM');
   });
 
   it('★ prune：按 keep 清旧版本；没有别的目录时如实说没动', async () => {
