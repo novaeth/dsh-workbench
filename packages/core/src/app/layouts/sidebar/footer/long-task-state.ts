@@ -1,4 +1,5 @@
 import type { Translate } from '@dsh-workbench/shared';
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
 import { useLongTaskPresence } from '../workspace-state/use-attention';
 
 export interface LongTaskStateProps {
@@ -21,7 +22,9 @@ export function useLongTaskStateOf(sessionId: string): LongTaskState {
   };
 }
 
-export function longTaskStateDotOf(waiting: boolean, live: boolean): 'warning' | 'ongoing' | 'done' {
+export type LongTaskStateDot = Extract<StateDotState, 'warning' | 'ongoing' | 'done'>;
+
+export function longTaskStateDotOf(waiting: boolean, live: boolean): LongTaskStateDot {
   return waiting ? 'warning' : live ? 'ongoing' : 'done';
 }
 

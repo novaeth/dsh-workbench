@@ -1,9 +1,10 @@
 import type { MarketDecision, MarketLevel, MarketNotice } from '@dsh-workbench/shared';
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
 import { MARKET_NOTICE_KEY } from '@dsh-workbench/shared';
 import type { MarketState } from './market-row-types';
 import type { SharedState } from './market-row-types';
 
-export type MarketDot = 'ongoing' | 'done' | 'warning' | 'idle' | 'error';
+export type MarketDot = StateDotState;
 
 export type MarketTone = 'neutral' | 'success' | 'warning' | 'danger';
 

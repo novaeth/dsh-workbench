@@ -1,3 +1,4 @@
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Fragment, createElement as h, useEffect, useState, type ReactElement } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { installOutcomeOf, Spinner } from '@dsh-workbench/shared';
@@ -184,7 +185,7 @@ function ScreenHero({
   icon,
   title,
 }: {
-  readonly tone: 'done' | 'error' | 'idle' | 'warning';
+  readonly tone: Extract<StateDotState, 'done' | 'error' | 'idle' | 'warning'>;
   readonly role: 'status' | 'alert';
   readonly icon: ReactElement;
   readonly title: string;

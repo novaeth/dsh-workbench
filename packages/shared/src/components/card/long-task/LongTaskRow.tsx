@@ -21,6 +21,7 @@ import {
   IconChevronRightOutlineRegular,
   IconStopFillRegular,
   StateDot,
+  type StateDotState,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import './LongTaskRow.css';
 
@@ -69,7 +70,7 @@ export interface LongTaskRowProps {
   /** 完整耗时，挂在右格的 `title` 上。 */
   readonly durationTitle?: string | undefined;
   /** 点的档位覆盖；不给就用 `longTaskDot(status)`。 */
-  readonly dot?: 'done' | 'ongoing' | 'error' | 'idle' | 'warning' | undefined;
+  readonly dot?: StateDotState | undefined;
   /** 点的读屏文案；不给就不挂 `aria-label`。 */
   readonly dotLabel?: string | undefined;
   /** 紧凑档（默认 false）；进度条降到 4px，数字由调用点并进 `meta`。 */

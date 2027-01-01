@@ -1,3 +1,5 @@
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
+
 export type PendingInteractionKind = 'approval' | 'plan-review' | 'question';
 
 export interface AttentionNode {
@@ -9,7 +11,7 @@ export interface AttentionNode {
   readonly completed: boolean;
 }
 
-export type AttentionSeverity = 'warning' | 'ongoing' | 'done';
+export type AttentionSeverity = Extract<StateDotState, 'warning' | 'ongoing' | 'done'>;
 
 export interface NodeAttention {
   readonly severity: AttentionSeverity;

@@ -1,13 +1,13 @@
 import { createElement as h } from 'react';
 import type { ReactNode } from 'react';
 import { cx } from '@dsh-workbench/shared';
-import { HoverCard, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
+import { HoverCard, StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Tip } from '@/shared/components/Tip';
 import styles from './FooterAction.module.css';
 
 export type FooterTone = 'live' | 'wait' | 'blocked';
 
-export type FooterDot = 'done' | 'warning' | 'error';
+export type FooterDot = Extract<StateDotState, 'done' | 'warning' | 'error'>;
 
 export interface FooterActionProps {
   readonly wide?: boolean | undefined;

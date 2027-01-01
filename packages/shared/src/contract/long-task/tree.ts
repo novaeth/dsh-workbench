@@ -325,7 +325,9 @@ export function longTaskPollMs(live: boolean, override?: number | undefined): nu
 }
 
 /** 把整趟状态折成状态点的那一档。 */
-export function longTaskDot(status: LongTaskTreeStatus): 'ongoing' | 'done' | 'error' | 'idle' {
+export type LongTaskDot = 'ongoing' | 'done' | 'error' | 'idle';
+
+export function longTaskDot(status: LongTaskTreeStatus): LongTaskDot {
   if (status === 'ok') return 'done';
   if (status === 'failed') return 'error';
   if (status === 'running' || status === 'stopping' || status === 'needs-human') return 'ongoing';

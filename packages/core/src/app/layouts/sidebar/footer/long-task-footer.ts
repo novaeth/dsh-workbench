@@ -1,4 +1,5 @@
-import type { ShellLongTaskRow } from '@dsh-workbench/shared';
+import type { LongTaskDot, ShellLongTaskRow } from '@dsh-workbench/shared';
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
 import {
   LONG_TASK_GROUP_ORDER,
   longTaskDot,
@@ -10,13 +11,13 @@ import { createLifetime, type TimerFns } from '@/kernel/client/store-kit';
 
 export const ACK_DWELL_MS = 1500;
 
-export type LongTaskDotState = 'ongoing' | 'done' | 'error' | 'idle';
+export type LongTaskDotState = Extract<StateDotState, LongTaskDot>;
 
 export interface LongTaskFooterModel {
   readonly waiting: boolean;
   readonly dominant: LongTaskGroup | null;
   readonly badgeTone: 'problem' | 'warning';
-  readonly dotState: LongTaskDotState | 'warning';
+  readonly dotState: StateDotState;
   readonly grouped: Readonly<Record<LongTaskGroup, readonly ShellLongTaskRow[]>>;
   readonly presentGroups: readonly LongTaskGroup[];
   readonly showChips: boolean;
