@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 
 import type { VersionsCheck } from '../market/use-module-versions';
@@ -36,7 +36,7 @@ const IDLE_CHECK: VersionsCheck = { checking: false, failed: false, checkedAt: n
 
 export function useMarketChecks(input: MarketChecksInput): MarketChecks {
   const { t, check } = input;
-  const { busy: rechecking } = useVisibleBusy(check.freshness.checking, MIN_BUSY_MS);
+  const { busy: rechecking } = useVisibleBusy(check.freshness.checking);
   const progress = check.sectionProgress;
   const recheck = (): void => {
     input.setFailed(null);

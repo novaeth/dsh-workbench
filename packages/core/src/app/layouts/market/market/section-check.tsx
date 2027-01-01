@@ -1,6 +1,6 @@
 import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import type { LatestCheckSummary } from '../market-rows/market-rows';
 import { MarketCheck } from './market-check';
@@ -31,7 +31,7 @@ export function SectionCheck({
   progress,
   onCheck,
 }: SectionCheckProps) {
-  const { busy } = useVisibleBusy(seat.checking || globalChecking, MIN_BUSY_MS);
+  const { busy } = useVisibleBusy(seat.checking || globalChecking);
   return (
     <MarketCheck
       t={t}

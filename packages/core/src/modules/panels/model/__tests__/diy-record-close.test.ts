@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/base';
-import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { takeHeldNotices } from '@/shared/api/host/unit/notice';
 import { createRecordSession } from '../diy-record/diy-record-tab';

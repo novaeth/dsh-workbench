@@ -109,7 +109,7 @@ describe('install-outcome：一份 BundleChange 一套裁决', () => {
 
   it('宿主特例文案：已安装、旧版无法卸载、装上但未加载、operation-error 用 detail', () => {
     expect(installFailureTextOf(installOutcomeOf(change({ errorCode: 'already-installed' })), RESTART_HINT)).toContain(
-      '它已在这份工作台配置中',
+      '这个包已安装在当前工作台中',
     );
     for (const code of ['not-removable', 'management-required', 'stop-profile', 'bundle-in-use']) {
       expect(installFailureTextOf(installOutcomeOf(change({ errorCode: code })), RESTART_HINT)).toContain(
@@ -145,6 +145,6 @@ describe('install-outcome：一份 BundleChange 一套裁决', () => {
     );
     expect(
       installVerdictPhraseOf(installOutcomeOf(change({ errorCode: 'already-installed' })), RESTART_HINT),
-    ).toContain('安装失败：它已在这份工作台配置中');
+    ).toContain('安装失败：这个包已安装在当前工作台中');
   });
 });

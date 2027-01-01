@@ -45,7 +45,7 @@ export type {
   HumanWaitUnavailableError,
   HumanWaitUnavailableReason,
 } from '@dsh-workbench/shared/host-internal/base';
-export type { ExtensionCaller, ExtensionCallOptions, ExtensionNeed, ExtensionSession, CommandReader, ExtensionValue, GitReader, LibReader } from '@dsh-workbench/shared';
+export type { ExtensionCaller, ExtensionCallOptions, ExtensionNeed, ExtensionSession, ExtensionValue, LibReader } from '@dsh-workbench/shared';
 export type {
   BoardModuleProps as BoardProps,
   AuthLoss,

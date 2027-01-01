@@ -2,7 +2,7 @@ import { Fragment, createElement as h, useRef, useState } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { Translate } from '@dsh-workbench/shared';
 import { CenteredState, EmptyIllustration, SkeletonRows } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 
 import { PanelFoot } from '@/shared/components/PanelFoot';
@@ -259,7 +259,7 @@ export function ModulesPage({
   const background: PanelRow[] = rows.filter((row) => row.plugin || row.hasCard === false);
   const empty = !loading && rows.length === 0;
   const settle = useBoardSettle(panelBoardSignature(units, plugins, own));
-  const { busy } = useVisibleBusy(writing || settle.pending, MIN_BUSY_MS);
+  const { busy } = useVisibleBusy(writing || settle.pending);
 
   const prefWrite = useHostWrite<unknown>({
     channel: 'prefs',

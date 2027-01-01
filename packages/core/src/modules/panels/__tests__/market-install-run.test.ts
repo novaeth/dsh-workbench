@@ -6,7 +6,7 @@ import { createFakeShell } from '@dsh-workbench/shared/testing';
 import type { ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
 import { createRunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallRunner } from '../model/market-transaction/market-install-run';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 
 const ROOT = '/tmp/wb-install-run-runtime';
 const SCRATCH = mkdtempSync(join(tmpdir(), 'wb-install-run-'));

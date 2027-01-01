@@ -177,10 +177,6 @@ export interface CardViewActivity {
 }
 
 /**
- * `longTask` section 对一个 run 的覆盖：标题（行尾链接已弃用，链接只进详情）。
- * 函数返回的数组只列要画的 run；返回 `undefined` 表示这一节不覆盖、全部照画；空数组表示这一节不画。
- */
-/**
  * schema 卡的通用 section：模块从模型里取出外壳能画的行，外壳负责排版与状态点。
  */
 export interface CardViewSections<Model> {

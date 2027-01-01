@@ -1,6 +1,6 @@
 import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { SettingsControl } from '../rows/SettingsControl';
@@ -26,7 +26,7 @@ export function WorkbenchToggleItem({
   failed,
 }: WorkbenchToggleItemProps): JSX.Element {
   const settings = useWorkbenchSettingsRow(field, t, failed);
-  const busy = useVisibleBusy(settings.busy, MIN_BUSY_MS);
+  const busy = useVisibleBusy(settings.busy);
   const [override, setOverride] = useState<boolean | null>(null);
   const stored: WorkbenchSettings[WorkbenchToggleField] | undefined = settings.snapshot?.settings[field];
   const checked = override ?? stored ?? false;

@@ -218,10 +218,9 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
     expect(resolved.defaulted).toContain('data');
   });
 
-  it('合并保留 git / commands / browserBridge 默认值', () => {
+  it('合并保留 libs / browserBridge 默认值', () => {
     const defaults = fakeAdapterSet({
-      git: { origin: async () => ({ kind: 'no-origin' }), branch: async () => ({ kind: 'no-branch' }), head: async () => ({ kind: 'no-head' }) },
-      commands: { run: async () => ({ stdout: '', stderr: '', exitCode: 0, timedOut: false, truncated: false, filePaths: [] }) },
+      libs: { load: async <T = unknown>(): Promise<T> => ({}) as T },
       browserBridge: {
         tools: () => [],
         run: async () => ({ ok: true, stdout: '', stderr: '', exitCode: 0, timedOut: false, truncated: false }),
@@ -231,8 +230,7 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
     const merged = overlayAdapterSet(defaults, loaded.set);
-    expect(merged.git).toBe(defaults.git);
-    expect(merged.commands).toBe(defaults.commands);
+    expect(merged.libs).toBe(defaults.libs);
     expect(merged.browserBridge).toBe(defaults.browserBridge);
     expect(merged.runtime).toBe(defaults.runtime);
     expect(merged.data).toBe(loaded.set.data);

@@ -2,7 +2,6 @@ export {
   currentRowSessionId,
   currentSessionId,
   sessionDirectoryOf,
-  orderByRecency,
   requiredSessionWatermark,
   sessionNeedsAttention,
   sessionNode,

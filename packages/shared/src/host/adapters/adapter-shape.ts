@@ -3,7 +3,7 @@ import type { AdapterSet } from './adapters.js';
 import type { EnvSupplyPort, ModulePort } from './port-types.js';
 
 export const ADAPTER_MEMBERS = [
-  'data', 'libs', 'git', 'commands', 'browserBridge', 'supply', 'profile', 'probe', 'runtime', 'plugins',
+  'data', 'libs', 'browserBridge', 'supply', 'profile', 'probe', 'runtime', 'plugins',
 ] as const;
 
 export type AdapterMember = (typeof ADAPTER_MEMBERS)[number];
@@ -19,8 +19,6 @@ type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[
 export const ADAPTER_METHODS = {
   data: ['read', 'request', 'requestMany', 'submit', 'plan', 'submitPlan'],
   libs: ['load'],
-  git: ['origin', 'branch', 'head'],
-  commands: ['run'],
   browserBridge: ['tools', 'run'],
   profile: ['dirOf', 'selfUpdateView'],
   probe: ['probeUnits', 'registerPreflight'],

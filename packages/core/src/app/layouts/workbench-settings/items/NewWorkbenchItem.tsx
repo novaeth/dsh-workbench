@@ -2,7 +2,7 @@ import { Fragment, createElement as h, useCallback, useMemo, useState } from 're
 import type { ProfileCreateApplied, ProfileCreateSnapshot } from '@dsh-workbench/shared/contract/protocol/profile-create';
 import { PROFILE_CREATE_RESOURCE, PROFILE_CREATE_ROUTE } from '@dsh-workbench/shared/contract/protocol/profile-create';
 import type { Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS, Note, SelectField, TextField, preferredProfileSource, useCopyFlash } from '@dsh-workbench/shared';
+import { Note, SelectField, TextField, preferredProfileSource, useCopyFlash } from '@dsh-workbench/shared';
 import { Button, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives';
 import { FormRow, FormRows } from '@dsh-workbench/shared';
 import { useApiResource } from '@/shared/hooks/data/use-api-resource';
@@ -38,13 +38,13 @@ export function NewWorkbenchItem({ t }: NewWorkbenchItemProps): JSX.Element {
   const value = snapshot.phase === 'ready' ? snapshot.value : undefined;
   const profiles = useMemo(() => value?.profiles ?? [], [value]);
   const source = sourcePick !== '' ? sourcePick : value === undefined ? '' : preferredProfileSource(value.profiles);
-  const reading = useVisibleBusy(snapshot.phase === 'loading', MIN_BUSY_MS);
+  const reading = useVisibleBusy(snapshot.phase === 'loading');
   const write = useHostWrite<ProfileCreateApplied>({
     channel: 'actions',
     resource: PROFILE_CREATE_RESOURCE,
     networkText: t('profileCreate.failed'),
   });
-  const busy = useVisibleBusy(write.busy, MIN_BUSY_MS);
+  const busy = useVisibleBusy(write.busy);
 
   const options = profiles.map((profile) => ({
     value: profile.name,

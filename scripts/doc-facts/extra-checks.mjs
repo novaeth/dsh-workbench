@@ -150,7 +150,7 @@ export function contractPorts() {
     }
   }
   const row = arch.split('\n').find((line) => line.startsWith('| `AdapterSet`'));
-  for (const member of ['apiVersion', 'id', 'version', 'libs', 'git', 'commands']) {
+  for (const member of ['apiVersion', 'id', 'version', 'libs']) {
     if (row === undefined || !row.includes(member)) {
       findings.push(finding('ARCHITECTURE.md', lineOf(arch, '| `AdapterSet`'), `AdapterSet 行漏了 ${member}`, '补齐成员'));
     }

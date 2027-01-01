@@ -7,7 +7,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import { Spinner } from '@dsh-workbench/shared';
 import type { ModuleBlocker, Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS, Note, SkeletonRows, blockerOfError } from '@dsh-workbench/shared';
+import { Note, SkeletonRows, blockerOfError } from '@dsh-workbench/shared';
 import { runtimeProfileValue } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { Button, IconRefreshOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -214,8 +214,8 @@ export function ConfigSyncItem({ t }: ConfigSyncItemProps) {
     });
     return blocker.hint === undefined ? { ...blocker, hint: t('configSync.readHint') } : blocker;
   }, [view.phase, view.error, t]);
-  const busy = useVisibleBusy(view.writing, MIN_BUSY_MS);
-  const reading = useVisibleBusy(view.phase === 'loading', MIN_BUSY_MS);
+  const busy = useVisibleBusy(view.writing);
+  const reading = useVisibleBusy(view.phase === 'loading');
   const rows = value?.rows ?? [];
   const summary = reading.busy
     ? t('configSync.summary.loading')

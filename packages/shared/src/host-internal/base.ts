@@ -17,7 +17,6 @@ export * from '../contract/protocol/tool-names.js';
 export * from '../contract/readers/cli.js';
 export * from '../contract/readers/command.js';
 export * from '../contract/readers/data.js';
-export * from '../contract/readers/git.js';
 export * from '../contract/readers/lib.js';
 export * from '../contract/readme.js';
 export * from '../contract/unit.js';

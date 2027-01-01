@@ -5,7 +5,6 @@ import { blockerOfCapability } from '@dsh-workbench/shared';
 import type { UnitBlockers } from '@dsh-workbench/shared';
 import type { CapabilityPayload } from '@dsh-workbench/shared';
 import type { ApiError } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { probeKeyOf, splitBlocker } from '@/shared/api/unit-board';
 
 import type { ResourceState } from '../data/use-api-resource';
@@ -83,7 +82,7 @@ export function useUnitBoard<TFeed extends CardFeed>(options: UnitBoardOptions<T
   const capabilityBlocker = gate.capability === null ? undefined : blockerOfCapability(gate.capability, t);
   const probe = useCapabilityProbe();
   const probeBusy = capabilityBlocker === undefined ? false : probe.checking;
-  const { busy: refreshing, settling } = useVisibleBusy(feed.refreshing || probeBusy, MIN_BUSY_MS);
+  const { busy: refreshing, settling } = useVisibleBusy(feed.refreshing || probeBusy);
 
   const probedFor = useRef<string | null>(null);
   const probeKey = probeKeyOf(feed.state.phase === 'error' ? feed.state.error : undefined);

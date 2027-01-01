@@ -9,7 +9,7 @@ import { RELEASE_PACKAGES } from '@dsh-workbench/shared/host-internal/supply';
 import { SELF_UPDATE_STATES } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { moduleVersionsHandler as moduleVersionsHandlerOf } from '../release/bundle-routes';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 
 const moduleVersionsHandler = (
   ...args: [

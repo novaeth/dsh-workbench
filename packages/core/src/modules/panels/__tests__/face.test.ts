@@ -22,7 +22,7 @@ import {
 } from '../unit';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host-internal/adapters';
 import { testAdaptersWith } from './test-adapters';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { panelsHost } from '../index';
 
 const adapters = testAdaptersWith({ root: () => dir, profile: () => profileDir });

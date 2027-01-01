@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { holdBusy } from '@dsh-workbench/shared';
+import { MIN_BUSY_MS, holdBusy } from '@dsh-workbench/shared';
 
 /**
  * 读数的相位：`idle` 还没开读 · `loading` 在飞 · `ready` 有值 · `error` 失败。
@@ -33,10 +33,10 @@ export function busyView(active: boolean, visible: boolean): BusyView {
 
 /**
  * 需要“最少转一会儿”的忙态时调用：`active` 变真立刻 `busy`；变假时若这次没转满 `floorMs`，`busy` 先挂着，
- * 这期间 `settling` 为真表示读数在回来的路上。`floorMs` 传共享包的 `MIN_BUSY_MS`，别自己编 ——
+ * 这期间 `settling` 为真表示读数在回来的路上。`floorMs` 默认共享包的 `MIN_BUSY_MS`，别自己编 ——
  * 取数几毫秒就回来时不挂这一会儿，用户看到的是“闪一下”，比不转更难读。
  */
-export function useVisibleBusy(active: boolean, floorMs: number): BusyView {
+export function useVisibleBusy(active: boolean, floorMs: number = MIN_BUSY_MS): BusyView {
   const [visible, setVisible] = useState(active);
   const since = useRef<number | null>(null);
 

@@ -8,7 +8,7 @@ import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data
 import { RECORD_STALE_MS } from '@dsh-workbench/shared/host-internal/diy';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
-import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { takeHeldNotices } from '@/shared/api/host/unit/notice';
 import { createDiyRig } from '../../__tests__/diy-harness';

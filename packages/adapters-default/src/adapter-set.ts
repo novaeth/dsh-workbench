@@ -6,9 +6,7 @@ import { runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { declaredPluginCommands, profileDirOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
-  createCommandReader,
   createDataReader,
-  createGitReader,
   createLibReader,
   opencliBrowserBridge,
   opencliCommandOf,
@@ -83,12 +81,6 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
     }),
     libs: createLibReader(),
     browserBridge: opencliBrowserBridge(ctx),
-    ...(seam === undefined
-      ? {}
-      : {
-          git: createGitReader({ seam, ...(logger === undefined ? {} : { logger }) }),
-          commands: createCommandReader({ seam, source: 'unit' }),
-        }),
     supply,
     profile: {
       dirOf: profileDirOf,

@@ -151,8 +151,6 @@ export function mountUnits(
     installable?: () => readonly string[];
     data?: DataReader;
     libs?: UnitMountDeps['libs'];
-    git?: UnitMountDeps['git'];
-    commands?: UnitMountDeps['commands'];
     probe?: UnitMountDeps['probe'];
     store?: UnitMountDeps['store'];
     bumpFacts?: UnitMountDeps['bumpFacts'];
@@ -260,8 +258,6 @@ export function mountUnits(
         ...(seam === undefined ? {} : { seam }),
         env: declaredEnvOf(host.manifest),
         ...(deps.libs === undefined ? {} : { libs: deps.libs }),
-        ...(deps.git === undefined ? {} : { git: deps.git }),
-        ...(deps.commands === undefined ? {} : { commands: deps.commands }),
         ...(deps.probe === undefined ? {} : { probe: deps.probe }),
         ...(deps.values === undefined ? {} : { values: deps.values }),
         ...(deps.bumpFacts === undefined ? {} : { bumpFacts: deps.bumpFacts }),

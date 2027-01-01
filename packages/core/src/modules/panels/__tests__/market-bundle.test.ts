@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { binNeedOf, libNeedOf } from '@dsh-workbench/shared/testing';
 import type { NeedState, UnitManifest } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';

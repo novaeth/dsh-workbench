@@ -3,7 +3,7 @@ import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 import { armRecordPage } from '../diy-record/diy-record';
 import { RECORD_ARM_SCRIPT, RECORD_ARM_SCRIPTS } from '../diy-record/diy-record-scripts';
 import { armFailureText } from '../diy-record/diy-record-text';
-import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 
 const WINDOWS_LINE_CAP = 8191;

@@ -1,5 +1,5 @@
 import { messageOf } from '@dsh-workbench/shared';
-import type { UnitManifest } from '@dsh-workbench/shared';
+import type { UnitManifest, UnitManifestsPayload } from '@dsh-workbench/shared';
 import { browserTimers, createStore, type TimerFns } from '@/kernel/client/store-kit';
 
 export interface ManifestReadProblem {
@@ -16,12 +16,10 @@ export interface UnitManifestsSnapshot {
 
 export type UnitManifestsTimers = TimerFns;
 
-export interface UnitManifestsResponse {
+export type UnitManifestsResponse = Partial<Omit<UnitManifestsPayload, 'ok'>> & {
   readonly ok?: boolean;
-  readonly manifests?: readonly UnitManifest[];
-  readonly installable?: readonly string[];
   readonly error?: unknown;
-}
+};
 
 export interface UnitManifestsOptions {
   readonly readManifests: (signal: AbortSignal) => Promise<UnitManifestsResponse>;

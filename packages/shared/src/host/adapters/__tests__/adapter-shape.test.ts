@@ -17,7 +17,7 @@ import {
 describe('适配器形状事实', () => {
   it('成员名、必填成员与身份字段只有一份清单', () => {
     expect(ADAPTER_MEMBERS).toEqual([
-      'data', 'libs', 'git', 'commands', 'browserBridge', 'supply', 'profile', 'probe', 'runtime', 'plugins',
+      'data', 'libs', 'browserBridge', 'supply', 'profile', 'probe', 'runtime', 'plugins',
     ]);
     expect(REQUIRED_ADAPTER_MEMBERS).toEqual(['data', 'supply', 'runtime']);
     expect(ADAPTER_IDENTITY_TEXT_FIELDS).toEqual(['id', 'version']);

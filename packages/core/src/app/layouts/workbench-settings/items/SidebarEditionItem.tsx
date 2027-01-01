@@ -9,7 +9,7 @@ import {
   SIDEBAR_EDITION_ROUTE,
 } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import type { Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+
 import { Button, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives';
 import { useApiResource } from '@/shared/hooks/data/use-api-resource';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
@@ -31,7 +31,7 @@ export function SidebarEditionItem({ t }: SidebarEditionItemProps): JSX.Element 
     resource: SIDEBAR_EDITION_RESOURCE,
     networkText: t('sidebarEdition.failed'),
   });
-  const busy = useVisibleBusy(write.busy, MIN_BUSY_MS);
+  const busy = useVisibleBusy(write.busy);
   const readFailed = snapshot.phase === 'error';
   const stored =
     snapshot.phase === 'ready' && snapshot.value !== undefined ? snapshot.value.preferred : undefined;

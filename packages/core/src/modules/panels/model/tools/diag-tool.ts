@@ -7,7 +7,7 @@ import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { diagSummary, now, originsOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
-import type { UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
+import type { UnitManifestRefusal } from '@dsh-workbench/shared';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
 import { portOf } from '@/kernel/host/host-ports';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag/diag-preflight';
@@ -180,7 +180,7 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
         ctx.logger?.warn?.(`[dsh-workbench] 读启动检查快照失败：${preflightError}`);
       }
       const health = portOf(ctx, UNIT_HEALTH_SERVICE);
-      let refusals: UnitRefusalRow[] = [];
+      let refusals: UnitManifestRefusal[] = [];
       let refusalsError: string | undefined;
       try {
         refusals = health === undefined ? [] : [...health.refusals()];

@@ -374,8 +374,8 @@ packages/core/src/
 | `PluginSurface` | `shared/host/adapters/port-types.ts` | 插件清单、已装插件合成单元、已声明插件命令（可选，旧 `probe` 位置兼容）；注册口用 `UnitOwnedFace` 类型化；与 `pluginMarket` 能力双向门控 |
 | `HostActions` | `shared/host/adapters/port-types.ts` | config sync / profile create 的 handler 与写动作，响应按协议类型化；由 core 直接 `createHostActions()` 组合，不是 `AdapterSet` 成员 |
 | `BrowserBridgePort` | `shared/host/adapters/browser-bridge.ts` | 顶层可选 `browserBridge` 成员：语义操作、14 个浏览器工具、可选 `capabilities`（`tools` / `record`） |
-| `LibReader` / `GitReader` / `CommandReader` | `shared/contract/{lib,git,command}.ts` | 三个可选读端口：本机库 / git / 命令面；挂在 `AdapterSet.libs` / `.git` / `.commands` |
-| `AdapterSet` | `shared/host/adapters/adapters.ts` | 上面这些端口的聚合，外加 `apiVersion` / `id` / `version`；核心必需 `data` / `supply` / `runtime`，可选 `libs` / `git` / `commands` / `browserBridge` / `profile` / `probe` / `plugins`；`AdapterOverride` 允许只给部分成员 |
+| `LibReader` | `shared/contract/readers/lib.ts` | 可选读端口：本机库；挂在 `AdapterSet.libs`，经 `libs.load` 取已装依赖并注入执行器 |
+| `AdapterSet` | `shared/host/adapters/adapters.ts` | 上面这些端口的聚合，外加 `apiVersion` / `id` / `version`；核心必需 `data` / `supply` / `runtime`，可选 `libs` / `browserBridge` / `profile` / `probe` / `plugins`；`AdapterOverride` 允许只给部分成员 |
 
 `AdapterSet` 是组合根交给业务的唯一适配器对象；`WorkbenchAdapters` 是保留的别名。
 `DataReader` 是模块作者最常用的端口；模块不 import adapter 包。

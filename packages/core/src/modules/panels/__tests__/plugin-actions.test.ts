@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { createPluginActions as createPluginActionsOf } from '../model/publish/plugin-actions';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import { fsSupply } from './fs-supply';
