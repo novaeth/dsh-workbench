@@ -109,7 +109,7 @@ describe('目标显示归约 targetDisplayOf', () => {
         row,
         activities: [
           entryOf({ status: 'succeeded', startedAt: 10 }),
-          entryOf({ target: 'spec:repo/@acme/mod', requestId: 'r2', status: 'failed', startedAt: 20 }),
+          entryOf({ target: 'spec:@acme/mod@1.0.0', requestId: 'r2', status: 'failed', startedAt: 20 }),
         ],
       }),
     );
@@ -308,11 +308,33 @@ describe('目标显示归约 targetDisplayOf', () => {
       inputOf({
         row,
         activities: [
-          entryOf({ target: 'spec:repo/@acme/mod', status: 'working', progress: STEP }),
+          entryOf({ target: 'spec:@acme/mod@1.0.0', status: 'working', progress: STEP }),
         ],
       }),
     );
     expect(display.progress?.step).toEqual(STEP);
+  });
+
+  it('★ 前缀同名的包不借用隔壁的 spec 进度', () => {
+    const activities = [entryOf({ target: 'spec:@acme/ab@1.2.0', status: 'working', progress: STEP })];
+    const row: MarketRow = rowOf({ id: 'a', titleKey: 'a', state: 'outdated', pkg: '@acme/a' });
+    const display = targetDisplayOf(inputOf({ row, activities }));
+    expect(display.progress).toBeUndefined();
+    expect(display.terminal).toBeUndefined();
+    const sibling: MarketRow = rowOf({ id: 'ab', titleKey: 'ab', state: 'outdated', pkg: '@acme/ab' });
+    expect(targetDisplayOf(inputOf({ row: sibling, activities })).progress?.step).toEqual(STEP);
+  });
+
+  it('★ 多条 spec 条目取本包最新的一条回填终态', () => {
+    const row: MarketRow = rowOf({ id: 'a', titleKey: 'a', state: 'outdated', pkg: '@acme/mod' });
+    const activities = [
+      entryOf({ target: 'spec:@acme/mod@1.0.0', requestId: 'r2', status: 'failed', startedAt: 20 }),
+      entryOf({ target: 'spec:@acme/mod@2.0.0', requestId: 'r3', status: 'failed', startedAt: 40 }),
+      entryOf({ target: 'spec:@acme/mod-extra@1.0.0', requestId: 'r4', status: 'failed', startedAt: 60 }),
+    ];
+    const display = targetDisplayOf(inputOf({ row, activities }));
+    expect(display.terminal).toBe('failed');
+    expect(display.at).toBe(40);
   });
 
   it('带 origin 的活动也写到 origin 目标', () => {

@@ -1,6 +1,6 @@
 import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { marketText, Spinner } from '@dsh-workbench/shared';
+import { installSpecPackageOf, marketText, Spinner } from '@dsh-workbench/shared';
 import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { Button, PluginArtworkDefault, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
 import { displayTitleOf, installBlockedOf, latestOfferOf, latestVersionOf, publishDateText } from './discover-view';
@@ -24,7 +24,7 @@ export interface DiscoverRowsProps {
 
 export function installingEntryOf(task: MarketAddTask | null, name: string): boolean {
   if (task === null || task.phase !== 'installing') return false;
-  return task.pkg === undefined ? task.spec.includes(name) : task.pkg === name;
+  return task.pkg === undefined ? installSpecPackageOf(task.spec) === name : task.pkg === name;
 }
 
 export function entryPendingOf(pending: Pending | null, name: string): Pending | null {

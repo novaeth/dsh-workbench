@@ -129,4 +129,29 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
     });
     expect(display.failures.map((one) => one.retry)).toEqual(['update']);
   });
+
+  it('★ spec 活动按解析出的包名归属：@acme/a 的行不接 @acme/ab 的进度', () => {
+    const activity = [
+      {
+        requestId: 'req-ab',
+        target: 'spec:@acme/ab@1.2.0',
+        kind: 'updating',
+        status: 'working',
+        landing: 'roster',
+        startedAt: 5,
+      },
+    ] as const;
+    const prefix = deriveMarketDisplay({
+      snapshot: snapshot({ activity: [...activity] }),
+      facts: { clientSessionStartedAt: 0 },
+      rows: [row({ id: 'a', pkg: '@acme/a', state: 'outdated' })],
+    });
+    expect(prefix.progress.has('unit:a')).toBe(false);
+    const own = deriveMarketDisplay({
+      snapshot: snapshot({ activity: [...activity] }),
+      facts: { clientSessionStartedAt: 0 },
+      rows: [row({ id: 'ab', pkg: '@acme/ab', state: 'outdated' })],
+    });
+    expect(own.progress.has('unit:ab')).toBe(true);
+  });
 });

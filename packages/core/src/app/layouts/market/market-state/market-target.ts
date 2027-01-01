@@ -2,6 +2,7 @@ import {
   isMarketTargetId,
   sharedIdOfTarget,
   sharedTargetOfRow,
+  specPackageOfTarget,
   targetBodyOfKind,
 } from '@dsh-workbench/shared';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
@@ -45,4 +46,8 @@ export function specOfTarget(target: string): string | undefined {
 
 export function pluginPkgOfTarget(target: string): string | undefined {
   return targetBodyOfKind(target, 'plugin');
+}
+
+export function specTargetOwnedBy(target: string, pkg: string | undefined): boolean {
+  return pkg !== undefined && pkg !== '' && specPackageOfTarget(target) === pkg;
 }

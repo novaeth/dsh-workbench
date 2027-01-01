@@ -18,3 +18,15 @@ export function newestActivityOf<T extends Pick<ActivityEntry, 'startedAt' | 're
   }
   return newest;
 }
+
+export function newestEntryOf<T extends Pick<ActivityEntry, 'startedAt'>>(
+  entries: Iterable<T>,
+  accept: (entry: T) => boolean,
+): T | undefined {
+  let newest: T | undefined;
+  for (const entry of entries) {
+    if (!accept(entry)) continue;
+    if (newest === undefined || entry.startedAt > newest.startedAt) newest = entry;
+  }
+  return newest;
+}

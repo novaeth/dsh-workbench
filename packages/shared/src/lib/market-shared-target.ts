@@ -1,3 +1,5 @@
+import { installSpecPackageOf } from './install-spec-source.js';
+
 export type MarketTargetKind = 'unit' | 'plugin' | 'shared' | 'spec' | 'workbench';
 
 const TARGET_PREFIXES: readonly { readonly kind: MarketTargetKind; readonly prefix: string }[] = [
@@ -82,4 +84,14 @@ export function sharedNameOfTarget(target: string): string | undefined {
   if (id === undefined) return undefined;
   const name = id.slice(id.indexOf(':') + 1);
   return name === '' ? undefined : name;
+}
+
+/**
+ * spec 目标指向哪个包：取 `spec:` 之后的正文，再按安装规格解析出包名。
+ * @param target 市场目标。
+ * @returns 是 spec 目标且解析出包名时给出包名，否则 undefined。
+ */
+export function specPackageOfTarget(target: string): string | undefined {
+  const spec = targetBodyOfKind(target, 'spec');
+  return spec === undefined ? undefined : installSpecPackageOf(spec);
 }

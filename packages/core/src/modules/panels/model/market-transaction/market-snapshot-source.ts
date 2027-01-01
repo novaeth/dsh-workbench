@@ -5,7 +5,7 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { installSpecPackageOf, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
+import { sharedNameOfTarget, specPackageOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
 import { marketSnapshotPluginOf } from '@dsh-workbench/shared/host-internal/profile';
 import { readUserRegistries } from '@dsh-workbench/shared/host-internal/supply';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
@@ -41,14 +41,8 @@ export interface MarketSnapshotSource {
   verify(targets: readonly string[]): Promise<readonly { readonly target: string; readonly installed: boolean }[]>;
 }
 
-function specPackageOf(target: string): string | undefined {
-  const spec = targetBodyOfKind(target, 'spec');
-  if (spec === undefined) return undefined;
-  return installSpecPackageOf(spec);
-}
-
 function specInstalled(target: string, modules: readonly ProfileModule[]): boolean {
-  const pkg = specPackageOf(target);
+  const pkg = specPackageOfTarget(target);
   return pkg !== undefined && modules.some((module) => module.pkg === pkg);
 }
 

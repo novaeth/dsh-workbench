@@ -36,7 +36,7 @@ import type { MarketRow } from './market-row-types';
 import { pendingRowOf, withPinnedRow, type Pending } from './market-pending-rows';
 import type { MarketNameMap } from './market-names';
 import { marketSections } from '../market-sections/market-sections';
-import { originTargetOf, rowIdOfEntry, targetIdOfRow, targetKindOf } from '../market-state/market-target';
+import { originTargetOf, rowIdOfEntry, specTargetOwnedBy, targetIdOfRow } from '../market-state/market-target';
 import { badgeOfRows } from '../display/market-display-helpers';
 import { targetDisplayOf } from './market-target-display';
 import { newestActivityOf } from './market-latest-activity';
@@ -98,6 +98,13 @@ export interface MarketDisplayInput {
   readonly names?: MarketNameMap | undefined;
 }
 
+function belongsToRow(entry: ActivityEntry, target: string, pkg: string | undefined): boolean {
+  const origin = originTargetOf(entry);
+  if (entry.target === target) return true;
+  if (origin !== undefined && origin !== entry.target && origin === target) return true;
+  return specTargetOwnedBy(entry.target, pkg);
+}
+
 function activitiesOf(
   target: string,
   row: MarketRow | undefined,
@@ -105,12 +112,7 @@ function activitiesOf(
 ): ActivityEntry[] {
   const main = row !== undefined && row.kind !== 'plugin' && row.kind !== 'workbench';
   const pkg = main ? row.pkg : undefined;
-  return latest.filter((entry) => {
-    const origin = originTargetOf(entry);
-    if (entry.target === target) return true;
-    if (origin !== undefined && origin !== entry.target && origin === target) return true;
-    return pkg !== undefined && pkg !== '' && targetKindOf(entry.target) === 'spec' && entry.target.includes(pkg);
-  });
+  return latest.filter((entry) => belongsToRow(entry, target, pkg));
 }
 
 function readsOf(

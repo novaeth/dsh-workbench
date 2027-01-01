@@ -35,9 +35,9 @@ lib/optional.js optionalOf
 lib/git-address.js gitAddressOf gitTransportCandidates
 lib/git-install-spec.js gitInstallSpecOf gitInstallUrlOf marketInstallOf
 lib/install-outcome.js installFailureTextOf installOutcomeOf installVerdictPhraseOf
-lib/install-spec-source.js installSpecPackageOf installSpecSourceOf localSpecPathOf marketPackageNameOf
+lib/install-spec-source.js installSpecSourceOf localSpecPathOf marketPackageNameOf
 lib/market-activity-outcome.js activityOutcomeOf isTerminalActivityStatus
-lib/market-shared-target.js sharedNameOfTarget targetBodyOfKind targetKindOf
+lib/market-shared-target.js sharedNameOfTarget specPackageOfTarget targetBodyOfKind targetKindOf
 lib/market-source-capabilities.js sourceCapabilitiesOf
 lib/market-status.js marketStatus
 lib/registry-address.js normalizeRegistry registryAddressOf sameRegistry

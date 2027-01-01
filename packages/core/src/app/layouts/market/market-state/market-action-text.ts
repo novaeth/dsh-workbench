@@ -1,5 +1,4 @@
-import type { Translate } from '@dsh-workbench/shared';
-import { specNameOf } from '../add/add-module-text';
+import { specPackageOfTarget, type Translate } from '@dsh-workbench/shared';
 import type { MarketActionSeed } from './market-action-adoption';
 import type { MarketAddTaskSeed, MarketAddTaskTexts } from '../market-detail/market-add-task-types';
 import { toastTextOf } from '../market-rows/market-view-text';
@@ -8,7 +7,7 @@ import { targetBodyOf, targetKindOf } from './market-target';
 
 function actionLabelOfTarget(target: string): string {
   const kind = targetKindOf(target);
-  if (kind === 'spec') return specNameOf(targetBodyOf(target)) ?? target;
+  if (kind === 'spec') return specPackageOfTarget(target) ?? target;
   if (kind === 'workbench') return target;
   return targetBodyOf(target);
 }

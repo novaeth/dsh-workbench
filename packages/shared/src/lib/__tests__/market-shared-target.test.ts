@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sharedIdOfTarget, sharedNameOfTarget, sharedTargetOf } from '../market-shared-target';
+import { sharedIdOfTarget, sharedNameOfTarget, sharedTargetOf, specPackageOfTarget } from '../market-shared-target';
 
 describe('shared 依赖 target', () => {
   it('三种依赖前缀原样保留，不再拼成 shared:lib:bin:', () => {
@@ -24,5 +24,20 @@ describe('shared 依赖 target', () => {
     expect(sharedIdOfTarget('unit:cmdb')).toBeUndefined();
     expect(sharedNameOfTarget('plugin:@acme/notes')).toBeUndefined();
     expect(sharedNameOfTarget('shared:gitops')).toBeUndefined();
+  });
+});
+
+describe('spec 目标指向的包名', () => {
+  it('spec 正文按安装规格解析：带版本与作用域的包名剥掉版本', () => {
+    expect(specPackageOfTarget('spec:@acme/a@1.0.0')).toBe('@acme/a');
+    expect(specPackageOfTarget('spec:@acme/ab@1.2.0')).toBe('@acme/ab');
+    expect(specPackageOfTarget('spec:foo-bar@2.0.0')).toBe('foo-bar');
+  });
+
+  it('不是 spec 目标或 spec 为空就没有包名', () => {
+    expect(specPackageOfTarget('unit:a')).toBeUndefined();
+    expect(specPackageOfTarget('plugin:@acme/ab')).toBeUndefined();
+    expect(specPackageOfTarget('spec:')).toBeUndefined();
+    expect(specPackageOfTarget('spec:   ')).toBeUndefined();
   });
 });

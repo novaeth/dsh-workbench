@@ -284,6 +284,12 @@ describe('发现页入口的进行中状态', () => {
     expect(installingEntryOf(null, '@a/module-alpha')).toBe(false);
   });
 
+  it('★ 前缀同名的包不算安装中', () => {
+    const pendingTask = task({ pkg: undefined, spec: '@a/module-alpha-beta@1.0.0' });
+    expect(installingEntryOf(pendingTask, '@a/module-alpha')).toBe(false);
+    expect(installingEntryOf(pendingTask, '@a/module-alpha-beta')).toBe(true);
+  });
+
   it('行上动作在跑时，发现页同一模块也显示进行中', () => {
     const pending = {
       id: 'module-alpha',

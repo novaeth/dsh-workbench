@@ -7,8 +7,9 @@ import type {
 import { progressStepOf } from '../display/market-display-helpers';
 import { depSettledOf } from '../failure/market-failure-latest';
 import { awaitingVerificationOf } from '../market-state/market-awaiting';
-import { newestSpecEntryOf, terminalOfEntry } from '../market-state/market-terminal';
-import { originTargetOf, targetKindOf } from '../market-state/market-target';
+import { terminalOfEntry } from '../market-state/market-terminal';
+import { originTargetOf, specTargetOwnedBy, targetKindOf } from '../market-state/market-target';
+import { newestEntryOf } from './market-latest-activity';
 import type { ClientFacts, MarketProgress, MarketProgressPhase, TerminalState } from './market-display-types';
 import type { MarketRow } from './market-row-types';
 import { WORKBENCH_ROW_ID } from './market-workbench-row';
@@ -101,7 +102,7 @@ function applySpecBackfill(state: TargetState, input: TargetDisplayInput): void 
   const row = input.row;
   if (row === undefined || row.kind === 'plugin' || row.kind === 'workbench') return;
   if (targetKindOf(input.target) !== 'unit') return;
-  const spec = newestSpecEntryOf(row, new Map(input.activities.map((entry) => [entry.target, entry])));
+  const spec = newestEntryOf(input.activities, (entry) => specTargetOwnedBy(entry.target, row.pkg));
   if (spec === undefined) return;
   const direct = input.activities.find((entry) => entry.target === input.target);
   if (direct !== undefined && direct.startedAt > spec.startedAt) return;
@@ -240,7 +241,7 @@ function applySpecAlias(state: TargetState, input: TargetDisplayInput): void {
   const pkg = input.pkg ?? input.row.pkg;
   if (pkg === undefined) return;
   for (const entry of input.activities) {
-    if (!entry.target.includes(pkg)) continue;
+    if (!specTargetOwnedBy(entry.target, pkg)) continue;
     const progress = specProgressOf(input, entry);
     if (progress !== undefined) {
       state.progress = progress;
