@@ -3,7 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from '../market-rows/market-row-types';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
 
 export interface MarketRowCheckControl {
   readonly onCheck: () => void;

@@ -9,7 +9,7 @@ import type { MarketAddTask } from '../../rightbar/market-state/market-add-task'
 import { progressKeyOf } from '../../rightbar/market-state/market-action-spec';
 import type { Pending } from '../../rightbar/market-rows/market-pending-rows';
 import { useMarketTransient } from '../../rightbar/market-state/market-transient-state';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 const ICON = 36;
 

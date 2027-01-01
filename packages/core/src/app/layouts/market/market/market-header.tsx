@@ -9,7 +9,7 @@ import {
 import { MarketRefreshButton } from './market-check';
 import { MarketTaskPill } from './market-task-pill';
 import type { AddTaskStatus } from '../add/use-add-task';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 type SegmentedTabsProps<Value extends string> = Parameters<typeof SegmentedTabs<Value>>[0];
 

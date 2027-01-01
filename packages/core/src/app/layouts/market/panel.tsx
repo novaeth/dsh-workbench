@@ -30,7 +30,7 @@ import type { AddModulePreset } from './add/use-add-module';
 import { AddTaskProvider, useAddTaskEntry } from './add/use-add-task';
 import type { MarketAddTaskModule } from '../rightbar/market-state/market-add-task';
 import { useRuntimeSidebarEdition } from '@/app/layouts/sidebar/edition';
-import styles from './MarketPage.module.css';
+import styles from './market-shared.module.css';
 
 export const MARKET_PANEL_ID = 'workbench-market';
 

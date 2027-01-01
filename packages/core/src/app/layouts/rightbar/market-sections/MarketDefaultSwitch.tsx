@@ -2,7 +2,7 @@ import { Fragment, createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Tip } from '@/shared/components/Tip';
-import styles from '../../market/MarketPage.module.css';
+import rightStyles from '../market-rightbar.module.css';
 import { MarketDefaultConfirm } from './MarketDefaultConfirm';
 
 export function MarketDefaultSwitch({
@@ -34,7 +34,7 @@ export function MarketDefaultSwitch({
   return (
     <>
       <Tip label={hint}>
-        <span className={styles.marketSwitchSeat}>
+        <span className={rightStyles.marketSwitchSeat}>
           <Switch
             checked={shownDefault}
             disabled={disabled}

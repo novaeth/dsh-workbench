@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { DetailTab } from '../../market/detail/detail-tabs';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
 
 export interface InstalledDetailCommonProps {
   readonly tab?: DetailTab | undefined;

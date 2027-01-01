@@ -5,7 +5,7 @@ import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
 import { SHARED_DOT, type SharedState } from '../market-detail/market-shared-rows';
 import { sharedStateTextOf } from '../market-rows/market-row-state';
 import { packageIcon, type PackageKind } from '../market-rows/market-row-icon';
-import styles from '../../market/MarketPage.module.css';
+import rightStyles from '../market-rightbar.module.css';
 
 export interface DependencyLineProps {
   readonly t: Translate;
@@ -38,17 +38,17 @@ export function DependencyLine({
         : (version.installed ?? version.latest ?? '');
   return (
     <>
-      <span className={styles.marketIcon} aria-hidden="true">
+      <span className={rightStyles.marketIcon} aria-hidden="true">
         {kind === undefined ? null : packageIcon(kind)}
       </span>
-      <div className={styles.marketMain}>
-        <span className={styles.marketName}>
+      <div className={rightStyles.marketMain}>
+        <span className={rightStyles.marketName}>
           {onOpen === undefined ? (
             label
           ) : (
             <button
               type="button"
-              className={styles.marketNameOpen}
+              className={rightStyles.marketNameOpen}
               aria-label={t('panels.market.openDetail', { name: label })}
               onClick={onOpen}
             >
@@ -56,22 +56,22 @@ export function DependencyLine({
             </button>
           )}
           {versionText === undefined || versionText === '' ? null : (
-            <span className={styles.marketVersion}>{versionText}</span>
+            <span className={rightStyles.marketVersion}>{versionText}</span>
           )}
         </span>
-        <span className={styles.marketStatus}>
+        <span className={rightStyles.marketStatus}>
           {state === 'checking' ? (
             <Spinner size={14} />
           ) : (
             <StateDot state={SHARED_DOT[state]} size={9} />
           )}
-          <span className={styles.marketStateText}>
+          <span className={rightStyles.marketStateText}>
             {stateText ?? sharedStateTextOf(state, t)}
           </span>
           {note === undefined ? null : (
             <>
-              <span className={styles.marketSep} aria-hidden="true">·</span>
-              <span className={styles.marketReason}>{note}</span>
+              <span className={rightStyles.marketSep} aria-hidden="true">·</span>
+              <span className={rightStyles.marketReason}>{note}</span>
             </>
           )}
         </span>

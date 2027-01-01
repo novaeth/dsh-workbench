@@ -1,6 +1,6 @@
 import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 import { FactRows, type FactRowItem } from '../fact-rows';
 
 export function detailFacts({

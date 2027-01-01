@@ -6,7 +6,7 @@ import {
   IconSearchOutlineRegular,
   Input,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export interface DiscoverSearchProps {
   readonly t: Translate;

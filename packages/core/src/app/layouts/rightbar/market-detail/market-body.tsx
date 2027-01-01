@@ -23,7 +23,7 @@ import {
   marketSceneCardsOf,
   type MarketSceneCardSeat,
 } from '../failure/market-failure-seat';
-import styles from '../../market/MarketPage.module.css';
+import rightStyles from '../market-rightbar.module.css';
 
 const NO_ROWS: readonly MarketRow[] = [];
 
@@ -34,7 +34,7 @@ function failureSeat(
 ) {
   if (card.kind !== 'card') return null;
   return (
-    <div className={styles.marketFailureSeat}>
+    <div className={rightStyles.marketFailureSeat}>
       <FailureCard
         t={t}
         model={card.model}
@@ -139,7 +139,7 @@ export function MarketBody({
   return (
     <>
       {cards.list.kind === 'none' && notice !== null ? (
-        <div className={styles.marketNote}>
+        <div className={rightStyles.marketNote}>
           {notice}
           {noticeAction !== undefined && onNoticeAction !== undefined ? (
             <Button type="button" size="sm" variant="ghost" onClick={onNoticeAction}>
@@ -183,7 +183,7 @@ export function MarketBody({
         />
       )}
       {installedRows.length === 0 && readFailure === null && pendingSection === undefined ? (
-        <div className={styles.marketEmptyInline}>
+        <div className={rightStyles.marketEmptyInline}>
           <MarketEmpty t={t} {...(onBuildModule === undefined ? {} : { onBuildModule })} />
         </div>
       ) : null}

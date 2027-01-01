@@ -1669,3 +1669,4 @@ pnpm run check:gates:target
 | ADR-0424 | `packages/shared/src/contract/guards.ts` | 新增 rawText / textOrUndefined / looseRecordOf / stringsOf / nonEmptyStringsOf，17 个文件的本地副本收口为导入；wireTextOf / manifestStringsOf 保留但显式命名 |
 | ADR-0425 | `packages/shared/src/api/dsh.ts` | dsh 宿主服务句柄表补齐 DshLlm / DshLlmStreamChunk / DshSystemPrompt / DshToolRegistryView / DshDefaultModel / DshAttachmentStore，消费方去影子 interface 与 as unknown as |
 | ADR-0426 | `packages/core/src/app/layouts/rightbar/market-sections/market-section.tsx` | 市场右栏 MarketSection / MarketLine / MarketRowControls 改收 MarketViewCommon / MarketSectionSpec / 行 view 对象，props 收至 2~3 格 |
+| ADR-0427 | `packages/core/src/app/layouts/rightbar/market-rightbar.module.css` | 市场页 CSS 改名 market-shared 只留真共享类，31 个右栏专用类搬回 rightbar 组件直接引用 |

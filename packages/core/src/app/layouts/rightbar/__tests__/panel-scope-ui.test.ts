@@ -29,7 +29,7 @@ const INTERNAL = ['外壳', '协议', '声明', '清单', 'apiVersion'];
 
 describe('面板与市场两屏的样式口径', () => {
   const modulesCss = read('shell/ModulesPage.module.css');
-  const marketCss = read('../market/MarketPage.module.css');
+  const marketCss = read('../rightbar/market-rightbar.module.css');
 
   it('★ 没启用的整条压暗，悬停时恢复原亮度', () => {
     expect(modulesCss).toMatch(/\.rowOff \{\s*opacity: 0\.55;\s*\}/);

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const CSS = read('MarketPage.module.css');
+const CSS = read('market-shared.module.css');
 
 describe('macOS 桌面：市场页对齐官方插件页顶部适配', () => {
   it('★ 页头与详情页头默认 28，其它平台不叠加窗口顶带', () => {

@@ -2,7 +2,7 @@ import { Fragment, createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { marketBranchOk } from '@dsh-workbench/shared';
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export interface DiscoverInitDialogProps {
   readonly t: Translate;

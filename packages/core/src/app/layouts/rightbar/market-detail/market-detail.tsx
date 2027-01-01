@@ -22,7 +22,8 @@ import { CopyAgentButton } from './market-copy-button';
 import { detailFacts } from '../../market/detail/detail-facts';
 import { DetailShell } from '../../market/detail/detail-shell';
 import { installedDescription, type InstalledDetailCommonProps } from './installed-detail-parts';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
+import rightStyles from '../market-rightbar.module.css';
 
 const DEPENDENCY_ICON_KIND: Readonly<Record<DetailDependency['kind'], PackageKind>> = {
   extension: 'plugin',
@@ -202,9 +203,9 @@ function dependenciesSectionOf(
       {dependencies.length === 0 ? (
         <p className={styles.discoverMuted}>{t(emptyKey)}</p>
       ) : (
-        <ul className={styles.marketListFlat}>
+        <ul className={rightStyles.marketListFlat}>
           {dependencies.map((need) => (
-            <li key={`${need.kind}:${need.name}`} className={styles.marketRow}>
+            <li key={`${need.kind}:${need.name}`} className={rightStyles.marketRow}>
               <DependencyLine
                 t={t}
                 kind={DEPENDENCY_ICON_KIND[need.kind]}
@@ -226,7 +227,7 @@ function dependenciesSectionOf(
                   ...(need.optional === true ? [t('panels.market.depOptional')] : []),
                 ].join(t('panels.market.listSeparator'))}
               />
-              <div className={styles.marketEnd}>
+              <div className={rightStyles.marketEnd}>
                 {need.command === undefined && (need.status === 'outdated' || need.status === 'unsatisfied') ? (
                   <CopyAgentButton t={t} prompt={depCopyPromptOf(t, row, need)} />
                 ) : (

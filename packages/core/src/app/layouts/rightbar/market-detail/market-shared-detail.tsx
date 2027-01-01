@@ -19,7 +19,7 @@ import { detailFacts } from '../../market/detail/detail-facts';
 import { DetailShell, useDetailTab } from '../../market/detail/detail-shell';
 import { installedDescription, type InstalledDetailCommonProps } from './installed-detail-parts';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
 import type {
   MarketActionsView,
   MarketDetailView,

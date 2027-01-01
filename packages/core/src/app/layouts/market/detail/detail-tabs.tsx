@@ -1,6 +1,6 @@
 import { createElement as h } from 'react';
 import type { KeyboardEvent } from 'react';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export type DetailTab = 'overview' | 'readme' | 'changelog';
 

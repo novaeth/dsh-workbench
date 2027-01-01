@@ -6,7 +6,8 @@ import { actionLabelKey, isHighlightAction, progressKeyOf } from '../market-stat
 import type { Pending } from '../market-rows/market-pending-rows';
 import { progressLabelOf, progressRowStepText } from '../market-rows/market-progress-text';
 import type { MarketProgress } from '../market-rows/market-display';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
+import rightStyles from '../market-rightbar.module.css';
 import type { MarketRowAction } from '../market-rows/market-rows';
 
 export function SharedActions({
@@ -29,7 +30,7 @@ export function SharedActions({
     <span className={styles.marketProgress}>
       <Spinner size={14} />
       {progressLabelOf(t, progress)}
-      {stepText === null ? null : <span className={styles.marketStep}>{stepText}</span>}
+      {stepText === null ? null : <span className={rightStyles.marketStep}>{stepText}</span>}
     </span>
   ) : running !== null ? (
     <span className={styles.marketProgress}>
@@ -37,14 +38,14 @@ export function SharedActions({
       {t(progressKeyOf(undefined, running.action))}
     </span>
   ) : actions.length === 0 ? null : (
-    <span className={styles.marketActions}>
+    <span className={rightStyles.marketActions}>
       {actions.map((action) => (
         <Button
           key={action}
           type="button"
           size="sm"
           variant="outline"
-          className={isHighlightAction(action) ? styles.marketUpdateAction : undefined}
+          className={isHighlightAction(action) ? rightStyles.marketUpdateAction : undefined}
           disabled={locked}
           onClick={() => onAct(action)}
         >

@@ -1,7 +1,8 @@
 import { createElement as h } from 'react';
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
 import { IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
+import rightStyles from '../market-rightbar.module.css';
 
 export interface MarketDetailTopProps {
   readonly t: Translate;
@@ -25,12 +26,12 @@ export function MarketDetailTop({
   wrap = true,
 }: MarketDetailTopProps) {
   return (
-    <div className={styles.discoverDetailTop}>
-      <button type="button" className={styles.discoverCrumb} onClick={onBack}>
-        <IconChevronDownOutlineRegular className={styles.discoverCrumbIcon} aria-hidden="true" />
+    <div className={rightStyles.discoverDetailTop}>
+      <button type="button" className={rightStyles.discoverCrumb} onClick={onBack}>
+        <IconChevronDownOutlineRegular className={rightStyles.discoverCrumbIcon} aria-hidden="true" />
         <span>{t(backLabelKey)}</span>
       </button>
-      <div className={`${styles.discoverDetailHead} ${wrap ? styles.marketDetailHead : ''}`.trim()}>
+      <div className={`${rightStyles.discoverDetailHead} ${wrap ? rightStyles.marketDetailHead : ''}`.trim()}>
         <span className={styles.discoverArtwork} aria-hidden="true">
           {icon}
         </span>

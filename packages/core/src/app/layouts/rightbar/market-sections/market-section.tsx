@@ -41,7 +41,8 @@ import {
   marketRowSeatOf,
   type MarketFailureSeat,
 } from '../failure/market-failure-seat';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
+import rightStyles from '../market-rightbar.module.css';
 
 
 export function MarketRowFailure({
@@ -58,7 +59,7 @@ export function MarketRowFailure({
   if (seat === null) return null;
   if (seat.approval !== null && onApprove !== undefined) {
     return (
-      <div className={styles.marketFailureSeat}>
+      <div className={rightStyles.marketFailureSeat}>
         <BuildApproval
           t={t}
           packages={seat.approval.approvedBuilds}
@@ -69,7 +70,7 @@ export function MarketRowFailure({
     );
   }
   return (
-    <div className={styles.marketFailureSeat}>
+    <div className={rightStyles.marketFailureSeat}>
       <FailureCard
         t={t}
         model={seat.model}
@@ -139,22 +140,22 @@ export function MarketRowControls({
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {progressLabelOf(t, progress)}
-          {shownStep === null ? null : <span className={styles.marketStep}>{shownStep}</span>}
-          {slowText === null ? null : <span className={styles.marketReason}>{slowText}</span>}
+          {shownStep === null ? null : <span className={rightStyles.marketStep}>{shownStep}</span>}
+          {slowText === null ? null : <span className={rightStyles.marketReason}>{slowText}</span>}
         </span>
       ) : running !== null && !(awaitingRestart && actionSpecOf(running.action).swapUntil) ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {t(progressKeyOf(row, running.action))}
-          {selfStep === null ? null : <span className={styles.marketStep}>{selfStep}</span>}
-          {selfSlow === null ? null : <span className={styles.marketReason}>{selfSlow}</span>}
+          {selfStep === null ? null : <span className={rightStyles.marketStep}>{selfStep}</span>}
+          {selfSlow === null ? null : <span className={rightStyles.marketReason}>{selfSlow}</span>}
         </span>
       ) : selfStep !== null ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {t('panels.market.updating')}
-          <span className={styles.marketStep}>{selfStep}</span>
-          {selfSlow === null ? null : <span className={styles.marketReason}>{selfSlow}</span>}
+          <span className={rightStyles.marketStep}>{selfStep}</span>
+          {selfSlow === null ? null : <span className={rightStyles.marketReason}>{selfSlow}</span>}
         </span>
       ) : row.signals.includes('retry') && onRetry !== undefined ? (
         <Button type="button" size="sm" variant="outline" disabled={locked} onClick={onRetry}>
@@ -163,7 +164,7 @@ export function MarketRowControls({
       ) : actions.length === 0 ? (
         <MarketRowCheck t={t} row={row} control={check} locked={locked} />
       ) : (
-        <span className={styles.marketActions}>
+        <span className={rightStyles.marketActions}>
           {actions.map((action) => {
             const spec = actionSpecOf(action);
             if (spec.shape.control === 'copy-agent') {
@@ -177,7 +178,7 @@ export function MarketRowControls({
                 type="button"
                 size="sm"
                 variant="outline"
-                className={danger ? 'wb-dangerAction' : update ? styles.marketUpdateAction : undefined}
+                className={danger ? 'wb-dangerAction' : update ? rightStyles.marketUpdateAction : undefined}
                 icon={danger ? <IconTrashOutlineRegular size={13} /> : undefined}
                 aria-label={
                   danger ? t('panels.market.uninstallLabel', { name: marketRowTitle(row, t) }) : undefined
@@ -300,17 +301,17 @@ function MarketLine({ row, view }: { readonly row: MarketRow; readonly view: Mar
   const retry =
     seat.kind === 'none' ? undefined : marketRetryRunOf(seat.retry, { onAct, onRecheck });
   return (
-    <li className={styles.marketRow} data-open={clickable ? 'true' : undefined}>
-      <span className={styles.marketIcon} aria-hidden="true">
+    <li className={rightStyles.marketRow} data-open={clickable ? 'true' : undefined}>
+      <span className={rightStyles.marketIcon} aria-hidden="true">
         {packageIcon(marketRowKind(row))}
       </span>
 
-      <div className={styles.marketMain}>
-        <span className={styles.marketName}>
+      <div className={rightStyles.marketMain}>
+        <span className={rightStyles.marketName}>
           {clickable ? (
             <button
               type="button"
-              className={styles.marketNameOpen}
+              className={rightStyles.marketNameOpen}
               aria-label={t('panels.market.openDetail', { name: title })}
               onClick={() => onOpenDetail?.(row.id)}
             >
@@ -320,7 +321,7 @@ function MarketLine({ row, view }: { readonly row: MarketRow; readonly view: Mar
             title
           )}
           {row.version === undefined ? null : (
-            <span className={styles.marketVersion}>
+            <span className={rightStyles.marketVersion}>
               {row.version.installed !== undefined &&
               row.version.latest !== undefined &&
               row.version.installed !== row.version.latest
@@ -332,7 +333,7 @@ function MarketLine({ row, view }: { readonly row: MarketRow; readonly view: Mar
             </span>
           )}
           {row.local === true ? (
-            <span className={styles.marketLocalTag}>{t('panels.market.localMark')}</span>
+            <span className={rightStyles.marketLocalTag}>{t('panels.market.localMark')}</span>
           ) : null}
         </span>
         <MarketLineStatus
@@ -346,7 +347,7 @@ function MarketLine({ row, view }: { readonly row: MarketRow; readonly view: Mar
         />
       </div>
 
-      <div className={styles.marketEnd}>
+      <div className={rightStyles.marketEnd}>
         <MarketRowControls
           row={row}
           view={{
@@ -364,7 +365,7 @@ function MarketLine({ row, view }: { readonly row: MarketRow; readonly view: Mar
       </div>
 
       {seat.kind === 'problem' ? (
-        <div className={styles.marketFailureSeat}>
+        <div className={rightStyles.marketFailureSeat}>
           <FailureCard
             t={t}
             model={seat.model}
@@ -403,18 +404,18 @@ export function MarketSection({
   };
   const { t } = rowView;
   return (
-    <section className={styles.marketSection}>
+    <section className={rightStyles.marketSection}>
       {titleKey === undefined ? null : (
-        <div className={styles.marketSectionHead}>
-          <h2 className={styles.marketSectionTitle}>{t(titleKey)}</h2>
+        <div className={rightStyles.marketSectionHead}>
+          <h2 className={rightStyles.marketSectionTitle}>{t(titleKey)}</h2>
           {titleNote === undefined ? null : titleNote}
           {headAction === undefined ? null : (
-            <span className={styles.marketSectionAction}>{headAction}</span>
+            <span className={rightStyles.marketSectionAction}>{headAction}</span>
           )}
         </div>
       )}
       {rows.length === 0 ? null : (
-        <ul className={styles.marketList}>
+        <ul className={rightStyles.marketList}>
           {rows.map((row) => (
             <MarketLine key={row.id} row={row} view={rowView} />
           ))}

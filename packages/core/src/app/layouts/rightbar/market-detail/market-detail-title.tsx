@@ -3,7 +3,8 @@ import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Translate } from '@dsh-workbench/shared';
 import type { TerminalState } from '../market-rows/market-display';
 import { TERMINAL_KEY, toneOfTerminal } from '../market-state/market-terminal';
-import styles from '../../market/MarketPage.module.css';
+import styles from '../../market/market-shared.module.css';
+import rightStyles from '../market-rightbar.module.css';
 
 export function marketDetailTitle({
   t,
@@ -22,7 +23,7 @@ export function marketDetailTitle({
 }) {
   return (
     <div className={styles.discoverTitleRow}>
-      <h3 className={styles.discoverDetailTitle}>{title}</h3>
+      <h3 className={rightStyles.discoverDetailTitle}>{title}</h3>
       {version === undefined ? null : <Tag tone="neutral">{version}</Tag>}
       {state}
       {terminal === undefined || TERMINAL_KEY[terminal] === undefined ? null : (

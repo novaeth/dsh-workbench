@@ -13,7 +13,7 @@ import {
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { sourceStateOf } from './discover-view';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export interface DiscoverSourceItemProps {
   readonly t: Translate;

@@ -3,7 +3,7 @@ import type { ReactNode, Translate } from '@dsh-workbench/shared';
 import { MarketDetailTop } from '../../rightbar/market-detail/market-detail-top';
 import { DiscoverDocPanel } from '../discover/discover-doc';
 import { DetailTabs, detailTabItems, type DetailTab } from './detail-tabs';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export type DetailShellVariant = 'installed' | 'shared' | 'discover';
 

@@ -7,7 +7,7 @@ import {
   PluginArtworkDefault,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export function DiscoverSkeleton({ label }: { readonly label: string }) {
   return (

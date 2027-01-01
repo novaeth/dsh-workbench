@@ -4,7 +4,7 @@ import {
   createBorderGlowController,
   type BorderGlowController,
 } from './market-task-glow';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);

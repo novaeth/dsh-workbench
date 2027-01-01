@@ -4,7 +4,7 @@ import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/co
 import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import { installBlockedOf, latestVersionOf, offerOf, publishDateText } from './discover-view';
 import { useAddTask } from '../add/use-add-task';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export interface DiscoverVersionsProps {
   readonly t: Translate;

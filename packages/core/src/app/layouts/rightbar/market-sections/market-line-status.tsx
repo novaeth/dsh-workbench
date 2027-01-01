@@ -7,13 +7,13 @@ import type { MarketProgress, TerminalState } from '../market-rows/market-displa
 import { marketDotOf, stateTextOf } from '../market-rows/market-rows';
 import { problemCardCarriesNote } from '../failure/market-problem-card';
 import { terminalTextOf } from '../market-state/market-terminal';
-import styles from '../../market/MarketPage.module.css';
+import rightStyles from '../market-rightbar.module.css';
 
 function Reason({ children }: { readonly children: ReactNode }) {
   return (
     <>
-      <span className={styles.marketSep} aria-hidden="true">·</span>
-      <span className={styles.marketReason}>{children}</span>
+      <span className={rightStyles.marketSep} aria-hidden="true">·</span>
+      <span className={rightStyles.marketReason}>{children}</span>
     </>
   );
 }
@@ -53,7 +53,7 @@ export function MarketLineStatus({
       : t(row.note.key, row.note.params);
   if (running && noteText === null) return null;
   return (
-    <span className={styles.marketStatus} data-terminal={terminal}>
+    <span className={rightStyles.marketStatus} data-terminal={terminal}>
       {running ? null : (
         <>
           {row.state === 'checking' ? (
@@ -61,7 +61,7 @@ export function MarketLineStatus({
           ) : (
             <StateDot state={marketDotOf(row)} size={9} />
           )}
-          <span className={styles.marketStateText}>{stateText}</span>
+          <span className={rightStyles.marketStateText}>{stateText}</span>
           {terminalText === undefined ? null : <Reason>{terminalText}</Reason>}
           {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
           {row.rowHint === undefined ? null : (

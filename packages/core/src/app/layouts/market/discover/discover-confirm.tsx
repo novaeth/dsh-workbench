@@ -14,7 +14,7 @@ import { DiscoverTransport } from './discover-transport';
 import { MarketIcon } from './discover-rows';
 import { useGitTransport } from './use-git-transport';
 import { useAddTask } from '../add/use-add-task';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export type DiscoverChoice = {
   readonly entry: DiscoverEntry;

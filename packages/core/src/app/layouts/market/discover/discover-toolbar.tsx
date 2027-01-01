@@ -15,7 +15,7 @@ import { DiscoverSearch } from './discover-search';
 import type { DiscoverSort } from './discover-view';
 import { sourceLabelsOf } from './discover-view';
 import type { DiscoverQueryFace, DiscoverSourcesFace } from '../discover-faces';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export interface DiscoverToolbarProps {
   readonly query: DiscoverQueryFace;

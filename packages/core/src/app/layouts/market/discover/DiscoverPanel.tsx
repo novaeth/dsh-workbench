@@ -19,7 +19,7 @@ import { useDiscover } from './use-discover';
 import type { DiscoverQueryFace } from '../discover-faces';
 import type { AddModulePreset } from '../add/use-add-module';
 import { sourceLabelsOf, unfiltered } from './discover-view';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 type ReadFailureInput = Pick<DiscoverQueryFace, 'loading' | 'problem' | 'payload'>;
 

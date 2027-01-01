@@ -11,7 +11,7 @@ import {
 import type { DiscoverSourcesFace } from '../discover-faces';
 import { DiscoverLoading } from './discover-states';
 import { DiscoverSourceConfirm, DiscoverSourceItem } from './discover-source-item';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export interface DiscoverSourcesDialogProps {
   readonly t: Translate;

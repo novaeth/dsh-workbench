@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Pill } from '@deepseek-ai/dsh-client-ui-primitives';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 export interface DiscoverCategoriesProps {
   readonly t: Translate;

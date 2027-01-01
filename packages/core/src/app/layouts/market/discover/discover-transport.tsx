@@ -4,7 +4,7 @@ import { TextField } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { GitTransportState, TransportProbe } from './use-git-transport';
 import { DiscoverNotice } from './discover-states';
-import styles from '../MarketPage.module.css';
+import styles from '../market-shared.module.css';
 
 function stateText(t: Translate, state: TransportProbe): string {
   if (state === 'ok') return '';
