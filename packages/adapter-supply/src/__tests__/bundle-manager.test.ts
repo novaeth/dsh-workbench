@@ -10,9 +10,10 @@ import {
   writeGenerationPointer,
 } from '@dsh-workbench/shared/host-internal/supply';
 import { readBundleManager } from '@dsh-workbench/shared/host-internal/profile';
+import { createFakeRouteHost } from '@dsh-workbench/shared/testing';
 
 function fakeContext(manager: unknown): DshHostContext {
-  return { get: (name: string) => (name === 'pluginManager' ? manager : undefined) } as unknown as DshHostContext;
+  return createFakeRouteHost({ known: { pluginManager: manager } }).ctx;
 }
 
 const MANAGER = {

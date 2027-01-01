@@ -1,50 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  DshHostContext,
   DshRequest,
-  DshResponse,
   DshWebRoute,
 } from '@dsh-workbench/shared/host-internal/base';
 import { ACTIONS_PREFIX, PANEL_STATE_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal/base';
+import { createFakeResponse, createFakeRouteHost } from '@dsh-workbench/shared/testing';
 import { registerPanelState } from '@dsh-workbench/shared/host-internal/runtime';
 import { createPanelStateStore } from '@dsh-workbench/shared/host-internal/unit';
 
-function fakeRes() {
-  const state = { statusCode: 0, headers: {} as Record<string, string>, body: '' };
-  const res = {
-    get statusCode() {
-      return state.statusCode;
-    },
-    set statusCode(value: number) {
-      state.statusCode = value;
-    },
-    setHeader: (name: string, value: string) => {
-      state.headers[name] = value;
-    },
-    end: (body?: string) => {
-      state.body = body ?? '';
-    },
-  } as unknown as DshResponse;
-  return { res, state };
-}
 
-function fakeCtx() {
-  const registered: DshWebRoute[] = [];
-  const ctx = {
-    get: () => ({ dir: '/Users/x/.dsh/profiles/workbench' }),
-    provide: () => () => {},
-    effect: () => () => {},
-    inject: () => () => {},
-    logger: { info: () => {}, warn: () => {} },
-    webServer: {
-      register: (route: DshWebRoute) => {
-        registered.push(route);
-        return () => {};
-      },
-    },
-  } as unknown as DshHostContext;
-  return { ctx, registered };
-}
 
 describe('registerPanelState（面板运行态：POST /workbench/api/panel-state/<cards|crash>）', () => {
   function request(url: string, body: unknown = {}, method = 'POST'): DshRequest {
@@ -63,11 +27,11 @@ describe('registerPanelState（面板运行态：POST /workbench/api/panel-state
   }
 
   async function run(url: string, body: unknown = {}, method = 'POST') {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     const store = createPanelStateStore();
     registerPanelState(ctx, store);
     const route = registered[0] as DshWebRoute;
-    const { res, state } = fakeRes();
+    const { res, state } = createFakeResponse();
     await route.handler(request(url, body, method), res);
     return { state, store, paths: registered.map((item) => item.path) };
   }
@@ -92,12 +56,12 @@ describe('registerPanelState（面板运行态：POST /workbench/api/panel-state
   });
 
   it('crash 上报留下最新一条 + 次数', async () => {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     const store = createPanelStateStore();
     registerPanelState(ctx, store);
     const route = registered[0] as DshWebRoute;
     for (const at of [10, 20]) {
-      const { res } = fakeRes();
+      const { res } = createFakeResponse();
       await route.handler(request(`${PANEL_STATE_PREFIX}/crash`, { workspace: '/w/a', unit: 'demo', reason: 'boom', at }), res);
     }
     expect(store.snapshot('/w/a').units[0]?.crash).toMatchObject({ reason: 'boom', at: 20, count: 2 });

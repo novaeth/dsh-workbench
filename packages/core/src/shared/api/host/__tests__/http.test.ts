@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type {
   DshHostContext,
   DshRequest,
-  DshResponse,
   DshWebRoute,
 } from '@dsh-workbench/shared/host-internal/base';
 import { ACTIONS_PREFIX, API_PREFIX, PREFS_PREFIX } from '@dsh-workbench/shared/host-internal/base';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
+import { createFakeResponse, createFakeRouteHost } from '@dsh-workbench/shared/testing';
 import {
   changesHandler,
   flag,
@@ -19,59 +19,23 @@ import {
   type RouteTable,
 } from '@dsh-workbench/shared/host-internal/runtime';
 
-function fakeRes() {
-  const state = { statusCode: 0, headers: {} as Record<string, string>, body: '' };
-  const res = {
-    get statusCode() {
-      return state.statusCode;
-    },
-    set statusCode(value: number) {
-      state.statusCode = value;
-    },
-    setHeader: (name: string, value: string) => {
-      state.headers[name] = value;
-    },
-    end: (body?: string) => {
-      state.body = body ?? '';
-    },
-  } as unknown as DshResponse;
-  return { res, state };
-}
 
-function fakeCtx() {
-  const registered: DshWebRoute[] = [];
-  const warnings: string[] = [];
-  const ctx = {
-    get: () => ({ dir: '/Users/x/.dsh/profiles/workbench' }),
-    provide: () => () => {},
-    effect: () => () => {},
-    inject: () => () => {},
-    logger: { info: () => {}, warn: (message: string) => warnings.push(message) },
-    webServer: {
-      register: (route: DshWebRoute) => {
-        registered.push(route);
-        return () => {};
-      },
-    },
-  } as unknown as DshHostContext;
-  return { ctx, registered, warnings };
-}
 
 async function call(
   routes: RouteTable,
   request: { method?: string; url?: string },
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  const { ctx, registered } = fakeCtx();
+  const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
   registerApi(ctx, routes);
   const route = registered[0] as DshWebRoute;
-  const { res, state } = fakeRes();
+  const { res, state } = createFakeResponse();
   await route.handler(request as DshRequest, res);
   return { status: state.statusCode, body: JSON.parse(state.body) as Record<string, unknown> };
 }
 
 describe('registerApi', () => {
   it('注册的是 API_PREFIX 前缀路由', () => {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     registerApi(ctx, { health: () => ({ ok: true }) });
     expect(registered).toHaveLength(1);
     expect(registered[0]?.kind).toBe('prefix');
@@ -138,14 +102,14 @@ describe('registerApi', () => {
   });
 
   it('意外异常走 500，并留下一条 warn', async () => {
-    const { ctx, registered, warnings } = fakeCtx();
+    const { ctx, routes: registered, warnings } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     registerApi(ctx, {
       issues: () => {
         throw new Error('boom');
       },
     });
     const route = registered[0] as DshWebRoute;
-    const { res, state } = fakeRes();
+    const { res, state } = createFakeResponse();
     await route.handler({ method: 'GET', url: `${API_PREFIX}/issues` } as DshRequest, res);
 
     expect(state.statusCode).toBe(500);
@@ -154,7 +118,7 @@ describe('registerApi', () => {
   });
 
   it('★ 模块带自己那份 shared 的 WorkbenchDataError（类不同）也要认：码与登录地址都带出去', async () => {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     class ForeignDataError extends Error {
       readonly code = 'auth-required';
       readonly helpUrl = 'https://inventory.example.test/login';
@@ -169,7 +133,7 @@ describe('registerApi', () => {
       },
     });
     const route = registered[0] as DshWebRoute;
-    const { res, state } = fakeRes();
+    const { res, state } = createFakeResponse();
     await route.handler({ method: 'GET', url: `${API_PREFIX}/issues` } as DshRequest, res);
 
     expect(JSON.parse(state.body)).toMatchObject({
@@ -185,7 +149,7 @@ describe('registerApi', () => {
 
 describe('healthHandler', () => {
   it('身份取自 profileContext，而不是环境变量', () => {
-    const { ctx } = fakeCtx();
+    const { ctx } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     const payload = healthHandler(ctx)(new URLSearchParams()) as Record<string, unknown>;
     expect(payload.profile).toBe('workbench');
     expect(payload.profileDir).toBe('/Users/x/.dsh/profiles/workbench');
@@ -193,7 +157,7 @@ describe('healthHandler', () => {
   });
 
   it('★ 运行时状态按名字放进 runtimes（外壳不再拼 opencli 这个键）', () => {
-    const { ctx } = fakeCtx();
+    const { ctx } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     const payload = healthHandler(ctx, {
       runtime: { command: '/x/opencli', source: 'isolated', isolated: '/x/opencli' },
     })(new URLSearchParams()) as Record<string, unknown>;
@@ -204,7 +168,7 @@ describe('healthHandler', () => {
   });
 
   it('★ 换一个运行时名字也照样上板：health 只转发一张表', () => {
-    const { ctx } = fakeCtx();
+    const { ctx } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     const payload = healthHandler(ctx, {
       mcp: { command: '/bin/mcp', source: 'path', isolated: null },
     })(new URLSearchParams()) as Record<string, unknown>;
@@ -214,7 +178,7 @@ describe('healthHandler', () => {
   });
 
   it('没有 profileContext 时给出 null 而不是崩', () => {
-    const { ctx } = fakeCtx();
+    const { ctx } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     const bare = { ...ctx, get: () => undefined } as unknown as DshHostContext;
     const payload = healthHandler(bare)(new URLSearchParams()) as Record<string, unknown>;
     expect(payload.profile).toBeNull();
@@ -416,16 +380,16 @@ describe('registerPrefs（偏好写：POST /workbench/api/prefs/<resource>）', 
   }
 
   async function run(url: string, method = 'POST') {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     registerPrefs(ctx, table);
     const route = registered[0] as DshWebRoute;
-    const { res, state } = fakeRes();
+    const { res, state } = createFakeResponse();
     await route.handler(prefsRequest(url, {}, method), res);
     return state;
   }
 
   it('★ 多个资源也只注册**一条**前缀 —— 每条注册都占同一个 path，dsh 对重复前缀直接抛', () => {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     registerPrefs(ctx, table);
 
     expect(registered.map((route) => route.path)).toEqual([PREFS_PREFIX]);
@@ -452,7 +416,7 @@ describe('registerPrefs（偏好写：POST /workbench/api/prefs/<resource>）', 
   });
 
   it('handler 抛错 → 200 + { ok:false }（与投影同口径：是状态不是 HTTP 异常）', async () => {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     registerPrefs(ctx, [
       {
         resource: 'boom',
@@ -462,7 +426,7 @@ describe('registerPrefs（偏好写：POST /workbench/api/prefs/<resource>）', 
       },
     ]);
     const route = registered[0] as DshWebRoute;
-    const { res, state } = fakeRes();
+    const { res, state } = createFakeResponse();
     await route.handler(prefsRequest(`${PREFS_PREFIX}/boom`), res);
 
     expect(state.statusCode).toBe(200);
@@ -519,10 +483,10 @@ describe('registerActions（动作：POST /workbench/api/actions/<resource>）',
   }
 
   async function run(url: string, method = 'POST') {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost({ known: { profileContext: { dir: '/Users/x/.dsh/profiles/workbench' } } });
     registerActions(ctx, table);
     const route = registered[0] as DshWebRoute;
-    const { res, state } = fakeRes();
+    const { res, state } = createFakeResponse();
     await route.handler(request(url, method), res);
     return { state, paths: registered.map((item) => item.path) };
   }

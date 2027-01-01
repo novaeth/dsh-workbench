@@ -1,57 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshRequest, DshWebRoute } from '../../../api/dsh.js';
+import type { DshRequest, DshWebRoute } from '../../../api/dsh.js';
 import { ACTIONS_PREFIX, API_PREFIX } from '../../../config/constants.js';
 import { createDiagRecorder } from '../diag/diag-records.js';
 import { registerActions, registerApi } from '../http.js';
+import { createFakeResponse, createFakeRouteHost, getRequest, postRequest } from '../../../testing/route-fake.js';
 
-function fakeCtx(): { ctx: DshHostContext; registered: DshWebRoute[] } {
-  const registered: DshWebRoute[] = [];
-  const ctx = {
-    webServer: {
-      register: (route: DshWebRoute) => {
-        registered.push(route);
-        return () => {};
-      },
-    },
-  } as unknown as DshHostContext;
-  return { ctx, registered };
-}
 
-function fakeRes(): { res: never; state: { statusCode: number; body: string } } {
-  const state = { statusCode: 0, body: '' };
-  const res = {
-    set statusCode(value: number) {
-      state.statusCode = value;
-    },
-    get statusCode() {
-      return state.statusCode;
-    },
-    setHeader: () => {},
-    end: (chunk?: string) => {
-      state.body = chunk ?? '';
-    },
-  };
-  return { res: res as never, state };
-}
 
-function get(url: string): DshRequest {
-  return { method: 'GET', url } as unknown as DshRequest;
-}
 
-function post(url: string, body: unknown = {}): DshRequest {
-  const chunks = [Buffer.from(JSON.stringify(body))];
-  return {
-    method: 'POST',
-    url,
-    [Symbol.asyncIterator]: () => {
-      let index = 0;
-      return {
-        next: async () =>
-          index < chunks.length ? { value: chunks[index++], done: false } : { value: undefined, done: true },
-      };
-    },
-  } as unknown as DshRequest;
-}
 
 function recorderOf(): ReturnType<typeof createDiagRecorder> {
   let seq = 0;
@@ -62,7 +18,7 @@ async function call(
   route: DshWebRoute,
   request: DshRequest,
 ): Promise<{ statusCode: number; body: Record<string, unknown> }> {
-  const { res, state } = fakeRes();
+  const { res, state } = createFakeResponse();
   await route.handler(request, res);
   return { statusCode: state.statusCode, body: JSON.parse(state.body) as Record<string, unknown> };
 }
@@ -70,7 +26,7 @@ async function call(
 describe('读口的失败回执与记录', () => {
   it('★ 路由回 ok:false：记一条 READ_FAILED，回执带关联号，区域按路由归位', async () => {
     const recorder = recorderOf();
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost();
     registerApi(
       ctx,
       {
@@ -79,7 +35,7 @@ describe('读口的失败回执与记录', () => {
       recorder,
     );
 
-    const hit = await call(registered[0] as DshWebRoute, get(`${API_PREFIX}/market/list`));
+    const hit = await call(registered[0] as DshWebRoute, getRequest(`${API_PREFIX}/market/list`));
 
     expect(hit.statusCode).toBe(200);
     const diag = hit.body['diag'] as { corrId: string };
@@ -94,12 +50,12 @@ describe('读口的失败回执与记录', () => {
 
   it('★ 同一路由同一窗口内再次失败：复用关联号，不再写第二条', async () => {
     const recorder = recorderOf();
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost();
     registerApi(ctx, { 'panels/read': () => ({ ok: false, error: { code: 'read-failed', message: 'x' } }) }, recorder);
     const route = registered[0] as DshWebRoute;
 
-    const first = await call(route, get(`${API_PREFIX}/panels/read`));
-    const second = await call(route, get(`${API_PREFIX}/panels/read`));
+    const first = await call(route, getRequest(`${API_PREFIX}/panels/read`));
+    const second = await call(route, getRequest(`${API_PREFIX}/panels/read`));
 
     expect((second.body['diag'] as { corrId: string }).corrId).toBe(
       (first.body['diag'] as { corrId: string }).corrId,
@@ -109,7 +65,7 @@ describe('读口的失败回执与记录', () => {
 
   it('★ 路由抛错：500 回执也带关联号，记录里留首行原因', async () => {
     const recorder = recorderOf();
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost();
     registerApi(
       ctx,
       {
@@ -120,7 +76,7 @@ describe('读口的失败回执与记录', () => {
       recorder,
     );
 
-    const hit = await call(registered[0] as DshWebRoute, get(`${API_PREFIX}/panels/read`));
+    const hit = await call(registered[0] as DshWebRoute, getRequest(`${API_PREFIX}/panels/read`));
 
     expect(hit.statusCode).toBe(500);
     const diag = hit.body['diag'] as { corrId: string };
@@ -129,10 +85,10 @@ describe('读口的失败回执与记录', () => {
   });
 
   it('没有接记录器时行为照旧：不往回执里塞 diag', async () => {
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost();
     registerApi(ctx, { 'panels/read': () => ({ ok: false, error: { code: 'read-failed', message: 'x' } }) });
 
-    const hit = await call(registered[0] as DshWebRoute, get(`${API_PREFIX}/panels/read`));
+    const hit = await call(registered[0] as DshWebRoute, getRequest(`${API_PREFIX}/panels/read`));
 
     expect(hit.body['diag']).toBeUndefined();
     expect(hit.body['ok']).toBe(false);
@@ -142,10 +98,10 @@ describe('读口的失败回执与记录', () => {
 describe('写通道的失败回执与记录', () => {
   it('★ 资源回 ok:false：记一条 ACTION_FAILED，区域按资源名归位', async () => {
     const recorder = recorderOf();
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost();
     registerActions(ctx, [{ resource: 'config-sync', handle: () => ({ ok: false, text: '写不进去' }) }], undefined, recorder);
 
-    const hit = await call(registered[0] as DshWebRoute, post(`${ACTIONS_PREFIX}/config-sync`));
+    const hit = await call(registered[0] as DshWebRoute, postRequest(`${ACTIONS_PREFIX}/config-sync`));
 
     expect(hit.statusCode).toBe(200);
     const diag = hit.body['diag'] as { corrId: string };
@@ -159,7 +115,7 @@ describe('写通道的失败回执与记录', () => {
 
   it('★ 资源抛错：同样记一条，回执带关联号', async () => {
     const recorder = recorderOf();
-    const { ctx, registered } = fakeCtx();
+    const { ctx, routes: registered } = createFakeRouteHost();
     registerActions(
       ctx,
       [
@@ -174,7 +130,7 @@ describe('写通道的失败回执与记录', () => {
       recorder,
     );
 
-    const hit = await call(registered[0] as DshWebRoute, post(`${ACTIONS_PREFIX}/market-sources`));
+    const hit = await call(registered[0] as DshWebRoute, postRequest(`${ACTIONS_PREFIX}/market-sources`));
 
     const diag = hit.body['diag'] as { corrId: string };
     expect(diag.corrId).toMatch(/^c-/);

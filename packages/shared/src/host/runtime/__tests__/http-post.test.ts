@@ -1,52 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshRequest, DshWebRoute } from '../../../api/dsh.js';
+import type { DshWebRoute } from '../../../api/dsh.js';
 import { ACTIONS_PREFIX } from '../../../config/constants.js';
 import { registerActions, type PostResource, type PostWrite } from '../http.js';
+import { createFakeResponse, createFakeRouteHost, postRequest } from '../../../testing/route-fake.js';
 
-function fakeCtx(): { ctx: DshHostContext; registered: DshWebRoute[] } {
-  const registered: DshWebRoute[] = [];
-  const ctx = {
-    webServer: {
-      register: (route: DshWebRoute) => {
-        registered.push(route);
-        return () => {};
-      },
-    },
-  } as unknown as DshHostContext;
-  return { ctx, registered };
-}
 
-function fakeRes(): { res: never; state: { statusCode: number; body: string } } {
-  const state = { statusCode: 0, body: '' };
-  const res = {
-    set statusCode(value: number) {
-      state.statusCode = value;
-    },
-    get statusCode() {
-      return state.statusCode;
-    },
-    setHeader: () => {},
-    end: (chunk?: string) => {
-      state.body = chunk ?? '';
-    },
-  };
-  return { res: res as never, state };
-}
 
-function post(url: string, body: unknown = {}): DshRequest {
-  const chunks = [Buffer.from(JSON.stringify(body))];
-  return {
-    method: 'POST',
-    url,
-    [Symbol.asyncIterator]: () => {
-      let index = 0;
-      return {
-        next: async () =>
-          index < chunks.length ? { value: chunks[index++], done: false } : { value: undefined, done: true },
-      };
-    },
-  } as unknown as DshRequest;
-}
 
 async function run(
   resourceName: string,
@@ -54,10 +13,10 @@ async function run(
   wrote: (resource: string, write: PostWrite) => void,
   body: unknown = {},
 ): Promise<{ statusCode: number; body: string }> {
-  const { ctx, registered } = fakeCtx();
+  const { ctx, routes: registered } = createFakeRouteHost();
   registerActions(ctx, resources, wrote);
-  const { res, state } = fakeRes();
-  await (registered[0] as DshWebRoute).handler(post(`${ACTIONS_PREFIX}/${resourceName}`, body), res);
+  const { res, state } = createFakeResponse();
+  await (registered[0] as DshWebRoute).handler(postRequest(`${ACTIONS_PREFIX}/${resourceName}`, body), res);
   return state;
 }
 

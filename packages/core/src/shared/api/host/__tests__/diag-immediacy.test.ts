@@ -11,6 +11,7 @@ import type {
 } from '@dsh-workbench/shared/host-internal/base';
 import { API_PREFIX } from '@dsh-workbench/shared/host-internal/base';
 import { registerApi } from '@dsh-workbench/shared/host-internal/runtime';
+import { createFakeResponse, createFakeRouteHost } from '@dsh-workbench/shared/testing';
 import {
   registerPanelsToolSurface,
   type PanelsToolSurfaceDeps,
@@ -20,7 +21,6 @@ import { createDiagRouteCache, diagRecordsHandler } from '../diag/diag-routes';
 import { hostRuntimeOf } from '../runtime/host-runtime';
 
 function fakeCtx(): { ctx: DshHostContext; routes: DshWebRoute[]; tools: DshToolDefinition[] } {
-  const routes: DshWebRoute[] = [];
   const tools: DshToolDefinition[] = [];
   const registry = {
     register: (tool: DshToolDefinition) => {
@@ -28,33 +28,8 @@ function fakeCtx(): { ctx: DshHostContext; routes: DshWebRoute[]; tools: DshTool
       return () => undefined;
     },
   } as unknown as DshToolRegistry;
-  const ctx = {
-    webServer: {
-      register: (route: DshWebRoute) => {
-        routes.push(route);
-        return () => {};
-      },
-    },
-    get: (name: string) => (name === 'tools' ? registry : undefined),
-  } as unknown as DshHostContext;
+  const { ctx, routes } = createFakeRouteHost({ known: { tools: registry } });
   return { ctx, routes, tools };
-}
-
-function fakeRes(): { res: never; state: { statusCode: number; body: string } } {
-  const state = { statusCode: 0, body: '' };
-  const res = {
-    set statusCode(value: number) {
-      state.statusCode = value;
-    },
-    get statusCode() {
-      return state.statusCode;
-    },
-    setHeader: () => {},
-    end: (chunk?: string) => {
-      state.body = chunk ?? '';
-    },
-  };
-  return { res: res as never, state };
 }
 
 describe('诊断即时性：一次路由失败，一次工具调用', () => {
@@ -71,7 +46,7 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
       recorder,
     );
 
-    const { res, state } = fakeRes();
+    const { res, state } = createFakeResponse();
     await (routes[0] as DshWebRoute).handler(
       { method: 'GET', url: `${API_PREFIX}/panels/read` } as DshRequest,
       res,
