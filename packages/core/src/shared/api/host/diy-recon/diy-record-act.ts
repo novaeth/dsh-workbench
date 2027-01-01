@@ -1,9 +1,9 @@
 import type { RecordIntent, RecordState, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { PostResource } from '@dsh-workbench/shared/host-internal/runtime';
 import { parseRecordIntent } from '@dsh-workbench/shared/host-internal/diy';
-import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
-import { deliverDebugNotice, noticeMessage, type AgentsLookup, type NoticeMessage } from '../diy/diy-debug-act';
 import type { HeldNotices } from '../diy/held-notices';
+import { intentActOf } from '../unit/intent-act';
+import { noticeMessage, type AgentsLookup, type NoticeMessage, type NoticeMode } from '../unit/notice';
 
 export const RECORD_NOTICE_KIND = 'workbench-diy-record';
 
@@ -44,7 +44,7 @@ export function recordNotice(intent: RecordIntent, state: RecordState): { messag
   return { summary, message: noticeMessage(recordNoticeText(intent, state), summary, RECORD_NOTICE_KIND) };
 }
 
-const NOTICE_MODE: Readonly<Record<RecordIntent, 'wake' | 'hold' | 'drop'>> = {
+const NOTICE_MODE: Readonly<Record<RecordIntent, NoticeMode>> = {
   peek: 'wake',
   halt: 'wake',
   stop: 'drop',
@@ -74,36 +74,22 @@ async function releaseHeld(
 }
 
 export function recordActResource(deps: RecordActDeps): PostResource {
-  const now = (): number => deps.now?.() ?? clockNow();
-  return {
-    resource: 'act',
-    async handle(payload) {
-      const intent = parseRecordIntent((payload as { intent?: unknown } | null)?.intent);
-      if (intent === null) return { ok: false, text: '无法识别的操作（仅支持 peek / halt / stop）。' };
-
-      const store = deps.store();
-      const at = now();
-      const held = store?.live(at) ?? null;
-      if (store === undefined || held === null) return { ok: false, text: REFUSAL };
-
-      const notice = deps.notice?.(intent, held) ?? recordNotice(intent, held);
-      if (intent !== 'stop') {
-        const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent], deps.held);
-        return { ok: true, intent, delivered, summary: notice.summary, state: store.live(now()) };
-      }
-
+  return intentActOf<RecordIntent, RecordState, RecordStore>(deps, {
+    parse: parseRecordIntent,
+    invalidText: '无法识别的操作（仅支持 peek / halt / stop）。',
+    unavailableText: REFUSAL,
+    refusalText: () => REFUSAL,
+    mode: (intent) => NOTICE_MODE[intent],
+    notice: (intent, state) => deps.notice?.(intent, state) ?? recordNotice(intent, state),
+    transition: async (store, intent, held, at) => {
+      if (intent !== 'stop') return { ok: true, state: held };
       const cleaned = await releaseHeld(store, held);
       const move = store.stop(held.sessionId, at);
-      const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent], deps.held);
       return {
         ok: true,
-        intent,
-        delivered,
-        summary: notice.summary,
-        cleaned,
-        refused: move.ok ? '' : move.code,
-        state: store.live(now()),
+        state: move.ok ? move.state : held,
+        extra: { cleaned, refused: move.ok ? '' : move.code },
       };
     },
-  };
+  });
 }

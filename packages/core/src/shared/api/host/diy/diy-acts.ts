@@ -4,7 +4,8 @@ import { registerDiyDebugAct, registerDiyRecordAct } from '@dsh-workbench/shared
 import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import { portOf } from '@/kernel/host/host-ports';
-import { debugActResource, type AgentsLookup } from './diy-debug-act';
+import { debugActResource } from './diy-debug-act';
+import type { AgentsLookup } from '../unit/notice';
 import { recordActResource } from '../diy-recon/diy-record-act';
 import type { HeldNotices } from './held-notices';
 

@@ -6,7 +6,7 @@ import {
   type AgentsLookup,
   type NoticeDelivery,
   type NoticeMessage,
-} from '../diy/diy-debug-act';
+} from './notice';
 import type { HeldNotices } from '../diy/held-notices';
 
 export const LONG_TASK_NOTICE_KIND = 'workbench-long-task';

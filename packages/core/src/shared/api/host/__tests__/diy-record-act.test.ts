@@ -5,7 +5,7 @@ import {
   type RecordPact,
 } from '@dsh-workbench/shared/host-internal/diy';
 import { recordActResource, recordNoticeText } from '../diy-recon/diy-record-act';
-import { takeHeldNotices, type NoticeAgent, type NoticeMessage } from '../diy/diy-debug-act';
+import { takeHeldNotices, type NoticeAgent, type NoticeMessage } from '../unit/notice';
 
 const pact = (sessionId = 's1', now = 1000, unit = 'inventory'): RecordPact => ({
   sessionId,

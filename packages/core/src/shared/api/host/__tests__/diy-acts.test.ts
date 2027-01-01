@@ -6,7 +6,7 @@ import type {
   DshWebRoute,
 } from '@dsh-workbench/shared/host-internal/base';
 import { createDebugStore, createRecordStore } from '@dsh-workbench/shared/host-internal/diy';
-import { takeHeldNotices } from '../diy/diy-debug-act';
+import { takeHeldNotices } from '../unit/notice';
 import { registerDiyActs } from '../diy/diy-acts';
 
 interface FakeServer {

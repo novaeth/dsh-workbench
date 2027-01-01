@@ -6,7 +6,7 @@ import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
-import { holdNotice, noticeMessage } from '@/shared/api/host/diy/diy-debug-act';
+import { holdNotice, noticeMessage } from '@/shared/api/host/unit/notice';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { doorOf, stopPageOf } from './diy-record-door';

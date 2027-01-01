@@ -3,13 +3,15 @@ import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host-int
 import {
   debugActResource,
   debugNoticeText,
+} from '../diy/diy-debug-act';
+import {
   deliverDebugNotice,
   holdNotice,
   noticeMessage,
   takeHeldNotices,
   type NoticeAgent,
   type NoticeMessage,
-} from '../diy/diy-debug-act';
+} from '../unit/notice';
 
 const pact = (sessionId = 's1', now = 1000, unit = 'demo'): DebugPact => ({
   sessionId,

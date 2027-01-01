@@ -8,7 +8,7 @@ import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-intern
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
-import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
+import { takeHeldNotices } from '@/shared/api/host/unit/notice';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, captureFixture, GET, POST, heldStore, line } from '../../__tests__/record-fixtures';
 import { foreignDomainText, releaseQuietly } from '../diy-record/diy-record';

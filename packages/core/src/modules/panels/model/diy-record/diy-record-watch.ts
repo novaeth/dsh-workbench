@@ -5,7 +5,7 @@ import { type RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { tabsOf } from '../diy-browser/browser-result';
 import type { Wire } from '../diy-browser/diy-browser';
-import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';
+import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/unit/notice';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { appendCaptureLine, readCaptureRound, readCaptureText, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { workbenchFocusBackOf } from '@/shared/api/host/workbench/workbench-environment';

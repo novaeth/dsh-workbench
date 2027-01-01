@@ -34,7 +34,7 @@ import { browserExtensionInputOf } from '@/shared/api/host/workbench/shipped-ada
 import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
-import type { AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';
+import type { AgentsLookup } from '@/shared/api/host/unit/notice';
 import { createHostActions, createPanelStateStore, toolUnits, createValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import { createFlowAgentGateway } from '@/shared/api/host/flow/agent';
 import { workbenchStateHost } from '@/modules/panels';

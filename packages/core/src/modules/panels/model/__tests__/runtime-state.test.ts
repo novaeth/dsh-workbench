@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeldNotices, hostHeldNotices, resetHeldNotices } from '@/shared/api/host/diy/held-notices';
-import { noticeMessage } from '@/shared/api/host/diy/diy-debug-act';
+import { noticeMessage } from '@/shared/api/host/unit/notice';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { createDiyState, createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE } from '../runtime-state';
 import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';

@@ -10,7 +10,7 @@ import { createContextInjector, installContextInject } from '@/shared/api/host/p
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench/workbench-priority';
 import { registerWorkbenchEnvironment } from '@/shared/api/host/workbench/workbench-environment';
 import { diyFlowPromptHost } from '@/modules/panels';
-import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
+import { takeHeldNotices } from '@/shared/api/host/unit/notice';
 import { registerFactStream } from '@/shared/api/host/host/events';
 import { registerPanelState } from '@dsh-workbench/shared/host-internal/runtime';
 import { registerDiyActs } from '@/shared/api/host/diy/diy-acts';
