@@ -28,10 +28,6 @@ export function workbenchRoot(): string {
   return workbenchRootOf();
 }
 
-export function workbenchHostLock(): string {
-  return join(workbenchRoot(), 'host.lock');
-}
-
 export function workbenchSelfUpdateMarker(): string {
   return join(workbenchRoot(), 'self-update.json');
 }

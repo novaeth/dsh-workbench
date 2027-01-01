@@ -2,7 +2,6 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/base';
 import type { DiagRecorder, RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type { FactLog } from '@dsh-workbench/shared/host-internal/unit';
-import { holdHostLock } from '@/shared/api/host/host/host-lock';
 import { bindRosterFacts } from '@/shared/api/host/unit/unit-roster-facts';
 import { toolResultEffectsOf } from '@/shared/api/host/tool/tool-result-effects';
 import { createApprovalGate } from '@/shared/api/host/tool/approval-gate';
@@ -17,7 +16,6 @@ import { registerPanelState } from '@dsh-workbench/shared/host-internal/runtime'
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { registerDiyActs } from '@/shared/api/host/diy/diy-acts';
 import { registerApi } from '@dsh-workbench/shared/host-internal/runtime';
-import { warn } from '@/shared/api/host/host/host-args';
 import type { HostSeat } from './seat';
 import type { HostToolScope } from './tool-scope';
 
@@ -44,10 +42,6 @@ export interface HostEffectEntry {
 }
 
 export const HOST_EFFECTS: readonly HostEffectEntry[] = [
-  {
-    label: `${PLUGIN_ID}: 宿主运行时保留一把锁，自更新等它退出后才替换安装包`,
-    run: ({ ctx }) => holdHostLock((message) => warn(ctx, message)),
-  },
   {
     label: `${PLUGIN_ID}: 花名册变了就把清单那条事实记一笔（浏览器据此重读，不用刷新页面）`,
     run: ({ seat, facts }) => bindRosterFacts({ units: seat.units, bump: (names) => facts.bump(names) }),
