@@ -414,3 +414,18 @@ export function diyToolRuntimeOf(ctx: DshHostContext, deps: DiyToolRuntimeDeps):
     ...(deps.installRuns === undefined ? {} : { installRuns: deps.installRuns }),
   };
 }
+
+export const DIY_TOOL_SLOTS = {
+  inspect: [DIY_STATUS_TOOL, DIY_PANEL_TOOL],
+  recon: [DIY_RECON_TOOL],
+  manage: [DIY_SHOW_TOOL, DIY_INSTALL_TOOL],
+} as const;
+
+export type DiyToolSlot = keyof typeof DIY_TOOL_SLOTS;
+
+export function diyToolSlotDescriptors(
+  slot: DiyToolSlot,
+): readonly PanelsToolDescriptor<DiyToolRuntime>[] {
+  const names = new Set<string>(DIY_TOOL_SLOTS[slot]);
+  return diyToolDescriptors.filter((descriptor) => names.has(descriptor.name));
+}

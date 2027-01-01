@@ -10,7 +10,7 @@ import { panelToolDescriptors } from './tools';
 import { marketToolDescriptors } from '../market-routes/market-tools';
 import { planToolDescriptors } from '../flow/plan';
 import { stepToolDescriptors, type DiyModuleDirectoryOf } from '../flow/step-tool';
-import { diyToolDescriptors, diyResolveOf, diyToolRuntimeOf } from '../diy/diy-tools';
+import { diyResolveOf, diyToolRuntimeOf, diyToolSlotDescriptors } from '../diy/diy-tools';
 import { browserBridgeOn, browserRecordOn } from '../browser-capability';
 import { surfaceToolDescriptors, surfaceToolRuntimeOf } from '../diy/diy-surface';
 import { specToolDescriptors, specToolRuntimeOf } from '../diy/diy-spec';
@@ -123,13 +123,13 @@ export const PANELS_TOOL_SURFACE: readonly PanelsToolFamilyEntry[] = [
   { family: 'diagnoseLog', descriptors: diagnoseLogToolDescriptors, runtimeOf: (ctx) => ({ ctx }) },
   { family: 'panel', descriptors: panelToolDescriptors, runtimeOf: panelRuntimeOf },
   { family: 'market', descriptors: marketToolDescriptors, runtimeOf: marketRuntimeOf },
-  { family: 'diy', descriptors: diyToolDescriptors.slice(0, 2), runtimeOf: diyRuntimeOf },
+  { family: 'diy', descriptors: diyToolSlotDescriptors('inspect'), runtimeOf: diyRuntimeOf },
   {
     family: 'surface',
     descriptors: surfaceToolDescriptors,
     runtimeOf: (ctx) => surfaceToolRuntimeOf(ctx),
   },
-  { family: 'diy', descriptors: diyToolDescriptors.slice(2, 3), runtimeOf: diyRuntimeOf },
+  { family: 'diy', descriptors: diyToolSlotDescriptors('recon'), runtimeOf: diyRuntimeOf },
   { family: 'spec', descriptors: specToolDescriptors, runtimeOf: (ctx) => specToolRuntimeOf(ctx) },
   { family: 'logs', descriptors: logToolDescriptors, runtimeOf: (ctx) => logToolRuntimeOf(ctx) },
   {
@@ -143,7 +143,7 @@ export const PANELS_TOOL_SURFACE: readonly PanelsToolFamilyEntry[] = [
     descriptors: debugToolDescriptors,
     runtimeOf: (ctx, deps) => debugToolRuntimeOf(ctx, deps.debug),
   },
-  { family: 'diy', descriptors: diyToolDescriptors.slice(3), runtimeOf: diyRuntimeOf },
+  { family: 'diy', descriptors: diyToolSlotDescriptors('manage'), runtimeOf: diyRuntimeOf },
   {
     family: 'build',
     descriptors: buildToolDescriptors,

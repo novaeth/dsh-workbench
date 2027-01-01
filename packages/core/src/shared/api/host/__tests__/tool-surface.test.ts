@@ -14,6 +14,12 @@ import {
 } from '@/modules/panels/model/tools/tool-surface';
 import { panelsToolDescriptorsOf } from '@/modules/panels/model/tools/panels-tool-descriptors';
 import {
+  DIY_TOOL_SLOTS,
+  diyToolDescriptors,
+  diyToolSlotDescriptors,
+  type DiyToolSlot,
+} from '@/modules/panels/model/diy/diy-tools';
+import {
   DIAG_TOOL,
   DIY_BUILD_TOOLS,
   DIY_BUILD_TOOL,
@@ -202,6 +208,18 @@ describe('工具面是常驻上下文：话要一句顶一句', () => {
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
     expect(PANELS_TOOL_FAMILY_IDS).toHaveLength(18);
+  });
+
+  it('DIY 工具按具名槽消费：每个 descriptor 恰好落在一个槽里', () => {
+    const slots = Object.keys(DIY_TOOL_SLOTS) as DiyToolSlot[];
+    const picked = slots.flatMap((slot) => diyToolSlotDescriptors(slot));
+    expect(picked.map((descriptor) => descriptor.name).sort()).toEqual(
+      diyToolDescriptors.map((descriptor) => descriptor.name).sort(),
+    );
+    expect(new Set(picked.map((descriptor) => descriptor.name)).size).toBe(diyToolDescriptors.length);
+    for (const slot of slots) {
+      expect(diyToolSlotDescriptors(slot).map((descriptor) => descriptor.name)).toEqual(DIY_TOOL_SLOTS[slot]);
+    }
   });
 
   it('★ 浏览器桥关闭：browser 族不注册，其余族照旧（logs 仍在）', () => {
