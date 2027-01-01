@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_PREFIX } from '../../config/constants.js';
-import { apiGet } from '../workbench-client.js';
+import { apiGet, writeFailureOf } from '../workbench-client.js';
 
 interface FetchRecord {
   url: string;
@@ -88,5 +88,58 @@ describe('apiGet 不带任何"刷新鲜度"的开关', () => {
     await apiGet('issues', { status: 'all' }, { signal: undefined });
 
     expect(records[0]?.url).not.toContain('refresh');
+  });
+});
+describe('writeFailureOf：写入失败信封只有一份读法', () => {
+  it('★ 收齐三个发出口的共同字段：error 明细、diag、journaled、requestId', () => {
+    expect(
+      writeFailureOf({
+        ok: false,
+        error: {
+          code: 'write-failed',
+          message: '写不进去',
+          detail: 'EACCES',
+          hint: '检查权限',
+          helpUrl: 'https://example.test/help',
+          project: '/work/app',
+          pendingBuilds: ['foo'],
+          failure: { kind: 'permission', command: 'npm i' },
+        },
+        diag: { corrId: 'abc12345' },
+        journaled: true,
+        requestId: 'req-1',
+      }),
+    ).toEqual({
+      ok: false,
+      error: {
+        code: 'write-failed',
+        message: '写不进去',
+        detail: 'EACCES',
+        hint: '检查权限',
+        helpUrl: 'https://example.test/help',
+        project: '/work/app',
+        pendingBuilds: ['foo'],
+        failure: { kind: 'permission', command: 'npm i' },
+      },
+      diag: { corrId: 'abc12345' },
+      journaled: true,
+      requestId: 'req-1',
+    });
+  });
+
+  it('字段类型不对的丢掉；不是失败响应时 undefined', () => {
+    expect(writeFailureOf({ ok: true })).toBeUndefined();
+    expect(writeFailureOf({ ok: false, error: { code: 'x', message: '不行', pendingBuilds: 'foo' } })).toEqual({
+      ok: false,
+      error: { code: 'x', message: '不行' },
+    });
+  });
+
+  it('领域结果只有 text 时也按信封读出一条 message', () => {
+    expect(writeFailureOf({ ok: false, text: '没有发布配置' })).toEqual({
+      ok: false,
+      error: { code: 'failed', message: '没有发布配置' },
+      text: '没有发布配置',
+    });
   });
 });

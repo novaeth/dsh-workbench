@@ -1,5 +1,5 @@
 import { browserTimers, type TimerFns } from '@/kernel/client/store-kit';
-import { messageOf } from '@dsh-workbench/shared';
+import { messageOf, writeFailureOf } from '@dsh-workbench/shared';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
 import { createLatestTickets } from './latest-ticket';
 
@@ -20,6 +20,12 @@ export interface LatestRead<T> {
   readonly busy: boolean;
   run(read: (signal: AbortSignal) => Promise<ApiResponse<T> | undefined>): Promise<ReadOutcome<T>>;
   cancel(): void;
+}
+
+function errorWithDiagOf(failure: ReturnType<typeof writeFailureOf>): ApiError {
+  if (failure === undefined) return { code: 'failed', message: '' };
+  const corrId = failure.diag?.corrId;
+  return corrId === undefined ? failure.error : { ...failure.error, diag: { corrId } };
 }
 
 export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead<T> {
@@ -58,7 +64,8 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
         if (!id.current()) return { kind: 'aborted', timedOut: false, message: '' };
         if (response === undefined) return { kind: 'empty' };
         if (response.ok) return { kind: 'ok', value: response as unknown as T };
-        return { kind: 'error', error: response.error };
+        const failure = writeFailureOf(response);
+        return { kind: 'error', error: errorWithDiagOf(failure) };
       } catch (error) {
         const message = messageOf(error);
         if (!id.current()) return { kind: 'aborted', timedOut: false, message };

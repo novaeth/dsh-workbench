@@ -11,6 +11,8 @@ import {
   type ProvisionRequest,
 } from '../supply/install/provision.js';
 import type { RuntimeStatus } from '../adapters/adapter-types.js';
+import type { ApiError, WriteFailure } from '../../api/workbench-client.js';
+import type { InstallFailure } from '../../contract/readers/command.js';
 import type { DiagArea } from '../../contract/blocker.js';
 import { WorkbenchDataError } from '../data/data-error.js';
 import { writeResultForClient } from './fs/write-result.js';
@@ -86,7 +88,7 @@ function isDataError(error: unknown): boolean {
   );
 }
 
-function toErrorPayload(error: unknown): Record<string, unknown> {
+function toErrorPayload(error: unknown): ApiError {
   if (isDataError(error)) {
     const data = error as WorkbenchDataError;
     return {
@@ -96,10 +98,25 @@ function toErrorPayload(error: unknown): Record<string, unknown> {
       ...(data.hint === undefined ? {} : { hint: data.hint }),
       ...(data.helpUrl === undefined ? {} : { helpUrl: data.helpUrl }),
       ...(data.project === undefined ? {} : { project: data.project }),
-      ...(data.failure === undefined ? {} : { failure: data.failure }), ...(data.pendingBuilds === undefined ? {} : { pendingBuilds: data.pendingBuilds }),
+      ...(data.failure === undefined ? {} : { failure: data.failure as InstallFailure }),
+      ...(data.pendingBuilds === undefined ? {} : { pendingBuilds: data.pendingBuilds }),
     };
   }
   return { code: 'internal', message: messageOf(error) };
+}
+
+function failureResponse(
+  error: ApiError,
+  corrId: string | undefined,
+  extra: { readonly journaled?: boolean; readonly requestId?: string } = {},
+): WriteFailure {
+  return {
+    ok: false,
+    error,
+    ...(corrId === undefined ? {} : { diag: { corrId } }),
+    ...(extra.journaled === true ? { journaled: true } : {}),
+    ...(extra.requestId === undefined ? {} : { requestId: extra.requestId }),
+  };
 }
 
 const DIAG_FAILURE_WINDOW_MS = 10 * 60 * 1000;
@@ -213,14 +230,14 @@ export function registerApi(ctx: DshHostContext, routes: RouteTable, diag?: Diag
           route,
           area: diagAreaOf(route),
           code: 'READ_FAILED',
-          failure: { code: String(payload['code'] ?? 'internal'), message: String(payload['message'] ?? '') },
+          failure: { code: payload.code, message: payload.message },
         });
         if (isDataError(error)) {
-          sendJson(res, 200, withDiagCorrId({ ok: false, error: payload }, corrId));
+          sendJson(res, 200, failureResponse(payload, corrId));
           return;
         }
         ctx.logger?.warn?.(`[dsh-workbench] 路由 ${route} 失败：${String(error)}`);
-        sendJson(res, 500, withDiagCorrId({ ok: false, error: payload }, corrId));
+        sendJson(res, 500, failureResponse(payload, corrId));
       }
     },
   });
@@ -251,12 +268,13 @@ export function registerProvision(
         ctx.logger?.warn?.(
           `[dsh-workbench] provision ${request.action} ${target} 失败：${messageOf(error)}`,
         );
-        sendJson(res, 200, {
-          ok: false,
-          error: toErrorPayload(error),
-          journaled: request.requestId !== undefined,
-          ...(request.requestId === undefined ? {} : { requestId: request.requestId }),
-        });
+        sendJson(
+          res,
+          200,
+          failureResponse(toErrorPayload(error), undefined, {
+            ...(request.requestId === undefined ? {} : { journaled: true, requestId: request.requestId }),
+          }),
+        );
       }
     },
   });
@@ -319,9 +337,9 @@ function registerPost(
           ...(resource.unit === undefined ? {} : { unit: resource.unit }),
           area: diagAreaOf(requested),
           code: 'ACTION_FAILED',
-          failure: { code: String(payloadError['code'] ?? 'internal'), message: String(payloadError['message'] ?? '') },
+          failure: { code: payloadError.code, message: payloadError.message },
         });
-        sendJson(res, 200, withDiagCorrId({ ok: false, error: payloadError }, corrId));
+        sendJson(res, 200, failureResponse(payloadError, corrId));
       }
     },
   });
