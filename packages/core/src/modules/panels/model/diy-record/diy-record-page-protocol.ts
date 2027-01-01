@@ -121,7 +121,7 @@ const snapOf = (raw: unknown): RecordSnapRead | null => {
   };
 };
 
-const RECORD_PAGE_FIELDS = {
+export const RECORD_PAGE_FIELDS = {
   phase: {
     script: (source: string) => `typeof ${source}.phase === 'string' ? ${source}.phase : 'armed'`,
     parse: (raw: RawBox) => (typeof raw['phase'] === 'string' ? raw['phase'] : 'none'),
@@ -175,16 +175,13 @@ export function recordPageSnippet(indent = '  '): string {
 }
 
 export function recordStopReceiptSnippet(indent = '  '): string {
+  const names = ['phase', 't0', 't1', 'calls', 'dropped'] as const;
   return [
     `${indent}const read = state !== null && typeof state === 'object' ? state : {};`,
     `${indent}return {`,
     `${indent}  ok: true,`,
     `${indent}  unhooked,`,
-    `${indent}  phase: typeof read.phase === 'string' ? read.phase : 'none',`,
-    `${indent}  t0: read.t0 === undefined ? null : read.t0,`,
-    `${indent}  t1: read.t1 === undefined ? null : read.t1,`,
-    `${indent}  calls: Array.isArray(read.calls) ? read.calls : [],`,
-    `${indent}  dropped: typeof read.dropped === 'number' ? read.dropped : 0,`,
+    ...names.map((name) => `${indent}  ${name}: ${RECORD_PAGE_FIELDS[name].script('read')},`),
     `${indent}};`,
   ].join('\n');
 }
@@ -231,18 +228,6 @@ export function readRecordStateSnippet(indent = '  '): string {
 }
 
 export function clearWindowKeysSnippet(indent = '  '): string {
-  return RECORD_CLEANUP_KEYS.map((name) =>
-    [
-      `${indent}try {`,
-      `${indent}  delete window[${name}];`,
-      `${indent}} catch (error) {`,
-      `${indent}  window[${name}] = undefined;`,
-      `${indent}}`,
-    ].join('\n'),
-  ).join('\n');
-}
-
-export function clearWindowKeysLoopSnippet(indent = '  '): string {
   return [
     `${indent}for (const name of [${RECORD_CLEANUP_KEYS.join(', ')}]) {`,
     `${indent}  try {`,

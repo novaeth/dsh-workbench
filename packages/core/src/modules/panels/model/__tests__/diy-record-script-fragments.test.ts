@@ -18,11 +18,11 @@ import {
   RECORD_KEEP_KEY,
   RECORD_OFF_KEY,
   RECORD_WAKE_NAME,
-  clearWindowKeysLoopSnippet,
   clearWindowKeysSnippet,
   readRecordStateSnippet,
   recordKeyConst,
   recordKeysConst,
+  RECORD_PAGE_FIELDS,
   recordPageOf,
   recordPageSnippet,
   recordStopReceiptSnippet,
@@ -70,12 +70,11 @@ describe('diy-record script fragments', () => {
   it('★ 清理窗口键与 sessionStorage 用同一张键表', () => {
     expect(RECORD_CLEANUP_KEYS).toEqual(['KEY', 'OFF', 'BAR', 'FRESH']);
     expect(RECORD_STOP_SCRIPT).toContain(clearWindowKeysSnippet());
-    expect(RECORD_RESET_SCRIPT).toContain(clearWindowKeysLoopSnippet());
+    expect(RECORD_RESET_SCRIPT).toContain(clearWindowKeysSnippet());
     expect(RECORD_STOP_SCRIPT).toContain('sessionStorage.removeItem(KEEP)');
     expect(RECORD_RESET_SCRIPT).toContain('sessionStorage.removeItem(KEEP)');
     for (const name of RECORD_CLEANUP_KEYS) {
-      expect(clearWindowKeysSnippet()).toContain(`delete window[${name}]`);
-      expect(clearWindowKeysLoopSnippet()).toContain(name);
+      expect(clearWindowKeysSnippet()).toContain(name);
     }
   });
 
@@ -96,6 +95,15 @@ describe('diy-record script fragments', () => {
     expect(RECORD_ARM_STATE_SCRIPT).toContain(`window.${RECORD_WAKE_NAME}`);
     expect(RECORD_READ_SCRIPT).toContain(recordPageSnippet());
     expect(RECORD_STOP_SCRIPT).toContain(recordStopReceiptSnippet());
+    const receipt = recordStopReceiptSnippet();
+    const pageSnippet = recordPageSnippet();
+    for (const name of ['phase', 't0', 't1', 'calls', 'dropped'] as const) {
+      expect(receipt).toContain(`${name}: ${RECORD_PAGE_FIELDS[name].script('read')},`);
+      expect(pageSnippet).toContain(`${name}: ${RECORD_PAGE_FIELDS[name].script('state')},`);
+    }
+    expect(RECORD_PAGE_FIELDS.phase.script('read')).toBe(RECORD_PAGE_FIELDS.phase.script('state').replaceAll('state', 'read'));
+    expect(recordPageOf({ phase: undefined }).phase).toBe('none');
+    expect(recordPageOf({ ok: true, phase: 'armed' }).phase).toBe('armed');
     const page = recordPageOf({ ok: true, phase: 'recording', calls: [{ method: 'POST', url: '/x' }] });
     expect(page.phase).toBe('recording');
     expect(page.calls[0]?.method).toBe('POST');

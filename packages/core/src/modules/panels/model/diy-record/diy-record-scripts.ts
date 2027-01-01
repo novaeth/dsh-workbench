@@ -9,7 +9,7 @@ import {
   RECORD_BLANK_STATE,
   RECORD_DOM_IDS,
   RECORD_WAKE_NAME,
-  clearWindowKeysLoopSnippet,
+  clearWindowKeysSnippet,
   readRecordStateSnippet,
   recordKeyConst,
   recordKeysConst,
@@ -336,7 +336,7 @@ ${recordKeysConst(['KEY', 'KEEP', 'OFF', 'BAR', 'FRESH'])}
   try {
     sessionStorage.removeItem(KEEP);
   } catch (error) {}
-${clearWindowKeysLoopSnippet()}
+${clearWindowKeysSnippet()}
   return { ok: true };
 })()`;
 
