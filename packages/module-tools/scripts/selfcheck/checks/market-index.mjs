@@ -68,6 +68,7 @@ function moduleDir(manifest = MANIFEST) {
 
 function marketDir(text) {
   const dir = mkdtempSync(join(tmpdir(), 'wb-market-repo-'));
+  mkdirSync(join(dir, '.git'), { recursive: true });
   if (text !== undefined) writeFileSync(join(dir, 'market.json'), text);
   return dir;
 }

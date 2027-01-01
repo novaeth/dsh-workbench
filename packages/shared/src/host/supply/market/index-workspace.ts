@@ -2,18 +2,38 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { IndexSourceSpec } from '../../../contract/protocol/market-index.js';
 import { marketBranchOk } from '../../../lib/market-index.js';
-import { marketSourceDir } from '../../data/data-root.js';
 import { writeTextFile } from '../../runtime/fs/fs-write.js';
 import { MARKET_ENTRIES_README_LINES, MARKET_INDEX_README_LINES, marketEntryFilesOfLegacy } from './market-index.js';
-import { gitUrlOk, marketIndexDirOf, marketSourceKey, parseMarketIndexJson } from './market-index-parse.js';
+import { marketIndexDirOf, parseMarketIndexJson } from './market-index-parse.js';
+import { IndexWorkspaceError, isGithub, remoteHeadTextOf, sandboxOf, sourceTargetOf, tailOf } from './index-workspace-base.js';
+import type { IndexGit, IndexGitResult } from './index-workspace-base.js';
 
-export interface IndexGitResult {
-  readonly status: number;
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
-export type IndexGit = (args: readonly string[], workdir: string) => IndexGitResult | Promise<IndexGitResult>;
+export { IndexWorkspaceError, tailOf } from './index-workspace-base.js';
+export type { IndexGit, IndexGitResult } from './index-workspace-base.js';
+export type {
+  IndexBranchInput,
+  IndexCommitInput,
+  IndexErrorFactory,
+  IndexGitSync,
+  IndexPushInput,
+  IndexRemoteHeadInput,
+  IndexVerifyInput,
+  IndexWorktreeInput,
+  IndexWorkspaceOpenInput,
+  IndexWorkspaceOpenResult,
+  IndexWorkspaceSyncInput,
+} from './index-workspace-sync.js';
+export {
+  assertIndexClean,
+  forgetIndexedVersion,
+  indexCurrentBranch,
+  indexWorktreeOf,
+  openIndexWorkspace,
+  pushIndexCommit,
+  remoteHeadOf,
+  syncIndexWorkspace,
+  verifyIndexPushed,
+} from './index-workspace-sync.js';
 
 export interface IndexWorkspaceInitInput {
   readonly git: IndexGit;
@@ -36,45 +56,14 @@ export interface IndexWorkspaceInitResult {
   readonly firstBranch: boolean;
 }
 
-export class IndexWorkspaceError extends Error {
-  readonly code: string;
-  readonly command: string | undefined;
-
-  constructor(message: string, code: string, command?: string) {
-    super(message);
-    this.name = 'IndexWorkspaceError';
-    this.code = code;
-    this.command = command;
-  }
-}
-
-function tailOf(text: string): string {
-  return text
-    .trim()
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .slice(-4)
-    .join(' | ');
-}
-
-function sandboxOf(text: string): boolean {
-  const lower = text.toLowerCase();
-  return lower.includes('operation not permitted') || /\beperm\b/.test(lower);
-}
-
 function shortOf(sha: string): string {
   return sha === '' ? '（空）' : sha.slice(0, 7);
-}
-
-function isGithub(url: string): boolean {
-  const parsed = URL.parse(url);
-  if (parsed !== null) return parsed.hostname.toLowerCase() === 'github.com';
-  return /^[\w.-]+@github\.com:/i.test(url);
 }
 
 function pushedCommandOf(workdir: string, branch: string): string {
   return `git -C ${workdir} push origin HEAD:refs/heads/${branch}`;
 }
+
 
 async function run(git: IndexGit, args: readonly string[], workdir: string): Promise<IndexGitResult> {
   return await git(args, workdir);
@@ -126,10 +115,9 @@ async function resolveWorktree(input: IndexWorkspaceInitInput): Promise<{ worktr
     }
     return { worktree, url };
   }
-  const url = input.source.url.trim();
-  if (!gitUrlOk(url)) throw new IndexWorkspaceError(`不是可用的 git 地址：${url}`, 'index-init');
-  const base = marketSourceDir(marketSourceKey(input.source), input.root);
-  const worktree = join(base, 'worktree');
+  const target = sourceTargetOf(input.source, input.root);
+  if ('error' in target) throw new IndexWorkspaceError(target.error, 'index-init');
+  const { url, base, worktree } = target;
   if (existsSync(worktree)) return { worktree, url };
   mkdirSync(base, { recursive: true });
   const cloned = await run(input.git, ['clone', url, worktree], input.root);
@@ -303,13 +291,12 @@ async function pushInitCommit(
   );
 }
 
-async function remoteHeadOf(git: IndexGit, worktree: string, branch: string): Promise<string> {
+async function asyncRemoteHeadOf(git: IndexGit, worktree: string, branch: string): Promise<string> {
   const result = await run(git, ['ls-remote', 'origin', `refs/heads/${branch}`], worktree);
   if (result.status !== 0) {
     throw new IndexWorkspaceError(`无法核对远端分支 ${branch}：${tailOf(result.stderr)}`, 'index-write');
   }
-  const line = result.stdout.trim().split('\n')[0] ?? '';
-  return line.split(/\s+/)[0] ?? '';
+  return remoteHeadTextOf(result.stdout);
 }
 
 export async function initializeIndexWorkspace(input: IndexWorkspaceInitInput): Promise<IndexWorkspaceInitResult> {
@@ -337,7 +324,7 @@ export async function initializeIndexWorkspace(input: IndexWorkspaceInitInput): 
     const base = await revOf(input.git, worktree, 'HEAD');
     commit = await pushInitCommit(input, worktree, branch, base, planned);
     const headSha = await revOf(input.git, worktree, 'HEAD');
-    const remoteHead = await remoteHeadOf(input.git, worktree, branch);
+    const remoteHead = await asyncRemoteHeadOf(input.git, worktree, branch);
     if (headSha === '' || remoteHead !== headSha) {
       throw new IndexWorkspaceError(
         `初始化提交未能推送：远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`,
@@ -358,3 +345,4 @@ export async function initializeIndexWorkspace(input: IndexWorkspaceInitInput): 
     firstBranch: !head,
   };
 }
+

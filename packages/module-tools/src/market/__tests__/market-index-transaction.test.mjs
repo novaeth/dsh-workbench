@@ -94,7 +94,7 @@ describe('runGit 与分支读取', () => {
 describe('assertClean 检查工作区', () => {
   it('脏工作区点名前三条，读取失败报无法读取', () => {
     const dirty = scripted(() => ({ stdout: ' M a\n?? b\n?? c\n?? d\n' }));
-    expect(() => assertClean(dirty, '/w')).toThrow(/索引仓库的工作区不干净（M a、\?\? b、\?\? c）/);
+    expect(() => assertClean(dirty, '/w')).toThrow(/索引仓库的工作区不干净：有未提交改动（M a、\?\? b、\?\? c）/);
     const failing = scripted(() => ({ status: 1, stderr: 'not a repo' }));
     expect(() => assertClean(failing, '/w')).toThrow(/无法读取索引仓库状态/);
     const clean = scripted(() => ({ stdout: '\n' }));
@@ -104,7 +104,11 @@ describe('assertClean 检查工作区', () => {
 
 describe('openIndexWorkspace 打开索引仓', () => {
   it('本地仓按当前分支返回基点，先校验干净再同步工作区', () => {
+    const worktree = mkdtempSync(join(tmpdir(), 'wb-index-local-'));
+    roots.push(worktree);
+    mkdirSync(join(worktree, '.git'), { recursive: true });
     const exec = scripted((args) => {
+      if (args[0] === 'remote' && args[1] === 'get-url') return { stdout: 'https://git.example.com/m.git\n' };
       if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'main\n' };
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { stdout: SHA };
       if (args[0] === 'rev-parse' && args[1] === 'origin/main') return { stdout: SHA };
@@ -112,7 +116,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
     });
     let seen = '';
     const opened = openIndexWorkspace({
-      plan: localPlan,
+      plan: { source: { ...localPlan.source, localPath: worktree } },
       exec,
       home: '/home',
       onBranch: (branch) => {
@@ -120,7 +124,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
       },
     });
     expect(seen).toBe('main');
-    expect(opened.workdir).toBe('/tmp/index');
+    expect(opened.workdir).toBe(worktree);
     expect(opened.branch).toBe('main');
     expect(opened.dir).toBeTypeOf('string');
     expect(exec.calls.some((one) => one.args[0] === 'status')).toBe(true);
@@ -176,6 +180,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
     const source = { ...remoteSource, ref: 'release' };
     const { home } = gitHome(source);
     const exec = scripted((args) => {
+      if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'main\n' };
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { stdout: NEXT };
       return {};
     });
@@ -205,12 +210,17 @@ describe('openIndexWorkspace 打开索引仓', () => {
   });
 
   it('本地仓 resume 不做拉取、重置与清理', () => {
+    const worktree = mkdtempSync(join(tmpdir(), 'wb-index-local-'));
+    roots.push(worktree);
+    mkdirSync(join(worktree, '.git'), { recursive: true });
     const exec = scripted((args) => {
+      if (args[0] === 'remote' && args[1] === 'get-url') return { stdout: 'https://git.example.com/m.git\n' };
+      if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'main\n' };
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { stdout: SHA };
       return {};
     });
     const opened = openIndexWorkspace({
-      plan: localPlan,
+      plan: { source: { ...localPlan.source, localPath: worktree } },
       exec,
       home: '/home',
       resume: { branch: 'main' },

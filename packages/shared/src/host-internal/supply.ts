@@ -15,6 +15,8 @@ export * from '../host/supply/install/source-record.js';
 export * from '../host/supply/install/user-registries.js';
 export * from '../host/supply/install/workbench-links.js';
 export * from '../host/supply/market/builtin-catalog.js';
+export * from '../host/supply/market/index-workspace-base.js';
+export * from '../host/supply/market/index-workspace-sync.js';
 export * from '../host/supply/market/index-workspace.js';
 export * from '../host/supply/market/market-entry-meta.js';
 export * from '../host/supply/market/market-index-claim.js';

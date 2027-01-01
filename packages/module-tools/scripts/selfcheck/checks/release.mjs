@@ -156,7 +156,10 @@ function releaseCase(title, options, body) {
       const home = homeOf();
       const dirs = [dir, home];
       const repo = options.repo === undefined ? undefined : mkdtempSync(join(tmpdir(), options.repo));
-      if (repo !== undefined) dirs.push(repo);
+      if (repo !== undefined) {
+        mkdirSync(join(repo, '.git'), { recursive: true });
+        dirs.push(repo);
+      }
       const fake = fakeExec(dir, options.plan);
       await withCleanup(title, report, dirs, () => body({ dir, home, repo, fake, dirs }));
     },

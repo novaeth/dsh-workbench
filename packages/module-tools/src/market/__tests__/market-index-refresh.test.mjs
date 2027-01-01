@@ -12,6 +12,7 @@ const roots = [];
 function repoOf(entries) {
   const dir = mkdtempSync(join(tmpdir(), 'wb-index-refresh-'));
   roots.push(dir);
+  mkdirSync(join(dir, '.git'), { recursive: true });
   for (const entry of entries) {
     const file = marketEntryFileOf(entry);
     const target = join(dir, ...file.path.split('/'));
@@ -25,6 +26,9 @@ function execOf() {
   const state = { head: SHA, pushes: [] };
   const exec = (cmd, argv) => {
     const args = argv.slice(2);
+    if (args[0] === 'remote' && args[1] === 'get-url') {
+      return { status: 0, stdout: 'https://git.example.com/market.git\n', stderr: '' };
+    }
     if (args[0] === 'status') return { status: 0, stdout: '', stderr: '' };
     if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { status: 0, stdout: 'main\n', stderr: '' };
     if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { status: 0, stdout: `${state.head}\n`, stderr: '' };
