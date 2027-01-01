@@ -8,7 +8,7 @@
   padding-right: 0;
 }
 
-:global(.wb-collapsed) .section {
+[class~='wb-collapsed'] .section {
   margin: 0 0 var(--wb-len-12);
   padding-right: 0;
 }
@@ -29,7 +29,7 @@
   overflow: hidden;
 }
 
-:global(.wb-collapsed) .sectionHeader {
+[class~='wb-collapsed'] .sectionHeader {
   justify-content: flex-start;
   gap: 0;
   margin-bottom: 0;

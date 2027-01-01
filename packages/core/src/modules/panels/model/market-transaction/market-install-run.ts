@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { join, resolve } from 'node:path';
 import { INSTALL_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/base';
@@ -63,12 +64,6 @@ function slowCommandMs(): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
 export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
   function commandStep(line: string, optional: boolean): PluginPlanStep {
     return optional ? { kind: 'run', line, optional: true } : { kind: 'run', line };
@@ -96,7 +91,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
             options.report?.(progress);
           };
     const attempt = async (list: readonly PluginPlanStep[] = steps): Promise<string> => {
-      if (slow > 0) await sleep(slow);
+      if (slow > 0) await delay(slow);
       return runPlan(list, {
         seam,
         intent: productWrite(),

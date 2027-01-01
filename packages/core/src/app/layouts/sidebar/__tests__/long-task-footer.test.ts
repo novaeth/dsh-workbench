@@ -6,7 +6,7 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
-const APP_CSS = read('Sidebar.module.css');
+const APP_CSS = read('../../../shared/styles/board.css');
 const CSS = read('footer/LongTaskFooterAction.module.css');
 
 describe('左栏底部长任务入口的登记常量', () => {

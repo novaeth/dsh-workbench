@@ -50,3 +50,12 @@
     transform: rotate(360deg);
   }
 }
+
+html:has(.wb-root) button[class$=_workspace] {
+  display: none;
+}
+
+[class$=_footerActions] {
+  flex-wrap: wrap;
+  row-gap: var(--wb-len-6);
+}
