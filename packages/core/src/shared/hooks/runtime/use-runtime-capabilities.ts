@@ -7,6 +7,7 @@ import type {
 } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '../data/runtime-queries';
 import { createRetrySchedule } from '../data/retry-schedule';
+import { createLatestTickets } from '../data/latest-ticket';
 import { createSharedStore, type SharedStore } from '@/kernel/client/store-kit';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 import { useSharedSelector } from './use-shared-store';
@@ -36,7 +37,7 @@ export interface RuntimeCapabilitiesRuntime {
 export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
   let started = false;
   let active = false;
-  let epoch = 0;
+  const loads = createLatestTickets();
 
   const healthRetry = createRetrySchedule([HEALTH_RETRY_MS, HEALTH_RETRY_MS], () => {
     retryAfterBackoff();
@@ -51,7 +52,7 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
     stop: () => {
       active = false;
       started = false;
-      epoch += 1;
+      loads.invalidate();
       healthRetry.reset();
     },
   });
@@ -89,10 +90,10 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
   function load(): void {
     started = true;
     healthRetry.clear();
-    const mine = (epoch += 1);
+    const mine = loads.open();
     void readRuntimeCapabilities().then(
       (answer) => {
-        if (mine !== epoch || !active) return;
+        if (!mine.current() || !active) return;
         if (!answer.ok) {
           failed();
           return;
@@ -106,7 +107,7 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
         );
       },
       () => {
-        if (mine !== epoch || !active) return;
+        if (!mine.current() || !active) return;
         failed();
       },
     );
@@ -119,7 +120,7 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
       healthRetry.reset();
       started = false;
       active = false;
-      epoch += 1;
+      loads.invalidate();
       runtimeStore.reset();
     },
   };

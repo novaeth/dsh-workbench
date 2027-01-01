@@ -1,6 +1,6 @@
 import type { UnitMountDeps } from './unit-face.js';
 
-const UNIT_MOUNT_DEP_NAMES_TEXT = 'flow sessionIdOf sessionWorkspace workspaceRootOf libInstallCommand surface seam ai drafts manifest ctx logger manifests ownedUnits installable data env libs git commands store values probe bumpFacts longTasks longTaskRuns';
+const UNIT_MOUNT_DEP_NAMES_TEXT = 'flow sessionIdOf sessionWorkspace workspaceRootOf libInstallCommand surface seam ai drafts manifest ctx logger manifests ownedUnits installable data env libs store values probe bumpFacts longTasks longTaskRuns';
 
 type WordsOf<Text extends string> = Text extends `${infer Head} ${infer Rest}`
   ? readonly [Head, ...WordsOf<Rest>]

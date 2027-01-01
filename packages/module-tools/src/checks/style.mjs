@@ -1,3 +1,5 @@
+import { verdictOf } from '../support/result.mjs';
+import { flagOf } from '../support/check-context.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import {
   borrowOf,
@@ -112,8 +114,7 @@ function resultOf({ modules, contracts, parseProblems, tokens, rules, borrow, st
       );
     }
 
-    return {
-      status: 'fail',
+    return verdictOf({
       notes,
       problems: [
         ...parseProblems,
@@ -130,30 +131,22 @@ function resultOf({ modules, contracts, parseProblems, tokens, rules, borrow, st
         ...staleFormRows,
         ...staleAnchorRows,
       ],
-    };
+    });
   }
 
   if (modules.length === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有样式需要检查归属'],
-      problems: [],
-    };
+    return verdictOf({ skip: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有样式需要检查归属'] });
   }
 
   const noContract = modules
     .filter((pkg) => contracts.get(pkg.dir) === null)
     .map((pkg) => pkg.manifest.name);
   if (noContract.length === modules.length) {
-    return {
-      status: 'skip',
-      notes: [
+    return verdictOf({ skip: [
         '找不到工作台发布的那份契约（`@dsh-workbench/core/dist/board.css` 与 `@dsh-workbench/shared` 的组件样式表都不存在）' +
           '—— 模块借用的 wb-* 类这一项本次均未检查，不代表没有问题',
         ...(tokenNote === null ? [] : [tokenNote]),
-      ],
-      problems: [],
-    };
+      ] });
   }
   const contractNote =
     noContract.length === 0
@@ -173,15 +166,11 @@ function resultOf({ modules, contracts, parseProblems, tokens, rules, borrow, st
       : `表单这一层还有 ${hits.form.size} 个文件在 FORM_EXEMPT 中等待工作台发版后迁移（棘轮：迁移一处删除一行）`;
 
   const fontNotes = fontAuditOf(modules, tokens.dshTokens);
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       `${modules.length} 个模块均未定义工作台前缀（wb-*）的 CSS 规则；${contractNote}；${exemptNote}；${actionNote}；${formNote}`,
       ...(tokenNote === null ? [] : [tokenNote]),
       ...fontNotes,
-    ],
-    problems: [],
-  };
+    ] });
 }
 
 export async function run(options = {}) {
@@ -191,7 +180,7 @@ export async function run(options = {}) {
     if (!parseProblems.includes(message)) parseProblems.push(message);
   };
   const contracts = contractsOf(modules, onBroken);
-  const tokens = tokensOf(modules);
+  const tokens = tokensOf(modules, { tokensFile: flagOf(options.context, '--tokens') });
   const rules = shellFormOf(modules, { onBroken });
   const borrow = borrowOf(modules, contracts);
   const stale = exemptRatchetOf(modules, rules.hits);

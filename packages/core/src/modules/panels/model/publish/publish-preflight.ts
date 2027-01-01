@@ -94,7 +94,7 @@ async function preflight(
     );
   }
   const bin = located.bin;
-  const requestResult = publishRequestOf(ask.arguments);
+  const requestResult = ask.request === undefined ? publishRequestOf(ask.arguments) : { ok: true as const, request: ask.request };
   if (!requestResult.ok) return reasonOf(requestResult.problem, ask.unit);
   const request = requestResult.request;
   if (request.verify || request.refresh) return undefined;

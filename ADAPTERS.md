@@ -18,8 +18,6 @@ interface AdapterSet {
   readonly supply: SupplyPort;
   readonly runtime: RuntimePort;
   readonly libs?: LibReader | undefined;
-  readonly git?: GitReader | undefined;
-  readonly commands?: CommandReader | undefined;
   readonly browserBridge?: BrowserBridgePort | undefined;
   readonly profile?: ProfilePort | undefined;
   readonly probe?: ProbePort | undefined;
@@ -39,18 +37,16 @@ interface AdapterSet {
   - `supply.modules` 是模块/profile/registry/自更新那一组，给探针、市场与工坊 recon 用。可选
     `installedPluginSites` 交出隔离运行时里已装的用户 adapter 站点（站名、版本、命令面），
     工坊 recon 与探针读同一份。
-- 核心必需成员是 `data` / `supply` / `runtime`；可选成员是 `libs` / `git` / `commands` /
+- 核心必需成员是 `data` / `supply` / `runtime`；可选成员是 `libs` /
   `browserBridge` / `profile` / `probe` / `plugins`。`profile` 缺省时 core 用 `profileDirOf` 与空的
   self-update 视图；`probe`、`plugins` 缺省时对应能力必须为假。
 - `ProbePort`：`probeUnits` / `registerPreflight`。`runtime.capabilities().console` 为真时必须给
   `probe`，为假时不许给（空桩不算声明）。
 - `RuntimePort`：必需 `packageRoot` / `capabilities` / `commands` / `runners` / `health` / `seed`；
-  可选 `profile` / `platformName` / `commandSurface` / `check` / `frontApp` / `bringToFront` / `raiseBrowser` /
+  可选 `profile` / `commandSurface` / `check` / `frontApp` / `bringToFront` / `raiseBrowser` /
   `browserExtension`；旧位置 `browserBridge(ctx)` 仍作兼容读取。
   `browserExtension` 给出浏览器扩展副本的目录、版本，以及来源是用户自备还是随包带的那份；
   适配器负责把它写入固定目录（只替换文件、路径不变），启动检查只读取这个值，工作台不自行拼接路径。
-  `platformName` 回一个平台名（`darwin` / `win32` / `linux` / `other`），给诊断导出这类只需要
-  「哪台系统」的业务用 —— 原始判定留在适配器里，工作台不读 `process.platform`。
   `frontApp` 问"现在前台是哪个应用"，`bringToFront` 把它带回前台 —— 录制结束时把工作台窗口
   拉回来用的就是这一对；平台分支住在适配器里，工作台只问。
   `raiseBrowser` 把浏览器整体抬到系统最前（录制的窗口只在 Chrome 内部置顶，系统级那一步归它）

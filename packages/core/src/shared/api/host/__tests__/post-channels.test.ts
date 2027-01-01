@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type {
   DshHostContext,
   DshRequest,
-  DshResponse,
   DshWebRoute,
 } from '@dsh-workbench/shared/host-internal/base';
 import type { PostResource } from '@dsh-workbench/shared/host-internal/runtime';
@@ -11,6 +10,7 @@ import { ACTIONS_PREFIX, PREFS_PREFIX, PROVISION_PREFIX } from '@dsh-workbench/s
 import type { MountedUnit, UnitsPlan } from '@/kernel/host/mount-units.js';
 import type { HostUnit } from '@/kernel/host/unit-registry.js';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle.js';
+import { createFakeResponse } from '@dsh-workbench/shared/testing';
 import { createPostChannels } from '../host/post-channels.js';
 
 interface FakeServer {
@@ -109,22 +109,6 @@ function post(url: string, body: unknown = {}): DshRequest {
   } as unknown as DshRequest;
 }
 
-function fakeRes() {
-  const state = { statusCode: 0, body: '' };
-  const res = {
-    get statusCode() {
-      return state.statusCode;
-    },
-    set statusCode(value: number) {
-      state.statusCode = value;
-    },
-    setHeader: () => {},
-    end: (body: string) => {
-      state.body = body ?? '';
-    },
-  } as unknown as DshResponse;
-  return { res, state };
-}
 
 async function drive(
   server: FakeServer,
@@ -134,7 +118,7 @@ async function drive(
 ): Promise<Record<string, unknown>> {
   const route = server.routes.get(key);
   if (route === undefined) throw new Error(`没有注册 ${key}`);
-  const { res, state } = fakeRes();
+  const { res, state } = createFakeResponse();
   await route.handler(post(url, body), res);
   return JSON.parse(state.body) as Record<string, unknown>;
 }

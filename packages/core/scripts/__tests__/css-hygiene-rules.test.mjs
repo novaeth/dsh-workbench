@@ -67,35 +67,18 @@ describe('shellClassOwnersOf', () => {
 describe('styleSheetCeilingsOf', () => {
   const blocks = (count) => Array.from({ length: count }, () => '.a { color: red; }').join('\n');
 
-  it('都没超上限时列出 名字 块数/上限', () => {
-    const texts = {
-      'rightbar.css': blocks(1),
-      'sidebar.css': blocks(48),
-      'sidebar-app.css': blocks(43),
-    };
-    expect(styleSheetCeilingsOf(texts)).toEqual({
+  it('三张表都空（或不在）时列出 名字 块数/上限', () => {
+    expect(styleSheetCeilingsOf({})).toEqual({
       passed: true,
-      detail: 'rightbar.css 1/10 · sidebar.css 48/48 · sidebar-app.css 43/43',
-    });
-  });
-
-  it('缺的文件按 0 块算', () => {
-    const texts = { 'rightbar.css': blocks(1), 'sidebar.css': blocks(1) };
-    expect(styleSheetCeilingsOf(texts)).toEqual({
-      passed: true,
-      detail: 'rightbar.css 1/10 · sidebar.css 1/48 · sidebar-app.css 0/43',
+      detail: 'rightbar.css 0/0 · sidebar.css 0/0 · sidebar-app.css 0/0',
     });
   });
 
   it('超上限时报 涨到 n（上限 m）', () => {
-    const texts = {
-      'rightbar.css': blocks(11),
-      'sidebar.css': blocks(1),
-      'sidebar-app.css': blocks(1),
-    };
+    const texts = { 'rightbar.css': blocks(1) };
     expect(styleSheetCeilingsOf(texts)).toEqual({
       passed: false,
-      detail: 'rightbar.css 涨到 11（上限 10）',
+      detail: 'rightbar.css 涨到 1（上限 0）',
     });
   });
 });

@@ -4,6 +4,7 @@ import { IconAppsAddOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-clien
 import { cx } from '@dsh-workbench/shared';
 
 import styles from './PanelMoreMenu.module.css';
+import panelStyles from './PanelNav.module.css';
 
 export interface PanelMoreEntry {
   readonly id: string;
@@ -51,16 +52,16 @@ export function PanelMoreMenu({
         <Tooltip label={label} delayMs={500} disabled={wide}>
           <button
             type="button"
-            className={cx('wb-panelRow', styles.more)}
+            className={cx(panelStyles.row, styles.more)}
             aria-label={label}
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
           >
-            <span className="wb-panelGlyph" aria-hidden="true">
+            <span className={panelStyles.glyph} aria-hidden="true">
               <IconAppsAddOutlineRegular size={wide ? 16 : 18} />
             </span>
-            {wide ? <span className="wb-panelTitle">{label}</span> : null}
+            {wide ? <span className={panelStyles.title}>{label}</span> : null}
           </button>
         </Tooltip>
       }

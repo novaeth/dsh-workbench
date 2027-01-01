@@ -1,0 +1,58 @@
+.sessions {
+  --dsh-session-list-edge-inset: var(--dsh-sidebar-inline-padding);
+  --dsh-session-list-scrollbar-width: 5px;
+  --dsh-session-list-scrollbar-offset: 2px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  box-sizing: border-box;
+  min-height: 0;
+  margin-left: var(--wb-len-neg-4);
+  margin-right: var(--dsh-session-list-scrollbar-offset);
+  padding-left: var(--wb-len-4);
+  padding-right: calc(
+    var(--dsh-session-list-edge-inset) - var(--dsh-session-list-scrollbar-width) -
+      var(--dsh-session-list-scrollbar-offset)
+  );
+  padding-bottom: var(--wb-len-16);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.sessions.fadeTop {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--wb-static-mask-opaque) var(--wb-len-24),
+    var(--wb-static-mask-opaque) 100%
+  );
+}
+
+.sessions.fadeBottom {
+  mask-image: linear-gradient(
+    to bottom,
+    var(--wb-static-mask-opaque) 0,
+    var(--wb-static-mask-opaque) calc(100% - var(--wb-len-24)),
+    transparent 100%
+  );
+}
+
+.sessions.fadeTop.fadeBottom {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--wb-static-mask-opaque) var(--wb-len-24),
+    var(--wb-static-mask-opaque) calc(100% - var(--wb-len-24)),
+    transparent 100%
+  );
+}
+
+.sessions > * {
+  flex: none;
+}
+
+.sessions > * + * {
+  margin-top: var(--wb-len-2);
+}

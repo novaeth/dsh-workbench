@@ -331,9 +331,9 @@ export function nextStepTextOf(step: string, destination: string | null): string
   if (guidance?.action === 'plan') return planNextOf(destination, guidance.tool);
   if (guidance?.action === 'record-prepare') {
     if (step === 'supplement') {
-      return `上一段结束后调 ${guidance.tool} 开始下一段（上一段仍在录制会被拒），用户操作后再调 ${guidance.followUpTool ?? ''} 读取并推进`;
+      return `上一段结束后调 ${guidance.tool} 开始下一段（上一段仍在录制会被拒），用户操作后再调 ${guidance.followUpTool} 读取并推进`;
     }
-    return `调 ${guidance.tool} 开始录制，用户操作后再调 ${guidance.followUpTool ?? ''} 读取并推进`;
+    return `调 ${guidance.tool} 开始录制，用户操作后再调 ${guidance.followUpTool} 读取并推进`;
   }
   if (guidance?.action === 'record-stop') {
     return `读完详情后调 ${guidance.tool} 结束录制并完成流程；缺口如实保留`;

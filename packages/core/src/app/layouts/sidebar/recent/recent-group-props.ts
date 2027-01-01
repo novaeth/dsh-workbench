@@ -17,6 +17,7 @@ export interface RecentGroupProps extends SessionRowActionProps {
   readonly orderRows: Readonly<Record<string, RecentSeatRow>>;
   readonly orderLoaded: boolean;
   readonly pinnedIds: readonly string[];
+  readonly engaged: ReadonlySet<string>;
   readonly longTasks: LongTaskPresence;
   readonly panelActive: boolean;
   readonly useSessionMenuOpener: SnapshotSelectorHook<string | null>;

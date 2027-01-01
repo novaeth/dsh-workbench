@@ -9,8 +9,13 @@ import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@dsh-workbench/sha
 export interface RecentSeatsClientState {
   readonly order: readonly string[];
   readonly rows: Readonly<Record<string, RecentSeatRow>>;
+  readonly engaged: ReadonlySet<string>;
   readonly epoch: string | null;
   readonly loaded: boolean;
+}
+
+function sameEngagedSet(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
 }
 
 export interface RecentSeatsClientDeps {
@@ -26,7 +31,7 @@ export interface RecentSeatsClientStore {
 }
 
 const READ_RETRY_MS = 2000;
-const EMPTY_STATE: RecentSeatsClientState = { order: [], rows: {}, epoch: null, loaded: false };
+const EMPTY_STATE: RecentSeatsClientState = { order: [], rows: {}, engaged: new Set(), epoch: null, loaded: false };
 
 export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): RecentSeatsClientStore {
   const resource = createResourceStore<RecentSeatsSnapshot>({
@@ -41,7 +46,8 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
     sameValue: (previous, next) =>
       previous.epoch === next.epoch &&
       sameSeatOrder(previous.order, next.order) &&
-      sameSeatRows(previous.rows, next.rows),
+      sameSeatRows(previous.rows, next.rows) &&
+      sameEngagedSet(previous.engaged, next.engaged),
   });
   let lastResource: ResourceState<RecentSeatsSnapshot> | undefined;
   let lastClient: RecentSeatsClientState = EMPTY_STATE;
@@ -53,7 +59,7 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
     const value = current.value;
     lastClient = value === undefined
       ? EMPTY_STATE
-      : { order: value.order, rows: value.rows, epoch: value.epoch, loaded: true };
+      : { order: value.order, rows: value.rows, engaged: new Set(value.engaged), epoch: value.epoch, loaded: true };
     return lastClient;
   };
 

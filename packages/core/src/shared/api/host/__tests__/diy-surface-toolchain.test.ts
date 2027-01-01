@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { toolchainArgvOf, toolchainBinAmong, toolchainBinOf } from '../diy/diy-toolchain';
 import { surfaceAnswerOf } from '../diy-recon/diy-surface';
 import { surfaceRigOf, type SurfaceRig } from './diy-surface-rig';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 
 const PACKAGES_DIR = join(import.meta.dirname, '..', '..', '..', '..', '..', '..');
 const MODULE_TOOL_BIN = join(PACKAGES_DIR, 'module-tools', 'bin', 'dsh-wb-module.mjs');

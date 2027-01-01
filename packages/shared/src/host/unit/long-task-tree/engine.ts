@@ -11,7 +11,7 @@ import type { HumanWaitProbeResult } from '../../../contract/long-task/wait.js';
 import { messageOf } from '../../../contract/guards.js';
 import { epochOf, now as nowMs, nowIso } from '../../runtime/time.js';
 import { hasOpenChild, snapshotOf, statusOf } from './derive.js';
-import { failNode, makeContext, resetForRetry, settle, stopNode } from './stages.js';
+import { failNode, finishNode, makeContext, resetForRetry, settle, stopNode } from './stages.js';
 import { activeWait, clearWait, clearWaits, finishWait, probeWait } from './waiting.js';
 import {
   emptyWaitStats,
@@ -193,11 +193,8 @@ export class TreeEngine<S> implements LongTaskTreeRegistry<S> {
           break;
         }
         if (outcome.value !== undefined) run.results[node.id] = outcome.value;
-        node.own = 'done';
-        node.endedAt = this.nowFn();
         clearWaits([node]);
-        node.intervention = undefined;
-        node.handlers = undefined;
+        finishNode(node, 'done', this.nowFn());
         this.changed(run, node);
         break;
       }

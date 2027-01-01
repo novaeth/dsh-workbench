@@ -1,7 +1,9 @@
+import { verdictOf } from '../support/result.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readDeclaration } from '@dsh-workbench/shared/host-internal/base';
 import { discoverPackages, workspaceRootOf } from '../support/discover.mjs';
+import { checkEnvOf } from '../support/check-context.mjs';
 import { scopedPackages, scopeNote } from '../support/scope.mjs';
 import {
   declarationContractOf,
@@ -22,6 +24,7 @@ function barePackage(pkg) {
 export async function run(options = {}) {
   const packages = discoverPackages({ root: process.cwd() });
   const targets = scopedPackages(packages, options.scope);
+  const env = checkEnvOf(options.context);
   const known = new Set(packages.map((pkg) => pkg.manifest.name));
   const problems = [];
   const warnings = [];
@@ -49,7 +52,7 @@ export async function run(options = {}) {
   for (const pkg of targets) {
     const name = pkg.manifest.name;
     const dsh = pkg.manifest.dsh;
-    const base = { known, packages, scope: options.scope };
+    const base = { known, packages, scope: options.scope, env };
     const declaration = declarationContractOf(pkg, base);
     problems.push(...declaration.problems);
     if (!declaration.declared) continue;
@@ -86,7 +89,7 @@ export async function run(options = {}) {
     .map(([unit, owners]) => `${unit} ← ${owners.join(' / ')}`)
     .join(' · ');
 
-  problems.push(...shellIsolationOf(packages).problems);
+  problems.push(...shellIsolationOf(packages, env).problems);
   problems.push(...supplyIndexOf(supplyDeclarations).problems);
 
   if (problems.length > 0) {
@@ -104,12 +107,10 @@ export async function run(options = {}) {
           `那几条 inject/external 正是因为找不到任何同伴包，才无法解析到依赖图中。`,
       );
     }
-    return { status: 'fail', notes: [...notes, ...warnings.map((one) => `（警告）${one}`)], problems };
+    return verdictOf({ problems, notes: [...notes, ...warnings.map((one) => `（警告）${one}`)] });
   }
 
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       `${declared} 个带 dsh 声明的包（${modules} 个模块）· bundle 落点存在 · ` +
         `inject/external 都能解析到依赖图 · 单元 id 唯一 · 面文件与 peer 均存在 · 各自带有接线自检`,
       ...(scoped === '' ? [] : [scoped]),
@@ -118,7 +119,5 @@ export async function run(options = {}) {
       ...probeNotes,
       ...headlineNotes,
       ...warnings.map((one) => `（警告）${one}`),
-    ],
-    problems: [],
-  };
+    ] });
 }

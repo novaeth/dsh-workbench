@@ -1,15 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Need, UnitManifest } from '@dsh-workbench/shared';
+import type { Need, UnitManifest, UnitManifestRefusal } from '@dsh-workbench/shared';
 import { UNITS_SERVICE, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
 import { corePeerVerdictOf } from '@dsh-workbench/shared/host-internal/runtime';
 import type { UnitDeclarationSource } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host-internal/unit';
-
-export interface UnitRefusal {
-  readonly unit: string;
-  readonly pkg?: string;
-  readonly reasons: readonly string[];
-}
 
 export type UnitSource =
   | { readonly kind: 'package'; readonly pkg: string }
@@ -46,7 +40,7 @@ export interface UnitRegistry {
   registerPlugin(face: UnitOwnedFace): () => void;
   all(): readonly HostUnit[];
   owned(): readonly string[];
-  refusals(): readonly UnitRefusal[];
+  refusals(): readonly UnitManifestRefusal[];
   manifests(): readonly UnitManifest[];
   refreshNeeds(): void;
   subscribe(listener: () => void): () => void;
@@ -88,7 +82,7 @@ export function createUnitRegistry(options: {
   workbenchVersion?: string | undefined;
   logger?: { warn?(message: string): void } | undefined;
 }): UnitRegistry {
-  const refusals: UnitRefusal[] = [];
+  const refusals: UnitManifestRefusal[] = [];
   const hosts: HostUnit[] = [];
   const byUnit = new Map<string, HostUnit>();
   const added = new Map<string, number>();

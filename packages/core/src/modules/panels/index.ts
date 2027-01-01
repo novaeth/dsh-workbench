@@ -85,8 +85,9 @@ export const panelsHost: UnitOwnedFace = {
     });
     providePort(ctx, PANELS_SERVICE, panels);
     const diy = assembleDiy({ ctx, logger, manifests, ownedUnits, panels, longTasks });
-    const { diyState, toolbox, diyRuns, installRuns, debug, record } = diy;
+    const { diyState, toolbox, diyRuns, debug, record } = diy;
     const profileDir = supply.modules.profileDirOf(ctx);
+    const surface = hostSurface({ profile: profileDir === null ? undefined : basename(profileDir) });
     const installedPackages = createInstalledPackageReader({
       profileDir,
       sharedLibsDir: join(supply.modules.isolatedRoot(), 'libs', 'node_modules'),
@@ -128,18 +129,13 @@ export const panelsHost: UnitOwnedFace = {
       ctx,
       logger,
       manifests,
-      profileDir,
-      toolbox,
       panels,
-      values,
+      diy,
       market: market.tools,
-      debug,
-      state: diyState,
-      readPrereleaseChannels,
-      installRuns,
-      record,
-      diyRuns,
+      values,
       longTaskRuns,
+      deployment: surface.deployment,
+      readPrereleaseChannels,
       inferredAuthor,
     });
     const approvalProbes: PanelApprovalProbes = {
@@ -172,7 +168,6 @@ export const panelsHost: UnitOwnedFace = {
       },
     };
     const denySets = (context: ToolScopeContext): ToolDenySets => {
-      const surface = hostSurface({ profile: profileDir === null ? undefined : basename(profileDir) });
       return {
         packs: toolbox.deniedTools(context),
         hiddenUnitOf: hiddenUnitToolsOf({

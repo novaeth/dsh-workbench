@@ -9,4 +9,5 @@ export interface RecentSeatsSnapshot {
   readonly epoch: string;
   readonly order: readonly string[];
   readonly rows: Readonly<Record<string, RecentSeatRow>>;
+  readonly engaged: readonly string[];
 }

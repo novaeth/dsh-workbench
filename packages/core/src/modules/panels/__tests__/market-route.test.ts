@@ -8,7 +8,7 @@ import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
 import { rosterOf, setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';

@@ -11,8 +11,6 @@ import type { ValueHandoff } from '../value-handoff.js';
 import type { WorkspaceStore } from '../../runtime/fs/workspace-store.js';
 import type { DataReader } from '../../../contract/readers/data.js';
 import type { LibReader } from '../../../contract/readers/lib.js';
-import type { GitReader } from '../../../contract/readers/git.js';
-import type { CommandReader } from '../../../contract/readers/command.js';
 import type { HostKit } from './host-kit.js';
 
 export interface ToolScopeContext {
@@ -45,10 +43,6 @@ export interface UnitMountDeps extends HostKit {
   readonly env?: Readonly<Record<string, string | undefined>> | undefined;
   /** 共用依赖读取；没有时 undefined。 */
   readonly libs?: LibReader | undefined;
-  /** 受控 git 读取；没有时 undefined。 */
-  readonly git?: GitReader | undefined;
-  /** argv 命令执行；没有时 undefined。 */
-  readonly commands?: CommandReader | undefined;
   /** 按工作区持久化状态。 */
   readonly store: WorkspaceStore;
   /** 跨单元值交接；没有时 undefined。 */

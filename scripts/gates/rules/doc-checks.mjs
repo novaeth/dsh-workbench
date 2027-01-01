@@ -3,6 +3,7 @@ import GithubSlugger from 'github-slugger';
 import MarkdownIt from 'markdown-it';
 import { dirname, join, relative, resolve } from 'node:path';
 import { GATE_STEPS } from '../../gate/steps.mjs';
+import { fencedBlocksOf } from '../../lib/markdown-fences.mjs';
 import { ROOT, SKILL_DIR, hasRolesBlock, read } from '../lib.mjs';
 import { fail, finding, inProbe, pass, verdictOf, withGate } from './common.mjs';
 
@@ -78,14 +79,10 @@ export function firstPartyDocs() {
 }
 
 export function proseLinesOf(text) {
+  const { lines, lineIndexes } = fencedBlocksOf(text);
   const out = [];
-  let fenced = false;
-  for (const [index, line] of text.split('\n').entries()) {
-    if (/^\s*```/.test(line)) {
-      fenced = !fenced;
-      continue;
-    }
-    if (fenced) continue;
+  for (const [index, line] of lines.entries()) {
+    if (lineIndexes.has(index)) continue;
     out.push({ line: index + 1, text: line.replace(/`[^`]*`/g, '') });
   }
   return out;

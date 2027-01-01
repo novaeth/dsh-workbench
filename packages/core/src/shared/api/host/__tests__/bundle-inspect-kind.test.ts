@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import type { BundleInspection, BundleRegistry } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { refusalReason, splitNpmSpec } from '@dsh-workbench/shared/host-internal/data';
 import { createPackageRouter, setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';

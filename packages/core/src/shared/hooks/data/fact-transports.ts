@@ -1,6 +1,6 @@
 import { systemTimers, parseFactFrame, type ApiResponse, type CapabilityPayload, type FactTransport } from '@dsh-workbench/shared';
 import { apiGet } from '@dsh-workbench/shared';
-import { EVENTS_PATH, PANEL_POLL_MS } from '@dsh-workbench/shared';
+import { CHANGES_ROUTE, EVENTS_PATH, PANEL_POLL_MS } from '@dsh-workbench/shared';
 
 function sseTransport(options: { readonly onGiveUp: () => void }): FactTransport {
   return {
@@ -50,7 +50,7 @@ function pollTransport(): FactTransport {
       onMode?.('polling');
 
       const tick = async (): Promise<void> => {
-        const response = await apiGet<{ epoch?: string; rev?: number; facts?: string[] }>('changes', {
+        const response = await apiGet<{ epoch?: string; rev?: number; facts?: string[] }>(CHANGES_ROUTE, {
           since: cursor(),
         }).catch(() => null);
         if (stopped) return;

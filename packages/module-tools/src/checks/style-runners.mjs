@@ -2,8 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dshHome, workshopDir } from '@dsh-workbench/shared/host-internal/data';
-import { DSW_PREFIX, nearestTokens, readTokens } from '@dsh-workbench/shared/host-internal/shell';
+import { nearestTokens } from '@dsh-workbench/shared/host-internal/shell';
 import { lineShellRulesIn, shellRuleHitsOf } from '../build/css-shell.mjs';
 import { posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
 import { auditFontSizes, fontScaleNotes, fontScaleOf } from '../build/font-scale.mjs';
@@ -319,22 +318,39 @@ export function contractsOf(modules, onBroken = () => {}) {
   return new Map(modules.map((pkg) => [pkg.dir, contractOf(pkg.dir, onBroken)]));
 }
 
-export function tokensOf(modules) {
+const TOKEN_TABLE = fileURLToPath(new URL('../../tokens.json', import.meta.url));
+
+function tokenTableOf(file) {
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    const dsw = Array.isArray(parsed.dsw) ? parsed.dsw.filter((one) => typeof one === 'string') : undefined;
+    const wb = Array.isArray(parsed.wb) ? parsed.wb.filter((one) => typeof one === 'string') : undefined;
+    const fontSizes = Array.isArray(parsed.fontSizes)
+      ? parsed.fontSizes.filter((one) => typeof one === 'number')
+      : [];
+    if (dsw === undefined || wb === undefined) return { kind: 'unreadable', detail: '清单缺少 dsw 或 wb 列表' };
+    return { dsw, wb, fontSizes, source: typeof parsed.source === 'string' ? parsed.source : file };
+  } catch (error) {
+    return { kind: 'unreadable', detail: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+export function tokensOf(modules, { tokensFile } = {}) {
   const problems = [];
   if (modules.length === 0) return { problems, note: null, dshTokens: null };
-  const searched = [
-    process.cwd(),
-    ...modules.map((pkg) => pkg.dir),
-    join(dshHome(), 'profiles'),
-    workshopDir(),
-  ];
-  const tokens = readTokens(searched);
-  const dshTokens = tokens.dsw;
-  const dswNames = (tokens.dsw?.entries ?? []).map((one) => one.name);
-  const wbNames = (tokens.wb?.entries ?? []).map((one) => one.name);
-  const known = new Set([...dswNames, ...wbNames]);
-  const versionOf = (one, label) => (one === null ? `${label}未读取到` : `${label} ${one.version ?? '版本未知'}`);
-  const source = `${versionOf(tokens.dsw, 'dsh 主题')} + ${versionOf(tokens.wb, '工作台')}`;
+  const file = tokensFile ?? TOKEN_TABLE;
+  const table = tokenTableOf(file);
+  if (table.kind === 'unreadable') {
+    return {
+      problems: [
+        `令牌清单读不到（${file}）：${table.detail} —— 样式判据无法核对 --dsw-* / --wb-* 令牌名；用 --tokens 指一份清单，或恢复仓内的 tokens.json`,
+      ],
+      note: null,
+      dshTokens: null,
+    };
+  }
+  const known = new Set([...table.dsw, ...table.wb]);
+  const source = `清单 ${table.source}`;
   const hits = [];
   for (const pkg of modules) {
     for (const file of sourceFilesOf(pkg.dir, { extensions: null, skipDirs: ['node_modules', 'dist'] })) {
@@ -348,27 +364,31 @@ export function tokensOf(modules) {
       });
     }
   }
-  const checkable = (hit) => (hit.name.startsWith(DSW_PREFIX) ? tokens.dsw !== null : tokens.wb !== null);
-  const checked = hits.filter(checkable);
-  const unchecked = hits.length - checked.length;
-  const unknown = checked.filter((hit) => !known.has(hit.name));
+  const unknown = hits.filter((hit) => !known.has(hit.name));
   for (const hit of unknown) {
-    const pool = hit.name.startsWith(DSW_PREFIX) ? dswNames : wbNames;
+    const pool = hit.name.startsWith('--dsw-') ? table.dsw : table.wb;
     const near = nearestTokens(hit.name, pool);
     problems.push(
       `${hit.pkg}: ${hit.file}:${hit.line} 用了 ${hit.name}，令牌清单里没有它 —— ` +
         (near.length === 0 ? '清单中没有任何相近项' : `相近项：${near.join(' / ')}`) +
-        `（清单为当前读取：${source}）`,
+        `（${source}）`,
     );
   }
+  const dshTokens =
+    table.fontSizes.length === 0
+      ? null
+      : {
+          entries: table.fontSizes.map((size) => ({
+            name: 'font-size',
+            values: { light: `${String(size)}px`, dark: `${String(size)}px` },
+          })),
+        };
   const note =
     hits.length === 0
       ? null
       : unknown.length > 0
-        ? `${unknown.length} 处令牌名不在当前读取的清单中（${source}）${unchecked === 0 ? '' : `；另有 ${unchecked} 处未验证（该份未读取到）`}`
-        : unchecked > 0
-          ? `令牌名已验证 ${checked.length} 处，均在清单中（${source}）；另有 ${unchecked} 处未验证（该份未读取到，已查找 ${searched.join('、')}）`
-          : `令牌名 ${hits.length} 处均在当前读取的清单中（${source}）`;
+        ? `${unknown.length} 处令牌名不在令牌清单中（${source}）`
+        : `令牌名 ${hits.length} 处均在令牌清单中（${source}）`;
   return { problems, note, dshTokens };
 }
 

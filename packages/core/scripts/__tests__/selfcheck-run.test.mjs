@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const RUNNER = fileURLToPath(new URL('../../../../scripts/selfcheck-run.mjs', import.meta.url));
+const RUNNER = fileURLToPath(new URL('../../../module-tools/scripts/selfcheck/selfcheck-run.mjs', import.meta.url));
 
 function entryOf(checksBody) {
   return [

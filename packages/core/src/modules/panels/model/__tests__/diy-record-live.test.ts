@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
-import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 import {
   LIVE_POLL_MS,

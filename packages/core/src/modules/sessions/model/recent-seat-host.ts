@@ -101,7 +101,7 @@ function recentSeatInput(observation: RecentSeatObservation): RecentSeatsInput {
     };
     if (flags.pending || flags.unread || flags.running) active[entry.id] = flags;
   }
-  return { candidates: seatCandidates, active, rows };
+  return { candidates: seatCandidates, active, rows, engaged: [...observation.engaged].sort() };
 }
 
 interface RecentSeatStoreResult {
@@ -133,7 +133,7 @@ function createRecentSeatStore(options: {
 }): RecentSeatStore {
   const epoch = options.epoch;
   let state = options.initial ?? EMPTY_RECENT_SEATS;
-  let snapshot: RecentSeatsSnapshot = { epoch, order: state.order, rows: {} };
+  let snapshot: RecentSeatsSnapshot = { epoch, order: state.order, rows: {}, engaged: [] };
   return {
     snapshot: () => snapshot,
     report(input) {
@@ -141,10 +141,14 @@ function createRecentSeatStore(options: {
       const orderChanged = !sameSeatOrder(state.order, next.order);
       const rows = rowsOf(next.order, input.rows);
       const rowsChanged = !sameSeatRows(snapshot.rows, rows);
-      if (next === state && !rowsChanged) return { snapshot, orderChanged: false, snapshotChanged: false };
+      const engaged = input.engaged ?? [];
+      const engagedChanged = !sameEngaged(snapshot.engaged, engaged);
+      if (next === state && !rowsChanged && !engagedChanged) {
+        return { snapshot, orderChanged: false, snapshotChanged: false };
+      }
       state = next;
-      if (orderChanged || rowsChanged) {
-        snapshot = { epoch, order: next.order, rows };
+      if (orderChanged || rowsChanged || engagedChanged) {
+        snapshot = { epoch, order: next.order, rows, engaged };
         return { snapshot, orderChanged, snapshotChanged: true };
       }
       return { snapshot, orderChanged: false, snapshotChanged: false };
@@ -169,6 +173,10 @@ interface SessionSummaryPayload {
 
 const PENDING_EVENTS: ReadonlySet<string> = new Set(['approval/request', 'user-questions/request']);
 const PENDING_REFRESH_DELAY_MS = 25;
+
+function sameEngaged(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
 
 function sameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
   if (left.size !== right.size) return false;

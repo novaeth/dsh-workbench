@@ -49,6 +49,7 @@ export const checks = [
       mkdirSync(join(toolDir, 'bin'), { recursive: true });
       cpSync(BIN, join(toolDir, 'bin', 'dsh-wb-module.mjs'));
       cpSync(join(PKG_ROOT, 'src'), join(toolDir, 'src'), { recursive: true });
+      cpSync(join(PKG_ROOT, 'tokens.json'), join(toolDir, 'tokens.json'));
 
       symlinkSync(join(PKG_ROOT, 'node_modules'), join(toolDir, 'node_modules'), 'junction');
       mkdirSync(join(probe, 'src'), { recursive: true });

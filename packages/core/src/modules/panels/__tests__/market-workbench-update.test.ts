@@ -7,7 +7,7 @@ import { updateWorkbenchOnce as updateWorkbenchOnceOf } from '../model/market-tr
 import { type SelfUpdateRequest } from '@dsh-workbench/shared/host-internal/adapters';
 import { setUserRegistry } from '@dsh-workbench/shared/host-internal/supply';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { MODULES_UPDATE_WORKBENCH_TOOL } from '../unit';
 
 const updateWorkbenchOnce = (

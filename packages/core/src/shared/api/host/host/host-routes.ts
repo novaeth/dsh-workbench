@@ -8,6 +8,7 @@ import { changesHandler, healthHandler } from '@dsh-workbench/shared/host-intern
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import type { RuntimeStatus } from '@dsh-workbench/shared/host-internal/adapters';
 import { DSH_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/dsh-plugins';
+import { CHANGES_ROUTE, HEALTH_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
 import { prereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {
   bundleInspectHandler,
@@ -39,8 +40,8 @@ export function createHostRoutes(input: {
   const { ctx, facts, runtimes, running, profile, diag } = input;
   const readPrereleaseChannels = prereleaseChannelsOf(ctx);
   return {
-    health: healthHandler(ctx, runtimes),
-    changes: changesHandler(facts),
+    [HEALTH_ROUTE]: healthHandler(ctx, runtimes),
+    [CHANGES_ROUTE]: changesHandler(facts),
     [DSH_PLUGINS_ROUTE]: dshPluginsHandler(ctx),
     [BUNDLE_REGISTRIES_ROUTE]: bundleRegistriesHandler(ctx),
     [PACKAGE_REGISTRY_PROBE_ROUTE]: packageRegistryProbeHandler(seamOf(ctx)),

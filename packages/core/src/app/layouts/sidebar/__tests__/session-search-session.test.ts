@@ -141,6 +141,7 @@ const CONTEXT: SessionSearchContext = {
     row('delta', { displayTitle: 'Delta', updatedAt: 4 }),
   ]),
   archivedSet: new Set(),
+  engaged: new Set(),
 };
 
 function viewOf(now: { snapshot(): SessionSearchSnapshot }): SessionSearchSnapshot {

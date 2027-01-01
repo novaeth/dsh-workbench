@@ -1,11 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { randomUUID } from 'node:crypto';
-import {
-  progressCategoryOf,
-  recordOf,
-  targetBodyOfKind,
-  text,
-} from '@dsh-workbench/shared/host-internal/base';
+import { progressCategoryOf, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ProgressReport, ProgressStep } from '@dsh-workbench/shared/contract/protocol/market-activity';
@@ -14,6 +9,7 @@ import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter }
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
 import { restartKindOf, type MarketWriteFace } from '@/shared/api/host/market/market-journal';
 import { landsImmediately } from './market-landing';
+import { marketWriteSettlementOf } from './market-journal-facts';
 
 interface FailureFacts {
   readonly command: string;
@@ -46,72 +42,6 @@ export function progressReportOf(
     at,
   };
 }
-function versionsOf(result: unknown): { readonly version?: string; readonly beforeVersion?: string } {
-  if (typeof result !== 'object' || result === null) return {};
-  const box = result as Readonly<Record<string, unknown>>;
-  const module = typeof box['module'] === 'object' && box['module'] !== null ? box['module'] as Readonly<Record<string, unknown>> : undefined;
-  const entry = typeof box['entry'] === 'object' && box['entry'] !== null ? box['entry'] as Readonly<Record<string, unknown>> : undefined;
-  const version = (text(box['version']) || undefined) ?? (text(module?.['version']) || undefined) ?? (text(entry?.['version']) || undefined);
-  const beforeVersion =
-    (text(box['beforeVersion']) || undefined) ??
-    (text(module?.['beforeVersion']) || undefined) ??
-    (text(entry?.['beforeVersion']) || undefined) ??
-    (text(box['previousVersion']) || undefined);
-  return {
-    ...(version === undefined ? {} : { version }),
-    ...(beforeVersion === undefined ? {} : { beforeVersion }),
-  };
-}
-
-function applicationOf(result: unknown): {
-  readonly application?: string;
-  readonly errorCode?: string;
-  readonly errorDetail?: string;
-  readonly command?: string;
-  readonly exitCode?: number | null;
-  readonly output?: string;
-} {
-  if (typeof result !== 'object' || result === null) return {};
-  const change = (result as { readonly change?: unknown }).change;
-  if (typeof change !== 'object' || change === null) return {};
-  const box = change as Readonly<Record<string, unknown>>;
-  const out: {
-    application?: string;
-    errorCode?: string;
-    errorDetail?: string;
-    command?: string;
-    exitCode?: number | null;
-    output?: string;
-  } = {};
-  for (const key of ['application', 'errorCode', 'errorDetail'] as const) {
-    const value = box[key];
-    if (typeof value === 'string') out[key] = value;
-  }
-  const packageResult = box['packageResult'];
-  if (typeof packageResult === 'object' && packageResult !== null) {
-    const row = packageResult as Readonly<Record<string, unknown>>;
-    if (typeof row['command'] === 'string') out.command = row['command'];
-    if (typeof row['output'] === 'string') out.output = row['output'];
-    const exitCode = row['exitCode'];
-    if (typeof exitCode === 'number' || exitCode === null) out.exitCode = exitCode;
-  }
-  return out;
-}
-
-function pkgOf(value: unknown): string | undefined {
-  const pkg = recordOf(value)['pkg'];
-  return typeof pkg === 'string' && pkg !== '' ? pkg : undefined;
-}
-
-function pluginPkgOf(settled: unknown, fallbackPkg: string | undefined): string | undefined {
-  const box = recordOf(settled);
-  const plugin = pkgOf(box['plugin']);
-  if (plugin !== undefined) return plugin;
-  const module = recordOf(box['module']);
-  if (module['kind'] === 'plugin') return pkgOf(module);
-  return fallbackPkg;
-}
-
 interface JournalContext {
   readonly method: string;
   readonly fallbackPkg?: string | undefined;
@@ -145,29 +75,15 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
   });
   try {
     const result = await run(callOptions);
-    const box = typeof result === 'object' && result !== null ? (result as Readonly<Record<string, unknown>>) : {};
-    const settled =
-      box['kind'] === 'bundle' && typeof box['outcome'] === 'object' && box['outcome'] !== null
-        ? box['outcome']
-        : box['kind'] === 'module' && typeof box['entry'] === 'object' && box['entry'] !== null
-          ? box['entry']
-          : result;
-    const change = applicationOf(settled);
-    const installed = settled as {
-      readonly unit?: unknown;
-      readonly entry?: { readonly unit?: unknown };
-      readonly module?: { readonly unit?: unknown };
-    } | null;
-    const unit = installed?.unit ?? installed?.entry?.unit ?? installed?.module?.unit;
-    if (targetBodyOfKind(journalTarget, 'spec') !== undefined && typeof unit === 'string' && unit !== '') {
+    const settlement = marketWriteSettlementOf(result, context.fallbackPkg);
+    const change = settlement.application;
+    const unit = settlement.unit;
+    if (targetBodyOfKind(journalTarget, 'spec') !== undefined && unit !== undefined && unit !== '') {
       journalTarget = `unit:${unit}`;
       journal.rekey(requestId, journalTarget);
-    } else if (targetBodyOfKind(journalTarget, 'spec') !== undefined) {
-      const pkg = pluginPkgOf(settled, context.fallbackPkg);
-      if (pkg !== undefined) {
-        journalTarget = `plugin:${pkg}`;
-        journal.rekey(requestId, journalTarget, intent.kind === 'removing' ? 'removal' : 'plugin');
-      }
+    } else if (targetBodyOfKind(journalTarget, 'spec') !== undefined && settlement.pluginPkg !== undefined) {
+      journalTarget = `plugin:${settlement.pluginPkg}`;
+      journal.rekey(requestId, journalTarget, intent.kind === 'removing' ? 'removal' : 'plugin');
     }
     const failure = change.errorDetail ?? change.errorCode ?? change.application;
     if (change.application === 'cancelled') {
@@ -192,7 +108,7 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
       journal.landed(requestId);
       return result;
     }
-    const { version, beforeVersion } = versionsOf(settled);
+    const { version, beforeVersion } = settlement.versions;
     const restart = (): void => {
       if (journalTarget === 'workbench:self' || intent.kind === 'removing') return;
       journal.restartRequired({

@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import type { UnitManifest } from '../contract/unit.js';
 import type { ToolDefinition } from '../contract/unit/module-context.js';
 import type { DataError } from '../contract/readers/data.js';
-import type { GitReader } from '../contract/readers/git.js';
 import type { LibReader } from '../contract/readers/lib.js';
 import type { LongTaskSnapshot, LongTaskTreeDefinition, LongTaskTreeRegistry } from '../contract/long-task/tree.js';
 import { scopedDataReader } from '../host/unit/face/unit-data.js';
@@ -72,14 +71,6 @@ function probeLibs(): LibReader {
     load: async <T = unknown>(): Promise<T> => {
       throw new Error('gate: libs 未装');
     },
-  };
-}
-
-function probeGit(): GitReader {
-  return {
-    origin: async () => ({ kind: 'no-origin' }),
-    branch: async () => ({ kind: 'no-branch' }),
-    head: async () => ({ kind: 'no-head' }),
   };
 }
 
@@ -283,8 +274,6 @@ export function probeUnitMount(face: UnitModuleFace, manifest: UnitManifest): Un
     data,
     env: declaredEnvOf(manifest),
     libs: probeLibs(),
-    git: probeGit(),
-    commands: undefined,
     store: probeStore(),
     values: undefined,
     probe: undefined,

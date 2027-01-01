@@ -3,6 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { AddModuleFlowView, AddModuleResultAction } from './add-module-flow';
+import styles from './AddModule.module.css';
 
 export interface AddModuleResultActionCallbacks {
   readonly onRemove: () => void;
@@ -51,7 +52,7 @@ export function AddModuleResultActions({
               type="button"
               variant="outline"
               size="md"
-              className="wb-dangerAction"
+              className={styles.dangerAction}
               disabled={removing}
               aria-busy={removing}
               onClick={callbacks.onRemove}

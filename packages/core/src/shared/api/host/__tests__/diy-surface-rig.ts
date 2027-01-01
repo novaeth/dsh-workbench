@@ -5,7 +5,7 @@ import type { ShellCall, ShellReply } from '@dsh-workbench/shared/testing';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import type { SurfaceAnswer, SurfaceRequest, SurfaceRuntime } from '../diy-recon/diy-surface';
 import { surfaceAnswerOf } from '../diy-recon/diy-surface';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 
 export interface SurfaceReplies {
   readonly kit?: unknown;

@@ -3,7 +3,7 @@ import type { DshShell } from '@dsh-workbench/shared/host-internal/base';
 import { openRecordPage, samePageOf } from '../diy-record/diy-record-open';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
-import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { captureFixture } from '../../__tests__/record-fixtures';
 

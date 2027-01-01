@@ -5,8 +5,6 @@ packages/shared/src/host/seam/unit-seam.ts|UnitSeam=run
 packages/shared/src/host/seam/intent.ts|UnitSeamRequest=all
 packages/shared/src/contract/unit/module-context.ts|HostContext=all
 packages/shared/src/contract/protocol/platform.ts|HostSurface=all|ClientSurface=all
-packages/shared/src/contract/readers/command.ts|CommandReader=run
-packages/shared/src/contract/readers/git.ts|GitReader=all
 packages/shared/src/contract/readers/lib.ts|LibReader=all
 packages/shared/src/host/unit/value-handoff.ts|ValueHandoff=all
 packages/shared/src/host/drafts/draft-store.ts|DraftStore=all

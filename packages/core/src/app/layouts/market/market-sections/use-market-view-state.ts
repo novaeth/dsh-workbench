@@ -1,5 +1,5 @@
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+
 import type { Translate } from '@dsh-workbench/shared';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 
@@ -62,7 +62,7 @@ export function useMarketViewState(input: MarketViewInput): MarketViewState {
     changed,
     setNotice,
   });
-  const { busy: boardBusy } = useVisibleBusy(defaultPending, MIN_BUSY_MS);
+  const { busy: boardBusy } = useVisibleBusy(defaultPending);
   const { display, displayNotice, noticeCard, retrySnapshot } = useMarketViewLive({
     t,
     rows,

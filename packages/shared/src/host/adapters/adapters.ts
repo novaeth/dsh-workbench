@@ -1,8 +1,6 @@
 import type { DshHostContext } from '../../api/dsh.js';
 import type { DataReader } from '../../contract/readers/data.js';
 import type { LibReader } from '../../contract/readers/lib.js';
-import type { GitReader } from '../../contract/readers/git.js';
-import type { CommandReader } from '../../contract/readers/command.js';
 import type { BrowserBridgePort } from './browser-bridge.js';
 import type {
   PluginSurface,
@@ -26,8 +24,6 @@ export interface AdapterSet {
   readonly supply: SupplyPort;
   readonly runtime: RuntimePort;
   readonly libs?: LibReader | undefined;
-  readonly git?: GitReader | undefined;
-  readonly commands?: CommandReader | undefined;
   readonly browserBridge?: BrowserBridgePort | undefined;
   readonly profile?: ProfilePort | undefined;
   readonly probe?: ProbePort | undefined;

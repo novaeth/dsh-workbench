@@ -1,14 +1,11 @@
 import { promptlessGitEnvOf, promptlessProcessEnvOf } from '@dsh-workbench/shared/host-internal/platform';
 
-export function gitNoPromptEnv(platform?: NodeJS.Platform): Readonly<Record<string, string>> {
-  return promptlessGitEnvOf(platform);
+export function gitNoPromptEnv(): Readonly<Record<string, string>> {
+  return promptlessGitEnvOf();
 }
 
-export function gitNoPromptProcessEnv(
-  parent: NodeJS.ProcessEnv = process.env,
-  platform?: NodeJS.Platform,
-): Record<string, string> {
-  return promptlessProcessEnvOf(parent, platform);
+export function gitNoPromptProcessEnv(): Readonly<Record<string, string>> {
+  return promptlessProcessEnvOf(process.env);
 }
 
 export function withoutAskpassNoise(text: string): string {

@@ -7,7 +7,7 @@ function snapshot(
   epoch = 'e1',
   rows: RecentSeatsSnapshot['rows'] = {},
 ): RecentSeatsSnapshot {
-  return { epoch, order, rows };
+  return { epoch, order, rows, engaged: [] };
 }
 
 async function settle(): Promise<void> {
@@ -65,7 +65,7 @@ describe('最近分组的宿主顺序读取（客户端只读投影）', () => {
     await settle();
     expect(w.readCalls()).toBe(1);
     expect(w.listening()).toBe(true);
-    expect(w.store.getSnapshot()).toEqual({ order: ['b', 'a'], rows: {}, epoch: 'e1', loaded: true });
+    expect(w.store.getSnapshot()).toEqual({ order: ['b', 'a'], rows: {}, engaged: new Set(), epoch: 'e1', loaded: true });
     expect(w.store.orderSnapshot()).toBe(w.store.getSnapshot().order);
     expect(notified).toBe(1);
 
@@ -85,11 +85,11 @@ describe('最近分组的宿主顺序读取（客户端只读投影）', () => {
     await settle();
     w.fireFact();
     await settle();
-    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], rows: {}, epoch: 'e1', loaded: true });
+    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], rows: {}, engaged: new Set(), epoch: 'e1', loaded: true });
     expect(notified).toBe(2);
     w.fireFact();
     await settle();
-    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], rows: {}, epoch: 'e2', loaded: true });
+    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], rows: {}, engaged: new Set(), epoch: 'e2', loaded: true });
     expect(notified).toBe(3);
     unsubscribe();
   });

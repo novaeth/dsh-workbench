@@ -2,13 +2,16 @@ import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node
 import { join } from 'node:path';
 import ts from 'typescript';
 
+import { fencedBlocksOf } from '../lib/markdown-fences.mjs';
 import { ROOT, lineOfIndex, readText } from './lib.mjs';
 import { arrayLengthOf, arrayValuesOf, interfaceFacts } from './ts-facts.mjs';
 import { gateSteps } from './facts.mjs';
 
 const DIGITS = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const SKILL_DIR = 'packages/core/skills/workbench-module-diy';
-const SKILL_FILES = ['SKILL.md', 'DESIGN.md', 'STEPS.md', 'DATASOURCE.md', 'SITES.md', 'WRITES.md', 'PANEL.md', 'KIT.md', 'TOOLS.md', 'COPY.md', 'FAMILY.md', 'LINKAGE.md', 'AI.md', 'BUILD.md', 'WIRING.md', 'REVIEW.md', 'FLOW.md', 'WORKFLOW.md', 'SYMPTOM.md', 'LIFECYCLE.md'];
+const SKILL_FILES = readdirSync(join(ROOT, SKILL_DIR))
+  .filter((name) => name.endsWith('.md'))
+  .sort();
 
 function finding(file, line, message, fix) {
   return { file, line, message, fix };
@@ -150,7 +153,7 @@ export function contractPorts() {
     }
   }
   const row = arch.split('\n').find((line) => line.startsWith('| `AdapterSet`'));
-  for (const member of ['apiVersion', 'id', 'version', 'libs', 'git', 'commands']) {
+  for (const member of ['apiVersion', 'id', 'version', 'libs']) {
     if (row === undefined || !row.includes(member)) {
       findings.push(finding('ARCHITECTURE.md', lineOf(arch, '| `AdapterSet`'), `AdapterSet 行漏了 ${member}`, '补齐成员'));
     }
@@ -285,10 +288,11 @@ export function skillsSchema() {
   for (const name of SKILL_FILES) {
     const file = `${SKILL_DIR}/${name}`;
     const text = readText(file);
-    for (const match of text.matchAll(/```(jsonc?)\n([\s\S]*?)```/g)) {
-      const problem = jsonProblemOf(match[2], match[1] === 'jsonc');
+    for (const block of fencedBlocksOf(text).blocks) {
+      if (!block.closed || (block.info !== 'json' && block.info !== 'jsonc')) continue;
+      const problem = jsonProblemOf(block.lines.join('\n'), block.info === 'jsonc');
       if (problem === undefined) continue;
-      findings.push(finding(file, lineOfIndex(text, match.index), `JSON 示例解析失败：${problem}`, '修示例语法'));
+      findings.push(finding(file, block.start + 1, `JSON 示例解析失败：${problem}`, '修示例语法'));
     }
   }
   return findings;

@@ -10,7 +10,7 @@ import { createUnitRegistry, installableUnitsOf } from '@/kernel/host/unit-regis
 import { createUnitProbe, probeRosterOf } from '@/kernel/host/unit-probe';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
 import { UNIT_HEALTH_SERVICE, createUnitHealth } from '@/kernel/host/unit-health';
-import { createLongTaskRegistries } from '@/kernel/host/long-task-registries';
+import { createLongTaskRegistryPort } from '@dsh-workbench/shared/host-internal/unit';
 import { providePort, portOf } from '@/kernel/host/host-ports';
 import { mountUnits } from '@/kernel/host/mount-units';
 import { assembleHostUnits } from '@/app/units/host';
@@ -40,6 +40,7 @@ import { createFlowAgentGateway } from '@/shared/api/host/flow/agent';
 import { workbenchStateHost } from '@/modules/panels';
 import { warn, asArgs } from '@/shared/api/host/host/host-args';
 import { capabilityHandler, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { CAPABILITY_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
 
 export interface HostSeatInput {
   readonly ctx: DshHostContext;
@@ -133,7 +134,7 @@ export function assembleHostSeat(input: HostSeatInput) {
     diag: hostRoutes.diagRecorder,
   });
   const renderers = input.renderers ?? new Map<string, ContextRenderer>();
-  const longTaskRegistries = createLongTaskRegistries();
+  const longTaskRegistries = createLongTaskRegistryPort();
   function wrote(resource: string, write: PostWrite): void {
     const unit = lifecycle.ownerOf(resource);
     if (unit !== undefined) {
@@ -152,8 +153,6 @@ export function assembleHostSeat(input: HostSeatInput) {
         drafts,
         data: adapters.data,
         libs: libRunners,
-        git: adapters.git,
-        commands: adapters.commands,
         probe: (unit, options) => probeOne(unit, options?.force ?? false, options?.needs),
         values, surface,
         workspaceRootOf: (exec) => effectiveWorkspaceOf(ctx, exec),
@@ -219,7 +218,7 @@ export function assembleHostSeat(input: HostSeatInput) {
         warn(ctx, `适配器注册预检失败：${messageOf(error)}`);
       }
     }
-    routes.capability = capabilityHandler(async (unit, force) => {
+    routes[CAPABILITY_ROUTE] = capabilityHandler(async (unit, force) => {
       if (unit === undefined) {
         if (probePort === undefined) return { units: [] };
         const common = { seam, runtimeCommands, force };

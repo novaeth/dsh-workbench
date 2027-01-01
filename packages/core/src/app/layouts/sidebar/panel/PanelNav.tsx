@@ -47,22 +47,22 @@ export function PanelRow({
   const row = (
     <button
       type="button"
-      className={cx('wb-panelRow', wide && canUnpin && styles.row, active && 'wb-panelActive')}
+      className={cx(styles.row, active && styles.rowActive)}
       aria-current={active ? 'page' : undefined}
       aria-label={name}
       onClick={() => onSelect(id)}
     >
-      <span className="wb-panelGlyph" aria-hidden="true">
+      <span className={styles.glyph} aria-hidden="true">
         {glyph}
         {hint !== null && !wide ? (
-          <span className="wb-panelDot">
+          <span className={styles.dot}>
             <StateDot state={hint.tone === 'danger' ? 'error' : 'warning'} size={8} />
           </span>
         ) : null}
       </span>
-      {wide ? <span className="wb-panelTitle">{label}</span> : null}
+      {wide ? <span className={styles.title}>{label}</span> : null}
       {hint === null || !wide ? null : (
-        <Tag tone={hint.tone} className={cx('wb-panelTag', styles.tag)}>
+        <Tag tone={hint.tone} className={styles.tag}>
           {t(hint.labelKey, hint.params ?? {})}
         </Tag>
       )}
@@ -127,7 +127,7 @@ export function PanelList({
   };
 
   return (
-    <nav ref={nav} className="wb-panelList" aria-label={t('panels.label')}>
+    <nav ref={nav} className={styles.list} aria-label={t('panels.label')}>
       {shown.map((entry) => (
         <PanelRow
           key={entry.id}

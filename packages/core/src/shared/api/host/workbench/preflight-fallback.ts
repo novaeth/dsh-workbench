@@ -9,13 +9,15 @@ export interface PreflightFallbackInput {
   readonly log?: ((message: string) => void) | undefined;
 }
 
+import { PREFLIGHT_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
+
 export function ensurePreflightRoute(routes: RouteTable, input: PreflightFallbackInput): boolean {
-  if (routes['preflight'] !== undefined) return false;
+  if (routes[PREFLIGHT_ROUTE] !== undefined) return false;
   const preflight = createRuntimePreflight({
     ...(input.check === undefined ? {} : { check: input.check }),
     ...(input.label === undefined ? {} : { label: input.label }),
     ...(input.log === undefined ? {} : { log: input.log }),
   });
-  routes['preflight'] = preflightHandler(preflight);
+  routes[PREFLIGHT_ROUTE] = preflightHandler(preflight);
   return true;
 }

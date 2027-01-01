@@ -6,7 +6,7 @@ import { actBrowser } from '../diy-browser/diy-browser-act';
 import { bindCurrentTab, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser/diy-browser';
 import { jsonOf, payloadOf } from '../diy-browser/browser-result';
 import { cardSelectorOf } from '../diy/diy-scripts';
-import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 
 const wireFor = (seam: Seam) => ({ bridge: fakeBrowserBridgeOf(seam) });

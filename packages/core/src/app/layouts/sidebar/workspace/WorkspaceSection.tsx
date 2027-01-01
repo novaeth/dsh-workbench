@@ -59,8 +59,8 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
   if (!wide) {
     return (
       <>
-        <div className="wb-wsSection">
-          <div className="wb-sectionHeader">
+        <div className={styles.section}>
+          <div className={styles.sectionHeader}>
             {canCreateSession && !loading ? (
               <NewSessionButton
                 t={t}
@@ -88,7 +88,7 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
     );
   }
   return (
-    <div className="wb-wsSection">
+    <div className={styles.section}>
       <div className={cx(styles.bar, !loading && search.open && styles.barOpen)}>
         <div className={cx(styles.switcher, !loading && search.open && styles.switcherHidden)}>
           {switcher}

@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -287,35 +288,20 @@ export async function run(options = {}) {
   const payload = face.payload === undefined ? {} : { payload: face.payload };
 
   if (problems.length > 0) {
-    return { status: 'fail', notes: face.notes, problems, ...payload };
+    return verdictOf({ problems, notes: face.notes, payload });
   }
   if (modulePackages.length === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有 dsh 原语的声明与产物可对账', ...face.notes],
-      problems: [],
-      ...payload,
-    };
+    return verdictOf({ skip: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有 dsh 原语的声明与产物可对账', ...face.notes], payload: payload });
   }
   if (modulesTouchingSeeds === 0) {
-    return {
-      status: 'skip',
-      notes: [
+    return verdictOf({ skip: [
         '没有模块使用平台种子词（react / react-dom / dsh 的浏览器包）—— 没有可对照的声明与产物',
         ...face.notes,
-      ],
-      problems: [],
-      ...payload,
-    };
+      ], payload: payload });
   }
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       `${modulesUsingPrimitives} 个模块使用 dsh 的包（均已声明 external，产物中均为 ` +
         `require，宿主产物中没有它们）· 另有 ${modulesUsingReactOnly} 个模块仅使用 react/react-dom`,
       ...face.notes,
-    ],
-    problems: [],
-    ...payload,
-  };
+    ], payload: payload });
 }

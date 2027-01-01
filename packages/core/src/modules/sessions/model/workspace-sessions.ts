@@ -19,6 +19,8 @@ export interface WorkspaceSessionsInput {
   readonly list: SessionsSnapshot;
   readonly archivedIds: ReadonlySet<string>;
   readonly includeUngrouped?: boolean | undefined;
+  readonly engaged?: ReadonlySet<string> | undefined;
+  readonly current?: string | undefined;
 }
 
 export type CandidateWorkspace = SessionGroupWorkspace;
@@ -37,7 +39,13 @@ export function workspaceSessionCandidates(
     archivedIds: input.archivedIds,
     admitted: (id) => {
       const row = input.list.byId[id];
-      return row !== undefined && sessionAdmittedOf({ origin: row.origin, blank: row.blank });
+      return row !== undefined && sessionAdmittedOf({
+        origin: row.origin,
+        blank: row.blank,
+        archived: input.archivedIds.has(id),
+        current: row.id === input.current,
+        engaged: input.engaged?.has(id) === true,
+      });
     },
     unassignedIds: input.includeUngrouped === true ? Object.keys(input.list.byId) : undefined,
   });

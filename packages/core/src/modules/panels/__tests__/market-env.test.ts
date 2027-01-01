@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';

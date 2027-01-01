@@ -1,0 +1,27 @@
+.button {
+  width: var(--wb-len-28);
+  height: var(--wb-len-28);
+  padding: 0;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.button:hover:not(:disabled) {
+  color: var(--dsw-alias-label-primary);
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.active {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.flip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: scaleX(-1);
+}

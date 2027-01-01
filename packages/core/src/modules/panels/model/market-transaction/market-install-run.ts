@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { join, resolve } from 'node:path';
 import { INSTALL_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/base';
@@ -95,7 +96,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
             options.report?.(progress);
           };
     const attempt = async (list: readonly PluginPlanStep[] = steps): Promise<string> => {
-      if (slow > 0) await sleep(slow);
+      if (slow > 0) await delay(slow);
       return runPlan(list, {
         seam,
         intent: productWrite(),

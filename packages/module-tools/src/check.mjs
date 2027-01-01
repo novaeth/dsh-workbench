@@ -45,7 +45,7 @@ export function renderCheckTable(rows = checkList()) {
   ].join('\n');
 }
 
-const CHECK_OPTIONS = { values: ['--package', '--file'] };
+const CHECK_OPTIONS = { values: ['--package', '--file', '--tokens', '--root', '--opencli-catalog'] };
 
 function list(options) {
   const rows = checkList();

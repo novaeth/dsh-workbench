@@ -10,7 +10,6 @@ import type {
 import {
   currentRowSessionId,
   currentSessionId,
-  orderByRecency,
   sessionNode,
   orderSessionRows,
   sessionRows,
@@ -18,6 +17,7 @@ import {
   workspaceOfSession,
   type PendingInteractionKind,
 } from '../session-node';
+import { compareByRecency } from '../session-recency';
 
 const t: Translate = (key, params) =>
   params === undefined ? key : `${key}:${String(params.n ?? '')}`;
@@ -310,7 +310,7 @@ describe('currentRowSessionId', () => {
   });
 });
 
-describe('orderByRecency（dsh 那份逐字）', () => {
+describe('compareByRecency（dsh 那份逐字）', () => {
   it('★ 按 updatedAt 降序', () => {
     const rows = [
       summary({ id: 'old', updatedAt: 100 }),
@@ -318,7 +318,7 @@ describe('orderByRecency（dsh 那份逐字）', () => {
       summary({ id: 'mid', updatedAt: 200 }),
     ];
 
-    expect(orderByRecency(rows).map((row) => row.id)).toEqual(['new', 'mid', 'old']);
+    expect([...rows].sort(compareByRecency).map((row) => row.id)).toEqual(['new', 'mid', 'old']);
   });
 
   it('★ 同一时刻按 id 升序兜底（dsh 的确定性 tie-break，不是"保持原顺序"）', () => {
@@ -328,12 +328,12 @@ describe('orderByRecency（dsh 那份逐字）', () => {
       summary({ id: 'c', updatedAt: 5 }),
     ];
 
-    expect(orderByRecency(rows).map((row) => row.id)).toEqual(['a', 'b', 'c']);
+    expect([...rows].sort(compareByRecency).map((row) => row.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('不改原数组（进料那份是调用方的）', () => {
     const rows = [summary({ id: 'old', updatedAt: 1 }), summary({ id: 'new', updatedAt: 2 })];
-    orderByRecency(rows);
+    [...rows].sort(compareByRecency);
 
     expect(rows.map((row) => row.id)).toEqual(['old', 'new']);
   });

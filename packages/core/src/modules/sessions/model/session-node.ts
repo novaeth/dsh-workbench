@@ -7,6 +7,7 @@ import type {
 import type { SessionDirectory } from '@dsh-workbench/shared';
 import { attentionOfNode, type PendingInteractionKind } from './session-attention';
 import { sessionAdmittedOf } from './session-admission';
+import { compareByRecency } from './session-recency';
 
 export type { PendingInteractionKind } from './session-attention';
 
@@ -182,13 +183,6 @@ export function sessionDirectoryOf(
   return row === undefined ? { id: sessionId } : { id: sessionId, cwd: row.cwd };
 }
 
-export function orderByRecency(rows: readonly SessionSummary[]): SessionSummary[] {
-  return [...rows].sort((left, right) => {
-    if (left.updatedAt !== right.updatedAt) return right.updatedAt - left.updatedAt;
-    return left.id < right.id ? -1 : 1;
-  });
-}
-
 export function orderSessionRows(
   rows: readonly SessionSummary[],
   pinnedIds: ReadonlySet<string>,
@@ -218,6 +212,7 @@ export function sessionRows(
   list: SessionsSnapshot,
   archivedIds: ReadonlySet<string>,
   current?: string | undefined,
+  engaged?: ReadonlySet<string> | undefined,
 ): SessionSummary[] {
   const rows: SessionSummary[] = [];
   for (const id of workspaceSessionIds) {
@@ -229,13 +224,14 @@ export function sessionRows(
         blank: row.blank,
         archived: archivedIds.has(id),
         current: row.id === current,
+        engaged: engaged?.has(id) === true,
       })
     ) {
       continue;
     }
     rows.push(row);
   }
-  return orderByRecency(rows);
+  return [...rows].sort(compareByRecency);
 }
 
 export interface VisibleSessionRows {

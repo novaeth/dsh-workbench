@@ -10,7 +10,7 @@ import { STATIC_URL_PATTERN } from '../diy-record/diy-record';
 import { watchRecordFinish, watchRoundOf } from '../diy-record/diy-record-watch';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
-import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 
 const recording = (extra: Record<string, unknown> = {}): string =>

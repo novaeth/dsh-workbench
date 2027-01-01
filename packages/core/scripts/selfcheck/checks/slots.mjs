@@ -155,7 +155,8 @@ export const checks = [
         injectedStyles.length === 1 &&
           typeof injectedStyles[0]?.textContent === 'string' &&
           injectedStyles[0].textContent.includes('.wb-root') &&
-          injectedStyles[0].textContent.includes('.wb-panelRow') &&
+          injectedStyles[0].textContent.includes('.wb-iconButton') &&
+          /\._[A-Za-z][A-Za-z0-9]*_[a-z0-9]+_\d+\b/.test(injectedStyles[0].textContent) &&
           injectedStyles.some((el) => el.textContent.includes('.wb-rightbar')),
       );
     }, { needs: ['injectedStyles'] }),

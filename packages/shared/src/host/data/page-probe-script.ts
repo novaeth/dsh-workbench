@@ -12,7 +12,10 @@ import { planResponseLiteralOf, responseSpecLiteralOf } from './page-probe-respo
 import { resolvePageRequest, type ResolvedPageRequest } from './page-request.js';
 
 export function singlePageScriptOf(request: PageProbeRequest | ResolvedPageRequest): string {
-  const spec = resolvePageRequest(request);
+  return singlePageScriptResolvedOf(resolvePageRequest(request));
+}
+
+export function singlePageScriptResolvedOf(spec: ResolvedPageRequest): string {
   const auth = spec.auth;
   const needs = needsToken(auth);
   const place = auth.kind === 'none' ? undefined : auth.place;

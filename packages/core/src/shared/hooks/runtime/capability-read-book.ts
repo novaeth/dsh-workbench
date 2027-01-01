@@ -1,3 +1,5 @@
+import { createLatestTickets } from '../data/latest-ticket';
+
 export interface CapabilityReadTicket {
   readonly force: boolean;
   readonly seq: number;
@@ -15,31 +17,31 @@ export interface CapabilityReadBook {
 }
 
 export function createCapabilityReadBook(): CapabilityReadBook {
-  let generation = 0;
-  let readSeq = 0;
+  const epochs = createLatestTickets();
+  const reads = createLatestTickets();
   let newestForceSeq = -1;
   let lastForceDone = 0;
   let shared: { readonly force: boolean; readonly epoch: number; readonly promise: Promise<unknown> } | null = null;
 
   function open(force: boolean): CapabilityReadTicket {
-    const seq = (readSeq += 1);
+    const seq = reads.open().id;
     if (force) newestForceSeq = seq;
-    return { force, seq, epoch: generation };
+    return { force, seq, epoch: epochs.currentId() };
   }
 
   function mayLand(ticket: CapabilityReadTicket): boolean {
-    if (ticket.epoch !== generation) return false;
+    if (ticket.epoch !== epochs.currentId()) return false;
     if (!ticket.force && ticket.seq < newestForceSeq) return false;
     if (!ticket.force && ticket.seq <= lastForceDone) return false;
     return true;
   }
 
   function landed(ticket: CapabilityReadTicket): void {
-    if (ticket.force) lastForceDone = readSeq;
+    if (ticket.force) lastForceDone = reads.currentId();
   }
 
   function share<T>(force: boolean, load: (force: boolean) => Promise<T>): Promise<T> {
-    const at = generation;
+    const at = epochs.currentId();
     if (shared !== null && shared.force === force && shared.epoch === at) {
       return shared.promise as Promise<T>;
     }
@@ -52,8 +54,8 @@ export function createCapabilityReadBook(): CapabilityReadBook {
 
   function reset(): void {
     shared = null;
-    generation += 1;
-    readSeq = 0;
+    epochs.open();
+    reads.reset();
     newestForceSeq = -1;
     lastForceDone = 0;
   }
@@ -63,9 +65,9 @@ export function createCapabilityReadBook(): CapabilityReadBook {
     mayLand,
     landed,
     share,
-    epoch: () => generation,
+    epoch: () => epochs.currentId(),
     bumpEpoch: () => {
-      generation += 1;
+      epochs.open();
     },
     reset,
   };

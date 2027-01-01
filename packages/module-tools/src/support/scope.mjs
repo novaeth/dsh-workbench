@@ -1,3 +1,4 @@
+import { verdictOf } from './result.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { scopedPackagesOf, scopedRosterOf } from '@dsh-workbench/shared/host-internal/workspace';
@@ -25,7 +26,7 @@ export function modulePackagesOf(options = {}) {
 }
 
 export function skipReport(note) {
-  return { status: 'skip', notes: [note], problems: [] };
+  return verdictOf({ skip: note });
 }
 
 export function moduleTargets(options, configFile, howToJoin, emptyReason, missingReason) {

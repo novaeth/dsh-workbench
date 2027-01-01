@@ -1,11 +1,11 @@
-import type { UnitRefusal } from './unit-registry';
+import type { UnitManifestRefusal } from '@dsh-workbench/shared';
 
 export const UNIT_HEALTH_SERVICE = 'workbenchUnitHealth';
 
 export interface UnitHealth {
   failureOf(unit: string): string | undefined;
-  refusalOf(unit: string): UnitRefusal | undefined;
-  refusals(): readonly UnitRefusal[];
+  refusalOf(unit: string): UnitManifestRefusal | undefined;
+  refusals(): readonly UnitManifestRefusal[];
   declaredOf(unit: string): boolean;
 }
 
@@ -19,12 +19,12 @@ export interface UnitHealthDeps {
   readonly failureOf: (unit: string) => string | undefined;
   readonly units: {
     all(): readonly { readonly unit: string }[];
-    refusals(): readonly UnitRefusal[];
+    refusals(): readonly UnitManifestRefusal[];
   };
 }
 
-export function refusalRowsFrom(rows: readonly UnitRefusal[]): UnitRefusal[] {
-  const latest = new Map<string, UnitRefusal>();
+export function refusalRowsFrom(rows: readonly UnitManifestRefusal[]): UnitManifestRefusal[] {
+  const latest = new Map<string, UnitManifestRefusal>();
   for (const one of rows) {
     if (one.unit === '') continue;
     latest.set(one.unit, {

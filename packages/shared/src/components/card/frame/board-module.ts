@@ -84,6 +84,14 @@ export interface CardViewRead<Model> {
 }
 
 /**
+ * 卡片里指向平台的一段链接：地址与文案键。
+ */
+export interface CardViewLink {
+  readonly href: string;
+  readonly labelKey: string;
+}
+
+/**
  * schema 卡的头部动作；`labelKey` 从模块字典取。
  */
 export interface CardViewActionBase {
@@ -156,12 +164,7 @@ export interface CardViewRow {
   readonly tone?: CardViewTone | undefined;
   readonly href?: string | undefined;
   readonly longTaskTarget?: string | undefined;
-  readonly action?:
-    | {
-        readonly labelKey: string;
-        readonly href: string;
-      }
-    | undefined;
+  readonly action?: CardViewLink | undefined;
   readonly actions?: readonly CardViewAction[] | undefined;
 }
 
@@ -176,10 +179,6 @@ export interface CardViewActivity {
   readonly tone?: CardViewTone | undefined;
 }
 
-/**
- * `longTask` section 对一个 run 的覆盖：标题（行尾链接已弃用，链接只进详情）。
- * 函数返回的数组只列要画的 run；返回 `undefined` 表示这一节不覆盖、全部照画；空数组表示这一节不画。
- */
 /**
  * schema 卡的通用 section：模块从模型里取出外壳能画的行，外壳负责排版与状态点。
  */
@@ -264,13 +263,8 @@ export interface CardView<Model = unknown> {
   readonly titleKey: string;
   readonly idleKey?: string | undefined;
   meta?(model: Model, t: Translate): string | undefined;
-  readonly platform?:
-    | {
-        readonly href: string;
-        readonly labelKey: string;
-      }
-    | undefined;
-  platformOf?(model: Model): { readonly href: string; readonly labelKey: string } | undefined;
+  readonly platform?: CardViewLink | undefined;
+  platformOf?(model: Model): CardViewLink | undefined;
   readonly refreshMs?: number | undefined;
   /**
    * 还没读到数时画几行骨架：默认 2，可给 1 到 12。只影响 `read` 这条路；`customBody` 的加载态由模块自己画。

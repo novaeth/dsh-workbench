@@ -75,18 +75,18 @@ describe('seedIsolationOf', () => {
 });
 
 describe('cardVocabularyOf', () => {
-  const all = '.wb-card, .wb-cardBody, .wb-rows, .wb-row, .wb-rowKey, .wb-panelBody { color: red; }';
+  const all = '.wb-card, .wb-cardBody, .wb-rows, .wb-row, .wb-rowKey { color: red; }';
 
   it('代表类都在就通过', () => {
     const sheets = [{ name: 'board.css', text: all }];
     expect(cardVocabularyOf(sheets)).toEqual({
       passed: true,
-      detail: '6 个代表类都在（1 份样式表）',
+      detail: '5 个代表类都在（1 份样式表）',
     });
   });
 
   it('少了一条就报出来', () => {
-    const sheets = [{ name: 'board.css', text: '.wb-card, .wb-cardBody, .wb-rows, .wb-row, .wb-panelBody { color: red; }' }];
+    const sheets = [{ name: 'board.css', text: '.wb-card, .wb-cardBody, .wb-rows, .wb-row { color: red; }' }];
     expect(cardVocabularyOf(sheets)).toEqual({
       passed: false,
       detail: '少了几条：wb-rowKey',

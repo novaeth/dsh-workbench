@@ -5,6 +5,7 @@ dayjs.extend(utc);
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
 import { publishGapsOf } from '@/shared/api/host/publish/publish-gaps';
+import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { publishCoordinateOf } from '../publish/publish-request';
 import type { GateState } from './diy-gate';
 
@@ -92,21 +93,17 @@ function installedOf(options: PublishStatusOptions): string | undefined {
   return '本机：已安装的那一份不随发布更新 —— 发布只写出口；本机运行的是哪一版，由安装 / 更新决定';
 }
 
-function readinessGapsOf(preview: PublishPreview) {
-  return publishGapsOf({
-    target: preview.market === undefined ? 'team' : 'market',
-    gatesOn: false,
-    category: preview.category ?? '',
-    changelog: preview.changelog,
-    acceptance: preview.acceptance,
-  });
-}
-
 function acceptanceOf(preview: PublishPreview): string | undefined {
   const acceptance = preview.acceptance;
-  const gap = readinessGapsOf(preview).find((one) => one.kind === 'acceptance');
+  const gap = publishGapsOf({
+    target: publishCoordinateOf(preview).target,
+    gatesOn: false,
+    acceptance,
+  }).find((one) => one.kind === 'acceptance');
   if (gap === undefined) {
-    return acceptance === undefined ? undefined : `发布前置：验收已勾选（${acceptance.checked}/${acceptance.total}）`;
+    return acceptance === undefined
+      ? undefined
+      : `发布前置：验收已勾选（${acceptance.checked}/${acceptance.total}）`;
   }
   if (gap.kind !== 'acceptance') return undefined;
   if (gap.state === 'missing') {
@@ -120,11 +117,13 @@ export interface PublishStatusOptions {
   readonly gate?: GateState | undefined;
   readonly now?: number;
   readonly installed?: boolean | undefined;
+  readonly gateSwitch?: (() => GateCredentialSwitch) | undefined;
 }
 
 export function publishStatusOf(preview: PublishPreview | null, options: PublishStatusOptions = {}): string {
   if (preview === null) return '';
   const now = options.now ?? Date.now();
+  const gatesOn = (options.gateSwitch ?? gateCredentialSwitch)().enabled;
   const market = preview.market !== undefined;
   const labels = market
     ? preview.labels === undefined || preview.labels.length === 0
@@ -136,7 +135,11 @@ export function publishStatusOf(preview: PublishPreview | null, options: Publish
       ? '分类：尚未设置；发布到市场时提供一个短词（category）'
       : `分类：${preview.category}`
     : undefined;
-  const changelogGap = readinessGapsOf(preview).find((one) => one.kind === 'changelog');
+  const changelogGap = publishGapsOf({
+    target: publishCoordinateOf(preview).target,
+    gatesOn,
+    changelog: preview.changelog,
+  }).find((one) => one.kind === 'changelog');
   const changelog =
     preview.changelog === undefined
       ? undefined

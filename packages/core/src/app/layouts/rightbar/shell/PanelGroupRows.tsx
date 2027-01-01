@@ -1,4 +1,5 @@
 import { createElement as h } from 'react';
+import type { PanelWriteBody } from './panel-write-body';
 import type { Translate } from '@dsh-workbench/shared';
 
 import type { PanelRow } from '../board/board-selection';
@@ -12,7 +13,7 @@ export interface PanelGroupRowsProps {
   readonly titleKey: string;
   readonly busy: boolean;
   readonly kind: PanelRowKind;
-  readonly onWrite: (body: Record<string, unknown>) => void;
+  readonly onWrite: (body: PanelWriteBody) => void;
   readonly onOpenMarket: () => void;
 }
 

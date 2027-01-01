@@ -1,12 +1,13 @@
 import { createElement as h, useEffect, useRef } from 'react';
 import { Tip } from '@/shared/components/Tip';
-import type { Translate } from '@dsh-workbench/shared';
+import { cx, type Translate } from '@dsh-workbench/shared';
 import { IconModules } from '@/shared/components/IconModules';
 import { Button, MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives';
 import { markNextProbeSilent } from '@/shared/hooks/runtime/capability-store';
 import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 
 import styles from './ModulesPage.module.css';
+import stripStyles from './StripButton.module.css';
 import { MARKET_STALE_MS, shouldProbeOnEnter } from '../../market/market-rows/market-freshness';
 import { ModulesPage } from './ModulesPage';
 import type { PanelBoardRead } from '../../market/shared/use-panels';
@@ -61,7 +62,7 @@ export function PanelModules({
         type="button"
         size="sm"
         variant="ghost"
-        className={`wb-stripButton${open ? ' wb-stripButtonActive' : ''}`}
+        className={cx(stripStyles.button, open && stripStyles.active)}
         aria-label={t('panels.title')}
         aria-expanded={open}
         icon={<IconModules size={16} />}

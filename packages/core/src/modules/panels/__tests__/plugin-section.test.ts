@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
 import { installedPlugins, pluginRoutes } from '../model/publish/plugin-section';
 import { createPluginLedger } from '../model/publish/plugin-ledger';

@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CATEGORIES, FORMAT_FROM, atLeast, formatProblemsOf } from '../../../../scripts/changelog-format.mjs';
+import { CATEGORIES, FORMAT_FROM, atLeast, formatProblemsOf } from '../changelog-format.mjs';
 
-const ROOT = resolve(fileURLToPath(new URL('../../../..', import.meta.url)));
+const ROOT = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const SCRIPT = join(ROOT, 'scripts', 'check-changelog.mjs');
 
 const GOOD = [

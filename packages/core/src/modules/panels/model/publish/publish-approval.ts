@@ -1,11 +1,10 @@
 import { text } from '@dsh-workbench/shared/host-internal/base';
 import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal/unit';
-import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
 import { publishCoordinateOf, publishRequestOf } from './publish-request';
 import { copiesOf } from '../approval/approval-questions';
-import { publishGapsOf, type PublishGap } from '@/shared/api/host/publish/publish-gaps';
 import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-version';
+import { publishGapsFor } from './publish-gaps';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import type { PublishPreflightLookup, PublishPreviewAsk, PublishPreviewLookup } from '../tools/tool-descriptor';
@@ -17,37 +16,6 @@ export type {
   PublishPreviewAsk,
   PublishPreviewLookup,
 } from '../tools/tool-descriptor';
-
-function gapTextOf(gap: PublishGap): string {
-  if (gap.kind === 'gate') return '自动检查（workbench_diy_gate）要跑过且未过期';
-  if (gap.kind === 'category') return '分类未设置（category）';
-  if (gap.kind === 'changelog') return `更新日志缺 ${gap.version}（changelogNote）`;
-  if (gap.state === 'missing') return '还没有 design.json（先建卡验收）';
-  if (gap.state === 'empty') return '验收清单为空（design.json）';
-  return `验收还差 ${gap.total - gap.checked} 条（design accept）`;
-}
-
-function preflightGapsOf(
-  preview: PublishPreview | null,
-  target: string,
-  gatesOn: boolean,
-  skip: 'changelog' | 'category' | 'none',
-): readonly string[] {
-  if (preview === null) return [];
-  return publishGapsOf({
-    target,
-    gatesOn,
-    category: preview.category,
-    changelog: preview.changelog,
-    acceptance: preview.acceptance,
-  })
-    .filter(
-      (gap) =>
-        !(skip === 'changelog' && gap.kind === 'changelog') &&
-        !(skip === 'category' && gap.kind === 'category'),
-    )
-    .map(gapTextOf);
-}
 
 function argsOf(call: ApprovalCall): Record<string, unknown> {
   const raw = call.arguments;
@@ -165,7 +133,7 @@ export function publishVerdict(
       `target=${target}`,
       ...(target === 'market' ? [`source=${sourceId === '' ? '（见“可发布的来源”）' : sourceId}`] : []),
     ].join('、');
-    const gaps = preflightGapsOf(found, target, gatesOn, 'none');
+    const gaps = publishGapsFor(found, { target, gatesOn, skip: 'none' });
     const local = localVersion === '' ? '模块当前版本' : localVersion;
     const bound =
       latestPublished === ''
@@ -182,7 +150,7 @@ export function publishVerdict(
     };
   }
   if (!refresh && found?.changelog?.missing === true && request.changelogNote === '') {
-    const gaps = preflightGapsOf(found, target, gatesOn, 'changelog');
+    const gaps = publishGapsFor(found, { target, gatesOn, skip: 'changelog' });
     return {
       kind: 'deny',
       reason:
@@ -193,7 +161,7 @@ export function publishVerdict(
   }
   const category = request.category;
   if (target === 'market' && category === '' && (found?.category ?? '') === '') {
-    const gaps = preflightGapsOf(found, target, gatesOn, 'category');
+    const gaps = publishGapsFor(found, { target, gatesOn, skip: 'category' });
     return {
       kind: 'deny',
       reason:
@@ -236,6 +204,7 @@ export function publishVerdict(
               ...(call.session === undefined ? {} : { session: call.session }),
               unit,
               arguments: call.arguments,
+              request,
             }),
         }),
   };

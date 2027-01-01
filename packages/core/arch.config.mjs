@@ -191,6 +191,14 @@ export default {
           '组件样式搬进 .module.css 后（ADR-0029 的 S4）这条豁免跟着搬一次。',
       },
       {
+        rule: 'D18',
+        glob: 'src/app/layouts/sidebar/session/SessionList.module.css',
+        reason:
+          '上下文列表两端的淡出 mask 要的是不透明端点（alpha 恒为 1 的黑色），它不随主题变色；' +
+          '这条在原全局表 sidebar-app.css 里用的就是 tokens/palette.css 的 --wb-static-mask-opaque，' +
+          '随样式搬进组件样式模块后按同一条理由保留。',
+      },
+      {
         rule: 'D05',
         glob: 'src/shared/styles/tokens/scale.css',
         reason:

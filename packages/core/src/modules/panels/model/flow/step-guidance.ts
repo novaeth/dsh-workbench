@@ -7,14 +7,11 @@ import {
   DIY_STEP_TOOL,
 } from '../../unit';
 
-export type StepNextAction = 'plan' | 'step' | 'record-prepare' | 'record-stop';
-
-export interface StepGuidance {
-  readonly action: StepNextAction;
-  readonly tool: string;
-  readonly followUpTool?: string;
-  readonly pack?: PackId;
-}
+export type StepGuidance =
+  | { readonly action: 'plan'; readonly tool: string }
+  | { readonly action: 'record-prepare'; readonly tool: string; readonly followUpTool: string }
+  | { readonly action: 'record-stop'; readonly tool: string }
+  | { readonly action: 'step'; readonly tool: string; readonly pack?: PackId };
 
 export function stepGuidanceOf(step: string | null): StepGuidance | undefined {
   switch (step) {
@@ -40,7 +37,14 @@ export function stepGuidanceOf(step: string | null): StepGuidance | undefined {
   }
 }
 
+export function stepGuidanceFor(step: string): StepGuidance {
+  const guidance = stepGuidanceOf(step);
+  if (guidance === undefined) throw new Error(`流程步骤没有指引：${step}`);
+  return guidance;
+}
+
 export function flowPacksOf(step: string | null): readonly PackId[] {
-  const pack = stepGuidanceOf(step)?.pack;
-  return pack === undefined ? [] : [pack];
+  const guidance = stepGuidanceOf(step);
+  if (guidance?.action !== 'step' || guidance.pack === undefined) return [];
+  return [guidance.pack];
 }

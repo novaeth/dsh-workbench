@@ -65,10 +65,12 @@ const codeSources = () =>
 const shellOwnerInputOf = () => {
   const roots = [SRC, SHARED_SRC].filter((dir) => existsSync(dir));
   const files = roots.flatMap((dir) => walk(dir, { match: (name) => /\.(tsx|ts)$/.test(name) }));
-  const sheets = ['board.css', 'sidebar.css', 'sidebar-app.css'].map((sheet) => ({
-    name: sheet,
-    text: read(pkg(`src/shared/styles/${sheet}`)),
-  }));
+  const sheets = ['board.css', 'sidebar.css', 'sidebar-app.css']
+    .filter((sheet) => existsSync(pkg(`src/shared/styles/${sheet}`)))
+    .map((sheet) => ({
+      name: sheet,
+      text: read(pkg(`src/shared/styles/${sheet}`)),
+    }));
   const sources = files.map((file) => ({ name: relative(REPO, file), text: read(file) }));
   return { sheets, sources };
 };

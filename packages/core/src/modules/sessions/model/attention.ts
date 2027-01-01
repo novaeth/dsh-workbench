@@ -13,6 +13,7 @@ import {
   type AttentionSeverity,
   type NodeAttention,
 } from './session-attention';
+import { compareByRecency } from './session-recency';
 
 export type { AttentionSeverity } from './session-attention';
 
@@ -165,17 +166,12 @@ export function attentionSessionIdOf(input: AttentionPickInput): string | null {
     const ofSession = sessionAttentionOf(summary, input.statusById, input.sessions, input.longTasks);
     if (ofSession === undefined) continue;
     const rank = RANK[ofSession.severity];
-    if (best === undefined || rank > bestRank || (rank === bestRank && isLater(summary, best))) {
+    if (best === undefined || rank > bestRank || (rank === bestRank && compareByRecency(summary, best) < 0)) {
       best = summary;
       bestRank = rank;
     }
   }
   return best?.id ?? null;
-}
-
-function isLater(left: SessionSummary, right: SessionSummary): boolean {
-  if (left.updatedAt !== right.updatedAt) return left.updatedAt > right.updatedAt;
-  return left.id < right.id;
 }
 
 export function attentionOf(input: AttentionInput): Attention {

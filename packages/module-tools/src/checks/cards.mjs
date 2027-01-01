@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import {
   SNAPSHOTS,
@@ -24,18 +25,12 @@ function resultOf({ modulePackages, perModule, shell, schema, shellNotes }) {
   footnotes.push(...schema.footnotes);
 
   if (problems.length > 0) {
-    return { status: 'fail', notes: shellNotes, problems };
+    return verdictOf({ problems, notes: shellNotes });
   }
   if (modulePackages.length === 0) {
-    return {
-      status: 'skip',
-      notes: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有卡片可渲染'],
-      problems: [],
-    };
+    return verdictOf({ skip: ['没有模块包（没有声明 dsh.workbench 的包）—— 没有卡片可渲染'] });
   }
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       `${modulePackages.length} 个模块${schema.ran ? ' + 1 条 schema 探针' : ''}通过卡片判据：` +
         (degraded === 0
           ? `${SNAPSHOTS.length} 态 × zh/en 各渲染一遍`
@@ -47,9 +42,7 @@ function resultOf({ modulePackages, perModule, shell, schema, shellNotes }) {
       ...shellNotes,
       ...rows,
       ...footnotes,
-    ],
-    problems: [],
-  };
+    ] });
 }
 
 export async function run(options = {}) {

@@ -169,14 +169,14 @@ describe('shellIsolationOf', () => {
     mkdirSync(join(dir, 'src'), { recursive: true });
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: '@dsh-workbench/core' }));
     writeFileSync(join(dir, 'src', 'spy.ts'), "export const spy = 'dsh-workbench-module-probe';\n");
-    const result = shellIsolationOf([{ dir, manifest: { name: '@dsh-workbench/core' } }]);
+    const result = shellIsolationOf([{ dir, manifest: { name: '@dsh-workbench/core' } }], { root: dir });
     expect(result.problems).toHaveLength(1);
     expect(result.problems[0]).toContain('@dsh-workbench/core:');
     expect(result.problems[0]).toContain('点名了模块包 dsh-workbench-module-probe');
   });
 
   it('没有 shell 包时不报', () => {
-    expect(shellIsolationOf([{ dir: tempDirOf(), manifest: { name: '@demo/other' } }]).problems).toEqual([]);
+    expect(shellIsolationOf([{ dir: tempDirOf(), manifest: { name: '@demo/other' } }], { root: process.cwd() }).problems).toEqual([]);
   });
 });
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { UnitRefusal } from '../unit-registry';
+import type { UnitManifestRefusal } from '@dsh-workbench/shared';
 import { createUnitHealth, refusalRowsFrom } from '../unit-health';
 
 function healthOf(options: {
   readonly mounted?: readonly string[];
-  readonly refusals?: readonly UnitRefusal[];
+  readonly refusals?: readonly UnitManifestRefusal[];
   readonly failures?: Readonly<Record<string, string>>;
 }) {
   return createUnitHealth({

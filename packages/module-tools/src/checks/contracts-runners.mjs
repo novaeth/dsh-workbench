@@ -1,10 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { canonicalOriginOf, originProblemOf } from '@dsh-workbench/shared/contract/unit/site-origin';
 import { isUnitId, unitIdProblemOf } from '@dsh-workbench/shared/contract/unit/unit-id';
-import { recipeProblemOf, resolveRecipeOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
 import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { probeHostApply, probeUnitMount } from '@dsh-workbench/shared/testing';
 import {
@@ -35,7 +34,6 @@ import { sitesProblemOf } from '../contract/sites-file.mjs';
 import { mountedFactsOf, sourceFactsOf } from '../support/source-facts.mjs';
 import { SEED_SHORT } from '../build/seed.mjs';
 
-const ROOT = process.env.DSH_WB_ROOT ?? fileURLToPath(new URL('../../../../', import.meta.url));
 
 const WRITE_TOOL_MARK = Symbol.for('dsh-workbench.write-tool');
 
@@ -80,19 +78,15 @@ async function unitFaceOf(dir, name, problems) {
   return { error: { kind: 'apply' } };
 }
 
-function isolatedRootOf() {
-  return `${workbenchRoot()}/opencli`;
+function catalogPathOf(env) {
+  return (
+    env.opencliCatalog ??
+    `${env.opencliRoot}/toolchain/node_modules/${OPENCLI_NPM_PACKAGE}/cli-manifest.json`
+  );
 }
 
-function catalogPathOf() {
-  const override = process.env[OPENCLI_CATALOG_ENV]?.trim();
-  return override === undefined || override === ''
-    ? `${isolatedRootOf()}/toolchain/node_modules/${OPENCLI_NPM_PACKAGE}/cli-manifest.json`
-    : override;
-}
-
-function pluginDirOf(plugin) {
-  return `${isolatedRootOf()}/plugins-npm/node_modules/opencli-plugin-${plugin}`;
+function pluginDirOf(env, plugin) {
+  return `${env.opencliRoot}/plugins-npm/node_modules/opencli-plugin-${plugin}`;
 }
 
 function pluginCommandsIn(dir) {
@@ -106,8 +100,8 @@ function pluginCommandsIn(dir) {
   }
 }
 
-function catalogBySite(onBroken = () => {}) {
-  const file = catalogPathOf();
+function catalogBySite(env, onBroken = () => {}) {
+  const file = catalogPathOf(env);
   if (!existsSync(file)) return undefined;
   let parsed;
   try {
@@ -390,7 +384,7 @@ export async function mountContractOf(pkg, ctx) {
     const products = productsTextOf(pkg.dir);
     const extensions = needs.filter((need) => need?.kind === 'extension');
 
-    const catalog = catalogBySite((reason) =>
+    const catalog = catalogBySite(ctx.env, (reason) =>
       problems.push(
         `${name}: ${reason} —— needs 里的 extension 命令这一项没有对账（不是通过；opencli 安装损坏了先修它，或用 ${OPENCLI_CATALOG_ENV} 指一份能读的清单）`,
       ),
@@ -400,7 +394,7 @@ export async function mountContractOf(pkg, ctx) {
       const declared = (plugin?.commands ?? []).map((one) => text(one)).filter((one) => one !== '');
       if (pluginName === '' || declared.length === 0) return;
       const builtIn = catalog?.get(pluginName);
-      const installed = pluginCommandsIn(pluginDirOf(pluginName));
+      const installed = pluginCommandsIn(pluginDirOf(ctx.env, pluginName));
       const builtinSource = (plugin?.sources ?? []).some((source) => source?.kind === 'builtin');
       if (builtinSource) {
         if (catalog !== undefined && builtIn === undefined) {
@@ -909,7 +903,7 @@ export async function writeToolContractOf(pkg, ctx) {
   return { problems, warnings, probeNotes, headlineNotes };
 }
 
-export function shellIsolationOf(packages) {
+export function shellIsolationOf(packages, env) {
   const problems = [];
   const shellPkg = packages.find((pkg) => pkg.manifest.name === SHELL);
   if (shellPkg !== undefined) {
@@ -921,7 +915,7 @@ export function shellIsolationOf(packages) {
       const hit = /(?:@[a-z0-9-]+\/)?dsh-workbench-module-[a-z0-9-]+/.exec(text);
       if (hit !== null) {
         problems.push(
-          `${SHELL}: ${posixRelativeOf(ROOT, file)} 里点名了模块包 ${hit[0]} —— ` +
+          `${SHELL}: ${posixRelativeOf(env.root, file)} 里点名了模块包 ${hit[0]} —— ` +
             `工作台不得认识任何模块（那等于把"中央清单"搬进工作台）；模块通过服务名挂载`,
         );
       }

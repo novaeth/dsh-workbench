@@ -6,7 +6,7 @@ import type {
   SessionsSnapshot,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { orderByRecency } from './session-node';
+import { compareByRecency } from './session-recency';
 import { workspaceSessionCandidates } from './workspace-sessions';
 
 export interface SessionSearchRequest {
@@ -39,6 +39,7 @@ export interface SessionSearchInput {
   readonly workspaces: readonly WorkspaceView[];
   readonly list: SessionsSnapshot;
   readonly archivedIds: ReadonlySet<string>;
+  readonly engaged?: ReadonlySet<string> | undefined;
   readonly query: string;
   readonly items?: readonly SessionSearchItem[] | undefined;
   readonly limit?: number | undefined;
@@ -81,12 +82,11 @@ export function sessionSearchHits(input: SessionSearchInput): SessionSearchHits 
       workspaces: input.workspaces,
       list: input.list,
       archivedIds: input.archivedIds,
+      ...(input.engaged === undefined ? {} : { engaged: input.engaged }),
     }).map((candidate) => [candidate.row.id, candidate.row]),
   );
 
-  const local = orderByRecency(
-    [...candidates.values()].filter((row) => matchesMetadata(row, terms)),
-  );
+  const local = [...candidates.values()].filter((row) => matchesMetadata(row, terms)).sort(compareByRecency);
 
   const content = new Map<string, SessionSearchItem>();
   for (const item of input.items ?? []) {

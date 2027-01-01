@@ -1,5 +1,6 @@
 import { gitFailureKindOf } from './git-failure.js';
 import type { BundleApplication, BundleChange } from '../contract/protocol/bundle-install.js';
+import { zh } from '../i18n/zh.js';
 
 export interface InstallOutcomeInput {
   readonly application: BundleApplication;
@@ -21,11 +22,6 @@ interface HostCopyContext {
   readonly detail: string;
 }
 
-interface InstallFailureCopy {
-  readonly key: string;
-  readonly hostText: string | ((context: HostCopyContext) => string);
-}
-
 const REMOVE_BLOCKED: ReadonlySet<string> = new Set([
   'not-removable',
   'management-required',
@@ -36,78 +32,44 @@ const REMOVE_BLOCKED: ReadonlySet<string> = new Set([
 const REMOVE_BLOCKED_TEXT = ({ restartHint }: HostCopyContext): string =>
   `旧版无法卸载（dsh 不能就地覆盖正在使用的模块），从外部替换也失败。下一步：让用户在终端执行 dsh plugin --profile <名字> add <包>@<版本>，完成后${restartHint}`;
 
-const GENERIC_COPY: InstallFailureCopy = {
-  key: 'panels.market.add.failureGeneric',
-  hostText: '安装过程中出错。',
+const SPEC_HOST_TEXT =
+  '无法连接安装源。Git 地址和 .tgz 直链不经过安装源，需要本机能直接访问或配置代理。如果该模块也发布到了 npm，请改填包名。';
+
+const BUNDLE_LIST_TEXT = ({ restartHint }: HostCopyContext): string =>
+  `模块已安装，但 dsh 没有加载它。下一步：让用户按安装详情处理，完成后${restartHint}`;
+
+const FAILURE_KEYS: Readonly<Record<string, string>> = {
+  credentials: 'panels.market.add.failureCredentials',
+  network: 'panels.market.add.failureNetwork',
+  'spec-host': 'panels.market.add.failureNetworkHost',
+  'not-found': 'panels.market.add.failureNotFound',
+  'no-matching-version': 'panels.market.add.failureNoMatchingVersion',
+  'not-a-module-or-plugin': 'panels.market.add.failureNotModuleOrPlugin',
+  'disk-full': 'panels.market.add.failureDiskFull',
+  permission: 'panels.market.add.failurePermission',
+  'build-blocked': 'panels.market.add.failureBuildBlocked',
+  integrity: 'panels.market.add.failureIntegrity',
+  timeout: 'panels.market.add.failureTimeout',
+  'pnpm-missing': 'panels.market.add.failurePnpmMissing',
+  'already-installed': 'panels.market.add.failureInstalled',
+  'operation-error': 'panels.market.add.failureGeneric',
+  'incompatible-version': 'panels.market.add.failureGeneric',
+  'not-bundle': 'panels.market.add.failureGeneric',
+  'invalid-spec': 'panels.market.add.failureGeneric',
+  'bundle-in-use': 'panels.market.add.failureStopProfile',
+  'not-removable': 'panels.market.add.failureGeneric',
+  'stop-profile': 'panels.market.add.failureStopProfile',
+  cancelled: 'panels.market.add.failureCancelled',
+  'stale-approval': 'panels.market.add.failureGeneric',
+  'module-row-failed': 'panels.market.add.failureModuleRow',
+  'bundle-list-failed': 'panels.market.add.failureBundleList',
+  'module-row-remove-failed': 'panels.market.add.failureModuleRowRemove',
+  'no-profile-dir': 'panels.market.add.failureNoProfileDir',
 };
 
-const REMOVE_BLOCKED_COPY: InstallFailureCopy = {
-  key: 'panels.market.add.failureStopProfile',
-  hostText: REMOVE_BLOCKED_TEXT,
-};
-
-const FAILURE_COPY: Readonly<Record<string, InstallFailureCopy>> = {
-  credentials: {
-    key: 'panels.market.add.failureCredentials',
-    hostText: '这个仓库需要凭证，本机没有它的 git 凭据。请先在终端中执行一次 clone，并配置凭据助手，或改用 SSH 地址后重试。',
-  },
-  network: { key: 'panels.market.add.failureNetwork', hostText: '网络连接失败' },
-  'spec-host': {
-    key: 'panels.market.add.failureNetworkHost',
-    hostText: '无法连接安装源。Git 地址和 .tgz 直链不经过安装源，需要本机能直接访问或配置代理。如果该模块也发布到了 npm，请改填包名。',
-  },
-  'not-found': { key: 'panels.market.add.failureNotFound', hostText: '未找到相关模块' },
-  'no-matching-version': {
-    key: 'panels.market.add.failureNoMatchingVersion',
-    hostText: '没有匹配的版本',
-  },
-  'not-a-module-or-plugin': {
-    key: 'panels.market.add.failureNotModuleOrPlugin',
-    hostText: '这个包既不是工作台模块，也不是运行时提供的插件，安装了也无法使用',
-  },
-  'disk-full': { key: 'panels.market.add.failureDiskFull', hostText: '磁盘空间不足，安装已停止' },
-  permission: { key: 'panels.market.add.failurePermission', hostText: '没有写入权限，无法安装' },
-  'build-blocked': {
-    key: 'panels.market.add.failureBuildBlocked',
-    hostText: '有依赖的安装脚本需要你允许后才能继续',
-  },
-  integrity: { key: 'panels.market.add.failureIntegrity', hostText: '下载的安装包校验失败' },
-  timeout: { key: 'panels.market.add.failureTimeout', hostText: '安装超时' },
-  'pnpm-missing': { key: 'panels.market.add.failurePnpmMissing', hostText: '没有找到 pnpm，无法安装' },
-  'already-installed': {
-    key: 'panels.market.add.failureInstalled',
-    hostText: '它已在这份工作台配置中，本次未能卸载（当前版本的 dsh 不能就地覆盖安装，需要先卸载再安装）',
-  },
-  'operation-error': {
-    key: GENERIC_COPY.key,
-    hostText: ({ detail }) => (detail !== '' ? detail : '安装过程中出错。'),
-  },
-  'incompatible-version': GENERIC_COPY,
-  'not-bundle': GENERIC_COPY,
-  'invalid-spec': GENERIC_COPY,
-  'bundle-in-use': REMOVE_BLOCKED_COPY,
-  'not-removable': { key: GENERIC_COPY.key, hostText: REMOVE_BLOCKED_TEXT },
-  'stop-profile': REMOVE_BLOCKED_COPY,
-  cancelled: { key: 'panels.market.add.failureCancelled', hostText: '操作已取消，没有做任何更改。' },
-  'stale-approval': GENERIC_COPY,
-  'module-row-failed': {
-    key: 'panels.market.add.failureModuleRow',
-    hostText: '模块已经安装，但这份工作台配置没有收录它。请重启工作台；如果仍然没有加载，请重新安装这个模块。',
-  },
-  'bundle-list-failed': {
-    key: 'panels.market.add.failureBundleList',
-    hostText: ({ restartHint }) =>
-      `模块已安装，但 dsh 没有加载它。下一步：让用户按安装详情处理，完成后${restartHint}`,
-  },
-  'module-row-remove-failed': {
-    key: 'panels.market.add.failureModuleRowRemove',
-    hostText: '模块已经移除，但 dsh 仍在使用它。请重启工作台。',
-  },
-  'no-profile-dir': {
-    key: 'panels.market.add.failureNoProfileDir',
-    hostText: '找不到这份工作台配置的目录，无法安装模块。请在工作台设置里检查配置目录，或重新安装工作台。',
-  },
-};
+function failureTextOf(key: string): string {
+  return (zh as Readonly<Record<string, string>>)[key] ?? key;
+}
 
 function needsCredentials(change: InstallOutcomeInput): boolean {
   const text = `${change.errorDetail ?? ''}\n${change.packageResult?.output ?? ''}`;
@@ -146,19 +108,19 @@ export function installOutcomeOf(change: InstallOutcomeInput): InstallOutcome {
 }
 
 export function installFailureKeyOf(code: string): string | undefined {
-  return FAILURE_COPY[code]?.key;
+  return FAILURE_KEYS[code];
 }
 
 export function installFailureTextOf(outcome: InstallOutcome, restartHint: string): string {
-  if (REMOVE_BLOCKED.has(outcome.code)) {
-    return REMOVE_BLOCKED_TEXT({ restartHint, detail: outcome.detail });
+  const context: HostCopyContext = { restartHint, detail: outcome.detail };
+  if (REMOVE_BLOCKED.has(outcome.code)) return REMOVE_BLOCKED_TEXT(context);
+  if (outcome.code === 'spec-host') return SPEC_HOST_TEXT;
+  if (outcome.code === 'bundle-list-failed') return BUNDLE_LIST_TEXT(context);
+  if (outcome.code === 'operation-error') {
+    return outcome.detail !== '' ? outcome.detail : failureTextOf('panels.market.add.failureGeneric');
   }
-  const copy = FAILURE_COPY[outcome.code];
-  if (copy !== undefined) {
-    return typeof copy.hostText === 'string'
-      ? copy.hostText
-      : copy.hostText({ restartHint, detail: outcome.detail });
-  }
+  const key = FAILURE_KEYS[outcome.code];
+  if (key !== undefined) return failureTextOf(key);
   if (outcome.failed && outcome.code === outcome.verdict) {
     return '操作失败，但没有给出原因，详情见安装输出的对应行。';
   }

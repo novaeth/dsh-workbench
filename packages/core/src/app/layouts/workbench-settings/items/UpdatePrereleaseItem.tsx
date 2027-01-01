@@ -2,7 +2,7 @@ import { createElement as h, useState } from 'react';
 import { IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Translate } from '@dsh-workbench/shared';
-import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+
 import type { PrereleaseChannel } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { PRERELEASE_CHANNELS } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
@@ -28,7 +28,7 @@ export interface UpdatePrereleaseItemProps {
 
 export function UpdatePrereleaseItem({ t }: UpdatePrereleaseItemProps): JSX.Element {
   const settings = useWorkbenchSettingsRow('updatePrerelease', t, t('updatePrerelease.failed'));
-  const busy = useVisibleBusy(settings.busy, MIN_BUSY_MS);
+  const busy = useVisibleBusy(settings.busy);
   const [open, setOpen] = useState(false);
   const [override, setOverride] = useState<readonly PrereleaseChannel[] | null>(null);
   const stored = settings.snapshot?.settings.prereleaseChannels;
@@ -40,9 +40,10 @@ export function UpdatePrereleaseItem({ t }: UpdatePrereleaseItemProps): JSX.Elem
     const wanted = selected.includes(id)
       ? selected.filter((one) => one !== id)
       : PRERELEASE_CHANNELS.filter((one) => selected.includes(one) || one === id);
+    const previous = override;
     setOverride(wanted);
     void settings.send({ prereleaseChannels: wanted }).then((outcome) => {
-      if (!outcome.ok) setOverride(null);
+      if (!outcome.ok) setOverride(previous);
     });
   };
 

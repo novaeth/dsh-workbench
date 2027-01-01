@@ -1,4 +1,4 @@
-import { runSelfcheck } from '../../../../scripts/selfcheck-run.mjs';
+import { runSelfcheck } from '../../../module-tools/scripts/selfcheck/selfcheck-run.mjs';
 import * as host from './checks/host.mjs';
 import * as client from './checks/client.mjs';
 import * as kitFace from './checks/kit-face.mjs';

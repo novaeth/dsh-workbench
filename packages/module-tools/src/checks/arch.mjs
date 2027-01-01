@@ -1,3 +1,4 @@
+import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtinSourceForms, runGuard } from '@arch-guard/core';
@@ -96,22 +97,16 @@ export async function run(options = {}) {
   }
 
   if (problems.length > 0) {
-    return {
-      status: 'fail',
-
-      notes: [`未通过时如何修复：先看位置与规则号，再决定"修改代码"还是"在 ${CONFIG_FILE} 中添加例外"。`],
+    return verdictOf({
       problems,
-    };
+      notes: [`未通过时如何修复：先看位置与规则号，再决定"修改代码"还是"在 ${CONFIG_FILE} 中添加例外"。`],
+    });
   }
 
-  return {
-    status: 'pass',
-    notes: [
+  return verdictOf({ notes: [
       `${declared.length}/${modulePackages.length} 个模块包带有 ${CONFIG_FILE} · ${files} 个源文件 · ` +
         `${ranRules.size} 条规则已执行` +
         (warnings === 0 ? '' : ` · ${warnings} 条 warn（不挡门禁）`) +
         (declared.length === modulePackages.length ? '' : `；其余 ${modulePackages.length - declared.length} 个未声明（不适用）`),
-    ],
-    problems: [],
-  };
+    ] });
 }

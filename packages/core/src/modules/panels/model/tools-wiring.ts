@@ -1,8 +1,7 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
+import type { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
-import { basename } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
@@ -18,46 +17,41 @@ export interface ToolWiringInput {
   readonly ctx: DshHostContext;
   readonly logger?: UnitMountDeps['logger'];
   readonly manifests: () => readonly UnitManifest[];
-  readonly profileDir: string | null;
-  readonly toolbox: DiyWiring['toolbox'];
   readonly panels: PanelsService;
-  readonly values?: UnitMountDeps['values'];
+  readonly diy: DiyWiring;
   readonly market: MarketWiring['tools'];
-  readonly debug: DiyWiring['debug'];
-  readonly state: DiyWiring['diyState'];
-  readonly readPrereleaseChannels: PrereleaseChannelsOf;
-  readonly installRuns: DiyWiring['installRuns'];
-  readonly record: DiyWiring['record'];
-  readonly diyRuns: DiyWiring['diyRuns'];
+  readonly values?: UnitMountDeps['values'];
   readonly longTaskRuns?: UnitMountDeps['longTaskRuns'];
+  readonly deployment: ReturnType<typeof hostSurface>['deployment'];
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly inferredAuthor: (root: string, unit: string) => Promise<string | undefined>;
 }
 
 export function assembleTools(input: ToolWiringInput): () => Array<() => void> {
-  const { ctx, logger, manifests, toolbox, panels } = input;
+  const { ctx, logger, manifests, panels, diy } = input;
   return () => [
     ...registerPanelsToolSurface(ctx, {
-      toolbox,
+      toolbox: diy.toolbox,
       panels,
       ...(input.values === undefined ? {} : { values: input.values }),
       ...input.market,
-      debug: input.debug,
+      debug: diy.debug,
       previewOf: publishPreviewOf,
       inferredAuthorOf: input.inferredAuthor,
-      state: input.state,
+      state: diy.diyState,
       readPrereleaseChannels: input.readPrereleaseChannels,
-      ...(input.installRuns === undefined ? {} : { installRuns: input.installRuns }),
-      record: input.record,
-      recordFlow: recordFlowOf(input.diyRuns),
-      deployment: hostSurface({ profile: input.profileDir === null ? undefined : basename(input.profileDir) }).deployment,
+      installRuns: diy.installRuns,
+      record: diy.record,
+      recordFlow: recordFlowOf(diy.diyRuns),
+      deployment: input.deployment,
       ...(input.longTaskRuns === undefined ? {} : { longTaskRuns: input.longTaskRuns }),
-      diyRuns: input.diyRuns,
+      diyRuns: diy.diyRuns,
     }),
     ...registerUnitSkills(
       unitSkillsDepsOf({
         ctx,
         manifests,
-        toolbox,
+        toolbox: diy.toolbox,
         panels,
         ...(logger === undefined ? {} : { logger }),
         workspaceOf: (cwd) => registeredWorkspacePathOf(ctx, cwd),

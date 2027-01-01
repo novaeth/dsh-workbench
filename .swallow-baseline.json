@@ -337,7 +337,6 @@
     "scripts/release-run.mjs|catch|ebe275b11117": 1,
     "scripts/release-run.mjs|dotcatch|02a1ebdba219": 1,
     "scripts/release.mjs|dotcatch|8ad49ecbd2dd": 1,
-    "scripts/selfcheck-sweep.mjs|catch|ec1152a83f6a": 1,
     "scripts/smoke/front-app.mjs|dotcatch|d4345bbfe631": 1,
     "scripts/smoke/install-plan.mjs|catch|89385f5be51c": 1,
     "scripts/smoke/install-plan.mjs|catch|9599c088802d": 1,
@@ -347,6 +346,7 @@
     "scripts/smoke/platform-shell.mjs|catch|705b7fd2e751": 1,
     "scripts/smoke/runtime-heal.mjs|catch|cef375f83962": 1,
     "scripts/spikes/pointer-spike.mjs|catch|0ca292eac676": 1,
-    "scripts/spikes/pointer-spike.mjs|catch|75d0050cd6d0": 1
+    "scripts/spikes/pointer-spike.mjs|catch|75d0050cd6d0": 1,
+    "packages/module-tools/scripts/selfcheck/selfcheck-sweep.mjs|catch|ec1152a83f6a": 1
   }
 }

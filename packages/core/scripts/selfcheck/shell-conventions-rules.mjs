@@ -1,6 +1,6 @@
 import { classNamesIn, cssRootOf, selectorMatchesIn } from '../../../module-tools/src/build/css-facts.mjs';
 
-const CARD_VOCABULARY = ['wb-card', 'wb-cardBody', 'wb-rows', 'wb-row', 'wb-rowKey', 'wb-panelBody'];
+const CARD_VOCABULARY = ['wb-card', 'wb-cardBody', 'wb-rows', 'wb-row', 'wb-rowKey'];
 const REGISTERED_HOOKS = ['[data-wb-dot]'];
 
 export function wbHooksIn(source) {

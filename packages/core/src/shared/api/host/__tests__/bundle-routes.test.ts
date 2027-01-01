@@ -6,7 +6,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { rememberPackageSource } from '@dsh-workbench/shared/host-internal/supply';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
-import { fakeSeamOf } from './seam-fake';
+import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 import { BUNDLE_REGISTRY_DEFAULT } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   bundleInspectHandler,

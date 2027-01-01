@@ -1,17 +1,14 @@
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { execaSync } from 'execa';
 
 import { DESIGN_FILE } from '../contract/design-record.mjs';
 import { PackageManifestError, isWorkbenchModule, localPackOf, publishPackProblems, readPackageManifest } from '../support/pack-files.mjs';
+import { runModuleCli } from './release-gate.mjs';
 import { defaultExec, publishTagOf } from './release-util.mjs';
-
-const CLI = fileURLToPath(new URL('../../bin/dsh-wb-module.mjs', import.meta.url));
 
 function runCli(root, argv) {
   try {
-    execaSync(process.execPath, [CLI, ...argv, '--cwd', root], { stdio: 'inherit' });
+    runModuleCli(defaultExec, root, argv, { cwd: root, capture: false, err: (text) => console.error(text) });
   } catch {
     console.error(`✖ ${argv.join(' ')} 失败 —— 清单暂不打印，请先处理上述错误`);
     process.exit(1);

@@ -4,7 +4,7 @@ import {
   createReleaseAttempt,
   failureOutcomeOf,
   needsRegistryProbeOf,
-} from '../../../../scripts/release-attempt.mjs';
+} from '../release-attempt.mjs';
 
 const NOW = '2026-12-30T12:00:00.000Z';
 

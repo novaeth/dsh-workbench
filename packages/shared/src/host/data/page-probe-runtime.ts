@@ -25,5 +25,5 @@ export {
   requestProblemsOf,
   resolvedUrlProblemOf,
 } from './page-probe-request.js';
-export { manyPageScriptOf, planPageScriptOf, singlePageScriptOf } from './page-probe-script.js';
+export { manyPageScriptOf, planPageScriptOf, singlePageScriptOf, singlePageScriptResolvedOf } from './page-probe-script.js';
 export { resolvePageRequest, type PageRequestDefaults, type ResolvedPageRequest } from './page-request.js';

@@ -16,7 +16,6 @@ import {
 
 import {
   createProbeInstanceState,
-  platformName,
   type ProbeInstanceState,
 } from '@dsh-workbench/adapter-probe';
 import {
@@ -73,10 +72,6 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
   return {
     probeInstance,
     packageRoot: packageRootOf,
-
-    platformName() {
-      return platformName();
-    },
 
     capabilities() {
       return {
