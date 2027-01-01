@@ -54,8 +54,8 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-describe('tailOf 与 shortOf 摘要', () => {
-  it('取最后四条非空行，短 sha 截七位', () => {
+describe('tailOf 与 shortOf 摘要', async () => {
+  it('取最后四条非空行，短 sha 截七位', async () => {
     expect(tailOf('a\n\nb\nc\nd\ne\n')).toBe('b | c | d | e');
     expect(shortOf(SHA)).toBe('aaaaaaa');
     expect(shortOf('abc')).toBe('abc');
@@ -63,8 +63,8 @@ describe('tailOf 与 shortOf 摘要', () => {
   });
 });
 
-describe('runGit 与分支读取', () => {
-  it('runGit 把工作目录放在 -C 后；detached HEAD 与空分支分别报错', () => {
+describe('runGit 与分支读取', async () => {
+  it('runGit 把工作目录放在 -C 后；detached HEAD 与空分支分别报错', async () => {
     const exec = scripted((args) => {
       if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'HEAD\n' };
       if (args[0] === 'rev-parse') return { status: 1, stdout: '' };
@@ -72,38 +72,38 @@ describe('runGit 与分支读取', () => {
     });
     expect(runGit(exec, '/w', ['status']).status).toBe(0);
     expect(exec.calls[0].raw).toEqual(['-C', '/w', 'status']);
-    expect(() => currentBranch(exec, '/w')).toThrow(MarketIndexError);
+    await expect(currentBranch(exec, '/w')).rejects.toThrow(MarketIndexError);
     expect(revOf(exec, '/w', 'HEAD')).toBe('');
   });
 
-  it('revOf 在失败时返回空串，成功时取修订号', () => {
+  it('revOf 在失败时返回空串，成功时取修订号', async () => {
     const failing = scripted(() => ({ status: 128, stdout: SHA }));
     expect(revOf(failing, '/w', 'HEAD')).toBe('');
     const ok = scripted(() => ({ stdout: `${SHA}\n` }));
     expect(revOf(ok, '/w', 'HEAD')).toBe(SHA);
   });
 
-  it('remoteHeadOf 解析 ls-remote 第一行，失败时报无法核对', () => {
+  it('remoteHeadOf 解析 ls-remote 第一行，失败时报无法核对', async () => {
     const good = scripted(() => ({ stdout: `${SHA}\trefs/heads/main\n` }));
-    expect(remoteHeadOf(good, '/w', 'main')).toBe(SHA);
+    await expect(remoteHeadOf(good, '/w', 'main')).resolves.toBe(SHA);
     const bad = scripted(() => ({ status: 1, stderr: 'boom' }));
-    expect(() => remoteHeadOf(bad, '/w', 'main')).toThrow(/无法核对远端分支 main/);
+    await expect(remoteHeadOf(bad, '/w', 'main')).rejects.toThrow(/无法核对远端分支 main/);
   });
 });
 
-describe('assertClean 检查工作区', () => {
-  it('脏工作区点名前三条，读取失败报无法读取', () => {
+describe('assertClean 检查工作区', async () => {
+  it('脏工作区点名前三条，读取失败报无法读取', async () => {
     const dirty = scripted(() => ({ stdout: ' M a\n?? b\n?? c\n?? d\n' }));
-    expect(() => assertClean(dirty, '/w')).toThrow(/索引仓库的工作区不干净：有未提交改动（M a、\?\? b、\?\? c）/);
+    await expect(assertClean(dirty, '/w')).rejects.toThrow(/索引仓库的工作区不干净：有未提交改动（M a、\?\? b、\?\? c）/);
     const failing = scripted(() => ({ status: 1, stderr: 'not a repo' }));
-    expect(() => assertClean(failing, '/w')).toThrow(/无法读取索引仓库状态/);
+    await expect(assertClean(failing, '/w')).rejects.toThrow(/无法读取索引仓库状态/);
     const clean = scripted(() => ({ stdout: '\n' }));
-    expect(() => assertClean(clean, '/w')).not.toThrow();
+    await expect(assertClean(clean, '/w')).resolves.toBeUndefined();
   });
 });
 
-describe('openIndexWorkspace 打开索引仓', () => {
-  it('本地仓按当前分支返回基点，先校验干净再同步工作区', () => {
+describe('openIndexWorkspace 打开索引仓', async () => {
+  it('本地仓按当前分支返回基点，先校验干净再同步工作区', async () => {
     const worktree = mkdtempSync(join(tmpdir(), 'wb-index-local-'));
     roots.push(worktree);
     mkdirSync(join(worktree, '.git'), { recursive: true });
@@ -115,7 +115,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
       return {};
     });
     let seen = '';
-    const opened = openIndexWorkspace({
+    const opened = await openIndexWorkspace({
       plan: { source: { ...localPlan.source, localPath: worktree } },
       exec,
       home: '/home',
@@ -131,13 +131,13 @@ describe('openIndexWorkspace 打开索引仓', () => {
     expect(exec.calls.some((one) => one.args[0] === 'fetch')).toBe(false);
   });
 
-  it('syncIndexWorkspace 先过 guard 再同步远端并返回基点', () => {
+  it('syncIndexWorkspace 先过 guard 再同步远端并返回基点', async () => {
     const exec = scripted((args) => {
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { stdout: SHA };
       return {};
     });
     let guarded = '';
-    const baseSha = syncIndexWorkspace({
+    const baseSha = await syncIndexWorkspace({
       exec,
       workdir: '/w',
       branch: 'main',
@@ -150,7 +150,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
     expect(exec.calls.some((one) => one.args[0] === 'fetch' && one.args[1] === 'origin')).toBe(true);
 
     const blocked = scripted(() => ({}));
-    expect(() =>
+    await expect(
       syncIndexWorkspace({
         exec: blocked,
         workdir: '/w',
@@ -159,11 +159,11 @@ describe('openIndexWorkspace 打开索引仓', () => {
           throw new MarketIndexError('缺发布者', 'market-owner');
         },
       }),
-    ).toThrow(MarketIndexError);
+    ).rejects.toThrow(MarketIndexError);
     expect(blocked.calls).toHaveLength(0);
   });
 
-  it('forgetIndexedVersion 移除该版本，最后一个版本移除后删掉条目文件', () => {
+  it('forgetIndexedVersion 移除该版本，最后一个版本移除后删掉条目文件', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'wb-index-forget-'));
     roots.push(dir);
     mkdirSync(join(dir, 'market'), { recursive: true });
@@ -176,7 +176,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
     expect(() => forgetIndexedVersion(dir, 'market', 'ghost', '1.0.0')).not.toThrow();
   });
 
-  it('plan 指定 ref 时优先，resume 走拉取与清理并跳过干净校验', () => {
+  it('plan 指定 ref 时优先，resume 走拉取与清理并跳过干净校验', async () => {
     const source = { ...remoteSource, ref: 'release' };
     const { home } = gitHome(source);
     const exec = scripted((args) => {
@@ -185,7 +185,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
       return {};
     });
     let seen = '';
-    const opened = openIndexWorkspace({
+    const opened = await openIndexWorkspace({
       plan: { source },
       exec,
       home,
@@ -209,7 +209,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
     ]);
   });
 
-  it('本地仓 resume 不做拉取、重置与清理', () => {
+  it('本地仓 resume 不做拉取、重置与清理', async () => {
     const worktree = mkdtempSync(join(tmpdir(), 'wb-index-local-'));
     roots.push(worktree);
     mkdirSync(join(worktree, '.git'), { recursive: true });
@@ -219,7 +219,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { stdout: SHA };
       return {};
     });
-    const opened = openIndexWorkspace({
+    const opened = await openIndexWorkspace({
       plan: { source: { ...localPlan.source, localPath: worktree } },
       exec,
       home: '/home',
@@ -234,7 +234,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
     expect(verbs).not.toContain('status');
   });
 
-  it('resume 拉取失败报 git-auth 且分支已经上报', () => {
+  it('resume 拉取失败报 git-auth 且分支已经上报', async () => {
     const { home } = gitHome(remoteSource);
     const exec = scripted((args) => {
       if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'main\n' };
@@ -242,7 +242,7 @@ describe('openIndexWorkspace 打开索引仓', () => {
       return {};
     });
     let seen = '';
-    expect(() =>
+    await expect(
       openIndexWorkspace({
         plan: { source: remoteSource },
         exec,
@@ -252,19 +252,19 @@ describe('openIndexWorkspace 打开索引仓', () => {
           seen = branch;
         },
       }),
-    ).toThrow(/继续运行前无法拉取索引仓库的远端 main/);
+    ).rejects.toThrow(/继续运行前无法拉取索引仓库的远端 main/);
     expect(seen).toBe('main');
   });
 });
 
-describe('pushIndexCommit 与推送重试', () => {
-  it('一次成功：写入后提交、回传 sha、推送后上报', () => {
+describe('pushIndexCommit 与推送重试', async () => {
+  it('一次成功：写入后提交、回传 sha、推送后上报', async () => {
     const exec = scripted((args) => {
       if (args[0] === 'rev-parse' && args[1] === 'HEAD') return { stdout: SHA };
       return {};
     });
     const events = [];
-    const sha = pushIndexCommit({
+    const sha = await pushIndexCommit({
       exec,
       workdir: '/w',
       branch: 'main',
@@ -281,7 +281,7 @@ describe('pushIndexCommit 与推送重试', () => {
     expect(exec.calls.some((one) => one.args[0] === 'push' && one.args[1] === 'origin')).toBe(true);
   });
 
-  it('首次推送被拒且远端前进时重置后重做一次', () => {
+  it('首次推送被拒且远端前进时重置后重做一次', async () => {
     let pushAttempts = 0;
     let commitRound = 0;
     const exec = scripted((args) => {
@@ -299,7 +299,7 @@ describe('pushIndexCommit 与推送重试', () => {
     });
     let writes = 0;
     const committed = [];
-    const sha = pushIndexCommit({
+    const sha = await pushIndexCommit({
       exec,
       workdir: '/w',
       branch: 'main',
@@ -315,14 +315,14 @@ describe('pushIndexCommit 与推送重试', () => {
     expect(sha).toBe(NEXT);
   });
 
-  it('远端历史被改写、分支受保护、拉取失败分别给出结构化错误', () => {
+  it('远端历史被改写、分支受保护、拉取失败分别给出结构化错误', async () => {
     const rewritten = scripted((args) => {
       if (args[0] === 'push') return { status: 1, stderr: 'non-fast-forward' };
       if (args[0] === 'rev-parse' && args[1] === 'origin/main') return { stdout: NEXT };
       if (args[0] === 'merge-base') return { status: 1 };
       return { stdout: SHA };
     });
-    expect(() =>
+    await expect(
       pushIndexCommit({
         exec: rewritten,
         workdir: '/w',
@@ -331,7 +331,7 @@ describe('pushIndexCommit 与推送重试', () => {
         write: () => {},
         message: 'm',
       }),
-    ).toThrow(/远端 main 的历史被改写过/);
+    ).rejects.toThrow(/远端 main 的历史被改写过/);
 
     const protectedBranch = scripted((args) => {
       if (args[0] === 'push') return { status: 1, stderr: 'protected' };
@@ -340,7 +340,7 @@ describe('pushIndexCommit 与推送重试', () => {
       return { stdout: SHA };
     });
     try {
-      pushIndexCommit({
+      await pushIndexCommit({
         exec: protectedBranch,
         workdir: '/w',
         branch: 'main',
@@ -360,7 +360,7 @@ describe('pushIndexCommit 与推送重试', () => {
       return { stdout: SHA };
     });
     try {
-      pushIndexCommit({
+      await pushIndexCommit({
         exec: auth,
         workdir: '/w',
         branch: 'main',
@@ -374,7 +374,7 @@ describe('pushIndexCommit 与推送重试', () => {
     }
   });
 
-  it('describe 收到 code、reason 与本地 commit，用来拼场景文案', () => {
+  it('describe 收到 code、reason 与本地 commit，用来拼场景文案', async () => {
     const exec = scripted((args) => {
       if (args[0] === 'push') return { status: 1, stderr: 'denied' };
       if (args[0] === 'rev-parse' && args[1] === 'origin/main') return { stdout: BASE };
@@ -383,7 +383,7 @@ describe('pushIndexCommit 与推送重试', () => {
     });
     let seen;
     try {
-      pushIndexCommit({
+      await pushIndexCommit({
         exec,
         workdir: '/w',
         branch: 'main',
@@ -406,14 +406,14 @@ describe('pushIndexCommit 与推送重试', () => {
   });
 });
 
-describe('verifyIndexPushed 核对远端', () => {
-  it('一致返回 head；不一致与空 head 走 describe', () => {
+describe('verifyIndexPushed 核对远端', async () => {
+  it('一致返回 head；不一致与空 head 走 describe', async () => {
     const same = scripted((args) => ({ stdout: args[0] === 'ls-remote' ? `${SHA}\trefs/heads/main\n` : SHA }));
-    expect(verifyIndexPushed({ exec: same, workdir: '/w', branch: 'main', describe: () => new Error('x') })).toBe(SHA);
+    await expect(verifyIndexPushed({ exec: same, workdir: '/w', branch: 'main', describe: () => new Error('x') })).resolves.toBe(SHA);
 
     const behind = scripted((args) => ({ stdout: args[0] === 'ls-remote' ? `${NEXT}\trefs/heads/main\n` : SHA }));
     let seen;
-    expect(() =>
+    await expect(
       verifyIndexPushed({
         exec: behind,
         workdir: '/w',
@@ -423,12 +423,12 @@ describe('verifyIndexPushed 核对远端', () => {
           return new MarketIndexError('远端不一致', 'git-market-pushed');
         },
       }),
-    ).toThrow(/远端不一致/);
+    ).rejects.toThrow(/远端不一致/);
     expect(seen).toEqual({ headSha: SHA, remoteHead: NEXT });
 
     const empty = scripted((args) => ({ stdout: args[0] === 'ls-remote' ? `${SHA}\trefs/heads/main\n` : '' }));
     let thrown;
-    expect(() =>
+    await expect(
       verifyIndexPushed({
         exec: empty,
         workdir: '/w',
@@ -438,13 +438,13 @@ describe('verifyIndexPushed 核对远端', () => {
           return new MarketIndexError('本地没有提交', 'git-market-pushed');
         },
       }),
-    ).toThrow(/本地没有提交/);
+    ).rejects.toThrow(/本地没有提交/);
     expect(thrown).toEqual({ headSha: '', remoteHead: SHA });
   });
 });
 
-describe('failureEnvelopeOf', () => {
-  it('失败信封保留 base 并带上错误 step 与消息，非 MarketIndexError 不设 code', () => {
+describe('failureEnvelopeOf', async () => {
+  it('失败信封保留 base 并带上错误 step 与消息，非 MarketIndexError 不设 code', async () => {
     const failed = failureEnvelopeOf(new MarketIndexError('坏了', 'git-auth'), { url: 'u', branch: 'main' }, 'index');
     expect(failed).toEqual({ url: 'u', branch: 'main', updated: false, phase: 'index', code: 'git-auth', reason: '坏了' });
     const plain = failureEnvelopeOf(new Error('普通错误'), { entry: 'x' }, 'start');

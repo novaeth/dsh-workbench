@@ -73,9 +73,46 @@ function marketDir(text) {
   return dir;
 }
 
-function marketUpdateOf({ root, repo, manifest, version = '0.1.0', exec, now = () => 1760000000000 }) {
+async function marketUpdateOf({ root, repo, manifest, version = '0.1.0', exec, now = () => 1760000000000 }) {
   const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec });
-  return updateMarketIndex({ plan, root, manifest, unit: 'probe', version, publish: {}, exec, home: tmpdir(), now });
+  return await updateMarketIndex({ plan, root, manifest, unit: 'probe', version, publish: {}, exec, home: tmpdir(), now });
+}
+
+
+async function probeUpdate({
+  root,
+  repo,
+  fake,
+  plan,
+  publish = {},
+  policy,
+  manifest = MANIFEST,
+  version = '0.1.0',
+  now = () => 1760000000000,
+  home = tmpdir(),
+  resume,
+}) {
+  const resolved =
+    plan ?? resolveIndexPlan({ args: ['--index', repo, ...(policy === undefined ? [] : ['--index-policy', policy])], home: tmpdir(), exec: fake.exec });
+  return await updateMarketIndex({
+    plan: resolved,
+    root,
+    manifest,
+    unit: 'probe',
+    version,
+    publish,
+    exec: fake.exec,
+    home,
+    now,
+    ...(resume === undefined ? {} : { resume }),
+  });
+}
+
+
+function expectMarketFailure(market, code, text) {
+  if (market.updated !== false) throw new Error('被拒了却报成功');
+  if (market.code !== code) throw new Error(`code 不对：${String(market.code)}`);
+  if (!String(market.reason).includes(text)) throw new Error(`理由不对：${String(market.reason)}`);
 }
 
 const ASSET_MARKET_FILES = ['dist', 'client.js', 'CHANGELOG.md', 'assets'];
@@ -214,16 +251,12 @@ export const checks = [
         if (plan?.policy !== 'artifacts-in-repo') throw new Error(`目录默认策略不对：${plan?.policy}`);
         plan.policy = 'catalog-only';
         const fake = fakeExec();
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
-          manifest: MANIFEST,
-          unit: 'probe',
-          version: '0.1.0',
+          repo,
+          fake,
+          plan,
           publish: { registry: 'https://npm.demo.test/' },
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
         });
         if (market.updated !== true) throw new Error(`没更新：${market.reason}`);
         if (existsSync(join(repo, 'packages'))) throw new Error('catalog-only 不该拷产物');
@@ -248,17 +281,10 @@ export const checks = [
       const repo = marketDir('{"format":1,"plugins":[]}\n');
       await withCleanup(title, report, [root, repo], async () => {
         const fake = fakeExec();
-        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
-          manifest: MANIFEST,
-          unit: 'probe',
-          version: '0.1.0',
-          publish: {},
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
+          repo,
+          fake,
         });
         if (market.updated !== true) throw new Error(`没更新：${market.reason}`);
         const dir = join(repo, 'artifacts', '@demo', 'market-probe');
@@ -291,17 +317,12 @@ export const checks = [
       const repo = marketDir();
       await withCleanup(title, report, [root, repo], async () => {
         const fake = fakeExec({ pushes: [fail('protected branch hook declined'), fail('protected branch hook declined')] });
-        const plan = resolveIndexPlan({ args: ['--index', repo, '--index-policy', 'catalog-only'], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
-          manifest: MANIFEST,
-          unit: 'probe',
-          version: '0.1.0',
+          repo,
+          fake,
           publish: { registry: 'https://npm.demo.test/' },
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
+          policy: 'catalog-only',
         });
         if (market.updated !== false) throw new Error('推失败却报成功');
         if (typeof market.reason !== 'string' || !market.reason.includes('索引未更新')) {
@@ -318,17 +339,10 @@ export const checks = [
       const repo = marketDir('{"format":1,"plugins":[]}\n');
       await withCleanup(title, report, [root, repo], async () => {
         const fake = fakeExec({ remoteHead: 'd'.repeat(40) });
-        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
-          manifest: MANIFEST,
-          unit: 'probe',
-          version: '0.1.0',
-          publish: {},
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
+          repo,
+          fake,
         });
         if (market.updated !== false) throw new Error('远端没对上却报成功');
         if (!String(market.reason).includes('未能全部推送')) throw new Error(`没说清两个 commit：${market.reason}`);
@@ -542,21 +556,12 @@ export const checks = [
       const before = indexTextOf(repo);
       await withCleanup(title, report, [root, repo], async () => {
         const fake = fakeExec();
-        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
-          manifest: MANIFEST,
-          unit: 'probe',
-          version: '0.1.0',
-          publish: {},
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
+          repo,
+          fake,
         });
-        if (market.updated !== false) throw new Error('居然发了');
-        if (market.code !== 'market-owner') throw new Error(`code 不对：${String(market.code)}`);
-        if (!String(market.reason).includes('模块标识')) throw new Error(`理由不对：${String(market.reason)}`);
+        expectMarketFailure(market, 'market-owner', '模块标识');
         if (existsSync(join(repo, 'packages', '@demo', 'market-probe'))) throw new Error('被拒了还写了产物');
         if (indexTextOf(repo) !== before) throw new Error('被拒了还改了索引');
       });
@@ -579,17 +584,10 @@ export const checks = [
           remoteHead: 'b'.repeat(40),
           remoteAfterPush: COMMIT,
         });
-        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
-          manifest: MANIFEST,
-          unit: 'probe',
-          version: '0.1.0',
-          publish: {},
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
+          repo,
+          fake,
         });
         if (market.updated !== true) throw new Error(`没更新：${String(market.reason)}`);
         if (!existsSync(join(repo, 'market', '@demo', 'market-probe.json'))) throw new Error('条目文件没写');
@@ -611,21 +609,13 @@ export const checks = [
           source: { kind: 'git', url: 'git@e.example.com:demo/market.git', ref: 'master' },
           policy: 'artifacts-in-repo',
         };
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
-          manifest: MANIFEST,
-          unit: 'probe',
-          version: '0.1.0',
-          publish: {},
-          exec: fake.exec,
-          home,
-          now: () => 1760000000000,
+          fake,
+          plan,
           resume: { target: 'market', version: '0.1.0' },
         });
-        if (market.updated !== false) throw new Error('拉不到远端还当成发出去了');
-        if (market.code !== 'git-auth') throw new Error(`code 不对：${String(market.code)}`);
-        if (!String(market.reason).includes('继续运行前无法拉取')) throw new Error(`理由不对：${String(market.reason)}`);
+        expectMarketFailure(market, 'git-auth', '继续运行前无法拉取');
       });
     },
   },
@@ -651,17 +641,12 @@ export const checks = [
       const repo = marketDir(legacy);
       await withCleanup(title, report, [root, repo], async () => {
         const fake = fakeExec();
-        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
+        const market = await probeUpdate({
           root,
+          repo,
+          fake,
           manifest: { ...MANIFEST, version: '0.2.0' },
-          unit: 'probe',
           version: '0.2.0',
-          publish: {},
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000200000,
         });
         if (market.updated !== true) throw new Error(`没更新：${String(market.reason)}`);
         if (existsSync(join(repo, 'market.json'))) throw new Error('迁移后还留着 market.json');
@@ -714,14 +699,14 @@ export const checks = [
     writeFileSync(join(root, 'assets', 'note.txt'), 'note\n');
     chmodSync(join(root, 'assets', 'note.txt'), 0o755);
     const fake = fakeExec({ files: [...FILES, 'package.json', 'assets/note.txt'] });
-    const market = marketUpdateOf({ root, repo, manifest, exec: fake.exec });
+    const market = await marketUpdateOf({ root, repo, manifest, exec: fake.exec });
     if (market.updated !== true) throw new Error(`没更新：${market.reason}`);
     const shipped = join(repo, 'artifacts', '@demo', 'market-probe');
     if (!existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('files 里的额外资源没进产物');
     if ((statSync(join(shipped, 'assets', 'note.txt')).mode & 0o111) === 0) throw new Error('可执行位没保留');
     if (!existsSync(join(shipped, 'CHANGELOG.md'))) throw new Error('CHANGELOG.md 没进产物');
     const nextManifest = { ...manifest, version: '0.2.0', files: ['dist', 'client.js', 'CHANGELOG.md'] };
-    const second = marketUpdateOf({
+    const second = await marketUpdateOf({
       root,
       repo,
       manifest: nextManifest,
@@ -733,7 +718,7 @@ export const checks = [
     if (existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('从 files 移除的旧文件还残留在产物里');
   }),
   assetMarketCase('market-index：files 声明项缺失时不写产物目录与索引', async ({ manifest, root, repo }) => {
-    const market = marketUpdateOf({ root, repo, manifest, exec: fakeExec().exec });
+    const market = await marketUpdateOf({ root, repo, manifest, exec: fakeExec().exec });
     if (market.updated !== false || !String(market.reason).includes('assets')) {
       throw new Error(`缺声明项没拦住：${JSON.stringify(market)}`);
     }

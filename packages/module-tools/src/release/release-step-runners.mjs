@@ -144,10 +144,10 @@ function verifyGit(exec, info, version, manifest) {
   return { commit: commit.stdout.trim(), files };
 }
 
-function assertClaimOf({ plan, exec, home, name, unit, publisher, target }) {
+async function assertClaimOf({ plan, exec, home, name, unit, publisher, target }) {
   let claim;
   try {
-    claim = marketClaim({ plan, exec, home, name, unit, publisher });
+    claim = await marketClaim({ plan, exec, home, name, unit, publisher });
   } catch (error) {
     if (error instanceof MarketIndexError) {
       throw new NeedsUser(error.step ?? 'index-write', error.message, error.command, { target });
@@ -194,11 +194,11 @@ function prepareIndexOnlyVersion(context) {
   writeStateKeepingRun(home, unit, stateOf(info, plan.manifest, plan.version, 'intent'));
 }
 
-function claimStep(step, { exec, home, indexPlan, manifest, plan, unit }) {
+async function claimStep(step, { exec, home, indexPlan, manifest, plan, unit }) {
   if (step.wrapError === true) {
     let claim;
     try {
-      claim = marketClaim({
+      claim = await marketClaim({
         plan: indexPlan,
         exec,
         home,
@@ -214,7 +214,7 @@ function claimStep(step, { exec, home, indexPlan, manifest, plan, unit }) {
     }
     return;
   }
-  assertClaimOf({
+  await assertClaimOf({
     plan: indexPlan,
     exec,
     home,
@@ -418,7 +418,7 @@ function publishStep(step, context) {
   return;
 }
 
-function verifyStep(step, context) {
+async function verifyStep(step, context) {
   const { early, exec, home, indexPlan, manifest, plan, root, tracking, unit } = context;
   const version = plan.version;
   const info = context.info;
@@ -430,7 +430,7 @@ function verifyStep(step, context) {
       if (commit === '') throw new ReleaseError('没有记录上次发布的 commit —— 请先正常发布一次再核对');
       let checked;
       try {
-        checked = verifyMarketArtifact({
+        checked = await verifyMarketArtifact({
           plan: indexPlan,
           exec,
           home,
@@ -518,11 +518,11 @@ function verifyStep(step, context) {
   return;
 }
 
-function indexStep(step, context) {
+async function indexStep(step, context) {
   const { gitChecked, home, info, journal, packFiles, plan, tracking, unit } = context;
   if (plan.target === 'market') {
     if (tracking) advanceRun(home, unit, { phase: 'version', version: plan.version });
-    const index = updateMarketIndex({
+    const index = await updateMarketIndex({
       ...indexOptionsOf(context),
       manifest: plan.marketManifest,
       files: packFiles ?? [],
@@ -564,7 +564,7 @@ function indexStep(step, context) {
     plan.target === 'git'
       ? { git: { url: info.url, commit: gitChecked.commit, path: info.packagePath } }
       : { registry: info.registry };
-  context.index = updateMarketIndex({
+  context.index = await updateMarketIndex({
     ...indexOptionsOf(context),
     manifest: plan.manifest,
     publish,
@@ -572,9 +572,9 @@ function indexStep(step, context) {
   return;
 }
 
-function refreshStep(step, context) {
+async function refreshStep(step, context) {
   const { exec, home, indexPlan, plan } = context;
-  const result = refreshMarketEntry({
+  const result = await refreshMarketEntry({
     plan: indexPlan,
     exec,
     home,

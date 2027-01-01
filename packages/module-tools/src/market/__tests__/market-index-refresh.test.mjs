@@ -77,12 +77,12 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-describe('refreshMarketEntry 刷新索引条目元数据', () => {
-  it('元数据一致时返回 unchanged 且不提交不推送', () => {
+describe('refreshMarketEntry 刷新索引条目元数据', async () => {
+  it('元数据一致时返回 unchanged 且不提交不推送', async () => {
     const manifest = manifestOf();
     const dir = repoOf([entryOf(manifest)]);
     const exec = execOf();
-    const result = refreshMarketEntry({ plan: planOf(dir), exec, home: tmpdir(), manifest });
+    const result = await refreshMarketEntry({ plan: planOf(dir), exec, home: tmpdir(), manifest });
     expect(result).toMatchObject({
       kind: 'git',
       entry: 'demo',
@@ -96,12 +96,12 @@ describe('refreshMarketEntry 刷新索引条目元数据', () => {
     expect(exec.state.head).toBe(SHA);
   });
 
-  it('标题或署名变化时写回条目、提交并推送，保留已有标签与分类', () => {
+  it('标题或署名变化时写回条目、提交并推送，保留已有标签与分类', async () => {
     const existingManifest = manifestOf('旧标题', ['保留标签'], '保留分类');
     const manifest = { ...manifestOf('新标题', [], ''), author: { name: 'Alice' } };
     const dir = repoOf([entryOf(existingManifest)]);
     const exec = execOf();
-    const result = refreshMarketEntry({ plan: planOf(dir), exec, home: tmpdir(), manifest });
+    const result = await refreshMarketEntry({ plan: planOf(dir), exec, home: tmpdir(), manifest });
     expect(result).toMatchObject({
       kind: 'git',
       entry: 'demo',
@@ -120,12 +120,12 @@ describe('refreshMarketEntry 刷新索引条目元数据', () => {
     expect(written.owner).toBe('Alice');
   });
 
-  it('传入新标签与分类时覆盖旧的', () => {
+  it('传入新标签与分类时覆盖旧的', async () => {
     const existing = manifestOf();
     const manifest = manifestOf();
     const dir = repoOf([entryOf(existing)]);
     const exec = execOf();
-    const result = refreshMarketEntry({
+    const result = await refreshMarketEntry({
       plan: planOf(dir),
       exec,
       home: tmpdir(),
@@ -140,26 +140,26 @@ describe('refreshMarketEntry 刷新索引条目元数据', () => {
     expect(written.metadata.category).toEqual('新分类');
   });
 
-  it('条目不存在报 index-write，署名不匹配报 market-owner', () => {
+  it('条目不存在报 index-write，署名不匹配报 market-owner', async () => {
     const manifest = manifestOf();
     const empty = repoOf([]);
-    const missing = refreshMarketEntry({ plan: planOf(empty), exec: execOf(), home: tmpdir(), manifest });
+    const missing = await refreshMarketEntry({ plan: planOf(empty), exec: execOf(), home: tmpdir(), manifest });
     expect(missing.updated).toBe(false);
     expect(missing.code).toBe('index-write');
     expect(missing.reason).toContain('尚未在索引中');
 
     const dir = repoOf([entryOf(manifest, 'Bob')]);
-    const conflict = refreshMarketEntry({ plan: planOf(dir), exec: execOf(), home: tmpdir(), manifest });
+    const conflict = await refreshMarketEntry({ plan: planOf(dir), exec: execOf(), home: tmpdir(), manifest });
     expect(conflict.updated).toBe(false);
     expect(conflict.code).toBe('market-owner');
     expect(conflict.reason).toContain('已经有主了');
   });
 
-  it('缺少署名返回 market-owner 且不提交', () => {
+  it('缺少署名返回 market-owner 且不提交', async () => {
     const manifest = { ...manifestOf(), author: undefined };
     const dir = repoOf([entryOf(manifestOf())]);
     const exec = execOf();
-    const result = refreshMarketEntry({ plan: planOf(dir), exec, home: tmpdir(), manifest });
+    const result = await refreshMarketEntry({ plan: planOf(dir), exec, home: tmpdir(), manifest });
     expect(result.updated).toBe(false);
     expect(result.code).toBe('market-owner');
     expect(exec.state.pushes).toEqual([]);

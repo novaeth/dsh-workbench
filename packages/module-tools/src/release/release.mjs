@@ -280,7 +280,7 @@ export async function runRelease({
       !indexOnly &&
       frozenNow === undefined;
     const published = needsPublished
-      ? marketPublishedVersions({ plan: indexPlan, exec, home, name: manifest.name })
+      ? await marketPublishedVersions({ plan: indexPlan, exec, home, name: manifest.name })
       : [];
     const versionExists =
       targetInfo === undefined
@@ -349,7 +349,7 @@ export async function runRelease({
       }
       const runner = RELEASE_STEP_RUNNERS[step.kind];
       if (runner === undefined) throw new ReleaseError(`未知的发布步骤：${String(step.kind)}`);
-      runner.run(step, context);
+      await runner.run(step, context);
     }
   } catch (error) {
     RELEASE_STEP_RUNNERS.publish.rollback(context, error);

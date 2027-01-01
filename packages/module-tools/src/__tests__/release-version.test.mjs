@@ -231,10 +231,10 @@ describe('发布版本决策', () => {
     expect(await changelogVersionOf(missingEntry, ['--version', 'minor'])).toBe('1.9.0');
   });
 
-  it('市场事实读不出来时仍回退为空，并把原因交给可选的 warn', () => {
+  it('市场事实读不出来时仍回退为空，并把原因交给可选的 warn', async () => {
     const missingWorktree = sceneOf({ version: '1.8.0', marketVersions: null });
     const warnings = [];
-    const versions = marketPublishedVersions({
+    const versions = await marketPublishedVersions({
       plan: { source: sourceOf() },
       exec: fakeExec(),
       home: missingWorktree.home,
@@ -263,7 +263,7 @@ describe('发布版本决策', () => {
       });
       expect(await changelogVersionOf(scene, ['--version', 'minor'])).toBe('1.10.0');
       expect(
-        marketPublishedVersions({
+        await marketPublishedVersions({
           plan: { source: parsedSourceOf(one.raw) },
           exec: fakeExec(),
           home: scene.home,
@@ -283,7 +283,7 @@ describe('发布版本决策', () => {
     });
     expect(await changelogVersionOf(scene, ['--version', 'minor'])).toBe('1.9.0');
     expect(
-      marketPublishedVersions({
+      await marketPublishedVersions({
         plan: { source: sourceOf() },
         exec: fakeExec(),
         home: scene.home,
@@ -296,7 +296,7 @@ describe('发布版本决策', () => {
     const scene = sceneWithMarket();
     const warnings = [];
     expect(
-      marketPublishedVersions({
+      await marketPublishedVersions({
         plan: { source: sourceOf() },
         exec: fakeExec(),
         home: scene.home,
@@ -308,11 +308,11 @@ describe('发布版本决策', () => {
     expect(await changelogVersionOf(scene, ['--version', 'minor'])).toBe('1.9.0');
   });
 
-  it('坏条目与坏 legacy 仍变成 warn，并回退为空列表', () => {
+  it('坏条目与坏 legacy 仍变成 warn，并回退为空列表', async () => {
     const badEntry = sceneWithMarket({ files: { 'market/@t/demo.json': '{' } });
     const entryWarnings = [];
     expect(
-      marketPublishedVersions({
+      await marketPublishedVersions({
         plan: { source: sourceOf() },
         exec: fakeExec(),
         home: badEntry.home,
@@ -327,7 +327,7 @@ describe('发布版本决策', () => {
     });
     const legacyWarnings = [];
     expect(
-      marketPublishedVersions({
+      await marketPublishedVersions({
         plan: { source: sourceOf() },
         exec: fakeExec(),
         home: badLegacy.home,

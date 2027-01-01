@@ -32,12 +32,12 @@ export function revOf(exec, workdir, ref) {
   return result.status === 0 ? result.stdout.trim() : '';
 }
 
-export function currentBranch(exec, cwd) {
-  return indexCurrentBranch({ git: gitOf(exec), workdir: cwd, errorOf });
+export async function currentBranch(exec, cwd) {
+  return await indexCurrentBranch({ git: gitOf(exec), workdir: cwd, errorOf });
 }
 
-export function worktreeOf(plan, exec, home) {
-  return indexWorktreeOf({
+export async function worktreeOf(plan, exec, home) {
+  return await indexWorktreeOf({
     git: gitOf(exec),
     root: workbenchRootOf(home),
     source: plan.source,
@@ -45,12 +45,12 @@ export function worktreeOf(plan, exec, home) {
   });
 }
 
-export function assertClean(exec, workdir) {
-  assertIndexClean({ git: gitOf(exec), workdir, errorOf });
+export async function assertClean(exec, workdir) {
+  await assertIndexClean({ git: gitOf(exec), workdir, errorOf });
 }
 
-export function openIndexWorkspace({ plan, exec, home, resume, resumePaths = [], onBranch }) {
-  const opened = openIndexWorkspaceShared({
+export async function openIndexWorkspace({ plan, exec, home, resume, resumePaths = [], onBranch }) {
+  const opened = await openIndexWorkspaceShared({
     git: gitOf(exec),
     root: workbenchRootOf(home),
     source: plan.source,
@@ -62,8 +62,8 @@ export function openIndexWorkspace({ plan, exec, home, resume, resumePaths = [],
   return { workdir: opened.worktree, dir: opened.dir, branch: opened.branch };
 }
 
-export function syncIndexWorkspace({ exec, workdir, branch, guard }) {
-  return syncIndexWorkspaceShared({
+export async function syncIndexWorkspace({ exec, workdir, branch, guard }) {
+  return await syncIndexWorkspaceShared({
     git: gitOf(exec),
     workdir,
     branch,
@@ -76,14 +76,14 @@ export function forgetIndexedVersion(workdir, dir, name, version) {
   forgetIndexedVersionShared(workdir, dir, name, version);
 }
 
-export function remoteHeadOf(exec, workdir, branch) {
-  return remoteHeadOfShared({ git: gitOf(exec), workdir, branch, errorOf });
+export async function remoteHeadOf(exec, workdir, branch) {
+  return await remoteHeadOfShared({ git: gitOf(exec), workdir, branch, errorOf });
 }
 
-export function pushIndexCommit({ exec, ...rest }) {
-  return pushIndexCommitShared({ ...rest, git: gitOf(exec), errorOf });
+export async function pushIndexCommit({ exec, ...rest }) {
+  return await pushIndexCommitShared({ ...rest, git: gitOf(exec), errorOf });
 }
 
-export function verifyIndexPushed({ exec, ...rest }) {
-  return verifyIndexPushedShared({ ...rest, git: gitOf(exec), errorOf });
+export async function verifyIndexPushed({ exec, ...rest }) {
+  return await verifyIndexPushedShared({ ...rest, git: gitOf(exec), errorOf });
 }

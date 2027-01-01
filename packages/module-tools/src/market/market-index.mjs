@@ -261,8 +261,8 @@ function copyArtifacts(workdir, name, manifest, sources) {
   return path;
 }
 
-export function marketClaim({ plan, exec, home, name, unit, publisher }) {
-  const workdir = worktreeOf(plan, exec, home);
+export async function marketClaim({ plan, exec, home, name, unit, publisher }) {
+  const workdir = await worktreeOf(plan, exec, home);
   return claimOf(readWorktreeIndex(workdir, plan.source.path), {
     name,
     publisher,
@@ -282,10 +282,10 @@ function stepReporter(onStep, setPhase) {
   };
 }
 
-function pushEntry({ exec, workdir, branch, baseSha, write, manifest, action, message, report, setPhase, failureOf }) {
+async function pushEntry({ exec, workdir, branch, baseSha, write, manifest, action, message, report, setPhase, failureOf }) {
   const key = action === 'artifacts' ? 'artifactCommit' : 'indexCommit';
   const flag = action === 'artifacts' ? 'artifactPushed' : 'indexPushed';
-  return pushIndexCommit({
+  return await pushIndexCommit({
     exec,
     workdir,
     branch,
@@ -302,11 +302,11 @@ function pushEntry({ exec, workdir, branch, baseSha, write, manifest, action, me
   });
 }
 
-function resumedUpdateOf({ exec, workdir, branch, resume, base, report }) {
+async function resumedUpdateOf({ exec, workdir, branch, resume, base, report }) {
   if (typeof resume?.indexCommit !== 'string' || resume.indexCommit === '' || resume.indexPushed !== true) {
     return undefined;
   }
-  const remote = remoteHeadOf(exec, workdir, branch);
+  const remote = await remoteHeadOf(exec, workdir, branch);
   if (remote !== resume.indexCommit) return undefined;
   report({ phase: 'remote-checked', indexCommit: resume.indexCommit, indexPushed: true });
   return {
@@ -318,7 +318,7 @@ function resumedUpdateOf({ exec, workdir, branch, resume, base, report }) {
   };
 }
 
-function artifactSourceOf({
+async function artifactSourceOf({
   plan,
   exec,
   root,
@@ -337,7 +337,7 @@ function artifactSourceOf({
   const sources = artifactSourcesOf(root, artifactFiles);
   report({ phase: 'artifacts' });
   let artifactPath;
-  const artifactSha = pushEntry({
+  const artifactSha = await pushEntry({
     exec,
     workdir,
     branch,
@@ -386,8 +386,8 @@ function publishSourceFor(plan, publish) {
   return source;
 }
 
-function verifyUpdatedIndexOf({ exec, workdir, branch, plan, setPhase }) {
-  verifyIndexPushed({
+async function verifyUpdatedIndexOf({ exec, workdir, branch, plan, setPhase }) {
+  await verifyIndexPushed({
     exec,
     workdir,
     branch,
@@ -398,7 +398,7 @@ function verifyUpdatedIndexOf({ exec, workdir, branch, plan, setPhase }) {
   });
 }
 
-export function updateMarketIndex(options) {
+export async function updateMarketIndex(options) {
   const { plan, exec, home, root, manifest, version, publish, now, resume, onStep } = options;
   const unit = options.unit ?? unitOf(manifest);
   const publisher = options.publisher ?? authorTextOf(manifest);
@@ -411,7 +411,7 @@ export function updateMarketIndex(options) {
   };
   const report = stepReporter(onStep, setPhase);
   try {
-    const { workdir, dir, branch } = openIndexWorkspace({
+    const { workdir, dir, branch } = await openIndexWorkspace({
       plan,
       exec,
       home,
@@ -422,9 +422,9 @@ export function updateMarketIndex(options) {
       },
     });
     if (resume !== undefined) forgetIndexedVersion(workdir, dir, manifest.name, version);
-    const resumed = resumedUpdateOf({ exec, workdir, branch, resume, base, report });
+    const resumed = await resumedUpdateOf({ exec, workdir, branch, resume, base, report });
     if (resumed !== undefined) return resumed;
-    const baseSha = syncIndexWorkspace({
+    const baseSha = await syncIndexWorkspace({
       exec,
       workdir,
       branch,
@@ -437,7 +437,7 @@ export function updateMarketIndex(options) {
     ensureVersionFree(workdir, dir, claimInput);
     const artifact =
       plan.policy === 'artifacts-in-repo'
-        ? artifactSourceOf({
+        ? await artifactSourceOf({
             plan,
             exec,
             root,
@@ -456,7 +456,7 @@ export function updateMarketIndex(options) {
     const source = artifact?.source ?? publishSourceFor(plan, publish);
     const versionRecord = versionRecordOf({ manifest, version, source, at: now() });
     report({ phase: 'index' });
-    const indexSha = pushEntry({
+    const indexSha = await pushEntry({
       exec,
       workdir,
       branch,
@@ -469,7 +469,7 @@ export function updateMarketIndex(options) {
       setPhase,
       failureOf: ({ code, reason, sha }) => indexPushErrorOf({ code, reason, sha }),
     });
-    verifyUpdatedIndexOf({ exec, workdir, branch, plan, setPhase });
+    await verifyUpdatedIndexOf({ exec, workdir, branch, plan, setPhase });
     report({ phase: 'remote-checked' });
     return {
       ...base,
@@ -483,14 +483,14 @@ export function updateMarketIndex(options) {
   }
 }
 
-export function refreshMarketEntry(options) {
+export async function refreshMarketEntry(options) {
   const { plan, exec, home, manifest } = options;
   const publisher = options.publisher ?? authorTextOf(manifest);
   const unit = options.unit ?? unitOf(manifest);
   let base = { kind: 'git', url: plan.source.url, entry: manifest.name };
   let phase = 'start';
   try {
-    const { workdir, dir, branch } = openIndexWorkspace({
+    const { workdir, dir, branch } = await openIndexWorkspace({
       plan,
       exec,
       home,
@@ -498,7 +498,7 @@ export function refreshMarketEntry(options) {
         base = { ...base, branch: next };
       },
     });
-    const baseSha = syncIndexWorkspace({
+    const baseSha = await syncIndexWorkspace({
       exec,
       workdir,
       branch,
@@ -526,7 +526,7 @@ export function refreshMarketEntry(options) {
     if (isDeepStrictEqual(withEntryMeta(existing, meta), existing)) {
       return { ...base, updated: false, unchanged: true, version: latest, phase: 'done' };
     }
-    const commit = pushIndexCommit({
+    const commit = await pushIndexCommit({
       exec,
       workdir,
       branch,
@@ -541,7 +541,7 @@ export function refreshMarketEntry(options) {
       message: `chore(market): refresh ${manifest.name}`,
       identity: identityOf(manifest),
     });
-    verifyIndexPushed({
+    await verifyIndexPushed({
       exec,
       workdir,
       branch,
@@ -590,9 +590,9 @@ export async function initializeMarketRepo(options) {
   }
 }
 
-export function marketPublishedVersions({ plan, exec, home, name, warn = () => {} }) {
+export async function marketPublishedVersions({ plan, exec, home, name, warn = () => {} }) {
   try {
-    const workdir = worktreeOf(plan, exec, home);
+    const workdir = await worktreeOf(plan, exec, home);
     const entry = readWorktreeIndex(workdir, plan.source.path).plugins.find((one) => one.name === name);
     return entry?.versions.map((one) => one.version) ?? [];
   } catch (error) {
@@ -601,8 +601,8 @@ export function marketPublishedVersions({ plan, exec, home, name, warn = () => {
   }
 }
 
-export function verifyMarketArtifact({ plan, exec, home, name, path, commit }) {
-  const workdir = worktreeOf(plan, exec, home);
+export async function verifyMarketArtifact({ plan, exec, home, name, path, commit }) {
+  const workdir = await worktreeOf(plan, exec, home);
   const found = runGit(exec, workdir, ['cat-file', '-e', `${commit}^{commit}`], { allowFailure: true });
   if (found.status !== 0) {
     throw new MarketIndexError(`索引仓库里找不到 commit ${commit}`, 'market-verify');
