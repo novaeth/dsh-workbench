@@ -2,6 +2,9 @@ import type { ActivityKind, LandingKind, MarketActionVerb } from '../../../contr
 import type { ProvisionAction } from '../../../contract/workbench-contract.js';
 import type { InstallRoute } from '../../../contract/protocol/market-index.js';
 import { nonEmptyStringsOf, recordOf } from '../../../contract/guards.js';
+import type { ProvisionReply } from '../../../contract/protocol/provision.js';
+
+export type { ProvisionFailure, ProvisionReply } from '../../../contract/protocol/provision.js';
 function requestFields(fields: Readonly<Record<string, unknown>>): Partial<ProvisionRequest> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<ProvisionRequest>;
 }
@@ -164,7 +167,7 @@ export interface ProvisionRequest {
 }
 
 export interface ProvisionHandler {
-  handle(request: ProvisionRequest): Promise<unknown> | unknown;
+  handle(request: ProvisionRequest): Promise<ProvisionReply> | ProvisionReply;
   affectedUnits?(request: ProvisionRequest): readonly string[];
 }
 

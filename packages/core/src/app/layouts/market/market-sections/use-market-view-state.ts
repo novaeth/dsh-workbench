@@ -1,4 +1,5 @@
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
+import type { ProvisionReply } from '@dsh-workbench/shared/contract/protocol/provision';
 
 import type { Translate } from '@dsh-workbench/shared';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
@@ -55,7 +56,7 @@ export function useMarketViewState(input: MarketViewInput): MarketViewState {
     toldAt: selfUpdateTold,
   });
   const { effective, rows, shared, installedList } = scene;
-  const provision = useHostWrite({ channel: 'provision', networkText: t('panels.failed') });
+  const provision = useHostWrite<ProvisionReply>({ channel: 'provision', networkText: t('panels.failed') });
   const { pending: defaultPending, setDefault } = useMarketDefault({
     t,
     defaults,

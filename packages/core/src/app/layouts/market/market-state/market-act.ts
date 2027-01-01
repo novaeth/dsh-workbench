@@ -1,5 +1,5 @@
-import { asRecord as recordOf } from '@dsh-workbench/shared';
 import { marketInstallTarget } from '@dsh-workbench/shared';
+import type { ProvisionReply } from '@dsh-workbench/shared/contract/protocol/provision';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
@@ -24,24 +24,28 @@ import {
 } from './market-action-spec';
 import type { MarketReloadOptions } from '../market/use-market-reload';
 
-function moduleOf(value: unknown): UpdatedModule | undefined {
-  const module = recordOf(recordOf(value)?.module);
+function replyOf(value: unknown): ProvisionReply {
+  return typeof value === 'object' && value !== null ? (value as ProvisionReply) : { ok: true };
+}
+
+function moduleOf(value: ProvisionReply): UpdatedModule | undefined {
+  const module = value.module;
   if (module === undefined) return undefined;
   return {
-    ...(typeof module.kind === 'string' ? { kind: module.kind } : {}),
-    ...(typeof module.pkg === 'string' ? { pkg: module.pkg } : {}),
-    ...(typeof module.version === 'string' ? { version: module.version } : {}),
+    ...(module.kind === undefined ? {} : { kind: module.kind }),
+    ...(module.pkg === undefined ? {} : { pkg: module.pkg }),
+    ...(module.version === undefined ? {} : { version: module.version }),
   };
 }
 
-function restoredOf(value: unknown): string | undefined {
-  const restored = recordOf(value)?.restored;
-  return typeof restored === 'string' && restored !== '' ? restored : undefined;
+function restoredOf(value: ProvisionReply): string | undefined {
+  const restored = value.restored;
+  return restored !== undefined && restored !== '' ? restored : undefined;
 }
 
-function remedyOf(value: unknown): { readonly command: string } | undefined {
-  const command = recordOf(recordOf(value)?.remedy)?.command;
-  return typeof command === 'string' && command !== '' ? { command } : undefined;
+function remedyOf(value: ProvisionReply): { readonly command: string } | undefined {
+  const command = value.remedy?.command;
+  return command !== undefined && command !== '' ? { command } : undefined;
 }
 
 export interface MarketActSeats {
@@ -188,6 +192,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     const value = outcome.value;
+    const reply = replyOf(value);
     if (action === 'dismiss-followup') {
       changed({ force: true });
       sets.setPending(null);
@@ -196,7 +201,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     if (action === 'migrate-workbench') {
-      const added = recordOf(value)?.['added'];
+      const added = reply.added;
       changed({ force: true });
       sets.setPending(null);
       sets.setHeld(undefined);
@@ -208,12 +213,12 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     const change: BundleChange | undefined = changeOf(value);
-    const remedy = remedyOf(value);
+    const remedy = remedyOf(reply);
     const verdict = updateVerdictOf({
       action,
       change,
-      module: moduleOf(value),
-      restored: restoredOf(value),
+      module: moduleOf(reply),
+      restored: restoredOf(reply),
       clicked: next.version,
       latest: next.latest,
     });

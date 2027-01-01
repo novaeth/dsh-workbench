@@ -356,7 +356,7 @@ describe('单元生命周期 module', () => {
 
   it('冲突拒绝：偏好资源、动作资源、引用 kind、闸门与机器供给都先挂的胜出', () => {
     const gate = { deniedTools: () => [], subscribe: () => () => {} };
-    const provision = { handle: () => ({ ok: true, action: 'install', module: {} }), affectedUnits: () => [] };
+    const provision = { handle: () => ({ ok: true, action: 'install', module: {} } as const), affectedUnits: () => [] };
     const first = hostOf('a');
     const second = hostOf('b');
     const routes: RouteTable = {};
@@ -392,7 +392,7 @@ describe('单元生命周期 module', () => {
 
   it('冲突拒绝：动作、kind、闸门、供给分别冲突也拒后挂的那份', () => {
     const gate = { deniedTools: () => [], subscribe: () => () => {} };
-    const provision = { handle: () => ({ ok: true, action: 'install', module: {} }), affectedUnits: () => [] };
+    const provision = { handle: () => ({ ok: true, action: 'install', module: {} } as const), affectedUnits: () => [] };
     const routes: RouteTable = {};
     const renderers = new Map<string, ContextRenderer>();
     const cases: Array<[string, PlanInput]> = [
@@ -457,7 +457,7 @@ describe('单元生命周期 module', () => {
         planOf(host, {
           prefs: { resource: 'pref', handle: () => ({}) },
           actions: [{ resource: 'act', handle: () => ({}) }],
-          provision: { handle: () => ({ ok: true, action: 'install', module: {} }), affectedUnits: () => [] },
+          provision: { handle: () => ({ ok: true, action: 'install', module: {} } as const), affectedUnits: () => [] },
         }),
       routes: {},
       renderers: new Map(),

@@ -260,8 +260,7 @@ export const panelsHost: UnitOwnedFace = {
       provision: {
         handle: async (request) => {
           const result = await dispatchMarket(market.market, request);
-          const application = (result as { readonly change?: { readonly application?: string } }).change
-            ?.application;
+          const application = 'change' in result ? result.change?.application : undefined;
           if (
             request.spec !== undefined &&
             isShippedApplication(application)

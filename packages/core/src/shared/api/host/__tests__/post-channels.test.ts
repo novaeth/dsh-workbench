@@ -123,7 +123,7 @@ async function drive(
   return JSON.parse(state.body) as Record<string, unknown>;
 }
 
-const provision = { handle: () => ({ ok: true, action: 'install', module: {} }), affectedUnits: () => [] };
+const provision = { handle: () => ({ ok: true, action: 'install', module: {} } as const), affectedUnits: () => [] };
 
 describe('createPostChannels（三条写前缀的装配）', () => {
   it('★ 三条前缀各注册一次，外壳与套件的动作资源合在同一条 actions 上', async () => {

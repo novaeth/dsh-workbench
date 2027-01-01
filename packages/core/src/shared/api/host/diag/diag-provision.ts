@@ -1,41 +1,34 @@
 import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
-import type { ProvisionHandler, ProvisionRequest } from '@dsh-workbench/shared/host-internal/supply';
+import type { ProvisionHandler, ProvisionReply, ProvisionRequest } from '@dsh-workbench/shared/host-internal/supply';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
-function changeOf(result: unknown): Record<string, unknown> | undefined {
-  if (typeof result !== 'object' || result === null) return undefined;
-  const change = (result as { change?: unknown }).change;
-  return typeof change === 'object' && change !== null ? (change as Record<string, unknown>) : undefined;
+function failedOf(result: ProvisionReply): boolean {
+  return result.ok === false || result.change?.application === 'failed';
 }
 
-function failedOf(result: unknown): boolean {
-  if (typeof result !== 'object' || result === null) return false;
-  if ((result as { ok?: unknown }).ok === false) return true;
-  return changeOf(result)?.['application'] === 'failed';
-}
-
-function detailOf(request: ProvisionRequest, result: unknown): Record<string, string> {
-  const change = changeOf(result);
-  const code = change?.['errorCode'];
-  const stage = change?.['stage'];
+function detailOf(request: ProvisionRequest, result: ProvisionReply): Record<string, string> {
+  const change: BundleChange | undefined = result.change;
+  const code = change?.errorCode;
+  const stage = change?.stage;
   return {
     action: request.action,
-    ...(typeof code === 'string' && code !== '' ? { reason: code } : {}),
-    ...(typeof stage === 'string' && stage !== '' ? { stage } : {}),
+    ...(code !== undefined && code !== '' ? { reason: code } : {}),
+    ...(stage !== undefined ? { stage } : {}),
   };
 }
 
 const CAUSE_LIMIT = 200;
 
-function causeOf(result: unknown): { readonly code: string; readonly message: string } | undefined {
-  const change = changeOf(result);
+function causeOf(result: ProvisionReply): { readonly code: string; readonly message: string } | undefined {
+  const change: BundleChange | undefined = result.change;
   if (change === undefined) return undefined;
-  const detail = typeof change['errorDetail'] === 'string' ? change['errorDetail'] : '';
+  const detail = typeof change.errorDetail === 'string' ? change.errorDetail : '';
   const line = detail
     .split('\n')
     .map((one) => one.trim())
     .find((one) => one !== '');
   if (line === undefined) return undefined;
-  const code = typeof change['errorCode'] === 'string' ? change['errorCode'] : 'install-failed';
+  const code = typeof change.errorCode === 'string' ? change.errorCode : 'install-failed';
   return { code, message: line.length <= CAUSE_LIMIT ? line : `${line.slice(0, CAUSE_LIMIT)}…` };
 }
 
