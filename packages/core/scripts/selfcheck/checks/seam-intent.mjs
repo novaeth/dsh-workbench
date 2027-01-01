@@ -121,10 +121,19 @@ const WRITE_CALL_OWN = [
 
 const TIME_ENTRY = 'packages/shared/src/host/runtime/time.ts';
 
+const HOST_SIDE = [
+  'packages/shared/src/host/',
+  'packages/core/src/shared/api/host/',
+  'packages/core/src/kernel/host/',
+  'packages/core/src/app/host/',
+];
+
+const HOST_MODEL = /^packages\/core\/src\/modules\/[^/]+\/model\//;
+
 function hostSide(rel) {
   return (
-    rel.startsWith('packages/shared/src/host/') ||
-    rel.startsWith('packages/core/src/shared/api/host/') ||
+    HOST_SIDE.some((prefix) => rel.startsWith(prefix)) ||
+    HOST_MODEL.test(rel) ||
     rel.startsWith('packages/adapter-') ||
     rel.startsWith('packages/adapters-')
   );
@@ -218,8 +227,24 @@ export function envEntryHits() {
   );
 }
 
+const TIME_PAGE_SCRIPTS = [
+  'packages/core/src/modules/panels/model/diy-record/diy-record-bar-scripts.ts',
+  'packages/core/src/modules/panels/model/diy-record/diy-record-page-protocol.ts',
+  'packages/core/src/modules/panels/model/diy-record/diy-record-scripts.ts',
+  'packages/core/src/modules/panels/model/diy/diy-page-script-protocol.ts',
+];
+
+export function timeEntryHitOf(name, source) {
+  if (name === TIME_ENTRY || TIME_PAGE_SCRIPTS.includes(name) || !hostSide(name)) return undefined;
+  const match = /\bDate\.now\s*\(/.exec(source);
+  return match === null ? undefined : `${name}:${String(lineOf(source, match.index))}`;
+}
+
 export function timeEntryHits() {
-  return firstHostHit((_file, name) => name === TIME_ENTRY, /\bDate\.now\s*\(/);
+  return hostFiles().flatMap((file) => {
+    const hit = timeEntryHitOf(rel(file), read(file));
+    return hit === undefined ? [] : [hit];
+  });
 }
 
 export function writeEntryHits() {

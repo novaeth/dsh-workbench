@@ -58,7 +58,7 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
 ): Promise<T> {
   const intent = options.intent;
   const requestId = intent.requestId ?? randomUUID();
-  const startedAt = Date.now();
+  const startedAt = now();
   const report: ActionProgressReport = (progress) => {
     const site = new Error().stack?.split('\n').slice(2, 5).join(' | ');
     journal.activityProgress(requestId, progressReportOf(progress, context.method, site, now()));

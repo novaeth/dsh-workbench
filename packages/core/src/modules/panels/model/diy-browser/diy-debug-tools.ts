@@ -11,6 +11,7 @@ import type {
 import { unitPickOf, unitRequiredText, unitsOf, workspaceOf } from '../diy/diy-units';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { pageAt } from './diy-page';
 import {
   DIY_DEBUG_PAUSE_TOOL,
@@ -162,7 +163,7 @@ async function moveOf(
   advance: (session: string) => DebugMove,
 ): Promise<{ root: string; state: DebugState }> {
   const { root } = await workspaceOf(ctx, exec);
-  const held = store.live(Date.now());
+  const held = store.live(clockNow());
   const state = moveOrThrow(advance(sessionIdOf(exec) ?? ''), held);
   return { root, state };
 }
@@ -192,7 +193,7 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
       if (unit === '') {
         throw new Error(unitRequiredText(pool));
       }
-      const held = store.live(Date.now());
+      const held = store.live(clockNow());
       const page = await pageAt(ctx, exec, raw, { requireBoard: false, requirePact: false });
       const move = store.begin({
         sessionId: sessionIdOf(exec) ?? '',
@@ -201,7 +202,7 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
         board: page.boardPath,
         unit,
         name: units.find((one) => one.unit === unit)?.name ?? unit,
-        now: Date.now(),
+        now: clockNow(),
       });
       const state = moveOrThrow(move, held);
       return plainJson({
@@ -227,7 +228,7 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
     },
     async execute(_raw: unknown, exec: DshToolRunContext, runtime: DebugToolRuntime) {
       const { ctx, store } = runtime;
-      const { root, state } = await moveOf(ctx, store, exec, (session) => store.pause(session, Date.now()));
+      const { root, state } = await moveOf(ctx, store, exec, (session) => store.pause(session, clockNow()));
       return plainJson({
         workspace: root,
         unit: state.unit,
@@ -248,13 +249,13 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
     approval: debugAskApproval(false),
     async execute(_raw: unknown, exec: DshToolRunContext, runtime: DebugToolRuntime) {
       const { ctx, store } = runtime;
-      const held = store.live(Date.now());
+      const held = store.live(clockNow());
       const page = await pageAt(ctx, exec, { unit: held?.unit ?? '' }, {
         requireBoard: false,
         requirePact: false,
         requireUnit: false,
       });
-      const { root, state } = await moveOf(ctx, store, exec, (session) => store.resume(session, Date.now()));
+      const { root, state } = await moveOf(ctx, store, exec, (session) => store.resume(session, clockNow()));
       return plainJson({
         workspace: root,
         unit: state.unit,
@@ -278,7 +279,7 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
     },
     async execute(_raw: unknown, exec: DshToolRunContext, runtime: DebugToolRuntime) {
       const { ctx, store } = runtime;
-      const { root, state } = await moveOf(ctx, store, exec, (session) => store.stop(session, Date.now()));
+      const { root, state } = await moveOf(ctx, store, exec, (session) => store.stop(session, clockNow()));
       await store.settle?.();
       return plainJson({
         workspace: root,

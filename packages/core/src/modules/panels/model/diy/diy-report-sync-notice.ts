@@ -4,6 +4,7 @@ import utc from 'dayjs/plugin/utc.js';
 dayjs.extend(utc);
 import type { SyncState, Toolchain } from '@/shared/api/host/diy/diy-modules';
 import { seedLog, workshopDir } from '@dsh-workbench/shared/host-internal/data';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const SYNC_STALE_MINUTES = 15;
 export const SYNC_STALE_MS = SYNC_STALE_MINUTES * 60_000;
@@ -37,7 +38,7 @@ export function syncNotice(input: {
   readonly windowMs?: number;
 }): string | undefined {
   const { sync, shellVersion, toolchain } = input;
-  const now = input.now ?? Date.now();
+  const now = input.now ?? clockNow();
   const windowMs = input.windowMs ?? SYNC_STALE_MS;
   if (shellVersion === undefined) return undefined;
   const gap = toolchainGap(toolchain, shellVersion);

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
-import { PANEL_STATE_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { PANEL_STATE_SERVICE, now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { installOutcomeOf, installVerdictPhraseOf } from '@dsh-workbench/shared/host-internal/supply';
 import { UNITS_SERVICE } from '@dsh-workbench/shared/host-internal/unit';
 import { isFailedApplication } from '@dsh-workbench/shared/host-internal/profile';
@@ -121,7 +121,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
           : gateStateOf(
               runtime.gates,
               { workspace: root, unit: first.unit, name: first.name, dir: first.dir },
-              Date.now(),
+              clockNow(),
             );
       const journal = wanted === '' || first === undefined ? undefined : releaseJournalOf(first.unit);
       const releaseAt = journal !== undefined && journal.name === first?.name ? journal.at : undefined;
@@ -206,7 +206,7 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
         rows,
         board,
         at: snapshot.at,
-        now: Date.now(),
+        now: clockNow(),
       });
       return plainJson({ workspace: root, board, report: snapshot, panels: rows, text });
     },

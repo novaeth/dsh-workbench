@@ -5,6 +5,7 @@ import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/u
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { recordRefusalOf } from '@dsh-workbench/shared/host-internal/diy';
 import { ok, refuse, sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
+import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
@@ -146,10 +147,10 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
     const expect: RecordExpect | null = method === '' && urlContains === '' ? null : { method, urlContains };
     const wire = wireOf(ctx);
     requireBridge(wire, '打开录制窗口');
-    let held = store.live(Date.now());
+    let held = store.live(clockNow());
     const captureFile = captureFileOf(artifactsDir, unit);
     if (held !== null && held.phase === 'finished') {
-      store.stop(sessionId, Date.now());
+      store.stop(sessionId, clockNow());
       held = null;
     }
     moveOrThrow(
@@ -163,7 +164,7 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
         action: doing,
         expect,
         captureFile,
-        now: Date.now(),
+        now: clockNow(),
       }),
       held,
     );
@@ -242,7 +243,7 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
     } catch (error) {
       await releaseQuietly({ record, live, session: BROWSER_RECORD_SESSION, url, captureFile, tab: record.tab() });
       await bringBackWorkbench(ctx, record, deployment);
-      store.stop(sessionId, Date.now());
+      store.stop(sessionId, clockNow());
       throw error;
     }
   },

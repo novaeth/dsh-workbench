@@ -16,7 +16,7 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
-import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal/runtime';
+import { DEFAULT_NPM_REGISTRY, now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
 import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
@@ -101,7 +101,7 @@ export function installTargetOf(
 
 export function createMarketDiscover(options: MarketDiscoverOptions): MarketDiscover {
   const {
-    now = Date.now,
+    now = clockNow,
     peerTtlMs = DEFAULT_PEER_TTL_MS,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     shellVersion = runningVersionOf(import.meta.url),

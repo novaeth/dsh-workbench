@@ -2,6 +2,7 @@ import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/ho
 import type { BrowserToolKind } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { pathsWrite, productWrite, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { dirname } from 'node:path';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
@@ -302,7 +303,7 @@ async function runBrowserTool(
   if (row.clip === true) {
     const given = call.args[0] !== undefined && !call.args[0].startsWith('-') ? call.args[0] : '';
     if (given === '') {
-      file = defaultShotPath(page.artifactsDir, page.unit, Date.now());
+      file = defaultShotPath(page.artifactsDir, page.unit, now());
       injectFile = file;
       ensureDirOf(dirname(file));
     } else {

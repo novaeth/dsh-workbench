@@ -6,6 +6,7 @@ import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { workspaceOf } from '../diy/diy-units';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
@@ -78,7 +79,7 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
     const maxBytes =
       typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax >= 0 ? Math.floor(rawMax) : DETAIL_MAX_BYTES;
     const sessionId = sessionIdOf(exec) ?? '';
-    const held = store.live(Date.now());
+    const held = store.live(now());
     if (held !== null) {
       const refusal = recordRefusalOf(held, 'read', sessionId);
       if (refusal !== null) moveOrThrow({ ok: false, code: refusal }, held);

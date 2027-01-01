@@ -3,6 +3,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite, seamOf } from '@dsh-workbench/shared/host-internal/seam';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { moduleFactOf } from '@/shared/api/host/publish/publish-identity';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { toolchainArgvOf, toolchainIn, toolchainStampOf } from '@/shared/api/host/diy/diy-toolchain';
@@ -115,7 +116,7 @@ async function preflight(
     const passProblem = gatePassProblemOf(
       deps.gates.get(gatePassKeyOf(scope)),
       gatePassInputOf(scope, fact.dir, toolchainStampOf(bin)),
-      Date.now(),
+      now(),
     );
     if (passProblem !== undefined) return reasonOf(passProblem, ask.unit);
   }

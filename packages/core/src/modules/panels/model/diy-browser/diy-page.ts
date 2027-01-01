@@ -3,7 +3,7 @@ import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host-internal/data
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { type DshHostContext, type DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
-import { DIY_DEBUG_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
+import { DIY_DEBUG_SERVICE, now } from '@dsh-workbench/shared/host-internal/runtime';
 import { boardSituation, type BoardFactState, type BoardProbe } from '@dsh-workbench/shared/host-internal/workspace';
 import { boardFactOf } from '@dsh-workbench/shared/host-internal/unit';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
@@ -59,7 +59,7 @@ export async function pageAt(
   const wanted = unitPickOf(pool, asked);
   const wire = wireOf(ctx);
   const store = portOf(ctx, DIY_DEBUG_SERVICE);
-  const held = store?.live(Date.now()) ?? null;
+  const held = store?.live(now()) ?? null;
   const sessionId = sessionIdOf(exec);
   const facts = {
     options,

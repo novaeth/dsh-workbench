@@ -18,7 +18,7 @@ import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_READ_TOOL } from '../../unit';
 import { armRecordPage, bringBackWorkbench, releaseQuietly } from './diy-record';
 import { recordEval, takeSnapOf, type RecordSession } from './diy-record-tab';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
-import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
+import { now as clockNow, systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 function shotFileOf(captureFile: string, unit: string, n: number, seg: number): string {
   const stamp = Number.isFinite(seg) && seg > 0 ? `-${Math.floor(seg / 1000).toString(36)}` : '';
@@ -30,7 +30,7 @@ async function takeShotOf(input: WatchFinishDeps, unit: string, n: number, seg: 
   const step = await actBrowser(input.wire, BROWSER_RECORD_SESSION, {
     op: { kind: 'tool', tool: 'screenshot', args: [path] },
   });
-  if (step.ok) input.store.shotSeen(input.sessionId, n, Date.now());
+  if (step.ok) input.store.shotSeen(input.sessionId, n, clockNow());
 }
 
 export interface WatchFinishDeps {
@@ -127,7 +127,7 @@ async function keepHookCalls(
 export async function watchFinishStepOf(
   input: WatchFinishDeps,
 ): Promise<{ readonly stop: boolean; readonly delivered: boolean }> {
-  const live = input.store.live(Date.now());
+  const live = input.store.live(clockNow());
   if (live === null) return leftoversAndStop(input);
   if (live.sessionId !== input.sessionId) return { stop: true, delivered: false };
   if (live.phase === 'finished') return finishWatcher(input, false, live);
@@ -142,7 +142,7 @@ export async function watchFinishStepOf(
   } catch {
     return { stop: false, delivered: false };
   }
-  const held = input.store.live(Date.now());
+  const held = input.store.live(clockNow());
   if (held === null) return leftoversAndStop(input);
   if (held.sessionId !== input.sessionId) return { stop: true, delivered: false };
   if (held.phase === 'finished') return finishWatcher(input, true, held);
@@ -160,9 +160,9 @@ export async function watchFinishStepOf(
       await armRecordPage(input.wire, BROWSER_RECORD_SESSION, { reset: true }, input.record);
       return { stop: false, delivered: false };
     }
-    const now = Date.now();
+    const now = clockNow();
     if (held.phase === 'armed') input.store.started(input.sessionId, page.t0 ?? 0, now);
-    if (input.store.live(Date.now())?.phase === 'recording') {
+    if (input.store.live(clockNow())?.phase === 'recording') {
       input.store.finished(input.sessionId, page.t1, now);
     }
     const caught = page.calls.length;
@@ -191,7 +191,7 @@ export async function watchFinishStepOf(
     return { stop: true, delivered: true };
   }
   if (page.phase === 'recording' && page.t0 !== null && held.phase === 'armed') {
-    input.store.started(input.sessionId, page.t0, Date.now());
+    input.store.started(input.sessionId, page.t0, clockNow());
   }
   return { stop: false, delivered: false };
 }

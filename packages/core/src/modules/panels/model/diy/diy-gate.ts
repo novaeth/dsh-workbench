@@ -1,5 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   GATE_PASS_TTL_MINUTES,
   gatePassInputOf,
@@ -139,7 +140,7 @@ export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>
       const scope = { workspace: root, unit: found.unit, name: found.name };
       runtime.gates.set(
         gatePassKeyOf(scope),
-        issueGatePass(gatePassInputOf(scope, found.dir, toolchainStampOf(bin)), Date.now()),
+        issueGatePass(gatePassInputOf(scope, found.dir, toolchainStampOf(bin)), now()),
       );
       return plainJson({
         unit: found.unit,

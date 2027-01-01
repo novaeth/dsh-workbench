@@ -1,5 +1,6 @@
 import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
 import type { RecordCall } from './diy-record-page-protocol';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 
 export const SEGMENT_SLACK_MS = 1500;
 
@@ -71,7 +72,7 @@ export function captureLineOf(calls: readonly RecordCall[]): string {
   const entries = calls.map((one) => ({
     url: one.url,
     method: one.method,
-    timestamp: new Date(one.at === 0 ? Date.now() : one.at).toISOString(),
+    timestamp: new Date(one.at === 0 ? now() : one.at).toISOString(),
     status: one.status,
     ct: one.ct,
     size: one.response.length,

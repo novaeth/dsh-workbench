@@ -3,6 +3,7 @@ import type { RecordState, RecordStore } from '@dsh-workbench/shared/host-intern
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { recordRefusalOf } from '@dsh-workbench/shared/host-internal/diy';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { armRecordPage } from './diy-record';
@@ -36,7 +37,7 @@ export function doorOf(
 }
 
 export function heldOf(store: RecordStore, sessionId: string): RecordState {
-  const held = store.live(Date.now());
+  const held = store.live(now());
   if (held === null) throw new Error(recordMissingText());
   const refusal = recordRefusalOf(held, 'read', sessionId);
   if (refusal !== null) moveOrThrow({ ok: false, code: refusal }, held);

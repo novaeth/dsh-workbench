@@ -4,6 +4,7 @@ import type { RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { recordOf } from '@dsh-workbench/shared/host-internal/guards';
+import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { holdNotice, noticeMessage } from '@/shared/api/host/unit/notice';
@@ -67,17 +68,17 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
       const { ctx, store, record, flow, notices, segments } = runtime;
       const { wire, sessionId, held } = doorOf(ctx, store, exec, '读取录制');
       const budget = waitOf(recordOf(raw)['waitMs']);
-      const opened = budget === 0 ? 0 : Date.now();
+      const opened = budget === 0 ? 0 : now();
       const deadline = opened + budget;
       const sync = (page: ReturnType<typeof recordPageOf>) => {
         if (page.ok && page.phase === 'recording' && page.t0 !== null) {
-          if (store.live(Date.now())?.phase === 'armed') store.started(sessionId, page.t0, Date.now());
+          if (store.live(now())?.phase === 'armed') store.started(sessionId, page.t0, now());
         }
         if (page.ok && page.phase === 'finished' && page.t1 !== null) {
-          if (store.live(Date.now())?.phase === 'armed' && page.t0 !== null) {
-            store.started(sessionId, page.t0, Date.now());
+          if (store.live(now())?.phase === 'armed' && page.t0 !== null) {
+            store.started(sessionId, page.t0, now());
           }
-          if (store.live(Date.now())?.phase === 'recording') store.finished(sessionId, page.t1, Date.now());
+          if (store.live(now())?.phase === 'recording') store.finished(sessionId, page.t1, now());
         }
       };
       const over = held.phase === 'finished';
@@ -90,8 +91,8 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
       let page = recordPageOf(step.payload);
       const stepOk = step.ok;
       sync(page);
-      while (budget > 0 && page.phase !== 'finished' && Date.now() < deadline) {
-        await pauseFor(Math.min(POLL_MS, Math.max(0, deadline - Date.now())));
+      while (budget > 0 && page.phase !== 'finished' && now() < deadline) {
+        await pauseFor(Math.min(POLL_MS, Math.max(0, deadline - now())));
         step = await actBrowser(
           wire,
           BROWSER_RECORD_SESSION,
@@ -102,7 +103,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
         sync(page);
       }
       const timedOut = !over && budget > 0 && page.phase !== 'finished';
-      const waitedMs = opened === 0 ? 0 : Date.now() - opened;
+      const waitedMs = opened === 0 ? 0 : now() - opened;
       if (timedOut) {
         const waited = String(Math.round(budget / 1000));
         holdNotice(
@@ -114,7 +115,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
           notices,
         );
       }
-      const state = store.live(Date.now()) ?? held;
+      const state = store.live(now()) ?? held;
       const capture = captureReadOf(state.captureFile);
       const bundle = recordCaptureOf(ctx).bundleOf(capture, page, state);
       const hookCaught = page.calls.length;
@@ -256,7 +257,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
         tab: record.tab(),
       });
       const back = false;
-      store.stop(sessionId, Date.now());
+      store.stop(sessionId, now());
       if (flow !== undefined && flow.flowOf(sessionId)?.id === RECORD_FLOW_ID) await flow.finish(sessionId);
       segments.delete(sessionId);
       const probeCommand = probeCommandOf(bundle.merged);
