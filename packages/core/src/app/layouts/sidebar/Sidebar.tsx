@@ -139,7 +139,12 @@ export function Sidebar(props: SidebarProps) {
   const wide = !collapsed;
 
   return (
-    <div className={cx('wb-root', collapsed && 'wb-collapsed', styles.root, collapsed && styles.collapsed)} data-wb-where={context.root ?? undefined}>
+    <div
+      className={cx('wb-root', styles.root, collapsed && styles.collapsed)}
+      data-wb-root=""
+      data-wb-collapsed={collapsed ? 'true' : 'false'}
+      data-wb-where={context.root ?? undefined}
+    >
       <SidebarHeader
         collapsed={collapsed}
         wide={wide}

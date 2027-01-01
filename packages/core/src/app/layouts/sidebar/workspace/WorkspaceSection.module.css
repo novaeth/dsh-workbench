@@ -8,7 +8,7 @@
   padding-right: 0;
 }
 
-[class~='wb-collapsed'] .section {
+[data-wb-collapsed='true'] .section {
   margin: 0 0 var(--wb-len-12);
   padding-right: 0;
 }
@@ -29,7 +29,7 @@
   overflow: hidden;
 }
 
-[class~='wb-collapsed'] .sectionHeader {
+[data-wb-collapsed='true'] .sectionHeader {
   justify-content: flex-start;
   gap: 0;
   margin-bottom: 0;

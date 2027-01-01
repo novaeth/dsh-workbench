@@ -36,7 +36,7 @@
   overflow: hidden;
 }
 
-[class~='wb-collapsed'] .logoRow {
+[data-wb-collapsed='true'] .logoRow {
   justify-content: flex-start;
   height: var(--wb-len-36);
   margin-bottom: var(--wb-len-12);
@@ -44,13 +44,13 @@
   overflow: visible;
 }
 
-:global([data-windows-titlebar]) [class~='wb-root'] .logoRow {
+:global([data-windows-titlebar]) [data-wb-root] .logoRow {
   height: var(--wb-len-40);
   margin: 0;
   padding: 0;
 }
 
-:global([data-windows-titlebar]) [class~='wb-collapsed'] .logoRow {
+:global([data-windows-titlebar]) [data-wb-collapsed='true'] .logoRow {
   height: 0;
 }
 
@@ -71,7 +71,7 @@
   cursor: default;
 }
 
-:global([data-windows-titlebar]) [class~='wb-root']:not([class~='wb-collapsed']) .brand {
+:global([data-windows-titlebar]) [data-wb-root]:not([data-wb-collapsed='true']) .brand {
   padding-left: var(--wb-len-4);
 }
 
@@ -130,15 +130,15 @@
   position: relative;
 }
 
-[class~='wb-collapsed'] .toggle .panelIcon {
+[data-wb-collapsed='true'] .toggle .panelIcon {
   display: none;
 }
 
-[class~='wb-collapsed'] .toggle:hover .panelIcon {
+[data-wb-collapsed='true'] .toggle:hover .panelIcon {
   display: inline-flex;
 }
 
-[class~='wb-collapsed'] .toggle:hover .railMark {
+[data-wb-collapsed='true'] .toggle:hover .railMark {
   display: none;
 }
 
@@ -150,7 +150,7 @@
   -webkit-app-region: no-drag;
 }
 
-:global([data-windows-titlebar]) [class~='wb-collapsed'] .toggle {
+:global([data-windows-titlebar]) [data-wb-collapsed='true'] .toggle {
   width: var(--wb-len-28);
   height: var(--wb-len-28);
   border-radius: 50%;
@@ -158,6 +158,6 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-:global([data-windows-titlebar]) [class~='wb-collapsed'] .toggle .panelIcon {
+:global([data-windows-titlebar]) [data-wb-collapsed='true'] .toggle .panelIcon {
   display: inline-flex;
 }

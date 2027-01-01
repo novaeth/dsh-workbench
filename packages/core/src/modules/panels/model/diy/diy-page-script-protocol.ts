@@ -78,9 +78,9 @@ export const LOGS_STOP_SCRIPT = `(() => {
 
 export const PAGE_PROBE = `(async () => {
   const answer = await fetch('/workbench/api/health').then((one) => one.json()).catch(() => null);
-  const root = document.querySelector('.wb-root');
+  const root = document.querySelector('[data-wb-root]');
   const where = root === null ? '' : (root.getAttribute('data-wb-where') ?? '');
-  const bar = document.querySelector('.wb-rightbar');
+  const bar = document.querySelector('[data-wb-rightbar]');
   const board = bar === null ? '' : (bar.getAttribute('data-wb-board') ?? '');
   const open = bar === null ? null : bar.hasAttribute('data-wb-open');
   const style = bar === null ? null : getComputedStyle(bar);

@@ -97,3 +97,9 @@
   --dsh-windows-menu-start: 84px;
 }
 
+.root[data-wb-collapsed='true'] [class~='wb-iconButton'] {
+  width: var(--wb-len-36);
+  height: var(--wb-len-36);
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-primary);
+}

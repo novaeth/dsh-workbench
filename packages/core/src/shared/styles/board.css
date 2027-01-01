@@ -31,13 +31,6 @@
   outline-offset: -2px;
 }
 
-.wb-collapsed .wb-iconButton {
-  width: var(--wb-len-36);
-  height: var(--wb-len-36);
-  border-radius: var(--dsw-radius-md);
-  color: var(--dsw-alias-label-primary);
-}
-
 .wb-spinning svg {
   animation: wb-spin var(--wb-dur-0-9) linear infinite;
 }

@@ -384,6 +384,7 @@ export function Rightbar(props: RightbarProps) {
     <aside
       ref={asideRef}
       className={`wb-rightbar ${styles.panel}`}
+      data-wb-rightbar=""
       style={{ width: panelWidth }}
       data-open={shown ? '' : undefined}
       data-fullscreen={fullscreen ? '' : undefined}

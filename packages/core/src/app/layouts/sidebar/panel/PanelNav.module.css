@@ -6,12 +6,12 @@
   margin-bottom: var(--wb-len-8);
 }
 
-[class~='wb-collapsed'] .list {
+[data-wb-collapsed='true'] .list {
   gap: var(--wb-len-12);
   margin-bottom: var(--wb-len-12);
 }
 
-:global([data-windows-titlebar]) [class~='wb-collapsed'] .list {
+:global([data-windows-titlebar]) [data-wb-collapsed='true'] .list {
   display: none;
 }
 
@@ -47,7 +47,7 @@
   outline-offset: -2px;
 }
 
-[class~='wb-collapsed'] .row {
+[data-wb-collapsed='true'] .row {
   justify-content: center;
   width: var(--wb-len-36);
   height: var(--wb-len-36);
