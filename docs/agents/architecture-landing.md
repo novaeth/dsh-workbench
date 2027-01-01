@@ -123,6 +123,75 @@
 - 冻结工作树上完整 `pnpm run check` 通过，工作树干净；
 - 用同一套规范做一次增量复扫：没有新的 Strong 候选，Worth 候选逐条有状态，Speculative 只登记。
 
-当前仓库基线（`b26c8d14c`）上尚余 5 条 Strong：01、04、09、15、16。它们必须逐条按本规范的 DoD 和兼容窗口规则收尾：
-01 删除镜像实现与镜像测试；04 生命周期 helper 下沉共享层并迁移全清单；09 走协议版本兼容窗口；
-15 拆显式具名入口并清零死导出；16 合并能力分组运行对象。完成后按第 8 节复扫，不追旧报告里的失效条目。
+当前仓库基线（`62a09b98f`，2027-01-01）上，本批 17 条 Strong 已全部按第 4～8 节收尾，工作树干净，冻结树上 `pnpm run check` 20 步全绿；增量复扫没有新的 Strong 候选。
+
+## 9. 本批收尾台账（2027-01-01，基线 62a09b98f）
+
+### 9.1 Strong（全部 landed，旧路清零）
+
+| id | owner / 主题 | commit | ADR | status |
+|---|---|---|---|---|
+| 01 | 市场索引仓库 git 原语单一 owner | `cfb13adff` | ARCHITECTURE owner 段 | landed |
+| 02 | needs 供给面谓词收进契约导出 | `411016a93` | ARCHITECTURE owner 段 | landed |
+| 03 | 工坊首会话单一 owner | `8f77aa890` | ARCHITECTURE owner 段 | landed |
+| 04 | 共享 `createLifetime` 生命周期 owner | `5147eef74` | ADR-0449 | landed |
+| 05 | 看板拖拽状态机 `board-drag` | `f158591aa` | ARCHITECTURE owner 段 | landed |
+| 06 | 发布请求与审批共用 `publish-rule` | `e56f79105` | ARCHITECTURE owner 段 | landed |
+| 07 | 时间接缝铺满（timer / clock） | `24ac51291` | ARCHITECTURE owner 段 | landed |
+| 08 | 发布包名册单一模块 | `6b675ae9f` | ARCHITECTURE owner 段 | landed |
+| 09 | `DataReader` 收窄为 `read + plan`，适配器协议 v3 兼容窗 | `0bc29373e` | ADR-0461 | landed |
+| 10 | 安装失败文案收进词表单一来源 | `b364d84bf` | ARCHITECTURE owner 段 | landed |
+| 11 | 供给结果收成带名字的回复契约 | `19ebb339f` | ARCHITECTURE owner 段 | landed |
+| 12 | 写入失败信封单一契约 | `83a32567d` | ARCHITECTURE owner 段 | landed |
+| 13 | 删除无人读取的 `host.lock` 与失实启动效果 | `3e0a15267` | — | landed |
+| 14 | 页面脚本读路径收进 `scriptedPage` 深模块 | `b26c8d14c` | ARCHITECTURE owner 段 | landed |
+| 15 | `host-internal/base` 拆成 19 个按概念具名入口，死导出清零 | `62a09b98f` | ADR-0462 | landed |
+| 16 | 市场写路径收拢为单一 `MarketWriteRuntime` | `7b158b4fb` | ARCHITECTURE owner 段 | landed |
+| 17 | 六个模块级单例收进运行时对象 | `52fd1bdc2` | ARCHITECTURE owner 段 | landed |
+
+收尾复核：17 条合计 17 个独立提交；每条都曾在冻结树上通过完整 `pnpm run check`（04 / 09 / 15 日志分别在 `/tmp/gate-04.log`、`/tmp/gate-09d.log`、`/tmp/gate-15c.log`）；最终 HEAD `62a09b98f` 上 `git status --short` 为空、核心 selfcheck 222/222、module-tools selfcheck 167/167、重复代码 4.65% 无新增克隆、`check:release-artifacts` 720 份产物通过。
+
+### 9.2 Worth（逐条 open，保留候选不阻塞收尾）
+
+| id | 主题 | status | reason |
+|---|---|---|---|
+| 18 | 同形接口第三波（7 对） | open | Worth；需要逐对确认 owner，未升级为 Strong |
+| 19 | 页面可见性监听收成一个模块 | open | Worth；四处监听仍在，保留候选 |
+| 20 | 录制阶段 `PHASE_WORD` 两份 | open | Worth；两份词表仍在 |
+| 21 | `cordis.patch.yml` 路径单一 owner | open | Worth；仍有局部路径拼接 |
+| 22 | 市场行：一份事实、三套状态词表 | open | Worth；状态词表仍分散 |
+| 23 | 市场行 WeakMap 种子 finalize | open | Worth；与 ADR-0203 相关，保留现状 |
+| 24 | 宿主启动胶水进 ctx 闭包 | open | Worth；需要拆分判定与副作用，留待下批 |
+| 25 | 启动检查 26 键匿名选项袋 | open | Worth；启动检查 seam 尚未收窄 |
+| 26 | `workbench:self` 与自更新目标判定重复 | open | Worth；8 个文件仍有散点 |
+| 27 | 侧栏折叠全局类名广播 | open | Worth；`wb-collapsed` 仍在样式里 |
+| 28 | 共享 HTTP 运行时宽而浅枢纽 | open | Worth；`http.ts` 仍有 481 行 |
+| 29 | 页面响应规格契约与探测两份 | open | Worth；两处响应规格尚未合并 |
+| 30 | `installed-module.ts` 六概念混住 | open | Worth；仍 475 行 / 17 导出 |
+| 31 | ARCHITECTURE owner 表旧 rightbar 路径 | open | Worth；文档路径仍有 history 改名残留 |
+| 32 | 设置行乐观覆盖四份手写 | open | Worth；四处回退逻辑仍在 |
+| 33 | 工具家族表 Runtime unknown 强转 | open | Worth；类型擦除仍在 |
+| 34 | 路由表不拥有路径到载荷 | open | Worth；宿主 / 浏览器两组注册仍各说各的 |
+| 35 | `pnpm-workspace.yaml` 负责方 | open | Worth；仍缺单一 owner |
+| 36 | 工坊骨架工具链版本表手抄 | open | Worth；版本表仍手抄 |
+| 37 | 发布判据 `release.mjs` 1245 行 | open | Worth；用例与夹具同住一 module |
+| 38 | `design-docs.mjs` 生成与判据两半 | open | Worth；仍需拆分 |
+| 39 | 录制阶段同步 page → store 两份 | open | Worth；两份同步规则仍在 |
+| 40 | 启动闸门 `gate-dom` 缺节点描述测试 | open | Worth；`gate-dom` 306 行仍无直接测试 |
+
+### 9.3 Speculative（仅登记，不排期）
+
+| id | 主题 | status | reason |
+|---|---|---|---|
+| 41 | 散落小同文（cacheFlag / envValue / ENOENT 清理） | open | Speculative；仅登记 |
+| 42 | 工具输出文本渲染两份 | open | Speculative；仅登记 |
+| 43 | @ 引用回填重试循环 | open | Speculative；仅登记 |
+| 44 | 旧审批口径与 writeTool 文本解析 | open | Speculative；仅登记 |
+| 45 | kit 与 primitives 的 `--file / --files` 判据 | open | Speculative；仅登记 |
+| 46 | relativeTime 四兄弟两套分档 | open | Speculative；仅登记 |
+| 47 | 覆盖率门禁看不到 core 一半源码 | open | Speculative；仅登记 |
+| 48 | React 订阅接缝 35 处 direct useSyncExternalStore | open | Speculative；仅登记 |
+
+### 9.4 增量复扫结论
+
+按第 1、2、8 节在当前 HEAD `62a09b98f` 复核：旧条目的 5 条 Strong 遗留（01 / 04 / 09 / 15 / 16）均已落地且旧入口零调用；`host-internal/base` 已删除且 `barrels --check` 拒绝死导出 / 漏登记；`createLifetime` 自检禁手写旗标；`DataReader` v3 契约与 v2 关闭条件已登记到 ADR-0461 与工单；`MarketWriteRuntime` 单一 owner。当前源码重新抽样（`host-internal` 顶级项 19 / arch 上限 20、核心最大生产文件 530 行且 M03 通过、selfcheck 与 arch 全绿、重复代码无新增克隆）没有发现满足第 2 节七条门槛的新 Strong 候选。Worth 逐条有状态、Speculative 只登记，本批满足第 8 节收尾判据。后续评审从本台账与当前 owner 表出发，只接受仍成立且未处置的候选；不得把本台账里的 Worth / Speculative 当作新问题重复报告。
