@@ -1,13 +1,13 @@
 import type { Need, NeedState, PluginPlanStep, UnitManifest } from '@dsh-workbench/shared/host-internal/base';
 import type { BinNeed } from '@dsh-workbench/shared/host-internal/base';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
-import { runInstallStep } from './market-pending-builds';
+import { runInstallStep, type BuildApproval } from './market-pending-builds';
 
 export interface MissingNeedsDeps {
   readonly declared: readonly Need[] | undefined;
   readonly installRelease: ((need: BinNeed) => Promise<string>) | undefined;
   readonly approvedBuilds: readonly string[] | undefined;
-  readonly buildPolicyDirs: readonly string[];
+  readonly buildApproval: BuildApproval;
   readonly run: (command: string, quiet?: boolean) => Promise<unknown>;
   readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
   readonly beforeLib: () => void;
@@ -58,7 +58,7 @@ export async function installMissingNeed(state: NeedState, deps: MissingNeedsDep
   const step = { command: state.command, ...(state.steps === undefined ? {} : { steps: state.steps }) };
   if (state.kind === 'lib') deps.beforeLib();
   try {
-    await runInstallStep(step, deps.approvedBuilds, deps.buildPolicyDirs, {
+    await runInstallStep(step, deps.approvedBuilds, deps.buildApproval, {
       run: (line) => deps.run(line).then(() => undefined),
       runAll: deps.runAll,
     });

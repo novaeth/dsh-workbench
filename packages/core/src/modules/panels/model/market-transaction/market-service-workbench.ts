@@ -51,8 +51,7 @@ export function createMarketWorkbench(
 
   return {
     async updateWorkbench(pkg, installOptions) {
-      const dirs = [profileDir, ...(core.supply.modules.buildPolicyDirs?.() ?? [])];
-      const problem = approveBuildsOrProblem(installOptions?.approvedBuilds, dirs);
+      const problem = approveBuildsOrProblem(installOptions?.approvedBuilds, core.buildApproval);
       if (problem !== undefined) throw new Error(problem);
       return updateWorkbenchOnce({
         supply: core.supply,

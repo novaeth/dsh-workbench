@@ -38,7 +38,7 @@ function inputOf(patch: Partial<DependencyUpdateInput> = {}) {
     capabilityOf: async () => ({ unit: 'coding', status: 'ok' as const, needs: [] }),
     runAll: async () => {},
     snapshot: async () => [],
-    buildPolicyDirs: [],
+    buildApproval: { dirs: [] },
     installRelease: async (need, version) => {
       installed.push(version === undefined ? need.name : `${need.name}@${version}`);
       return '/w/bin/gh';

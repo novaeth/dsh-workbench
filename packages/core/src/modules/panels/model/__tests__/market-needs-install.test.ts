@@ -19,7 +19,7 @@ function depsOf(patch: Partial<MissingNeedsDeps> = {}): MissingNeedsDeps & { ran
     declared: [],
     installRelease: undefined,
     approvedBuilds: undefined,
-    buildPolicyDirs: [],
+    buildApproval: { dirs: [] },
     run: async (line) => {
       ran.push(line);
     },

@@ -13,7 +13,7 @@ export function createMarketPlugins(
   core: MarketCore,
   deps: MarketPluginsDeps,
 ): Pick<MarketService, 'updatePlugin' | 'uninstallPlugin'> & { readonly sweep: PluginActions['sweep'] } {
-  const { catalog, command, probeSharing, runAll, supply } = core;
+  const { catalog, command, probeSharing, runAll, supply, buildApproval } = core;
   const { ledger, seam, references, readPrereleaseChannels, profileDir, logger, isReleased } = deps;
   const plugins = createPluginActions({
     ...(ledger === undefined ? {} : { ledger }),
@@ -24,6 +24,7 @@ export function createMarketPlugins(
     ...(references === undefined ? {} : { references }),
     readPrereleaseChannels,
     ...(logger === undefined ? {} : { logger }),
+    buildApproval,
     readRegistry: (pkg) =>
       profileDir === undefined || profileDir === null ? undefined : userRegistryOf(profileDir, pkg),
     supply,

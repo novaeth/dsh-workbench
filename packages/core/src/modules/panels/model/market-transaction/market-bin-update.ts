@@ -3,6 +3,7 @@ import type { SupplyInstallOptions } from './market-types';
 import type { SharedDependency, DependencyTarget } from './market-dependency';
 import { updateDependencyRow, type DependencyUpdateDeps } from './market-dependency-update';
 import { releaseBinOf } from './market-needs-install';
+import type { BuildApproval } from './market-pending-builds';
 
 export interface DependencyUpdateInput {
   readonly id: string;
@@ -12,7 +13,7 @@ export interface DependencyUpdateInput {
   readonly capabilityOf: DependencyUpdateDeps['capabilityOf'];
   readonly runAll: DependencyUpdateDeps['runAll'];
   readonly snapshot: DependencyUpdateDeps['snapshot'];
-  readonly buildPolicyDirs: readonly string[];
+  readonly buildApproval: BuildApproval;
   readonly installRelease: ((need: BinNeed, version?: string) => Promise<string>) | undefined;
   readonly reprobe: () => Promise<void>;
   readonly logger?: DependencyUpdateDeps['logger'];
@@ -39,7 +40,7 @@ export async function updateDependency(
     runAll: input.runAll,
     ...(input.options?.report === undefined ? {} : { report: input.options.report }),
     snapshot: input.snapshot,
-    buildPolicyDirs: input.buildPolicyDirs,
+    buildApproval: input.buildApproval,
     ...(release === undefined ? {} : { release: release.need }),
     ...(input.installRelease === undefined ? {} : { installRelease: input.installRelease }),
     ...(target === undefined ? {} : { targetVersion: target }),

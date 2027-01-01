@@ -1,5 +1,6 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
+import { installTargets } from '@dsh-workbench/shared/host-internal/supply';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import {
   approveBuilds,
@@ -9,13 +10,26 @@ import {
   recordPendingBuilds,
 } from '@dsh-workbench/shared/host-internal/profile';
 
-const DIR_FLAG = /--dir\s+(?:'([^']*)'|"([^"]*)"|(\S+))/;
+export interface BuildApproval {
+  readonly dirs: readonly string[];
+}
+
+export function approvalDirsOf(
+  profileDir: string | null | undefined,
+  buildPolicyDirs: readonly string[],
+): BuildApproval {
+  const dirs: string[] = [];
+  for (const dir of [profileDir, ...buildPolicyDirs]) {
+    if (typeof dir !== 'string' || dir === '' || dirs.includes(dir)) continue;
+    dirs.push(dir);
+  }
+  return { dirs };
+}
 
 export function policyDirOf(command: string | undefined): string | undefined {
   if (command === undefined) return undefined;
-  const match = DIR_FLAG.exec(command);
-  const dir = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim();
-  return dir === '' ? undefined : dir;
+  const [dir] = installTargets(command);
+  return dir === undefined || dir.trim() === '' ? undefined : dir.trim();
 }
 
 export function pendingBuildsOfError(error: unknown): readonly string[] | undefined {
@@ -42,10 +56,10 @@ export function approveBuildsIn(
 
 export function approveBuildsOrProblem(
   names: readonly string[] | undefined,
-  dirs: readonly (string | null | undefined)[],
+  approval: BuildApproval,
 ): string | undefined {
   if (names === undefined || names.length === 0) return undefined;
-  const unmatched = approveBuildsIn(names, dirs);
+  const unmatched = approveBuildsIn(names, approval.dirs);
   return unmatched.length === 0 ? undefined : pendingBuildsProblem(unmatched);
 }
 
@@ -83,10 +97,10 @@ export function recordBlockedBuilds(error: unknown): readonly string[] {
 export async function runInstallStep(
   step: InstallStep,
   approved: readonly string[] | undefined,
-  buildDirs: readonly string[],
+  approval: BuildApproval,
   runner: InstallStepRunner,
 ): Promise<void> {
-  approveBuildsIn(approved, [...buildDirs, policyDirOf(step.command)]);
+  approveBuildsIn(approved, [...approval.dirs, policyDirOf(step.command)]);
   try {
     if (step.steps === undefined || step.steps.length === 0) await runner.run(step.command);
     else await runner.runAll(step.steps);

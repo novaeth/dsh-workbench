@@ -33,6 +33,7 @@ export function createMarketUnits(
     probeSharing,
     requireKnown,
     runAll,
+    buildApproval,
     supply,
   }: MarketCore,
   {
@@ -78,7 +79,7 @@ export function createMarketUnits(
       runAll,
       installRelease,
       snapshot: async () => (await snapshot()).shared,
-      buildPolicyDirs: supply.modules.buildPolicyDirs?.() ?? [],
+      buildApproval,
       reprobe: () => probeSharing({ action: 'update-dependency', id }),
       ...(logger === undefined ? {} : { logger }),
     });

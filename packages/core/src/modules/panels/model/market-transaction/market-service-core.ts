@@ -14,6 +14,7 @@ import type {
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createMarketEntries, declaredNeedsOf, looseEntryOf, type CapabilityProbe } from './market-entry';
+import { approvalDirsOf, type BuildApproval } from './market-pending-builds';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallRunner, type InstallRunner } from './market-install-run';
@@ -82,6 +83,7 @@ export interface MarketCore {
   readonly runAll: InstallRunner['runAll'];
   readonly outputOf: () => string;
   readonly needsRun: ReturnType<typeof createNeedsRun>;
+  readonly buildApproval: BuildApproval;
   readonly envDropper: EnvDropper;
   readonly supplyAfter: ReturnType<typeof createSupplyAfter>;
   readonly requireBundles: () => BundleManager;
@@ -106,6 +108,7 @@ export function createMarketCore(options: MarketServiceOptions): MarketCore {
     removeReleaseBin,
   } = options;
   const catalog = (): readonly UnitManifest[] => manifestsNow?.() ?? manifests;
+  const buildApproval = approvalDirsOf(profileDir, supply.modules.buildPolicyDirs?.() ?? []);
   const { capabilityOf, requireEntry, entryOf } = createMarketEntries({
     catalog,
     ...(probe === undefined ? {} : { probe }),
@@ -158,7 +161,7 @@ export function createMarketCore(options: MarketServiceOptions): MarketCore {
     looseEntry,
     probeSharing,
     installRelease,
-    buildPolicyDirs: () => supply.modules.buildPolicyDirs?.() ?? [],
+    buildApproval,
     pluginUpdatePlan: (plugin) =>
       supply.env.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'update' }),
     run,
@@ -216,6 +219,7 @@ export function createMarketCore(options: MarketServiceOptions): MarketCore {
     runAll,
     outputOf,
     needsRun,
+    buildApproval,
     envDropper,
     supplyAfter,
     requireBundles,

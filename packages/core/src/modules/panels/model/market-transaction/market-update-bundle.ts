@@ -18,7 +18,7 @@ import { storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { approveBuildsOrProblem } from './market-pending-builds';
+import { approveBuildsOrProblem, approvalDirsOf, type BuildApproval } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';
 import { verifyBundleUpdate } from './market-verify';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
@@ -43,7 +43,7 @@ export interface BundleUpdateDeps {
   readonly profileName?: string | undefined;
   readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly approvedBuilds?: readonly string[] | undefined;
-  readonly buildPolicyDirs?: readonly string[] | undefined;
+  readonly buildApproval?: BuildApproval | undefined;
   readonly report?: ActionProgressReport | undefined;
   readonly swapWaitMs?: number | undefined;
   readonly swapPollMs?: number | undefined;
@@ -132,10 +132,9 @@ export async function updateModuleBundle(
   deps: BundleUpdateDeps,
 ): Promise<BundleInstallOutcome | null> {
   const supply = deps.supply;
-  const problem = approveBuildsOrProblem(deps.approvedBuilds, [
-    deps.profileDir,
-    ...(deps.buildPolicyDirs ?? []),
-  ]);
+  const approval =
+    deps.buildApproval ?? approvalDirsOf(deps.profileDir, deps.supply.modules.buildPolicyDirs?.() ?? []);
+  const problem = approveBuildsOrProblem(deps.approvedBuilds, approval);
   if (problem !== undefined) throw new Error(problem);
   const found = (deps.modules?.() ?? []).find((item) => item.unit === unit);
   if (found === undefined) return null;

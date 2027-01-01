@@ -15,7 +15,7 @@ import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { profileBundlesOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
 import { rosterOf, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 import { type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
-import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
+import { approveBuildsOrProblem, approvalDirsOf, type BuildApproval } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';
 import { installedNameOf } from '../market-transaction/market-installed-name';
@@ -64,6 +64,7 @@ export interface BundleInstallDeps {
   ) => Promise<void>;
   readonly remove?: ((pkg: string) => Promise<BundleChange>) | undefined;
   readonly profileDir?: string | null | undefined;
+  readonly buildApproval?: BuildApproval | undefined;
   readonly syncRows?: (() => SyncRowsSnapshot | undefined) | undefined;
   readonly reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
   readonly outputOf?: (() => string) | undefined;
@@ -371,7 +372,8 @@ async function installModuleRow(
   const approved = deps.options?.approvedBuilds;
   if (approved !== undefined && approved.length > 0) {
     try {
-      const problem = approveBuildsOrProblem(approved, [profileDir, ...(deps.supply.modules.buildPolicyDirs?.() ?? [])]);
+      const approval = deps.buildApproval ?? approvalDirsOf(profileDir, deps.supply.modules.buildPolicyDirs?.() ?? []);
+      const problem = approveBuildsOrProblem(approved, approval);
       if (problem !== undefined) return routedFailure(deps, pkg, problem);
     } catch (error) {
       return routedFailure(deps, pkg, messageOf(error));

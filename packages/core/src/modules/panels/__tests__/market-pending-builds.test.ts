@@ -7,6 +7,7 @@ import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host
 import type { InstallFailure } from '@dsh-workbench/shared';
 import {
   approveBuildsOrProblem,
+  approvalDirsOf,
   pendingBuildsOfError,
   policyDirOf,
   runInstallStep,
@@ -48,16 +49,22 @@ describe('被 pnpm 拦下的构建脚本：记账、放行、再重跑', () => {
     expect(policyDirOf(undefined)).toBeUndefined();
   });
 
+  it('批准目录表去重、去空值，profile 目录排第一', () => {
+    expect(approvalDirsOf('/p', ['/v', '', '/p']).dirs).toEqual(['/p', '/v']);
+    expect(approvalDirsOf(null, ['/v', '/v']).dirs).toEqual(['/v']);
+    expect(approvalDirsOf(undefined, []).dirs).toEqual([]);
+  });
+
   it('批准的名字分得清「这本策略里有」和「哪儿都没有」', () => {
     const first = tempDir();
     const second = tempDir();
     recordPendingBuilds(first, 'Ignored build scripts: sharp');
     recordPendingBuilds(second, 'Ignored build scripts: esbuild');
 
-    expect(approveBuildsOrProblem(['sharp', 'esbuild'], [first, second])).toBeUndefined();
+    expect(approveBuildsOrProblem(['sharp', 'esbuild'], approvalDirsOf(undefined, [first, second]))).toBeUndefined();
     expect(pendingBuildsOf(first)).toEqual([]);
     expect(pendingBuildsOf(second)).toEqual([]);
-    expect(approveBuildsOrProblem(['sharp', '手抖写错'], [first, second])).toContain('手抖写错');
+    expect(approveBuildsOrProblem(['sharp', '手抖写错'], approvalDirsOf(undefined, [first, second]))).toContain('手抖写错');
   });
 
   it('跑失败时先记账再抛：错误里带待批清单，策略文件里有待批', async () => {
@@ -65,7 +72,7 @@ describe('被 pnpm 拦下的构建脚本：记账、放行、再重跑', () => {
     const error = failureOf({ dir, output: 'Ignored build scripts: sharp\nRun "pnpm approve-builds"' });
 
     await expect(
-      runInstallStep({ command: `pnpm add --dir '${dir}' 'opencli-plugin-demo@1.0.0'` }, undefined, [], {
+      runInstallStep({ command: `pnpm add --dir '${dir}' 'opencli-plugin-demo@1.0.0'` }, undefined, approvalDirsOf(undefined, []), {
         run: async () => {
           throw error;
         },
@@ -86,7 +93,7 @@ describe('被 pnpm 拦下的构建脚本：记账、放行、再重跑', () => {
     const error = failureOf({ dir, output: 'EACCES: permission denied' });
 
     await expect(
-      runInstallStep({ command: `pnpm add --dir '${dir}' 'x@1.0.0'` }, undefined, [], {
+      runInstallStep({ command: `pnpm add --dir '${dir}' 'x@1.0.0'` }, undefined, approvalDirsOf(undefined, []), {
         run: async () => {
           throw error;
         },
@@ -105,7 +112,7 @@ describe('被 pnpm 拦下的构建脚本：记账、放行、再重跑', () => {
     await runInstallStep(
       { command: `pnpm add --dir '${dir}' 'x@1.0.0'` },
       ['sharp'],
-      [],
+      approvalDirsOf(undefined, []),
       {
         run: async (line) => {
           ran.push(line);

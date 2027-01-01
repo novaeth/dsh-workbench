@@ -4,7 +4,7 @@ import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { sourceProblemText } from '../market-transaction/market-dependency';
-import { runInstallStep } from '../market-transaction/market-pending-builds';
+import { approvalDirsOf, runInstallStep, type BuildApproval } from '../market-transaction/market-pending-builds';
 import type { ActionProgressReport, InstallRunOptions } from '../market-transaction/market-run-types';
 
 export interface PluginUpdateOptions {
@@ -77,6 +77,7 @@ export function createPluginActions(options: {
   readonly supply: SupplyPort;
   readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly readPrereleaseChannels: PrereleaseChannelsOf;
+  readonly buildApproval?: BuildApproval | undefined;
 }): PluginActions {
   const { ledger, seam, command, runAll, logger } = options;
   const supply = options.supply;
@@ -163,7 +164,8 @@ export function createPluginActions(options: {
       if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
       const runOptions: InstallRunOptions | undefined =
         updateOptions?.report === undefined ? undefined : { report: updateOptions.report, source: 'plugin-update' };
-      await runInstallStep({ command: plan.line, steps: plan.steps }, updateOptions?.approvedBuilds, supply.modules.buildPolicyDirs?.() ?? [], {
+      const approval = options.buildApproval ?? approvalDirsOf(undefined, supply.modules.buildPolicyDirs?.() ?? []);
+      await runInstallStep({ command: plan.line, steps: plan.steps }, updateOptions?.approvedBuilds, approval, {
         run: (line) => runAll([{ kind: 'run', line }], runOptions),
         runAll: (steps) => runAll(steps, runOptions),
       });

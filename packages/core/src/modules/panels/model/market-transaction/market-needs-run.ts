@@ -9,7 +9,7 @@ import type { InstallRunOptions, InstallRunner } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
 import { installMissingNeed } from './market-needs-install';
 import { mergeInstallCommands } from './market-batch';
-import { runInstallStep } from './market-pending-builds';
+import { runInstallStep, type BuildApproval } from './market-pending-builds';
 import { supplyStepError } from './market-supply-failure';
 import { supplyUpdateStillBehind } from './market-verify';
 import type { ActionProgressReport, MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
@@ -62,7 +62,7 @@ export function createNeedsRun(deps: NeedsRunDeps) {
           declared,
           installRelease: deps.installRelease,
           approvedBuilds: options?.approvedBuilds,
-          buildPolicyDirs: deps.buildPolicyDirs(),
+          buildApproval: deps.buildApproval,
           run: steps.runLine,
           runAll: steps.run,
           beforeLib: deps.beforeLib,
@@ -91,10 +91,10 @@ export function createNeedsRun(deps: NeedsRunDeps) {
   ): Promise<MarketEntry> {
     deps.requireKnown(unit);
     const approved = options?.approvedBuilds;
-    const buildDirs = deps.buildPolicyDirs();
+    const buildApproval = deps.buildApproval;
     const steps = stepRunnerOf(deps, options?.report);
     const runLine = (line: string): Promise<void> =>
-      runInstallStep({ command: line }, approved, buildDirs, { run: steps.runLine, runAll: steps.run });
+      runInstallStep({ command: line }, approved, buildApproval, { run: steps.runLine, runAll: steps.run });
     const before = await capabilityOf(unit, true, declared);
     const stale = before.needs.filter(
       (state) =>
@@ -178,7 +178,7 @@ export interface NeedsRunDeps {
     readonly id?: string | undefined;
   }) => Promise<void>;
   readonly installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
-  readonly buildPolicyDirs: () => readonly string[];
+  readonly buildApproval: BuildApproval;
   readonly pluginUpdatePlan: (plugin: string) => ResolvedPluginSource;
   readonly run: (line: string, quiet?: boolean) => Promise<unknown>;
   readonly runAll: InstallRunner['runAll'];

@@ -3,7 +3,7 @@ import type { Need, NeedState, PluginPlanStep } from '@dsh-workbench/shared';
 import type { ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createNeedsRun } from '../model/market-transaction/market-needs-run';
-import { pendingBuildsOfError } from '../model/market-transaction/market-pending-builds';
+import { approvalDirsOf, pendingBuildsOfError } from '../model/market-transaction/market-pending-builds';
 import { supplyFailureOf } from '../model/market-transaction/market-supply-failure';
 import type { MarketEntry } from '../model/market-transaction/market-types';
 
@@ -45,7 +45,7 @@ function depsOf(input: {
     capabilityOf: input.capabilityOf,
     looseEntry: input.looseEntry ?? (async () => entry),
     probeSharing: async () => undefined,
-    buildPolicyDirs: () => [] as string[],
+    buildApproval: approvalDirsOf(undefined, []),
     pluginUpdatePlan: (plugin: string): ResolvedPluginSource => {
       const line = `'opencli' plugin update '${plugin}'`;
       return { ok: true, steps: [{ kind: 'run', line }], line };
