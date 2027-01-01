@@ -97,6 +97,7 @@ function useSidebarState(props: SidebarProps) {
     sessions,
     statusById,
     archivedIds: archivedSet,
+    engaged: recentSeats.engaged,
     longTasks,
     ungroupedWorkspace,
     closeSearch: search.onClose,
@@ -163,7 +164,7 @@ export function Sidebar(props: SidebarProps) {
       {wide ? (
         <RecentGroup
           workspaces={items} sessions={sessions} statusById={statusById}
-          archivedIds={archivedSet} orderIds={recentSeats.order} orderRows={recentSeats.rows} orderLoaded={recentSeats.loaded} pinnedIds={pinnedIds} longTasks={longTasks}
+          archivedIds={archivedSet} orderIds={recentSeats.order} orderRows={recentSeats.rows} orderLoaded={recentSeats.loaded} pinnedIds={pinnedIds} engaged={recentSeats.engaged} longTasks={longTasks}
           panelActive={activePanelId !== null}
           openSession={search.openResult}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={sidebar.useSessionMenuTarget}
@@ -225,7 +226,7 @@ export function Sidebar(props: SidebarProps) {
         {wide ? (
           <SessionList
             workspace={displayUngrouped ? ungroupedWorkspace : current} workspaces={listWorkspaces} pinnedIds={pinnedIds}
-            archived={archived} panelActive={activePanelId !== null} pending={switcherLoading}
+            archived={archived} engaged={recentSeats.engaged} panelActive={activePanelId !== null} pending={switcherLoading}
             longTasks={longTasks} query={search.query}
             searchSessions={sidebar.searchSessions} useSessions={props.useSessions}
             useSessionStatus={props.useSessionStatus} onOpen={sidebar.openSession}

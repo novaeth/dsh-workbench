@@ -26,6 +26,7 @@ export interface SessionSearchContext {
   readonly workspaces: readonly WorkspaceView[];
   readonly list: SessionsSnapshot;
   readonly archivedSet: ReadonlySet<string>;
+  readonly engaged: ReadonlySet<string>;
 }
 
 interface RemoteSearch {
@@ -104,6 +105,7 @@ const EMPTY_CONTEXT: SessionSearchContext = {
   workspaces: [],
   list: { byId: {}, projectionsBySession: {} },
   archivedSet: new Set(),
+  engaged: new Set(),
 };
 
 export function createSessionSearchSession(deps: SessionSearchSessionDeps): SessionSearchSession {
@@ -145,6 +147,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
       workspaces,
       list: context.list,
       archivedIds: context.archivedSet,
+      engaged: context.engaged,
       query: scope.query,
       items: currentRemote.items,
       limit,

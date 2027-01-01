@@ -49,6 +49,7 @@ export function RecentGroup({
   orderRows,
   orderLoaded,
   pinnedIds,
+  engaged,
   longTasks,
   panelActive,
   openSession,
@@ -60,8 +61,17 @@ export function RecentGroup({
   t,
 }: RecentGroupProps) {
   const rows = useMemo(
-    () => recentSessions({ workspaces, list: sessions, archivedIds, orderIds, rows: orderRows, orderLoaded }),
-    [workspaces, sessions, archivedIds, orderIds, orderRows, orderLoaded],
+    () =>
+      recentSessions({
+        workspaces,
+        list: sessions,
+        archivedIds,
+        orderIds,
+        rows: orderRows,
+        orderLoaded,
+        engaged,
+      }),
+    [workspaces, sessions, archivedIds, orderIds, orderRows, orderLoaded, engaged],
   );
   const pinned = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const currentId = panelActive ? undefined : currentRowSessionId(sessions);

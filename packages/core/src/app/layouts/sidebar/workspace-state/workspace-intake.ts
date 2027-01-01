@@ -8,6 +8,7 @@ export interface WorkspaceIntakeInput {
   readonly sessions: SessionsSnapshot;
   readonly statusById: SessionStatusSnapshot;
   readonly archivedIds: ReadonlySet<string>;
+  readonly engaged?: ReadonlySet<string> | undefined;
   readonly longTasks: LongTaskPresence;
   readonly ungroupedWorkspace: WorkspaceView;
   readonly closeSearch: () => void;
@@ -50,10 +51,11 @@ function firstSessionIdOf(
   workspace: WorkspaceView | null,
   sessions: SessionsSnapshot,
   archivedIds: ReadonlySet<string>,
+  engaged?: ReadonlySet<string>,
 ): string | null {
   if (workspace === null) return null;
   const current = currentSessionId(sessions, false);
-  return sessionRows(workspace.sessionIds, sessions, archivedIds, current)[0]?.id ?? null;
+  return sessionRows(workspace.sessionIds, sessions, archivedIds, current, engaged)[0]?.id ?? null;
 }
 
 export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): WorkspaceIntake {
@@ -87,7 +89,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
         statusById: input.statusById,
         archivedIds: input.archivedIds,
         longTasks: input.longTasks,
-      }) ?? firstSessionIdOf(input.ungroupedWorkspace, input.sessions, input.archivedIds);
+      }) ?? firstSessionIdOf(input.ungroupedWorkspace, input.sessions, input.archivedIds, input.engaged);
       if (picked !== null) input.openSession(picked);
       return;
     }
@@ -98,7 +100,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
       statusById: input.statusById,
       archivedIds: input.archivedIds,
       longTasks: input.longTasks,
-    }) ?? firstSessionIdOf(target, input.sessions, input.archivedIds);
+    }) ?? firstSessionIdOf(target, input.sessions, input.archivedIds, input.engaged);
     if (picked === null) input.startSession(workspaceId);
     else input.openSession(picked);
   };

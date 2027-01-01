@@ -21,6 +21,7 @@ export interface RecentSeatsInput {
   readonly candidates: readonly RecentSeatCandidate[];
   readonly active: Readonly<Record<string, RecentActivity>>;
   readonly rows?: Readonly<Record<string, RecentSeatRow>> | undefined;
+  readonly engaged?: readonly string[] | undefined;
 }
 
 export const EMPTY_RECENT_SEATS: RecentSeatState = { order: [], active: {} };

@@ -212,6 +212,7 @@ export function sessionRows(
   list: SessionsSnapshot,
   archivedIds: ReadonlySet<string>,
   current?: string | undefined,
+  engaged?: ReadonlySet<string> | undefined,
 ): SessionSummary[] {
   const rows: SessionSummary[] = [];
   for (const id of workspaceSessionIds) {
@@ -223,6 +224,7 @@ export function sessionRows(
         blank: row.blank,
         archived: archivedIds.has(id),
         current: row.id === current,
+        engaged: engaged?.has(id) === true,
       })
     ) {
       continue;

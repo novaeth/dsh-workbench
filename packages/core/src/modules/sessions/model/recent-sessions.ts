@@ -12,6 +12,7 @@ export interface RecentSessionsInput {
   readonly orderIds: readonly string[];
   readonly rows?: Readonly<Record<string, RecentSeatRow>> | undefined;
   readonly orderLoaded: boolean;
+  readonly engaged?: ReadonlySet<string> | undefined;
 }
 
 export interface RecentSessionsWindow {
@@ -50,6 +51,7 @@ export function recentSessions(input: RecentSessionsInput): readonly RecentSessi
     list: input.list,
     archivedIds: input.archivedIds,
     includeUngrouped: true,
+    ...(input.engaged === undefined ? {} : { engaged: input.engaged }),
   });
   const byId = new Map(candidates.map((candidate) => [candidate.row.id, candidate]));
   const ordered: RecentSessionRow[] = [];

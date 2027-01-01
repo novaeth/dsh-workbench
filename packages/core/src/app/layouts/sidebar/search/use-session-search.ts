@@ -15,19 +15,20 @@ export interface SessionSearchInput {
   readonly workspaces: readonly WorkspaceView[];
   readonly list: SessionsSnapshot;
   readonly archivedSet: ReadonlySet<string>;
+  readonly engaged: ReadonlySet<string>;
   readonly searchSessions: SessionSearch;
 }
 
 export function useSessionSearch(input: SessionSearchInput): SessionSearchView {
-  const { workspaceId, query, workspaces, list, archivedSet, searchSessions } = input;
+  const { workspaceId, query, workspaces, list, archivedSet, engaged, searchSessions } = input;
   const session = useMemo(
     () => createSessionSearchSession({ searchSessions, timers: browserTimers }),
     [searchSessions],
   );
   useEffect(() => () => session.dispose(), [session]);
   useEffect(() => {
-    session.setContext({ workspaces, list, archivedSet });
-  }, [session, workspaces, list, archivedSet]);
+    session.setContext({ workspaces, list, archivedSet, engaged });
+  }, [session, workspaces, list, archivedSet, engaged]);
   useEffect(() => {
     session.setScope({ workspaceId, query });
   }, [session, workspaceId, query]);

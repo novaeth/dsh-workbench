@@ -32,6 +32,7 @@ export interface SessionListProps {
   workspaces: readonly WorkspaceView[];
   pinnedIds: readonly string[];
   archived: readonly string[];
+  engaged: ReadonlySet<string>;
   panelActive: boolean;
   pending?: boolean | undefined;
   longTasks: LongTaskPresence;
@@ -53,6 +54,7 @@ export function SessionList({
   workspaces,
   pinnedIds,
   archived,
+  engaged,
   panelActive,
   pending = false,
   longTasks,
@@ -78,8 +80,8 @@ export function SessionList({
   const currentId = panelActive ? undefined : currentRowSessionId(list);
   const rows = useMemo(() => {
     if (workspace === null) return [];
-    return orderSessionRows(sessionRows(workspace.sessionIds, list, archivedSet, currentId), pinned, archivedSet);
-  }, [workspace, list, archivedSet, currentId, pinned]);
+    return orderSessionRows(sessionRows(workspace.sessionIds, list, archivedSet, currentId, engaged), pinned, archivedSet);
+  }, [workspace, list, archivedSet, currentId, pinned, engaged]);
 
   const workspaceId = workspace?.workspaceId;
   const watermark = useSessionWatermark({
@@ -98,6 +100,7 @@ export function SessionList({
     workspaces,
     list,
     archivedSet,
+    engaged,
     searchSessions,
   });
   const shownRows = watermark.visible.rows;
