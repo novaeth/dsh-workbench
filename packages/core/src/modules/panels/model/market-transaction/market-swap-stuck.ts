@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { InstalledModule, ModulePort } from '@dsh-workbench/shared/host-internal/adapters';
 import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host-internal/supply';
@@ -23,12 +24,6 @@ export interface ExternalSwapInput {
 
 const DEFAULT_POLL_MS = 400;
 const DEFAULT_WAIT_MS = 60_000;
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
 
 function landedIn(after: InstalledModule, input: ExternalSwapInput): boolean {
   if (after.kind !== 'module') return false;
@@ -69,7 +64,7 @@ export async function swapExternally(
       state = read.state;
       break;
     }
-    await sleep(pollMs);
+    await delay(pollMs);
   }
   const after = deps.installed?.(input.pkg) ?? { kind: 'unknown', pkg: input.pkg };
   const version = after.kind === 'module' ? after.version : '读不到';
