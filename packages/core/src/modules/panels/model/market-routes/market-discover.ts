@@ -1,6 +1,5 @@
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type {
-  DiscoverCompat,
   DiscoverDoc,
   DiscoverDocKind,
   DiscoverEntry,
@@ -15,12 +14,13 @@ import type {
   MarketIndexVersion,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { DEFAULT_NPM_REGISTRY, now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
 import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
 import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
-  checkVersionRange,
+  corePeerCompatOf,
+  corePeerOfManifest,
+  corePeerVerdictOf,
   prereleaseChannelOf,
   runningVersionOf,
   visibleLatestVersionOf,
@@ -80,7 +80,6 @@ const DEFAULT_PEER_TTL_MS = 10 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 15 * 1000;
 const ENTRY_CONCURRENCY = 2;
 const VERSION_CONCURRENCY = 4;
-const CORE_PEER = PLUGIN_ID;
 
 function stateOf(installed: ProfileModule | undefined, version: string, latest: string): DiscoverInstallState {
   if (installed === undefined) return 'not-installed';
@@ -127,13 +126,6 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
           ...(options.logger === undefined ? {} : { logger: options.logger }),
         });
 
-  function compatOf(peer: string | undefined): DiscoverCompat {
-    if (peer === undefined || peer.trim() === '') return 'ok';
-    if (shellVersion === undefined) return 'unknown';
-    const verdict = checkVersionRange(peer, shellVersion);
-    return verdict === 'satisfied' ? 'ok' : verdict === 'unsatisfied' ? 'incompatible' : 'unknown';
-  }
-
   async function npmPeer(registry: string, name: string, version: string): Promise<string | undefined> {
     const outcome = await packuments.read(registry, name);
     if (!outcome.ok) {
@@ -141,7 +133,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
       );
       return undefined;
     }
-    return outcome.document.versions?.[version]?.peerDependencies?.[CORE_PEER];
+    return corePeerOfManifest(outcome.document.versions?.[version]);
   }
 
   async function gitPeer(source: MarketSourceConfig, version: MarketIndexVersion): Promise<string | undefined> {
@@ -160,10 +152,8 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     }
     if (blob.state !== 'text') return undefined;
     try {
-      const manifest = JSON.parse(blob.text) as {
-        readonly peerDependencies?: Readonly<Record<string, string>>;
-      };
-      const peer = manifest.peerDependencies?.[CORE_PEER];
+      const manifest = JSON.parse(blob.text) as { readonly peerDependencies?: unknown };
+      const peer = corePeerOfManifest(manifest);
       peerCache.set(key, { at: now(), peer });
       return peer;
     } catch (error) {
@@ -204,7 +194,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
         ...(version.publishTimestamp === undefined ? {} : { publishTimestamp: version.publishTimestamp }),
         source: version.source,
         ...(version.engines === undefined ? {} : { engines: version.engines }),
-        compat: compatOf(peer),
+        compat: corePeerCompatOf(corePeerVerdictOf(peer, shellVersion)),
         ...(peer === undefined || peer === '' ? {} : { peer }),
         install: stateOf(installed, version.version, latest),
       };
