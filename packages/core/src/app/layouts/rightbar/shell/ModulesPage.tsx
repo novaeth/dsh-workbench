@@ -9,7 +9,16 @@ import { PanelFoot } from '@/shared/components/PanelFoot';
 import { BoardReadFailed } from '../board/BoardReadFailed';
 import styles from './ModulesPage.module.css';
 import { Button, RiskConfirmation } from '@deepseek-ai/dsh-client-ui-primitives';
-import { panelDropTarget, rowAtPoint, selectPanelRows, type PanelRow, type SelectableUsable } from '../board/board-selection';
+import { selectPanelRows, type PanelRow, type SelectableUsable } from '../board/board-selection';
+import {
+  boardDragCancelled,
+  boardDragDropped,
+  boardDragMoved,
+  boardDragStarted,
+  idleBoardDrag,
+  type BoardDragPhase,
+  type BoardDragStep,
+} from '../board/board-drag';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import { PanelGroupRows } from './PanelGroupRows';
 import { UnusableMark } from './UnusableMark';
@@ -19,26 +28,20 @@ import { useDragListeners } from '../board/use-drag-listeners';
 import type { PanelPluginUnit, PanelUnit } from '../../market/shared/use-panels';
 import type { PanelWriteBody } from './panel-write-body';
 
-interface DragState {
-  readonly from: number;
-  readonly over: number | null;
-  readonly at?: { readonly x: number; readonly y: number } | undefined;
-}
-
 function rowBoxes(list: HTMLUListElement | null): DOMRect[] {
   return list === null ? [] : Array.from(list.children).map((item) => item.getBoundingClientRect());
 }
 
-function rowClass(row: PanelRow, index: number, drag: DragState | null): string {
+function rowClass(row: PanelRow, index: number, drag: BoardDragPhase): string {
   const parts = [styles.row];
   if (!row.shown) parts.push(styles.rowOff);
-  if (drag !== null) parts.push(row.shown ? styles.rowDragging : styles.rowBlocked);
-  if (drag?.over === index) parts.push(styles.rowOver);
+  if (drag.kind === 'dragging') parts.push(row.shown ? styles.rowDragging : styles.rowBlocked);
+  if (drag.kind === 'dragging' && drag.over === index) parts.push(styles.rowOver);
   return parts.join(' ');
 }
 
-function gripClass(drag: DragState | null): string {
-  if (drag === null) return styles.grip;
+function gripClass(drag: BoardDragPhase): string {
+  if (drag.kind !== 'dragging') return styles.grip;
   return `${styles.grip} ${drag.over === null ? styles.gripBlocked : styles.gripDragging}`;
 }
 
@@ -80,7 +83,7 @@ function PanelRowItem({
   readonly t: Translate;
   readonly row: PanelRow;
   readonly index: number;
-  readonly drag: DragState | null;
+  readonly drag: BoardDragPhase;
   readonly handlers: DragHandlers;
   readonly tipEpoch: number;
   readonly busy: boolean;
@@ -90,7 +93,7 @@ function PanelRowItem({
   return (
     <li className={rowClass(row, index, drag)}>
       {row.shown && row.hasCard !== false ? (
-        <Tip key={tipEpoch} label={t('panels.dragHint')} disabled={drag !== null}>
+        <Tip key={tipEpoch} label={t('panels.dragHint')} disabled={drag.kind === 'dragging'}>
         <span
           className={gripClass(drag)}
           aria-hidden="true"
@@ -185,41 +188,31 @@ function useBoardDrag(input: {
   readonly write: (body: PanelWriteBody) => void;
 }) {
   const { t, carded, write } = input;
-  const [drag, setDrag] = useState<DragState | null>(null);
+  const [phase, setPhase] = useState<BoardDragPhase>(idleBoardDrag);
   const [tipEpoch, setTipEpoch] = useState(0);
   const listRef = useRef<HTMLUListElement | null>(null);
-  const dropTargetAt = (y: number): number | null =>
-    panelDropTarget(carded, rowAtPoint(rowBoxes(listRef.current), y));
-  const beginDrag = (index: number, x: number, y: number): void => {
-    if (carded[index]?.shown !== true) return;
-    setDrag({ from: index, over: index, at: { x, y } });
-  };
-  const trackDrag = (x: number, y: number): void => {
-    if (drag === null) return;
-    setDrag({ from: drag.from, over: dropTargetAt(y), at: { x, y } });
-  };
-  const settleDrag = (y: number): void => {
-    const from = drag?.from;
-    setDrag(null);
+  const boxesNow = (): DOMRect[] => rowBoxes(listRef.current);
+  const settle = (step: BoardDragStep): void => {
+    setPhase(step.phase);
     setTipEpoch((epoch) => epoch + 1);
-    if (from === undefined) return;
-    const moved = carded[from];
-    const over = dropTargetAt(y);
-    if (moved === undefined || over === null || over === from) return;
-    void write({ action: 'move', id: moved.id, index: over });
+    if (step.commit !== null) void write(step.commit);
   };
-  const cancelDrag = (): void => {
-    setDrag(null);
-    setTipEpoch((epoch) => epoch + 1);
+  const handlers: DragHandlers = {
+    begin: (index, x, y) => setPhase(boardDragStarted(carded, index, { x, y })),
+    move: (x, y) => setPhase((current) => boardDragMoved(carded, boxesNow(), current, { x, y })),
+    drop: (y) => settle(boardDragDropped(carded, boxesNow(), phase, y)),
+    cancel: () => {
+      setPhase(boardDragCancelled());
+      setTipEpoch((epoch) => epoch + 1);
+    },
   };
-  const handlers: DragHandlers = { begin: beginDrag, move: trackDrag, drop: settleDrag, cancel: cancelDrag };
-  useDragListeners(drag !== null, handlers);
-  const dragged = drag === null ? undefined : carded[drag.from];
+  useDragListeners(phase.kind === 'dragging', handlers);
+  const dragged = phase.kind === 'dragging' ? carded[phase.from] : undefined;
   const ghost =
-    drag?.at === undefined || dragged === undefined ? null : (
-      <DragGhost label={t(dragged.titleKey ?? dragged.id)} at={drag.at} />
+    phase.kind !== 'dragging' || phase.at === undefined || dragged === undefined ? null : (
+      <DragGhost label={t(dragged.titleKey ?? dragged.id)} at={phase.at} />
     );
-  return { drag, handlers, tipEpoch, listRef, ghost };
+  return { phase, handlers, tipEpoch, listRef, ghost };
 }
 
 export interface ModulesPageProps {
@@ -282,7 +275,7 @@ export function ModulesPage({
 
   const writeRow = (body: PanelWriteBody): void => void write(body);
 
-  const { drag, handlers, tipEpoch, listRef, ghost } = useBoardDrag({ t, carded, write });
+  const { phase, handlers, tipEpoch, listRef, ghost } = useBoardDrag({ t, carded, write });
 
   if (failed) {
     return <BoardReadFailed t={t} detail={detail} code={code} onRetry={onRetry} />;
@@ -298,14 +291,14 @@ export function ModulesPage({
       {empty ? <PanelEmpty t={t} onOpenMarket={onOpenMarket} /> : null}
 
       {carded.length === 0 ? null : (
-        <ul ref={listRef} className={`${styles.list}${drag === null ? '' : ` ${styles.listDragging}`}`}>
+        <ul ref={listRef} className={`${styles.list}${phase.kind === 'dragging' ? ` ${styles.listDragging}` : ''}`}>
         {carded.map((row, index) => (
           <PanelRowItem
             key={row.id}
             t={t}
             row={row}
             index={index}
-            drag={drag}
+            drag={phase}
             handlers={handlers}
             tipEpoch={tipEpoch}
             busy={busy}
