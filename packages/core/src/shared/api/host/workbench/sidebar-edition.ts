@@ -36,7 +36,7 @@ function documentOf(text: string) {
   return read.ok ? read.document : undefined;
 }
 
-function patchPathOf(deps: SidebarEditionDeps): string | null {
+export function patchPathOf(deps: SidebarEditionDeps): string | null {
   return deps.profileDir === null ? null : patchFilePathOf(deps.profileDir);
 }
 

@@ -9,6 +9,19 @@ import {
 } from '@dsh-workbench/shared/host-internal/data';
 import type { BrowserReadResult } from '../browser/index.js';
 
+export type SeamGap = 'browser-read' | 'command' | 'write';
+
+export function seamMissingOf(gap: SeamGap): string {
+  switch (gap) {
+    case 'browser-read':
+      return '没有执行缝，读不了浏览器';
+    case 'command':
+      return '没有执行缝，跑不了命令';
+    case 'write':
+      return '没有执行缝，写不了';
+  }
+}
+
 export function failure(code: DataErrorCode, message: string, extra: Partial<DataError> = {}): DataFailure {
   return { ok: false, error: { code, message, ...extra } };
 }

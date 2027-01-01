@@ -3,6 +3,7 @@ import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapt
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
+import { readExtensionOf } from '@dsh-workbench/shared/host-internal/adapters';
 
 export interface BrowserExtensionSource {
   readonly browserExtension?: ((ctx: DshHostContext) => BrowserExtension | undefined) | undefined;
@@ -15,14 +16,7 @@ export function browserExtensionInputOf(
   const read = runtime.browserExtension;
   if (read === undefined) return {};
   return {
-    extension: () => {
-      try {
-        return read(ctx);
-      } catch (error) {
-        hostLogOf(ctx).warn(`读取浏览器扩展目录失败：${String(error)}`);
-        return undefined;
-      }
-    },
+    extension: () => readExtensionOf(() => read(ctx), (message) => hostLogOf(ctx).warn(message)),
   };
 }
 

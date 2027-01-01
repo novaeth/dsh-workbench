@@ -2,27 +2,21 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { registerPromptText } from '@/shared/api/host/prompt/prompt-section';
-import { flowPacksOf, stepGuidanceOf, type StepGuidance } from './step-guidance';
+import { flowPacksOf, stepGuidanceFor } from './step-guidance';
 
 export const DIY_FLOW_SECTION = 'workbench:diy-flow';
 
-function guidanceOf(step: string): StepGuidance {
-  const guidance = stepGuidanceOf(step);
-  if (guidance === undefined) throw new Error(`流程步骤没有指引：${step}`);
-  return guidance;
-}
-
 function recordFollowUpTool(): string {
-  const guidance = guidanceOf('record');
+  const guidance = stepGuidanceFor('record');
   if (guidance.action !== 'record-prepare') throw new Error('record 步骤不是录制准备');
   return guidance.followUpTool;
 }
 
-const PLAN_TOOL = guidanceOf('plan').tool;
-const STEP_TOOL = guidanceOf('scan').tool;
-const RECORD_PREPARE_TOOL = guidanceOf('record').tool;
+const PLAN_TOOL = stepGuidanceFor('plan').tool;
+const STEP_TOOL = stepGuidanceFor('scan').tool;
+const RECORD_PREPARE_TOOL = stepGuidanceFor('record').tool;
 const RECORD_READ_TOOL = recordFollowUpTool();
-const RECORD_STOP_TOOL = guidanceOf('finish').tool;
+const RECORD_STOP_TOOL = stepGuidanceFor('finish').tool;
 const PROBE_PACK = flowPacksOf('probe').join('/');
 const BUILD_PACK = flowPacksOf('build').join('/');
 const PAGE_PACK = flowPacksOf('verify').join('/');

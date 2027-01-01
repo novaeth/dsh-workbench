@@ -250,10 +250,10 @@ function recordToolProblemsOf(input) {
   }
   if (
     !/export const DIY_FLOW_TEXT/u.test(input.prompt) ||
-    !/stepGuidanceOf\(/u.test(input.prompt) ||
+    !/stepGuidance(?:Of|For)\(/u.test(input.prompt) ||
     !/ends it/u.test(input.prompt)
   ) {
-    problems.push('DIY_FLOW_TEXT 没经 stepGuidanceOf 派生或没写结束录制流程');
+    problems.push('DIY_FLOW_TEXT 没经 stepGuidance 派生或没写结束录制流程');
   }
   if (/finish:\s*\[/u.test(input.step)) {
     problems.push('workbench_diy_step 仍能直接提交 finish 步（绕过 record_stop 清理）');

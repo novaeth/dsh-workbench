@@ -1,3 +1,4 @@
+import { assertPlanOriginOf } from './page-probe-types.js';
 import type { PlanStep, RequestPlan } from '../../contract/readers/data.js';
 import {
   DEFAULT_LOOP,
@@ -107,11 +108,7 @@ export function planPageScriptOf(
   plan: RequestPlan,
   prior: Readonly<Record<string, { readonly value: unknown }>> = {},
 ): string {
-  const originText = typeof plan.origin === 'string' ? plan.origin.trim() : '';
-  if (originText === '') {
-    throw new Error('这份计划还没解析站点：缺少 origin（只写 site 的计划要先经宿主解析）');
-  }
-  const origin = new URL(originText).origin;
+  const origin = new URL(assertPlanOriginOf(plan)).origin;
   const timeoutMs = plan.timeoutMs ?? PAGE_LIMITS.defaultTimeoutMs;
   const steps = plan.steps.map(stepLiteral).join(',\n');
   const lines = [

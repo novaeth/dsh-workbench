@@ -1,5 +1,5 @@
 import type { PresentationIntervention } from '../../../contract/long-task/presentation.js';
-import { interventionHasBody } from '../../../contract/long-task/presentation.js';
+import { assertInterventionHasBody } from '../../../contract/long-task/presentation.js';
 import type {
   HumanWaitOptions,
   HumanWaitPort,
@@ -97,9 +97,7 @@ export async function waitOn<S>(
   options: HumanWaitOptions,
 ): Promise<HumanWaitResult> {
   const node = assertWaitable(run, path);
-  if (!interventionHasBody(intervention)) {
-    throw new Error('要人处理时至少要给 hint、actions、fields 之一，否则人没法处理');
-  }
+  assertInterventionHasBody(intervention);
   const resolved = resolvedOptionsOf(options);
   const check = resolved.check;
   let errors = 0;

@@ -137,7 +137,7 @@ function createRecentSeatStore(options: {
       const rows = rowsOf(next.order, input.rows);
       const rowsChanged = !sameSeatRows(snapshot.rows, rows);
       const engaged = input.engaged ?? [];
-      const engagedChanged = !sameEngaged(snapshot.engaged, engaged);
+      const engagedChanged = !sameSeatOrder(snapshot.engaged, engaged);
       if (next === state && !rowsChanged && !engagedChanged) {
         return { snapshot, orderChanged: false, snapshotChanged: false };
       }
@@ -168,10 +168,6 @@ interface SessionSummaryPayload {
 
 const PENDING_EVENTS: ReadonlySet<string> = new Set(['approval/request', 'user-questions/request']);
 const PENDING_REFRESH_DELAY_MS = 25;
-
-function sameEngaged(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index]);
-}
 
 function sameSet(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
   if (left.size !== right.size) return false;

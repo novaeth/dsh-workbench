@@ -228,13 +228,9 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
       for (const file of seedRuntimeFiles({ root, home, packageRoot, log })) log(`自举写下 ${file}`);
       ensureLibsOpencliPeer();
       ensureVendorOpencliPeer();
-      try {
-        const upgraded = upgradeLegacyOpencliPlugins();
-        if (upgraded.linked.length > 0) {
-          log(logLineOf(`旧插件已并入用户 adapter 站点：${upgraded.linked.join('、')}`));
-        }
-      } catch (error) {
-        log(`旧插件升级没做成：${String(error)}`);
+      const upgraded = upgradeLegacyOpencliPlugins(log);
+      if (upgraded.linked.length > 0) {
+        log(logLineOf(`旧插件已并入用户 adapter 站点：${upgraded.linked.join('、')}`));
       }
       for (const dir of prependRuntimePath(paths)) log(`PATH 前插 ${dir}`);
       void seedWorkbenchToolchain(root, log, seam).then(

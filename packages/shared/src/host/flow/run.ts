@@ -1,5 +1,6 @@
 import { messageOf } from '../../contract/guards.js';
 import type { AiPort } from '../ai/port.js';
+import { AGENT_SCHEMA_MISSING_MESSAGE } from '../ai/types.js';
 import type { HumanWaitPort } from '../../contract/long-task/wait.js';
 import { HumanWaitUnavailableError } from '../../contract/long-task/wait.js';
 import { now as clockNow } from '../runtime/time.js';
@@ -204,7 +205,7 @@ function agentActionOf(
     const result = await runner.run(request, context.signal);
     if (result.stopReason !== 'completed') throw new Error(agentStopReasonText(result.stopReason));
     if (spec.schema !== undefined) {
-      if (result.value === undefined) throw new Error('agent 没给出符合格式的结论');
+      if (result.value === undefined) throw new Error(AGENT_SCHEMA_MISSING_MESSAGE);
       return result.value;
     }
     return result.text;

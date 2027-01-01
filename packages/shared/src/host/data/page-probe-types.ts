@@ -1,4 +1,4 @@
-import type { AuthLoss, RecipeAuth } from '../../contract/readers/data.js';
+import type { AuthLoss, RecipeAuth, RequestPlan } from '../../contract/readers/data.js';
 import { PAGE_LIMITS, PAGE_REF } from './page-probe-protocol.js';
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -81,4 +81,18 @@ export interface PageProbeContext {
   readonly method?: string | undefined;
   readonly contentType?: string | undefined;
   readonly names?: ReadonlySet<string>;
+}
+
+export const PLAN_ORIGIN_UNRESOLVED = '这份计划只写了 site，没经过宿主解析';
+
+export function planOriginMissingOf(plan: RequestPlan): boolean {
+  return typeof plan.origin !== 'string' || plan.origin.trim() === '';
+}
+
+export function assertPlanOriginOf(plan: RequestPlan): string {
+  const originText = typeof plan.origin === 'string' ? plan.origin.trim() : '';
+  if (originText === '') {
+    throw new Error('这份计划还没解析站点：缺少 origin（只写 site 的计划要先经宿主解析）');
+  }
+  return originText;
 }

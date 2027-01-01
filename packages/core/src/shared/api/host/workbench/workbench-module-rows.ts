@@ -1,13 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
-import { patchFilePathOf, writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
+import { writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
 import { setModuleRowsDisabled } from '@dsh-workbench/shared/host-internal/profile';
-import { workbenchWanted, type SidebarEditionDeps } from './sidebar-edition';
+import { patchPathOf, workbenchWanted, type SidebarEditionDeps } from './sidebar-edition';
 import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
-
-function patchPathOf(deps: SidebarEditionDeps): string | null {
-  return deps.profileDir === null ? null : patchFilePathOf(deps.profileDir);
-}
 
 function toggle(deps: SidebarEditionDeps, disabled: boolean): boolean {
   const path = patchPathOf(deps);

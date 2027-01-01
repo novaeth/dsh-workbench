@@ -15,10 +15,6 @@ export interface RecentSeatsClientState {
   readonly loaded: boolean;
 }
 
-function sameEngagedSet(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((id, index) => id === right[index]);
-}
-
 export interface RecentSeatsClientDeps {
   readonly read: () => Promise<RecentSeatsSnapshot | undefined>;
   readonly subscribeFact: (listener: () => void) => () => void;
@@ -48,7 +44,7 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
       previous.epoch === next.epoch &&
       sameSeatOrder(previous.order, next.order) &&
       sameSeatRows(previous.rows, next.rows) &&
-      sameEngagedSet(previous.engaged, next.engaged),
+      sameSeatOrder(previous.engaged, next.engaged),
   });
   let lastResource: ResourceState<RecentSeatsSnapshot> | undefined;
   let lastClient: RecentSeatsClientState = EMPTY_STATE;

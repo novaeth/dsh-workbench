@@ -9,7 +9,7 @@ import { createSessionLease } from './session-lease.js';
 import { submitPlanOf, type SubmitRun } from './submit-plan.js';
 import { prepareDataOf } from './data-prepare.js';
 import { sessionOf, writeSessionOf, type DataReaderOptions, type RuntimeDataReader } from './types.js';
-import { allFailure, answerFailureOf, asRecord, failure } from './result.js';
+import { allFailure, answerFailureOf, asRecord, failure, seamMissingOf } from './result.js';
 import { createChannelReader } from './channel.js';
 import { createScriptedPage, recipePageInput } from './scriptedPage.js';
 
@@ -51,7 +51,7 @@ export function createDataReader(options: DataReaderOptions = {}): RuntimeDataRe
     request: Extract<DataRequest, { kind: 'browser' }>,
     callOptions: DataCallOptions,
   ): Promise<DataResult<unknown>> {
-    if (options.seam === undefined) return failure('invalid-request', '没有执行缝，读不了浏览器');
+    if (options.seam === undefined) return failure('invalid-request', seamMissingOf('browser-read'));
     const open = callOptions.open ?? request.open;
     const page = await scriptedPage.run(options.seam as Seam, {
       script: request.script,

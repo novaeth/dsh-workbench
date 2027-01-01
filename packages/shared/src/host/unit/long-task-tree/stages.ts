@@ -9,7 +9,7 @@ import type {
   PresentationIntervention,
   PresentationLink,
 } from '../../../contract/long-task/presentation.js';
-import { interventionHasBody } from '../../../contract/long-task/presentation.js';
+import { assertInterventionHasBody } from '../../../contract/long-task/presentation.js';
 import { createLifetime } from '../../../lib/lifetime.js';
 import { epochOf } from '../../runtime/time.js';
 import { derive, hasFailedChild, hasOpenChild, statusOf } from './derive.js';
@@ -127,9 +127,7 @@ function needNode<S>(
 ): void {
   if (isTerminal(node.own)) throw new Error('阶段已经结束，不能再要人处理');
   if (activeWait(node)) throw new Error('阶段正在等待，不能再要人处理');
-  if (!interventionHasBody(intervention)) {
-    throw new Error('要人处理时至少要给 hint、actions、fields 之一，否则人没法处理');
-  }
+  assertInterventionHasBody(intervention);
   const at = host.now();
   if (node.startedAt === undefined) node.startedAt = at;
   node.own = 'waiting';

@@ -5,6 +5,7 @@ export * from '../host/adapters/adapter-shape.js';
 export * from '../host/adapters/adapter-types.js';
 export * from '../host/adapters/adapters.js';
 export * from '../host/adapters/browser-bridge.js';
+export * from '../host/adapters/extension-source.js';
 export * from '../host/adapters/plugin-declarations.js';
 export * from '../host/adapters/port-types.js';
 export * from '../host/adapters/runtime-preflight.js';

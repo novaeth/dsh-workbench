@@ -1,3 +1,5 @@
+export const FAILURE_UNNAMED_MESSAGE = '这一步没有成功，也没说为什么';
+
 export function writeResultForClient(value: unknown, code: string): unknown {
   if (typeof value !== 'object' || value === null) return value;
   const box = value as Record<string, unknown>;
@@ -9,7 +11,7 @@ export function writeResultForClient(value: unknown, code: string): unknown {
     ok: false,
     error: {
       code,
-      message: typeof text === 'string' && text.trim() !== '' ? text : '这一步没有成功，也没说为什么',
+      message: typeof text === 'string' && text.trim() !== '' ? text : FAILURE_UNNAMED_MESSAGE,
       ...(typeof detail === 'string' ? { detail } : {}),
     },
   };

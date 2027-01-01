@@ -9,6 +9,7 @@ import type {
   RequestPlan,
 } from '@dsh-workbench/shared';
 import { allSame, planResultsOf, scriptOfPlan } from '@dsh-workbench/shared/host';
+import { PLAN_ORIGIN_UNRESOLVED, planOriginMissingOf } from '@dsh-workbench/shared/host-internal/data';
 import { CHROME_MCP_RUNTIME } from './runtime-port.js';
 
 export interface McpDataReaderOptions {
@@ -65,9 +66,7 @@ export function createMcpDataReader(options: McpDataReaderOptions): DataReader {
       } catch (error) {
         return failed(error);
       }
-      if (request.origin === undefined || request.origin === '') {
-        return failed(new Error('这份计划只写了 site，没经过宿主解析'));
-      }
+      if (planOriginMissingOf(request)) return failed(new Error(PLAN_ORIGIN_UNRESOLVED));
       try {
         await options.call('browser_navigate', { url: request.origin });
         const value = await options.call('browser_evaluate', { script });

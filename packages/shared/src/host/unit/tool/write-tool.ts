@@ -1,7 +1,7 @@
 import { localizedStrictOf } from '../../../lib/localized.js';
 import { messageOf } from '../../../contract/guards.js';
 import type { ToolDefinition, ToolOutputDefinition, ToolRunContext } from '../../../contract/unit/module-context.js';
-import type { ApprovalCall, ApprovalDetail, ApprovalFacts, ApprovalVerdict } from './tool-approval.js';
+import { approvalTextOf, type ApprovalCall, type ApprovalDetail, type ApprovalFacts, type ApprovalText, type ApprovalVerdict } from './tool-approval.js';
 
 export type Parsed<T> =
   | { readonly kind: 'ok'; readonly value: T }
@@ -19,7 +19,7 @@ export function acceptAll<T>(value: T): Parsed<T> {
   return ok(value);
 }
 
-export type ToolApprovalText = ApprovalDetail | ((call: ApprovalCall) => ApprovalDetail);
+export type ToolApprovalText = ApprovalText;
 
 /**
  * 写工具的审批口径：解析拒绝与审批文案的共同来源。
@@ -143,14 +143,6 @@ export function parseDenyOf(
   return parsed.kind === 'refuse' ? parsed.reason : undefined;
 }
 
-function resolveText(
-  value: ToolApprovalText | undefined,
-  call: ApprovalCall,
-): ApprovalDetail | undefined {
-  if (value === undefined) return undefined;
-  return typeof value === 'function' ? value(call) : value;
-}
-
 function reasonOf(approval: ToolApproval, call: ApprovalCall, headline: ApprovalDetail): string {
   const declared = approval.reason;
   if (typeof declared === 'string') return declared;
@@ -164,15 +156,15 @@ function verdictOf(spec: ToolSpec<unknown, unknown>, call: ApprovalCall): Approv
   if (approval === undefined) return { kind: 'read' };
   const parsed = safeParse(spec, call.arguments);
   if (parsed.kind === 'refuse') return { kind: 'deny', reason: parsed.reason };
-  const headline = resolveText(approval.headline, call);
+  const headline = approvalTextOf(approval.headline, call);
   if (headline === undefined || localizedStrictOf(headline) === undefined) {
     return {
       kind: 'deny',
       reason: `${spec.name}: 这次调用的审批标题是空的，无法说清要做什么，先不要发起审批`,
     };
   }
-  const question = resolveText(approval.question, call) ?? headline;
-  const fallback = resolveText(approval.fallback, call) ?? headline;
+  const question = approvalTextOf(approval.question, call) ?? headline;
+  const fallback = approvalTextOf(approval.fallback, call) ?? headline;
   const preflight = spec.preflight;
   const ask: ApprovalVerdict = {
     kind: 'ask',
@@ -250,7 +242,7 @@ export function defineTools(
       const spec = specAt(call);
       const approval = spec?.approval;
       if (approval === undefined) return undefined;
-      return resolveText(approval.detail, call);
+      return approvalTextOf(approval.detail, call);
     },
   };
 }

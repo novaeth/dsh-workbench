@@ -236,7 +236,7 @@ export interface WriteApprovalOptions {
   readonly detail?: ApprovalText | undefined;
 }
 
-function resolveText(value: ApprovalText | undefined, call: ApprovalCall): ApprovalDetail | undefined {
+export function approvalTextOf(value: ApprovalText | undefined, call: ApprovalCall): ApprovalDetail | undefined {
   if (value === undefined) return undefined;
   return typeof value === 'function' ? value(call) : value;
 }
@@ -250,9 +250,9 @@ export function writeApprovalOf(options: WriteApprovalOptions): {
   return {
     needsApproval: (call) => {
       if (!named(call)) return { kind: 'read' };
-      const headline = resolveText(options.headline, call);
-      const question = resolveText(options.question, call) ?? headline;
-      const fallback = resolveText(options.fallback, call) ?? headline;
+      const headline = approvalTextOf(options.headline, call);
+      const question = approvalTextOf(options.question, call) ?? headline;
+      const fallback = approvalTextOf(options.fallback, call) ?? headline;
       if (question === undefined || fallback === undefined) {
         return {
           kind: 'deny',
@@ -268,6 +268,6 @@ export function writeApprovalOf(options: WriteApprovalOptions): {
         fallback,
       };
     },
-    approvalDetail: (call) => (named(call) ? resolveText(options.detail, call) : undefined),
+    approvalDetail: (call) => (named(call) ? approvalTextOf(options.detail, call) : undefined),
   };
 }

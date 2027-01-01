@@ -18,10 +18,6 @@ export function scriptOfPlan(
 ): string {
   const problem = planProblemOf(plan)[0];
   if (problem !== undefined) throw new Error(`${problem.path}: ${problem.problem}`);
-  const originText = typeof plan.origin === 'string' ? plan.origin.trim() : '';
-  if (originText === '') {
-    throw new Error('这份计划还没解析站点：缺少 origin（只写 site 的计划要先经宿主解析）');
-  }
   return planPageScriptOf(plan, prior);
 }
 

@@ -46,6 +46,16 @@ export function interventionHasBody(intervention: {
   return (intervention.fields ?? []).length > 0;
 }
 
+export function assertInterventionHasBody(intervention: {
+  readonly hint?: string | undefined;
+  readonly actions?: readonly unknown[] | undefined;
+  readonly fields?: readonly unknown[] | undefined;
+}): void {
+  if (!interventionHasBody(intervention)) {
+    throw new Error('要人处理时至少要给 hint、actions、fields 之一，否则人没法处理');
+  }
+}
+
 export function missingRequiredFieldsOf(
   fields: readonly PresentationInterventionField[],
   values: Readonly<Record<string, string>>,

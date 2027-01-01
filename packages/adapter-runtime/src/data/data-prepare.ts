@@ -4,13 +4,15 @@ import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
   allSame,
   callsProblemOf,
+  PLAN_ORIGIN_UNRESOLVED,
+  planOriginMissingOf,
   planProblemOf,
   recipeProblemOf,
   scriptOf,
   scriptOfMany,
   scriptOfPlan,
 } from '@dsh-workbench/shared/host-internal/data';
-import { allFailure, failure } from './result.js';
+import { allFailure, failure, seamMissingOf } from './result.js';
 
 
 export interface DataPrepareRecipeInput {
@@ -94,7 +96,7 @@ function prepareRecipe(
   if (input.mode === 'request' && recipe.request.method !== 'GET') {
     return rejected(failure('invalid-request', 'request 只读 GET；写走 submit'));
   }
-  if (seam === undefined) return rejected(failure('invalid-request', '没有执行缝，读不了浏览器'));
+  if (seam === undefined) return rejected(failure('invalid-request', seamMissingOf('browser-read')));
   return {
     ok: true,
     seam,
@@ -121,7 +123,7 @@ function prepareMany(
     return fail('这条配方只写了 site，没经过宿主解析');
   }
   if (recipe.request.method !== 'GET') return fail('requestMany 只读 GET；写走 submit');
-  if (seam === undefined) return fail('没有执行缝，读不了浏览器');
+  if (seam === undefined) return fail(seamMissingOf('browser-read'));
   try {
     return { ok: true, seam, script: scriptOfMany(recipe, calls) };
   } catch (error) {
@@ -136,13 +138,13 @@ function planRejectionOf(plan: RequestPlan, message: string): DataPrepareRejecti
 function planProblemRejectionOf(plan: RequestPlan): DataPrepareRejection<PlanResults> | undefined {
   const problem = planProblemOf(plan)[0];
   if (problem !== undefined) return planRejectionOf(plan, `${problem.path}: ${problem.problem}`);
-  if (plan.origin === undefined || plan.origin === '') return planRejectionOf(plan, '这份计划只写了 site，没经过宿主解析');
+  if (planOriginMissingOf(plan)) return planRejectionOf(plan, PLAN_ORIGIN_UNRESOLVED);
   return undefined;
 }
 
 function preparePlan(input: DataPreparePlanInput): DataPreparedScript | DataPrepareRejection<PlanResults> {
   const { plan, seam } = input;
-  if (seam === undefined) return planRejectionOf(plan, '没有执行缝，读不了浏览器');
+  if (seam === undefined) return planRejectionOf(plan, seamMissingOf('browser-read'));
   const invalid = planProblemRejectionOf(plan);
   if (invalid !== undefined) return invalid;
   try {
@@ -156,7 +158,7 @@ function prepareSubmitPlan(
   input: DataPrepareSubmitPlanInput,
 ): DataPreparedWritePlan | DataPrepareRejection<PlanResults> {
   const { plan, seam } = input;
-  if (seam === undefined) return planRejectionOf(plan, '没有执行缝，写不了');
+  if (seam === undefined) return planRejectionOf(plan, seamMissingOf('write'));
   if (input.idempotencyKey.trim() === '') return planRejectionOf(plan, 'submitPlan 要一个非空的幂等键');
   const invalid = planProblemRejectionOf(plan);
   if (invalid !== undefined) return invalid;

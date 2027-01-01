@@ -15,7 +15,7 @@ import type { ApiError, WriteFailure } from '../../api/workbench-client.js';
 import type { InstallFailure } from '../../contract/readers/command.js';
 import type { DiagArea } from '../../contract/blocker.js';
 import { WorkbenchDataError } from '../data/data-error.js';
-import { writeResultForClient } from './fs/write-result.js';
+import { FAILURE_UNNAMED_MESSAGE, writeResultForClient } from './fs/write-result.js';
 import type { DiagRecorder } from './diag/diag-records.js';
 import { firstLineOfText } from './diag/diag-text.js';
 import { hostLogOf } from '../../lib/log-line.js';
@@ -174,7 +174,7 @@ function diagCorrIdOf(
     subject: { route: input.route, ...(input.unit === undefined ? {} : { unit: input.unit }) },
     cause: {
       ...(input.failure.code === '' ? {} : { code: input.failure.code }),
-      message: firstLineOfText(input.failure.message) || '这一步没有成功，也没说为什么',
+      message: firstLineOfText(input.failure.message) || FAILURE_UNNAMED_MESSAGE,
     },
   });
   return made?.corrId;

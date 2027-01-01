@@ -13,6 +13,7 @@ import type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import type { DesktopBrowser } from '../runtime/browser-wake.js';
 import type { OpencliVersionVerdict } from '../self-update/version/version-probe.js';
 import type { ToolchainReport } from '../toolchain/toolchain-probe.js';
+import { PNPM_MISSING_WARNING } from '../toolchain/runtime-seed.js';
 import { cliRepairOf } from './cli-repair.js';
 import type { DiyPresetVerdict } from './diy-preset-health.js';
 import { canWarm, extensionDriftOf, type BridgeExec, type BridgeVerdict } from './preflight-bridge.js';
@@ -159,7 +160,7 @@ const toolchainRunner: PreflightStepRunner<PreflightToolchainInput> = {
       return halt('missing', toolchain.detail, 'install');
     }
     if (toolchain.pnpmProblem) {
-      seat.log('警告：没有找到可用的 pnpm。pnpm 是 dsh 的前置依赖；安装或更新模块时会失败。');
+      seat.log(PNPM_MISSING_WARNING);
     }
     return CONTINUE;
   },

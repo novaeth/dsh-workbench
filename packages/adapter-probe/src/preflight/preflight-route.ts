@@ -110,11 +110,7 @@ export function registerPreflight(input: {
   const installLogger = input.ctx.logger;
   const installLog =
     installLogger === undefined ? undefined : (message: string) => installLogger.warn?.(message);
-  try {
-    upgradeLegacyOpencliPlugins();
-  } catch (error) {
-    installLog?.(`旧插件升级没做成：${String(error)}`);
-  }
+  upgradeLegacyOpencliPlugins(installLog);
   const runtimeDsh = (): { version?: string; from?: string; profileDir?: string; log: string[] } => {
     const dir = profileDirOf(input.ctx);
     if (dir === null) return { log: ['profile: 取不到这份工作台的配置目录'] };

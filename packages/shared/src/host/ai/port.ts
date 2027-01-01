@@ -5,6 +5,7 @@ import { partsOf } from './parts.js';
 import { problemsOf } from './schema.js';
 import { now } from '../runtime/time.js';
 import {
+  AGENT_SCHEMA_MISSING_MESSAGE,
   aiError,
   type AgentOptions,
   type AiCapability,
@@ -151,7 +152,7 @@ export function createAiPort(initial: AiAdapter): AiPort {
         });
         if (request.schema === undefined) return done.text;
         if (done.value === undefined) {
-          throw aiError('schema-mismatch', 'agent 没给出符合格式的结论', { raw: done.text.slice(0, 2000) });
+          throw aiError('schema-mismatch', AGENT_SCHEMA_MISSING_MESSAGE, { raw: done.text.slice(0, 2000) });
         }
         const problems = problemsOf(done.value, request.schema, request.strict ?? false);
         if (problems.length > 0) {

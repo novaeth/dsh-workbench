@@ -75,6 +75,16 @@ export interface MarketLogging {
   readonly onUninstalled?: ((unit: string) => void) | undefined;
 }
 
+export function releaseInstallPortOf(
+  ports: Pick<MarketInstallPorts, 'installRelease'>,
+): (need: BinNeed, version?: string) => Promise<string> {
+  const install = ports.installRelease;
+  if (install === undefined) {
+    throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
+  }
+  return install;
+}
+
 export interface MarketWriteRuntime {
   readonly profileSupply: MarketProfileSupply;
   readonly installPorts: MarketInstallPorts;

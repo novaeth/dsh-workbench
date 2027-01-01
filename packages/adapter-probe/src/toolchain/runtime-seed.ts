@@ -236,9 +236,11 @@ export async function seedWorkbenchToolchain(
   if (hostLine !== '') {
     process.env.DSH_WB_PNPM = hostLine;
   } else {
-    log('警告：没有找到可用的 pnpm。pnpm 是 dsh 的前置依赖；安装或更新模块时会失败。');
+    log(PNPM_MISSING_WARNING);
   }
 }
+
+export const PNPM_MISSING_WARNING = '警告：没有找到可用的 pnpm。pnpm 是 dsh 的前置依赖；安装或更新模块时会失败。';
 
 export function seedRuntimeFiles(options: RuntimeSeedOptions): readonly string[] {
   const platform = options.platform;

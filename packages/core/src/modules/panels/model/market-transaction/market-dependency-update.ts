@@ -6,7 +6,7 @@ import {
 } from './market-dependency';
 import { dependencyStillBehind } from './market-verify';
 import { runInstallStep } from './market-pending-builds';
-import type { MarketWriteRuntime } from './market-runtime';
+import { releaseInstallPortOf, type MarketWriteRuntime } from './market-runtime';
 import type { InstallRunOptions } from './market-install-run';
 import type { ActionProgressReport, SupplyInstallOptions } from './market-types';
 import { releaseBinOf } from './market-needs-run';
@@ -29,10 +29,7 @@ async function updateReleaseBin(
   runtime: DependencyRuntime,
   input: DependencyRowInput,
 ): Promise<readonly SharedDependency[]> {
-  const { installRelease } = runtime.installPorts;
-  if (installRelease === undefined) {
-    throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
-  }
+  const installRelease = releaseInstallPortOf(runtime.installPorts);
   hostLogOf(runtime.logging).info(`重装发布产物：${need.name}`);
   await installRelease(need, input.targetVersion);
   await input.reprobe?.();

@@ -95,6 +95,8 @@ export interface AiResult {
 }
 
 /** 错误码：只增不删；认不出的码按失败处理。 */
+export const AGENT_SCHEMA_MISSING_MESSAGE = 'agent 没给出符合格式的结论';
+
 export type AiErrorCode =
   | 'no-model'
   | 'unsupported-input'

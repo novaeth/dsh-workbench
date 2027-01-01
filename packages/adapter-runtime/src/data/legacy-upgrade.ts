@@ -72,37 +72,42 @@ function adoptDirectory(source: string, dest: string): boolean {
   return true;
 }
 
-export function upgradeLegacyOpencliPlugins(): LegacyMigrationResult {
-  const oldSitesDir = join(isolatedHome(), '.opencli', 'plugins');
-  if (!existsSync(oldSitesDir)) return { linked: [], skipped: [] };
-  const oldRoot = linkTargetOf(oldSitesDir);
-  if (oldRoot === undefined) return { linked: [], skipped: [] };
-  const linked: string[] = [];
-  const skippedProblems: string[] = [];
-  for (const entry of readdirSync(oldSitesDir)) {
-    if (entry.startsWith('.')) continue;
-    const source = join(oldSitesDir, entry);
-    const dest = userAdapterSiteDir(entry);
-    try {
-      const stat = statAt(source);
-      if (stat === undefined) continue;
-      const adopted = stat.isSymbolicLink()
-        ? adoptLink(source, dest)
-        : stat.isDirectory()
-          ? adoptDirectory(source, dest)
-          : false;
-      if (adopted) linked.push(entry);
-      else skippedProblems.push(entry);
-    } catch {
-      skippedProblems.push(entry);
+export function upgradeLegacyOpencliPlugins(log?: (message: string) => void): LegacyMigrationResult {
+  try {
+    const oldSitesDir = join(isolatedHome(), '.opencli', 'plugins');
+    if (!existsSync(oldSitesDir)) return { linked: [], skipped: [] };
+    const oldRoot = linkTargetOf(oldSitesDir);
+    if (oldRoot === undefined) return { linked: [], skipped: [] };
+    const linked: string[] = [];
+    const skippedProblems: string[] = [];
+    for (const entry of readdirSync(oldSitesDir)) {
+      if (entry.startsWith('.')) continue;
+      const source = join(oldSitesDir, entry);
+      const dest = userAdapterSiteDir(entry);
+      try {
+        const stat = statAt(source);
+        if (stat === undefined) continue;
+        const adopted = stat.isSymbolicLink()
+          ? adoptLink(source, dest)
+          : stat.isDirectory()
+            ? adoptDirectory(source, dest)
+            : false;
+        if (adopted) linked.push(entry);
+        else skippedProblems.push(entry);
+      } catch {
+        skippedProblems.push(entry);
+      }
     }
-  }
-  if (!newSitesPointingInto(oldRoot)) {
-    try {
-      rmdirSync(oldSitesDir);
-    } catch {
-      skippedProblems.push('.opencli/plugins');
+    if (!newSitesPointingInto(oldRoot)) {
+      try {
+        rmdirSync(oldSitesDir);
+      } catch {
+        skippedProblems.push('.opencli/plugins');
+      }
     }
+    return { linked, skipped: skippedProblems };
+  } catch (error) {
+    log?.(`旧插件升级没做成：${String(error)}`);
+    return { linked: [], skipped: [] };
   }
-  return { linked, skipped: skippedProblems };
 }

@@ -13,6 +13,8 @@ export interface PlanProblem {
   readonly problem: string;
 }
 
+export { assertPlanOriginOf, PLAN_ORIGIN_UNRESOLVED, planOriginMissingOf } from './page-probe-types.js';
+
 export function planProblemOf(plan: RequestPlan): readonly PlanProblem[] {
   if (typeof plan !== 'object' || plan === null) {
     return [{ path: 'plan', problem: '计划要是一个对象' }];

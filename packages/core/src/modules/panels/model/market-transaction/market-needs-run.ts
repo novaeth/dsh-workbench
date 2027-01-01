@@ -4,7 +4,7 @@ import { isInstallableKind, isSupplyKind, needBehindOf, type BinNeed, type NeedS
 import { mergeInstallCommands, type InstallRunOptions } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
 import { runInstallStep } from './market-pending-builds';
-import type { MarketInstallPorts, MarketWriteRuntime } from './market-runtime';
+import { releaseInstallPortOf, type MarketInstallPorts, type MarketWriteRuntime } from './market-runtime';
 import { supplyStepError } from './market-install-error';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
 import { supplyUpdateStillBehind } from './market-verify';
@@ -211,11 +211,9 @@ export async function installMissingNeed(
   const { logger } = logging;
   const release = releaseNeedOf(input.declared, state.name);
   if (release !== undefined) {
-    if (installPorts.installRelease === undefined) {
-      throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
-    }
+    const installRelease = releaseInstallPortOf(installPorts);
     hostLogOf(logger).info(`装发布产物：${release.name}`);
-    await installPorts.installRelease(release);
+    await installRelease(release);
     return;
   }
   const need = (input.declared ?? []).find((item) => item.name === state.name);

@@ -3,7 +3,7 @@ import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createOpencli } from '../cli/index.js';
 import { DEFAULT_TIMEOUT_MS } from './http.js';
-import { failure } from './result.js';
+import { failure, seamMissingOf } from './result.js';
 import { dataErrorCodeOfFailure } from '../foundation/failure-facts.js';
 
 export function createCommandRead(options: {
@@ -21,7 +21,7 @@ export function createCommandRead(options: {
   };
   return async (request, callOptions) => {
     if (callOptions.signal?.aborted === true) return failure('aborted', '已停止', { pageCode: 'aborted' });
-    if (options.seam === undefined) return failure('invalid-request', '没有执行缝，跑不了命令');
+    if (options.seam === undefined) return failure('invalid-request', seamMissingOf('command'));
     if (request.adapter !== 'opencli') {
       return failure('invalid-request', `不认识的命令适配器：${request.adapter}`);
     }
