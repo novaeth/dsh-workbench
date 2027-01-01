@@ -1,3 +1,4 @@
+import { systemTimers, type ClockTimerFns } from '@dsh-workbench/shared';
 import {
   moduleVersionsCheckedAt,
   moduleVersionsChecking,
@@ -102,11 +103,11 @@ function documentVisible(): boolean {
   return typeof document === 'undefined' ? true : document.visibilityState !== 'hidden';
 }
 
-export function startMarketAutoCheck(): () => void {
+export function startMarketAutoCheck(clock: ClockTimerFns = systemTimers): () => void {
   const auto = createMarketAutoCheck({
-    now: () => Date.now(),
-    after: (ms, run) => globalThis.setTimeout(run, ms),
-    cancel: (id) => globalThis.clearTimeout(id as ReturnType<typeof setTimeout>),
+    now: () => clock.now(),
+    after: (ms, run) => clock.setTimeout(run, ms),
+    cancel: (id) => clock.clearTimeout(id),
     run: autoCheckRun,
     visible: documentVisible,
     lastCheckedAt: () => moduleVersionsCheckedAt(moduleVersionsValue()),

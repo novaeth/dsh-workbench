@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
 import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
-import { isNewerVersion, now } from '@dsh-workbench/shared/host-internal/runtime';
+import { isNewerVersion, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,
@@ -128,19 +128,19 @@ interface PendingRead<T> {
   readonly controller: AbortController;
 }
 
-function withTimeout<T>(work: Promise<T>, ms: number, controller: AbortController): Promise<T> {
+function withTimeout<T>(work: Promise<T>, ms: number, controller: AbortController, clock: ClockTimerFns): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = globalThis.setTimeout(() => {
+    const timer = clock.setTimeout(() => {
       controller.abort();
       reject(new Error('market read timeout'));
     }, ms);
     work.then(
       (value) => {
-        globalThis.clearTimeout(timer);
+        clock.clearTimeout(timer);
         resolve(value);
       },
       (error: unknown) => {
-        globalThis.clearTimeout(timer);
+        clock.clearTimeout(timer);
         reject(error);
       },
     );
@@ -262,8 +262,9 @@ export function createMarketLanding(
   journal: LandingJournal,
   facts: (signal?: AbortSignal) => Promise<MarketSnapshotFacts> | MarketSnapshotFacts,
   verify?: (targets: readonly string[], signal?: AbortSignal) => Promise<VerifyResult>,
+  clock: ClockTimerFns = systemTimers,
 ): MarketLanding {
-  let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
+  let timer: unknown | null = null;
   let stopped = false;
   let working = false;
   const verifyAttempts = new Map<string, number>();
@@ -272,7 +273,7 @@ export function createMarketLanding(
 
   const readFacts = async (): Promise<MarketSnapshotFacts> => {
     const pending = factsRead;
-    if (pending !== null) return withTimeout(pending.promise, FACTS_TIMEOUT_MS, pending.controller);
+    if (pending !== null) return withTimeout(pending.promise, FACTS_TIMEOUT_MS, pending.controller, clock);
     const controller = new AbortController();
     const created: PendingRead<MarketSnapshotFacts> = {
       promise: Promise.resolve().then(() => facts(controller.signal)),
@@ -282,7 +283,7 @@ export function createMarketLanding(
     completePending(created, () => {
       if (factsRead === created) factsRead = null;
     });
-    return withTimeout(created.promise, FACTS_TIMEOUT_MS, controller);
+    return withTimeout(created.promise, FACTS_TIMEOUT_MS, controller, clock);
   };
 
   const readVerify = async (
@@ -295,7 +296,7 @@ export function createMarketLanding(
         pending.targets.length === targets.length &&
         pending.targets.every((target, index) => target === targets[index])
       ) {
-        return withTimeout(pending.promise, VERIFY_TIMEOUT_MS, pending.controller);
+        return withTimeout(pending.promise, VERIFY_TIMEOUT_MS, pending.controller, clock);
       }
       await pending.promise.then(
         () => undefined,
@@ -312,30 +313,31 @@ export function createMarketLanding(
     completePending(created, () => {
       if (verifyRead === created) verifyRead = null;
     });
-    return withTimeout(created.promise, VERIFY_TIMEOUT_MS, controller);
+    return withTimeout(created.promise, VERIFY_TIMEOUT_MS, controller, clock);
   };
 
   let deadline = 0;
   const later = (): void => {
     if (stopped) return;
-    const wait = landingWaitMsOf(journal.query.landingView(), now(), verify !== undefined);
+    const at = clock.now();
+    const wait = landingWaitMsOf(journal.query.landingView(), at, verify !== undefined);
     if (!Number.isFinite(wait)) return;
-    const next = now() + Math.max(0, wait);
+    const next = at + Math.max(0, wait);
     if (timer !== null && deadline <= next) return;
-    if (timer !== null) globalThis.clearTimeout(timer);
+    if (timer !== null) clock.clearTimeout(timer);
     deadline = next;
-    timer = globalThis.setTimeout(
+    timer = clock.setTimeout(
       () => {
         timer = null;
         deadline = 0;
         void tick();
       },
-      Math.max(0, next - now()),
+      Math.max(0, next - clock.now()),
     );
   };
 
   const settle = async (): Promise<void> => {
-    const openedAt = now();
+    const openedAt = clock.now();
     const view = journal.query.landingView();
     journal.landing.stall(stalledWorkingOf(view, openedAt));
     journal.landing.exhaust(exhaustedLandingOf(view, openedAt), openedAt);
@@ -352,7 +354,7 @@ export function createMarketLanding(
     }
     const failed: LandingRead[] = [];
     const rest: LandingConclusion[] = [];
-    const at = now();
+    const at = clock.now();
     for (const read of attempts) {
       const entry = journal.query.activityOf(read.requestId);
       if (entry !== undefined && entry.landing === 'workbench') {
@@ -468,7 +470,7 @@ export function createMarketLanding(
       return () => {
         stopped = true;
         unsubscribe();
-        if (timer !== null) globalThis.clearTimeout(timer);
+        if (timer !== null) clock.clearTimeout(timer);
       };
     },
   };

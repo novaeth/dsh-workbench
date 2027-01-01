@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createManualTimers } from '@dsh-workbench/shared/testing';
 import type { ActivityEntry, MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { LandingView } from '@/shared/api/host/market/market-journal';
 import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
@@ -396,5 +397,22 @@ describe('市场落地规则（视图 + 时钟，不拉账本）', () => {
     const wait = landingWaitMsOf(viewOf({ entries: [entry] }), at);
     expect(wait).toBe(800);
     expect(landingAttemptsOf(viewOf({ entries: [entry] }), at + wait)).toHaveLength(1);
+  });
+});
+
+describe('时钟接缝', () => {
+  it('★ 注入时钟后手动推进即可落地，不靠全局假时钟', async () => {
+    const timers = createManualTimers();
+    const journal = createMarketJournal();
+    journal.write.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: timers.now() });
+    journal.write.landing('r1', undefined, undefined, undefined, timers.now());
+    const facts = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] });
+    const stop = createMarketLanding(journal, () => facts, undefined, timers).start();
+    for (let i = 0; i < 4; i += 1) {
+      timers.advance(900);
+      for (let j = 0; j < 8; j += 1) await Promise.resolve();
+    }
+    expect(journal.query.snapshot(facts).activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
+    stop();
   });
 });

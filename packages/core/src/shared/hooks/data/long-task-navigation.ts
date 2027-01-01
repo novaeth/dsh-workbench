@@ -1,3 +1,4 @@
+import { systemTimers, type TimerFns } from '@dsh-workbench/shared';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 
 export interface LongTaskNavigation {
@@ -13,7 +14,7 @@ export interface LongTaskNavigationRuntime {
   dispose(): void;
 }
 
-export function createLongTaskNavigationRuntime(): LongTaskNavigationRuntime {
+export function createLongTaskNavigationRuntime(timers: TimerFns = systemTimers): LongTaskNavigationRuntime {
   let navigation: LongTaskNavigation | null = null;
   return {
     set: (next) => {
@@ -34,7 +35,7 @@ export function createLongTaskNavigationRuntime(): LongTaskNavigationRuntime {
       const url = new URL(globalThis.location.href);
       url.searchParams.delete('wbLongTask');
       globalThis.history.replaceState(null, '', url);
-      globalThis.setTimeout(() => {
+      timers.setTimeout(() => {
         navigation?.openDetail(param.slice(0, cut), param.slice(cut + 1));
       }, 0);
     },

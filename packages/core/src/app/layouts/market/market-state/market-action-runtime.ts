@@ -1,5 +1,6 @@
 import type { MarketActionPayload, MarketJournalSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
+import { systemTimers, type ClockTimerFns } from '@dsh-workbench/shared';
 import type { Translate } from '@dsh-workbench/shared';
 import { factChannel } from '@/shared/hooks/data/fact-transport';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
@@ -310,7 +311,7 @@ export interface MarketActionBoot {
   start(): () => void;
 }
 
-export function createMarketActionBoot(t?: Translate): MarketActionBoot {
+export function createMarketActionBoot(t?: Translate, clock: ClockTimerFns = systemTimers): MarketActionBoot {
   const activeSlot = slot.current();
   const refresh = (): void => {
     factChannel.refresh(MARKET_FACT);
@@ -323,7 +324,7 @@ export function createMarketActionBoot(t?: Translate): MarketActionBoot {
     },
     toast: pushMarketToast,
     refresh,
-    now: () => Date.now(),
+    now: () => clock.now(),
   });
   const created = createMarketActionRuntime({
     query: async (requestId) => {
@@ -333,9 +334,9 @@ export function createMarketActionBoot(t?: Translate): MarketActionBoot {
     },
     toast: pushMarketToast,
     refresh,
-    after: (ms, run) => globalThis.setTimeout(run, ms),
-    cancel: (id) => globalThis.clearTimeout(id as ReturnType<typeof setTimeout>),
-    now: () => Date.now(),
+    after: (ms, run) => clock.setTimeout(run, ms),
+    cancel: (id) => clock.clearTimeout(id),
+    now: () => clock.now(),
     add,
   });
   runtime = created;
