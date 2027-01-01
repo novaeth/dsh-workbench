@@ -2,6 +2,7 @@ import { text, messageOf } from '../../contract/guards.js';
 import { patchFilePathOf } from '../patch/patch.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { ConfigSyncInput } from '../adapters/port-types.js';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
 import type {
   ConfigSyncApplyReply,
@@ -79,12 +80,7 @@ export function readPatchBlocks(
 }
 
 
-export interface ConfigSyncDeps {
-  readonly home: string;
-  readonly self: string;
-  readonly profileDir: string | null;
-  readonly reconcile?: (() => Promise<boolean | void>) | undefined;
-}
+export type ConfigSyncDeps = ConfigSyncInput;
 
 export function configSyncHandler(deps: ConfigSyncDeps): RouteHandler<ConfigSyncRouteReply> {
   return (search) => ({ ok: true, ...configSyncSnapshot(deps, search.get('source') ?? undefined) });

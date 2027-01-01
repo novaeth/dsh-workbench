@@ -2,7 +2,7 @@ import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
-import { readPluginSites, type PluginCommandSet } from './plugin-sites.js';
+import { readPluginSites, type PluginCommandSet, type ReadPluginSitesOptions } from './plugin-sites.js';
 
 export interface PluginCatalogSnapshot {
   readonly ok: boolean;
@@ -16,12 +16,10 @@ export interface PluginCatalog {
   snapshot(): PluginCatalogSnapshot;
 }
 
-export interface PluginCatalogOptions {
+export type PluginCatalogOptions = Omit<ReadPluginSitesOptions, 'seam' | 'platform'> & {
   readonly seam?: Seam | undefined;
-  readonly command: string;
-  readonly timeoutMs?: number | undefined;
   readonly platform?: HostOs | undefined;
-}
+};
 
 export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalog {
   let current: PluginCatalogSnapshot = {

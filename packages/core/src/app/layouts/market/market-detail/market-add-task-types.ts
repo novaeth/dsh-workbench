@@ -1,18 +1,8 @@
-import type {
-  BundleChange,
-  BundleInstalledPlugin,
-  BundleModulePayload,
-  BundleSupplyPayload,
-} from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { BundleInstallPayload, BundleSupplyPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketAddTaskFailure, MarketAddTaskLate } from './market-add-task-late';
 
-export interface MarketAddTaskOutcome {
-  readonly change: BundleChange;
-  readonly module: BundleModulePayload;
-  readonly supply: BundleSupplyPayload;
-  readonly plugin?: BundleInstalledPlugin | undefined;
-}
+export type MarketAddTaskOutcome = BundleInstallPayload;
 
 export type MarketAddTaskPhase = 'installing' | 'settled' | 'failed';
 

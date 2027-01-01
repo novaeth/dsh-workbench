@@ -5,7 +5,7 @@ import {
   provisionTargetOf,
 } from '@dsh-workbench/shared/host-internal/supply';
 import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/unit';
-import type { ProvisionActionSpec } from '@dsh-workbench/shared/host-internal/supply';
+import type { ProvisionActionSpec, ProvisionJournalIdentifiers } from '@dsh-workbench/shared/host-internal/supply';
 import type { BundleInstallOptions, MarketService, SupplyInstallOptions } from '../market-transaction/market-types';
 
 interface MarketWriteContext {
@@ -22,12 +22,7 @@ export interface MarketWriteIntent extends MarketWriteContext {
   readonly landing: LandingKind;
 }
 
-interface MarketWriteIdentifiers {
-  readonly id?: string | undefined;
-  readonly unit?: string | undefined;
-  readonly spec?: string | undefined;
-  readonly name?: string | undefined;
-}
+type MarketWriteIdentifiers = ProvisionJournalIdentifiers;
 
 export interface MarketWriteIntentInput
   extends Omit<MarketWriteIntent, 'verb' | 'kind' | 'landing' | 'target'>,

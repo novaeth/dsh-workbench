@@ -1,3 +1,4 @@
+import type { RuntimeBridgeStatus } from '@dsh-workbench/shared/contract/capabilities';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { bridgeIssuesInOrder } from '@dsh-workbench/shared/host-internal/runtime';
 import type { PreflightBridgeIssue } from '@dsh-workbench/shared/host-internal/supply';
@@ -76,12 +77,7 @@ export interface BridgeReport {
   readonly facts?: BridgeFacts;
 }
 
-export interface BridgeFacts {
-  readonly extension?: string;
-  readonly connectivityMs?: number;
-  readonly stale?: boolean;
-  readonly connected?: boolean;
-}
+export type BridgeFacts = RuntimeBridgeStatus;
 
 function factsOf(fields: Readonly<Record<string, unknown>>): BridgeFacts {
   const connectivity = fields['connectivity'];

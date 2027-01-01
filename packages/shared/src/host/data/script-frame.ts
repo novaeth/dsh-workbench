@@ -1,13 +1,9 @@
-import type { AuthLoss, CredentialPlace, RecipeAuth } from '../../contract/readers/data.js';
+import type { CredentialPlace } from '../../contract/readers/data.js';
+import type { ManyPageShared } from './page-probe-types.js';
 import { authOf, literal, needsToken, quote, runtimeLines, tokenLines } from './page-probe-auth.js';
 import { PAGE_CODE, pageRefusalScript } from './page-probe-protocol.js';
 
-export interface ScriptFrame {
-  readonly origin: string;
-  readonly auth?: RecipeAuth | undefined;
-  readonly authLoss?: AuthLoss | undefined;
-  readonly headers?: Readonly<Record<string, string>> | undefined;
-}
+export type ScriptFrame = ManyPageShared & { readonly origin: string };
 
 function queryTokenAppendOf(place: { readonly name: string }): string {
   return `(url.indexOf("?") === -1 ? "?" : "&") + ${quote(`${place.name}=`)} + encodeURIComponent(token)`;

@@ -1,13 +1,9 @@
 import { needsOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { Need, NeedProbeInput, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
+import type { ProbeUnitsOptions } from '@dsh-workbench/shared/host-internal/adapters';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 
-export interface UnitProbeOptions {
-  readonly seam: Seam;
-  readonly runtimeCommands: Readonly<Record<string, string>>;
-  readonly force: boolean;
-  readonly units: readonly NeedProbeInput[];
-}
+export type UnitProbeOptions = ProbeUnitsOptions & { readonly force: boolean };
 
 export interface UnitProbeDeps {
   readonly seam?: Seam | undefined;
