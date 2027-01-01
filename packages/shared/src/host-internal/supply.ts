@@ -41,6 +41,7 @@ export * from '../host/supply/package-entry.js';
 export * from '../host/supply/release-packages.generated.js';
 export * from '../host/supply/release/bin-release.js';
 export * from '../host/supply/release/generation-pointer.js';
+export * from '../host/supply/release/release-options.js';
 export * from '../host/supply/release/release-probe.js';
 export * from '../host/supply/release/self-update-marker.js';
 export * from '../host/supply/release/self-update-packages.js';

@@ -1,42 +1,19 @@
-import type { PluginRelease } from '@dsh-workbench/shared';
-import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
-import type { ReleasePartsCheck, TarballHead } from '@dsh-workbench/shared/host-internal/supply';
+import type { ReleaseProbe, TarballHead } from '@dsh-workbench/shared/host-internal/supply';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import { createReleaseProbe, parseLedgerVersion } from '@dsh-workbench/shared/host-internal/supply';
 
 export { isNewerVersion, parseLedgerVersion };
 
+type PublicCall<F> = F extends (options: infer O) => infer R
+  ? (options: Omit<O, 'cacheDir' | 'prefix'>) => R
+  : never;
+
 export interface ReleasePort {
-  latestVersion(options: {
-    readonly seam: Seam;
-    readonly name: string;
-    readonly registry: string;
-    readonly force?: boolean;
-    readonly prereleaseChannels?: readonly string[];
-  }): Promise<string | undefined>;
-  missingReleaseParts(options: {
-    readonly seam: Seam;
-    readonly name: string;
-    readonly registry: string;
-    readonly version: string;
-    readonly force?: boolean;
-    readonly rootReady?: boolean | undefined;
-  }): Promise<ReleasePartsCheck>;
-  probeRelease(options: {
-    readonly seam: Seam;
-    readonly package: string;
-    readonly registry?: string | undefined;
-    readonly force?: boolean;
-    readonly prereleaseChannels?: readonly string[];
-  }): Promise<PluginRelease | undefined>;
-  versionManifestOf(options: {
-    readonly seam: Seam;
-    readonly name: string;
-    readonly version: string;
-    readonly registry: string;
-    readonly force?: boolean;
-  }): Promise<Readonly<Record<string, unknown>> | undefined>;
-  reset(): void;
+  latestVersion: PublicCall<ReleaseProbe['latestVersion']>;
+  missingReleaseParts: PublicCall<ReleaseProbe['missingReleaseParts']>;
+  probeRelease: PublicCall<ReleaseProbe['probeRelease']>;
+  versionManifestOf: PublicCall<ReleaseProbe['versionManifestOf']>;
+  reset: ReleaseProbe['reset'];
 }
 
 export function createReleasePort(options: {

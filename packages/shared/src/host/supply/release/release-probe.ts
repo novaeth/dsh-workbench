@@ -20,12 +20,25 @@ import { authHeaderOf } from '../npm/npm-auth.js';
 import { createRegistryView, type RegistryView, type TimedCache } from '../npm/registry-view.js';
 import { candidatesOf } from '../../runtime/version/version-facts.js';
 import { parseLedgerVersion, parseVersion } from './release-versions.js';
+import type {
+  ReleaseLatestOptions as LatestVersionOptions,
+  ReleaseMissingPartsOptions as MissingPartsOptions,
+  ReleaseProbeOptions as ProbeReleaseOptions,
+  ReleaseVersionManifestOptions as VersionManifestOptions,
+} from './release-options.js';
 
 function cacheFlag(cacheDir: string | undefined): string {
   return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
 }
 
 export { parseLedgerVersion } from './release-versions.js';
+export type {
+  ReleaseLatestPublicOptions,
+  ReleaseMissingPartsPublicOptions,
+  ReleaseProbeOptions,
+  ReleaseProbePublicOptions,
+  ReleaseVersionManifestPublicOptions,
+} from './release-options.js';
 
 interface CacheEntry {
   readonly value: string | undefined;
@@ -166,47 +179,8 @@ export function createReleaseProbe(input: { readonly head?: TarballHead | undefi
   };
 }
 
-interface LatestVersionOptions {
-  readonly seam: Seam;
-  readonly name: string;
-  readonly registry: string;
-  readonly force?: boolean;
-  readonly prereleaseChannels?: readonly string[];
-  readonly cacheDir?: string | undefined;
-}
-
-interface VersionManifestOptions {
-  readonly seam: Seam;
-  readonly name: string;
-  readonly version: string;
-  readonly registry: string;
-  readonly force?: boolean;
-  readonly cacheDir?: string | undefined;
-}
-
 interface ManifestEntry {
   readonly value: Readonly<Record<string, unknown>> | undefined;
-}
-
-interface MissingPartsOptions {
-  readonly seam: Seam;
-  readonly name: string;
-  readonly registry: string;
-  readonly version: string;
-  readonly force?: boolean;
-  readonly cacheDir?: string | undefined;
-  readonly rootReady?: boolean | undefined;
-}
-
-interface ProbeReleaseOptions {
-  readonly seam: Seam;
-  readonly package: string;
-  readonly registry?: string | undefined;
-  readonly force?: boolean;
-  readonly check?: boolean;
-  readonly prereleaseChannels?: readonly string[];
-  readonly cacheDir?: string | undefined;
-  readonly prefix?: string | undefined;
 }
 
 export type RegistryPackageProbe =

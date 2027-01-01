@@ -22,6 +22,12 @@ import type { InstalledRoster } from '../supply/install/installed-module.js';
 import type { PostResource, RouteHandler, RouteTable } from '../runtime/http.js';
 import type { PluginSourceOptions, ResolvedPluginSource } from '../../contract/plugin-source.js';
 import type { ReleasePartsCheck } from '../supply/release/release-probe.js';
+import type {
+  ReleaseLatestPublicOptions,
+  ReleaseMissingPartsPublicOptions,
+  ReleaseProbePublicOptions,
+  ReleaseVersionManifestPublicOptions,
+} from '../supply/release/release-options.js';
 import type { BrowserBridgePort } from './browser-bridge.js';
 import type { UnitOwnedFace } from '../unit/face/unit-face.js';
 
@@ -67,39 +73,13 @@ export interface SupplyPluginInstallOptions {
   readonly pluginName?: string | undefined;
 }
 
-export interface SupplyLatestOptions {
-  readonly seam: Seam;
-  readonly name: string;
-  readonly registry: string;
-  readonly force?: boolean;
-  readonly prereleaseChannels?: readonly string[];
-}
+export type SupplyLatestOptions = ReleaseLatestPublicOptions;
 
-export interface SupplyMissingPartsOptions {
-  readonly seam: Seam;
-  readonly name: string;
-  readonly registry: string;
-  readonly version: string;
-  readonly force?: boolean;
-  readonly rootReady?: boolean | undefined;
-}
+export type SupplyMissingPartsOptions = ReleaseMissingPartsPublicOptions;
 
-export interface SupplyVersionManifestOptions {
-  readonly seam: Seam;
-  readonly name: string;
-  readonly version: string;
-  readonly registry: string;
-  readonly force?: boolean;
-}
+export type SupplyVersionManifestOptions = ReleaseVersionManifestPublicOptions;
 
-export interface SupplyProbeReleaseOptions {
-  readonly seam: Seam;
-  readonly package: string;
-  readonly registry?: string | undefined;
-  readonly force?: boolean;
-  readonly check?: boolean;
-  readonly prereleaseChannels?: readonly string[];
-}
+export type SupplyProbeReleaseOptions = ReleaseProbePublicOptions;
 
 export interface EnvSupplyPort {
   resolvePluginSource(
