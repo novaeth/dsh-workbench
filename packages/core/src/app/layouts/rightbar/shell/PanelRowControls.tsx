@@ -1,4 +1,5 @@
 import { createElement as h } from 'react';
+import type { PanelWriteBody } from './panel-write-body';
 import type { Translate } from '@dsh-workbench/shared';
 
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -27,7 +28,7 @@ export interface PanelRowControlsProps {
   readonly label: string;
   readonly kind?: PanelRowKind | undefined;
   readonly busy: boolean;
-  readonly onWrite: (body: Record<string, unknown>) => void;
+  readonly onWrite: (body: PanelWriteBody) => void;
 }
 
 export function PanelRowControls({

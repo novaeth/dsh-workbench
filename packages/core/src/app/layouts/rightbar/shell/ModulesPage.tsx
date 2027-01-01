@@ -17,6 +17,7 @@ import { PanelRowControls } from './PanelRowControls';
 import { useBoardSettle, panelBoardSignature } from '../../market/shared/panel-write';
 import { useDragListeners } from '../board/use-drag-listeners';
 import type { PanelPluginUnit, PanelUnit } from '../../market/shared/use-panels';
+import type { PanelWriteBody } from './panel-write-body';
 
 interface DragState {
   readonly from: number;
@@ -83,7 +84,7 @@ function PanelRowItem({
   readonly handlers: DragHandlers;
   readonly tipEpoch: number;
   readonly busy: boolean;
-  readonly onWrite: (body: Record<string, unknown>) => void;
+  readonly onWrite: (body: PanelWriteBody) => void;
   readonly onOpenMarket: () => void;
 }) {
   return (
@@ -181,7 +182,7 @@ function ResetConfirmation({
 function useBoardDrag(input: {
   readonly t: Translate;
   readonly carded: readonly PanelRow[];
-  readonly write: (body: Record<string, unknown>) => void;
+  readonly write: (body: PanelWriteBody) => void;
 }) {
   const { t, carded, write } = input;
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -267,7 +268,7 @@ export function ModulesPage({
     networkText: t('panels.failed'),
   });
 
-  const write = async (body: Record<string, unknown>): Promise<void> => {
+  const write = async (body: PanelWriteBody): Promise<void> => {
     setWriting(true);
     setWriteFailed(false);
     settle.begin();
@@ -279,7 +280,7 @@ export function ModulesPage({
     }
   };
 
-  const writeRow = (body: Record<string, unknown>): void => void write(body);
+  const writeRow = (body: PanelWriteBody): void => void write(body);
 
   const { drag, handlers, tipEpoch, listRef, ghost } = useBoardDrag({ t, carded, write });
 
