@@ -328,10 +328,10 @@ function tokenTableOf(file) {
     const fontSizes = Array.isArray(parsed.fontSizes)
       ? parsed.fontSizes.filter((one) => typeof one === 'number')
       : [];
-    if (dsw === undefined || wb === undefined) return null;
+    if (dsw === undefined || wb === undefined) return { kind: 'unreadable', detail: '清单缺少 dsw 或 wb 列表' };
     return { dsw, wb, fontSizes, source: typeof parsed.source === 'string' ? parsed.source : file };
-  } catch {
-    return null;
+  } catch (error) {
+    return { kind: 'unreadable', detail: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -340,10 +340,10 @@ export function tokensOf(modules, { tokensFile } = {}) {
   if (modules.length === 0) return { problems, note: null, dshTokens: null };
   const file = tokensFile ?? TOKEN_TABLE;
   const table = tokenTableOf(file);
-  if (table === null) {
+  if (table.kind === 'unreadable') {
     return {
       problems: [
-        `令牌清单读不到（${file}）：样式判据无法核对 --dsw-* / --wb-* 令牌名 —— 用 --tokens 指一份清单，或恢复仓内的 tokens.json`,
+        `令牌清单读不到（${file}）：${table.detail} —— 样式判据无法核对 --dsw-* / --wb-* 令牌名；用 --tokens 指一份清单，或恢复仓内的 tokens.json`,
       ],
       note: null,
       dshTokens: null,

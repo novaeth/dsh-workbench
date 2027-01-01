@@ -51,7 +51,7 @@ function configured() {
 export async function run(options = {}) {
   const { markers: extra, problems: configProblems } = configured();
   if (configProblems.length > 0) {
-    return verdictOf({ problems, notes: [`（${MARKERS_ENV} 形状不正确，本轮未扫描）`] });
+    return verdictOf({ problems: configProblems, notes: [`（${MARKERS_ENV} 形状不正确，本轮未扫描）`] });
   }
   const markers = [...BUILT_IN, ...extra];
   const publicPackages = scopedPackages(

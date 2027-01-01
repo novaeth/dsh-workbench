@@ -28,7 +28,7 @@ export async function run(options = {}) {
 
   const hidden = join(shell.dir, 'src.hidden');
   if (existsSync(hidden)) {
-    return verdictOf({ problems });
+    return verdictOf({ problems: [`上次未恢复干净：${hidden} 仍然存在，请手动改回名称后重新运行。`] });
   }
 
   const restore = () => {

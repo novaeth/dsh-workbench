@@ -48,21 +48,23 @@ function applicationOf(settled: Box | undefined): MarketWriteApplication {
   const change = boxOf(settled?.['change']);
   if (change === undefined) return {};
   const packageResult = boxOf(change['packageResult']);
-  const application = textOf(change['application']);
-  const errorCode = textOf(change['errorCode']);
-  const errorDetail = textOf(change['errorDetail']);
-  const command = textOf(packageResult?.['command']);
-  const output = textOf(packageResult?.['output']);
+  const out: { -readonly [Key in keyof MarketWriteApplication]: MarketWriteApplication[Key] } = {};
+  const entries: readonly [TextKey, string | undefined][] = [
+    ['application', textOf(change['application'])],
+    ['errorCode', textOf(change['errorCode'])],
+    ['errorDetail', textOf(change['errorDetail'])],
+    ['command', textOf(packageResult?.['command'])],
+    ['output', textOf(packageResult?.['output'])],
+  ];
+  for (const [key, value] of entries) {
+    if (value !== undefined) out[key] = value;
+  }
   const exitCode = numberOrNullOf(packageResult?.['exitCode']);
-  return {
-    ...(application === undefined ? {} : { application }),
-    ...(errorCode === undefined ? {} : { errorCode }),
-    ...(errorDetail === undefined ? {} : { errorDetail }),
-    ...(command === undefined ? {} : { command }),
-    ...(output === undefined ? {} : { output }),
-    ...(exitCode === undefined ? {} : { exitCode }),
-  };
+  if (exitCode !== undefined) out.exitCode = exitCode;
+  return out;
 }
+
+type TextKey = 'application' | 'errorCode' | 'errorDetail' | 'command' | 'output';
 
 function versionsOf(settled: Box | undefined): MarketWriteVersions {
   if (settled === undefined) return {};

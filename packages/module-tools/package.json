@@ -15,7 +15,8 @@
   "files": [
     "bin",
     "src",
-    "template-diy"
+    "template-diy",
+    "tokens.json"
   ],
   "publishConfig": {
     "access": "public"
