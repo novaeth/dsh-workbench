@@ -1,5 +1,5 @@
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
-import { promptlessProcessEnvOf } from '@dsh-workbench/shared/host-internal/platform';
+import { gitNoPromptProcessEnv } from './git-exec.js';
 
 export interface GitRunResult {
   readonly exitCode: number | null;
@@ -17,7 +17,7 @@ export interface GitRunOptions {
 export type GitRunner = (args: readonly string[], options?: GitRunOptions) => Promise<GitRunResult>;
 
 function promptlessEnv(): Readonly<Record<string, string>> {
-  return promptlessProcessEnvOf(process.env);
+  return gitNoPromptProcessEnv();
 }
 
 function resultOf(outcome: Awaited<ReturnType<Seam['run']>>): GitRunResult {

@@ -244,7 +244,7 @@ export function writeEntryHits() {
 
 export function hostCapabilityHits() {
   const hits = [];
-  const allowHostFiles = ['packages/core/src/shared/api/host/workbench/workbench-seam.ts', 'packages/shared/src/host/seam/'];
+  const allowHostFiles = ['packages/core/src/shared/api/host/workbench/workbench-seam.ts', 'packages/shared/src/host/seam/', 'packages/shared/src/testing/seam-fake.ts'];
   for (const file of hostFiles()) {
     if (allowed(file, allowHostFiles)) continue;
     const source = read(file);

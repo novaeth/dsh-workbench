@@ -43,16 +43,6 @@ export function stepGuidanceFor(step: string): StepGuidance {
   return guidance;
 }
 
-export function stepToolOf(step: string): string {
-  return stepGuidanceFor(step).tool;
-}
-
-export function stepFollowUpToolOf(step: string): string {
-  const guidance = stepGuidanceFor(step);
-  if (guidance.action !== 'record-prepare') throw new Error(`流程步骤没有下一步工具：${step}`);
-  return guidance.followUpTool;
-}
-
 export function flowPacksOf(step: string | null): readonly PackId[] {
   const guidance = stepGuidanceOf(step);
   if (guidance?.action !== 'step' || guidance.pack === undefined) return [];
