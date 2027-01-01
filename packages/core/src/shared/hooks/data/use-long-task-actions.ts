@@ -63,35 +63,37 @@ export function useLongTaskActions(t: Translate): LongTaskActions {
   };
 }
 
-export function longTaskRowPropsOf(
-  actions: LongTaskActions,
-  rowId: string,
-): {
+export type LongTaskActionKind = 'stop' | 'recheck' | 'answer';
+
+export interface LongTaskActionSlotState {
   readonly stopping: string | null;
   readonly stopFailed: string | null;
   readonly rechecking: string | null;
   readonly recheckFailed: string | null;
   readonly answering: string | null;
   readonly answerFailed: string | null;
-} {
-  const active = (current: string | null): string | null => (current === rowId ? rowId : null);
+}
+
+function longTaskSlotsOf(actions: LongTaskActions, rowId?: string): LongTaskActionSlotState {
+  const active = (current: string | null): string | null =>
+    current !== null && (rowId === undefined || current === rowId) ? current : null;
+  const failed = (kind: LongTaskActionKind, text: string | null): string | null =>
+    rowId === undefined ? text : actions.failedTextOf(rowId, kind);
   return {
     stopping: active(actions.stopping),
-    stopFailed: actions.failedTextOf(rowId, 'stop'),
+    stopFailed: failed('stop', actions.stopFailed),
     rechecking: active(actions.rechecking),
-    recheckFailed: actions.failedTextOf(rowId, 'recheck'),
+    recheckFailed: failed('recheck', actions.recheckFailed),
     answering: active(actions.answering),
-    answerFailed: actions.failedTextOf(rowId, 'answer'),
+    answerFailed: failed('answer', actions.answerFailed),
   };
 }
 
-export function longTaskActionProps(actions: LongTaskActions): {
-  readonly stopping: string | null;
-  readonly stopFailed: string | null;
-  readonly rechecking: string | null;
-  readonly recheckFailed: string | null;
-  readonly answering: string | null;
-  readonly answerFailed: string | null;
+export function longTaskRowPropsOf(actions: LongTaskActions, rowId: string): LongTaskActionSlotState {
+  return longTaskSlotsOf(actions, rowId);
+}
+
+export function longTaskActionProps(actions: LongTaskActions): LongTaskActionSlotState & {
   readonly onStop: LongTaskActions['stop'];
   readonly onRecheck: LongTaskActions['recheck'];
   readonly onAnswer: LongTaskActions['answer'];
@@ -99,17 +101,8 @@ export function longTaskActionProps(actions: LongTaskActions): {
   readonly onCopy: LongTaskActions['copy'];
   readonly copied: string | null;
 } {
-  const state = {
-    stopping: actions.stopping,
-    stopFailed: actions.stopFailed,
-    rechecking: actions.rechecking,
-    recheckFailed: actions.recheckFailed,
-    answering: actions.answering,
-    answerFailed: actions.answerFailed,
-  };
-
   return {
-    ...state,
+    ...longTaskSlotsOf(actions),
     onStop: actions.stop,
     onRecheck: actions.recheck,
     onAnswer: actions.answer,
