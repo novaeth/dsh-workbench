@@ -12,7 +12,7 @@ import type {
   MarketTargetId,
   ProgressReport,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { TERMINAL_STATUSES } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { isWorkbenchTarget, TERMINAL_STATUSES } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { landedResultOf, resultOf, type ActivityFailureInput } from './market-landing-book';
 
 export interface JournalStart {
@@ -56,10 +56,6 @@ const LEGACY_VERB: Readonly<Partial<Record<ActivityKind, MarketActionVerb>>> = {
 };
 
 const FAILURE_OUTPUT_LIMIT = 4000;
-
-function isWorkbenchActivity(entry: ActivityEntry): boolean {
-  return entry.target === 'workbench:self';
-}
 
 function revivableOf(entry: ActivityEntry): boolean {
   return entry.status === 'unconfirmed' && entry.failureCode === 'confirmation-failed';
@@ -188,14 +184,14 @@ export function createActivityLedger(deps: ActivityLedgerDeps): ActivityLedger {
     restore(saved) {
       activity = saved.map((entry) => {
         const backfilled = backfillEntry(entry);
-        return isWorkbenchActivity(backfilled) && backfilled.status === 'interrupted'
+        return isWorkbenchTarget(backfilled.target) && backfilled.status === 'interrupted'
           ? { ...backfilled, status: 'awaiting-landing' }
           : backfilled;
       });
     },
     interrupt() {
       activity = activity.map((entry) =>
-        isWorkbenchActivity(entry)
+        isWorkbenchTarget(entry.target)
           ? entry.status === 'working' || entry.status === 'awaiting-landing' || entry.status === 'interrupted'
             ? { ...entry, status: 'awaiting-landing' }
             : entry
@@ -241,7 +237,7 @@ export function createActivityLedger(deps: ActivityLedgerDeps): ActivityLedger {
         return {
           ...base,
           status: 'awaiting-landing',
-          ...(isWorkbenchActivity(entry) ? {} : { landingStartedAt: at }),
+          ...(isWorkbenchTarget(entry.target) ? {} : { landingStartedAt: at }),
           ...optionalOf('version', version),
           ...optionalOf('beforeVersion', beforeVersion),
           ...optionalOf('selfUpdateAt', selfUpdateAt),

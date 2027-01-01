@@ -15,6 +15,12 @@ export const MARKET_JOURNAL_ROUTE = 'panels/market/journal';
 
 export const MARKET_ACTION_ROUTE = 'panels/market/action';
 
+export const WORKBENCH_SELF_TARGET = 'workbench:self';
+
+export function isWorkbenchTarget(target: string): boolean {
+  return target === WORKBENCH_SELF_TARGET;
+}
+
 
 
 export type MarketTargetId = string;

@@ -5,6 +5,7 @@ import { progressCategoryOf } from '@dsh-workbench/shared/host-internal/text';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ProgressReport, ProgressStep } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { isWorkbenchTarget } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
@@ -111,7 +112,7 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
     }
     const { version, beforeVersion } = settlement.versions;
     const restart = (): void => {
-      if (journalTarget === 'workbench:self' || intent.kind === 'removing') return;
+      if (isWorkbenchTarget(journalTarget) || intent.kind === 'removing') return;
       journal.restartRequired({
         target: journalTarget,
         kind: restartKindOf(journalTarget),
@@ -126,7 +127,7 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
       if (change.application === 'restart-required') restart();
       return result;
     }
-    if (change.application === 'restart-required' && journalTarget !== 'workbench:self') {
+    if (change.application === 'restart-required' && !isWorkbenchTarget(journalTarget)) {
       journal.landed(requestId);
       restart();
       return result;

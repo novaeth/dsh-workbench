@@ -1,4 +1,5 @@
 import type { Translate } from '@dsh-workbench/shared';
+import { isWorkbenchTarget } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketDisplayState, MarketReadProblem } from '../market-rows/market-display';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
@@ -62,7 +63,7 @@ export function marketFailureSeatOf(input: {
 }): MarketFailureSeat {
   const { t, failure } = input;
   const selfUpdate =
-    failure.id === 'workbench:self' &&
+    isWorkbenchTarget(failure.id) &&
     (failure.failure === undefined || failure.code === 'write-failed');
   const selfUpdateExtras: FailureCardExtras = {
     actionLabel: t('panels.market.retry'),

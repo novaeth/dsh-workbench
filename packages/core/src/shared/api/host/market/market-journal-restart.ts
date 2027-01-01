@@ -1,6 +1,7 @@
 import { targetKindOf } from '@dsh-workbench/shared/host-internal/supply';
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ActivityEntry, RestartRequired } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { isWorkbenchTarget } from '@dsh-workbench/shared/contract/protocol/market-activity';
 
 export interface RestartRequiredInput {
   readonly target: string;
@@ -61,7 +62,7 @@ export function createRestartBook(deps: RestartBookDeps): RestartBook {
     interrupt(activity) {
       const adding: RestartRequired[] = [];
       for (const entry of activity) {
-        if (entry.status !== 'awaiting-landing' || entry.kind === 'removing' || entry.target === 'workbench:self') continue;
+        if (entry.status !== 'awaiting-landing' || entry.kind === 'removing' || isWorkbenchTarget(entry.target)) continue;
         if (restart.some((record) => record.target === entry.target)) continue;
         if (adding.some((record) => record.target === entry.target)) continue;
         adding.push({

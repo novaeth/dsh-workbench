@@ -1,4 +1,4 @@
-import type { ActivityKind, LandingKind, MarketActionVerb } from '../../../contract/protocol/market-activity.js';
+import { WORKBENCH_SELF_TARGET, type ActivityKind, type LandingKind, type MarketActionVerb } from '../../../contract/protocol/market-activity.js';
 import type { ProvisionAction } from '../../../contract/workbench-contract.js';
 import type { InstallRoute } from '../../../contract/protocol/market-index.js';
 import { nonEmptyStringsOf, recordOf } from '../../../contract/guards.js';
@@ -38,7 +38,7 @@ const UNIT_JOURNAL: ProvisionJournalTarget = { kind: 'prefixed', prefix: 'unit',
 const SPEC_JOURNAL: ProvisionJournalTarget = { kind: 'spec' };
 const SHARED_JOURNAL: ProvisionJournalTarget = { kind: 'prefixed', prefix: 'shared', field: 'id' };
 const PLUGIN_JOURNAL: ProvisionJournalTarget = { kind: 'prefixed', prefix: 'plugin', field: 'name' };
-const WORKBENCH_JOURNAL: ProvisionJournalTarget = { kind: 'fixed', target: 'workbench:self' };
+const WORKBENCH_JOURNAL: ProvisionJournalTarget = { kind: 'fixed', target: WORKBENCH_SELF_TARGET };
 const FOLLOWUP_JOURNAL: ProvisionJournalTarget = { kind: 'prefixed', prefix: 'followup', field: 'id' };
 
 function targetedSpec<const A extends ProvisionAction>(

@@ -10,6 +10,7 @@ import type {
   LandingKind,
   MarketSnapshotFacts,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { isWorkbenchTarget } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type {
   LandingConclusion,
   LandingRead,
@@ -47,16 +48,12 @@ function versionCaughtUp(installed: string, latest: string): boolean {
   return !isNewerVersion(latest, installed);
 }
 
-function isWorkbenchEntry(entry: ActivityEntry): boolean {
-  return entry.target === 'workbench:self';
-}
-
 function landingBaseOf(entry: ActivityEntry): number {
   return entry.landingStartedAt ?? entry.startedAt;
 }
 
 function exhaustedOf(entry: ActivityEntry, at: number): boolean {
-  if (isWorkbenchEntry(entry)) return false;
+  if (isWorkbenchTarget(entry.target)) return false;
   const attempts = entry.landingAttempts ?? 0;
   return attempts >= LANDING_MAX_ATTEMPTS || at - landingBaseOf(entry) >= LANDING_MAX_AGE_MS;
 }
@@ -67,7 +64,7 @@ function workbenchWaitOf(entry: ActivityEntry, at: number): number {
 }
 
 function delayOf(entry: ActivityEntry, at: number): number {
-  if (isWorkbenchEntry(entry)) {
+  if (isWorkbenchTarget(entry.target)) {
     return Math.max(0, (entry.lastLandingAt ?? entry.startedAt) + workbenchWaitOf(entry, at) - at);
   }
   const attempts = entry.landingAttempts ?? 0;
@@ -81,14 +78,14 @@ export function landingWaitMsOf(view: LandingView, at: number, canVerify = true)
     if (entry.status === 'working') {
       wait = Math.min(
         wait,
-        isWorkbenchEntry(entry)
+        isWorkbenchTarget(entry.target)
           ? workbenchWaitOf(entry, at)
           : Math.max(0, entry.startedAt + WORKING_MAX_AGE_MS - at),
       );
       continue;
     }
     if (entry.status !== 'awaiting-landing' || view.runningLanding.has(entry.target)) continue;
-    if (isWorkbenchEntry(entry)) {
+    if (isWorkbenchTarget(entry.target)) {
       wait = Math.min(wait, workbenchWaitOf(entry, at));
       continue;
     }
@@ -112,13 +109,13 @@ export function landingAttemptsOf(view: LandingView, at: number): LandingRead[] 
 
 export function exhaustedLandingOf(view: LandingView, at: number): string[] {
   return view.entries
-    .filter((entry) => entry.status === 'awaiting-landing' && !isWorkbenchEntry(entry) && exhaustedOf(entry, at))
+    .filter((entry) => entry.status === 'awaiting-landing' && !isWorkbenchTarget(entry.target) && exhaustedOf(entry, at))
     .map((entry) => entry.requestId);
 }
 
 export function stalledWorkingOf(view: LandingView, at: number): string[] {
   return view.entries
-    .filter((entry) => entry.status === 'working' && !isWorkbenchEntry(entry) && at - entry.startedAt >= WORKING_MAX_AGE_MS)
+    .filter((entry) => entry.status === 'working' && !isWorkbenchTarget(entry.target) && at - entry.startedAt >= WORKING_MAX_AGE_MS)
     .map((entry) => entry.requestId);
 }
 

@@ -1,4 +1,5 @@
 import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { WORKBENCH_SELF_TARGET } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
   selfUpdateMark,
   selfUpdateNote,
@@ -10,7 +11,7 @@ import { finalizeRow } from './market-row-finalize';
 import type { MarketHint, MarketNote, MarketRow } from './market-row-types';
 import { updateBlockHintOf } from './market-update-verdict';
 
-export const WORKBENCH_ROW_ID = 'workbench:self';
+export const WORKBENCH_ROW_ID = WORKBENCH_SELF_TARGET;
 
 export const WORKBENCH_TITLE_KEY = 'panels.market.workbenchName';
 
