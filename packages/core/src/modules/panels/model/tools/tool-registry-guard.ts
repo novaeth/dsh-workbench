@@ -1,7 +1,7 @@
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host-internal/dsh';
 import { portOf } from '@/kernel/host/host-ports';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf } from '@/kernel/host/tool-output-budget';
-import type { PanelsToolDescriptor } from './tool-descriptor';
+import type { AnyPanelsToolDescriptor, PanelsToolDescriptor } from './tool-descriptor';
 
 export function toolRegistryOf(ctx: DshHostContext, skip: string): DshToolRegistry | undefined {
   const tools = ctx.get('tools') as DshToolRegistry | undefined;
@@ -62,18 +62,17 @@ export function readOnlyToolOf(
 
 export function panelsToolDefinitionOf<Runtime>(
   descriptor: PanelsToolDescriptor<Runtime>,
-  runtime?: Runtime,
+  runtime: Runtime,
 ): DshToolDefinition {
-  const deps = runtime as Runtime;
   return {
     name: descriptor.name,
     description:
-      typeof descriptor.description === 'function' ? descriptor.description(deps) : descriptor.description,
+      typeof descriptor.description === 'function' ? descriptor.description(runtime) : descriptor.description,
     parameters:
-      typeof descriptor.parameters === 'function' ? descriptor.parameters(deps) : descriptor.parameters,
+      typeof descriptor.parameters === 'function' ? descriptor.parameters(runtime) : descriptor.parameters,
     output: descriptor.output,
     async execute(raw: unknown, exec) {
-      return descriptor.execute(raw, exec, deps);
+      return descriptor.execute(raw, exec, runtime);
     },
   };
 }
@@ -90,9 +89,26 @@ export function readOnlyPanelsToolOf<Runtime>(
 
 export function panelsToolDefinitionsOf<Runtime>(
   descriptors: readonly PanelsToolDescriptor<Runtime>[],
-  runtime?: Runtime,
+  runtime: Runtime,
 ): DshToolDefinition[] {
   return descriptors.map((descriptor) => panelsToolDefinitionOf(descriptor, runtime));
+}
+
+export interface ToolFamilySpec<Runtime, Deps> {
+  readonly descriptors: readonly PanelsToolDescriptor<Runtime>[];
+  readonly runtimeOf: (ctx: DshHostContext, deps: Deps) => Runtime;
+}
+
+export interface ErasedToolFamily<Deps> {
+  readonly descriptors: readonly AnyPanelsToolDescriptor[];
+  readonly definitionsOf: (ctx: DshHostContext, deps: Deps) => readonly DshToolDefinition[];
+}
+
+export function defineFamily<Runtime, Deps>(spec: ToolFamilySpec<Runtime, Deps>): ErasedToolFamily<Deps> {
+  return {
+    descriptors: spec.descriptors,
+    definitionsOf: (ctx, deps) => panelsToolDefinitionsOf(spec.descriptors, spec.runtimeOf(ctx, deps)),
+  };
 }
 
 export function objectSchemaOf(

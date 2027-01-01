@@ -1,12 +1,15 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host-internal/dsh';
 import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/longtask';
+import type { MarketToolRuntime } from '../market-routes/market-tool-support';
+import type { DiyToolRuntime } from '../diy/diy-tools';
+import type { PanelToolRuntime } from './tools';
 import type { DebugStore, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import type { ValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { PanelsToolDescriptor, AnyPanelsToolDescriptor, LongTaskRunsLookup } from './tool-descriptor';
+import type { AnyPanelsToolDescriptor, LongTaskRunsLookup } from './tool-descriptor';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
-import { panelsToolDefinitionsOf, registerDefinitions, withToolRegistry } from './tool-registry-guard';
+import { defineFamily, registerDefinitions, withToolRegistry, type ToolFamilySpec } from './tool-registry-guard';
 import { panelToolDescriptors } from './tools';
 import { marketToolDescriptors } from '../market-routes/market-tools';
 import { planToolDescriptors } from '../flow/plan';
@@ -78,25 +81,24 @@ export interface PanelsToolSurfaceDeps {
 export interface PanelsToolFamilyEntry {
   readonly family: PanelsToolFamilyId;
   readonly descriptors: readonly AnyPanelsToolDescriptor[];
-  readonly runtimeOf: (ctx: DshHostContext, deps: PanelsToolSurfaceDeps) => unknown;
+  readonly definitionsOf: (ctx: DshHostContext, deps: PanelsToolSurfaceDeps) => readonly DshToolDefinition[];
   readonly enabledOf?: (ctx: DshHostContext) => boolean;
 }
 
-function marketRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): unknown {
+function marketRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): MarketToolRuntime {
+  const gateway = deps.marketSourceGateway;
   return {
     ctx,
     market: deps.market,
     readPrereleaseChannels: deps.readPrereleaseChannels,
-    ...(deps.marketSourceGateway === undefined
-      ? {}
-      : { sources: deps.marketSourceGateway, readSources: () => deps.marketSourceGateway?.read() }),
+    ...(gateway === undefined ? {} : { sources: gateway, readSources: () => gateway.read() }),
     ...(deps.categories === undefined
       ? {}
       : { categories: deps.categories, readCategories: deps.categories }),
   };
 }
 
-function diyRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): unknown {
+function diyRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): DiyToolRuntime {
   return diyToolRuntimeOf(ctx, {
     market: deps.market,
     panels: deps.panels,
@@ -106,7 +108,7 @@ function diyRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): unknown
   });
 }
 
-function panelRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): unknown {
+function panelRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): PanelToolRuntime {
   return {
     ctx,
     panels: deps.panels,
@@ -114,49 +116,47 @@ function panelRuntimeOf(ctx: DshHostContext, deps: PanelsToolSurfaceDeps): unkno
   };
 }
 
+function surfaceFamily<Runtime>(
+  family: PanelsToolFamilyId,
+  spec: ToolFamilySpec<Runtime, PanelsToolSurfaceDeps>,
+  enabledOf?: (ctx: DshHostContext) => boolean,
+): PanelsToolFamilyEntry {
+  return { family, ...defineFamily(spec), ...(enabledOf === undefined ? {} : { enabledOf }) };
+}
+
 export const PANELS_TOOL_SURFACE: readonly PanelsToolFamilyEntry[] = [
-  {
-    family: 'toolbox',
+  surfaceFamily('toolbox', {
     descriptors: toolboxToolDescriptors,
     runtimeOf: (ctx, deps) => ({ ctx, toolbox: deps.toolbox }),
-  },
-  { family: 'diag', descriptors: diagToolDescriptors, runtimeOf: (ctx) => ({ ctx }) },
-  { family: 'diagnoseLog', descriptors: diagnoseLogToolDescriptors, runtimeOf: (ctx) => ({ ctx }) },
-  { family: 'panel', descriptors: panelToolDescriptors, runtimeOf: panelRuntimeOf },
-  { family: 'market', descriptors: marketToolDescriptors, runtimeOf: marketRuntimeOf },
-  { family: 'diy', descriptors: diyToolSlotDescriptors('inspect'), runtimeOf: diyRuntimeOf },
-  {
-    family: 'surface',
-    descriptors: surfaceToolDescriptors,
-    runtimeOf: (ctx) => surfaceToolRuntimeOf(ctx),
-  },
-  { family: 'diy', descriptors: diyToolSlotDescriptors('recon'), runtimeOf: diyRuntimeOf },
-  { family: 'spec', descriptors: specToolDescriptors, runtimeOf: (ctx) => specToolRuntimeOf(ctx) },
-  { family: 'logs', descriptors: logToolDescriptors, runtimeOf: (ctx) => logToolRuntimeOf(ctx) },
-  {
-    family: 'browser',
-    descriptors: browserToolDescriptors,
-    runtimeOf: (ctx, deps) => browserToolRuntimeOf(ctx, deps.state.record),
-    enabledOf: browserBridgeOn,
-  },
-  {
-    family: 'debug',
+  }),
+  surfaceFamily('diag', { descriptors: diagToolDescriptors, runtimeOf: (ctx) => ({ ctx }) }),
+  surfaceFamily('diagnoseLog', { descriptors: diagnoseLogToolDescriptors, runtimeOf: (ctx) => ({ ctx }) }),
+  surfaceFamily('panel', { descriptors: panelToolDescriptors, runtimeOf: panelRuntimeOf }),
+  surfaceFamily('market', { descriptors: marketToolDescriptors, runtimeOf: marketRuntimeOf }),
+  surfaceFamily('diy', { descriptors: diyToolSlotDescriptors('inspect'), runtimeOf: diyRuntimeOf }),
+  surfaceFamily('surface', { descriptors: surfaceToolDescriptors, runtimeOf: (ctx) => surfaceToolRuntimeOf(ctx) }),
+  surfaceFamily('diy', { descriptors: diyToolSlotDescriptors('recon'), runtimeOf: diyRuntimeOf }),
+  surfaceFamily('spec', { descriptors: specToolDescriptors, runtimeOf: (ctx) => specToolRuntimeOf(ctx) }),
+  surfaceFamily('logs', { descriptors: logToolDescriptors, runtimeOf: (ctx) => logToolRuntimeOf(ctx) }),
+  surfaceFamily(
+    'browser',
+    { descriptors: browserToolDescriptors, runtimeOf: (ctx, deps) => browserToolRuntimeOf(ctx, deps.state.record) },
+    browserBridgeOn,
+  ),
+  surfaceFamily('debug', {
     descriptors: debugToolDescriptors,
     runtimeOf: (ctx, deps) => debugToolRuntimeOf(ctx, deps.debug),
-  },
-  { family: 'diy', descriptors: diyToolSlotDescriptors('manage'), runtimeOf: diyRuntimeOf },
-  {
-    family: 'build',
+  }),
+  surfaceFamily('diy', { descriptors: diyToolSlotDescriptors('manage'), runtimeOf: diyRuntimeOf }),
+  surfaceFamily('build', {
     descriptors: buildToolDescriptors,
     runtimeOf: (ctx) => buildToolRuntimeOf(ctx, { resolve: diyResolveOf(ctx) }),
-  },
-  {
-    family: 'gate',
+  }),
+  surfaceFamily('gate', {
     descriptors: gateToolDescriptors,
     runtimeOf: (ctx, deps) => gateToolRuntimeOf(ctx, { resolve: diyResolveOf(ctx) }, deps.state.gates),
-  },
-  {
-    family: 'publish',
+  }),
+  surfaceFamily('publish', {
     descriptors: publishToolDescriptors,
     runtimeOf: (ctx, deps) =>
       publishToolRuntimeOf(ctx, {
@@ -165,44 +165,43 @@ export const PANELS_TOOL_SURFACE: readonly PanelsToolFamilyEntry[] = [
         previewOf: deps.previewOf,
         inferredAuthorOf: deps.inferredAuthorOf,
       }),
-  },
-  {
-    family: 'plan',
+  }),
+  surfaceFamily('plan', {
     descriptors: planToolDescriptors,
     runtimeOf: (ctx, deps) => ({ ctx, runs: deps.diyRuns }),
-  },
-  {
-    family: 'step',
+  }),
+  surfaceFamily('step', {
     descriptors: stepToolDescriptors,
     runtimeOf: (ctx, deps) => ({
       ctx,
       runs: deps.diyRuns,
       ...(deps.moduleDirectoryOf === undefined ? {} : { moduleDirectoryOf: deps.moduleDirectoryOf }),
     }),
-  },
-  {
-    family: 'record',
-    descriptors: recordToolDescriptors,
-    enabledOf: browserRecordOn,
-    runtimeOf: (ctx, deps) =>
-      recordToolRuntimeOf(
-        ctx,
-        deps.record,
-        deps.state.live,
-        deps.state.record,
-        deps.recordFlow,
-        deps.deployment,
-        deps.state.held,
-      ),
-  },
-  {
-    family: 'longTask',
+  }),
+  surfaceFamily(
+    'record',
+    {
+      descriptors: recordToolDescriptors,
+      runtimeOf: (ctx, deps) =>
+        recordToolRuntimeOf(
+          ctx,
+          deps.record,
+          deps.state.live,
+          deps.state.record,
+          deps.recordFlow,
+          deps.deployment,
+          deps.state.held,
+        ),
+    },
+    browserRecordOn,
+  ),
+  surfaceFamily('longTask', {
     descriptors: longTaskToolDescriptors,
     runtimeOf: (ctx, deps) => ({
       ctx,
       ...(deps.longTaskRuns === undefined ? {} : { longTaskRuns: deps.longTaskRuns }),
     }),
-  },
+  }),
 ];
 
 function familiesOf(
@@ -227,33 +226,25 @@ export function panelsToolDescriptorsOf(): readonly AnyPanelsToolDescriptor[] {
   return PANELS_TOOL_FAMILY_IDS.flatMap((id) => PANELS_TOOL_FAMILIES[id]);
 }
 
-interface PanelsToolSurfaceEntry {
-  readonly descriptors: readonly AnyPanelsToolDescriptor[];
-  readonly runtime: unknown;
-}
-
 export function compilePanelsToolSurface(
   ctx: DshHostContext,
   skip: string,
-  entries: readonly PanelsToolSurfaceEntry[],
+  entries: readonly PanelsToolFamilyEntry[],
+  deps: PanelsToolSurfaceDeps,
 ): Array<() => void> {
   return withToolRegistry(ctx, skip, (tools) =>
-    entries.flatMap((entry) => {
-      const descriptors = entry.descriptors as readonly PanelsToolDescriptor<unknown>[];
-      return registerDefinitions(tools, panelsToolDefinitionsOf(descriptors, entry.runtime));
-    }),
+    entries.flatMap((entry) => registerDefinitions(tools, entry.definitionsOf(ctx, deps))),
   );
 }
 
 function surfaceEntriesOf(
   ctx: DshHostContext,
-  deps: PanelsToolSurfaceDeps,
   families?: readonly PanelsToolFamilyId[],
-): readonly PanelsToolSurfaceEntry[] {
+): readonly PanelsToolFamilyEntry[] {
   const wanted = families === undefined ? undefined : new Set(families);
   return PANELS_TOOL_SURFACE.filter(
     (entry) => (wanted === undefined || wanted.has(entry.family)) && (entry.enabledOf?.(ctx) ?? true),
-  ).map((entry) => ({ descriptors: entry.descriptors, runtime: entry.runtimeOf(ctx, deps) }));
+  );
 }
 
 export function registerPanelsToolSurface(
@@ -261,5 +252,5 @@ export function registerPanelsToolSurface(
   deps: PanelsToolSurfaceDeps,
   families?: readonly PanelsToolFamilyId[],
 ): Array<() => void> {
-  return compilePanelsToolSurface(ctx, '跳过面板工具注册', surfaceEntriesOf(ctx, deps, families));
+  return compilePanelsToolSurface(ctx, '跳过面板工具注册', surfaceEntriesOf(ctx, families), deps);
 }

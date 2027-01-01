@@ -338,7 +338,7 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
       return { change: outcome.change, text: describeWorkbenchUpdate(outcome.change) };
     },
   },
-  ...(marketSourcesToolDescriptors as readonly PanelsToolDescriptor<MarketToolRuntime>[]),
-  ...(marketCategoriesToolDescriptors as readonly PanelsToolDescriptor<MarketToolRuntime>[]),
-  ...(marketSourceToolDescriptors as readonly PanelsToolDescriptor<MarketToolRuntime>[]),
+  ...marketSourcesToolDescriptors,
+  ...marketCategoriesToolDescriptors,
+  ...marketSourceToolDescriptors,
 ];
