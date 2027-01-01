@@ -1,5 +1,6 @@
 import { faultPromptOf, firstLineOf, primaryBridgeIssueOf } from '@dsh-workbench/shared';
 import type {
+  Deployment,
   PromptFacts,
   PromptProblem,
   RuntimeProfile,
@@ -49,7 +50,7 @@ export interface FixCardData {
   readonly prompt?: string;
 }
 
-export type GateDeployment = 'desktop' | 'web';
+export type GateDeployment = Deployment;
 
 export interface GateFacts {
   readonly deployment: GateDeployment;

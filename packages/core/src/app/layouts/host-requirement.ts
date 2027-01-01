@@ -1,4 +1,4 @@
-import { requirementVersionText } from '@dsh-workbench/shared';
+import { requirementVersionText, type Deployment } from '@dsh-workbench/shared';
 import { clientSurface } from '@/shared/api/platform/client';
 import { hostSurfaceValue } from '@/shared/hooks/runtime/use-runtime-capabilities';
 
@@ -6,7 +6,7 @@ export type HostActionKey =
   | 'panels.market.needsHostAction.desktop'
   | 'panels.market.needsHostAction.dsh';
 
-export function deploymentOf(): 'desktop' | 'web' {
+export function deploymentOf(): Deployment {
   return hostSurfaceValue()?.deployment ?? clientSurface().deployment;
 }
 
