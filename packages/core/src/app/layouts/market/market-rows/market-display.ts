@@ -33,7 +33,7 @@ import type { MarketSection } from '../market-sections/market-sections';
 import type { PanelHint } from '../../panel-hint';
 import { checkingRow, removedRow, restartRequiredRow, unconfirmedRow } from './market-row-finalize';
 import type { MarketRow } from './market-row-types';
-import { pendingRowOf, withPinnedRow, type Pending } from './market-pending-rows';
+import { pendingRequestIdsOf, pendingRowOf, withPinnedRow, type Pending } from './market-pending-rows';
 import type { MarketNameMap } from './market-names';
 import { marketSections } from '../market-sections/market-sections';
 import { originTargetOf, rowIdOfEntry, specTargetOwnedBy, targetIdOfRow } from '../market-state/market-target';
@@ -61,8 +61,7 @@ function noticeReasonOf(code: string): MarketNoticeReason {
 function pendingSupersedesEntry(entry: ActivityEntry, pending: Pending | null | undefined): boolean {
   if (pending === null || pending === undefined) return false;
   if (rowIdOfEntry(entry) !== pending.id) return false;
-  if (pending.requestId !== undefined && entry.requestId === pending.requestId) return false;
-  return pending.requestIds?.includes(entry.requestId) !== true;
+  return !pendingRequestIdsOf(pending).includes(entry.requestId);
 }
 
 export { emptyMarketSnapshot } from '../display/market-empty-snapshot';

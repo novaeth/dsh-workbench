@@ -27,6 +27,11 @@ export interface Pending {
   readonly requestIds?: readonly string[] | undefined;
 }
 
+export function pendingRequestIdsOf(pending: Pending): readonly string[] {
+  if (pending.requestIds !== undefined && pending.requestIds.length > 0) return pending.requestIds;
+  return pending.requestId === undefined ? [] : [pending.requestId];
+}
+
 export function holdOf(pending: Pending | null, application: string | undefined): HeldRow | undefined {
   if (pending === null || pending.row === undefined) return undefined;
   if (application !== 'applied') return undefined;

@@ -7,7 +7,7 @@ import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import { fetchMarketAction, fetchMarketJournal } from '@/shared/hooks/data/market-queries';
 import type { MarketRowAction } from '../market-rows/market-rows';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
-import type { Pending } from '../market-rows/market-pending-rows';
+import { pendingRequestIdsOf } from '../market-rows/market-pending-rows';
 import { actionToastOf, addTaskTextsOf } from './market-action-text';
 import { adoptableAddOf, adoptableActionsOf } from './market-action-adoption';
 import { rowIdOfEntry } from './market-target';
@@ -78,11 +78,6 @@ function outcomeOf(payload: MarketActionPayload): QueryOutcome {
   return { kind: 'settled', succeeded: payload.entry?.status === 'succeeded' };
 }
 
-function pendingIdsOf(pending: Pending): readonly string[] {
-  if (pending.requestIds !== undefined && pending.requestIds.length > 0) return pending.requestIds;
-  return pending.requestId === undefined ? [] : [pending.requestId];
-}
-
 export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): MarketActionRuntime {
   const groups = new Map<string, ActionGroup>();
   let retryAttempts = 0;
@@ -132,7 +127,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   function clearPendingOf(group: ActionGroup): void {
     const pending = marketTransientFacts().pending;
     if (pending === null) return;
-    const ids = pendingIdsOf(pending);
+    const ids = pendingRequestIdsOf(pending);
     if (ids.length === 0) return;
     const ours = new Set(group.records.map((record) => record.requestId));
     if (ids.every((id) => ours.has(id))) setMarketPending(null);

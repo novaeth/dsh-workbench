@@ -6,7 +6,7 @@ import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protoco
 import type { MarketFailure } from '../market-rows/market-row-types';
 import { selfUpdateFailureCardOf } from '../failure/market-problem-card';
 import { selfUpdateNote, selfUpdateStop } from './market-settle';
-import type { Pending } from '../market-rows/market-pending-rows';
+import { pendingRequestIdsOf, type Pending } from '../market-rows/market-pending-rows';
 import { releaseMarketActionRecords } from './market-action-runtime';
 
 const TOLD_KEY = 'dsh-workbench.market.selfUpdate.told';
@@ -66,7 +66,7 @@ export function useSettleHold(input: {
     const key = `${stopKind}:${stopCause ?? ''}:${stopFix ?? ''}:${stopVersion ?? ''}:${id}`;
     if (stopRef.current === key) return;
     stopRef.current = key;
-    const requestIds = pending?.requestIds ?? (pending?.requestId === undefined ? [] : [pending.requestId]);
+    const requestIds = pending === null ? [] : pendingRequestIdsOf(pending);
     releaseMarketActionRecords(requestIds);
     setPending(null);
     const note = selfUpdateNote(
