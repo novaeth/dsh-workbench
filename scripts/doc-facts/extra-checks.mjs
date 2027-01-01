@@ -408,3 +408,17 @@ export function approvalBudgets() {
   }
   return findings;
 }
+
+export function archPaths() {
+  const file = 'ARCHITECTURE.md';
+  const text = readText(file);
+  const findings = [];
+  for (const match of text.matchAll(/`(app\/[A-Za-z0-9_./-]+)`/g)) {
+    const token = match[1];
+    if (existsSync(join(ROOT, 'packages/core/src', token))) continue;
+    findings.push(
+      finding(file, lineOfIndex(text, match.index), `\`${token}\` 在仓库里不存在`, '改成当前路径，或从 owner 表里删掉不复存在的路径'),
+    );
+  }
+  return findings;
+}
