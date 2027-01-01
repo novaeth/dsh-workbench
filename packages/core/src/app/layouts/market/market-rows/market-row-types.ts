@@ -1,6 +1,6 @@
 import type { BundleVersionList, ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { InstallFailure, MarketBlockedSource, MarketLevel } from '@dsh-workbench/shared';
+import type { InstallFailure, MarketBlockedSource, MarketLevel, MarketNotice } from '@dsh-workbench/shared';
 import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { ActivityFailureCode, ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { FailureCardExtras, FailureCardModel } from '../failure/failure-card-text';
@@ -150,6 +150,7 @@ export interface MarketRow {
   readonly state: MarketState;
   readonly stateToken?: MarketRowToken | undefined;
   readonly level?: MarketLevel;
+  readonly notice?: MarketNotice | undefined;
   readonly noticeKey?: string;
   readonly noticeParams?: Readonly<Record<string, string>>;
   readonly actions: readonly MarketRowAction[];

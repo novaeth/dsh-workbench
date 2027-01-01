@@ -173,6 +173,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
     expect(
       badgeOf([
         row('a', {
+          notice: 'version-needs-workbench-version',
           noticeKey: 'panels.market.notice.needsWorkbenchVersion',
           noticeParams: { version: '1.6', runtime: '1.5.6' },
           state: 'installed',

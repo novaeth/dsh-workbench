@@ -106,8 +106,8 @@ function signalsOf(seed: ResolvedRowSeed): MarketRowSignal[] {
   if (seed.stateToken === 'pluginVersionMismatch') signals.push('needs-reinstall');
   if (
     seed.state === 'older-on-disk' ||
-    seed.noticeKey === 'panels.market.notice.needsWorkbench' ||
-    seed.noticeKey === 'panels.market.notice.needsWorkbenchVersion'
+    seed.notice === 'version-needs-workbench' ||
+    seed.notice === 'version-needs-workbench-version'
   ) {
     signals.push('needs-workbench-update');
   }
@@ -247,6 +247,7 @@ export function decisionFieldsOf(
 ) {
   const updateDependency = decision.fix.action === 'update-dep';
   return {
+    notice: decision.notices[0],
     noticeKey: noticeKeyOf(decision),
     noticeParams: noticeParamsOf(decision),
     displayToken: displayTokenOf(decision),

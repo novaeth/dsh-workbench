@@ -1,5 +1,6 @@
 import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { WORKBENCH_SELF_TARGET } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { MARKET_NOTICE_KEY, type MarketNotice } from '@dsh-workbench/shared';
 import {
   selfUpdateMark,
   selfUpdateNote,
@@ -123,14 +124,14 @@ export function workbenchRow(
           ? 'installed'
           : 'outdated';
   const level = rowState === 'installed' ? 'usable' : 'attention';
-  const blockedNotice =
+  const blockedNotice: MarketNotice | undefined =
     blocked === undefined
       ? undefined
       : blocked.kind === 'needs-workbench'
-        ? 'panels.market.notice.needsWorkbench'
+        ? 'version-needs-workbench'
         : blocked.kind === 'incompatible'
-          ? 'panels.market.notice.needsDsh'
-          : 'panels.market.notice.unverifiedVersion';
+          ? 'version-needs-host'
+          : 'version-unverified';
   return finalizeRow({
     id: WORKBENCH_ROW_ID,
     kind: 'workbench',
@@ -139,11 +140,16 @@ export function workbenchRow(
     ...(rowState === 'installed' ? {} : { level }),
     ...(older ? { stateToken: 'pendingRestartState' } : {}),
     ...(older
-      ? { noticeKey: 'panels.market.notice.restartRollback', noticeParams: { version: version.installed } }
+      ? {
+          notice: 'restart-rollback',
+          noticeKey: MARKET_NOTICE_KEY['restart-rollback'],
+          noticeParams: { version: version.installed },
+        }
       : blockedNotice === undefined
         ? {}
         : {
-            noticeKey: blockedNotice,
+            notice: blockedNotice,
+            noticeKey: MARKET_NOTICE_KEY[blockedNotice],
             ...(blocked?.requirements === undefined || blocked.runtimeVersion === undefined
               ? {}
               : {
