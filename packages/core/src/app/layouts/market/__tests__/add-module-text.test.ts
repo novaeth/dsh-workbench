@@ -19,7 +19,7 @@ describe('添加模块浮层：引导与规格名字', () => {
     expect(specNameOf('git+https://github.com/acme/wallet-ui.git#main')).toBe('wallet-ui');
     expect(specNameOf('/Users/me/workbench-module-y')).toBe('workbench-module-y');
     expect(specNameOf('https://r.example/pkg-1.0.0.tgz')).toBe('pkg-1.0.0');
-    expect(specNameOf('@scope/name@1.2.3')).toBeUndefined();
+    expect(specNameOf('@scope/name@1.2.3')).toBe('@scope/name');
     for (const language of ['zh', 'en'] as const) {
       expect(dictionaries[language]['panels.market.add.unknownModule'] ?? '').not.toBe('');
     }

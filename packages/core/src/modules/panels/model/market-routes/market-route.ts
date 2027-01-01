@@ -1,4 +1,4 @@
-import { localSpecPathOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { installSpecPackageOf, localSpecPathOf, messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstallFailure, PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
 import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
@@ -13,7 +13,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/data';
 import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
 import { profileBundlesOf, recordPendingBuilds } from '@dsh-workbench/shared/host-internal/profile';
-import { marketSpecPackage, rosterOf, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
+import { rosterOf, storeMismatchIn } from '@dsh-workbench/shared/host-internal/supply';
 import { type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
@@ -71,10 +71,7 @@ export interface BundleInstallDeps {
 
 export function bundleNameOf(change: BundleChange, spec: string): string {
   if (change.bundle !== undefined && change.bundle !== '') return change.bundle;
-  const inPath = marketSpecPackage(spec);
-  if (inPath !== undefined) return inPath;
-  const version = spec.lastIndexOf('@');
-  return version > 0 ? spec.slice(0, version) : spec;
+  return installSpecPackageOf(spec) ?? spec;
 }
 
 function installedPluginName(spec: string, pkg: string, files: PluginFiles | undefined): string | undefined {

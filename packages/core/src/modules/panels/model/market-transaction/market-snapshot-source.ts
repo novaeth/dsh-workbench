@@ -5,7 +5,7 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
+import { installSpecPackageOf, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
 import { marketSnapshotPluginOf } from '@dsh-workbench/shared/host-internal/profile';
 import { readUserRegistries } from '@dsh-workbench/shared/host-internal/supply';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
@@ -41,21 +41,10 @@ export interface MarketSnapshotSource {
   verify(targets: readonly string[]): Promise<readonly { readonly target: string; readonly installed: boolean }[]>;
 }
 
-const SPEC_PATH = 'path:/';
-const ARTIFACT_DIR = 'artifacts/';
-
 function specPackageOf(target: string): string | undefined {
   const spec = targetBodyOfKind(target, 'spec');
   if (spec === undefined) return undefined;
-  const at = spec.indexOf(SPEC_PATH);
-  if (at !== -1) {
-    const artifact = spec.slice(at + SPEC_PATH.length).replace(/\/+$/u, '');
-    const dir = artifact.startsWith(ARTIFACT_DIR) ? artifact.slice(ARTIFACT_DIR.length) : artifact;
-    return dir === '' ? undefined : dir;
-  }
-  const version = spec.lastIndexOf('@');
-  const name = version > 0 ? spec.slice(0, version) : spec;
-  return name === '' ? undefined : name;
+  return installSpecPackageOf(spec);
 }
 
 function specInstalled(target: string, modules: readonly ProfileModule[]): boolean {

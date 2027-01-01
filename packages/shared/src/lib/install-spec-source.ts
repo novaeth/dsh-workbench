@@ -1,4 +1,6 @@
 import { gitAddressOf } from './git-address.js';
+import { gitInstallPackageOf } from './git-install-spec.js';
+
 
 const PACKED_ARTIFACT = /\.(?:tgz|tar\.gz|tar)$/i;
 const LOCAL_PREFIX = /^(?:link:|file:)/;
@@ -94,4 +96,55 @@ export function installSpecSourceOf(spec: string): InstallSpecSource {
 export function localSpecPathOf(spec: string): string | undefined {
   const source = installSpecSourceOf(spec);
   return source.kind === 'local' ? source.localPath : undefined;
+}
+
+
+function pathPackageOf(value: string): string | undefined {
+  const clean = value.replace(/[?#].*$/u, '').replace(/^path:/iu, '').replace(/\/+$/u, '');
+  const parts = clean.split(/[\\/]+/u).filter((part) => part !== '');
+  const last = parts[parts.length - 1];
+  if (last === undefined) return undefined;
+  const parent = parts[parts.length - 2];
+  const scoped = parent !== undefined && parent.startsWith('@') ? `${parent}/${last}` : last;
+  return scoped === '@' ? undefined : scoped;
+}
+
+function gitRepoNameOf(text: string): string | undefined {
+  const body = text.replace(/^git\+/iu, '').replace(/^git:/iu, '').replace(/[?#].*$/u, '').replace(/\/+$/u, '');
+  const tail = body.slice(Math.max(body.lastIndexOf('/'), body.lastIndexOf(':')) + 1);
+  const name = tail.replace(/\.git$/iu, '');
+  return name === '' || name.startsWith('@') ? undefined : name;
+}
+
+export function installSpecPackageOf(spec: string): string | undefined {
+  const text = spec.trim();
+  if (text === '' || /\s/u.test(text)) return undefined;
+  const gitPath = gitInstallPackageOf(text);
+  if (gitPath !== undefined) return gitPath;
+  if (/^path:/iu.test(text)) {
+    const raw = text.slice('path:'.length).replace(/^\/+/, '');
+    const trimmed = raw.startsWith('artifacts/') ? raw.slice('artifacts/'.length) : raw;
+    const parts = trimmed.replace(/\/+$/u, '').split('/').filter((part) => part !== '');
+    const last = parts[parts.length - 1];
+    if (last === undefined || last === '.') return undefined;
+    const parent = parts[parts.length - 2];
+    return parent !== undefined && parent.startsWith('@') ? `${parent}/${last}` : last;
+  }
+  const source = installSpecSourceOf(text);
+  if (source.kind === 'git') return gitRepoNameOf(text);
+  if (source.kind === 'local') return pathPackageOf(source.localPath ?? text);
+  if (source.kind === 'packed') {
+    return pathPackageOf(source.localPath ?? text)?.replace(/\.(?:tgz|tar\.gz|tar)$/iu, '');
+  }
+  const body = text.replace(/^npm:/iu, '');
+  if (/^@[^/@\s]+\/[^@\s]+$|^[^@/\s]+$/u.test(body)) return body;
+  if (body.startsWith('@')) {
+    const at = body.lastIndexOf('@');
+    const slash = body.lastIndexOf('/');
+    return at > slash && at > 0 ? body.slice(0, at) : body;
+  }
+  const lastAt = body.lastIndexOf('@');
+  if (lastAt > 0) return body.slice(0, lastAt);
+  if (source.kind === 'other') return pathPackageOf(text)?.replace(/\.(?:tgz|tar\.gz|tar)$/iu, '');
+  return body;
 }

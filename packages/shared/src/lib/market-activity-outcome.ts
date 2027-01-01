@@ -5,6 +5,7 @@ import {
   type ActivityStatus,
 } from '../contract/protocol/market-activity.js';
 import { targetBodyOfKind, targetKindOf } from './market-shared-target.js';
+import { installSpecPackageOf } from './install-spec-source.js';
 
 export interface ActivityOutcomeFacts {
   readonly target: string;
@@ -28,8 +29,7 @@ function kindOf(input: ActivityOutcomeFacts): ActivityKind | undefined {
 }
 
 function packageNameOfSpec(spec: string): string {
-  const at = spec.lastIndexOf('@');
-  return at > spec.lastIndexOf('/') ? spec.slice(0, at) : spec;
+  return installSpecPackageOf(spec) ?? spec;
 }
 
 export function activityOutcomeOf(input: ActivityOutcomeFacts): ActivityOutcome | undefined {
