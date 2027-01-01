@@ -11,12 +11,6 @@ import { MarketTaskPill } from './market-task-pill';
 import type { AddTaskStatus } from '../add/use-add-task';
 import styles from '../market-shared.module.css';
 
-type SegmentedTabsProps<Value extends string> = Parameters<typeof SegmentedTabs<Value>>[0];
-
-const SegmentedTabsSm = SegmentedTabs as unknown as <Value extends string>(
-  props: SegmentedTabsProps<Value> & { readonly size?: 'sm' },
-) => ReturnType<typeof SegmentedTabs>;
-
 export type MarketTab = 'installed' | 'discover';
 
 const ADD_STATUS_KEYS = {
@@ -138,7 +132,7 @@ export function MarketHeader({
         </div>
       </header>
       <div className={styles.marketTabs}>
-        <SegmentedTabsSm
+        <SegmentedTabs
           size="sm"
           className={styles.marketTabList}
           items={tabItems}
