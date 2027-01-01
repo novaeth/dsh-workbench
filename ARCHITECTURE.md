@@ -71,8 +71,8 @@
 住在 `adapter-supply` / `adapter-probe` 的 `src/**` 里，工作台不重复测 —— 否则换一份适配器，
 工作台的测试就在测一份不存在的实现。
 
-`shared/testing` 是协议侧的夹具层；`vitest.setup.ts` 的中央 mock 最终也只用假集合
-（现在还在用真默认集合，这是正在还的债，见 ADR-0092）。
+`shared/testing` 是协议侧的夹具层；`vitest.setup.ts` 的中央 mock 也只用 `fakeAdapterSet()` 的假集合，
+不再引用 `adapters-default`（ADR-0092 的债已还清，见 ADR-0235 补记）。
 
 模块和 core 的关系有六个实际接触点：
 
@@ -743,7 +743,7 @@ ctx.get('workbenchUnits').register(face);
  - **面板工具面（panels tool surface）** module（`modules/panels/model/tools/tool-surface.ts`）拥有唯一有序家族表 `PANELS_TOOL_SURFACE`（每项带 family id、成员描述符、运行装配、启用条件与注册顺序；diy 家族保持原三段穿插）；`PANELS_TOOL_FAMILIES` / `PANELS_TOOL_FAMILY_IDS` 与 parse / 审批视图从该表派生，生产注册入口为 `registerPanelsToolSurface`，旧的逐家族 `registerX` 与 `compilePanelsToolSurface` 的 `register` 分支已删除；`panels/index.ts` 只交出运行依赖（ADR-0173、ADR-0210、ADR-0230）。
 - **长任务停止（long-task-stop）** module（`shared/src/host/unit/long-task-stop.ts`）拥有一次停止的查找、stopping、工作区围栏、`stoppable` 与 `stop(id, by)` 判定；`<unit>/runs/stop` 动作路由与 `workbench_long_tasks_stop` 工具只做各自的 envelope / 文案适配（ADR-0199）。
 - **长任务等待动作（long-task-actions）** module（`shared/src/host/unit/long-task-actions.ts`）拥有回执 / 复查 / 确认 / 已查看的等待判定与结果形状；`<unit>/runs` 路由与工具只做 envelope / 文案适配（ADR-0217）。
-- **长任务注册表（long-task-registries）** module（`kernel/host/long-task-registries.ts`）按插件 apply 持有每 `(unit, key)` 的树注册表，经 `LongTaskRegistryPort` 注入 shared 的 `createLongTaskHost`；同 key 复用 / `rebind` / 清表的实现由 shared 的 `createLongTaskRegistryPort` 提供，shared 不触 `globalThis`，长任务不再跨插件重载存活（ADR-0018、ADR-0133、ADR-0218）。
+- **长任务注册表（long-task-host）** module（`shared/src/host/unit/long-task-host.ts`）提供 `createLongTaskHost` 与 `createLongTaskRegistryPort`：按 `(unit, key)` 持有树注册表，经 `LongTaskRegistryPort` 注入长任务宿主，同 key 复用 / `rebind` / 清表都在这里；`app/host/seat.ts` 在插件 apply 时建表并在卸载时 `dispose()`，`kernel/host/mount-units.ts` 只转手，shared 不触 `globalThis`，长任务不再跨插件重载存活（ADR-0018、ADR-0133、ADR-0218）。
 - **调试 / 录制拒绝（hold-refusal）** module（`shared/src/host/diy/hold-refusal.ts`）拥有 Hold / 调试 / 录制的拒绝判定与拒绝码；store、precheck 与动作路由共用同一判定，文案仍留在调用点（ADR-0215）。
 - **表面查询（diy surface）** module（`core/src/shared/api/host/diy-recon/diy-surface.ts` 的 `surfaceAnswerOf` / `surfaceCallOf`）拥有一次表面查询的答案：scope 分派、工具链调用与两面清单查询、按名字找文件 / 摘录 / 近似名 / 类型提示、清单与名字文本渲染与平台文本；工具链定位与 argv / stamp 收在 `core/src/shared/api/host/diy/diy-toolchain.ts`，`skillDirOf` 并在 `diy-deps.ts`；`core/src/modules/panels/model/diy/diy-surface.ts` 只留工具描述符壳（参数表 / 描述 / plainJson 包装与多名字循环）。
 - **模块版本事实（module-version-facts）** module（`shared/api/host/release/module-version-facts.ts`）拥有已装模块版本 payload 的领域推进（名册、拒因、探测、可见版本、阻断、读进度与工作台版本）；HTTP handler 只做 query 适配，`modules_list` 直接调用它，读取失败时保留市场清单并在文本与 `versionsProblem` 报告原因（ADR-0206）。
@@ -889,8 +889,8 @@ core 读清单（bundles ∪ dependencies） ──► UnitManifest
 第二个占用同名路由 / 偏好 / 动作 / 对话引用 kind、启停闸门或机器供给的单元会被拒绝。失败回滚与卸载共用同一份清理，新增一类资源只改这一处。
 资源冲突判定与占用表归 **单元认领表（unit claims）** module（`kernel/host/unit-claims.ts`）：`claimsOf(item)` 把一台单元的路由 / 偏好 / 动作 / 对话 kind / 启停闸门 / 机器供给各变成一条认领（`{ kind, key, reject?, conflict? }` 与 `apply` / `undo`），`createClaimTable()` 持一张 `kind + key → unit` 占用表、`ownerOf(resource)` 兼容读面（只认路由 / 偏好 / 动作）与逆序 `release()`；七句冲突文案、路由命名空间拒绝与 `ownerOf` 的覆盖 / 只删自己语义不变（ADR-0306）。
 
-长任务注册表同样按插件 apply 建一份：`kernel/host/long-task-registries.ts` 在 apply 时经
-`createLongTaskRegistryPort` 建表、交给长任务宿主，并由 `ctx.effect` 在卸载时释放。表不再住在
+长任务注册表同样按插件 apply 建一份：`app/host/seat.ts` 在 apply 时经
+`createLongTaskRegistryPort` 建表、交给长任务宿主，并在 `ctx.effect` 的卸载回调里 `dispose()`。表不再住在
 `globalThis`，也不随插件热重载存活；`dispose()` 只清表，不停止在跑的任务。重载后新实例从空表开始，
 同一目标可以再起一趟（ADR-0018、ADR-0133、ADR-0218）。
 

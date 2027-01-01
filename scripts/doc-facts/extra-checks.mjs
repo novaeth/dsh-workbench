@@ -422,3 +422,24 @@ export function archPaths() {
   }
   return findings;
 }
+
+export function vitestSetupFake() {
+  const file = 'packages/core/vitest.setup.ts';
+  const source = readText(file);
+  const archFile = 'ARCHITECTURE.md';
+  const arch = readText(archFile);
+  const findings = [];
+  if (source.includes('adapters-default')) {
+    findings.push(
+      finding(file, lineOf(source, 'adapters-default'), '中央 mock 又引用了真默认适配器集合', '改用 @dsh-workbench/shared/testing 的 fakeAdapterSet()'),
+    );
+  }
+  if (!source.includes('fakeAdapterSet')) {
+    findings.push(finding(file, 1, '中央 mock 没有用 fakeAdapterSet()', '从 @dsh-workbench/shared/testing 取假集合'));
+  }
+  const stale = /`vitest\.setup\.ts`[^\n]*真默认集合/;
+  if (stale.test(arch)) {
+    findings.push(finding(archFile, lineOf(arch, '真默认集合'), 'ARCHITECTURE.md 仍写中央 mock 用真默认集合', '改成 fakeAdapterSet() 的事实说明'));
+  }
+  return findings;
+}
