@@ -3,6 +3,7 @@ import {
   armTimer,
   bindIntents,
   cancelTimer,
+  createLifetime,
   createListeners,
   createSharedStore,
   createSnapshotChannel,
@@ -261,5 +262,36 @@ describe('createSharedStore', () => {
     expect(hits).toBe(1);
     off();
     expect(stops).toBe(1);
+  });
+});
+
+describe('createLifetime', () => {
+  it('startOnce 只跑一次，dispose 逆序清理且幂等', () => {
+    const lifetime = createLifetime();
+    const order: string[] = [];
+    lifetime.onDispose(() => order.push('first'));
+    lifetime.onDispose(() => order.push('second'));
+    let starts = 0;
+    expect(lifetime.startOnce(() => { starts += 1; })).toBe(true);
+    expect(lifetime.startOnce(() => { starts += 1; })).toBe(false);
+    lifetime.dispose();
+    lifetime.dispose();
+    expect(starts).toBe(1);
+    expect(order).toEqual(['second', 'first']);
+    expect(lifetime.disposed).toBe(true);
+    expect(lifetime.startOnce(() => { starts += 1; })).toBe(false);
+    expect(starts).toBe(1);
+  });
+
+  it('dispose 后登记清理立即执行，注销回调可移除登记项', () => {
+    const lifetime = createLifetime();
+    const order: string[] = [];
+    const off = lifetime.onDispose(() => order.push('kept'));
+    lifetime.onDispose(() => order.push('removed'));
+    off();
+    lifetime.dispose();
+    expect(order).toEqual(['removed']);
+    lifetime.onDispose(() => order.push('now'));
+    expect(order).toEqual(['removed', 'now']);
   });
 });

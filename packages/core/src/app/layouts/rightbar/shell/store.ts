@@ -1,6 +1,6 @@
 import type { PanelStep } from '@dsh-workbench/shared';
 import { STORAGE_KEY_RIGHTBAR, STORAGE_KEY_RIGHTBAR_COLUMN } from '@dsh-workbench/shared';
-import { createStore } from '@/kernel/client/store-kit';
+import { createLifetime, createStore } from '@/kernel/client/store-kit';
 import {
   flagStore,
   rawKey,
@@ -67,10 +67,10 @@ export function createRightbarStore(persistence?: LocalSnapshotPersistence): Rig
     },
     sameState,
   );
-  let disposed = false;
+  const lifetime = createLifetime();
 
   function commit(next: RightbarState): void {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     store.set(next);
   }
 
@@ -85,7 +85,7 @@ export function createRightbarStore(persistence?: LocalSnapshotPersistence): Rig
   }
 
   function setExpandedValue(expanded: boolean): void {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     const state = store.snapshot();
     if (expanded === state.expanded) return;
     expandedKey.setSnapshot(expanded);
@@ -104,7 +104,7 @@ export function createRightbarStore(persistence?: LocalSnapshotPersistence): Rig
     },
 
     setColumn(column) {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       const state = store.snapshot();
       if (column === state.column) return;
       columnKey.write(column);
@@ -147,7 +147,7 @@ export function createRightbarStore(persistence?: LocalSnapshotPersistence): Rig
     },
 
     dispose() {
-      disposed = true;
+      lifetime.dispose();
     },
   };
 }

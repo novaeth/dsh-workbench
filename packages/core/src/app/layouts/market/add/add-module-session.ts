@@ -24,6 +24,7 @@ import {
   armTimer,
   cancelTimer,
   createSnapshotChannel,
+  createLifetime,
   createTimerSlot,
 } from '@/kernel/client/store-kit';
 import {
@@ -72,8 +73,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   const autoCheckTimer = createTimerSlot();
   let unsubscribeLedger: (() => void) | null = null;
   let autoChecked = false;
-  let started = false;
-  let disposed = false;
+  const lifetime = createLifetime();
 
   const snapshotNow = (): AddModuleSnapshot => ({
     spec,
@@ -96,13 +96,21 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   const channel = createSnapshotChannel(snapshotNow);
 
   const publish = (): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     channel.publish();
   };
 
   const latestInspect = createLatestRead<BundleInspectionPayload>({
     timeoutMs: INSPECT_TIMEOUT_MS,
     clock: deps.clock,
+  });
+
+  lifetime.onDispose(() => {
+    unsubscribeLedger?.();
+    unsubscribeLedger = null;
+    latestInspect.cancel();
+    cancelTimer(releaseTimer, deps.clock.clearTimeout);
+    cancelTimer(autoCheckTimer, deps.clock.clearTimeout);
   });
 
   const syncInspecting = (): void => {
@@ -231,7 +239,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     setRawPhase('inspecting');
     publish();
     void inspect(wanted, registryOf(choice, custom)).then((inspectionOutcome) => {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       const settle = inspectOutcomeOf(inspectionOutcome, deps.texts());
       if (settle.kind === 'cancelled') return;
       if (settle.kind === 'failure') {
@@ -262,27 +270,27 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     if (spec.trim() === '') return;
     autoChecked = true;
     armTimer(autoCheckTimer, deps.clock.setTimeout, 0, () => {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       check();
     });
   };
 
   const start = (): void => {
-    if (started || disposed) return;
-    started = true;
-    unsubscribeLedger = deps.ledger.subscribe(publish);
-    publish();
-    void deps.readRegistries().then(
-      (response) => {
-        if (disposed) return;
-        const options = registryOptions(response.ok ? response.registries : null);
-        choices = options;
-        choice = reconcileRegistryChoice(choice, options);
-        publish();
-      },
-      () => undefined,
-    );
-    maybeAutoCheck();
+    lifetime.startOnce(() => {
+      unsubscribeLedger = deps.ledger.subscribe(publish);
+      publish();
+      void deps.readRegistries().then(
+        (response) => {
+          if (lifetime.disposed) return;
+          const options = registryOptions(response.ok ? response.registries : null);
+          choices = options;
+          choice = reconcileRegistryChoice(choice, options);
+          publish();
+        },
+        () => undefined,
+      );
+      maybeAutoCheck();
+    });
   };
 
   const setSpec = (value: string): void => {
@@ -354,7 +362,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   });
 
   const retryDeps = (target?: AddModuleRetryTarget): void => {
-    if (retryingDeps || disposed) return;
+    if (retryingDeps || lifetime.disposed) return;
     const task = deps.ledger.current();
     const unit = target?.unit ?? task?.outcome?.module.unit;
     if (unit === undefined || unit === '') return;
@@ -440,13 +448,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   };
 
   const dispose = (): void => {
-    if (disposed) return;
-    disposed = true;
-    unsubscribeLedger?.();
-    unsubscribeLedger = null;
-    latestInspect.cancel();
-    cancelTimer(releaseTimer, deps.clock.clearTimeout);
-    cancelTimer(autoCheckTimer, deps.clock.clearTimeout);
+    lifetime.dispose();
   };
 
   return {

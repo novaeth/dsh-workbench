@@ -16,6 +16,7 @@ import {
 import {
   armTimer,
   cancelTimer,
+  createLifetime,
   createSnapshotChannel,
   createTimerSlot,
   sameFields,
@@ -69,12 +70,18 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
   let knownSources: KnownSources | null = null;
   let busy = false;
   let writeFailed: string | null = null;
-  let started = false;
-  let disposed = false;
+  const lifetime = createLifetime();
   const slowTimer = createTimerSlot();
   let offFact: (() => void) | null = null;
   const latestLoad = createLatestRead<DiscoverPayload>();
   const latestSources = createLatestRead<MarketSourcesPayload>();
+  lifetime.onDispose(() => {
+    latestLoad.cancel();
+    latestSources.cancel();
+    cancelTimer(slowTimer, deps.timers.clearTimeout);
+    offFact?.();
+    offFact = null;
+  });
 
   const currentSelected = (): string | null => knownSources?.selected ?? payload?.selected ?? null;
 
@@ -144,15 +151,15 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
   );
 
   const publish = (): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     channel.publish();
   };
 
   const startSlowTimer = (): void => {
     cancelTimer(slowTimer, deps.timers.clearTimeout);
-    if (disposed) return;
+    if (lifetime.disposed) return;
     armTimer(slowTimer, deps.timers.setTimeout, SLOW_HINT_MS, () => {
-      if (disposed || !loading) return;
+      if (lifetime.disposed || !loading) return;
       slow = true;
       publish();
     });
@@ -290,24 +297,18 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
   };
 
   const activate = (): void => {
-    if (started || disposed) return;
-    started = true;
-    offFact = deps.subscribeFact(() => {
-      if (disposed) return;
-      void load(true);
+    lifetime.startOnce(() => {
+      offFact = deps.subscribeFact(() => {
+        if (lifetime.disposed) return;
+        void load(true);
+      });
+      void loadSources();
+      void load();
     });
-    void loadSources();
-    void load();
   };
 
   const dispose = (): void => {
-    if (disposed) return;
-    disposed = true;
-    latestLoad.cancel();
-    latestSources.cancel();
-    cancelTimer(slowTimer, deps.timers.clearTimeout);
-    offFact?.();
-    offFact = null;
+    lifetime.dispose();
   };
 
   const runSourceAction = (

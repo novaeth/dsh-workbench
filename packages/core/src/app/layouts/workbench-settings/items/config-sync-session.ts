@@ -6,7 +6,7 @@ import type {
   ConfigSyncSnapshot,
 } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import { createLatestRead } from '@/shared/hooks/data/read-request';
-import { armTimer, cancelTimer, createSnapshotChannel, createTimerSlot } from '@/kernel/client/store-kit';
+import { armTimer, cancelTimer, createLifetime, createSnapshotChannel, createTimerSlot } from '@/kernel/client/store-kit';
 
 const AUTO_RETRY_MS = 1200;
 
@@ -87,7 +87,7 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
   const retryTimer = createTimerSlot();
   const latest = createLatestRead<ConfigSyncSnapshot>();
   let open = false;
-  let disposed = false;
+  const lifetime = createLifetime();
   let source = '';
   let revision = 0;
   let guard = 0;
@@ -145,10 +145,10 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
   const publish = channel.publish;
 
   const armRetry = (): void => {
-    if (disposed || !open || guard > 0 || value !== undefined || error === null) return;
+    if (lifetime.disposed || !open || guard > 0 || value !== undefined || error === null) return;
     cancelTimer(retryTimer, deps.timers.clearTimeout);
     armTimer(retryTimer, deps.timers.setTimeout, AUTO_RETRY_MS, () => {
-      if (disposed || !open || guard > 0 || value !== undefined || error === null) return;
+      if (lifetime.disposed || !open || guard > 0 || value !== undefined || error === null) return;
       guard += 1;
       revision += 1;
       readNow(false);
@@ -164,7 +164,7 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
     loading = true;
     publish();
     void latest.run((signal) => deps.read(source, signal)).then((outcome) => {
-      if (disposed || outcome.kind === 'aborted' || outcome.kind === 'empty') return;
+      if (lifetime.disposed || outcome.kind === 'aborted' || outcome.kind === 'empty') return;
       loading = false;
       if (outcome.kind === 'ok') {
         value = outcome.value;
@@ -196,13 +196,19 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
   };
 
   const offFact = deps.subscribeFact(() => {
-    if (disposed || !open) return;
+    if (lifetime.disposed || !open) return;
     readNow(false);
+  });
+  lifetime.onDispose(() => {
+    latest.cancel();
+    cancelTimer(retryTimer, deps.timers.clearTimeout);
+    offFact();
+    channel.clear();
   });
 
   return {
     setOpen(next) {
-      if (disposed || open === next) return;
+      if (lifetime.disposed || open === next) return;
       open = next;
       if (!open) {
         latest.cancel();
@@ -216,18 +222,18 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
       readNow(true);
     },
     selectSource(name) {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       rereadOrPick(name);
     },
     toggle(key, next) {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       const current = snapshotNow();
       const rest = current.picked.filter((item) => item !== key);
       picks = { at: signatureOf(current.value, revision), keys: next ? [...rest, key] : rest };
       publish();
     },
     apply() {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       const current = snapshotNow();
       if (current.value === undefined || !current.canApply) return;
       applied = null;
@@ -242,7 +248,7 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
           overwrite,
         })
         .then((outcome) => {
-          if (disposed) return;
+          if (lifetime.disposed) return;
           writing = false;
           if (!outcome.ok) {
             writeFailed = outcome.message;
@@ -256,18 +262,13 @@ export function createConfigSyncSession(deps: ConfigSyncSessionDeps): ConfigSync
         });
     },
     retry() {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       rereadOrPick();
     },
     snapshot: channel.snapshot,
     subscribe: channel.subscribe,
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      latest.cancel();
-      cancelTimer(retryTimer, deps.timers.clearTimeout);
-      offFact();
-      channel.clear();
+      lifetime.dispose();
     },
   };
 }
