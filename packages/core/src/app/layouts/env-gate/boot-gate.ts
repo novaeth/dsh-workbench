@@ -11,6 +11,13 @@ import { gateViewOf, type GateStepView, type GateViewEnv } from './gate-view';
 import { deploymentOf, hostLabel } from '@/app/layouts/host-requirement';
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { createPreflightSession, type PreflightSession } from './preflight-session';
+import {
+  STEP_ROW_INITIAL,
+  followedStepRow,
+  stepRowStepOf,
+  toggledStepRow,
+  type StepRowState,
+} from './step-row-state';
 
 const BOTTOM_SLACK_PX = 2;
 
@@ -103,10 +110,7 @@ export function createBootGate(
     readonly detail: HTMLElement;
     readonly arrow: HTMLElement;
     readonly log: HTMLElement;
-    status: string;
-    expandable: boolean;
-    expanded: boolean;
-    follow: boolean;
+    state: StepRowState;
   }
 
   const rows = new Map<PreflightStepId, StepRow>();
@@ -119,38 +123,34 @@ export function createBootGate(
     const head = el('div', styles.head);
     head.setAttribute('role', 'button');
     head.setAttribute('tabindex', '0');
-    head.setAttribute('aria-expanded', 'false');
     const mark = el('span', styles.mark);
     mark.setAttribute('aria-hidden', 'true');
+    const detail = el('span', styles.detail);
     const row: StepRow = {
       item,
       head,
       mark,
-      detail: el('span', styles.detail),
+      detail,
       arrow: el('span', styles.arrow, '›'),
       log: el('pre', styles.stepLog),
-      status: '',
-      expandable: false,
-      expanded: false,
-      follow: true,
+      state: STEP_ROW_INITIAL,
     };
     row.arrow.setAttribute('aria-hidden', 'true');
     row.arrow.hidden = true;
     row.log.hidden = true;
-    head.append(mark, el('span', styles.label, stepView.label), row.detail, row.arrow);
+    head.append(mark, el('span', styles.label, stepView.label), detail, row.arrow);
     item.append(head, row.log);
     const toggle = (): void => {
-      if (!row.expandable) return;
-      row.expanded = !row.expanded;
-      row.log.hidden = !row.expanded;
-      head.setAttribute('aria-expanded', row.expanded ? 'true' : 'false');
-      item.dataset.expanded = row.expanded ? 'true' : 'false';
-      if (!row.expanded) return;
-      row.follow = true;
-      row.log.scrollTop = row.log.scrollHeight;
+      const next = toggledStepRow(row.state);
+      if (next === row.state) return;
+      row.state = next;
+      row.log.hidden = !next.expanded;
+      row.head.setAttribute('aria-expanded', next.expanded ? 'true' : 'false');
+      row.item.dataset.expanded = next.expanded ? 'true' : 'false';
+      if (next.expanded && next.follow) row.log.scrollTop = row.log.scrollHeight;
     };
     row.log.addEventListener('scroll', () => {
-      row.follow = logAtBottom(row.log);
+      row.state = followedStepRow(row.state, logAtBottom(row.log));
     });
     head.addEventListener('click', toggle);
     head.addEventListener('keydown', (event) => {
@@ -188,37 +188,35 @@ export function createBootGate(
 
     const items = view.steps.map((stepView) => {
       const row = ensureRow(stepView);
-      const wasStatus = row.status;
-      row.item.dataset.status = stepView.status;
-      if (row.status !== stepView.status) {
-        row.status = stepView.status;
+      const step = stepRowStepOf(row.state, stepView);
+      const statusChanged = step.statusChanged;
+      const wasStatus = row.state.status;
+      row.state = step.state;
+      row.item.dataset.status = step.state.status;
+      if (statusChanged) {
         row.mark.replaceChildren();
-        if (stepView.status === 'running') {
+        if (step.state.status === 'running') {
           row.mark.append(spinnerIcon(14));
         } else {
           row.mark.textContent = stepView.mark;
         }
       }
       row.detail.textContent = stepView.detail;
-      row.expandable = stepView.expandable;
-      row.item.dataset.expandable = row.expandable ? 'true' : 'false';
-      row.arrow.hidden = !row.expandable;
+      row.item.dataset.expandable = step.state.expandable ? 'true' : 'false';
+      row.arrow.hidden = !step.state.expandable;
       if (row.log.textContent !== stepView.log) row.log.textContent = stepView.log;
-      if (!row.expandable && row.expanded) {
-        row.expanded = false;
+      if (!step.state.expandable && !step.state.expanded) {
         row.log.hidden = true;
         row.head.setAttribute('aria-expanded', 'false');
         row.item.dataset.expanded = 'false';
       }
-      if (stepView.status === 'failed' && wasStatus !== 'failed' && row.expandable) {
-        row.expanded = true;
-        row.follow = false;
+      if (step.state.status === 'failed' && wasStatus !== 'failed' && step.state.expandable) {
         row.log.hidden = false;
         row.head.setAttribute('aria-expanded', 'true');
         row.item.dataset.expanded = 'true';
-        row.log.scrollTop = 0;
       }
-      if (row.expanded && row.follow) row.log.scrollTop = row.log.scrollHeight;
+      if (step.scrollTo === 'top') row.log.scrollTop = 0;
+      else if (step.scrollTo === 'bottom') row.log.scrollTop = row.log.scrollHeight;
       return row.item;
     });
 
