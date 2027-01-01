@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host-internal/runtime';
 import { normalizeRegistry, registryAddressOf } from '@dsh-workbench/shared/host-internal/supply';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { pnpmLinePrefixOf, pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import { OPENCLI_REGISTRY_ENV } from '../foundation/opencli-identity.js';
 import { opencliCatalogPathOf } from '../foundation/opencli-command-face.js';
 import {
@@ -57,7 +58,7 @@ export function pnpmIsolationFlags(): string {
 }
 
 export function isolatedInstallCommand(dir: string = toolchainDir()): string {
-  const pnpm = process.env.DSH_WB_PNPM?.trim() || 'pnpm';
+  const pnpm = pnpmLinePrefixOf(pnpmOverrideOf(process.env));
   return `${pnpm} add --dir ${quoteShellArg(dir)} ${OPENCLI_NPM_PACKAGE}@${opencliPin()} ${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`;
 }
 

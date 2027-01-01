@@ -2,6 +2,7 @@ import { now as clockNow } from '../../runtime/time.js';
 import { productWrite } from '../../seam/intent.js';
 import type { Seam } from '../../seam/run.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
+import { pnpmLinePrefixOf, pnpmOverrideOf } from '../../profile/pnpm-command.js';
 
 export interface RegistryViewRequest {
   readonly seam: Seam;
@@ -46,8 +47,8 @@ function commandsOf(request: RegistryViewRequest): readonly string[] {
   const rest = `${target}${fields}${json}${registry}${cache}`;
   const npm = `npm view ${rest}`;
   if (request.fallback === 'never') return [npm];
-  const pnpm = process.env.DSH_WB_PNPM?.trim() ?? '';
-  return [npm, `${pnpm === '' ? 'pnpm' : pnpm} view ${rest}`];
+  const pnpm = pnpmLinePrefixOf(pnpmOverrideOf(process.env));
+  return [npm, `${pnpm} view ${rest}`];
 }
 
 async function readCommand(request: RegistryViewRequest, command: string): Promise<RegistryViewResult> {

@@ -2,7 +2,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { bundledPnpmOf, profilePnpmCommand, profilePnpmLineOf } from '../pnpm-command.js';
+import {
+  bundledPnpmOf,
+  pnpmInvocationOf,
+  pnpmLinePrefixOf,
+  pnpmOverrideOf,
+  profilePnpmCommand,
+  profilePnpmLineOf,
+} from '../pnpm-command.js';
 
 const roots: string[] = [];
 
@@ -133,5 +140,34 @@ describe('模块安装用哪个 pnpm：跟 profile 当初装它的是同一个�
       args: [],
       storeDir: '/store',
     });
+  });
+});
+
+describe('DSH_WB_PNPM 覆盖值唯一出口', () => {
+  it('★ 读法：trim 后空串算没设', () => {
+    expect(pnpmOverrideOf({})).toBeUndefined();
+    expect(pnpmOverrideOf({ DSH_WB_PNPM: '' })).toBeUndefined();
+    expect(pnpmOverrideOf({ DSH_WB_PNPM: '   ' })).toBeUndefined();
+    expect(pnpmOverrideOf({ DSH_WB_PNPM: ' /opt/pnpm ' })).toBe('/opt/pnpm');
+  });
+
+  it('★ 拼法：没设 → pnpm；整段覆盖值拆行后按需 quote', () => {
+    expect(pnpmLinePrefixOf(undefined)).toBe('pnpm');
+    expect(pnpmLinePrefixOf('   ')).toBe('pnpm');
+    expect(pnpmLinePrefixOf('/opt/pnpm')).toBe('/opt/pnpm');
+    expect(pnpmLinePrefixOf("'/Applications/DeepSeek Harness.app/node' '/x/pnpm.cjs'")).toBe(
+      "'/Applications/DeepSeek Harness.app/node' /x/pnpm.cjs",
+    );
+    expect(pnpmLinePrefixOf('node "/x y/pnpm.cjs"')).toBe("node '/x y/pnpm.cjs'");
+  });
+
+  it('★ 拆 argv：没设或空命令 → undefined，多词命令拆成 command 与 args', () => {
+    expect(pnpmInvocationOf(undefined)).toBeUndefined();
+    expect(pnpmInvocationOf("'' /x/pnpm.cjs")).toBeUndefined();
+    expect(pnpmInvocationOf("'/Applications/DeepSeek Harness.app/node' '/x/pnpm.cjs'")).toEqual({
+      command: '/Applications/DeepSeek Harness.app/node',
+      args: ['/x/pnpm.cjs'],
+    });
+    expect(pnpmInvocationOf('/opt/pnpm')).toEqual({ command: '/opt/pnpm', args: [] });
   });
 });

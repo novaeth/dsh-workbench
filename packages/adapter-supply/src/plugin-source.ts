@@ -8,6 +8,7 @@ import type {
 } from '@dsh-workbench/shared';
 import { gitAddressOf } from '@dsh-workbench/shared/host-internal/supply';
 import { planLineOf, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { pnpmLinePrefixOf, pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import { npmRegistryOf, pluginManifestOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
   OPENCLI_MANIFEST_FILE,
@@ -179,7 +180,7 @@ function npmSource(
   if (name === '') return { ok: false, problem: 'malformed' };
 
   const prefix = vendorPrefix();
-  const pnpm = env.DSH_WB_PNPM?.trim() || 'pnpm';
+  const pnpm = pnpmLinePrefixOf(pnpmOverrideOf(env));
   const dirInPrefix = join(prefix, 'node_modules', name);
   const peer = vendorPeerLink();
 

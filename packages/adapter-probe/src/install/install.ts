@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { isolatedInstallCommand, isolatedPnpmInstallCommand, toolchainDir } from '@dsh-workbench/adapter-runtime';
 import { majorOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import { desktopPnpmPath, desktopPnpmVersion, type PnpmProcess } from '../toolchain/toolchain.js';
 
 export function opencliInstallCommand(
@@ -8,8 +9,7 @@ export function opencliInstallCommand(
   exists: (path: string) => boolean = existsSync,
   dir: string = toolchainDir(),
 ): string {
-  const override = process.env.DSH_WB_PNPM?.trim();
-  if (override !== undefined && override !== '') return isolatedInstallCommand(dir);
+  if (pnpmOverrideOf(process.env) !== undefined) return isolatedInstallCommand(dir);
   const pnpm = desktopPnpmPath(proc, exists);
   const major = majorOf(desktopPnpmVersion(proc, exists)) ?? 0;
   return pnpm === undefined || (major !== 0 && major < 10)

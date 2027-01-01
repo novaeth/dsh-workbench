@@ -42,11 +42,28 @@ export function bundledPnpmOf(execPath: string, wanted: string): string | undefi
   return sameMajor(bundled, wanted) ? candidate : undefined;
 }
 
-function configuredCommand(env: NodeJS.ProcessEnv): PnpmCommand | undefined {
+const SAFE_WORD = /^[A-Za-z0-9_@%+=:,./-]+$/;
+
+function quoteWord(arg: string): string {
+  return SAFE_WORD.test(arg) ? arg : quoteShellArg(arg);
+}
+
+export function pnpmOverrideOf(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string | undefined {
   const configured = env.DSH_WB_PNPM?.trim();
-  if (configured === undefined || configured === '') return undefined;
-  const [command, ...args] = splitShellLine(configured);
-  return command === undefined ? undefined : { command, args };
+  return configured === undefined || configured === '' ? undefined : configured;
+}
+
+export function pnpmLinePrefixOf(override: string | undefined): string {
+  const parts = override === undefined ? [] : splitShellLine(override);
+  return parts.length === 0 ? 'pnpm' : parts.map(quoteWord).join(' ');
+}
+
+export function pnpmInvocationOf(override: string | undefined): PnpmCommand | undefined {
+  if (override === undefined) return undefined;
+  const [command, ...args] = splitShellLine(override);
+  return command === undefined || command === '' ? undefined : { command, args };
 }
 
 export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = process.env): PnpmCommand {
@@ -55,7 +72,7 @@ export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = 
   const withStore = (command: PnpmCommand): PnpmCommand =>
     storeDir === '' ? command : { ...command, storeDir: storeRootOf(storeDir) };
   const manager = typeof modules['packageManager'] === 'string' ? modules['packageManager'].trim() : '';
-  const configured = configuredCommand(env);
+  const configured = pnpmInvocationOf(pnpmOverrideOf(env));
   if (configured !== undefined) return withStore(configured);
   const fallback = { command: 'pnpm', args: [] };
   if (manager === '') return withStore(fallback);
@@ -65,7 +82,6 @@ export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = 
   const node = runtimeNodePath();
   const pnpmCjs = (cached !== undefined && existsSync(cached) ? cached : undefined) ?? bundledPnpmOf(node, version);
   if (pnpmCjs !== undefined) return withStore({ command: node, args: [pnpmCjs] });
-  if (configured !== undefined) return withStore(fallback);
   return withStore({ command: 'corepack', args: [manager] });
 }
 

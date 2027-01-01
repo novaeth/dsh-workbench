@@ -12,6 +12,7 @@ import {
   desktopResourcesDir,
   desktopRuntimeEnv,
 } from '../runtime/desktop-runtime.js';
+import { pnpmLinePrefixOf, pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import { hostSurface } from '../runtime/platform.js';
 
 const LOCAL_PROBE_TIMEOUT_MS = 10_000;
@@ -36,7 +37,7 @@ function pnpmCandidates(input: {
   if (input.bundled !== undefined) {
     add('Desktop 自带', `${input.node} ${quoteShellArg(input.bundled)} ${VERSION_FLAGS} --version`);
   }
-  const override = input.override?.trim() ?? '';
+  const override = input.override === undefined ? '' : pnpmLinePrefixOf(input.override);
   if (override !== '') add('显式指定', `${override} ${VERSION_FLAGS} --version`);
   add('PATH', `pnpm ${VERSION_FLAGS} --version`);
   return out;
@@ -113,7 +114,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   const candidates = pnpmCandidates({
     node: nodeCommand,
     bundled: preferBundled ? bundledPnpm : undefined,
-    override: process.env.DSH_WB_PNPM,
+    override: pnpmOverrideOf(process.env),
   });
   const path = desktopRuntimeEnv().PATH;
   const desktop = hostSurface({ proc: process }).deployment === 'desktop';

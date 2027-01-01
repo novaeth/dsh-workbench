@@ -52,6 +52,12 @@ describe('共用依赖的安装命令（libs 前缀；store 归执行缝注入�
     expect(command).toContain("'demo-lib'");
   });
 
+  it('★ 卸共用依赖也认 DSH_WB_PNPM 覆盖值', () => {
+    withHome();
+    vi.stubEnv('DSH_WB_PNPM', '/host/pnpm');
+    expect(libUninstallCommand({ need: NEED })).toMatch(/^\/host\/pnpm remove --dir /);
+  });
+
   it('bin 那条同样不写 store（与 lib 同一个来源：执行缝 env）', () => {
     withHome();
     const command = binInstallCommand(BIN, 'darwin', {});

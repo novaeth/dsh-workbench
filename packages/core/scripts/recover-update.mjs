@@ -5,6 +5,7 @@ import { execaSync } from 'execa';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { cmdNameOf, shellKindOf } from '@dsh-workbench/shared/host-internal/platform';
+import { pnpmInvocationOf, pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import {
   acquireUpdateLease,
   activeHostLeases,
@@ -50,7 +51,8 @@ function recoverJournal() {
 }
 
 function pnpmCommand() {
-  return process.env.DSH_WB_PNPM?.trim() || PNPM;
+  const invocation = pnpmInvocationOf(pnpmOverrideOf(process.env));
+  return invocation === undefined ? { file: PNPM, args: [] } : { file: invocation.command, args: invocation.args };
 }
 
 function reinstallPending() {
@@ -72,9 +74,10 @@ function reinstallPending() {
   }
   if (lease === undefined) return;
   try {
+    const pnpm = pnpmCommand();
     const result = execaSync(
-      pnpmCommand(),
-      ['install', '--dir', record.profileDir, '--prefer-offline', '--config.confirm-modules-purge=false'],
+      pnpm.file,
+      [...pnpm.args, 'install', '--dir', record.profileDir, '--prefer-offline', '--config.confirm-modules-purge=false'],
       {
         stdio: 'inherit',
         env: process.env,

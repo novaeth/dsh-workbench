@@ -3,6 +3,7 @@ import type { BinNeed, LibNeed, SupplySource } from '../../../contract/needs.js'
 import type { HostOs } from '../../../contract/protocol/platform.js';
 import { npmRegistryOf } from '../npm/npm-registry.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
+import { pnpmLinePrefixOf, pnpmOverrideOf } from '../../profile/pnpm-command.js';
 
 export type NpmSource = Extract<SupplySource, { kind: 'npm' }>;
 
@@ -15,7 +16,7 @@ export function libInstallCommand(options: {
   readonly pnpm?: string | undefined;
 }): string {
   const { need, source, version } = options;
-  const pnpm = options.pnpm ?? process.env.DSH_WB_PNPM?.trim() ?? 'pnpm';
+  const pnpm = pnpmLinePrefixOf(options.pnpm ?? pnpmOverrideOf(options.env ?? process.env));
   const registry = npmRegistryOf(source, options.env ?? process.env);
   const spec = version ?? need.version ?? 'latest';
   const registryFlag = registry.ok ? ` --registry ${quoteShellArg(registry.value)}` : '';
@@ -46,6 +47,12 @@ export function binInstallCommand(
   });
 }
 
-export function libUninstallCommand(options: { readonly need: LibNeed; readonly prefix: string }): string {
-  return `pnpm remove --dir ${quoteShellArg(options.prefix)} ${quoteShellArg(options.need.name)}`;
+export function libUninstallCommand(options: {
+  readonly need: LibNeed;
+  readonly prefix: string;
+  readonly pnpm?: string | undefined;
+  readonly env?: NodeJS.ProcessEnv | undefined;
+}): string {
+  const pnpm = pnpmLinePrefixOf(options.pnpm ?? pnpmOverrideOf(options.env ?? process.env));
+  return `${pnpm} remove --dir ${quoteShellArg(options.prefix)} ${quoteShellArg(options.need.name)}`;
 }

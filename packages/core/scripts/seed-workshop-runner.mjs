@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import which from 'which';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { splitShellLine } from '@dsh-workbench/shared/host-internal/platform';
+import { pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import { appendTextFile, ensureDir } from '@dsh-workbench/shared/host-internal/runtime';
 import { createNodeProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import { seedWorkshop, workshopPathsOf } from '@dsh-workbench/shared/host-internal/workspace';
@@ -114,8 +115,8 @@ function pnpmOnPathOf(env) {
 }
 
 function pnpmInvocationOf(context, mergedEnv) {
-  const configured = (context.env['DSH_WB_PNPM'] ?? mergedEnv['DSH_WB_PNPM'] ?? '').trim();
-  if (configured !== '') {
+  const configured = pnpmOverrideOf({ DSH_WB_PNPM: context.env['DSH_WB_PNPM'] ?? mergedEnv['DSH_WB_PNPM'] });
+  if (configured !== undefined) {
     const parts = splitShellLine(configured);
     if (parts.length > 0) {
       return { file: parts[0], args: [...parts.slice(1), 'install', '--no-frozen-lockfile'] };
