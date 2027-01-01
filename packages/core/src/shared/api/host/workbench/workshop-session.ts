@@ -1,5 +1,5 @@
 import type { DshHostContext, DshSessionController, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal/dsh';
-import { systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
+import { pollUntil, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';
 import { workshopPathOf } from '../diy/diy';
@@ -32,18 +32,38 @@ export interface WorkshopSessionOwner {
   attachSessions(sessions: WorkshopSessions): void;
 }
 
+interface SessionAttempt {
+  outcome: WorkshopSessionOutcome;
+  problem: unknown;
+}
+
+function attemptWorkshopSession(
+  target: WorkshopSessions,
+  record: DshWorkspaceRecord,
+  attempt: SessionAttempt,
+): Promise<boolean> {
+  return target.create({ workspaceId: record.id, agentPreset: DIY_PRESET_ID }).then(
+    () => {
+      attempt.outcome = 'done';
+      return true;
+    },
+    (error: unknown) => {
+      attempt.problem = error;
+      if (!presetNotReady(error)) {
+        attempt.outcome = 'failed';
+        return true;
+      }
+      return false;
+    },
+  );
+}
+
 function presetNotReady(error: unknown): boolean {
   return (
     typeof error === 'object' &&
     error !== null &&
     (error as { readonly code?: unknown }).code === 'agent-preset/not-found'
   );
-}
-
-function wait(timers: ClockTimerFns, ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    timers.setTimeout(resolve, ms);
-  });
 }
 
 export function createWorkshopSessionOwner(
@@ -75,23 +95,16 @@ export function createWorkshopSessionOwner(
     target: WorkshopSessions,
     record: DshWorkspaceRecord,
   ): Promise<WorkshopSessionOutcome> => {
-    const deadline = timers.now() + deadlineMs;
-    for (;;) {
-      try {
-        await target.create({ workspaceId: record.id, agentPreset: DIY_PRESET_ID });
-        return 'done';
-      } catch (error: unknown) {
-        if (!presetNotReady(error)) {
-          report('failed', error);
-          return 'failed';
-        }
-        if (timers.now() >= deadline) {
-          report('timeout', error);
-          return 'timeout';
-        }
-        await wait(timers, retryMs);
-      }
-    }
+    const attempt: SessionAttempt = { outcome: 'timeout', problem: undefined };
+    await pollUntil(() => attemptWorkshopSession(target, record, attempt), {
+      waitMs: deadlineMs,
+      pollMs: retryMs,
+      now: () => timers.now(),
+      timers,
+    });
+    const result = attempt.outcome;
+    if (result !== 'done') report(result, attempt.problem);
+    return result;
   };
 
   const evaluate = (): void => {

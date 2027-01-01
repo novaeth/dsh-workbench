@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pollUntil, sleep } from '../wait.js';
+import { deadlineOf, pollUntil, sleep } from '../wait.js';
 
 describe('sleep', () => {
   it('★ 到时间就醒来；零和负数直接醒', async () => {
@@ -107,5 +107,67 @@ describe('pollUntil', () => {
     );
     expect(result).toBe('timeout');
     expect(calls).toBe(1);
+  });
+});
+
+describe('deadlineOf', () => {
+  it('★ 按注入时钟倒计时，到点即过期', () => {
+    let at = 100;
+    const deadline = deadlineOf(25, () => at);
+    expect(deadline.expired()).toBe(false);
+    expect(deadline.remainingMs()).toBe(25);
+    at = 120;
+    expect(deadline.remainingMs()).toBe(5);
+    at = 125;
+    expect(deadline.expired()).toBe(true);
+    expect(deadline.remainingMs()).toBe(0);
+  });
+});
+
+describe('注入 timers：不碰全局定时器', () => {
+  it('★ sleep 把等待交给注入的定时器', async () => {
+    const waits: number[] = [];
+    const queue: (() => void)[] = [];
+    const timers = {
+      setTimeout: (run: () => void, ms: number) => {
+        waits.push(ms);
+        queue.push(run);
+        return queue.length;
+      },
+      clearTimeout: () => undefined,
+    };
+    const waiting = sleep(12, { timers });
+    await Promise.resolve();
+    expect(waits).toEqual([12]);
+    queue.shift()?.();
+    await waiting;
+  });
+
+  it('★ pollUntil 用注入的钟与定时器轮询到 met', async () => {
+    let at = 0;
+    let polls = 0;
+    const waits: number[] = [];
+    const queue: (() => void)[] = [];
+    const timers = {
+      setTimeout: (run: () => void, ms: number) => {
+        waits.push(ms);
+        at += ms;
+        queue.push(run);
+        return queue.length;
+      },
+      clearTimeout: () => undefined,
+    };
+    const pending = pollUntil(
+      () => {
+        polls += 1;
+        return polls === 2;
+      },
+      { waitMs: 50, pollMs: 7, now: () => at, timers },
+    );
+    for (let index = 0; index < 5; index += 1) await Promise.resolve();
+    expect(waits).toEqual([7]);
+    queue.shift()?.();
+    expect(await pending).toBe('met');
+    expect(polls).toBe(2);
   });
 });

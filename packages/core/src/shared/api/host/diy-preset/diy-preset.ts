@@ -9,7 +9,7 @@ import {
   presetSourceNameOf,
 } from '@dsh-workbench/shared/host-internal/diy';
 import { createLifetime, type LifetimeTicket } from '@dsh-workbench/shared/host';
-import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
+import { deadlineOf, now, systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 import { warnDiyPresetProblem } from './diy-preset-sources';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
@@ -49,11 +49,11 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
   let gaveUp = false;
   let active: { readonly source: string; readonly off: DshAgentPresetUnregister } | undefined;
   let chain: Promise<void> = Promise.resolve();
-  const until = now() + DEADLINE_MS;
+  const deadline = deadlineOf(DEADLINE_MS, now);
 
   function schedule(): void {
     if (lifetime.disposed || gaveUp || timer !== undefined) return;
-    if (now() >= until) {
+    if (deadline.expired()) {
       gaveUp = true;
       hostLogOf(ctx).warn(`等了 ${DEADLINE_MS}ms 仍没有可用的 dsh 模式声明 —— ` +
           '本次不注册「工作台 DIY 模式」',

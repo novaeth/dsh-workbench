@@ -1,4 +1,4 @@
-import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
+import { now, pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
 import type { DshAgentPresetRegistry, DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { presetRosterOf } from '@dsh-workbench/shared/host-internal/diy';
 import { DIY_PRESET_ID } from '@dsh-workbench/shared/contract/protocol/diy';
@@ -61,23 +61,28 @@ export function createDiyPresetProbe(
   return async () => {
     const registry = ctx.get('agentPresets') as DshAgentPresetRegistry | undefined;
     if (registry === undefined || typeof registry.list !== 'function') return undefined;
-    const until = now() + deadlineMs;
-    for (;;) {
-      const rows = await registry.list().catch(() => undefined);
-      if (rows === undefined) return undefined;
-      const verdict = diyPresetVerdictOf(rows);
-      if (verdict !== undefined) {
-        if (!verdict.ok && verdict.rows.length === 0 && (await noUsableBaseOf(registry, ctx.logger)) === true) {
-          return {
-            ...verdict,
-            detail: `官方当前没有已启用且可用的会话模式，无法派生 ${DIY_PRESET_ID}`,
-            noBaseMode: true,
-          };
+    let listFailed = false;
+    let verdict: DiyPresetVerdict | undefined;
+    await pollUntil(
+      async () => {
+        const rows = await registry.list().catch(() => undefined);
+        if (rows === undefined) {
+          listFailed = true;
+          return true;
         }
-        return verdict;
-      }
-      if (now() >= until) return undefined;
-      await new Promise<void>((resolve) => systemTimers.setTimeout(() => resolve(), everyMs));
+        verdict = diyPresetVerdictOf(rows);
+        return verdict !== undefined;
+      },
+      { waitMs: deadlineMs, pollMs: everyMs, now },
+    );
+    if (listFailed || verdict === undefined) return undefined;
+    if (!verdict.ok && verdict.rows.length === 0 && (await noUsableBaseOf(registry, ctx.logger)) === true) {
+      return {
+        ...verdict,
+        detail: `官方当前没有已启用且可用的会话模式，无法派生 ${DIY_PRESET_ID}`,
+        noBaseMode: true,
+      };
     }
+    return verdict;
   };
 }
