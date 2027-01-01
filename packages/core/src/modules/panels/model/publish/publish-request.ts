@@ -2,6 +2,7 @@ import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/mar
 import { toolchainArgvOf } from '@/shared/api/host/diy/diy-toolchain';
 import { recordOf } from '@dsh-workbench/shared/host-internal/base';
 import { text as asText } from '@dsh-workbench/shared/host-internal/base';
+import { sourceDeniedOf } from './publish-rule';
 
 export interface PublishRequest {
   readonly target: string;
@@ -102,16 +103,13 @@ function requestProblemOf(request: Omit<PublishRequest, 'labels'>): string | und
   if (request.refresh && request.version !== '') {
     return '刷新市场元数据不接受 version：它不升版本、不重发产物。去掉 version 再来一次。';
   }
-  if (
-    !request.verify &&
-    request.target !== 'local' &&
-    request.target !== '' &&
-    request.target !== 'market' &&
-    request.source !== '' &&
-    !request.refresh
-  ) {
-    return 'source 只用于模块市场：其他出口不接受 source，不能静默写索引。';
-  }
+  const sourceProblem = sourceDeniedOf({
+    target: request.target,
+    source: request.source,
+    refresh: request.refresh,
+    verify: request.verify,
+  });
+  if (sourceProblem !== undefined) return sourceProblem;
   if (/[\r\n]/u.test(request.category)) {
     return '分类只接受一个短词，不能包含换行。';
   }

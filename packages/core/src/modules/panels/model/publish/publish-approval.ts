@@ -1,6 +1,7 @@
 import { text } from '@dsh-workbench/shared/host-internal/base';
 import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal/unit';
 import { publishClaimDenyOf } from './publish-claim';
+import { sourceDeniedOf } from './publish-rule';
 import { publishCoordinateOf, publishRequestOf } from './publish-request';
 import { copiesOf } from '../approval/approval-questions';
 import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-version';
@@ -67,9 +68,8 @@ export function publishVerdict(
   }
   const { target } = publishCoordinateOf(found, { target: asked, refresh });
   const source = request.source;
-  if (source !== '' && target !== 'market' && !refresh) {
-    return { kind: 'deny', reason: 'source 只用于模块市场：其他出口不接受 source，不能静默写索引。' };
-  }
+  const sourceProblem = sourceDeniedOf({ target, source, refresh, verify });
+  if (sourceProblem !== undefined) return { kind: 'deny', reason: sourceProblem };
   const claimReason = publishClaimDenyOf(found?.claim, found?.name ?? unit);
   if (source === '' && target !== 'tarball' && target !== 'local' && claimReason !== undefined) {
     return { kind: 'deny', reason: claimReason };
