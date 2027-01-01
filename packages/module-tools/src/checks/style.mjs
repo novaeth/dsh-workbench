@@ -1,3 +1,4 @@
+import { flagOf } from '../support/check-context.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import {
   borrowOf,
@@ -191,7 +192,7 @@ export async function run(options = {}) {
     if (!parseProblems.includes(message)) parseProblems.push(message);
   };
   const contracts = contractsOf(modules, onBroken);
-  const tokens = tokensOf(modules);
+  const tokens = tokensOf(modules, { tokensFile: flagOf(options.context, '--tokens') });
   const rules = shellFormOf(modules, { onBroken });
   const borrow = borrowOf(modules, contracts);
   const stale = exemptRatchetOf(modules, rules.hits);

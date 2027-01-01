@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readDeclaration } from '@dsh-workbench/shared/host-internal/base';
 import { discoverPackages, workspaceRootOf } from '../support/discover.mjs';
+import { checkEnvOf } from '../support/check-context.mjs';
 import { scopedPackages, scopeNote } from '../support/scope.mjs';
 import {
   declarationContractOf,
@@ -22,6 +23,7 @@ function barePackage(pkg) {
 export async function run(options = {}) {
   const packages = discoverPackages({ root: process.cwd() });
   const targets = scopedPackages(packages, options.scope);
+  const env = checkEnvOf(options.context);
   const known = new Set(packages.map((pkg) => pkg.manifest.name));
   const problems = [];
   const warnings = [];
@@ -49,7 +51,7 @@ export async function run(options = {}) {
   for (const pkg of targets) {
     const name = pkg.manifest.name;
     const dsh = pkg.manifest.dsh;
-    const base = { known, packages, scope: options.scope };
+    const base = { known, packages, scope: options.scope, env };
     const declaration = declarationContractOf(pkg, base);
     problems.push(...declaration.problems);
     if (!declaration.declared) continue;
@@ -86,7 +88,7 @@ export async function run(options = {}) {
     .map(([unit, owners]) => `${unit} ← ${owners.join(' / ')}`)
     .join(' · ');
 
-  problems.push(...shellIsolationOf(packages).problems);
+  problems.push(...shellIsolationOf(packages, env).problems);
   problems.push(...supplyIndexOf(supplyDeclarations).problems);
 
   if (problems.length > 0) {
