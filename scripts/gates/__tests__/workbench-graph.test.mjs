@@ -26,7 +26,8 @@ describe('sharedAdapterFindings', () => {
   it('合法例外：执行 / 原子写 / 锁只认指定入口', () => {
     expect(count({ imports: [['packages/shared/src/host/seam/process.ts', 'execa']] })).toBe(0);
     expect(count({ imports: [['packages/shared/src/host/runtime/fs/fs-write.ts', 'write-file-atomic']] })).toBe(0);
-    expect(count({ imports: [['packages/shared/src/host/runtime/lease.ts', 'proper-lockfile']] })).toBe(0);
+    expect(count({ imports: [['packages/shared/src/host/runtime/dir-lock.ts', 'proper-lockfile']] })).toBe(0);
+    expect(count({ imports: [['packages/shared/src/host/runtime/lease.ts', 'proper-lockfile']] })).toBe(1);
     expect(count({ imports: [['packages/shared/src/host/seam/process.ts', 'proper-lockfile']] })).toBe(1);
     expect(count({ imports: [['packages/shared/src/host/runtime/lease.ts', 'write-file-atomic']] })).toBe(1);
     expect(count({ imports: [['packages/shared/src/host/runtime/fs/fs-write.ts', 'execa']] })).toBe(1);

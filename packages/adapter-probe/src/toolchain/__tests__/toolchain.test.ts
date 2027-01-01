@@ -95,6 +95,15 @@ describe('ensureToolchain', () => {
     expect(ensureToolchain({ root, proc: desktop, platform: 'darwin' }).files).toEqual([]);
   });
 
+  it('★ 锁被占着时报错，不假装写好了', () => {
+    const root = tempRoot();
+    const pathDir = toolchainBinDir(root);
+    mkdirSync(pathDir, { recursive: true });
+    mkdirSync(`${pathDir}.lock`, { recursive: true });
+    expect(() => ensureToolchain({ root, proc: desktop, platform: 'darwin' })).toThrow();
+    expect(existsSync(join(pathDir, 'node'))).toBe(false);
+  });
+
   it.skipIf(process.platform === 'win32')('★ 写出来的 shim 真能执行 --version', () => {
     const root = tempRoot();
     const proc = { versions: { electron: '44.7.0', node: '24.15.0' }, execPath: process.execPath };

@@ -8,8 +8,8 @@ import {
   ensureDir,
   readJsonObject,
   removePath,
+  withDirLockSync,
 } from '@dsh-workbench/shared/host-internal/runtime';
-import { withDirLockSync } from '../foundation/lock.js';
 import { isolatedRoot } from '../foundation/paths.js';
 
 export interface BrowserExtensionOptions {
@@ -81,37 +81,41 @@ interface RefreshInput {
 
 function refresh(input: RefreshInput): void {
   const files = filesUnder(input.bundled);
-  withDirLockSync(input.stable, () => {
-    if (manifestVersionOf(input.stable) === input.version && sameContent(input.bundled, input.stable, files)) return;
-    const staging = `${input.stable}.next-${process.pid}`;
-    const aside = `${input.stable}.stale-${process.pid}`;
-    removePath(staging);
-    removePath(aside);
-    copyDirInto(input.bundled, staging);
-    let asideTaken = false;
-    try {
-      renameSync(input.stable, aside);
-      asideTaken = true;
-      renameSync(staging, input.stable);
-    } catch (error) {
-      input.log?.(`[dsh-workbench] 浏览器扩展目录替换失败，改为原地覆盖（${input.stable}）：${String(error)}`);
-      if (!existsSync(input.stable) && asideTaken && existsSync(aside)) {
-        try {
-          renameSync(aside, input.stable);
-        } catch (error) {
-          input.log?.(`[dsh-workbench] 浏览器扩展目录还原失败，改为原地覆盖（${input.stable}）：${String(error)}`);
-          ensureDir(input.stable);
-        }
-      }
-      copyOver(input.bundled, input.stable);
-    } finally {
+  withDirLockSync(
+    input.stable,
+    () => {
+      if (manifestVersionOf(input.stable) === input.version && sameContent(input.bundled, input.stable, files)) return;
+      const staging = `${input.stable}.next-${process.pid}`;
+      const aside = `${input.stable}.stale-${process.pid}`;
       removePath(staging);
       removePath(aside);
-    }
-    if (!sameContent(input.bundled, input.stable, files)) {
-      throw new Error(`浏览器扩展目录与随包副本内容不一致：${input.stable}`);
-    }
-  });
+      copyDirInto(input.bundled, staging);
+      let asideTaken = false;
+      try {
+        renameSync(input.stable, aside);
+        asideTaken = true;
+        renameSync(staging, input.stable);
+      } catch (error) {
+        input.log?.(`[dsh-workbench] 浏览器扩展目录替换失败，改为原地覆盖（${input.stable}）：${String(error)}`);
+        if (!existsSync(input.stable) && asideTaken && existsSync(aside)) {
+          try {
+            renameSync(aside, input.stable);
+          } catch (error) {
+            input.log?.(`[dsh-workbench] 浏览器扩展目录还原失败，改为原地覆盖（${input.stable}）：${String(error)}`);
+            ensureDir(input.stable);
+          }
+        }
+        copyOver(input.bundled, input.stable);
+      } finally {
+        removePath(staging);
+        removePath(aside);
+      }
+      if (!sameContent(input.bundled, input.stable, files)) {
+        throw new Error(`浏览器扩展目录与随包副本内容不一致：${input.stable}`);
+      }
+    },
+    { waitMs: 1_000, pollMs: 100 },
+  );
 }
 
 export function browserExtensionOf(options: BrowserExtensionOptions = {}): BrowserExtension | undefined {

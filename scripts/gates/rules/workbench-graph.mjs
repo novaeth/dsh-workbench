@@ -143,7 +143,7 @@ const SHARED_IMPLEMENTATION_IMPORTS = new Set(['opencli', 'execa', 'proper-lockf
 
 const SEAM_PROCESS_HOST = 'packages/shared/src/host/seam/process.ts';
 const FS_WRITE_ENTRY = 'packages/shared/src/host/runtime/fs/fs-write.ts';
-const LOCK_ENTRY = 'packages/shared/src/host/runtime/lease.ts';
+const LOCK_ENTRY = 'packages/shared/src/host/runtime/dir-lock.ts';
 
 export function sharedAdapterFindings({ hasAdaptersDir, deps, imports }) {
   const findings = [];

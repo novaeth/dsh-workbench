@@ -1,9 +1,9 @@
 import { text } from '../../contract/guards.js';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import dayjs from 'dayjs';
-import lockfile from 'proper-lockfile';
+import { reclaimEmptyLockDir, withDirLockSync } from './dir-lock.js';
 import { writeJsonFile, writeTextFileExclusive } from './fs/fs-write.js';
 import { pidAlive } from './process-alive.js';
 import { now, nowIso } from './time.js';
@@ -232,43 +232,39 @@ export function acquireUpdateLease(input: UpdateLeaseInput): UpdateLeaseHandle |
   const pid = input.pid ?? 0;
   const token = input.token === undefined || input.token === '' ? randomLeaseToken() : input.token;
   const file = updateLeaseFile(input.root);
-  let unlock: (() => void) | undefined;
-  try {
-    unlock = lockfile.lockSync(file, updateLockOptions(file));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ELOCKED') throw error;
-    if (!reclaimAbandonedUpdateLock(input.root)) return undefined;
-    try {
-      unlock = lockfile.lockSync(file, updateLockOptions(file));
-    } catch (retry) {
-      if ((retry as NodeJS.ErrnoException).code === 'ELOCKED') return undefined;
-      throw retry;
-    }
-  }
-  try {
-    if (updateLeaseActive(input.root)) return undefined;
-    const body = {
-      pid,
-      startedAt,
-      token,
-      ...(input.kind === undefined ? {} : { kind: input.kind }),
-    };
-    writeJsonFile(file, body, { fsync: true });
-    const record: UpdateLeaseRecord = { ...body, file };
-    return {
-      record,
-      release: () => {
-        releaseUpdateLease({ root: input.root, token, pid });
-      },
-      rewrite: (nextPid: number) => rewriteUpdateLease({ root: input.root, token, pid: nextPid }),
-    };
-  } finally {
-    try {
-      unlock();
-    } catch {
-      // 已经没了
-    }
-  }
+  return withDirLockSync(
+    file,
+    () => {
+      if (updateLeaseActive(input.root)) return undefined;
+      const body = {
+        pid,
+        startedAt,
+        token,
+        ...(input.kind === undefined ? {} : { kind: input.kind }),
+      };
+      writeJsonFile(file, body, { fsync: true });
+      const record: UpdateLeaseRecord = { ...body, file };
+      return {
+        record,
+        release: () => {
+          releaseUpdateLease({ root: input.root, token, pid });
+        },
+        rewrite: (nextPid: number) => rewriteUpdateLease({ root: input.root, token, pid: nextPid }),
+      };
+    },
+    {
+      targetKind: 'file',
+      lockSuffix: '.d',
+      realpath: false,
+      staleMs: UPDATE_LOCK_STALE_MS,
+      updateMs: UPDATE_LOCK_UPDATE_MS,
+      waitMs: 0,
+      pollMs: 0,
+      skipIfBusy: true,
+      ignoreReleaseErrors: true,
+      reclaim: (lockPath) => reclaimAbandonedUpdateLock(input.root, lockPath),
+    },
+  );
 }
 
 const UPDATE_LOCK_STALE_MS = 30_000;
@@ -277,29 +273,9 @@ const UPDATE_LOCK_UPDATE_MS = 5_000;
 
 const UPDATE_LOCK_ABANDONED_MS = 5_000;
 
-function reclaimAbandonedUpdateLock(root: string): boolean {
+function reclaimAbandonedUpdateLock(root: string, lockDir: string): boolean {
   if (readUpdateLease(root) !== undefined) return false;
-  const dir = `${updateLeaseFile(root)}.d`;
-  try {
-    const info = statSync(dir);
-    if (!info.isDirectory()) return false;
-    if (now() - info.mtimeMs < UPDATE_LOCK_ABANDONED_MS) return false;
-    if (readdirSync(dir).length > 0) return false;
-    rmdirSync(dir);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function updateLockOptions(file: string): lockfile.LockOptions {
-  return {
-    realpath: false,
-    stale: UPDATE_LOCK_STALE_MS,
-    update: UPDATE_LOCK_UPDATE_MS,
-    retries: 0,
-    lockfilePath: `${file}.d`,
-  };
+  return reclaimEmptyLockDir(lockDir, UPDATE_LOCK_ABANDONED_MS);
 }
 
 export function rewriteUpdateLease(input: {

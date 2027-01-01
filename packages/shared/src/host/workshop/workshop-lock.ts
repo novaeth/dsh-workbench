@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, unlinkSync } from 'node:fs';
+import { statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeTextFile } from '../runtime/fs/fs-write.js';
+import { claimLockDir, lockDirStaleOf, lockFieldOf, removeLockDir } from '../runtime/dir-lock.js';
 import { recordOf } from '../../contract/guards.js';
 import { outcomeOf, readJson } from './workshop-util.js';
 
@@ -25,22 +26,6 @@ export interface LockOutcome {
 
 type LockWrite = (path: string, text: string) => void;
 
-function lockField(lock: string, name: string): string {
-  const read = outcomeOf(() => readFileSync(join(lock, name), 'utf8'));
-  return read.ok ? (read.value.split('\n')[0]?.trim() ?? '') : '';
-}
-
-function lockOwner(lock: string): string {
-  return lockField(lock, 'owner');
-}
-
-function lockStale(lock: string, now: number): boolean {
-  const heartbeat = join(lock, 'heartbeat');
-  const stamp = existsSync(heartbeat) ? heartbeat : lock;
-  const stats = outcomeOf(() => statSync(stamp));
-  return stats.ok ? now - stats.value.mtimeMs > LOCK_STALE_MS : false;
-}
-
 function processAliveOutcomeOf(pid: number): { readonly ok: true } | { readonly ok: false; readonly code: string } {
   try {
     process.kill(pid, 0);
@@ -59,23 +44,6 @@ function legacyLockHeld(lock: string): boolean {
   return alive.ok || alive.code === 'EPERM';
 }
 
-function writeLockMetadata(lock: string, targetVersion: string, owner: string, write: LockWrite): boolean {
-  if (!outcomeOf(() => write(join(lock, 'target'), `${targetVersion}\n`)).ok) return false;
-  if (!outcomeOf(() => write(join(lock, 'owner'), `${owner}\n`)).ok) return false;
-  return outcomeOf(() => write(join(lock, 'heartbeat'), '')).ok;
-}
-
-function deleteLock(lock: string): void {
-  outcomeOf(() => rmSync(lock, { recursive: true, force: true }));
-}
-
-function discardNewLock(lock: string, owner: string): void {
-  if (owner === '') return;
-  const held = lockOwner(lock);
-  if (held !== '' && held !== owner) return;
-  deleteLock(lock);
-}
-
 async function waitForLock(runtime: WorkshopLockRuntime, held: string, targetVersion: string): Promise<void> {
   runtime.log(`→ 自愈锁正在装 ${held === '' ? '未知' : held} 那一代，我方目标是 ${targetVersion} —— 等 ${secondsOf(runtime.waitMs)} 秒再抢一次`);
   await runtime.sleep(runtime.waitMs);
@@ -89,14 +57,10 @@ export async function acquireLock(
   let attempt = 0;
   let waited = false;
   while (attempt < 2) {
-    if (outcomeOf(() => mkdirSync(runtime.paths.syncLock)).ok) {
-      const owner = `${process.pid}-${randomUUID()}`;
-      if (!writeLockMetadata(runtime.paths.syncLock, targetVersion, owner, write)) {
-        discardNewLock(runtime.paths.syncLock, owner);
-        return { kind: 'unwritable', owner: '' };
-      }
-      return { kind: 'acquired', owner };
-    }
+    const owner = `${process.pid}-${randomUUID()}`;
+    const claimed = claimLockDir(runtime.paths.syncLock, { target: `${targetVersion}\n`, owner: `${owner}\n`, heartbeat: '' }, write);
+    if (claimed === 'acquired') return { kind: 'acquired', owner };
+    if (claimed === 'unwritable') return { kind: 'unwritable', owner: '' };
     const stats = outcomeOf(() => statSync(runtime.paths.syncLock));
     if (!stats.ok) return { kind: 'unwritable', owner: '' };
     if (!stats.value.isDirectory()) {
@@ -112,13 +76,13 @@ export async function acquireLock(
       attempt += 1;
       continue;
     }
-    if (lockStale(runtime.paths.syncLock, runtime.now())) {
+    if (lockDirStaleOf(runtime.paths.syncLock, LOCK_STALE_MS, runtime.now())) {
       runtime.log(`→ 自愈锁超过 ${LOCK_STALE_MINUTES} 分钟没有进度（心跳也没动过），当持锁者已崩，清掉重抢`);
-      outcomeOf(() => rmSync(runtime.paths.syncLock, { recursive: true, force: true }));
+      removeLockDir(runtime.paths.syncLock);
       attempt += 1;
       continue;
     }
-    const held = lockField(runtime.paths.syncLock, 'target');
+    const held = lockFieldOf(runtime.paths.syncLock, 'target');
     if (held === targetVersion) return { kind: 'same-target', owner: '' };
     if (!waited) {
       await waitForLock(runtime, held, targetVersion);
@@ -136,7 +100,7 @@ function secondsOf(ms: number): string {
 
 export function startHeartbeat(lock: string, owner: string): ReturnType<typeof setInterval> {
   const timer = setInterval(() => {
-    if (lockOwner(lock) !== owner) {
+    if (lockFieldOf(lock, 'owner') !== owner) {
       clearInterval(timer);
       return;
     }
@@ -147,6 +111,6 @@ export function startHeartbeat(lock: string, owner: string): ReturnType<typeof s
 }
 
 export function releaseLock(lock: string, owner: string): void {
-  if (owner === '' || lockOwner(lock) !== owner) return;
-  deleteLock(lock);
+  if (owner === '' || lockFieldOf(lock, 'owner') !== owner) return;
+  removeLockDir(lock);
 }

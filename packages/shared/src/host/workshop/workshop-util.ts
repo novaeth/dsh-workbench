@@ -1,15 +1,8 @@
-import { messageOf } from '../../contract/guards.js';
 import { readFileSync } from 'node:fs';
+import { outcomeOf, type ValueOutcome } from '../runtime/outcome.js';
 
-export type ValueOutcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
-
-export function outcomeOf<T>(work: () => T): ValueOutcome<T> {
-  try {
-    return { ok: true, value: work() };
-  } catch (error) {
-    return { ok: false, reason: messageOf(error) };
-  }
-}
+export { outcomeOf };
+export type { ValueOutcome };
 
 function readJsonOutcomeOf(file: string): ValueOutcome<unknown> {
   const read = outcomeOf(() => readFileSync(file, 'utf8'));

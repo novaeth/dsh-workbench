@@ -1,9 +1,7 @@
-import lockfile from 'proper-lockfile';
-
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { quoteShellArg, quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
-import { removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { removePath, withDirLockSync, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
 import { hostSurface } from '../runtime/platform.js';
 import { desktopNodeExecutable, desktopPnpmPath } from '../runtime/desktop-runtime.js';
@@ -230,27 +228,24 @@ export function ensureToolchain(options: ToolchainOptions): ToolchainResult {
   const file = join(pathDir, platform === 'win32' ? 'node.cmd' : 'node');
   const pnpmShim = desktopPnpmShim(options.proc ?? process, existsSync, platform);
   const pnpmFile = join(pathDir, platform === 'win32' ? 'pnpm.cmd' : 'pnpm');
-  const files: string[] = [];
-  let release: (() => void) | undefined;
-  try {
-    mkdirSync(pathDir, { recursive: true });
-    release = lockfile.lockSync(pathDir, { realpath: false });
-    if (readText(file) !== shim) {
-      rmSync(file, { force: true });
-      writeTextFile(file, shim, { mode: 0o755 });
-      files.push(file);
-    }
-    if (pnpmShim !== undefined && readText(pnpmFile) !== pnpmShim) {
-      rmSync(pnpmFile, { force: true });
-      writeTextFile(pnpmFile, pnpmShim, { mode: 0o755 });
-      files.push(pnpmFile);
-    }
-  } catch (error) {
-    options.log?.(`工具链 shim 没写成：${String(error)}`);
-    return { files };
-  } finally {
-    release?.();
-  }
+  const files = withDirLockSync(
+    pathDir,
+    () => {
+      const written: string[] = [];
+      if (readText(file) !== shim) {
+        rmSync(file, { force: true });
+        writeTextFile(file, shim, { mode: 0o755 });
+        written.push(file);
+      }
+      if (pnpmShim !== undefined && readText(pnpmFile) !== pnpmShim) {
+        rmSync(pnpmFile, { force: true });
+        writeTextFile(pnpmFile, pnpmShim, { mode: 0o755 });
+        written.push(pnpmFile);
+      }
+      return written;
+    },
+    { waitMs: 1_000, pollMs: 50, realpath: false },
+  );
   const npmDir = existsSync(localNpmCommand(options.root, platform)) ? localNpmBin(options.root) : undefined;
   return {
     pathDir,
