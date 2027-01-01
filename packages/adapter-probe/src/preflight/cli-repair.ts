@@ -1,12 +1,13 @@
+import type { PreflightGuidance, PreflightStepStatus } from '@dsh-workbench/shared/host-internal/supply';
 import type { OpencliVersionVerdict } from '../self-update/version/version-probe.js';
 import { classifyFailure, type PreflightFailure } from './preflight-failure.js';
 
-export type CliRepairGuidance = 'install' | 'path' | 'shell' | 'host';
+export type CliRepairGuidance = Exclude<PreflightGuidance, 'retry'>;
 
 export type CliRepairPhase = 'checking' | 'installing';
 
 export interface CliRepairStepPatch {
-  readonly status: 'running' | 'ok' | 'warn' | 'failed';
+  readonly status: Exclude<PreflightStepStatus, 'pending'>;
   readonly detail?: string | undefined;
   readonly task?: 'check' | 'install' | 'update' | undefined;
   readonly command?: string | undefined;

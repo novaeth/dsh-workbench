@@ -1,6 +1,7 @@
+import type { PreflightFailure } from '@dsh-workbench/shared/host-internal/supply';
 import { installFailureFactsOf } from '../runtime/install-attempt.js';
 
-export type PreflightFailure = 'permission' | 'network' | 'auth' | 'missing' | 'host' | 'unknown';
+export type { PreflightFailure };
 
 export function classifyFailure(text: string): PreflightFailure {
   const facts = installFailureFactsOf(text);

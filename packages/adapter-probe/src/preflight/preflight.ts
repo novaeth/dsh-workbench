@@ -12,7 +12,6 @@ import { hostOsOf, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/hos
 import { now } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createBridgeProbe, type BridgeVerdict } from './preflight-bridge.js';
-import type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import type { SettledHost } from './preflight-steps.js';
 import { extensionResolverOf } from './preflight-extension.js';
 import { notePreflightFailed, notePreflightHold } from './preflight-note.js';
@@ -39,11 +38,9 @@ import { createProbeInstanceState, type ProbeInstanceState } from '../probe/prob
 
 export { classifyFailure, type PreflightFailure } from './preflight-failure.js';
 
-export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host' | 'retry';
-
-export type PreflightStepStatus = 'pending' | 'running' | 'ok' | 'warn' | 'failed';
 
 import type {
+  PreflightBridgeIssue,
   PreflightHostStanding,
   PreflightPaths,
   PreflightSnapshot,
@@ -51,7 +48,7 @@ import type {
   PreflightStepId,
 } from '@dsh-workbench/shared/host-internal/supply';
 export { readBridgeReport } from '../runtime/bridge-report.js';
-export type { PreflightBridgeIssue } from '../runtime/bridge-report.js';
+export type { PreflightBridgeIssue, PreflightGuidance, PreflightStepStatus } from '@dsh-workbench/shared/host-internal/supply';
 export type {
   PreflightDiyGap,
   PreflightHostGap,

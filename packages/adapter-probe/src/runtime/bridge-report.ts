@@ -1,8 +1,9 @@
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
-import { bridgeIssuesInOrder, type BridgeIssue } from '@dsh-workbench/shared/host-internal/base';
+import { bridgeIssuesInOrder } from '@dsh-workbench/shared/host-internal/base';
+import type { PreflightBridgeIssue } from '@dsh-workbench/shared/host-internal/supply';
 import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
 
-export type PreflightBridgeIssue = BridgeIssue;
+export type { PreflightBridgeIssue };
 
 const EXTENSION_INCOMPATIBLE = /CLI version incompatible with extension|does not report command journal support/iu;
 

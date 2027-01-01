@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { en, zh, type Translate } from '@dsh-workbench/shared';
 import { bridgeFixOf } from '@dsh-workbench/shared/host-internal/platform';
-import type { PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host-internal/supply';
+import type { PreflightBridgeIssue, PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host-internal/supply';
 import { hostLabel } from '@/app/layouts/host-requirement';
 import { gateViewOf, type GateViewEnv } from '../gate-view';
 import { STEP_PRESENTATION } from '../step-presentation';
@@ -168,7 +168,7 @@ describe('gateViewOf：步骤行（label / detail / log / mark）', () => {
   });
 
   it('★ 桥接每种故障各说各的，并统一按修复卡的优先级取第一个', () => {
-    const detail = (issues: readonly string[]): string =>
+    const detail = (issues: readonly PreflightBridgeIssue[]): string =>
       viewOf(snapshotOf({ bridgeIssues: [...issues], steps: [bridgeStep('warn')] })).steps[0]?.detail ?? '';
     expect(viewOf(snapshotOf({ steps: [bridgeStep('ok')] })).steps[0]?.detail).toBe(t('env.bridge.ok'));
     expect(detail([])).toBe(t('env.bridge.drift'));
@@ -182,7 +182,7 @@ describe('gateViewOf：步骤行（label / detail / log / mark）', () => {
   });
 
   it('★ 两语同构：桥接各故障英文也各说各的', () => {
-    const detail = (issues: readonly string[]): string =>
+    const detail = (issues: readonly PreflightBridgeIssue[]): string =>
       viewOf(snapshotOf({ bridgeIssues: [...issues], steps: [bridgeStep('warn')] }), {}, ten).steps[0]?.detail ?? '';
     expect(detail(['extension-incompatible'])).toBe('Extension version incompatible');
     expect(detail(['extension'])).toBe('Not connected');
@@ -319,7 +319,7 @@ describe('gateViewOf：卡片（修复卡 / DIY / 宿主版本 / 兜底）', () 
       daemon: { text: { zh: '后台服务没在跑', en: 'The background service is not running' } },
       profile: { text: { zh: '多个浏览器账号同时连着', en: 'Multiple browser profiles are connected' } },
     };
-    const issues = ['profile', 'daemon'];
+    const issues: readonly PreflightBridgeIssue[] = ['profile', 'daemon'];
     const view = viewOf(
       snapshotOf({
         bridgeIssues: issues,
