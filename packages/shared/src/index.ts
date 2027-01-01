@@ -30,6 +30,7 @@ export * from './components/form/field/Field.js';
 export * from './components/form/field/SelectField.js';
 export * from './components/form/field/SelectFieldNodes.js';
 export * from './components/form/field/TextField.js';
+export * from './components/form/field/select-field-machine.js';
 export * from './components/form/field/use-select-scroll.js';
 export * from './components/form/layout/ConfirmBar.js';
 export * from './components/form/layout/Form.js';
