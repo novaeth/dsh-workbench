@@ -9,7 +9,7 @@ import {
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, OPENCLI_SUPPORTED_RANGE } from '../foundation/opencli-identity.js';
 import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
 import { opencliRuntimePathsOf } from '../foundation/opencli-command-face.js';
-import { channelAdapterSiteDir } from '../data/channel-plugin.js';
+import { channelAdapterSiteDir, channelVersionOf } from '../data/channel-plugin.js';
 import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { jsonAt } from './json-file.js';
 import { opencliUsableVerdictOf } from './opencli-version.js';
@@ -220,7 +220,7 @@ export function opencliRuntimeOf(ctx: HostContextLike = NO_CONTEXT): OpencliRunt
       : resolution.source === 'isolated'
         ? copyVersion
         : pathVersionOf();
-  const channel = textOf(jsonAt(join(opencliChannelDir(), 'opencli-plugin.json'))?.['version']);
+  const channel = channelVersionOf(opencliChannelDir());
   const peer = opencliPeerRange();
   const cliVersion = cli ?? pin;
   const report: OpencliVersionReport = {
