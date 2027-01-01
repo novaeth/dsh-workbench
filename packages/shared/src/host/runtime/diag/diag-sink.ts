@@ -44,7 +44,7 @@ export interface DiagFileSink {
   status(): DiagFileSinkStatus;
 }
 
-function dayOf(ts: number): string {
+export function diagDayOf(ts: number): string {
   return dayjs(ts).utc().format('YYYY-MM-DD');
 }
 
@@ -135,7 +135,7 @@ export function createDiagFileSink(options: DiagFileSinkOptions): DiagFileSink {
   };
 
   const sink: DiagSink = (record) => {
-    rollTo(dayOf(clock()));
+    rollTo(diagDayOf(clock()));
     if (capped) return;
     const line = `${JSON.stringify(record)}\n`;
     const size = Buffer.byteLength(line);

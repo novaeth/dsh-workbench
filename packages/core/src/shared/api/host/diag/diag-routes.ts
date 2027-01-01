@@ -1,5 +1,3 @@
-import dayjs from 'dayjs';
-import utc from 'dayjs/plugin/utc.js';
 import { basename } from 'node:path';
 import { diagnosticsRecords } from '@dsh-workbench/shared/host-internal/data';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
@@ -14,13 +12,13 @@ import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import {
   createDiagFileSink,
   createDiagRecorder,
+  diagDayOf,
   now,
   originsOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { DIAG_AREAS, DIAG_CLASSES, diagMatches } from '@dsh-workbench/shared/host-internal/guards';
 import { param } from '@dsh-workbench/shared/host-internal/runtime';
 import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host-internal/guards';
-dayjs.extend(utc);
 
 export const DIAG_RECORDS_ROUTE = 'diag/records';
 
@@ -119,7 +117,7 @@ export function diagRecordsHandler(deps: DiagRoutesDeps): RouteHandler {
       return badRequest(message);
     }
     const disk = query.source === 'disk'
-      ? (deps.readDisk as (day: string) => DiagReadResult)(dayjs(clock()).utc().format('YYYY-MM-DD')).records
+      ? (deps.readDisk as (day: string) => DiagReadResult)(diagDayOf(clock())).records
       : undefined;
     const all = disk ?? deps.recorder.recent();
     const hit = all.filter((one) => diagMatches(one, { ...query, host: query.host ?? current }));

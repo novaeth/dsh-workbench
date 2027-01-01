@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createDiagFileSink } from '../diag/diag-sink.js';
+import { createDiagFileSink, diagDayOf } from '../diag/diag-sink.js';
 import { createDiagRecorder } from '../diag/diag-records.js';
 import type { DiagRecord } from '../diag/diag-records.js';
 
@@ -187,5 +187,13 @@ describe('诊断记录的落盘 sink', () => {
     const sink = createDiagFileSink({ dir: path.join(dir, 'missing'), pid: 1 });
     expect(sink.readDay('2026-11-21')).toEqual({ records: [], skipped: 0, read: 0 });
     expect(sink.cleanup()).toBe(0);
+  });
+});
+
+describe('diagDayOf：诊断记录按 UTC 日分区', () => {
+  it('★ 同一 UTC 日落在同一个键，跨午夜进下一天', () => {
+    expect(diagDayOf(Date.parse('2026-01-01T23:59:59.999Z'))).toBe('2026-01-01');
+    expect(diagDayOf(Date.parse('2026-01-02T00:00:00.000Z'))).toBe('2026-01-02');
+    expect(diagDayOf(Date.parse('2026-01-01T08:00:00.000+08:00'))).toBe('2026-01-01');
   });
 });

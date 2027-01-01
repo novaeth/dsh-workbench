@@ -1,11 +1,9 @@
-import dayjs from 'dayjs';
-import utc from 'dayjs/plugin/utc.js';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host-internal/runtime';
 import { diagMatches } from '@dsh-workbench/shared/host-internal/guards';
 import { optionalOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
-import { diagSummary, now, originsOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { diagDayOf, diagSummary, now, originsOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import type { UnitManifestRefusal } from '@dsh-workbench/shared';
@@ -18,8 +16,6 @@ import { numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-par
 import { DIAG_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
-
-dayjs.extend(utc);
 
 export const DIAG_HISTORY_LIMIT = 20;
 
@@ -149,8 +145,8 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
       const view = asked.host === undefined || asked.host === current ? 'current' : asked.host === '*' ? 'all' : 'other';
       const summary = diagSummary(routes.recorder);
       const ring = routes.recorder.recent();
-      const day = dayjs().utc().format('YYYY-MM-DD');
       const at = now();
+      const day = diagDayOf(at);
       const wide = asked.corrId !== undefined || asked.code !== undefined || asked.since !== undefined;
       let disk: DiagReadResult | undefined;
       let diskState: 'ok' | 'unavailable' = 'unavailable';
