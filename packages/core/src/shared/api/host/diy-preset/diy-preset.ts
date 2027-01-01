@@ -14,6 +14,7 @@ import {
   presetRosterOf,
   presetSourceNameOf,
 } from '@dsh-workbench/shared/host-internal/diy';
+import { createLifetime, type LifetimeTicket } from '@dsh-workbench/shared/host';
 import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
 import { warnDiyPresetProblem } from './diy-preset-sources';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
@@ -50,15 +51,14 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
   const dir = skillsDir;
 
   let timer: unknown | undefined;
-  let stopped = false;
+  const lifetime = createLifetime();
   let gaveUp = false;
   let active: { readonly source: string; readonly off: DshAgentPresetUnregister } | undefined;
-  let generation = 0;
   let chain: Promise<void> = Promise.resolve();
   const until = now() + DEADLINE_MS;
 
   function schedule(): void {
-    if (stopped || gaveUp || timer !== undefined) return;
+    if (lifetime.disposed || gaveUp || timer !== undefined) return;
     if (now() >= until) {
       gaveUp = true;
       ctx.logger?.warn?.(
@@ -144,12 +144,12 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     return wanted;
   }
 
-  async function reconcile(mine: number, registry: DshAgentPresetRegistry): Promise<void> {
-    if (stopped || mine !== generation) return;
+  async function reconcile(mine: LifetimeTicket, registry: DshAgentPresetRegistry): Promise<void> {
+    if (!mine.current()) return;
     const source = port.current() || DIY_PRESET_SOURCE_DEFAULT;
     if (active?.source === source) return;
     const derived = await definitionFor(registry, source);
-    if (stopped || mine !== generation) return;
+    if (!mine.current()) return;
     if (!derived.ok) {
       if (derived.retry) schedule();
       return;
@@ -159,9 +159,9 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
       active = undefined;
       await previous.off();
     }
-    if (stopped || mine !== generation) return;
+    if (!mine.current()) return;
     const off = await registry.register(derived.definition);
-    if (stopped || mine !== generation) {
+    if (!mine.current()) {
       await off();
       return;
     }
@@ -172,13 +172,13 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
   }
 
   function request(): void {
-    if (stopped || gaveUp) return;
+    if (lifetime.disposed || gaveUp) return;
     const registry = ctx.get('agentPresets');
     if (typeof registry?.register !== 'function' || typeof registry?.readDocument !== 'function') {
       schedule();
       return;
     }
-    const mine = ++generation;
+    const mine = lifetime.latest();
     chain = chain.then(() => reconcile(mine, registry)).catch((error: unknown) => {
       ctx.logger?.warn?.(`[dsh-workbench] 注册「工作台 DIY 模式」失败：${String(error)}`);
     });
@@ -187,13 +187,15 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
   ctx.effect(() => {
     request();
     const offWatch = port.watch(() => request());
-    return () => {
-      stopped = true;
+    lifetime.onDispose(() => {
       offWatch();
       if (timer !== undefined) systemTimers.clearTimeout(timer);
       const current = active;
       active = undefined;
       if (current !== undefined) void current.off();
+    });
+    return () => {
+      lifetime.dispose();
     };
   }, 'dsh-workbench: DIY 模式按用户选中的模式从 dsh 当前声明派生（无生成物）');
 }

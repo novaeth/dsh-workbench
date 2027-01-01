@@ -1,4 +1,5 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { createLifetime } from '@dsh-workbench/shared/host';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createHeldNotices, type HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
@@ -37,7 +38,7 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
   const held = createHeldNotices();
   const fallbackHeld = options.fallbackHeld;
   const noticers = createWaitNoticers(held);
-  let disposed = false;
+  const lifetime = createLifetime();
   const quiet = (what: string, run: () => void): void => {
     try {
       run();
@@ -45,6 +46,23 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
       options.logger?.warn?.(`[dsh-workbench] 卸载时${what}失败：${messageOf(error)}`);
     }
   };
+  lifetime.onDispose(() => {
+    quiet('停掉 live capture', () => {
+      live.stopAll();
+    });
+    quiet('释放录制句柄', () => {
+      record.forget();
+    });
+    quiet('转交待投递通知', () => {
+      held.flushInto(fallbackHeld ?? createHeldNotices());
+    });
+    quiet('清空长任务提醒', () => {
+      noticers.clear();
+    });
+    quiet('清空发布门禁', () => {
+      gates.clear();
+    });
+  });
   return {
     gates,
     live,
@@ -52,23 +70,7 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
     held,
     noticers,
     dispose(): void {
-      if (disposed) return;
-      disposed = true;
-      quiet('停掉 live capture', () => {
-        live.stopAll();
-      });
-      quiet('释放录制句柄', () => {
-        record.forget();
-      });
-      quiet('转交待投递通知', () => {
-        held.flushInto(fallbackHeld ?? createHeldNotices());
-      });
-      quiet('清空长任务提醒', () => {
-        noticers.clear();
-      });
-      quiet('清空发布门禁', () => {
-        gates.clear();
-      });
+      lifetime.dispose();
     },
   };
 }

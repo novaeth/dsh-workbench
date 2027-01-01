@@ -1,3 +1,4 @@
+import { createLifetime } from '../../lib/lifetime.js';
 import type { FlowOpenOptions, FlowResult, FlowSession, FlowStepEvent, FlowStepPosition } from './types.js';
 import { flowStepDecisionOf, flowTargetOf } from './cursor.js';
 import { schemaProblem } from './schema.js';
@@ -7,7 +8,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
   let current: FlowStepPosition | null = null;
   let schemaOfCurrent: unknown;
   let pendingStepId: string | null = null;
-  let stopped = false;
+  const lifetime = createLifetime();
   let finished = false;
   let settle: (result: FlowResult) => void = () => {};
 
@@ -26,7 +27,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
     if (finished) return;
     finished = true;
     settle({
-      status: stopped ? 'stopped' : 'ok',
+      status: lifetime.disposed ? 'stopped' : 'ok',
       target: flowTargetOf(options.flow, { in: options.input, steps }),
       steps,
     });
@@ -34,7 +35,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
 
   const advanceFrom = (start: number): void => {
     for (let index = start; index < options.flow.steps.length; index += 1) {
-      if (stopped) break;
+      if (lifetime.disposed) break;
       const step = options.flow.steps[index];
       if (step === undefined) continue;
       const title = step.title ?? step.id;
@@ -61,7 +62,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
     result,
     current: () => current,
     provide(stepId, value) {
-      if (pendingStepId === null || pendingStepId !== stepId || stopped) {
+      if (pendingStepId === null || pendingStepId !== stepId || lifetime.disposed) {
         return { ok: false, problem: `现在不是在等 ${stepId} 的结果` };
       }
       const problem = schemaProblem(value, schemaOfCurrent, '结果');
@@ -73,8 +74,8 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
       return { ok: true, next: current };
     },
     abort() {
-      if (stopped || finished) return;
-      stopped = true;
+      if (lifetime.disposed || finished) return;
+      lifetime.dispose();
       pendingStepId = null;
       finish();
     },

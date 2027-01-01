@@ -1,3 +1,4 @@
+import { createLifetime } from '@dsh-workbench/shared/host';
 import { randomUUID } from 'node:crypto';
 import type { RecentSeatRow, RecentSeatsSnapshot } from '@dsh-workbench/shared';
 import type {
@@ -251,7 +252,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
   const engaged = new Set<string>();
   const readings = new Map<string, RecentSeatReading>();
   const pending = new Set<string>();
-  let disposed = false;
+  const lifetime = createLifetime();
   let timer: unknown | null = null;
   let pendingTimer: unknown | null = null;
 
@@ -281,7 +282,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
   };
 
   const recompute = (): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     const registry = ctx.get('workspaceRegistry') as DshWorkspaceRegistry | undefined;
     const workspaces: RecentSeatWorkspace[] = registry === undefined
       ? []
@@ -305,7 +306,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
   };
 
   function schedule(delay = 0): void {
-    if (disposed || timer !== null) return;
+    if (lifetime.disposed || timer !== null) return;
     timer = systemTimers.setTimeout(() => {
       timer = null;
       recompute();
@@ -334,10 +335,10 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
     try {
       items = (await controller.list({}, signal)).items;
     } catch (error) {
-      if (!signal.aborted && !disposed) ctx.logger?.warn?.(`[dsh-workbench] 最近分组的会话基线没读成：${String(error)}`);
+      if (!signal.aborted && !lifetime.disposed) ctx.logger?.warn?.(`[dsh-workbench] 最近分组的会话基线没读成：${String(error)}`);
       return;
     }
-    if (signal.aborted || disposed) return;
+    if (signal.aborted || lifetime.disposed) return;
     for (const item of items) mergeBaseline(item);
     schedule();
   };
@@ -345,7 +346,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
   const followReadings = async (status: DshSessionStatus, signal: AbortSignal): Promise<void> => {
     try {
       for await (const frame of status.follow(signal)) {
-        if (signal.aborted || disposed) return;
+        if (signal.aborted || lifetime.disposed) return;
         const next: DshSessionReadFrame = frame;
         if (next.type === 'baseline') {
           readings.clear();
@@ -356,17 +357,17 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
         schedule();
       }
     } catch (error) {
-      if (!signal.aborted && !disposed) ctx.logger?.warn?.(`[dsh-workbench] 最近分组跟读未读记录中断：${String(error)}`);
+      if (!signal.aborted && !lifetime.disposed) ctx.logger?.warn?.(`[dsh-workbench] 最近分组跟读未读记录中断：${String(error)}`);
     }
   };
 
-  ctx.effect(() => () => {
-    disposed = true;
+  lifetime.onDispose(() => {
     if (timer !== null) systemTimers.clearTimeout(timer);
     if (pendingTimer !== null) systemTimers.clearTimeout(pendingTimer);
     timer = null;
     pendingTimer = null;
-  }, 'dsh-workbench: 最近分组停止重算');
+  });
+  ctx.effect(() => () => lifetime.dispose(), 'dsh-workbench: 最近分组停止重算');
 
   ctx.effect(() => {
     const offAdded = ctx.on?.('api-session/added', (summary) => {

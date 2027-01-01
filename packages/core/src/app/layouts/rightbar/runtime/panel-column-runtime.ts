@@ -1,4 +1,5 @@
 import type { DshClientContext, DshSidebarRight } from '@dsh-workbench/shared';
+import { createLifetime } from '@/kernel/client/store-kit';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import { openBootLongTaskDetail, setLongTaskNavigation, type LongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
@@ -48,10 +49,10 @@ export function createPanelColumnRuntime<Seat>(options: PanelColumnRuntimeOption
   });
   let armed = false;
   let disposeColumn: (() => void) | undefined;
-  let disposed = false;
+  const lifetime = createLifetime();
 
   const armWorkbenchColumn = (): void => {
-    if (armed || disposed) return;
+    if (armed || lifetime.disposed) return;
     armed = true;
     disposeColumn = options.mountColumn(options.seat, () => ({ rightbar: controller }), Rightbar);
   };
@@ -85,7 +86,7 @@ export function createPanelColumnRuntime<Seat>(options: PanelColumnRuntimeOption
   ]);
 
   const selectColumn = (column: RightbarColumn): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     if (controller.store.getSnapshot().column === column) {
       if (column === 'workbench') controller.store.toggleExpanded();
       else borrow.toggle();
@@ -96,11 +97,23 @@ export function createPanelColumnRuntime<Seat>(options: PanelColumnRuntimeOption
   };
 
   const openLongTaskDetail = (unit: string, id: string): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     borrow.back();
     controller.store.openDetail(unit, id);
     controller.store.setExpanded(true);
   };
+
+  lifetime.onDispose(() => {
+    setLongTaskNavigation(null);
+    borrow.dispose();
+    controller.dispose();
+    releaseWorkbenchColumn();
+    try {
+      if (controller.store.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
+    } catch (error) {
+      console.warn('[dsh-workbench] 卸载时收起右栏失败：', error);
+    }
+  });
 
   return {
     controller,
@@ -108,7 +121,7 @@ export function createPanelColumnRuntime<Seat>(options: PanelColumnRuntimeOption
     selectColumn,
 
     start() {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       setLongTaskNavigation({ openDetail: openLongTaskDetail, openWorkspace: options.openWorkspace });
       openBootLongTaskDetail();
       borrow.start();
@@ -116,17 +129,7 @@ export function createPanelColumnRuntime<Seat>(options: PanelColumnRuntimeOption
     },
 
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      setLongTaskNavigation(null);
-      borrow.dispose();
-      controller.dispose();
-      releaseWorkbenchColumn();
-      try {
-        if (controller.store.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
-      } catch (error) {
-        console.warn('[dsh-workbench] 卸载时收起右栏失败：', error);
-      }
+      lifetime.dispose();
     },
   };
 }

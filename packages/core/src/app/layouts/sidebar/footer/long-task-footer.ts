@@ -6,7 +6,7 @@ import {
   longTaskIsLive,
   type LongTaskGroup,
 } from '@dsh-workbench/shared';
-import type { TimerFns } from '@/kernel/client/store-kit';
+import { createLifetime, type TimerFns } from '@/kernel/client/store-kit';
 
 export const ACK_DWELL_MS = 1500;
 
@@ -99,7 +99,7 @@ export interface SeenDwellController {
 export function seenDwellOf(options: SeenDwellOptions): SeenDwellController {
   const dwellMs = options.dwellMs ?? ACK_DWELL_MS;
   let active = false;
-  let disposed = false;
+  const lifetime = createLifetime();
   let rows: readonly ShellLongTaskRow[] = [];
   let onSeen = options.onSeen;
   const visible = new Set<string>();
@@ -110,33 +110,38 @@ export function seenDwellOf(options: SeenDwellOptions): SeenDwellController {
   };
   const sync = (): void => {
     clearTimers();
-    if (disposed || !active) return;
+    if (lifetime.disposed || !active) return;
     for (const row of ackableLongTaskRows(rows)) {
       if (!visible.has(row.id)) continue;
       timers.set(
         row.id,
         options.clock.setTimeout(() => {
           timers.delete(row.id);
-          if (!disposed && active) onSeen(row);
+          if (!lifetime.disposed && active) onSeen(row);
         }, dwellMs),
       );
     }
   };
+  lifetime.onDispose(() => {
+    active = false;
+    visible.clear();
+    clearTimers();
+  });
   return {
     setActive(next) {
-      if (disposed || active === next) return;
+      if (lifetime.disposed || active === next) return;
       active = next;
       if (!active) visible.clear();
       sync();
     },
     noteVisible(id, on) {
-      if (disposed || visible.has(id) === on) return;
+      if (lifetime.disposed || visible.has(id) === on) return;
       if (on) visible.add(id);
       else visible.delete(id);
       sync();
     },
     clearVisible() {
-      if (disposed || visible.size === 0) return;
+      if (lifetime.disposed || visible.size === 0) return;
       visible.clear();
       sync();
     },
@@ -148,11 +153,7 @@ export function seenDwellOf(options: SeenDwellOptions): SeenDwellController {
       onSeen = next;
     },
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      active = false;
-      visible.clear();
-      clearTimers();
+      lifetime.dispose();
     },
   };
 }

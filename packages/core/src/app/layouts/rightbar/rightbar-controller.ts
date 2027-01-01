@@ -9,6 +9,7 @@ import type {
   UnitManifest,
   WorkspaceSnapshot,
 } from '@dsh-workbench/shared';
+import { createLifetime } from '@/kernel/client/store-kit';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { UnitManifests, UnitManifestsSnapshot } from '@/kernel/client/unit-manifests';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
@@ -151,10 +152,10 @@ export function createRightbarController(
   const units = options.units;
   const manifestReads = options.manifestReads;
   let widthSeeded = false;
-  let disposed = false;
+  const lifetime = createLifetime();
 
   const seedWidthOnce = (): void => {
-    if (widthSeeded || disposed) return;
+    if (widthSeeded || lifetime.disposed) return;
     widthSeeded = true;
     seedRightbarWidth(layoutPanels);
   };
@@ -191,30 +192,32 @@ export function createRightbarController(
     });
   };
 
+  lifetime.onDispose(() => {
+    store.dispose();
+    track.dispose();
+  });
+
   return {
     store,
     openMarket: () => {
-      if (!disposed) options.openMarket();
+      if (!lifetime.disposed) options.openMarket();
     },
     applyRightbar: (presentation) => {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       track.apply(presentation);
       if (presentation.shown) seedWidthOnce();
     },
     releaseRightbar: () => {
-      if (!disposed) track.release();
+      if (!lifetime.disposed) track.release();
     },
     buildModule: (prompt) => {
-      if (!disposed) options.buildModule(prompt);
+      if (!lifetime.disposed) options.buildModule(prompt);
     },
     useRightbar,
     usePanelActive,
     useWiring,
     dispose: () => {
-      if (disposed) return;
-      disposed = true;
-      store.dispose();
-      track.dispose();
+      lifetime.dispose();
     },
   };
 }

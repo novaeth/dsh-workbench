@@ -16,7 +16,7 @@ import {
 import type { MarketToastKind } from './market-toast';
 import { marketWriteResultOf } from '../market-write-result';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
-import { createListeners } from '@/kernel/client/store-kit';
+import { createLifetime, createListeners } from '@/kernel/client/store-kit';
 
 export { addTaskTextsOf } from './market-action-text';
 
@@ -61,7 +61,7 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
   let addTask: MarketAddTask | null = null;
   let addTexts: MarketAddTaskTexts | null = null;
   let addViewing = false;
-  let disposed = false;
+  const lifetime = createLifetime();
   const addListeners = createListeners();
 
   function notifyAdd(): void {
@@ -130,9 +130,14 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
     );
   }
 
+  lifetime.onDispose(() => {
+    addTexts = null;
+    addViewing = false;
+    setAddTask(null);
+  });
   return {
     begin(input) {
-      if (disposed || (addTask !== null && addTask.phase === 'installing')) return false;
+      if (lifetime.disposed || (addTask !== null && addTask.phase === 'installing')) return false;
       addTexts = {
         done: input.doneText,
         failed: input.failedText,
@@ -146,7 +151,7 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       return true;
     },
     adopt(input) {
-      if (disposed || addTask !== null) return false;
+      if (lifetime.disposed || addTask !== null) return false;
       addTexts = input.texts ?? null;
       addViewing = false;
       setAddTask(newAddTask(input, input.since));
@@ -182,7 +187,7 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       deps.refresh();
     },
     markUnresponsive(requestId) {
-      if (disposed || addTask === null || addTask.requestId !== requestId) return;
+      if (lifetime.disposed || addTask === null || addTask.requestId !== requestId) return;
       deps.reconcile();
     },
     clear() {
@@ -213,10 +218,7 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       return false;
     },
     dispose() {
-      disposed = true;
-      addTexts = null;
-      addViewing = false;
-      setAddTask(null);
+      lifetime.dispose();
     },
   };
 }

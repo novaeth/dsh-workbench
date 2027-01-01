@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared';
+import { messageOf, createLifetime } from '@dsh-workbench/shared';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ApiError, ApiResponse, Query } from '@dsh-workbench/shared';
 import { factOfRoute } from '@dsh-workbench/shared';
@@ -98,7 +98,7 @@ export function useApiResource<T>(
       lastIdentity.current = null;
       return undefined;
     }
-    let cancelled = false;
+    const lifetime = createLifetime();
     const put = (state: ResourceState<T>): void => setCurrent({ identity, state });
     const putFailure = (error: ApiError): void =>
       setCurrent((prev) => ({ identity, state: failureViewOf(prev.state, error) }));
@@ -121,7 +121,7 @@ export function useApiResource<T>(
     if (owner !== null) reportPanelRead({ unit: owner, route, phase: 'loading' });
     flight.task
       .then((response) => {
-        if (cancelled) return;
+        if (lifetime.disposed) return;
         if (response.ok) {
           put({ phase: 'ready', value: response, at: Date.now() });
           if (owner !== null) reportPanelRead({ unit: owner, route, phase: 'ready' });
@@ -138,7 +138,7 @@ export function useApiResource<T>(
         }
       })
       .catch((reason: unknown) => {
-        if (cancelled) return;
+        if (lifetime.disposed) return;
         const message = messageOf(reason);
         putFailure({ code: 'network', message });
         if (owner !== null) {
@@ -147,7 +147,7 @@ export function useApiResource<T>(
       });
 
     return () => {
-      cancelled = true;
+      lifetime.dispose();
       flight.release();
     };
   }, [key, identity, route, refreshToken, factRev, enabled, options.fact, options.report]);

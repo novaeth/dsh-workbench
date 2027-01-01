@@ -1,3 +1,5 @@
+import { createLifetime } from '@/kernel/client/store-kit';
+
 export interface RightbarTrackPresentation {
   readonly shown: boolean;
   readonly track: boolean;
@@ -24,10 +26,10 @@ export function createRightbarTrack(layout: RightbarTrackLayout): RightbarTrack 
   let asserting = false;
   let notifications = 0;
   let scheduled = false;
-  let disposed = false;
+  const lifetime = createLifetime();
 
   const schedule = (): void => {
-    if (scheduled || disposed) return;
+    if (scheduled || lifetime.disposed) return;
     scheduled = true;
     queueMicrotask(() => {
       scheduled = false;
@@ -37,7 +39,7 @@ export function createRightbarTrack(layout: RightbarTrackLayout): RightbarTrack 
 
   const assert = (): void => {
     const target = desired;
-    if (target === null || disposed || asserting) return;
+    if (target === null || lifetime.disposed || asserting) return;
     asserting = true;
     notifications = 0;
     try {
@@ -50,7 +52,7 @@ export function createRightbarTrack(layout: RightbarTrackLayout): RightbarTrack 
   };
 
   const watch = (): void => {
-    if (unsubscribe !== undefined || disposed) return;
+    if (unsubscribe !== undefined || lifetime.disposed) return;
     const panelInfo = layout.panelInfo;
     if (panelInfo === undefined) return;
     unsubscribe = panelInfo.subscribe(() => {
@@ -62,9 +64,14 @@ export function createRightbarTrack(layout: RightbarTrackLayout): RightbarTrack 
     });
   };
 
+  lifetime.onDispose(() => {
+    desired = null;
+    unsubscribe?.();
+    unsubscribe = undefined;
+  });
   return {
     apply(presentation) {
-      if (disposed) return;
+      if (lifetime.disposed) return;
       desired = presentation;
       watch();
       assert();
@@ -75,10 +82,7 @@ export function createRightbarTrack(layout: RightbarTrackLayout): RightbarTrack 
     },
 
     dispose() {
-      disposed = true;
-      desired = null;
-      unsubscribe?.();
-      unsubscribe = undefined;
+      lifetime.dispose();
     },
   };
 }

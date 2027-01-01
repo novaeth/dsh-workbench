@@ -50,6 +50,7 @@ const HOST_EXTRA = [
   './contract/long-task/row.js',
   './contract/long-task/presentation.js',
   './contract/long-task/wait.js',
+  './lib/lifetime.js',
   './lib/text.js',
   './lib/loose-json.js',
   './lib/git-failure.js',

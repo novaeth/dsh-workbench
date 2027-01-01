@@ -1,4 +1,4 @@
-import { browserTimers, type IntervalTimerFns } from '@/kernel/client/store-kit';
+import { browserTimers, createLifetime, type IntervalTimerFns } from '@/kernel/client/store-kit';
 import { messageOf } from '@dsh-workbench/shared';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { SIDEBAR_CHILD_SLOTS, SIDEBAR_FACTORY_CHILD_SLOTS } from '@dsh-workbench/shared';
@@ -93,8 +93,7 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
   const reload = input.reload ?? defaultReload;
   const timers = input.timers ?? browserTimers;
 
-  let alive = false;
-  let started = false;
+  let lifetime = createLifetime();
   let waitStop: (() => void) | null = null;
   let waitPoll: unknown = null;
   let waitTimer: unknown = null;
@@ -130,8 +129,19 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
     }
   }
 
+  function bindLifetime(): void {
+    lifetime.onDispose(() => {
+      if (bootTimer !== null) {
+        timers.clearTimeout(bootTimer);
+        bootTimer = null;
+      }
+      clearWaits();
+    });
+  }
+  bindLifetime();
+
   function registerOwn(): void {
-    if (!alive) return;
+    if (!lifetime.started) return;
     const installed = installOrFallback({
       install: register,
       rollback: () => setRuntimeSidebarEdition('official'),
@@ -206,7 +216,7 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
   }
 
   function settle(snapshot: SidebarEditionSnapshot | undefined): void {
-    if (!alive) return;
+    if (!lifetime.started) return;
     if (snapshot === undefined) {
       if (officialPresentOf(ctx)) return;
       registerOwn();
@@ -232,34 +242,30 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
   }
 
   function dispose(): void {
-    if (!alive && !started) return;
-    alive = false;
-    started = false;
-    if (bootTimer !== null) {
-      timers.clearTimeout(bootTimer);
-      bootTimer = null;
-    }
-    clearWaits();
+    if (!lifetime.started) return;
+    lifetime.dispose();
+    lifetime = createLifetime();
+    bindLifetime();
   }
 
   return {
     start() {
-      if (started) return;
-      started = true;
-      alive = true;
-      let settled = false;
-      let snapshot: SidebarEditionSnapshot | undefined;
-      bootTimer = timers.setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        settle(snapshot);
-      }, BOOT_MS);
-      ctx.effect(() => () => dispose(), 'dsh-workbench: 左栏等待随客户端卸载');
-      void read().then((answer) => {
-        if (!alive || answer === undefined) return;
-        settled = true;
-        snapshot = answer;
-        settle(answer);
+      if (lifetime.started) return;
+      lifetime.startOnce(() => {
+        let settled = false;
+        let snapshot: SidebarEditionSnapshot | undefined;
+        bootTimer = timers.setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          settle(snapshot);
+        }, BOOT_MS);
+        ctx.effect(() => () => dispose(), 'dsh-workbench: 左栏等待随客户端卸载');
+        void read().then((answer) => {
+          if (!lifetime.started || answer === undefined) return;
+          settled = true;
+          snapshot = answer;
+          settle(answer);
+        });
       });
     },
     dispose,

@@ -31,6 +31,7 @@ import * as faultExits from './checks/fault-exits.mjs';
 import * as sidebarContract from './checks/sidebar-contract.mjs';
 import * as hostState from './checks/host-state.mjs';
 import * as messageOfCheck from './checks/message-of.mjs';
+import * as lifecycleOwner from './checks/lifecycle-owner.mjs';
 
 const ENTRY_CHECKS = [
   host,
@@ -71,6 +72,7 @@ const SYSTEM_CHECKS = [
   toolOutput,
   hostState,
   messageOfCheck,
+  lifecycleOwner,
 ];
 
 const MODULES = [...ENTRY_CHECKS, ...PANEL_CHECKS, ...SYSTEM_CHECKS];

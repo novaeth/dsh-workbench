@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { SessionStatusSnapshot, SessionsSnapshot, WorkspaceView, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { UNGROUPED_GROUP_ID, attentionSessionIdOf, currentSessionId, sessionRows, type LongTaskPresence } from '@/modules/sessions';
-import { createListeners } from '@/kernel/client/store-kit';
+import { createLifetime, createListeners, type LifetimeTicket } from '@/kernel/client/store-kit';
 
 export interface WorkspaceIntakeInput {
   readonly items: WorkspaceSnapshot['items'];
@@ -60,26 +60,25 @@ function firstSessionIdOf(
 
 export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): WorkspaceIntake {
   let snapshot: WorkspaceIntakeSnapshot = { stage: 'idle', createFailed: false, installationPrompt: null };
-  let operation = 0;
-  let disposed = false;
+  const lifetime = createLifetime();
   let promptDecision: ((decision: 'accept' | 'choose-again' | 'cancel') => void) | null = null;
   const listeners = createListeners();
 
   const publish = (next: WorkspaceIntakeSnapshot): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     snapshot = next;
     listeners.notify();
   };
-  const current = (token: number): boolean => !disposed && token === operation;
-  const begin = (stage: WorkspaceIntakeSnapshot['stage']): number | null => {
-    if (disposed || snapshot.stage !== 'idle') return null;
-    operation += 1;
+  const current = (ticket: LifetimeTicket): boolean => ticket.current();
+  const begin = (stage: WorkspaceIntakeSnapshot['stage']): LifetimeTicket | null => {
+    if (lifetime.disposed || snapshot.stage !== 'idle') return null;
+    const ticket = lifetime.latest();
     publish({ stage, createFailed: false, installationPrompt: null });
-    return operation;
+    return ticket;
   };
 
   const pickProject = (workspaceId: string): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     const input = read();
     input.closeSearch();
     if (workspaceId === UNGROUPED_GROUP_ID) {
@@ -106,7 +105,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
   };
 
   const createAt = async (
-    token: number,
+    token: LifetimeTicket,
     path: string,
     onCreated: (workspaceId: string) => void,
     accepted = false,
@@ -150,7 +149,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
     }
   };
 
-  const pickAndCreate = async (token: number, onCreated: (workspaceId: string) => void): Promise<boolean> => {
+  const pickAndCreate = async (token: LifetimeTicket, onCreated: (workspaceId: string) => void): Promise<boolean> => {
     try {
       if (!current(token)) return false;
       const path = await read().pickDirectory();
@@ -166,6 +165,12 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
       return false;
     }
   };
+
+  lifetime.onDispose(() => {
+    promptDecision?.('cancel');
+    promptDecision = null;
+    listeners.clear();
+  });
 
   return {
     getSnapshot: () => snapshot,
@@ -191,12 +196,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
       promptDecision?.('cancel');
     },
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      operation += 1;
-      promptDecision?.('cancel');
-      promptDecision = null;
-      listeners.clear();
+      lifetime.dispose();
     },
   };
 }

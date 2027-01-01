@@ -11,7 +11,7 @@ import {
   type SessionSearch,
   type SessionSearchHits,
 } from '@/modules/sessions';
-import { armTimer, cancelTimer, createListeners, createTimerSlot } from '@/kernel/client/store-kit';
+import { armTimer, cancelTimer, createListeners, createTimerSlot, createLifetime } from '@/kernel/client/store-kit';
 
 export type SessionSearchStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
 
@@ -118,7 +118,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
   let auto = { key: '', count: 0 };
   let controller: AbortController | null = null;
   const timer = createTimerSlot();
-  let disposed = false;
+  const lifetime = createLifetime();
   let cached: SessionSearchSnapshot | null = null;
 
   const scopeKeyOf = (value: SearchScope): string => `${value.workspaceId ?? ''}\u0000${value.query}`;
@@ -188,7 +188,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
 
   function setRemote(next: (previous: RemoteSearch | null) => RemoteSearch): void {
     remote = next(remote);
-    if (!disposed) publish();
+    if (!lifetime.disposed) publish();
   }
 
   const clearWait = (): void => {
@@ -201,7 +201,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
 
   function beginSearch(): void {
     clearWait();
-    if (disposed) return;
+    if (lifetime.disposed) return;
     if (scope.query === '' || scope.workspaceId === undefined) return;
     const activeScope = scope;
     const activeController = new AbortController();
@@ -216,7 +216,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
       }
       return { scope: activeScope, status: 'loading', items: EMPTY_ITEMS, hasMore: false, complete: true };
     });
-    if (activeController.signal.aborted || disposed) return;
+    if (activeController.signal.aborted || lifetime.disposed) return;
     let windowItems: readonly SessionSearchItem[] = [];
     const retry = {
       delay: limits.retryMs,
@@ -234,7 +234,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
         activeController.signal,
       );
       for await (const frame of frames) {
-        if (activeController.signal.aborted || disposed) return true;
+        if (activeController.signal.aborted || lifetime.disposed) return true;
         if (frame.type === 'matches') {
           for (const item of frame.items) fresh.set(item.sessionId, item);
           if (!refresh && !expanded) {
@@ -272,17 +272,17 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
       return true;
     };
     const schedule = (refresh: boolean, delay: number): void => {
-      if (disposed || activeController.signal.aborted) return;
+      if (lifetime.disposed || activeController.signal.aborted) return;
       armTimer(timer, (fire, ms) => deps.timers.setTimeout(fire, ms), delay, () => {
-        if (activeController.signal.aborted || disposed) return;
+        if (activeController.signal.aborted || lifetime.disposed) return;
         void run(refresh).then(
           (complete) => {
-            if (complete || activeController.signal.aborted || disposed) return;
+            if (complete || activeController.signal.aborted || lifetime.disposed) return;
             schedule(true, retry.delay);
             retry.delay = Math.min(retry.delay * 2, retry.max);
           },
           () => {
-            if (activeController.signal.aborted || disposed) return;
+            if (activeController.signal.aborted || lifetime.disposed) return;
             setRemote((previous) =>
               previous !== null && previous.scope === activeScope
                 ? { ...previous, status: 'error', complete: true, hasMore: false }
@@ -296,7 +296,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
   }
 
   function advanceAuto(): void {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     const key = scopeKeyOf(scope);
     if (auto.key !== key) auto = { key, count: 0 };
     if (scope.query === '' || scope.workspaceId === undefined) return;
@@ -323,11 +323,11 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
     if (auto.key !== key) auto = { key, count: 0 };
     cached = null;
     beginSearch();
-    if (!disposed && cached === null) publish();
+    if (!lifetime.disposed && cached === null) publish();
   };
 
   const loadMore = (): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     const view = cached ?? compute();
     if (view.loading) return;
     const currentRemote = remoteForScope();
@@ -343,10 +343,15 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
   };
 
   const setContext = (next: SessionSearchContext): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     context = next;
     publish();
   };
+
+  lifetime.onDispose(() => {
+    clearWait();
+    listeners.clear();
+  });
 
   return {
     setContext,
@@ -358,10 +363,7 @@ export function createSessionSearchSession(deps: SessionSearchSessionDeps): Sess
     },
     subscribe: listeners.subscribe,
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      clearWait();
-      listeners.clear();
+      lifetime.dispose();
     },
   };
 }

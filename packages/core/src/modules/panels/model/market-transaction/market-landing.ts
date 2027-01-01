@@ -1,3 +1,4 @@
+import { createLifetime } from '@dsh-workbench/shared/host';
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
 import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/base';
@@ -265,7 +266,7 @@ export function createMarketLanding(
   clock: ClockTimerFns = systemTimers,
 ): MarketLanding {
   let timer: unknown | null = null;
-  let stopped = false;
+  const lifetime = createLifetime();
   let working = false;
   const verifyAttempts = new Map<string, number>();
   let factsRead: PendingRead<MarketSnapshotFacts> | null = null;
@@ -318,7 +319,7 @@ export function createMarketLanding(
 
   let deadline = 0;
   const later = (): void => {
-    if (stopped) return;
+    if (lifetime.disposed) return;
     const at = clock.now();
     const wait = landingWaitMsOf(journal.query.landingView(), at, verify !== undefined);
     if (!Number.isFinite(wait)) return;
@@ -451,7 +452,7 @@ export function createMarketLanding(
   };
 
   const tick = async (): Promise<void> => {
-    if (stopped || working) return;
+    if (lifetime.disposed || working) return;
     working = true;
     try {
       await verifyConfirming();
@@ -463,14 +464,16 @@ export function createMarketLanding(
   };
 
   const unsubscribe = journal.store.subscribe(() => later());
+  lifetime.onDispose(() => {
+    unsubscribe();
+    if (timer !== null) clock.clearTimeout(timer);
+  });
 
   return {
     start() {
       later();
       return () => {
-        stopped = true;
-        unsubscribe();
-        if (timer !== null) clock.clearTimeout(timer);
+        lifetime.dispose();
       };
     },
   };

@@ -79,45 +79,8 @@ export function createSnapshotChannel<S extends object>(
   };
 }
 
-export interface Lifetime {
-  readonly disposed: boolean;
-  startOnce(run: () => void): boolean;
-  onDispose(fn: () => void): () => void;
-  dispose(): void;
-}
-
-export function createLifetime(): Lifetime {
-  let disposed = false;
-  let started = false;
-  const cleanups: (() => void)[] = [];
-  return {
-    get disposed() {
-      return disposed;
-    },
-    startOnce(run) {
-      if (started || disposed) return false;
-      started = true;
-      run();
-      return true;
-    },
-    onDispose(fn) {
-      if (disposed) {
-        fn();
-        return () => {};
-      }
-      cleanups.push(fn);
-      return () => {
-        const at = cleanups.indexOf(fn);
-        if (at !== -1) cleanups.splice(at, 1);
-      };
-    },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      for (const fn of cleanups.splice(0).reverse()) fn();
-    },
-  };
-}
+export { createLifetime } from '@dsh-workbench/shared';
+export type { Lifetime, LifetimeTicket } from '@dsh-workbench/shared';
 
 export { armTimer, cancelTimer, createTimerSlot } from '@dsh-workbench/shared';
 export type { ClockTimerFns, IntervalTimerFns, TimerFns, TimerSlot } from '@dsh-workbench/shared';

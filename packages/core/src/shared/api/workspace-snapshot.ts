@@ -2,7 +2,7 @@ import { apiGet } from '@dsh-workbench/shared';
 import type { DshObservable, EnvironmentView, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { WORKSPACE_FOLDERS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
-import { createListeners } from '@/kernel/client/store-kit';
+import { createLifetime, createListeners } from '@/kernel/client/store-kit';
 
 export interface WorkspaceSnapshotSource {
   readonly workspaces: DshObservable<WorkspaceSnapshot>;
@@ -94,8 +94,7 @@ export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapter
   let adaptedWorkspaces = adaptWorkspaces(options.workspaces.getSnapshot(), canonical);
   let adaptedEnvironments = adaptEnvironments(options.environments.getSnapshot(), canonical);
   let lastSignature: string | null = null;
-  let request = 0;
-  let disposed = false;
+  const lifetime = createLifetime();
 
   const refreshOutputs = (): void => {
     const nextWorkspaces = adaptWorkspaces(options.workspaces.getSnapshot(), canonical);
@@ -111,14 +110,14 @@ export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapter
   };
 
   const synchronize = (): void => {
-    if (disposed) return;
+    if (lifetime.disposed) return;
     const workspaces = options.workspaces.getSnapshot();
     const environments = options.environments.getSnapshot();
     const signature = foldersSignatureOf(workspaces, environments);
     if (signature !== lastSignature) {
       lastSignature = signature;
       canonical = new Map();
-      const token = ++request;
+      const token = lifetime.latest();
       void (async () => {
         let payload: WorkspaceFolderPathsPayload | null | undefined;
         try {
@@ -127,7 +126,7 @@ export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapter
           warnReadFailure(error);
           payload = undefined;
         }
-        if (disposed || token !== request) return;
+        if (!token.current()) return;
         canonical = new Map(
           (payload?.environments ?? [])
             .filter((entry) => entry.folders.length > 0)
@@ -152,17 +151,18 @@ export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapter
     subscribe: environmentListeners.subscribe,
   };
 
+  lifetime.onDispose(() => {
+    offWorkspaces?.();
+    offEnvironments?.();
+    workspaceListeners.clear();
+    environmentListeners.clear();
+  });
+
   return {
     workspaces,
     environments,
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      request += 1;
-      offWorkspaces?.();
-      offEnvironments?.();
-      workspaceListeners.clear();
-      environmentListeners.clear();
+      lifetime.dispose();
     },
   };
 }

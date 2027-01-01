@@ -1,4 +1,5 @@
 import { messageOf } from '../../contract/guards.js';
+import { createLifetime } from '../../lib/lifetime.js';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   chmodSync,
@@ -117,7 +118,7 @@ export function createDraftStore(options: DraftStoreOptions = {}): DraftStore {
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
   const entries = new Map<string, DraftEntry>();
   let root = options.root ?? null;
-  let disposed = false;
+  const lifetime = createLifetime();
 
   const ensureRoot = (): string => {
     if (root === null) {
@@ -136,7 +137,7 @@ export function createDraftStore(options: DraftStoreOptions = {}): DraftStore {
   };
 
   const foundOf = (input: DraftLookup): DraftFound | DraftProblem => {
-    if (disposed) return problem('missing', '草稿库已经关了，草稿也失效了。');
+    if (lifetime.disposed) return problem('missing', '草稿库已经关了，草稿也失效了。');
     const entry = entries.get(input.id.trim());
     if (entry === undefined) {
       return problem('missing', '草稿不存在或已经失效：重新读一次文件再改。');
@@ -148,7 +149,7 @@ export function createDraftStore(options: DraftStoreOptions = {}): DraftStore {
   };
 
   const put = (input: DraftPutInput): DraftPutResult => {
-    if (disposed) return problem('missing', '草稿库已经关了，不能再建草稿。');
+    if (lifetime.disposed) return problem('missing', '草稿库已经关了，不能再建草稿。');
     const session = input.session.trim();
     if (session === '') {
       return problem('no-session', '这个会话没有 id，不能建草稿。');
@@ -236,13 +237,16 @@ export function createDraftStore(options: DraftStoreOptions = {}): DraftStore {
     }
   };
 
-  const dispose = (): void => {
-    disposed = true;
+  lifetime.onDispose(() => {
     entries.clear();
     if (root !== null) {
       rmSync(root, { recursive: true, force: true });
       root = null;
     }
+  });
+
+  const dispose = (): void => {
+    lifetime.dispose();
   };
 
   return { put, content, pathOf, dispose };

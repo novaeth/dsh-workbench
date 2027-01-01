@@ -1,3 +1,4 @@
+import { createLifetime } from '@dsh-workbench/shared/host';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import type { DiagHost, DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
@@ -43,7 +44,16 @@ export function createHostRuntime(options: HostRuntimeOptions = {}): HostRuntime
   const holdLog = new Map<string, string>();
   const refusalLog = new Map<string, string>();
   const publishSupported = new Set<string>();
-  let disposed = false;
+  const lifetime = createLifetime();
+  lifetime.onDispose(() => {
+    diagCache.dispose();
+    heldNotices.clear();
+    gitProbe.clear();
+    diyTypesMemo.clear();
+    holdLog.clear();
+    refusalLog.clear();
+    publishSupported.clear();
+  });
   return {
     root,
     heldNotices,
@@ -58,15 +68,7 @@ export function createHostRuntime(options: HostRuntimeOptions = {}): HostRuntime
     refusalLog: () => refusalLog,
     publishSupported: () => publishSupported,
     dispose(): void {
-      if (disposed) return;
-      disposed = true;
-      diagCache.dispose();
-      heldNotices.clear();
-      gitProbe.clear();
-      diyTypesMemo.clear();
-      holdLog.clear();
-      refusalLog.clear();
-      publishSupported.clear();
+      lifetime.dispose();
     },
   };
 }

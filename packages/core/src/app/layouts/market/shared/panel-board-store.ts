@@ -1,6 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared';
 import type { PanelsPayload } from '@dsh-workbench/shared/contract/protocol/panels';
-import { createListeners } from '@/kernel/client/store-kit';
+import { createLifetime, createListeners } from '@/kernel/client/store-kit';
 
 export type PanelBoardView = Omit<PanelsPayload, 'ok'>;
 
@@ -62,8 +62,7 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
   let hasBoard = false;
   let input: PanelBoardStoreInput | undefined;
   let knownWorkspace: string | null | undefined;
-  let generation = 0;
-  let disposed = false;
+  let lifetime = createLifetime();
   let snapshot = EMPTY_READ;
   const listeners = createListeners();
   let unsubscribeFact: (() => void) | null = null;
@@ -90,11 +89,11 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
   };
 
   const startRead = (): void => {
-    const mine = ++generation;
+    const mine = lifetime.latest();
     const workspace = input?.workspace ?? null;
     void deps.read(workspace).then(
       (response) => {
-        if (disposed || mine !== generation) return;
+        if (!mine.current()) return;
         if (response.ok !== true) {
           stale = hasBoard;
           failure = hasBoard ? null : (response.error?.message ?? '');
@@ -127,7 +126,7 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
         publish();
       },
       (error: unknown) => {
-        if (disposed || mine !== generation) return;
+        if (!mine.current()) return;
         stale = hasBoard;
         failure = hasBoard ? null : messageOf(error);
         failureCode = null;
@@ -136,11 +135,22 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
     );
   };
 
+  const attachLifetime = (): void => {
+    lifetime.onDispose(() => {
+      input = undefined;
+      if (unsubscribeFact !== null) {
+        unsubscribeFact();
+        unsubscribeFact = null;
+      }
+    });
+  };
+  attachLifetime();
+
   const ensureSubscribed = (): void => {
     if (unsubscribeFact !== null) return;
     unsubscribeFact = deps.subscribeFact(() => {
-      if (disposed) return;
-      generation += 1;
+      if (lifetime.disposed) return;
+      lifetime.invalidateLatest();
       if (input?.active === true) startRead();
     });
   };
@@ -152,8 +162,9 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
     },
     subscribe: listeners.subscribe,
     sync(next) {
-      if (disposed) {
-        disposed = false;
+      if (lifetime.disposed) {
+        lifetime = createLifetime();
+        attachLifetime();
         board = null;
         failure = null;
         failureCode = null;
@@ -178,7 +189,7 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
       knownWorkspace = next.workspace;
       input = next;
       active = next.active;
-      generation += 1;
+      lifetime.invalidateLatest();
       if (workspaceChanged) {
         board = null;
         hasBoard = false;
@@ -192,19 +203,12 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
       startRead();
     },
     refresh() {
-      if (disposed) return;
-      generation += 1;
+      if (lifetime.disposed) return;
+      lifetime.invalidateLatest();
       if (input?.active === true) startRead();
     },
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      generation += 1;
-      input = undefined;
-      if (unsubscribeFact !== null) {
-        unsubscribeFact();
-        unsubscribeFact = null;
-      }
+      lifetime.dispose();
     },
   };
 }

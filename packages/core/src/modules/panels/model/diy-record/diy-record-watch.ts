@@ -1,3 +1,4 @@
+import { createLifetime } from '@dsh-workbench/shared/host';
 import { dirname, join } from 'node:path';
 import { type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
@@ -206,14 +207,14 @@ export async function watchRoundOf(input: WatchFinishDeps): Promise<WatchRoundOu
 
 export function watchRecordFinish(input: WatchFinishDeps): () => void {
   let misses = 0;
-  let stopped = false;
+  const lifetime = createLifetime();
   let timer: unknown | undefined;
   const later = (fn: () => void, ms: number): void => {
-    if (stopped) return;
+    if (lifetime.disposed) return;
     timer = systemTimers.setTimeout(fn, ms);
   };
   const tick = (): void => {
-    if (stopped) return;
+    if (lifetime.disposed) return;
     void watchRoundOf(input)
       .then((out) => {
         misses = 0;
@@ -224,9 +225,11 @@ export function watchRecordFinish(input: WatchFinishDeps): () => void {
         if (misses < 5) later(tick, 200);
       });
   };
+  lifetime.onDispose(() => {
+    if (timer !== undefined) systemTimers.clearTimeout(timer);
+  });
   later(tick, 0);
   return () => {
-    stopped = true;
-    if (timer !== undefined) systemTimers.clearTimeout(timer);
+    lifetime.dispose();
   };
 }

@@ -7,8 +7,8 @@ import type {
 } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '../data/runtime-queries';
 import { createRetrySchedule } from '../data/retry-schedule';
-import { createLatestTickets } from '../data/latest-ticket';
-import { createSharedStore, type SharedStore } from '@/kernel/client/store-kit';
+import { createLifetime, createSharedStore, type SharedStore } from '@/kernel/client/store-kit';
+import type { LifetimeTicket } from '@dsh-workbench/shared';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 import { useSharedSelector } from './use-shared-store';
 
@@ -35,9 +35,9 @@ export interface RuntimeCapabilitiesRuntime {
 }
 
 export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
-  let started = false;
   let active = false;
-  const loads = createLatestTickets();
+  const lifetime = createLifetime();
+  let loadTicket: LifetimeTicket | null = null;
 
   const healthRetry = createRetrySchedule([HEALTH_RETRY_MS, HEALTH_RETRY_MS], () => {
     retryAfterBackoff();
@@ -51,19 +51,19 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
     },
     stop: () => {
       active = false;
-      started = false;
-      loads.invalidate();
+      lifetime.invalidateLatest();
+      loadTicket = null;
       healthRetry.reset();
     },
   });
 
   function retryAfterBackoff(): void {
-    if (started || runtimeStore.get().capabilities !== undefined) return;
+    if (loadTicket?.current() === true || runtimeStore.get().capabilities !== undefined) return;
     load();
   }
 
   function kick(): void {
-    if (started || runtimeStore.get().capabilities !== undefined) return;
+    if (loadTicket?.current() === true || runtimeStore.get().capabilities !== undefined) return;
     load();
   }
 
@@ -73,7 +73,8 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
   }
 
   function failed(): void {
-    started = false;
+    lifetime.invalidateLatest();
+    loadTicket = null;
     runtimeStore.set(EMPTY_STATE);
     retryLater();
   }
@@ -88,9 +89,9 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
   }
 
   function load(): void {
-    started = true;
+    const mine = lifetime.latest();
+    loadTicket = mine;
     healthRetry.clear();
-    const mine = loads.open();
     void readRuntimeCapabilities().then(
       (answer) => {
         if (!mine.current() || !active) return;
@@ -118,9 +119,8 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
     kick,
     dispose: () => {
       healthRetry.reset();
-      started = false;
       active = false;
-      loads.invalidate();
+      lifetime.dispose();
       runtimeStore.reset();
     },
   };

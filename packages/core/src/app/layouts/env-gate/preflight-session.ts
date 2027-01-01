@@ -1,4 +1,4 @@
-import type { TimerFns } from '@/kernel/client/store-kit';
+import { createLifetime, type TimerFns } from '@/kernel/client/store-kit';
 import type { ApiResponse, Query } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
@@ -58,8 +58,7 @@ function createForcePlan(): {
 
 export function createPreflightSession(deps: PreflightSessionDeps): PreflightSession {
   const forcePlan = createForcePlan();
-  let started = false;
-  let cancelled = false;
+  const lifetime = createLifetime();
   let failures = 0;
   let timer: unknown;
   let lastRetryTarget: string | undefined;
@@ -78,6 +77,7 @@ export function createPreflightSession(deps: PreflightSessionDeps): PreflightSes
       void poll();
     }, PREFLIGHT_POLL_MS);
   };
+  lifetime.onDispose(clearTimer);
 
   const unreachable = (message: string | undefined): PreflightSnapshot => ({
     phase: 'failed',
@@ -88,9 +88,9 @@ export function createPreflightSession(deps: PreflightSessionDeps): PreflightSes
   });
 
   async function poll(): Promise<void> {
-    if (cancelled) return;
+    if (lifetime.disposed) return;
     const response = await deps.request<PreflightSnapshot>(PREFLIGHT_ROUTE, forcePlan.next());
-    if (cancelled) return;
+    if (lifetime.disposed) return;
     if (response === null || !response.ok) {
       failures += 1;
       if (failures === 1) {
@@ -126,13 +126,12 @@ export function createPreflightSession(deps: PreflightSessionDeps): PreflightSes
       return retried;
     },
     start() {
-      if (started) return;
-      started = true;
-      void poll();
+      lifetime.startOnce(() => {
+        void poll();
+      });
     },
     stop() {
-      cancelled = true;
-      clearTimer();
+      lifetime.dispose();
     },
     retryNow() {
       retried += 1;

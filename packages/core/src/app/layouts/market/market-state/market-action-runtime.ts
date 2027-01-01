@@ -14,6 +14,7 @@ import { rowIdOfEntry } from './market-target';
 import { pushMarketToast } from './market-action-toast';
 import { createMarketAddTask, type MarketAddTaskModule } from './market-add-task';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
+import { createLifetime } from '@/kernel/client/store-kit';
 
 export { actionToastOf, addTaskTextsOf };
 export { adoptableAddOf, adoptableActionsOf };
@@ -88,7 +89,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   let retryTimer: unknown = null;
   let factTimer: unknown = null;
   let running = false;
-  let disposed = false;
+  const lifetime = createLifetime();
 
   function installingAdd(): string | null {
     return deps.add?.installingRequestId() ?? null;
@@ -119,7 +120,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   }
 
   function armRetry(): void {
-    if (disposed || retryTimer !== null || !hasWork() || retryAttempts >= RETRY_MS.length) return;
+    if (lifetime.disposed || retryTimer !== null || !hasWork() || retryAttempts >= RETRY_MS.length) return;
     const step = Math.min(retryAttempts, RETRY_MS.length - 1);
     retryAttempts += 1;
     retryTimer = deps.after(RETRY_MS[step] ?? 15_000, () => {
@@ -151,7 +152,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   }
 
   async function reconcile(): Promise<void> {
-    if (disposed || running) return;
+    if (lifetime.disposed || running) return;
     const work = workItems();
     const addRequestId = installingAdd();
     if (work.length === 0 && addRequestId === null) {
@@ -181,7 +182,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
         ),
         addAnswer,
       ]);
-      if (disposed) return;
+      if (lifetime.disposed) return;
       for (const { item, outcome } of results) {
         if (outcome.kind === 'unreadable') unreadable = true;
         if (outcome.kind === 'unknown') item.group.done.set(item.record.requestId, 'unknown');
@@ -197,7 +198,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
       }
     } finally {
       running = false;
-      if (disposed) {
+      if (lifetime.disposed) {
         clearRetry();
       } else if (!hasWork()) {
         retryAttempts = 0;
@@ -210,9 +211,19 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
     }
   }
 
+  lifetime.onDispose(() => {
+    groups.clear();
+    deps.add?.dispose();
+    clearRetry();
+    if (factTimer !== null) {
+      deps.cancel(factTimer);
+      factTimer = null;
+    }
+  });
+
   return {
     begin(actions, text) {
-      if (disposed || actions.length === 0) return;
+      if (lifetime.disposed || actions.length === 0) return;
       const first = actions[0];
       if (first === undefined) return;
       const id = first.groupId ?? first.requestId;
@@ -229,7 +240,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
       armRetry();
     },
     release(requestIds) {
-      if (disposed || requestIds.length === 0) return;
+      if (lifetime.disposed || requestIds.length === 0) return;
       const dropping = new Set(requestIds);
       for (const [id, group] of [...groups]) {
         if (!group.records.some((record) => dropping.has(record.requestId))) continue;
@@ -248,7 +259,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
     },
     reconcile,
     notifyFactChanged() {
-      if (disposed || factTimer !== null) return;
+      if (lifetime.disposed || factTimer !== null) return;
       retryAttempts = 0;
       factTimer = deps.after(FACT_DEBOUNCE_MS, () => {
         factTimer = null;
@@ -256,14 +267,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
       });
     },
     dispose() {
-      disposed = true;
-      groups.clear();
-      deps.add?.dispose();
-      clearRetry();
-      if (factTimer !== null) {
-        deps.cancel(factTimer);
-        factTimer = null;
-      }
+      lifetime.dispose();
     },
   };
 }

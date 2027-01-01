@@ -1,4 +1,4 @@
-import { systemTimers, type ClockTimerFns } from '@dsh-workbench/shared';
+import { createLifetime, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared';
 import {
   moduleVersionsCheckedAt,
   moduleVersionsChecking,
@@ -32,13 +32,18 @@ interface Armed {
 export function createMarketAutoCheck(deps: MarketAutoCheckDeps): MarketAutoCheck {
   let lastAt: number | null = null;
   let armed: Armed | null = null;
-  let started = false;
+  let lifetime = createLifetime();
 
   function disarm(): void {
     if (armed === null) return;
     deps.cancel(armed.id);
     armed = null;
   }
+
+  function bindLifetime(): void {
+    lifetime.onDispose(disarm);
+  }
+  bindLifetime();
 
   function schedule(ms: number): void {
     disarm();
@@ -66,7 +71,7 @@ export function createMarketAutoCheck(deps: MarketAutoCheckDeps): MarketAutoChec
   }
 
   function noteVisible(): void {
-    if (!started || !deps.visible()) return;
+    if (!lifetime.started || !deps.visible()) return;
     const last = lastCheckAt();
     if (last === null) {
       check();
@@ -82,13 +87,14 @@ export function createMarketAutoCheck(deps: MarketAutoCheckDeps): MarketAutoChec
 
   return {
     start() {
-      if (started) return;
-      started = true;
-      schedule(AUTO_CHECK_BOOT_DELAY_MS);
+      lifetime.startOnce(() => {
+        schedule(AUTO_CHECK_BOOT_DELAY_MS);
+      });
     },
     stop() {
-      started = false;
-      disarm();
+      lifetime.dispose();
+      lifetime = createLifetime();
+      bindLifetime();
     },
     noteVisible,
   };

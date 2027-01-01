@@ -39,6 +39,7 @@ import {
   type BoardFactRuntime,
 } from '@/app/layouts/rightbar/board/board-fact';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
+import { createLifetime } from '@/kernel/client/store-kit';
 import {
   createModuleVersionsRuntime,
   installModuleVersionsRuntime,
@@ -156,13 +157,14 @@ export function createClientRuntime(): ClientRuntime {
     apiResource: createApiResourceRuntime(), contextChips: createContextChipsRuntime(), writeSession: createWriteSessionRuntime(), localeText: createLocaleTextRuntime(), sidebarEdition: createSidebarEditionRuntime(),
     sidebarPrefs: createSidebarPrefsRuntime(), recentSeats: createRecentSeatsRuntime(), marketSnapshotGuard: createMarketSnapshotGuardRuntime(), factTransport: createFactTransportRuntime(),
   };
-  let disposed = false;
+  const lifetime = createLifetime();
+  lifetime.onDispose(() => {
+    for (const part of Object.values(parts)) part.dispose();
+  });
   return {
     ...parts,
     dispose: () => {
-      if (disposed) return;
-      disposed = true;
-      for (const part of Object.values(parts)) part.dispose();
+      lifetime.dispose();
     },
   };
 }

@@ -1,4 +1,4 @@
-import { armTimer, cancelTimer, createTimerSlot, type TimerSlot, type TimerFns } from '@/kernel/client/store-kit';
+import { armTimer, cancelTimer, createLifetime, createTimerSlot, type TimerSlot, type TimerFns } from '@/kernel/client/store-kit';
 
 export const MARKET_LIVE_POLL_MS = 1500;
 
@@ -16,39 +16,40 @@ export interface MarketLiveRefreshSession {
 
 export function createMarketLiveRefresh(deps: MarketLiveRefreshDeps): MarketLiveRefreshSession {
   let active = false;
-  let disposed = false;
+  const lifetime = createLifetime();
   const timer: TimerSlot = createTimerSlot();
   const disarm = (): void => {
     cancelTimer(timer, (handle) => deps.timers.clearTimeout(handle));
   };
   const arm = (): void => {
-    if (disposed || !active || !deps.visible() || timer.active) return;
+    if (lifetime.disposed || !active || !deps.visible() || timer.active) return;
     armTimer(timer, (run, ms) => deps.timers.setTimeout(run, ms), MARKET_LIVE_POLL_MS, () => {
-      if (disposed || !active || !deps.visible()) return;
+      if (lifetime.disposed || !active || !deps.visible()) return;
       deps.poll();
       arm();
     });
   };
   const sync = (): void => {
-    if (disposed || !active || !deps.visible()) {
+    if (lifetime.disposed || !active || !deps.visible()) {
       disarm();
       return;
     }
     arm();
   };
   const stopVisibility = deps.onVisibilityChange(sync);
+  lifetime.onDispose(() => {
+    active = false;
+    disarm();
+    stopVisibility();
+  });
   return {
     setActive(next) {
-      if (disposed || active === next) return;
+      if (lifetime.disposed || active === next) return;
       active = next;
       sync();
     },
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      active = false;
-      disarm();
-      stopVisibility();
+      lifetime.dispose();
     },
   };
 }
