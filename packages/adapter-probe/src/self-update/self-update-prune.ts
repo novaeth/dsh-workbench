@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
+import { profileManifestOf } from '@dsh-workbench/shared/host-internal/profile';
 import { hostInside, removePath } from '@dsh-workbench/shared/host-internal/runtime';
 import { generationPointerTarget } from '@dsh-workbench/shared/host-internal/supply';
 
@@ -27,16 +28,6 @@ function readText(file: string): string {
   }
 }
 
-function readJson(file: string): unknown {
-  const text = readText(file);
-  if (text === '') return undefined;
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return undefined;
-  }
-}
-
 function subdirsOf(dir: string): readonly string[] {
   try {
     return readdirSync(dir, { withFileTypes: true })
@@ -55,12 +46,9 @@ function versionUnder(versionsDir: string, target: string): string | undefined {
 }
 
 function linkSpecsOf(profileDir: string): readonly string[] {
-  const manifest = readJson(join(profileDir, 'package.json'));
-  if (typeof manifest !== 'object' || manifest === null) return [];
-  const dependencies = (manifest as { readonly dependencies?: unknown }).dependencies;
-  if (typeof dependencies !== 'object' || dependencies === null) return [];
-  return Object.values(dependencies as Readonly<Record<string, unknown>>)
-    .filter((spec): spec is string => typeof spec === 'string')
+  const read = profileManifestOf(profileDir);
+  if (!read.ok) return [];
+  return Object.values(read.manifest.dependencies)
     .map((spec) => spec.trim())
     .filter((spec) => spec.startsWith(LINK_PREFIX));
 }

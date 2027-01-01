@@ -71,6 +71,13 @@ describe('自更新收尾：旧版本目录按引用与保留名单回收', () =
     expect(referencedVersionsOf({ profilesDir, versionsDir })).toEqual(new Set(['1.0.0', '1.1.0']));
   });
 
+  it('★ 清单坏了按读不到处理，不炸掉清理', () => {
+    const { versionsDir, profilesDir, profileDir } = caseDirs(['1.0.0', '1.1.0']);
+    writeFileSync(join(profileDir, 'package.json'), '{bad', 'utf8');
+    const result = pruneVersions({ versionsDir, profilesDir, keep: ['1.1.0'] });
+    expect(result.removed).toEqual(['1.0.0']);
+  });
+
   it('★ 指针指着的版本、经指针的 node_modules 链接都不动', () => {
     const { versionsDir, profilesDir, profileDir } = caseDirs(['1.0.0', '1.1.0', '1.2.0']);
     const pointer = join(profileDir, '.dsh-workbench', 'current');

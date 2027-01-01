@@ -72,6 +72,13 @@ describe('升级前判定哪些 spec 不是托管形态', () => {
     expect(unmanagedUpdateLinks({ profileDir, versionsDir, links })).toEqual([...PACKAGES]);
   });
 
+  it('★ 清单坏了直接抛，不假装没有非托管链接', () => {
+    const { profileDir, versionsDir } = profileWith('link:.dsh-workbench/current/node_modules/@dsh-workbench/core');
+    writeFileSync(join(profileDir, 'package.json'), '{bad', 'utf8');
+    const links = versionLinksOf({ profileDir, versionDir: join(versionsDir, '1.2.0'), packages: PACKAGES });
+    expect(() => unmanagedUpdateLinks({ profileDir, versionsDir, links })).toThrow('读不了 profile 的 package.json');
+  });
+
   it('已经是指针 spec 时放行', () => {
     const { profileDir, versionsDir } = profileWith('link:.dsh-workbench/current/node_modules/@dsh-workbench/core');
     const links = versionLinksOf({ profileDir, versionDir: join(versionsDir, '1.2.0'), packages: PACKAGES });

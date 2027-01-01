@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { replaceScopeRegistry } from '@dsh-workbench/shared/host-internal/profile';
+import { profileManifestOf, replaceScopeRegistry } from '@dsh-workbench/shared/host-internal/profile';
 import { ensureDir, moveDir, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   generationPointerPackagePath,
@@ -226,10 +226,9 @@ export function unmanagedUpdateLinks(input: {
   readonly versionsDir: string;
   readonly links: readonly VersionLink[];
 }): readonly string[] {
-  const manifest = JSON.parse(readFileSync(join(input.profileDir, 'package.json'), 'utf8')) as {
-    readonly dependencies?: Readonly<Record<string, string>> | undefined;
-  };
-  const dependencies = manifest.dependencies ?? {};
+  const read = profileManifestOf(input.profileDir);
+  if (!read.ok) throw new Error(`读不了 profile 的 package.json：${read.problem}`);
+  const dependencies = read.manifest.dependencies;
   return input.links
     .map((link) => link.pkg)
     .filter((pkg) => {
