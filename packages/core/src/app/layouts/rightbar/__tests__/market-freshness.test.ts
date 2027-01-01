@@ -3,7 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { VERSION_CHECK_TTL_MS } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
 import { existsSync } from 'node:fs';
-import { MARKET_STALE_MS, checkedAgoText, shouldProbeOnEnter } from '../market-rows/market-freshness';
+import { MARKET_STALE_MS, checkedAgoText, shouldProbeOnEnter } from '../../market/market-rows/market-freshness';
 
 const t: Translate = (key, params) => {
   const text = (zh as Record<string, string>)[key] ?? key;

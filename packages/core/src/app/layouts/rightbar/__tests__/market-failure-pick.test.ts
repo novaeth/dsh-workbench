@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { failureForId, localBuildApproval } from '../failure/market-failure-pick';
-import type { MarketDisplayState } from '../market-rows/market-display';
-import type { MarketFailure } from '../market-rows/market-row-types';
+import { failureForId, localBuildApproval } from '../../market/failure/market-failure-pick';
+import type { MarketDisplayState } from '../../market/market-rows/market-display';
+import type { MarketFailure } from '../../market/market-rows/market-row-types';
 
 function failureOf(over: Partial<MarketFailure> = {}): MarketFailure {
   return { id: 'cmdb', message: 'write failed', ...over } as MarketFailure;

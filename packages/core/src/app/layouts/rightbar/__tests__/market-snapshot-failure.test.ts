@@ -4,14 +4,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ApiError, Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { ClientFacts } from '../market-rows/market-display';
-import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
-import { snapshotNoticeCardOf, snapshotReadCardOf } from '../failure/market-problem-card';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { MarketAct } from '../market-state/market-act';
-import { MarketBody } from '../market-detail/market-body';
+import type { ClientFacts } from '../../market/market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../../market/market-rows/market-display';
+import { snapshotNoticeCardOf, snapshotReadCardOf } from '../../market/failure/market-problem-card';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import type { MarketAct } from '../../market/market-state/market-act';
+import { MarketBody } from '../../market/market-detail/market-body';
 import { bodyOf } from './market-view-fixture';
-import { rowOf } from './row-fixture';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;

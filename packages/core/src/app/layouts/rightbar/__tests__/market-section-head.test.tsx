@@ -2,8 +2,8 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
-import type { MarketAct } from '../market-state/market-act';
-import { MarketSection } from '../market-sections/market-section';
+import type { MarketAct } from '../../market/market-state/market-act';
+import { MarketSection } from '../../market/market-sections/market-section';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;

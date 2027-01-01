@@ -14,9 +14,9 @@ import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import { PanelGroupRows } from './PanelGroupRows';
 import { UnusableMark } from './UnusableMark';
 import { PanelRowControls } from './PanelRowControls';
-import { useBoardSettle, panelBoardSignature } from './panel-write';
+import { useBoardSettle, panelBoardSignature } from '../../market/shared/panel-write';
 import { useDragListeners } from '../board/use-drag-listeners';
-import type { PanelPluginUnit, PanelUnit } from './use-panels';
+import type { PanelPluginUnit, PanelUnit } from '../../market/shared/use-panels';
 
 interface DragState {
   readonly from: number;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MARKET_ACTION_SPECS, actionLabelKey, isHighlightAction, verbOf } from '../market-state/market-action-spec';
-import { marketActions } from '../market-rows/market-rows';
-import type { MarketRow, MarketRowAction } from '../market-rows/market-row-types';
-import { rowOf as baseRowOf } from './row-fixture';
+import { MARKET_ACTION_SPECS, actionLabelKey, isHighlightAction, verbOf } from '../../market/market-state/market-action-spec';
+import { marketActions } from '../../market/market-rows/market-rows';
+import type { MarketRow, MarketRowAction } from '../../market/market-rows/market-row-types';
+import { rowOf as baseRowOf } from '../../market/__tests__/row-fixture';
 
 function rowOf(overrides: Partial<Parameters<typeof baseRowOf>[0]>): MarketRow {
   return baseRowOf({ id: 'mcp', titleKey: 'mcp.title', state: 'installed', ...overrides });

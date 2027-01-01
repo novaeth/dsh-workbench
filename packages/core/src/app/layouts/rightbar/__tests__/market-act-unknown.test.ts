@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WriteOutcome } from '@dsh-workbench/shared';
-import { marketActOf } from '../market-state/market-act';
-import type { MarketActionBegin, MarketActionRuntime } from '../market-state/market-action-runtime';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-pending-rows';
-import { rowOf as baseRowOf } from './row-fixture';
+import { marketActOf } from '../../market/market-state/market-act';
+import type { MarketActionBegin, MarketActionRuntime } from '../../market/market-state/market-action-runtime';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import type { Pending } from '../../market/market-rows/market-pending-rows';
+import { rowOf as baseRowOf } from '../../market/__tests__/row-fixture';
 
 function rowOf(id: string): MarketRow {
   return baseRowOf({

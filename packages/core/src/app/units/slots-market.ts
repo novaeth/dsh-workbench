@@ -4,7 +4,7 @@ import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { UnitManifests } from '@/kernel/client/unit-manifests';
 import type { WorkspaceSnapshotAdapter } from '@/shared/api/workspace-snapshot';
 import { attemptEntry } from '@/shared/hooks/runtime/entry-report';
-import { createMarketActionBoot } from '@/app/layouts/rightbar/market-state/market-action-runtime';
+import { createMarketActionBoot } from '@/app/layouts/market/market-state/market-action-runtime';
 import { adoptRightbarWidth } from '@/app/layouts/rightbar/shell/rightbar-width';
 import {
   createPanelColumnRuntime,

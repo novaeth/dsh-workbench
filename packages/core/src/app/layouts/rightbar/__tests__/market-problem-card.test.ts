@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate, UnitManifest } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { installedRows, marketRows } from '../market-rows/market-rows';
-import { workbenchRow } from '../market-rows/market-workbench-row';
-import { listReadCardOf, rowProblemCardOf, selfUpdateFailureCardOf } from '../failure/market-problem-card';
-import { actionLabelKey } from '../market-state/market-action-spec';
-import { rowOf } from './row-fixture';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { installedRows, marketRows } from '../../market/market-rows/market-rows';
+import { workbenchRow } from '../../market/market-rows/market-workbench-row';
+import { listReadCardOf, rowProblemCardOf, selfUpdateFailureCardOf } from '../../market/failure/market-problem-card';
+import { actionLabelKey } from '../../market/market-state/market-action-spec';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const CORE = '@dsh-workbench/core';
 

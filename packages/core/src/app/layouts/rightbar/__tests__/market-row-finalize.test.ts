@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rowOf } from './row-fixture';
+import { rowOf } from '../../market/__tests__/row-fixture';
 import {
   checkingRow,
   finalizeRow,
@@ -7,7 +7,7 @@ import {
   removedRow,
   restartRequiredRow,
   unconfirmedRow,
-} from '../market-rows/market-row-finalize';
+} from '../../market/market-rows/market-row-finalize';
 
 const SOURCE_ROW = rowOf({
   id: 'argocd',

@@ -36,6 +36,22 @@ function sharedSourceCheck(title, path, label) {
 
 export const checks = [
   {
+    title: '★ 市场界面只依赖自己：market 不得反向 import rightbar（rightbar 只留 shell 与挂载）',
+    run(_ctx, report) {
+      const offenders = [];
+      for (const file of walk(pkg('src/app/layouts/market'))) {
+        if (!/\.(?:ts|tsx)$/.test(file)) continue;
+        const source = read(file);
+        if (/from\s+['"][^'"]*rightbar\//.test(source)) offenders.push(file.slice(file.indexOf('src/')));
+      }
+      report(
+        '★ 市场界面只依赖自己：market 不得反向 import rightbar（rightbar 只留 shell 与挂载）',
+        offenders.length === 0,
+        offenders.length === 0 ? 'market 目录无反向依赖 rightbar' : `反向依赖：${offenders.join(' · ')}`,
+      );
+    },
+  },
+  {
     title: '★ 宿主 effect 导出器必须在装配根被引用（漏接 = 守卫/注册器静默不生效）',
     run(_ctx, report) {
       const host = appHostSource();
@@ -149,7 +165,7 @@ export const checks = [
     title: '★ 面板名单只在换工作区时清空（事实推送重读清空 = 整块板的卡都重打平台）',
     run(ctx, report) {
 
-      const panelsSource = read(pkg('src/app/layouts/rightbar/board/panel-board-store.ts'));
+      const panelsSource = read(pkg('src/app/layouts/market/shared/panel-board-store.ts'));
       const panelClears = panelsSource.match(/board = null;/g) ?? [];
       const guardedClear = /if \(workspaceChanged\) \{\s*board = null;/.test(panelsSource);
       const dropCall = /shouldDropPanels\(next\.workspace, knownWorkspace\)/.test(panelsSource);
@@ -206,8 +222,8 @@ export const checks = [
         'app/layouts/market/market/section-check.tsx',
         'app/layouts/market/add/add-module-session.ts',
         'app/layouts/rightbar/shell/ModulesPage.tsx',
-        'app/layouts/rightbar/market-check/use-market-checks.ts',
-        'app/layouts/rightbar/market-sections/use-market-view-state.ts',
+        'app/layouts/market/market-check/use-market-checks.ts',
+        'app/layouts/market/market-sections/use-market-view-state.ts',
         'app/layouts/workbench-settings/items/ConfigSyncItem.tsx',
         'app/layouts/workbench-settings/items/NewWorkbenchItem.tsx',
         'app/layouts/workbench-settings/items/SidebarEditionItem.tsx',
@@ -257,13 +273,13 @@ export const checks = [
   {
     title: '★ 市场显示只有一个结果端点（页面、行、徽标、详情都从 MarketDisplayState 取，不自己判进行中）',
     run(_ctx, report) {
-      const view = read(pkg('src/app/layouts/rightbar/market-sections/use-market-view-state.ts'));
-      const sceneView = read(pkg('src/app/layouts/rightbar/market-sections/market-scene-view.tsx'));
+      const view = read(pkg('src/app/layouts/market/market-sections/use-market-view-state.ts'));
+      const sceneView = read(pkg('src/app/layouts/market/market-sections/market-scene-view.tsx'));
       const scene = marketScene();
-      const body = read(pkg('src/app/layouts/rightbar/market-detail/market-body.tsx'));
+      const body = read(pkg('src/app/layouts/market/market-detail/market-body.tsx'));
       const panel = marketPanel();
-      const hold = read(pkg('src/app/layouts/rightbar/market-state/market-settle-hold.ts'));
-      const projection = read(pkg('src/app/layouts/rightbar/market-rows/market-display.ts'));
+      const hold = read(pkg('src/app/layouts/market/market-state/market-settle-hold.ts'));
+      const projection = read(pkg('src/app/layouts/market/market-rows/market-display.ts'));
       const pageReads =
         scene.includes('useMarketDisplay(') &&
         panel.includes('<MarketSceneView') &&

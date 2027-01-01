@@ -3,9 +3,9 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { MarketLineStatus } from '../market-sections/market-line-status';
-import { rowOf } from './row-fixture';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { MarketLineStatus } from '../../market/market-sections/market-line-status';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;

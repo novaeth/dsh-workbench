@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
-import { emptyMarketSnapshot } from '../market-rows/market-display';
+import { emptyMarketSnapshot } from '../../market/market-rows/market-display';
 import {
   createMarketSnapshotClientStore,
   type MarketSnapshotClientStore,
-} from '../hooks/market-snapshot-store';
-import { createMarketSnapshotGuard, type MarketSnapshotGuard } from '../hooks/market-snapshot-guard';
+} from '../../market/hooks/market-snapshot-store';
+import { createMarketSnapshotGuard, type MarketSnapshotGuard } from '../../market/hooks/market-snapshot-guard';
 
 const SERVER_NOW = 1_000_000;
 

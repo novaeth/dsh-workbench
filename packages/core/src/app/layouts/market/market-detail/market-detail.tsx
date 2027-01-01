@@ -13,16 +13,16 @@ import { marketDetailTitle } from './market-detail-title';
 import { FailureCard } from '../failure/FailureCard';
 import { problemCardCarriesNote } from '../failure/market-problem-card';
 import { marketRetryRunOf, marketRowSeatOf } from '../failure/market-failure-seat';
-import { SharedActions } from '../shell/shared-actions';
+import { SharedActions } from '../shared/shared-actions';
 import { marketDetailFacts, type MarketRuntimeFact } from './market-detail-facts';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display';
 import { dependencyRowActions, type DetailDependency } from './market-detail-deps';
-import { DependencyLine } from '../board/dependency-line';
+import { DependencyLine } from '../shared/dependency-line';
 import { CopyAgentButton } from './market-copy-button';
-import { detailFacts } from '../../market/detail/detail-facts';
-import { DetailShell } from '../../market/detail/detail-shell';
+import { detailFacts } from '../detail/detail-facts';
+import { DetailShell } from '../detail/detail-shell';
 import { installedDescription, type InstalledDetailCommonProps } from './installed-detail-parts';
-import styles from '../../market/market-shared.module.css';
+import styles from '../market-shared.module.css';
 import rightStyles from '../market-rightbar.module.css';
 
 const DEPENDENCY_ICON_KIND: Readonly<Record<DetailDependency['kind'], PackageKind>> = {

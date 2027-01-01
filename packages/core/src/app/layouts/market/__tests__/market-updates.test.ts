@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketRow } from '../../rightbar/market-rows/market-rows';
-import { marketActions } from '../../rightbar/market-rows/market-rows';
+import type { MarketRow } from '../market-rows/market-rows';
+import { marketActions } from '../market-rows/market-rows';
 import { withMarketUpdates } from '../market/use-module-versions';
-import { rowOf as baseRowOf } from '../../rightbar/__tests__/row-fixture';
+import { rowOf as baseRowOf } from './row-fixture';
 
 const market: MarketInstalledModule = {
   pkg: '@t/a',

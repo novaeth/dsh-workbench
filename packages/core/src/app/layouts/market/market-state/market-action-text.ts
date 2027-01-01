@@ -1,5 +1,5 @@
 import type { Translate } from '@dsh-workbench/shared';
-import { specNameOf } from '../../market/add/add-module-text';
+import { specNameOf } from '../add/add-module-text';
 import type { MarketActionSeed } from './market-action-adoption';
 import type { MarketAddTaskSeed, MarketAddTaskTexts } from '../market-detail/market-add-task-types';
 import { toastTextOf } from '../market-rows/market-view-text';

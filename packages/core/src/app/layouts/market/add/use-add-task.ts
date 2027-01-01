@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import type { MarketAddTask, MarketAddTaskModule } from '../../rightbar/market-state/market-add-task';
+import type { MarketAddTask, MarketAddTaskModule } from '../market-state/market-add-task';
 import { marketWriteResultOf } from '../market-write-result';
 
 const AddTaskContext = createContext<MarketAddTaskModule | null>(null);

@@ -15,12 +15,12 @@ import {
   type PanelBoardReadResponse,
   type PanelBoardStore,
   type PanelBoardView,
-} from '../board/panel-board-store';
+} from './panel-board-store';
 
 export type { PanelPluginUnit, PanelUnit };
 
-export type { PanelBoardRead, PanelBoardView } from '../board/panel-board-store';
-export { shouldDropPanels } from '../board/panel-board-store';
+export type { PanelBoardRead, PanelBoardView } from './panel-board-store';
+export { shouldDropPanels } from './panel-board-store';
 
 function readPanels(workspace: string | null): Promise<PanelBoardReadResponse> {
   return apiGet<PanelsPayload>(PANELS_ROUTE, workspace === null ? {} : { path: workspace });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientFacts, MarketReadState } from '../market-rows/market-display';
-import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import type { ClientFacts, MarketReadState } from '../../market/market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../../market/market-rows/market-display';
 
 const client: ClientFacts = { clientSessionStartedAt: 0 };
 

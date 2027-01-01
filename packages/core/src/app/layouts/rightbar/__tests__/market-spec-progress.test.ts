@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketRow } from '../market-rows/market-row-types';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { deriveMarketDisplay, emptyMarketSnapshot, progressStepOf } from '../market-rows/market-display';
-import { rowOf } from './row-fixture';
+import { deriveMarketDisplay, emptyMarketSnapshot, progressStepOf } from '../../market/market-rows/market-display';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const STEP = {
   kind: 'steps',

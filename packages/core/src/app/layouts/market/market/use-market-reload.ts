@@ -7,7 +7,7 @@ import {
   scheduleCapabilityReprobe,
 } from '@/shared/hooks/runtime/capability-store';
 import { factChannel } from '@/shared/hooks/data/fact-transport';
-import { MARKET_STALE_MS, shouldProbeOnEnter } from '../../rightbar/market-rows/market-freshness';
+import { MARKET_STALE_MS, shouldProbeOnEnter } from '../market-rows/market-freshness';
 import {
   bumpModuleVersionsEpoch,
   type ModuleVersionsView,

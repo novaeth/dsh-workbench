@@ -2,7 +2,7 @@ import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { useCopyFlash } from '@dsh-workbench/shared';
 import { Button, IconWarningOutlineRegular, MarkdownText, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import { markdownLabelsOf } from '../../market/discover/discover-doc';
+import { markdownLabelsOf } from '../discover/discover-doc';
 import { unreadableBadgeText, unreadableLead, unreadableTitle, type UnreadableModuleRow } from './market-unreadable-text';
 import styles from './MarketUnreadableBadge.module.css';
 

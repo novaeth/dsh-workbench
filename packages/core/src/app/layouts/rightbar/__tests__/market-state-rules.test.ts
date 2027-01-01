@@ -10,8 +10,8 @@ import {
   marketRows,
   marketSwitchLocked,
   marketUpdatesOf,
-} from '../market-rows/market-rows';
-import { marketSections } from '../market-sections/market-sections';
+} from '../../market/market-rows/market-rows';
+import { marketSections } from '../../market/market-sections/market-sections';
 
 function unit(id: string, plugin?: string): UnitManifest {
   return manifestOf({

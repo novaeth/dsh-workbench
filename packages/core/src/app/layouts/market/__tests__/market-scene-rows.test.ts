@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NeedState, UnitCapability, UnitManifest } from '@dsh-workbench/shared';
-import { deriveMarketDisplay, emptyMarketSnapshot } from '../../rightbar/market-rows/market-display';
-import type { ClientFacts } from '../../rightbar/market-rows/market-display';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import type { ClientFacts } from '../market-rows/market-display';
 import { marketSceneRowsOf } from '../market/market-scene-rows';
 
 const client: ClientFacts = { clientSessionStartedAt: 0 };

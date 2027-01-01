@@ -2,7 +2,7 @@ import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
-import type { LatestCheckSummary } from '../../rightbar/market-rows/market-rows';
+import type { LatestCheckSummary } from '../market-rows/market-rows';
 import { MarketCheck } from './market-check';
 import type { VersionsCheck, VersionsPart } from './use-module-versions';
 

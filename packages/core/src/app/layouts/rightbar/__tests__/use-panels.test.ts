@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shouldDropPanels } from '../shell/use-panels';
+import { shouldDropPanels } from '../../market/shared/use-panels';
 
 describe('shouldDropPanels', () => {
   it('同一工作区的重读（事实推送 / ⟳）不许丢名单', () => {

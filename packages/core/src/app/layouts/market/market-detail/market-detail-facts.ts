@@ -1,7 +1,7 @@
 import { installSpecSourceOf, marketInstallTarget, type RuntimeStatus, type Translate } from '@dsh-workbench/shared';
 import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketRow } from '../market-rows/market-row-types';
-import type { FactRowItem } from '../../market/fact-rows';
+import type { FactRowItem } from '../fact-rows';
 import type { SharedRow } from './market-shared-rows';
 
 export interface FactRowItemsOptions {

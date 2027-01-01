@@ -6,7 +6,7 @@ import type { MarketDisplayState } from '../market-rows/market-display';
 import type { Pending } from '../market-rows/market-pending-rows';
 import type { DetailDependency } from '../market-detail/market-detail-deps';
 import type { SharedRow } from '../market-detail/market-shared-rows';
-import type { VersionsCheck, VersionsPart } from '../../market/market/use-module-versions';
+import type { VersionsCheck, VersionsPart } from '../market/use-module-versions';
 import type { UnreadableModuleRow } from './market-unreadable-text';
 
 export interface MarketListView {

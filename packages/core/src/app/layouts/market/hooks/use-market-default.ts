@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
-import { machineBoardSignature, useBoardSettle } from '../shell/panel-write';
+import { machineBoardSignature, useBoardSettle } from '../shared/panel-write';
 
 export interface MarketDefaultSeat {
   readonly pending: boolean;

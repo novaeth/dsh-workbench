@@ -2,7 +2,7 @@ import { MIN_BUSY_MS, holdBusy } from '@dsh-workbench/shared';
 import type { ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
 import type { BundleInspectionPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createLatestRead } from '@/shared/hooks/data/read-request';
-import { appliedUnitsOf } from '../../rightbar/market-state/market-change';
+import { appliedUnitsOf } from '../market-state/market-change';
 import { reconcileRegistryChoice } from './add-module-registry-prefs';
 import { marketWriteResultOf } from '../market-write-result';
 import {
@@ -46,7 +46,7 @@ import type {
   AddModulePhase,
   AddModulePreview,
 } from './add-module-session-types';
-import type { MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
+import type { MarketAddTaskOutcome } from '../market-detail/market-add-task-types';
 
 export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSession {
   const preset = deps.preset;

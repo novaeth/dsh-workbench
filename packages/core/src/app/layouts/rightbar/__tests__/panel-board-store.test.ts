@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPanelBoardStore } from '../board/panel-board-store';
+import { createPanelBoardStore } from '../../market/shared/panel-board-store';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

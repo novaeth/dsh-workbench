@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketState } from '../market-rows/market-row-types';
-import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf, marketSwitchLocked } from '../market-rows/market-rows';
-import { toneOfDot } from '../market-rows/market-level';
+import type { MarketState } from '../../market/market-rows/market-row-types';
+import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf, marketSwitchLocked } from '../../market/market-rows/market-rows';
+import { toneOfDot } from '../../market/market-rows/market-level';
 
 const ALL_STATES: Readonly<Record<MarketState, true>> = {
   checking: true,

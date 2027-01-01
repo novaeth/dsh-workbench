@@ -1,8 +1,8 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
-import type { InstalledWorkbenchModule } from '../../rightbar/market-rows/market-installed-rows';
-import type { MarketNameMap } from '../../rightbar/market-rows/market-names';
-import type { MarketRow, ModuleUpdateMap, SharedRow } from '../../rightbar/market-rows/market-rows';
+import type { InstalledWorkbenchModule } from '../market-rows/market-installed-rows';
+import type { MarketNameMap } from '../market-rows/market-names';
+import type { MarketRow, ModuleUpdateMap, SharedRow } from '../market-rows/market-rows';
 import {
   installedIdSet,
   installedRows,
@@ -11,7 +11,7 @@ import {
   marketRows,
   refusalRows,
   sharedRows,
-} from '../../rightbar/market-rows/market-rows';
+} from '../market-rows/market-rows';
 
 export interface MarketRefusal {
   readonly unit: string;

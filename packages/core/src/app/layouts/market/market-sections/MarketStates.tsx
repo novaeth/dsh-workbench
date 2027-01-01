@@ -2,7 +2,7 @@ import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { CenteredState, EmptyIllustration } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
-import { DiscoverSkeleton } from '../../market/discover/discover-states';
+import { DiscoverSkeleton } from '../discover/discover-states';
 
 export function MarketChecking({ t }: { readonly t: Translate }) {
   return <DiscoverSkeleton label={t('panels.market.checking')} />;

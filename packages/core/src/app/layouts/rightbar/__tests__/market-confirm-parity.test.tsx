@@ -2,8 +2,8 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
-import { UninstallConfirm } from '../market-detail/market-uninstall';
-import { rowOf } from './row-fixture';
+import { UninstallConfirm } from '../../market/market-detail/market-uninstall';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();

@@ -7,8 +7,8 @@ import {
   setMarketNotice,
   setMarketPending,
   subscribeMarketTransient,
-} from '../market-state/market-transient-state';
-import type { Pending } from '../market-rows/market-pending-rows';
+} from '../../market/market-state/market-transient-state';
+import type { Pending } from '../../market/market-rows/market-pending-rows';
 const UPGRADE: Pending = { id: 'hello', action: 'update', since: 1 };
 
 afterEach(() => {

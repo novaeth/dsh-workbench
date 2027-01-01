@@ -7,7 +7,7 @@ import {
   checkPartsOf,
   checkProgressOf,
   checkTotalOf,
-} from '../market-sections/market-check-progress';
+} from '../../market/market-sections/market-check-progress';
 
 const read = (over: Partial<ReadEntry>): ReadEntry =>
   ({

@@ -6,8 +6,8 @@ import {
   selfUpdateStop,
   selfUpdateSwapping,
   swapUntil,
-} from '../market-state/market-settle';
-import { awaitsReadBackOf } from '../market-state/market-action-spec';
+} from '../../market/market-state/market-settle';
+import { awaitsReadBackOf } from '../../market/market-state/market-action-spec';
 
 const update = (state: WorkbenchSelfUpdate['state'], extra: Partial<WorkbenchSelfUpdate> = {}): WorkbenchSelfUpdate => ({
   state,

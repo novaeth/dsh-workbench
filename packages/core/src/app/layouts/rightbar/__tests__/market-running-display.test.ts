@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketRow } from '../market-rows/market-row-types';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
 import {
   holdOf,
   pendingRowOf,
@@ -8,8 +8,8 @@ import {
   withPinnedRow,
   type HeldRow,
   type Pending,
-} from '../market-rows/market-pending-rows';
-import { rowOf } from './row-fixture';
+} from '../../market/market-rows/market-pending-rows';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const row = (over: Partial<Parameters<typeof rowOf>[0]> = {}): MarketRow =>
   rowOf({

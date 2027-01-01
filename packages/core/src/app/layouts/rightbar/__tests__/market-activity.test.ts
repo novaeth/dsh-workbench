@@ -7,12 +7,12 @@ import type {
   ReadEntry,
   RestartRequired,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { ClientFacts, MarketViewSnapshot } from '../market-rows/market-display';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { deriveMarketDisplay } from '../market-rows/market-display';
+import type { ClientFacts, MarketViewSnapshot } from '../../market/market-rows/market-display';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { deriveMarketDisplay } from '../../market/market-rows/market-display';
 import { displayOfPending } from './display-fixture';
-import { marketDotOf } from '../market-rows/market-rows';
-import { rowOf as baseRowOf } from './row-fixture';
+import { marketDotOf } from '../../market/market-rows/market-rows';
+import { rowOf as baseRowOf } from '../../market/__tests__/row-fixture';
 
 const client = (sessionStartedAt: number, rowTargets?: ReadonlySet<string>): ClientFacts => ({
   ...(rowTargets === undefined ? {} : { rowTargets }),

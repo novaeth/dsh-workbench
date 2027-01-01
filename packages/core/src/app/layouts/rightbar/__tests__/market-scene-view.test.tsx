@@ -3,12 +3,12 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketAct } from '../market-state/market-act';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { MarketSceneView } from '../market-sections/market-scene-view';
+import type { MarketAct } from '../../market/market-state/market-act';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { MarketSceneView } from '../../market/market-sections/market-scene-view';
 import { stateOf } from './market-view-fixture';
-import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
-import { rowOf } from './row-fixture';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../../market/market-rows/market-display';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();

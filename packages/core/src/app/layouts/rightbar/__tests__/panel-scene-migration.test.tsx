@@ -5,7 +5,7 @@ import { dictionaries, type Translate } from '@dsh-workbench/shared';
 
 import { ModulesPage, type ModulesPageProps } from '../shell/ModulesPage';
 import { PanelRowControls } from '../shell/PanelRowControls';
-import type { PanelPluginUnit, PanelUnit } from '../shell/use-panels';
+import type { PanelPluginUnit, PanelUnit } from '../../market/shared/use-panels';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();

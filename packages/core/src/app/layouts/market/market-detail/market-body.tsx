@@ -14,7 +14,7 @@ import { marketRowTitle, updatablePlugins } from '../market-rows/market-rows';
 import { marketOrder, marketSections } from '../market-sections/market-sections';
 import { MarketSection } from '../market-sections/market-section';
 import { MarketUnreadableBadge } from '../market-sections/market-unreadable-badge';
-import { UpdateAllPlugins } from '../shell/UpdateAllPlugins';
+import { UpdateAllPlugins } from '../shared/UpdateAllPlugins';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { targetIdOfRow } from '../market-state/market-target';
 import { failureForId } from '../failure/market-failure-pick';

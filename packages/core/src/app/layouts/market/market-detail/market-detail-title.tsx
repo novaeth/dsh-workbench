@@ -3,7 +3,7 @@ import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Translate } from '@dsh-workbench/shared';
 import type { TerminalState } from '../market-rows/market-display';
 import { TERMINAL_KEY, toneOfTerminal } from '../market-state/market-terminal';
-import styles from '../../market/market-shared.module.css';
+import styles from '../market-shared.module.css';
 import rightStyles from '../market-rightbar.module.css';
 
 export function marketDetailTitle({

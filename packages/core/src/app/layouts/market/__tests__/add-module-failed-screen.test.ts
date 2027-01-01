@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
 import { AddModuleDialog } from '../add/AddModuleDialog';
 import { AddModuleTaskModal } from '../add/AddModuleTaskView';
-import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
+import type { MarketAddTask } from '../market-state/market-add-task';
 import { mockOf, stateOfMock, taskOfMock } from './add-module-states';
 import type { AddModuleState } from '../add/use-add-module';
 
@@ -20,9 +20,9 @@ const holder = vi.hoisted(() => ({
 }));
 const toastSpy = vi.hoisted(() => vi.fn());
 
-vi.mock('../../rightbar/market-state/market-action-runtime', async (importOriginal) => {
+vi.mock('../../market/market-state/market-action-runtime', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('../../rightbar/market-state/market-action-runtime')>();
+    await importOriginal<typeof import('../market-state/market-action-runtime')>();
   return { ...actual, pushMarketToast: toastSpy };
 });
 
@@ -35,7 +35,7 @@ vi.mock('../add/use-add-task', () => ({
   useAddTaskModule: () => ({ clear: () => undefined }),
 }));
 
-vi.mock('../../rightbar/hooks/use-market-snapshot', () => ({
+vi.mock('../../market/hooks/use-market-snapshot', () => ({
   useMarketJournal: () => ({ phase: 'loading' }),
 }));
 

@@ -6,7 +6,7 @@ import { actionLabelKey, isHighlightAction, progressKeyOf } from '../market-stat
 import type { Pending } from '../market-rows/market-pending-rows';
 import { progressLabelOf, progressRowStepText } from '../market-rows/market-progress-text';
 import type { MarketProgress } from '../market-rows/market-display';
-import styles from '../../market/market-shared.module.css';
+import styles from '../market-shared.module.css';
 import rightStyles from '../market-rightbar.module.css';
 import type { MarketRowAction } from '../market-rows/market-rows';
 

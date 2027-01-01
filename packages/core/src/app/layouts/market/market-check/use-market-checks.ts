@@ -3,8 +3,8 @@ import type { Translate } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 
-import type { VersionsCheck } from '../../market/market/use-module-versions';
-import type { VersionsPart } from '../../market/market/use-module-versions';
+import type { VersionsCheck } from '../market/use-module-versions';
+import type { VersionsPart } from '../market/use-module-versions';
 import { sectionChecksOf } from '../market-sections/market-section-checks';
 import { checkTotalOf } from '../market-sections/market-check-progress';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';

@@ -41,7 +41,7 @@ import {
   marketRowSeatOf,
   type MarketFailureSeat,
 } from '../failure/market-failure-seat';
-import styles from '../../market/market-shared.module.css';
+import styles from '../market-shared.module.css';
 import rightStyles from '../market-rightbar.module.css';
 
 

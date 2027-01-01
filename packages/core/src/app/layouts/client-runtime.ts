@@ -27,12 +27,12 @@ import {
   createMarketToastRuntime,
   installMarketToastRuntime,
   type MarketToastRuntime,
-} from '@/app/layouts/rightbar/market-state/market-action-toast';
+} from '@/app/layouts/market/market-state/market-action-toast';
 import {
   createMarketActionRuntimeSlot,
   installMarketActionRuntimeSlot,
   type MarketActionRuntimeSlot,
-} from '@/app/layouts/rightbar/market-state/market-action-runtime';
+} from '@/app/layouts/market/market-state/market-action-runtime';
 import {
   createBoardFactRuntime,
   installBoardFactRuntime,

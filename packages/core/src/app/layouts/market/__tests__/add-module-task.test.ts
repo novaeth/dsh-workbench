@@ -10,13 +10,13 @@ import {
   adoptableAddOf,
   adoptableActionsOf,
   createMarketActionRuntime,
-} from '../../rightbar/market-state/market-action-runtime';
+} from '../market-state/market-action-runtime';
 import {
   addTaskTextsOf,
   createMarketAddTask,
   type MarketAddTaskOutcome,
-} from '../../rightbar/market-state/market-add-task';
-import { marketTransientFacts, resetMarketTransient } from '../../rightbar/market-state/market-transient-state';
+} from '../market-state/market-add-task';
+import { marketTransientFacts, resetMarketTransient } from '../market-state/market-transient-state';
 import { addTaskStatusOf } from '../add/use-add-task';
 
 const OUTCOME: MarketAddTaskOutcome = {

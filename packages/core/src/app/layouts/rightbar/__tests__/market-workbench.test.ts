@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
-import { MARKET_DOT, MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../market-rows/market-rows';
-import { actionLabelKey } from '../market-state/market-action-spec';
-import { workbenchRow } from '../market-rows/market-workbench-row';
-import type { MarketRow } from '../market-rows/market-rows';
+import { MARKET_DOT, MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../../market/market-rows/market-rows';
+import { actionLabelKey } from '../../market/market-state/market-action-spec';
+import { workbenchRow } from '../../market/market-rows/market-workbench-row';
+import type { MarketRow } from '../../market/market-rows/market-rows';
 
 const CORE = '@dsh-workbench/core';
 const AT = '2026-10-23T01:00:00.000Z';

@@ -13,8 +13,8 @@ import {
   dequeueMarketToast,
   marketToasts,
   pushMarketToast,
-} from '@/app/layouts/rightbar/market-state/market-action-runtime';
-import { marketActOf } from '@/app/layouts/rightbar/market-state/market-act';
+} from '@/app/layouts/market/market-state/market-action-runtime';
+import { marketActOf } from '@/app/layouts/market/market-state/market-act';
 import {
   marketTransientFacts,
   resetMarketTransient,
@@ -22,8 +22,8 @@ import {
   setMarketFailed,
   setMarketNotice,
   setMarketPending,
-} from '@/app/layouts/rightbar/market-state/market-transient-state';
-import { toastTextOf } from '@/app/layouts/rightbar/market-rows/market-view-text';
+} from '@/app/layouts/market/market-state/market-transient-state';
+import { toastTextOf } from '@/app/layouts/market/market-rows/market-view-text';
 
 const facts = emptyMarketFacts();
 const NOW = 1_000;

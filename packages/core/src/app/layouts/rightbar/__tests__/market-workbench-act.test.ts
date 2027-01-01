@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { MarketRowSeed } from '../market-rows/market-row-finalize';
-import { marketActOf } from '../market-state/market-act';
-import { marketRowTitle } from '../market-rows/market-rows';
-import { pendingRowOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
-import { rowOf } from './row-fixture';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import type { MarketRowSeed } from '../../market/market-rows/market-row-finalize';
+import { marketActOf } from '../../market/market-state/market-act';
+import { marketRowTitle } from '../../market/market-rows/market-rows';
+import { pendingRowOf, type HeldRow, type Pending } from '../../market/market-rows/market-pending-rows';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const t = ((key: string) => key) as unknown as Translate;
 

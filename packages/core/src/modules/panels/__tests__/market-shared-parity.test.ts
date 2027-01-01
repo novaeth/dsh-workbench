@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { capabilityOf, libNeedOf, manifestOf, needStateOf } from '@dsh-workbench/shared/testing';
 import type { NeedStatus } from '@dsh-workbench/shared';
 import { sharedDependencies } from '@/modules/panels/model/market-transaction/market-dependency';
-import { sharedRows } from '@/app/layouts/rightbar/market-detail/market-shared-rows';
+import { sharedRows } from '@/app/layouts/market/market-detail/market-shared-rows';
 
 const LIB = libNeedOf('shared-pkg', {
   version: '1.0.0',

@@ -5,10 +5,10 @@ import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/co
 import { Button, PluginArtworkDefault, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
 import { displayTitleOf, installBlockedOf, latestOfferOf, latestVersionOf, publishDateText } from './discover-view';
 import { useAddTask } from '../add/use-add-task';
-import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
-import { progressKeyOf } from '../../rightbar/market-state/market-action-spec';
-import type { Pending } from '../../rightbar/market-rows/market-pending-rows';
-import { useMarketTransient } from '../../rightbar/market-state/market-transient-state';
+import type { MarketAddTask } from '../market-state/market-add-task';
+import { progressKeyOf } from '../market-state/market-action-spec';
+import type { Pending } from '../market-rows/market-pending-rows';
+import { useMarketTransient } from '../market-state/market-transient-state';
 import styles from '../market-shared.module.css';
 
 const ICON = 36;

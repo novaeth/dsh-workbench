@@ -1,9 +1,9 @@
-import { deriveMarketDisplay } from '../market-rows/market-display';
-import { targetIdOfRow } from '../market-state/market-target';
-import { emptyMarketSnapshot } from '../market-rows/market-display';
-import type { ClientFacts, MarketDisplayState } from '../market-rows/market-display';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-pending-rows';
+import { deriveMarketDisplay } from '../../market/market-rows/market-display';
+import { targetIdOfRow } from '../../market/market-state/market-target';
+import { emptyMarketSnapshot } from '../../market/market-rows/market-display';
+import type { ClientFacts, MarketDisplayState } from '../../market/market-rows/market-display';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import type { Pending } from '../../market/market-rows/market-pending-rows';
 
 const REMOVING = new Set(['uninstall', 'remove-bundle', 'uninstall-plugin']);
 const UPDATING = new Set(['update', 'update-bundle', 'install-version', 'update-plugin', 'update-workbench']);

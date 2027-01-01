@@ -32,7 +32,7 @@ vi.mock('../add/use-add-task', () => ({
   useAddTask: () => null,
 }));
 
-vi.mock('../../rightbar/market-state/market-transient-state', () => ({
+vi.mock('../../market/market-state/market-transient-state', () => ({
   useMarketTransient: () => ({ pending: null }),
 }));
 

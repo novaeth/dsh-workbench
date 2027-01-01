@@ -1,8 +1,8 @@
 import { createElement as h } from 'react';
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
 
-import { SectionCheck } from '../../market/market/section-check';
-import type { VersionsCheck, VersionsPart } from '../../market/market/use-module-versions';
+import { SectionCheck } from '../market/section-check';
+import type { VersionsCheck, VersionsPart } from '../market/use-module-versions';
 import type { LatestCheckSummary } from '../market-rows/market-rows';
 import type { CheckProgress } from './market-check-progress';
 

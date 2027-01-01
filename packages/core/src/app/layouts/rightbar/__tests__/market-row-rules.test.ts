@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rowRulesOf, type MarketRowFacts } from '../market-rows/market-row-rules';
+import { rowRulesOf, type MarketRowFacts } from '../../market/market-rows/market-row-rules';
 
 function facts(overrides: Partial<MarketRowFacts>): MarketRowFacts {
   return {

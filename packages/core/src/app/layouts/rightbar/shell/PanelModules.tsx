@@ -7,9 +7,9 @@ import { markNextProbeSilent } from '@/shared/hooks/runtime/capability-store';
 import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 
 import styles from './ModulesPage.module.css';
-import { MARKET_STALE_MS, shouldProbeOnEnter } from '../market-rows/market-freshness';
+import { MARKET_STALE_MS, shouldProbeOnEnter } from '../../market/market-rows/market-freshness';
 import { ModulesPage } from './ModulesPage';
-import type { PanelBoardRead } from './use-panels';
+import type { PanelBoardRead } from '../../market/shared/use-panels';
 import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives';
 import { dismissPanelByPointer } from './panel-dismiss';
 

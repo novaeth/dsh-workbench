@@ -24,8 +24,8 @@ vi.mock('@/shared/hooks/runtime/use-capability-gate', () => ({
   }),
 }));
 
-vi.mock('../shell/use-panels', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../shell/use-panels')>();
+vi.mock('../../market/shared/use-panels', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../market/shared/use-panels')>();
   return {
     ...actual,
     useEnabledUnitsState: () => ({

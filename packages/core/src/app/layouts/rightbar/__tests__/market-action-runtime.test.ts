@@ -8,10 +8,10 @@ import {
   pushMarketToast,
   subscribeMarketToasts,
   type MarketActionRuntimeDeps,
-} from '../market-state/market-action-runtime';
-import { createMarketToastRuntime, installMarketToastRuntime } from '../market-state/market-action-toast';
-import { currentToast } from '../market-state/market-toast';
-import { resetMarketTransient, marketTransientFacts, setMarketPending } from '../market-state/market-transient-state';
+} from '../../market/market-state/market-action-runtime';
+import { createMarketToastRuntime, installMarketToastRuntime } from '../../market/market-state/market-action-toast';
+import { currentToast } from '../../market/market-state/market-toast';
+import { resetMarketTransient, marketTransientFacts, setMarketPending } from '../../market/market-state/market-transient-state';
 
 type Answer = MarketActionPayload | 'throw';
 

@@ -8,7 +8,7 @@ import {
   ownerLabel,
   shellPath,
   updateStuckCardOf,
-} from '../failure/failure-card-text';
+} from '../../market/failure/failure-card-text';
 
 const t: Translate = (key, params) => {
   if (params === undefined) return key;

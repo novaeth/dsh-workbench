@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { emptyMarketSnapshot } from '../market-rows/market-display';
-import { createMarketSnapshotGuard } from '../hooks/market-snapshot-guard';
+import { emptyMarketSnapshot } from '../../market/market-rows/market-display';
+import { createMarketSnapshotGuard } from '../../market/hooks/market-snapshot-guard';
 
 function snapshotOf(revision: number, epoch: string, serverNow = 1_000): MarketSnapshot {
   return { ...emptyMarketSnapshot(), revision, epoch, serverNow };

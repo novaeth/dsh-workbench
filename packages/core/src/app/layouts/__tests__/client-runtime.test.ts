@@ -3,7 +3,7 @@ import { createClientRuntime, disposeClientRuntime, installClientRuntime } from 
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 import { dataReadGateOpen, openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { boardProbe, publishBoardProbe } from '@/app/layouts/rightbar/board/board-fact';
-import { marketToasts, pushMarketToast } from '@/app/layouts/rightbar/market-state/market-action-toast';
+import { marketToasts, pushMarketToast } from '@/app/layouts/market/market-state/market-action-toast';
 import { BOARD_PROBE_UNKNOWN } from '@/app/layouts/rightbar/board/board-fact';
 
 afterEach(() => {

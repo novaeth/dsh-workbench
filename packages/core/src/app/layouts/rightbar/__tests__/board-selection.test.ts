@@ -9,7 +9,7 @@ import {
   selectBoardModules,
   selectPanelRows,
 } from '../board/board-selection';
-import type { PanelUnit } from '../shell/use-panels';
+import type { PanelUnit } from '../../market/shared/use-panels';
 
 function module(id: string): BoardModule {
   return {

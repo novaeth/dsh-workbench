@@ -12,7 +12,7 @@ import { EntryAction, MarketIcon } from './discover-rows';
 import { DiscoverVersions } from './discover-versions';
 import { DetailShell, useDetailTab } from '../detail/detail-shell';
 import { FactRow } from '../fact-rows';
-import { marketDetailTitle } from '../../rightbar/market-detail/market-detail-title';
+import { marketDetailTitle } from '../market-detail/market-detail-title';
 import styles from '../market-shared.module.css';
 import factStyles from '../fact-rows.module.css';
 

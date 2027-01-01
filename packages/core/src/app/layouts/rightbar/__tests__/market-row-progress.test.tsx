@@ -3,14 +3,14 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketAct } from '../market-state/market-act';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-pending-rows';
-import { MarketSection } from '../market-sections/market-section';
-import { emptyMarketSnapshot } from '../display/market-empty-snapshot';
-import { deriveMarketDisplay, type MarketProgress, type TerminalState } from '../market-rows/market-display';
-import { workbenchRow } from '../market-rows/market-workbench-row';
-import { rowOf } from './row-fixture';
+import type { MarketAct } from '../../market/market-state/market-act';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import type { Pending } from '../../market/market-rows/market-pending-rows';
+import { MarketSection } from '../../market/market-sections/market-section';
+import { emptyMarketSnapshot } from '../../market/display/market-empty-snapshot';
+import { deriveMarketDisplay, type MarketProgress, type TerminalState } from '../../market/market-rows/market-display';
+import { workbenchRow } from '../../market/market-rows/market-workbench-row';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;

@@ -14,7 +14,7 @@ import {
   type MarketAddTaskTexts,
 } from '../market-detail/market-add-task-types';
 import type { MarketToastKind } from './market-toast';
-import { marketWriteResultOf } from '../../market/market-write-result';
+import { marketWriteResultOf } from '../market-write-result';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
 import { createListeners } from '@/kernel/client/store-kit';
 

@@ -5,8 +5,8 @@ import {
   removedRow,
   restartRequiredRow,
   unconfirmedRow,
-} from '../market-rows/market-row-finalize';
-import { projectMarketRow } from '../market-rows/market-row-projection';
+} from '../../market/market-rows/market-row-finalize';
+import { projectMarketRow } from '../../market/market-rows/market-row-projection';
 
 function unit(id: string): UnitManifest {
   return manifestOf({ id, needs: [] });

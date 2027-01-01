@@ -11,8 +11,8 @@ import {
   catalogFactsOf,
   installedFactsOf,
   type MarketRowVerdictFacts,
-} from '../market-rows/market-row-facts';
-import { rowVerdictOf } from '../market-rows/market-row-verdict';
+} from '../../market/market-rows/market-row-facts';
+import { rowVerdictOf } from '../../market/market-rows/market-row-verdict';
 
 function facts(overrides: Partial<MarketRowVerdictFacts> = {}): MarketRowVerdictFacts {
   return {

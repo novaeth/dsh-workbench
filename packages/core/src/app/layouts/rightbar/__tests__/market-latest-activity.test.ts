@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newestActivityOf } from '../market-rows/market-latest-activity';
+import { newestActivityOf } from '../../market/market-rows/market-latest-activity';
 
 interface Sample {
   readonly requestId: string;

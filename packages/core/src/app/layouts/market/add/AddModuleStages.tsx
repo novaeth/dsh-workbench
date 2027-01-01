@@ -1,8 +1,8 @@
 import { Fragment, createElement as h, useEffect, useState, type ReactElement } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { installOutcomeOf, Spinner } from '@dsh-workbench/shared';
-import { useMarketJournal } from '../../rightbar/hooks/use-market-snapshot';
-import { PROGRESS_CATEGORY_ORDER, progressCategoryOf } from '../../rightbar/market-rows/market-progress-text';
+import { useMarketJournal } from '../hooks/use-market-snapshot';
+import { PROGRESS_CATEGORY_ORDER, progressCategoryOf } from '../market-rows/market-progress-text';
 import type { ProgressCategory } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { runtimeTermsOf } from '@/shared/hooks/data/runtime-terms';
 import styles from './AddModule.module.css';
@@ -21,7 +21,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { failureReason, restartWhy, resultKindOf, supplyCauseKey, supplyKey } from './add-module-failure';
 import type { AddModuleState } from './use-add-module';
-import type { MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
+import type { MarketAddTaskOutcome } from '../market-detail/market-add-task-types';
 
 export interface AddModuleResultView {
   readonly outcome: MarketAddTaskOutcome | null;

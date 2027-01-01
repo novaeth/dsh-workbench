@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { installSourceOf, marketDetailFacts } from '../market-detail/market-detail-facts';
-import { rowOf as baseRowOf } from './row-fixture';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { installSourceOf, marketDetailFacts } from '../../market/market-detail/market-detail-facts';
+import { rowOf as baseRowOf } from '../../market/__tests__/row-fixture';
 
 const t = ((key: string) => key) as Translate;
 

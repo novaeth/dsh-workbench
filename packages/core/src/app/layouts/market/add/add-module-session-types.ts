@@ -6,7 +6,7 @@ import type {
   BundleRegistriesPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketAddTask, MarketAddTaskLedger } from '../../rightbar/market-detail/market-add-task-types';
+import type { MarketAddTask, MarketAddTaskLedger } from '../market-detail/market-add-task-types';
 import type { RegistryPrefs } from './add-module-registry-prefs';
 import type { RegistryChoice, RegistryOption } from '../registry/registry-choice';
 import type { StoreSession } from '@/kernel/client/store-kit';

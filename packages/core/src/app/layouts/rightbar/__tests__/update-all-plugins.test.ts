@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { updatablePlugins } from '../market-rows/market-rows';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { rowOf } from './row-fixture';
+import { updatablePlugins } from '../../market/market-rows/market-rows';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 function pluginRow(id: string, canUpdate: boolean): MarketRow {
   return rowOf({

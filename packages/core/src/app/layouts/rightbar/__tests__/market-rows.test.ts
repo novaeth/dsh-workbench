@@ -18,9 +18,9 @@ import {
   marketDotOf,
   marketRowTitle,
   marketRows,
-} from '../market-rows/market-rows';
-import { marketSections } from '../market-sections/market-sections';
-import { actionLabelKey } from '../market-state/market-action-spec';
+} from '../../market/market-rows/market-rows';
+import { marketSections } from '../../market/market-sections/market-sections';
+import { actionLabelKey } from '../../market/market-state/market-action-spec';
 
 const DEMO = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 

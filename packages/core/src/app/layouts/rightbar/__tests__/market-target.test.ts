@@ -6,7 +6,7 @@ import {
   specOfTarget,
   targetIdOfId,
   targetKindOf,
-} from '../market-state/market-target';
+} from '../../market/market-state/market-target';
 
 describe('市场目标身份', () => {
   it('行 id 与动作目标 id 互相对应', () => {

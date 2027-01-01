@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { TerminalState } from '../market-rows/market-display';
-import { MarketDetail } from '../market-detail/market-detail';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import type { TerminalState } from '../../market/market-rows/market-display';
+import { MarketDetail } from '../../market/market-detail/market-detail';
 import { DetailShell } from '../../market/detail/detail-shell';
 import { FactRow, FactRows } from '../../market/fact-rows';
-import { rowOf } from './row-fixture';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const t = ((key: string) => key) as Translate;
 

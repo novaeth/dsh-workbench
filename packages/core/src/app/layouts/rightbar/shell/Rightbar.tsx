@@ -31,7 +31,7 @@ import type { RightbarBoardScene, RightbarController, RightbarHeaderScene } from
 import type { RightbarState } from './store';
 import { rightbarPresentation, rightbarShown } from './presentation';
 import { createSuiteWorld } from './suite-world';
-import { useEnabledUnitsState } from './use-panels';
+import { useEnabledUnitsState } from '../../market/shared/use-panels';
 import { useBoardProbePublish } from '../board/use-board-probe';
 import { reportPanelCrash, setPanelWorkspace } from '@/shared/hooks/runtime/panel-state-report';
 import { Button, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives';

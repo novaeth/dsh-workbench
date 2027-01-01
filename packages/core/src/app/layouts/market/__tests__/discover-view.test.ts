@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscoverEntry, DiscoverSourceRow, DiscoverVersionRow } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketAddTask } from '../../rightbar/market-state/market-add-task';
+import type { MarketAddTask } from '../market-state/market-add-task';
 import { entryPendingOf, installingEntryOf } from '../discover/discover-rows';
 import {
   filterEntries,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { selectPanelRows } from '../board/board-selection';
-import type { PanelPluginUnit, PanelUnit } from '../shell/use-panels';
+import type { PanelPluginUnit, PanelUnit } from '../../market/shared/use-panels';
 
 const MODULE: PanelUnit = {
   id: 'issues',

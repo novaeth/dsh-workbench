@@ -5,26 +5,26 @@ import type { ManifestReadProblem, UnitManifests, UnitManifestsSnapshot } from '
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { useCapabilityMap, type CapabilityMapView } from '@/shared/hooks/runtime/use-capability-gate';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { InstalledWorkbenchModule, MarketRow, ModuleUpdateMap, SharedRow } from '../../rightbar/market-rows/market-rows';
-import { marketUpdatesOf, withClientRefusals } from '../../rightbar/market-rows/market-rows';
-import type { MarketNameMap, TitleResolve } from '../../rightbar/market-rows/market-names';
-import type { MarketFailure } from '../../rightbar/market-rows/market-row-types';
-import { marketNamesOf, useHeldRow } from '../../rightbar/market-rows/market-view-text';
-import { pinnedRowOf, removingIdOf, type Pending } from '../../rightbar/market-rows/market-pending-rows';
-import { marketPluginReadOf } from '../../rightbar/market-rows/market-plugins-held';
-import { workbenchRow } from '../../rightbar/market-rows/market-workbench-row';
-import { marketUnitUsableOf } from '../../rightbar/display/market-unit-usable';
+import type { InstalledWorkbenchModule, MarketRow, ModuleUpdateMap, SharedRow } from '../market-rows/market-rows';
+import { marketUpdatesOf, withClientRefusals } from '../market-rows/market-rows';
+import type { MarketNameMap, TitleResolve } from '../market-rows/market-names';
+import type { MarketFailure } from '../market-rows/market-row-types';
+import { marketNamesOf, useHeldRow } from '../market-rows/market-view-text';
+import { pinnedRowOf, removingIdOf, type Pending } from '../market-rows/market-pending-rows';
+import { marketPluginReadOf } from '../market-rows/market-plugins-held';
+import { workbenchRow } from '../market-rows/market-workbench-row';
+import { marketUnitUsableOf } from '../display/market-unit-usable';
 import { marketSceneRowsOf, type MarketRefusal, type MarketSceneInput as MarketSceneRowsInput, type MarketSceneRows } from './market-scene-rows';
-import { useMarketProjection, useMarketDisplay } from '../../rightbar/hooks/use-market-display';
-import { useMarketReadRequest } from '../../rightbar/hooks/use-market-read-request';
-import { useMarketJournal, useMarketSnapshot, useMarketSnapshotRefresh } from '../../rightbar/hooks/use-market-snapshot';
-import { snapshotNoticeCardOf } from '../../rightbar/failure/market-problem-card';
-import type { MarketDisplayState, MarketReadProblems, MarketReadState } from '../../rightbar/market-rows/market-display';
-import { useSettleHold, useSelfUpdateBusyRefresh } from '../../rightbar/market-state/market-settle-hold';
+import { useMarketProjection, useMarketDisplay } from '../hooks/use-market-display';
+import { useMarketReadRequest } from '../hooks/use-market-read-request';
+import { useMarketJournal, useMarketSnapshot, useMarketSnapshotRefresh } from '../hooks/use-market-snapshot';
+import { snapshotNoticeCardOf } from '../failure/market-problem-card';
+import type { MarketDisplayState, MarketReadProblems, MarketReadState } from '../market-rows/market-display';
+import { useSettleHold, useSelfUpdateBusyRefresh } from '../market-state/market-settle-hold';
 import { useModuleVersions, type ModuleVersionsView } from './use-module-versions';
 import type { MarketReloadOptions } from './use-market-reload';
 
-export { marketUnitUsableOf } from '../../rightbar/display/market-unit-usable';
+export { marketUnitUsableOf } from '../display/market-unit-usable';
 
 export interface MarketScene extends MarketSceneRows {
   readonly unitUsable: ReadonlyMap<string, boolean>;

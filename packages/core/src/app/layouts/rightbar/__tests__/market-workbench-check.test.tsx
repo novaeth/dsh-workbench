@@ -2,12 +2,12 @@ import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
-import type { MarketAct } from '../market-state/market-act';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { MarketSection } from '../market-sections/market-section';
-import { MarketBody } from '../market-detail/market-body';
+import type { MarketAct } from '../../market/market-state/market-act';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { MarketSection } from '../../market/market-sections/market-section';
+import { MarketBody } from '../../market/market-detail/market-body';
 import { bodyOf } from './market-view-fixture';
-import { rowOf } from './row-fixture';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();

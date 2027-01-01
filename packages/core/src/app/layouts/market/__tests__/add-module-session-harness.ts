@@ -3,9 +3,9 @@ import type {
   BundleInspectionPayload,
   BundleRegistriesPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { MarketAddTaskInput, MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
-import type { MarketAddTask } from '../../rightbar/market-detail/market-add-task-types';
-import type { MarketAddTaskFailure } from '../../rightbar/market-detail/market-add-task-late';
+import type { MarketAddTaskInput, MarketAddTaskOutcome } from '../market-detail/market-add-task-types';
+import type { MarketAddTask } from '../market-detail/market-add-task-types';
+import type { MarketAddTaskFailure } from '../market-detail/market-add-task-late';
 import type {
   AddModuleClock,
   AddModuleLedger,

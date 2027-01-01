@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { machineBoardSignature, nextPending, panelBoardSignature } from '../shell/panel-write';
+import { machineBoardSignature, nextPending, panelBoardSignature } from '../../market/shared/panel-write';
 
 const row = (id: string, shown: boolean, source: 'default' | 'user') => ({ id, shown, source });
 

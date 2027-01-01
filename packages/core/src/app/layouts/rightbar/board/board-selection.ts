@@ -1,7 +1,7 @@
 import type { ModuleSummary } from '@dsh-workbench/shared';
 import { marketCapabilityUsable, type BoardModule } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
-import type { PanelPluginUnit, PanelUnit } from '../shell/use-panels';
+import type { PanelPluginUnit, PanelUnit } from '../../market/shared/use-panels';
 
 type UsableValue = CapabilityMap[string] | boolean;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
-import { terminalTextOf, toneOfTerminal } from '../market-state/market-terminal';
+import { terminalTextOf, toneOfTerminal } from '../../market/market-state/market-terminal';
 
 const t = ((key: string) => {
   if (

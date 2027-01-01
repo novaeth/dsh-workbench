@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { marketOrder } from '../market-sections/market-sections';
-import { rowOf } from './row-fixture';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { marketOrder } from '../../market/market-sections/market-sections';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 describe('marketOrder', () => {
   const line = (id: string, titleKey: string): MarketRow =>

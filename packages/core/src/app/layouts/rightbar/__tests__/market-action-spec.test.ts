@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { MarketRow, MarketRowAction } from '../market-rows/market-row-types';
-import type { MarketActionTargetKind } from '../market-state/market-action-spec';
+import type { MarketRow, MarketRowAction } from '../../market/market-rows/market-row-types';
+import type { MarketActionTargetKind } from '../../market/market-state/market-action-spec';
 import {
   MARKET_ACTION_SPECS,
   MARKET_PROGRESS_KEY,
@@ -18,10 +18,10 @@ import {
   updateVerdictApplies,
   verbOf,
   verbOfAction,
-} from '../market-state/market-action-spec';
-import { actionToastOf } from '../market-state/market-action-text';
-import { rowOf as baseRowOf } from './row-fixture';
-import { updateVerdictOf } from '../market-rows/market-update-verdict';
+} from '../../market/market-state/market-action-spec';
+import { actionToastOf } from '../../market/market-state/market-action-text';
+import { rowOf as baseRowOf } from '../../market/__tests__/row-fixture';
+import { updateVerdictOf } from '../../market/market-rows/market-update-verdict';
 
 const ALL_ACTIONS: readonly MarketRowAction[] = [
   'install',

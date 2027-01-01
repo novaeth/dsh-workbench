@@ -11,7 +11,7 @@ import { updateVerdictOf, updateVerdictText, type UpdatedModule } from '../marke
 import { toastTextOf } from '../market-rows/market-view-text';
 import { holdOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
 import { marketActionRuntime, type MarketActionBegin } from './market-action-runtime';
-import { failedSeatOf, marketFailureOf, reasonSeatOf, type MarketWriteSeat } from '../../market/market-write-seat';
+import { failedSeatOf, marketFailureOf, reasonSeatOf, type MarketWriteSeat } from '../market-write-seat';
 import type { MarketActionRuntime } from './market-action-runtime';
 import { swapUntil } from './market-settle';
 import {
@@ -22,7 +22,7 @@ import {
   toastKeyOf,
   verbOfAction,
 } from './market-action-spec';
-import type { MarketReloadOptions } from '../../market/market/use-market-reload';
+import type { MarketReloadOptions } from '../market/use-market-reload';
 
 function moduleOf(value: unknown): UpdatedModule | undefined {
   const module = recordOf(recordOf(value)?.module);

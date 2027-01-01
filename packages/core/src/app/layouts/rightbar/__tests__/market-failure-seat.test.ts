@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
-import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import type { MarketFailure, MarketRow } from '../../market/market-rows/market-row-types';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../../market/market-rows/market-display';
 import {
   marketApprovalOf,
   marketFailureSeatOf,
   marketRetryRunOf,
   marketRowSeatOf,
   marketSceneCardsOf,
-} from '../failure/market-failure-seat';
-import { snapshotReadCardOf } from '../failure/market-problem-card';
-import { rowOf } from './row-fixture';
+} from '../../market/failure/market-failure-seat';
+import { snapshotReadCardOf } from '../../market/failure/market-problem-card';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;

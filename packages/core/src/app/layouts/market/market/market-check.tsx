@@ -2,8 +2,8 @@ import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Button, IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Tip } from '@/shared/components/Tip';
-import { checkedAgo } from '../../rightbar/market-rows/market-freshness';
-import type { LatestCheckSummary } from '../../rightbar/market-rows/market-rows';
+import { checkedAgo } from '../market-rows/market-freshness';
+import type { LatestCheckSummary } from '../market-rows/market-rows';
 import styles from './market-check.module.css';
 
 export interface MarketRefreshButtonProps {

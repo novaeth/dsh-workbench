@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { dictionaries, type Translate, type UnitManifest } from '@dsh-workbench/shared';
-import { installedRows, marketActions } from '../market-rows/market-rows';
-import { MarketRowControls } from '../market-sections/market-section';
-import { MarketDefaultConfirm } from '../market-sections/MarketDefaultConfirm';
-import type { MarketRow } from '../market-rows/market-row-types';
-import { rowOf } from './row-fixture';
+import { installedRows, marketActions } from '../../market/market-rows/market-rows';
+import { MarketRowControls } from '../../market/market-sections/market-section';
+import { MarketDefaultConfirm } from '../../market/market-sections/MarketDefaultConfirm';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();

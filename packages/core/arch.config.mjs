@@ -84,7 +84,7 @@ export default {
 
           'src/shared/hooks/runtime/sidebar-edition.ts',
           'src/shared/hooks/runtime/recent-seats.ts',
-          'src/app/layouts/rightbar/shell/use-panels.ts',
+          'src/app/layouts/market/shared/use-panels.ts',
 
           'src/app/units/manifests.ts',
 
@@ -216,17 +216,17 @@ export default {
       },
       {
         rule: 'S27',
-        glob: 'src/app/layouts/rightbar/market-rows/**',
+        glob: 'src/app/layouts/market/market-rows/**',
         reason:
           '市场行显示的一整条链（行类型、行装配、按目标归约、进度文案、徽标与过滤）平铺在同一目录，' +
           '文件名就是角色名；按子目录再切会把行、归约与汇总的同一份契约拆到两处，等出现独立子域再分。',
       },
       {
         rule: 'S27',
-        glob: 'src/app/layouts/market/market/**',
+        glob: 'src/app/layouts/market/**',
         reason:
-          '市场页任务区与页面壳（任务光效几何与控制器、场景装配、检查与版本读数、标签与滚动）按角色一文件平铺在同一目录；' +
-          '几何与 DOM 控制器成对、场景与页面壳互引，拆子目录会把同一份市场页契约拆到两处，等出现独立子域再分。',
+          '市场界面作为一个 owner module 统一承载：页面壳、行装配、详情、状态机、检查与共用件各自按角色成目录，' +
+          '由 rightbar 迁入后一级子项增多，但每个子目录就是一条既有角色链，不再切碎。',
       },
     ],
   },

@@ -1,7 +1,7 @@
 import { optionalOf } from '@dsh-workbench/shared';
 import type { InstallFailure, Translate, WriteOutcome } from '@dsh-workbench/shared';
-import type { MarketAddTaskFailure } from '../rightbar/market-detail/market-add-task-late';
-import type { MarketFailure, MarketRowAction } from '../rightbar/market-rows/market-row-types';
+import type { MarketAddTaskFailure } from './market-detail/market-add-task-late';
+import type { MarketFailure, MarketRowAction } from './market-rows/market-row-types';
 
 export type WriteFailure = Extract<WriteOutcome<unknown>, { readonly ok: false }>;
 

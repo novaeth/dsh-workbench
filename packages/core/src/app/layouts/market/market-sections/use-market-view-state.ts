@@ -10,11 +10,11 @@ import { useMarketTransient } from '../market-state/market-transient-state';
 import { useMarketDetail } from '../hooks/use-market-detail';
 import { detailDependenciesFor } from '../market-detail/market-detail-deps';
 import type { MarketCheckState } from '../market-check/market-check';
-import { useMarketScene, useMarketViewLive, type MarketRead } from '../../market/market/market-scene';
+import { useMarketScene, useMarketViewLive, type MarketRead } from '../market/market-scene';
 import { marketActOf } from '../market-state/market-act';
 import { useMarketDefault } from '../hooks/use-market-default';
-import type { VersionsCheck, VersionsPart } from '../../market/market/use-module-versions';
-import type { MarketReloadOptions } from '../../market/market/use-market-reload';
+import type { VersionsCheck, VersionsPart } from '../market/use-module-versions';
+import type { MarketReloadOptions } from '../market/use-market-reload';
 import type { MarketViewState } from './market-view-state';
 
 export interface MarketViewInput {

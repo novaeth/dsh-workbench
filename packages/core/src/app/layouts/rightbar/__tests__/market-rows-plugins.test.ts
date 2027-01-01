@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
-import { installedPluginRows } from '../market-rows/market-plugin-rows';
+import { installedPluginRows } from '../../market/market-rows/market-plugin-rows';
 import {
   MARKET_DOT,
   marketActions,
   marketRowTitle,
   MARKET_STATE_KEY,
   marketSwitchLocked,
-} from '../market-rows/market-rows';
+} from '../../market/market-rows/market-rows';
 
 const KEY_PASS: Translate = (key) => key;
 

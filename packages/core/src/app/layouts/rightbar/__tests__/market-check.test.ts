@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marketCheckOf } from '../market-check/market-check';
+import { marketCheckOf } from '../../market/market-check/market-check';
 
 const idle = { checking: false, failed: false, checkedAt: 1 } as const;
 const base = {

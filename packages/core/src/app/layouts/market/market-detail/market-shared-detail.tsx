@@ -9,17 +9,17 @@ import { packageIcon, sharedRowKind } from '../market-rows/market-row-icon';
 import { MarketRowFailure } from '../market-sections/market-section';
 import { marketApprovalOf, marketFailureSeatOf } from '../failure/market-failure-seat';
 import { failureForId } from '../failure/market-failure-pick';
-import { SharedActions } from '../shell/shared-actions';
+import { SharedActions } from '../shared/shared-actions';
 import { sharedDetailFacts } from './market-detail-facts';
 import type { Pending } from '../market-rows/market-pending-rows';
 import { targetIdOfId } from '../market-state/market-target';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { marketDetailTitle } from './market-detail-title';
-import { detailFacts } from '../../market/detail/detail-facts';
-import { DetailShell, useDetailTab } from '../../market/detail/detail-shell';
+import { detailFacts } from '../detail/detail-facts';
+import { DetailShell, useDetailTab } from '../detail/detail-shell';
 import { installedDescription, type InstalledDetailCommonProps } from './installed-detail-parts';
-import { useInstalledInfo } from '../../market/market/use-installed-info';
-import styles from '../../market/market-shared.module.css';
+import { useInstalledInfo } from '../market/use-installed-info';
+import styles from '../market-shared.module.css';
 import type {
   MarketActionsView,
   MarketDetailView,

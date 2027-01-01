@@ -9,8 +9,8 @@ import type {
   BundleSpecKind,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketAddTaskInput } from '../../rightbar/market-detail/market-add-task-types';
-import { addTaskTextsOf } from '../../rightbar/market-state/market-action-text';
+import type { MarketAddTaskInput } from '../market-detail/market-add-task-types';
+import { addTaskTextsOf } from '../market-state/market-action-text';
 import type { ReadOutcome } from '@/shared/hooks/data/read-request';
 import { specNameOf } from './add-module-text';
 import type {

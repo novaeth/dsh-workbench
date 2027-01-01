@@ -5,15 +5,15 @@ import type {
   ReadEntry,
   RestartRequired,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
-import type { ClientFacts } from '../market-rows/market-display-types';
-import type { MarketRow } from '../market-rows/market-row-types';
+import { deriveMarketDisplay, emptyMarketSnapshot } from '../../market/market-rows/market-display';
+import type { ClientFacts } from '../../market/market-rows/market-display-types';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
 import {
   targetDisplayOf,
   type TargetDisplayFacts,
   type TargetDisplayInput,
-} from '../market-rows/market-target-display';
-import { rowOf } from './row-fixture';
+} from '../../market/market-rows/market-target-display';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const MARKET_FACTS: TargetDisplayFacts['market'] = {
   installed: [],

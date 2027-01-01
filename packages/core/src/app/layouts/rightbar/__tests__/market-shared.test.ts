@@ -3,7 +3,7 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { extensionNeedOf, libNeedOf, manifestOf } from '@dsh-workbench/shared/testing';
-import { MARKET_DOT, marketRows, sharedActions, sharedRows, SHARED_DOT } from '../market-rows/market-rows';
+import { MARKET_DOT, marketRows, sharedActions, sharedRows, SHARED_DOT } from '../../market/market-rows/market-rows';
 
 const NPM = { kind: 'npm' as const, registryEnv: 'X', registryDefault: 'https://r.invalid/' };
 

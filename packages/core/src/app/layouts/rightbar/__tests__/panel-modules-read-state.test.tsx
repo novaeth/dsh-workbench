@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
 
 import { ModulesPage, type ModulesPageProps } from '../shell/ModulesPage';
-import type { PanelUnit } from '../shell/use-panels';
+import type { PanelUnit } from '../../market/shared/use-panels';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();

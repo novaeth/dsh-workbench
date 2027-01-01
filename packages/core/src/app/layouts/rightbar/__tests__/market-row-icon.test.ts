@@ -6,10 +6,10 @@ import {
   packageIcon,
   sharedRowKind,
   type PackageKind,
-} from '../market-rows/market-row-icon';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { SharedRow } from '../market-rows/market-rows';
-import { rowOf } from './row-fixture';
+} from '../../market/market-rows/market-row-icon';
+import type { MarketRow } from '../../market/market-rows/market-row-types';
+import type { SharedRow } from '../../market/market-rows/market-rows';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const KINDS: readonly PackageKind[] = ['module', 'plugin', 'lib', 'workbench'];
 

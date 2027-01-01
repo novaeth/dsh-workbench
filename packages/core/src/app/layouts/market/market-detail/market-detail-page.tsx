@@ -4,15 +4,15 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import { targetIdOfRow } from '../market-state/market-target';
 import { actionSpecOf } from '../market-state/market-action-spec';
 import { MarketDetail } from './market-detail';
-import { PackageRegistryDialog } from '../../market/registry/PackageRegistryDialog';
+import { PackageRegistryDialog } from '../registry/PackageRegistryDialog';
 import { pushMarketToast } from '../market-state/market-action-runtime';
 import { marketApprovalOf } from '../failure/market-failure-seat';
 import { failureForId } from '../failure/market-failure-pick';
-import { useInstalledInfo } from '../../market/market/use-installed-info';
+import { useInstalledInfo } from '../market/use-installed-info';
 import { runtimeProfileValue, useRuntimeStatuses } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { workbenchRuntimeFact } from './market-detail-facts';
-import { useDetailTab } from '../../market/detail/detail-shell';
+import { useDetailTab } from '../detail/detail-shell';
 import type {
   MarketActionsView,
   MarketDetailView,

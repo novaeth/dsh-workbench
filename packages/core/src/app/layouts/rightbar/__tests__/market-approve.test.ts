@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { marketActOf } from '../market-state/market-act';
-import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
-import { rowOf } from './row-fixture';
+import { marketActOf } from '../../market/market-state/market-act';
+import type { MarketFailure, MarketRow } from '../../market/market-rows/market-row-types';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const row: MarketRow = rowOf({
   id: 'mod',

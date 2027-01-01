@@ -1,15 +1,15 @@
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
-import type { FailureCardExtras, FailureCardModel } from '../failure/failure-card-text';
-import type { MarketAct } from '../market-state/market-act';
-import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
-import type { MarketDisplayState } from '../market-rows/market-display';
-import type { Pending } from '../market-rows/market-pending-rows';
-import type { DetailDependency } from '../market-detail/market-detail-deps';
-import type { SharedRow } from '../market-detail/market-shared-rows';
+import type { FailureCardExtras, FailureCardModel } from '../../market/failure/failure-card-text';
+import type { MarketAct } from '../../market/market-state/market-act';
+import type { MarketFailure, MarketRow } from '../../market/market-rows/market-row-types';
+import type { MarketDisplayState } from '../../market/market-rows/market-display';
+import type { Pending } from '../../market/market-rows/market-pending-rows';
+import type { DetailDependency } from '../../market/market-detail/market-detail-deps';
+import type { SharedRow } from '../../market/market-detail/market-shared-rows';
 import type { VersionsCheck, VersionsPart } from '../../market/market/use-module-versions';
-import type { UnreadableModuleRow } from '../market-sections/market-unreadable-text';
-import type { MarketViewState } from '../market-sections/market-view-state';
-import type { MarketBody } from '../market-detail/market-body';
+import type { UnreadableModuleRow } from '../../market/market-sections/market-unreadable-text';
+import type { MarketViewState } from '../../market/market-sections/market-view-state';
+import type { MarketBody } from '../../market/market-detail/market-body';
 
 export interface MarketSceneFlat {
   readonly t: Translate;

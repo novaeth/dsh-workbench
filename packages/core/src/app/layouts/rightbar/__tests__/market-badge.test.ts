@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { ClientFacts } from '../market-rows/market-display';
-import { deriveMarketDisplay } from '../market-rows/market-display';
-import type { MarketRow, MarketState } from '../market-rows/market-row-types';
-import { rowOf } from './row-fixture';
+import type { ClientFacts } from '../../market/market-rows/market-display';
+import { deriveMarketDisplay } from '../../market/market-rows/market-display';
+import type { MarketRow, MarketState } from '../../market/market-rows/market-row-types';
+import { rowOf } from '../../market/__tests__/row-fixture';
 
 const client: ClientFacts = { clientSessionStartedAt: 0 };
 

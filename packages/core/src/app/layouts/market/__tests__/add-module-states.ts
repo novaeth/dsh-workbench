@@ -11,7 +11,7 @@ import type {
   AddModuleState,
 } from '../add/use-add-module';
 import type { AddModuleResultView } from '../add/AddModuleStages';
-import type { MarketAddTask, MarketAddTaskOutcome } from '../../rightbar/market-detail/market-add-task-types';
+import type { MarketAddTask, MarketAddTaskOutcome } from '../market-detail/market-add-task-types';
 
 export type AddModuleMockPhase = AddModulePhase | 'installing' | 'result';
 

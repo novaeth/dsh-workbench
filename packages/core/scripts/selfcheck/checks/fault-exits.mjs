@@ -9,7 +9,7 @@ const SURFACE_ROWS = [
   '看板读失败|core|app/layouts/rightbar/board/BoardReadFailed.tsx|askAgentActionOf',
   '卡片渲染崩溃|shared|components/card/frame/CardBoundary.tsx|askAgent.copy|askAgent.copied',
   '客户端入口失败|core|shared/components/EntryBoundary.tsx|askAgent.copy|entryPromptOf',
-  '模块市场失败卡|core|app/layouts/rightbar/failure/failure-card-text.ts|panels.market.failure.askAgent',
+  '模块市场失败卡|core|app/layouts/market/failure/failure-card-text.ts|panels.market.failure.askAgent',
 ];
 
 const SURFACES = SURFACE_ROWS.map((row) => {

@@ -2,7 +2,7 @@ import type { EnvironmentView, SessionsSnapshot, UnitManifest, WorkspaceSnapshot
 import { displayWorkspaceOf } from '@/modules/sessions';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { currentContextOf, type CurrentContext } from '@/app/layouts/current-context';
-import type { PanelUnit } from './use-panels';
+import type { PanelUnit } from '../../market/shared/use-panels';
 
 export interface SuiteWorldInput {
   readonly workspaces: WorkspaceSnapshot;
