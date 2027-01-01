@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshToolRegistryView } from '@dsh-workbench/shared/host-internal/base';
 import { type McpToolsPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { MCP_TOOLS_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host-internal/base';
 import { type ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
@@ -6,12 +6,8 @@ import { portOf, providePort } from '@/kernel/host/host-ports';
 import { createMcpPacks, type McpPacks } from './mcp-packs';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';
 
-interface ToolRegistryView {
-  view(scope?: unknown): { readonly knownNames?: ReadonlySet<string> };
-}
-
 export function registeredToolNames(ctx: DshHostContext, scope?: unknown): readonly string[] {
-  const registry = ctx.get('tools') as unknown as ToolRegistryView | undefined;
+  const registry = ctx.get('tools') as unknown as DshToolRegistryView | undefined;
   if (registry === undefined) return [];
   try {
     return [...(registry.view(scope).knownNames ?? [])];

@@ -1,14 +1,6 @@
-import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshHostContext, DshSystemPrompt } from '@dsh-workbench/shared/host-internal/base';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { toolScopeContextOf } from '../tool/tool-scope';
-
-interface SectionRegistry {
-  section(section: {
-    readonly name: string;
-    readonly order: number;
-    readonly text: (context: DshAssemblyContext) => string;
-  }): () => void;
-}
 
 export interface PromptSectionOptions {
   readonly name: string;
@@ -34,7 +26,7 @@ export function registerPromptText(
 }
 
 export function registerPromptSection(ctx: DshHostContext, options: PromptSectionOptions): () => void {
-  const systemPrompt = ctx.get('systemPrompt') as unknown as SectionRegistry | undefined;
+  const systemPrompt = ctx.get('systemPrompt') as DshSystemPrompt | undefined;
   if (systemPrompt?.section === undefined) {
     ctx.logger?.info?.(`[dsh-workbench] ${options.absent}`);
     return () => {};

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { WorkbenchModelChoice } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { createDshAi } from '../tool/ai-adapter';
 import { moduleModelOf } from '../module/module-model';
-import { contentBlocksOf, type AttachmentStore } from '../tool/ai-blocks';
+import { contentBlocksOf } from '../tool/ai-blocks';
 import { imagePartOf } from '@dsh-workbench/shared/host-internal/ai';
 import {
   LONG_TASKS_STOP_TOOL,
@@ -16,8 +16,11 @@ import type {
   DshAgent,
   DshAgentHandle,
   DshAgentOptions,
+  DshAgentPresetRegistry,
   DshAgentRegistry,
+  DshAttachmentStore,
   DshContentBlock,
+  DshDefaultModel,
   DshHostContext,
   DshObjectJsonSchema,
   DshSessionId,
@@ -136,9 +139,9 @@ export interface FlowAgentGateway {
 export function createFlowAgentGateway(ctx: DshHostContext): FlowAgentGateway {
   const children = new Set<string>();
   const isChild = (sessionId: string): boolean => children.has(sessionId);
-  const subagents = ctx.get('subagents') as unknown as DshSubagentRuntime | undefined;
-  const store = ctx.get('attachments') as unknown as AttachmentStore | undefined;
-  const agents = ctx.get('agents') as unknown as DshAgentRegistry | undefined;
+  const subagents: DshSubagentRuntime | undefined = ctx.get('subagents');
+  const store = ctx.get('attachments') as DshAttachmentStore | undefined;
+  const agents: DshAgentRegistry | undefined = ctx.get('agents');
   if (subagents === undefined || agents === undefined) return { port: undefined, isChild, ai: createDshAi(ctx, () => undefined) };
 
   const port: FlowAgentPort = {
@@ -186,9 +189,7 @@ export function createFlowAgentGateway(ctx: DshHostContext): FlowAgentGateway {
 }
 
 async function ownerPresetOf(ctx: DshHostContext): Promise<string> {
-  const presets = ctx.get('agentPresets') as unknown as
-    | { list(): Promise<readonly { readonly id: string; readonly broken?: string }[]> }
-    | undefined;
+  const presets: DshAgentPresetRegistry | undefined = ctx.get('agentPresets');
   const usable = (presets === undefined ? [] : await presets.list())
     .filter((row) => row.broken === undefined)
     .map((row) => row.id);
@@ -203,18 +204,17 @@ async function ownerPresetOf(ctx: DshHostContext): Promise<string> {
 function ownerModelOf(ctx: DshHostContext): DshAgentOptions {
   const moduleModel = moduleModelOf(ctx);
   if (moduleModel !== undefined) return { provider: moduleModel.provider, model: moduleModel.model };
-  const defaults = ctx.get('agentDefaultModel') as unknown as
-    | { currentSelection(): DshAgentOptions }
-    | undefined;
-  if (defaults === undefined) {
+  const defaults = ctx.get('agentDefaultModel') as DshDefaultModel | undefined;
+  const selection = defaults?.currentSelection();
+  if (selection === undefined) {
     throw new Error('这一份 dsh 没有默认模型，流程里的 agent 节点跑不了 —— 先在设置里选一个模型');
   }
-  return defaults.currentSelection();
+  return selection;
 }
 
 async function promptBlocksOf(
   request: FlowAgentRequest,
-  store: AttachmentStore | undefined,
+  store: DshAttachmentStore | undefined,
 ): Promise<DshContentBlock[]> {
   const images = await Promise.all((request.images ?? []).map((one) => imagePartOf(one)));
   const blocks = await contentBlocksOf(
@@ -222,14 +222,14 @@ async function promptBlocksOf(
     store,
     '这一份运行时没有附件服务，agent 节点带不了图片',
   );
-  return blocks as unknown as DshContentBlock[];
+  return blocks;
 }
 
 function runnerOf(parts: {
   readonly subagents: DshSubagentRuntime;
   readonly parent: DshAgent;
   readonly children: Set<string>;
-  readonly attachments?: AttachmentStore | undefined;
+  readonly attachments?: DshAttachmentStore | undefined;
   readonly moduleModel?: WorkbenchModelChoice | undefined;
 }): FlowAgentRunner {
   return {

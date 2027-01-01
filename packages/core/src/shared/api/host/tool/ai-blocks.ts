@@ -1,15 +1,12 @@
 import { aiError, type AiPart } from '@dsh-workbench/shared/host-internal/ai';
-
-export interface AttachmentStore {
-  saveImage(input: { data: Uint8Array; mediaType: string; name?: string }): Promise<unknown>;
-}
+import type { DshAttachmentStore, DshContentBlock } from '@dsh-workbench/shared/host-internal/base';
 
 export async function contentBlocksOf(
   parts: readonly AiPart[],
-  store: AttachmentStore | undefined,
+  store: DshAttachmentStore | undefined,
   missingStoreText: string,
-): Promise<readonly unknown[]> {
-  const blocks: unknown[] = [];
+): Promise<DshContentBlock[]> {
+  const blocks: DshContentBlock[] = [];
   for (const part of parts) {
     if (part.kind === 'text') {
       blocks.push({ type: 'text', text: part.text });
@@ -21,7 +18,7 @@ export async function contentBlocksOf(
       mediaType: part.mediaType,
       ...(part.name === undefined ? {} : { name: part.name }),
     });
-    blocks.push({ type: 'image', attachment: ref });
+    blocks.push({ type: 'image', attachment: ref } as DshContentBlock);
   }
   return blocks;
 }

@@ -1,13 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import type { DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal/ai';
-
-interface ToolRunContextLike {
-  readonly signal?: AbortSignal | undefined;
-}
-
-interface ToolRegistryLike {
-  register(definition: Readonly<Record<string, unknown>>): () => void;
-}
 
 export interface BridgeTool {
   readonly name: string;
@@ -28,7 +21,7 @@ function descriptionOf(tools: readonly AiToolDefinition[]): string {
 }
 
 export function registerBridgeTool(
-  registry: ToolRegistryLike,
+  registry: DshToolRegistry,
   tools: readonly AiToolDefinition[],
   timeoutMsPerTool: number,
   signal: AbortSignal | undefined,
@@ -50,7 +43,7 @@ export function registerBridgeTool(
       schema: OUTPUT,
       render: (_args: unknown, value: unknown) => [{ type: 'text', text: JSON.stringify(value ?? {}) }],
     },
-    execute: async (raw: unknown, exec: ToolRunContextLike): Promise<unknown> => {
+    execute: async (raw: unknown, exec: Partial<Pick<DshToolRunContext, 'signal'>>): Promise<unknown> => {
       const call = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
       const toolName = typeof call['tool'] === 'string' ? call['tool'] : '';
       const found = byName.get(toolName);

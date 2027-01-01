@@ -1,4 +1,4 @@
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type { DshDefaultModel, DshHostContext, DshLlm } from '@dsh-workbench/shared/host-internal/base';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   WorkbenchModelChoice,
@@ -9,27 +9,8 @@ import { WORKBENCH_MODULE_MODELS_ROUTE } from '@dsh-workbench/shared/contract/pr
 import { portOf } from '@/kernel/host/host-ports';
 import { WORKBENCH_SETTINGS_SERVICE } from '../workbench/workbench-settings';
 
-interface ProviderRow {
-  readonly id: string;
-  readonly name: string;
-}
-
-interface ModelRow {
-  readonly id: string;
-  readonly name: string;
-}
-
-interface LlmCatalogLike {
-  listProviders(): readonly ProviderRow[];
-  listModels(provider: string): Promise<readonly ModelRow[]>;
-}
-
-interface DefaultModelLike {
-  currentSelection(): { readonly provider?: unknown; readonly model?: unknown } | undefined;
-}
-
 function choiceOf(
-  selection: { readonly provider?: unknown; readonly model?: unknown } | undefined,
+  selection: ReturnType<DshDefaultModel['currentSelection']>,
 ): WorkbenchModelChoice | undefined {
   const provider = selection?.provider;
   const model = selection?.model;
@@ -44,7 +25,7 @@ export function moduleModelOf(ctx: DshHostContext): WorkbenchModelChoice | undef
 }
 
 export function defaultModelOf(ctx: DshHostContext): WorkbenchModelChoice | undefined {
-  const defaults = ctx.get('agentDefaultModel') as unknown as DefaultModelLike | undefined;
+  const defaults = ctx.get('agentDefaultModel') as DshDefaultModel | undefined;
   if (defaults === undefined || typeof defaults.currentSelection !== 'function') return undefined;
   try {
     return choiceOf(defaults.currentSelection());
@@ -53,7 +34,7 @@ export function defaultModelOf(ctx: DshHostContext): WorkbenchModelChoice | unde
   }
 }
 
-async function groupOf(llm: LlmCatalogLike, provider: ProviderRow): Promise<WorkbenchModelGroup | undefined> {
+async function groupOf(llm: DshLlm, provider: ReturnType<DshLlm['listProviders']>[number]): Promise<WorkbenchModelGroup | undefined> {
   try {
     const models = await llm.listModels(provider.id);
     if (models.length === 0) return undefined;
@@ -68,7 +49,7 @@ async function groupOf(llm: LlmCatalogLike, provider: ProviderRow): Promise<Work
 }
 
 export async function moduleModelCatalogOf(ctx: DshHostContext): Promise<WorkbenchModuleModelsSnapshot> {
-  const llm = ctx.get('llm') as unknown as LlmCatalogLike | undefined;
+  const llm: DshLlm | undefined = ctx.get('llm');
   const groups =
     llm === undefined
       ? []

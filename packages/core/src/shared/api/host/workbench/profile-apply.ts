@@ -1,11 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
-import type { BuildApplyOutcome, PendingModule } from '../unit/unit-builds';
-
-interface HmrLike {
-  runExclusive?<T>(operation: () => Promise<T>): Promise<T>;
-  reconcileProfile?(): Promise<{ readonly pending?: readonly PendingModule[] | undefined } | undefined>;
-}
+import type { DshHostContext, DshHmr } from '@dsh-workbench/shared/host-internal/base';
+import type { BuildApplyOutcome } from '../unit/unit-builds';
 
 export interface ProfileApply {
   apply(): Promise<BuildApplyOutcome>;
@@ -14,7 +9,7 @@ export interface ProfileApply {
 
 export function createProfileApply(ctx: DshHostContext): ProfileApply {
   const apply = async (): Promise<BuildApplyOutcome> => {
-    const hmr = ctx.get('hmr') as HmrLike | undefined;
+    const hmr: DshHmr | undefined = ctx.get('hmr');
     if (hmr?.runExclusive === undefined || hmr.reconcileProfile === undefined) return { ran: false, reason: 'no-hmr' };
     const reconcileProfile = hmr.reconcileProfile;
     try {

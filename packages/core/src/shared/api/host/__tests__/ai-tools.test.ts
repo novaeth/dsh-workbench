@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AiToolDefinition } from '@dsh-workbench/shared/host-internal/ai';
+import type { DshToolDefinition } from '@dsh-workbench/shared/host-internal/base';
 import { registerBridgeTool } from '../tool/ai-tools';
 
 interface Registered {
@@ -10,7 +11,7 @@ interface Registered {
   execute(args: unknown, exec: { signal?: AbortSignal }): Promise<unknown>;
 }
 
-function registryOf(): { registry: { register(def: Readonly<Record<string, unknown>>): () => void }; defs: Registered[] } {
+function registryOf(): { registry: { register(def: DshToolDefinition): () => void }; defs: Registered[] } {
   const defs: Registered[] = [];
   return {
     defs,

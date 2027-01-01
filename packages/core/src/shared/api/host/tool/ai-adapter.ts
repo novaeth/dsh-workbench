@@ -8,7 +8,13 @@ import type {
   AiPart,
   ImageLike,
 } from '@dsh-workbench/shared/host-internal/ai';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import type {
+  DshAttachmentStore,
+  DshHostContext,
+  DshLlm,
+  DshLlmStreamChunk,
+  DshToolRegistry,
+} from '@dsh-workbench/shared/host-internal/base';
 import type { FlowAgentPort } from '@dsh-workbench/shared/host-internal/flow';
 import {
   aiError,
@@ -16,23 +22,9 @@ import {
   type AgentOptions,
   type AiPort,
 } from '@dsh-workbench/shared/host-internal/ai';
-import { contentBlocksOf, type AttachmentStore } from './ai-blocks';
+import { contentBlocksOf } from './ai-blocks';
 import { registerBridgeTool } from './ai-tools';
 import { defaultModelOf, moduleModelOf } from '../module/module-model';
-
-interface ToolRegistryLike {
-  register(definition: Readonly<Record<string, unknown>>): () => void;
-}
-
-interface StreamChunk {
-  readonly type?: unknown;
-  readonly text?: unknown;
-  readonly reason?: { readonly kind?: unknown };
-}
-
-interface LlmLike {
-  stream(options: Readonly<Record<string, unknown>>): AsyncIterable<unknown>;
-}
 
 function selectionOf(
   ctx: DshHostContext,
@@ -54,8 +46,8 @@ function imageLikeOf(part: AiPart & { readonly kind: 'image' }): ImageLike {
 }
 
 export function createDshAiAdapter(ctx: DshHostContext, agentOf: () => FlowAgentPort | undefined): AiAdapter {
-  const llm = ctx.get('llm') as unknown as LlmLike | undefined;
-  const store = ctx.get('attachments') as unknown as AttachmentStore | undefined;
+  const llm: DshLlm | undefined = ctx.get('llm');
+  const store = ctx.get('attachments') as DshAttachmentStore | undefined;
   const capabilities: AiCapability[] = [];
   if (llm !== undefined && typeof llm.stream === 'function') capabilities.push('text');
   if (capabilities.includes('text') && store !== undefined) capabilities.push('images');
@@ -79,8 +71,7 @@ export function createDshAiAdapter(ctx: DshHostContext, agentOf: () => FlowAgent
         messages: [{ role: 'user', content }],
         ...(request.signal === undefined ? {} : { signal: request.signal }),
       });
-      for await (const raw of stream) {
-        const chunk = raw as StreamChunk;
+      for await (const chunk of stream as AsyncIterable<DshLlmStreamChunk>) {
         if (chunk.type === 'text-delta' && typeof chunk.text === 'string') {
           text += chunk.text;
           request.onDelta?.(chunk.text);
@@ -96,7 +87,7 @@ export function createDshAiAdapter(ctx: DshHostContext, agentOf: () => FlowAgent
       if (agent === undefined) throw aiError('unsupported-option', '这一份运行时不支持 agent');
       refuseUnsupported(request.agent);
       const provide = request.agent.tools?.provide ?? [];
-      const registry = ctx.get('tools') as unknown as ToolRegistryLike | undefined;
+      const registry: DshToolRegistry | undefined = ctx.get('tools');
       if (provide.length > 0 && registry === undefined) {
         throw aiError('unsupported-option', '这一份运行时没有工具注册表，tools.provide 用不了');
       }
