@@ -1,6 +1,7 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseDocument } from 'yaml';
+import { writeTextFileAsync } from '../runtime/fs/fs-write.js';
 
 export interface LocalSubdep {
   readonly parent: string;
@@ -25,5 +26,5 @@ export async function allowLocalSubdep(profileDir: string, dep: LocalSubdep): Pr
   const doc = parseDocument(text);
   const target = dep.target.startsWith('/') ? dep.target : resolve(profileDir, dep.target);
   doc.setIn(['overrides', `${dep.parent}>${dep.child}`], `link:${target}`);
-  await writeFile(file, doc.toString(), 'utf8');
+  await writeTextFileAsync(file, doc.toString());
 }

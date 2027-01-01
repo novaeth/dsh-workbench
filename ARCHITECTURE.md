@@ -1671,3 +1671,4 @@ pnpm run check:gates:target
 | ADR-0426 | `packages/core/src/app/layouts/rightbar/market-sections/market-section.tsx` | 市场右栏 MarketSection / MarketLine / MarketRowControls 改收 MarketViewCommon / MarketSectionSpec / 行 view 对象，props 收至 2~3 格 |
 | ADR-0427 | `packages/core/src/app/layouts/rightbar/market-rightbar.module.css` | 市场页 CSS 改名 market-shared 只留真共享类，31 个右栏专用类搬回 rightbar 组件直接引用 |
 | ADR-0428 | `packages/shared/src/host/supply/market/index-workspace.ts`、`packages/module-tools/src/market/market-index-transaction.mjs` | 市场索引 git 写事务收进 shared 唯一 owner：`IndexGitSync` + 可注入错误工厂，`openIndexWorkspace` / `syncIndexWorkspace` / `pushIndexCommit` / `verifyIndexPushed` / `remoteHeadOf` / `forgetIndexedVersion` 同源；本地路径校验、分支切换、脏检查文案、`git add -A`、克隆 sandbox 分类统一，module-tools 只做 exec 适配与错误翻译 |
+| ADR-0429 | `packages/shared/src/host/profile/local-subdep.ts` | `allowLocalSubdep` 改走 `writeTextFileAsync`：建父目录、保权限位、原子替换，shared 不再有绕过 `fs-write.ts` 的生产写盘 |
