@@ -1,7 +1,7 @@
 import type { CallOverrides, RecipeCalls, RequestRecipe } from '../../contract/readers/data.js';
-import { callsProblemOf, recipeAuthOf } from './recipe-rules.js';
-import { recipeWireOf } from './recipe-wire.js';
-import { manyPageScriptOf, singlePageScriptOf, type ManyPageRequest } from './page-probe-runtime.js';
+import { callsShapeProblemOf, recipeAuthOf } from './recipe-rules.js';
+import { recipeCompilerOf } from './recipe-wire.js';
+import { manyPageScriptOf, singlePageScriptResolvedOf, type ManyPageRequest } from './page-probe-runtime.js';
 
 export interface RecipeDescription {
   readonly method: string;
@@ -17,11 +17,11 @@ export interface RecipeDescription {
 }
 
 export function scriptOf(recipe: RequestRecipe, overrides: CallOverrides = {}): string {
-  return singlePageScriptOf(recipeWireOf(recipe, overrides));
+  return singlePageScriptResolvedOf(recipeCompilerOf(recipe).wireOf(overrides));
 }
 
 export function describeRecipe(recipe: RequestRecipe, overrides: CallOverrides = {}): RecipeDescription {
-  const wire = recipeWireOf(recipe, overrides);
+  const wire = recipeCompilerOf(recipe).wireOf(overrides);
   const placement = wire.auth.kind === 'none' ? undefined : wire.auth.place;
   const name =
     placement === undefined || placement.in === 'cookie'
@@ -46,13 +46,14 @@ export function describeRecipe(recipe: RequestRecipe, overrides: CallOverrides =
 }
 
 export function scriptOfMany(recipe: RequestRecipe, calls: RecipeCalls): string {
-  const problem = callsProblemOf(recipe, calls);
-  if (problem !== undefined) throw new Error(problem);
+  const compiler = recipeCompilerOf(recipe);
+  const callsProblem = callsShapeProblemOf(recipe, calls);
+  if (callsProblem !== undefined) throw new Error(callsProblem);
   if (recipe.request.method !== 'GET') throw new Error('批量读只认 GET，写一条一条走 submit');
   const auth = recipeAuthOf(recipe);
   const place = auth.kind === 'none' ? undefined : auth.place;
   if (place?.in === 'body') throw new Error('批量读不带 body 里的凭据');
-  const wires = Object.entries(calls).map(([name, call]) => [name, recipeWireOf(recipe, call)] as const);
+  const wires = Object.entries(calls).map(([name, call]) => [name, compiler.resolveOf(call)] as const);
   const origin = wires[0]?.[1].origin ?? '';
   const requests: ManyPageRequest[] = wires.map(([name, wire]) => ({
     name,

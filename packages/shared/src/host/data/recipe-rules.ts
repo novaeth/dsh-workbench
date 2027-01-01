@@ -94,7 +94,7 @@ export function recipeAuthOf(recipe: RequestRecipe): RecipeAuth {
   return recipe.auth ?? { source: { kind: 'cookie' }, place: { in: 'cookie' } };
 }
 
-function overrideProblemOf(recipe: RequestRecipe, overrides: CallOverrides): string | undefined {
+export function overrideProblemOf(recipe: RequestRecipe, overrides: CallOverrides): string | undefined {
   const originText = typeof recipe.origin === 'string' ? recipe.origin.trim() : '';
   const problems = requestProblemsOf(overrides, {
     mode: 'call',
@@ -146,22 +146,25 @@ export function recipeProblemOf(recipe: unknown, overrides?: CallOverrides): str
   return overrideProblemOf(recipe as RequestRecipe, overrides);
 }
 
-export function callsProblemOf(recipe: unknown, calls: unknown): string | undefined {
-  const recipeIssue = recipeProblemOf(recipe);
-  if (recipeIssue !== undefined) return recipeIssue;
+export function callsShapeProblemOf(recipe: RequestRecipe, calls: unknown): string | undefined {
   const box = recordOf(calls);
   if (box === undefined) return 'calls 要是对象，键就是结果名';
   const names = Object.keys(box);
   if (names.length === 0) return 'calls 不能为空';
   if (names.length > MAX_RECIPE_CALLS) return `一次最多 ${MAX_RECIPE_CALLS} 条 calls`;
-  const recipeValue = recipe as RequestRecipe;
   for (const name of names) {
     if (name.trim() === '') return 'calls 的键不能为空';
     const nameIssue = requestNameProblemOf(name, `calls.${name}`);
     if (nameIssue !== undefined) return nameIssue;
     if (recordOf(box[name]) === undefined) return `calls.${name} 要是对象`;
-    const issue = overrideProblemOf(recipeValue, box[name] as CallOverrides);
+    const issue = overrideProblemOf(recipe, box[name] as CallOverrides);
     if (issue !== undefined) return `calls.${name}：${issue}`;
   }
   return undefined;
+}
+
+export function callsProblemOf(recipe: unknown, calls: unknown): string | undefined {
+  const recipeIssue = recipeProblemOf(recipe);
+  if (recipeIssue !== undefined) return recipeIssue;
+  return callsShapeProblemOf(recipe as RequestRecipe, calls);
 }
