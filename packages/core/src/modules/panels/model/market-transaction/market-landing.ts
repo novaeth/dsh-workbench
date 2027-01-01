@@ -21,7 +21,7 @@ import type {
   MarketStoreFace,
   MarketWriteFace,
 } from '@/shared/api/host/market/market-journal';
-import { sharedTargetLandedOf } from './market-shared-landed';
+import { sharedTargetLandedOf } from './market-verify';
 
 export const LANDING_BACKOFF_MS = [800, 2000, 5000, 10000, 30000, 60000] as const;
 export const LANDING_MAX_ATTEMPTS = 20;

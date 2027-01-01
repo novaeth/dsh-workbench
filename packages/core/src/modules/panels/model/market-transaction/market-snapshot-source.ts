@@ -11,7 +11,7 @@ import { readUserRegistries } from '@dsh-workbench/shared/host-internal/supply';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
-import { sharedTargetLandedOf } from './market-shared-landed';
+import { sharedTargetLandedOf } from './market-verify';
 import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 

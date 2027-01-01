@@ -4,6 +4,9 @@ import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
 import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
 import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
+import type { MarketIndexEntry } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { MARKET_WORKBENCH_LABEL } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { marketEntryLabels } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketEntry } from './market-types';
 
 export type CapabilityProbe = (
@@ -108,4 +111,17 @@ export async function looseEntryOf(unit: string, deps: LooseEntryDeps): Promise<
     needs: declared ?? [],
     capability: deps.capability ?? (await deps.capabilityOf(unit, false, declared)),
   };
+}
+
+export function installedNameOf(modules: readonly { readonly pkg: string }[], candidate: string): string {
+  if (modules.some((one) => one.pkg === candidate)) return candidate;
+  const tail = candidate.split('/').pop() ?? candidate;
+  return modules.find((one) => (one.pkg.split('/').pop() ?? '') === tail)?.pkg ?? candidate;
+}
+
+export function workbenchEntryOf(entry: MarketIndexEntry): boolean {
+  if (entry.metadata?.workbench === true) return true;
+  const labels = marketEntryLabels(entry);
+  if (labels.includes(MARKET_WORKBENCH_LABEL)) return true;
+  return entry.metadata?.category === MARKET_WORKBENCH_LABEL && labels.length === 0;
 }

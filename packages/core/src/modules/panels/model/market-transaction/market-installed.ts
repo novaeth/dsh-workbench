@@ -16,7 +16,7 @@ import { MARKET_INSTALLED_ROUTE, type GitProbeStatus } from '@dsh-workbench/shar
 import type { MarketReadsFace, TrackedRead } from '@/shared/api/host/market/market-journal';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
-import { workbenchEntryOf } from './workbench-entry';
+import { workbenchEntryOf } from './market-entry';
 
 export interface InstalledIndexInput {
   readonly sources: readonly MarketSourceConfig[];

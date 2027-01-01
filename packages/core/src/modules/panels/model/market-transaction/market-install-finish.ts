@@ -2,9 +2,36 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { isEffectiveApplication } from '@dsh-workbench/shared/host-internal/profile';
+import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { pendingBuildsOfError } from './market-pending-builds';
-import { supplyFailureOf } from './market-supply-failure';
-import type { BundleSupply, MarketEntry, SupplyInstallOptions } from './market-types';
+import { supplyFailureOf } from './market-install-error';
+import type { BundleInstallOutcome, BundleSupply, MarketEntry, SupplyInstallOptions } from './market-types';
+
+export function restartLogLine(change: BundleChange | null | undefined): string | undefined {
+  if (change === null || change === undefined || change.application !== 'restart-required') {
+    return undefined;
+  }
+  const why = change.restartReason ?? '未提供';
+  return (
+    `[dsh-workbench] ${change.target} 已安装，但要${hostSurface().restartHint} 才生效` +
+    `（dsh 返回的理由：${why}）`
+  );
+}
+
+export function noteInstalled(
+  outcome: BundleInstallOutcome,
+  deps: {
+    readonly onInstalled?: ((unit: string) => void) | undefined;
+    readonly logger?: { info?(message: string): void } | undefined;
+  },
+): void {
+  const restart = restartLogLine(outcome.change);
+  if (restart !== undefined) deps.logger?.info?.(restart);
+  if (outcome.module.kind !== 'module') return;
+  if (!isEffectiveApplication(outcome.change.application)) return;
+  deps.onInstalled?.(outcome.module.unit);
+}
 
 export interface SupplyAfterDeps {
   readonly declaredNeeds: (unit: string) => readonly Need[] | undefined;

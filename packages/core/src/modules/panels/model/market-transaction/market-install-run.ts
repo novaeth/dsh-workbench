@@ -1,8 +1,14 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/base';
 import { join, resolve } from 'node:path';
 import { INSTALL_TIMEOUT_MS } from '@dsh-workbench/shared/host-internal/base';
-import { PlanCancelledError, PlanStepError, runPlan } from '@dsh-workbench/shared/host-internal/data';
+import {
+  PlanCancelledError,
+  PlanStepError,
+  hostCommandStep,
+  runPlan,
+} from '@dsh-workbench/shared/host-internal/data';
 import { planStepText } from '@dsh-workbench/shared/host-internal/platform';
+import { allowLocalSubdep, localSubdepIn, profilePnpmLineOf } from '@dsh-workbench/shared/host-internal/profile';
 import { hostInside, removePath, sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 import {
@@ -17,10 +23,9 @@ import { gitCredentialEnvOf } from '@dsh-workbench/shared/host-internal/platform
 import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';
 import { installError } from './market-install-error';
 import { installAuthGap } from '@dsh-workbench/shared/host-internal/supply';
-import type { BundleInstallOptions } from './market-types';
-import type { ActionProgress, InstallRunOptions, InstallRunner } from './market-run-types';
+import type { ActionProgress, BundleInstallOptions, InstallRunOptions, InstallRunner } from './market-types';
 
-export type { InstallRunOptions, InstallRunner } from './market-run-types';
+export type { InstallRunOptions, InstallRunner } from './market-types';
 
 export interface InstallRunDeps {
   readonly seam?: Seam | undefined;
@@ -198,4 +203,117 @@ export function createInstallControl(): InstallControl {
       if (requestId !== undefined) running.delete(requestId);
     },
   };
+}
+
+export function moduleInstallLine(options: {
+  readonly spec: string;
+  readonly profileDir: string;
+  readonly registry?: string | undefined;
+}): string {
+  return profilePnpmLineOf(options.profileDir, {
+    verb: 'add',
+    packages: [options.spec],
+    saveExact: true,
+    ...(options.registry === undefined ? {} : { registry: options.registry }),
+  });
+}
+
+interface RealignDeps {
+  readonly profileDir?: string | null | undefined;
+  readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
+  readonly logger?: { readonly warn?: ((message: string) => void) | undefined } | undefined;
+}
+
+export async function realignProfile(deps: RealignDeps, pkg: string): Promise<void> {
+  const dir = deps.profileDir;
+  if (dir === undefined || dir === null) return;
+  try {
+    await deps.runAll([hostCommandStep({ kind: 'run', line: profileInstallLine(dir) })]);
+    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，已按 lockfile 重装工作台配置`);
+  } catch (error) {
+    const detail = messageOf(error);
+    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，按 lockfile 重装工作台配置也失败：${detail}`);
+  }
+}
+
+export async function retryLocalSubdep(input: {
+  readonly profileDir: string;
+  readonly output: string;
+  readonly run: () => Promise<void>;
+  readonly logger?: { readonly warn?: ((message: string) => void) | undefined } | undefined;
+}): Promise<{ readonly handled: boolean; readonly error?: unknown }> {
+  const dep = localSubdepIn(input.output);
+  if (dep === undefined) return { handled: false };
+  try {
+    await allowLocalSubdep(input.profileDir, dep);
+    input.logger?.warn?.(`[dsh-workbench] 配置里有本地依赖被 pnpm 拒绝（${dep.parent} -> ${dep.child}），已授权后重试`);
+    await input.run();
+    return { handled: true };
+  } catch (error) {
+    input.logger?.warn?.(`[dsh-workbench] 授权本地依赖后仍然失败：${messageOf(error)}`);
+    return { handled: true, error };
+  }
+}
+
+function profileInstallCommand(profileDir: string, mode: string): string {
+  return profilePnpmLineOf(profileDir, { verb: 'install', mode });
+}
+
+export function profileInstallLine(profileDir: string): string {
+  return profileInstallCommand(profileDir, '--frozen-lockfile');
+}
+
+export function profileRepairLine(profileDir: string): string {
+  return profileInstallCommand(profileDir, '--force');
+}
+
+interface InstallCommand {
+  readonly before: string;
+  readonly spec: string;
+  readonly preAllow: string;
+  readonly allow: string;
+  readonly postAllow: string;
+}
+
+const DIR = /^(.*?--dir\s+'[^']*'\s+)('[^']*')(.*)$/u;
+
+const ALLOW = /(^|\s)(--allow-build=(?:'[^']*'|\S+))([\s\S]*)$/u;
+
+function parseInstallCommand(line: string): InstallCommand | undefined {
+  const dir = DIR.exec(line);
+  if (dir === null) return undefined;
+  const before = dir[1] ?? '';
+  const spec = dir[2] ?? '';
+  const after = dir[3] ?? '';
+  const allow = ALLOW.exec(after);
+  if (allow === null) return undefined;
+  const preAllow = after.slice(0, allow.index + (allow[1] ?? '').length);
+  const postAllow = allow[3] ?? '';
+  if (postAllow.includes('--allow-build=')) return undefined;
+  return { before, spec, preAllow, allow: allow[2] ?? '', postAllow };
+}
+
+export function mergeInstallCommands(lines: readonly string[]): string | undefined {
+  if (lines.length < 2) return undefined;
+  const parsed: InstallCommand[] = [];
+  for (const line of lines) {
+    const entry = parseInstallCommand(line);
+    if (entry === undefined) return undefined;
+    parsed.push(entry);
+  }
+  const first = parsed[0];
+  if (first === undefined) return undefined;
+  if (
+    !parsed.every(
+      (entry) =>
+        entry.before === first.before &&
+        entry.preAllow === first.preAllow &&
+        entry.postAllow === first.postAllow,
+    )
+  ) {
+    return undefined;
+  }
+  const specs = parsed.map((entry) => entry.spec).join(' ');
+  const allows = parsed.map((entry) => entry.allow).join(' ');
+  return `${first.before}${specs}${first.preAllow}${allows}${first.postAllow}`;
 }

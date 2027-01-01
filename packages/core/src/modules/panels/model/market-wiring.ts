@@ -1,5 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
+import { MARKET_JOURNAL_SERVICE, UNITS_SERVICE, type DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import { basename } from 'node:path';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
@@ -23,6 +23,12 @@ import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host
 import { createNpmPackumentReader } from '@/shared/api/host/market/npm-packument';
 import { createMarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
+import type { ProfileReload } from '@dsh-workbench/shared/host-internal/profile';
+import { reconcileProfileRows } from '@dsh-workbench/shared/host-internal/profile';
+import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
+import type { MarketJournal } from '@/shared/api/host/market/market-journal';
+import { createMarketJournalStore } from '@/shared/api/host/market/market-journal-store';
+import { portOf, providePort } from '@/kernel/host/host-ports';
 import { installRunLogStore } from '@/shared/api/host/diag/run-log';
 import { createReleaseBinInstaller, createReleaseBinRemover } from '@/shared/api/host/release/bin-release-install';
 import type { GatePassStore } from './diy/diy-gate';
@@ -30,7 +36,6 @@ import type { PluginLedger } from './publish/plugin-ledger';
 import type { PanelsService } from './service';
 import { createMarketService } from './market-routes/market';
 import type { MarketServiceOptions } from './market-transaction/market-service-core';
-import { createProfileReconcile } from './market-transaction/market-reconcile';
 import { createPublishPreflight } from './publish/publish-preflight';
 import { createMarketLanding } from './market-transaction/market-landing';
 import { marketDiscoverRoutes } from './market-routes/market-discover-routes';
@@ -39,10 +44,39 @@ import { marketActionRoutes } from './market-routes/market-action-routes';
 import { marketSnapshotRoutes } from './market-routes/market-snapshot-routes';
 import { createMarketSnapshotSource } from './market-transaction/market-snapshot-source';
 import { marketInstalledPortsOf, marketInstalledRoutes } from './market-transaction/market-installed';
-import { wireMarketJournal } from './market-transaction/market-journal-wire';
 import { withMarketJournal } from './market-transaction/market-journal-write';
 import { createMarketDiscover } from './market-routes/market-discover';
 import { installedPlugins } from './publish/plugin-section';
+
+export interface MarketJournalWireInput {
+  readonly ctx: DshHostContext;
+  readonly bumpFacts?: ((facts: readonly string[]) => void) | undefined;
+}
+
+export function wireMarketJournal(input: MarketJournalWireInput): MarketJournal {
+  const journal = createMarketJournalStore(workbenchRoot()).journal;
+  providePort(input.ctx, MARKET_JOURNAL_SERVICE, journal);
+  input.ctx.effect?.(
+    () =>
+      journal.store.subscribe((reason) =>
+        input.bumpFacts?.(reason === 'progress' ? [MARKET_JOURNAL_FACT] : [MARKET_FACT, MARKET_JOURNAL_FACT]),
+      ),
+    'panels: 市场 journal 变了就记市场事实',
+  );
+  return journal;
+}
+
+export function createProfileReconcile(
+  ctx: DshHostContext,
+): (rows: readonly string[]) => Promise<ProfileReload> {
+  return async (rows) => {
+    try {
+      return await reconcileProfileRows(ctx, rows);
+    } finally {
+      portOf(ctx, UNITS_SERVICE)?.refreshNeeds();
+    }
+  };
+}
 
 export interface MarketWiringInput {
   readonly ctx: DshHostContext;

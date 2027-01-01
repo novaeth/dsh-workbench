@@ -4,7 +4,7 @@ import type { ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { createNeedsRun } from '../model/market-transaction/market-needs-run';
 import { approvalDirsOf, pendingBuildsOfError } from '../model/market-transaction/market-pending-builds';
-import { supplyFailureOf } from '../model/market-transaction/market-supply-failure';
+import { supplyFailureOf } from '../model/market-transaction/market-install-error';
 import type { MarketEntry } from '../model/market-transaction/market-types';
 
 const coding: Need = { kind: 'extension', runtime: 'opencli', name: 'coding', purpose: '测试' };

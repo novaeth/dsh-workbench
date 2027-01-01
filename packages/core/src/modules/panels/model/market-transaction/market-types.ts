@@ -1,5 +1,6 @@
 import type { Need } from '@dsh-workbench/shared';
-import type { ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
+import type { ActivityKept, ProgressStep } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { PluginPlanStep, ProvisionAction } from '@dsh-workbench/shared/host-internal/base';
 import type { ProvisionInstallRoute } from '@dsh-workbench/shared/host-internal/supply';
 import type {
   BundleCancellation,
@@ -10,11 +11,35 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
-import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plugin-actions';
-import type { ActionProgressReport } from './market-run-types';
-
-export type { ActionProgress, ActionProgressReport } from './market-run-types';
 import type { SharedDependency } from './market-dependency';
+
+export type ActionProgress = ProgressStep;
+
+export type PluginKept = ActivityKept;
+
+export interface PluginUninstallOutcome {
+  readonly removed: boolean;
+  readonly name?: string;
+  readonly kept?: PluginKept;
+}
+
+export interface PluginUpdateOutcome {
+  readonly name?: string;
+}
+
+export type ActionProgressReport = (progress: ActionProgress) => void;
+
+export interface InstallRunOptions {
+  readonly signal?: AbortSignal | undefined;
+  readonly report?: ActionProgressReport | undefined;
+  readonly source?: string | undefined;
+}
+
+export interface InstallRunner {
+  run(line: string, optional?: boolean): Promise<void>;
+  runAll(steps: readonly PluginPlanStep[], options?: InstallRunOptions): Promise<void>;
+  outputOf(): string;
+}
 
 export type MarketAction = ProvisionAction;
 

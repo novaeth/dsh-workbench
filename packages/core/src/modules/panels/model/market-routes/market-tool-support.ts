@@ -25,7 +25,7 @@ import type { BundleSupply, MarketEntry } from './market';
 import type { MarketWriter } from '../market-write/intent';
 import type { SharedDependency } from '../market-transaction/market-dependency';
 import { pluginKeptText, type PluginUninstallOutcome } from '../publish/plugin-actions';
-import { installedBlockedText } from '../market-transaction/market-blocked-text';
+import { installedBlockedText } from '../market-transaction/market-install-error';
 import type { MarketSourceGateway } from './market-source-tools';
 import { argsOf, askOf, pair, presentTextOf, shortHeadline, workbenchModule } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';

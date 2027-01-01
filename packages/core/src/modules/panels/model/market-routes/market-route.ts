@@ -18,7 +18,7 @@ import { type SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import { approveBuildsOrProblem, approvalDirsOf, type BuildApproval } from '../market-transaction/market-pending-builds';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';
-import { installedNameOf } from '../market-transaction/market-installed-name';
+import { installedNameOf } from '../market-transaction/market-entry';
 import type { PluginLedger } from '../publish/plugin-ledger';
 import type {
   ActionProgressReport,
@@ -27,7 +27,7 @@ import type {
   BundleSupply,
   SupplyInstallOptions,
 } from '../market-transaction/market-types';
-import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from '../market-transaction/market-install-lines';
+import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from '../market-transaction/market-install-run';
 import { pkgNameOf, planRouteOf } from './route-plan';
 
 export { routePlanOf, type BundleRoutePlan, type ModuleRoutePlan, type PluginRoutePlan, type RefuseRoutePlan, type RoutePlan, type RoutePlanMode } from './route-plan';

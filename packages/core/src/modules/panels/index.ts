@@ -21,7 +21,7 @@ import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import { inferredAuthorOf } from '@/shared/api/host/publish/publish-identity';
 import { diyDebugRoutes, diyRecordRoutes } from './model/diy/diy-live-routes';
-import { createProfileReconcile } from './model/market-transaction/market-reconcile';
+import { createProfileReconcile } from './model/market-wiring';
 import { transportOfSpec } from './model/market-transaction/market-installed';
 import { dependencyReader } from '@/shared/api/host/workbench/profile-dependencies';
 import { createGitRunner, runGitProcess } from '@/shared/api/host/git/git-process';

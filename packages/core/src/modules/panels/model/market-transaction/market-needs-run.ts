@@ -1,16 +1,17 @@
 import type { Need } from '@dsh-workbench/shared';
 import type {
   BinNeed,
+  NeedState,
   PluginPlanStep,
   ResolvedPluginSource,
   UnitCapability,
+  UnitManifest,
 } from '@dsh-workbench/shared/host-internal/base';
-import type { InstallRunOptions, InstallRunner } from './market-install-run';
+import { mergeInstallCommands, type InstallRunOptions, type InstallRunner } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
-import { installMissingNeed } from './market-needs-install';
-import { mergeInstallCommands } from './market-batch';
 import { runInstallStep, type BuildApproval } from './market-pending-builds';
-import { supplyStepError } from './market-supply-failure';
+import { supplyStepError } from './market-install-error';
+import { sourceEnvOf, sourceProblemText } from './market-dependency';
 import { supplyUpdateStillBehind } from './market-verify';
 import type { ActionProgressReport, MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
 
@@ -186,4 +187,68 @@ export interface NeedsRunDeps {
   readonly afterLib: () => void;
   readonly onInstalled?: ((unit: string) => void) | undefined;
   readonly logger?: { info?(message: string): void } | undefined;
+}
+
+export interface MissingNeedsDeps {
+  readonly declared: readonly Need[] | undefined;
+  readonly installRelease: ((need: BinNeed) => Promise<string>) | undefined;
+  readonly approvedBuilds: readonly string[] | undefined;
+  readonly buildApproval: BuildApproval;
+  readonly run: (command: string, quiet?: boolean) => Promise<unknown>;
+  readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
+  readonly beforeLib: () => void;
+  readonly afterLib: () => void;
+  readonly logger?: { info?(message: string): void } | undefined;
+}
+
+export function releaseBinOf(
+  manifests: readonly UnitManifest[],
+  id: string,
+): { readonly unit: string; readonly need: BinNeed } | undefined {
+  if (!id.startsWith('bin:')) return undefined;
+  const name = id.slice('bin:'.length);
+  for (const manifest of manifests) {
+    const need = (manifest.needs ?? []).find(
+      (item): item is BinNeed =>
+        item.kind === 'bin' && item.name === name && item.install?.kind === 'release',
+    );
+    if (need !== undefined) return { unit: manifest.id, need };
+  }
+  return undefined;
+}
+
+function releaseNeedOf(declared: readonly Need[] | undefined, name: string): BinNeed | undefined {
+  const need = (declared ?? []).find((item) => item.name === name);
+  if (need === undefined || need.kind !== 'bin' || need.install?.kind !== 'release') return undefined;
+  return need;
+}
+
+export async function installMissingNeed(state: NeedState, deps: MissingNeedsDeps): Promise<void> {
+  const release = releaseNeedOf(deps.declared, state.name);
+  if (release !== undefined) {
+    if (deps.installRelease === undefined) {
+      throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
+    }
+    deps.logger?.info?.(`[dsh-workbench] 装发布产物：${release.name}`);
+    await deps.installRelease(release);
+    return;
+  }
+  const need = (deps.declared ?? []).find((item) => item.name === state.name);
+  if (state.provision !== undefined && state.provision !== 'ready') {
+    throw new Error(sourceProblemText(state.provision, sourceEnvOf(need)));
+  }
+  if (state.command === undefined) {
+    throw new Error(`没有可执行的安装命令（${state.detail}）`);
+  }
+  deps.logger?.info?.(`[dsh-workbench] 跑安装命令：${state.kind}:${state.name} → ${state.command}`);
+  const step = { command: state.command, ...(state.steps === undefined ? {} : { steps: state.steps }) };
+  if (state.kind === 'lib') deps.beforeLib();
+  try {
+    await runInstallStep(step, deps.approvedBuilds, deps.buildApproval, {
+      run: (line) => deps.run(line).then(() => undefined),
+      runAll: deps.runAll,
+    });
+  } finally {
+    if (state.kind === 'lib') deps.afterLib();
+  }
 }

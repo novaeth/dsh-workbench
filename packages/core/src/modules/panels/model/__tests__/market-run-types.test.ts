@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ActionProgress, ActionProgressReport, InstallRunOptions, InstallRunner } from '../market-transaction/market-run-types';
+import type { ActionProgress, ActionProgressReport, InstallRunOptions, InstallRunner } from '../market-transaction/market-types';
 
 describe('市场动作进度类型', () => {
   it('进度报告可组合', () => {

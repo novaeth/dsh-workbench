@@ -45,7 +45,7 @@
 
 - 安装/记录来源时，把 `@scope:registry` 追加到 profile `.npmrc`（[profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts)），把按包来源写进 `.dsh-workbench-sources.json`。
 - 卸载前用 `swapScope` 临时把 scope 指到按包来源，结束后恢复（[market-remove.ts](../../packages/core/src/modules/panels/model/market-transaction/market-remove.ts)）。
-- 卸载撞源时按 lockfile 补 scope 再重试一次（[market-registry.ts](../../packages/core/src/modules/panels/model/market-transaction/market-registry.ts)）。
+- 卸载撞源时按 lockfile 补 scope 再重试一次（[market-registry.ts](../../packages/core/src/modules/panels/model/market-transaction/market-remove.ts)）。
 
 **边界**
 
@@ -64,7 +64,7 @@
 **本地补丁（`8f840f3a`）**
 
 - `SelfUpdateRequest` 增加 `registry`（[adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts)）；工作台更新把有效源传进自更新（[market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-transaction/market-workbench-update.ts)）。
-- 队列恢复、外部换版、marker 都带这个值（[self-update-resume.ts](../../packages/core/src/shared/api/host/release/self-update-resume.ts)、[market-swap-stuck.ts](../../packages/core/src/modules/panels/model/market-transaction/market-swap-stuck.ts)）。
+- 队列恢复、外部换版、marker 都带这个值（[self-update-resume.ts](../../packages/core/src/shared/api/host/release/self-update-resume.ts)、[market-swap-stuck.ts](../../packages/core/src/modules/panels/model/market-transaction/market-update-bundle.ts)）。
 - 生成版本目录时用 `replaceScopeRegistry` 只改 `@dsh-workbench` 这一行，其他行和凭据保留（[version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts)）。
 
 **现状**：已由本地补丁覆盖；升级时确认补丁仍匹配 dsh 的接口。
@@ -201,7 +201,7 @@
 
 | 补丁 | 代码 | 测试 |
 |---|---|---|
-| 按包源记录、profile `.npmrc`、`swapScope` | [profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts) · [market-remove.ts](../../packages/core/src/modules/panels/model/market-transaction/market-remove.ts) · [market-registry.ts](../../packages/core/src/modules/panels/model/market-transaction/market-registry.ts) | [profile-registries.test.ts](../../packages/shared/src/host/profile/__tests__/profile-registries.test.ts) · [market-swap-stuck.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-swap-stuck.test.ts) |
+| 按包源记录、profile `.npmrc`、`swapScope` | [profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts) · [market-remove.ts](../../packages/core/src/modules/panels/model/market-transaction/market-remove.ts) · [market-registry.ts](../../packages/core/src/modules/panels/model/market-transaction/market-remove.ts) | [profile-registries.test.ts](../../packages/shared/src/host/profile/__tests__/profile-registries.test.ts) · [market-swap-stuck.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-swap-stuck.test.ts) |
 | 自更新 registry 贯穿 | [adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts) · [market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-transaction/market-workbench-update.ts) · [version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts) | [version-dir.test.ts](../../packages/adapter-probe/src/self-update/version/__tests__/version-dir.test.ts) · [self-update.test.ts](../../packages/adapter-probe/src/self-update/__tests__/self-update.test.ts) · [self-update-resume.test.ts](../../packages/core/src/shared/api/host/__tests__/self-update-resume.test.ts) · [market-workbench-update.test.ts](../../packages/core/src/modules/panels/__tests__/market-workbench-update.test.ts) |
 | 市场索引 detach、replace 回退 | [market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-transaction/market-snapshot-source.ts) · [market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts) | [market-snapshot-source.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-snapshot-source.test.ts) · [market-route.test.ts](../../packages/core/src/modules/panels/__tests__/market-route.test.ts) |
 | 右栏轨道守护与官方面板列协调 | [rightbar-track.ts](../../packages/core/src/app/layouts/rightbar/runtime/rightbar-track.ts) · [client.tsx](../../packages/core/src/app/client.tsx) · [Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx) · [use-rightbar-presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/use-rightbar-presentation.ts) · [client-teardown.ts](../../packages/core/src/app/layouts/client-teardown.ts) | [rightbar-track.test.ts](../../packages/core/src/app/layouts/rightbar/__tests__/rightbar-track.test.ts) · [client-apply.test.ts](../../packages/core/src/app/__tests__/client-apply.test.ts) |

@@ -7,9 +7,9 @@ import { hasModuleRow, isEffectiveApplication } from '@dsh-workbench/shared/host
 import { marketSpecPackage } from '@dsh-workbench/shared/host-internal/supply';
 import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host/market/effective-registry';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
-import { noteInstalled } from './market-adopt';
+import { noteInstalled } from './market-install-finish';
 import { createInstallControl } from './market-install-run';
-import { rememberInstalledSource, type RegistryFixDeps } from './market-registry';
+import { rememberInstalledSource, type RegistryFixDeps } from './market-remove';
 import { createMarketRemoveQueue, removeDshBundle, removeWorkbenchModule } from './market-remove';
 import type {
   BundleInstallOptions,

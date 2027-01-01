@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { sharedTargetLandedOf } from '../market-transaction/market-shared-landed';
+import { sharedTargetLandedOf } from '../market-transaction/market-verify';
 
 function factsOf(patch: Partial<MarketSnapshotFacts>): MarketSnapshotFacts {
   return {

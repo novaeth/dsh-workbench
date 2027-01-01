@@ -2,9 +2,9 @@ import type { MarketService } from '../market-transaction/market-types';
 import type { MarketServiceOptions } from '../market-transaction/market-service-core';
 import { createMarketCore } from '../market-transaction/market-service-core';
 import { createMarketBundles } from '../market-transaction/market-service-bundles';
-import { createMarketUnits } from '../market-transaction/market-service-units';
-import { createMarketPlugins } from '../market-transaction/market-service-plugins';
-import { createMarketWorkbench } from '../market-transaction/market-service-workbench';
+import { createMarketUnits } from '../market-transaction/market-service-domains';
+import { createMarketPlugins } from '../market-transaction/market-service-domains';
+import { createMarketWorkbench } from '../market-transaction/market-service-domains';
 
 export type { SharedDependency } from '../market-transaction/market-dependency';
 export type {

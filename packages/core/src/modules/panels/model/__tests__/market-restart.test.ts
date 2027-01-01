@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { restartLogLine } from '../market-transaction/market-restart';
+import { restartLogLine } from '../market-transaction/market-install-finish';
 
 const change = (over: Partial<BundleChange> = {}): BundleChange => ({
   application: 'applied',

@@ -40,7 +40,7 @@ import { createNpmPackumentReader, type NpmPackumentReader } from '@/shared/api/
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
-import { workbenchEntryOf } from '../market-transaction/workbench-entry';
+import { workbenchEntryOf } from '../market-transaction/market-entry';
 
 export interface MarketDiscover {
   snapshot(filter?: DiscoverFilter & { readonly force?: boolean }): Promise<DiscoverPayload>;

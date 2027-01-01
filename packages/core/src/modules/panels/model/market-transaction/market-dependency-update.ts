@@ -1,4 +1,4 @@
-import type { BinNeed, PluginPlanStep, UnitCapability } from '@dsh-workbench/shared/host-internal/base';
+import type { BinNeed, PluginPlanStep, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/base';
 import {
   dependencyCommandPlan,
   type DependencyTarget,
@@ -7,7 +7,8 @@ import {
 import { dependencyStillBehind } from './market-verify';
 import { approvalDirsOf, runInstallStep, type BuildApproval } from './market-pending-builds';
 import type { InstallRunOptions } from './market-install-run';
-import type { ActionProgressReport } from './market-types';
+import type { ActionProgressReport, SupplyInstallOptions } from './market-types';
+import { releaseBinOf } from './market-needs-run';
 
 export interface DependencyUpdateDeps {
   readonly capabilityOf: (unit: string, force?: boolean) => Promise<UnitCapability>;
@@ -77,4 +78,49 @@ export async function updateDependencyRow(
   if (behind !== undefined) throw new Error(`更新命令已完成，但还差一步：${behind}`);
   deps.logger?.info?.(`[dsh-workbench] 已更新依赖 ${target.id}`);
   return deps.snapshot();
+}
+
+export interface DependencyUpdateInput {
+  readonly id: string;
+  readonly options: SupplyInstallOptions | undefined;
+  readonly catalog: () => readonly UnitManifest[];
+  readonly requireDependency: (id: string) => DependencyTarget;
+  readonly capabilityOf: DependencyUpdateDeps['capabilityOf'];
+  readonly runAll: DependencyUpdateDeps['runAll'];
+  readonly snapshot: DependencyUpdateDeps['snapshot'];
+  readonly buildApproval: BuildApproval;
+  readonly installRelease: ((need: BinNeed, version?: string) => Promise<string>) | undefined;
+  readonly reprobe: () => Promise<void>;
+  readonly logger?: DependencyUpdateDeps['logger'];
+}
+
+async function wantedVersionOf(
+  input: DependencyUpdateInput,
+  unit: string,
+  name: string,
+): Promise<string | undefined> {
+  const capability = await input.capabilityOf(unit, true);
+  const state = capability.needs.find((need) => need.kind === 'bin' && need.name === name);
+  return state?.installed === undefined ? undefined : state.latest;
+}
+
+export async function updateDependency(
+  input: DependencyUpdateInput,
+): Promise<readonly SharedDependency[]> {
+  const release = releaseBinOf(input.catalog(), input.id);
+  const approvedBuilds = input.options?.approvedBuilds;
+  const target = release === undefined ? undefined : await wantedVersionOf(input, release.unit, release.need.name);
+  return updateDependencyRow(release === undefined ? input.requireDependency(input.id) : undefined, {
+    capabilityOf: input.capabilityOf,
+    runAll: input.runAll,
+    ...(input.options?.report === undefined ? {} : { report: input.options.report }),
+    snapshot: input.snapshot,
+    buildApproval: input.buildApproval,
+    ...(release === undefined ? {} : { release: release.need }),
+    ...(input.installRelease === undefined ? {} : { installRelease: input.installRelease }),
+    ...(target === undefined ? {} : { targetVersion: target }),
+    reprobe: input.reprobe,
+    ...(approvedBuilds === undefined ? {} : { approvedBuilds }),
+    ...(input.logger === undefined ? {} : { logger: input.logger }),
+  });
 }

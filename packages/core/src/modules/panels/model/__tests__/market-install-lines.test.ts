@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moduleInstallLine, profileInstallLine } from '../market-transaction/market-install-lines';
+import { moduleInstallLine, profileInstallLine } from '../market-transaction/market-install-run';
 
 describe('市场安装命令行', () => {
   it('模块安装带 spec、save-exact 与 registry', () => {

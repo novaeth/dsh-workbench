@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
 import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/base';
-import { installMissingNeed, type MissingNeedsDeps } from '../market-transaction/market-needs-install';
+import { installMissingNeed, type MissingNeedsDeps } from '../market-transaction/market-needs-run';
 
 const stateOf = (patch: Partial<NeedState>): NeedState => ({
   id: 'bin:gh',

@@ -6,9 +6,9 @@ import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
 import { createMarketBundles } from '../model/market-transaction/market-service-bundles';
 import { createMarketCore } from '../model/market-transaction/market-service-core';
 import type { MarketServiceOptions } from '../model/market-transaction/market-service-core';
-import { createMarketPlugins } from '../model/market-transaction/market-service-plugins';
-import { createMarketUnits } from '../model/market-transaction/market-service-units';
-import { createMarketWorkbench } from '../model/market-transaction/market-service-workbench';
+import { createMarketPlugins } from '../model/market-transaction/market-service-domains';
+import { createMarketUnits } from '../model/market-transaction/market-service-domains';
+import { createMarketWorkbench } from '../model/market-transaction/market-service-domains';
 
 const panels = { id: 'panels', titleKey: unitTitleKey('panels'), card: null, tools: [], host: { inject: [] } };
 

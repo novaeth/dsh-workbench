@@ -1,11 +1,18 @@
 import { pluginRetentionOf, type PluginLedgerEntry } from '@dsh-workbench/shared/host-internal/supply';
-import type { ActivityKept } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { SupplyPort } from '@dsh-workbench/shared/host-internal/adapters';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/base';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { sourceProblemText } from '../market-transaction/market-dependency';
 import { approvalDirsOf, runInstallStep, type BuildApproval } from '../market-transaction/market-pending-builds';
-import type { ActionProgressReport, InstallRunOptions } from '../market-transaction/market-run-types';
+import type {
+  ActionProgressReport,
+  InstallRunOptions,
+  PluginKept,
+  PluginUninstallOutcome,
+  PluginUpdateOutcome,
+} from '../market-transaction/market-types';
+
+export type { PluginKept, PluginUninstallOutcome, PluginUpdateOutcome };
 
 export interface PluginUpdateOptions {
   readonly approvedBuilds?: readonly string[] | undefined;
@@ -14,18 +21,6 @@ export interface PluginUpdateOptions {
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 import type { PluginLedger } from './plugin-ledger';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
-
-export type PluginKept = ActivityKept;
-
-export interface PluginUninstallOutcome {
-  readonly removed: boolean;
-  readonly name?: string;
-  readonly kept?: PluginKept;
-}
-
-export interface PluginUpdateOutcome {
-  readonly name?: string;
-}
 
 export interface PluginReferences {
   readonly trustworthy: boolean;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketIndexEntry } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { workbenchEntryOf } from '../market-transaction/workbench-entry';
+import { workbenchEntryOf } from '../market-transaction/market-entry';
 
 function entryOf(metadata: MarketIndexEntry['metadata']): MarketIndexEntry {
   return { name: '@a/x', ...(metadata === undefined ? {} : { metadata }), versions: [] };
