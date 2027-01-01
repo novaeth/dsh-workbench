@@ -19,7 +19,7 @@ import type { PanelApprovalProbes } from './model/approval/approval-policy';
 import { unitsOf } from './model/diy/diy-units';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
-import { inferredAuthorOf } from '@/shared/api/host/publish/publish-readiness';
+import { inferredAuthorOf } from '@/shared/api/host/publish/publish-identity';
 import { diyDebugRoutes, diyRecordRoutes } from './model/diy/diy-live-routes';
 import { createProfileReconcile } from './model/market-transaction/market-reconcile';
 import { transportOfSpec } from './model/market-transaction/market-installed';

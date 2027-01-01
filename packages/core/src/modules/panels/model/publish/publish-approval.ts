@@ -4,7 +4,8 @@ import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/mar
 import { publishClaimDenyOf } from './publish-claim';
 import { publishCoordinateOf, publishRequestOf } from './publish-request';
 import { copiesOf } from '../approval/approval-questions';
-import { publishGapsOf, publishVersionFactsOf, type PublishGap } from '@/shared/api/host/publish/publish-readiness';
+import { publishGapsOf, type PublishGap } from '@/shared/api/host/publish/publish-gaps';
+import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-version';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import type { PublishPreflightLookup, PublishPreviewAsk, PublishPreviewLookup } from '../tools/tool-descriptor';

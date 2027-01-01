@@ -9,7 +9,7 @@ import { registerPanelsToolSurface } from '../model/tools/tool-surface';
 import { createGatePassStore } from '../model/diy/diy-gate';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
-import { inferredAuthorOf } from '@/shared/api/host/publish/publish-readiness';
+import { inferredAuthorOf } from '@/shared/api/host/publish/publish-identity';
 import {
   acquireReleaseLock,
   cleanupStaging,

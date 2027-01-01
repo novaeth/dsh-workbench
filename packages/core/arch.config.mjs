@@ -201,13 +201,6 @@ export default {
       },
 
       {
-        rule: 'S16',
-        glob: 'src/shared/api/host/publish/publish-readiness.ts',
-        reason:
-          '一次发布的就绪事实（清单 / 版本 / 署名 / 缺口 / 市场来源）共用同一份依赖解析与投影；' +
-          '拆文件会把同一组事实切碎，这次先把各处重复计算收成一份，等发布流程稳定后再按发布 / 市场 / 门禁拆。',
-      },
-      {
         rule: 'S27',
         glob: 'src/modules/panels/model/market-transaction/**',
         reason:

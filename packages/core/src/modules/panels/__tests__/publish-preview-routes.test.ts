@@ -6,7 +6,7 @@ import { marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketIndexEntry, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_PUBLISH_PREVIEW_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
-import { localGitIdentityOf } from '@/shared/api/host/publish/publish-readiness';
+import { localGitIdentityOf } from '@/shared/api/host/publish/publish-identity';
 import { publishPreviewRoutes } from '../model/publish/publish-preview-routes';
 
 function workshopOf(changelog?: string): string {

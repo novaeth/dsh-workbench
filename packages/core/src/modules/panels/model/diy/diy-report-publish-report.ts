@@ -4,7 +4,7 @@ import utc from 'dayjs/plugin/utc.js';
 dayjs.extend(utc);
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/base';
-import { publishGapsOf } from '@/shared/api/host/publish/publish-readiness';
+import { publishGapsOf } from '@/shared/api/host/publish/publish-gaps';
 import { publishCoordinateOf } from '../publish/publish-request';
 import type { GateState } from './diy-gate';
 

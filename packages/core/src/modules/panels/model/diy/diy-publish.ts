@@ -25,7 +25,7 @@ import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { publishVerdictFor } from '../publish/publish-approval';
-import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-readiness';
+import { publishVersionFactsOf } from '@/shared/api/host/publish/publish-version';
 import {
   releaseCliResultOf,
   releaseCliTailOf,
