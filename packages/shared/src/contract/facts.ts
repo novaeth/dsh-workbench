@@ -1,3 +1,5 @@
+import { MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from './protocol/market-activity.js';
+
 export const PANELS_FACT = 'panels';
 
 export const MARKET_FACT = 'market';
@@ -237,7 +239,7 @@ export function parseFactFrame(data: unknown): FactFrame | null {
  * @returns 该路由对应的事实名（就是路由本身）。
  */
 export function factOfRoute(route: string): string {
-  if (route === 'panels/market/snapshot') return MARKET_FACT;
-  if (route === 'panels/market/journal') return MARKET_JOURNAL_FACT;
+  if (route === MARKET_SNAPSHOT_ROUTE) return MARKET_FACT;
+  if (route === MARKET_JOURNAL_ROUTE) return MARKET_JOURNAL_FACT;
   return route;
 }

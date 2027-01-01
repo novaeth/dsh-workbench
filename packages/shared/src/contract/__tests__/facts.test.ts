@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createFactChannel,
   factOfRoute,
+  MARKET_FACT,
+  MARKET_JOURNAL_FACT,
   parseFactFrame,
   type FactFrame,
   type FactTransport,
   type FactTransportMode,
 } from '../facts.js';
+import { MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from '../protocol/market-activity.js';
 
 function fakeTransport(): {
   transport: FactTransport;
@@ -305,5 +308,10 @@ describe('factOfRoute', () => {
   it('事实名就是路由名（不另起一套词汇，读与订阅不可能各说各话）', () => {
     expect(factOfRoute('inventory/summary')).toBe('inventory/summary');
     expect(factOfRoute('capability')).toBe('capability');
+  });
+
+  it('市场读口路由复用协议常量映射到事实', () => {
+    expect(factOfRoute(MARKET_SNAPSHOT_ROUTE)).toBe(MARKET_FACT);
+    expect(factOfRoute(MARKET_JOURNAL_ROUTE)).toBe(MARKET_JOURNAL_FACT);
   });
 });
