@@ -9,6 +9,7 @@ import { gitFailureKindOf } from '@dsh-workbench/shared/host-internal/base';
 import { marketIndexBase, marketSourceDir } from '@dsh-workbench/shared/host-internal/data';
 import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';
 import { marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 import { withoutAskpassNoise } from '../git/git-exec.js';
 
 export const MARKET_SANDBOX_DETAIL = '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录';
@@ -63,10 +64,7 @@ export function sourceFilePath(gitPath: string | undefined, name: string): strin
 }
 
 export function tailOfStderr(text: string): string {
-  const lines = withoutAskpassNoise(text)
-    .split('\n')
-    .filter((line) => line !== '');
-  return lines.slice(-3).join(' ');
+  return outputTailOf(withoutAskpassNoise(text), { lines: 3, joiner: ' ', dropEmpty: true });
 }
 
 export function sandboxBlockedText(text: string): boolean {

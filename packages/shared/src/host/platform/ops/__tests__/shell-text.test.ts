@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { cmdNameOf, failureSummaryOf, quoteShellArg, quoteShellArgFor, shellKindOf, tailLines } from '../shell-text.js';
+import { cmdNameOf, failureSummaryOf, outputTailOf, quoteShellArg, quoteShellArgFor, shellKindOf, tailLines } from '../shell-text.js';
 import { splitShellLine } from '../shell-text.js';
 
 function shellSees(value: string): string {
@@ -68,6 +68,24 @@ describe('tailLines', () => {
   it('空输入给空串', () => {
     expect(tailLines(undefined, 3)).toBe('');
     expect(tailLines('   ', 3)).toBe('');
+  });
+});
+
+describe('outputTailOf（输出截尾的统一参数表）', () => {
+  it('只裁剪整段首尾时保留行内空白', () => {
+    expect(outputTailOf('\n a \n b \n', { lines: 2, joiner: '\n', trim: 'text' })).toBe('a \n b');
+  });
+
+  it('逐行裁剪并去掉空行后用竖线连接', () => {
+    expect(outputTailOf(' one \n\n two \n three ', { lines: 2, joiner: ' | ', trim: 'both', dropEmpty: true })).toBe('two | three');
+  });
+
+  it('不裁剪时只按原样切尾并用空格连接', () => {
+    expect(outputTailOf('one\ntwo\n\nthree\nfour\n', { lines: 3, joiner: ' ', dropEmpty: true })).toBe('two three four');
+  });
+
+  it('不过滤空行时保留原有空行', () => {
+    expect(outputTailOf('a\n\nb', { lines: 2, joiner: ' | ', trim: 'text' })).toBe(' | b');
   });
 });
 

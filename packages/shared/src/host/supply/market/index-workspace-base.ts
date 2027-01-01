@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { IndexSourceSpec } from '../../../contract/protocol/market-index.js';
 import { marketSourceDir } from '../../data/data-root.js';
+import { outputTailOf } from '../../platform/ops/shell-text.js';
 import { gitUrlOk, marketSourceKey } from './market-index-parse.js';
 
 export interface IndexGitResult {
@@ -24,12 +25,7 @@ export class IndexWorkspaceError extends Error {
 }
 
 export function tailOf(text: string): string {
-  return text
-    .trim()
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .slice(-4)
-    .join(' | ');
+  return outputTailOf(text, { lines: 4, joiner: ' | ', trim: 'text', dropEmpty: true });
 }
 
 export function sandboxOf(text: string): boolean {

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite, pathsWrite, workspaceWrite } from '@dsh-workbench/shared/host-internal/seam';
 import {
   BUILD_ARTIFACTS,
@@ -37,11 +38,11 @@ export interface RunEnd {
 }
 
 export function tailOf(result: RunEnd): string {
-  return `${result.stderr}\n${result.stdout}`
-    .trim()
-    .split('\n')
-    .slice(-TAIL_LINES)
-    .join(' | ');
+  return outputTailOf(`${result.stderr}\n${result.stdout}`, {
+    lines: TAIL_LINES,
+    joiner: ' | ',
+    trim: 'text',
+  });
 }
 
 export function failedRunText(result: RunEnd, label: string, hint = ''): string | undefined {

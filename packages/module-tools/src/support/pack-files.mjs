@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
 import { looseJsonOf } from '@dsh-workbench/shared/host-internal/base';
 import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 
 export const REQUIRED_MODULE_FILES = ['dist/host.js', 'client.js', 'package.json', 'CHANGELOG.md'];
 const GLOB_CHARS = /[*?[\]{}]/;
@@ -32,13 +33,7 @@ export function moduleBundleFileMissing(manifest, files) {
 }
 
 export function tailOfText(text) {
-  return String(text ?? '')
-    .trim()
-    .split('\n')
-    .map((one) => one.trim())
-    .filter((one) => one !== '')
-    .slice(-6)
-    .join(' | ');
+  return outputTailOf(text, { lines: 6, joiner: ' | ', trim: 'both', dropEmpty: true });
 }
 
 export function packResultOf(stdout, fail = (message) => new Error(message)) {
