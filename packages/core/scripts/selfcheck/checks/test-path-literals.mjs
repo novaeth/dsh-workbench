@@ -1,26 +1,24 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { REPO, read, walk } from '../lib.mjs';
+import { REPO, exemptionFilesOf, exemptionProblemsOf, read, walk } from '../lib.mjs';
 
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
 const EQUALITY = new Set(['toBe', 'toEqual', 'toStrictEqual']);
 const TITLE =
   '★ 测试里期望的绝对路径要么是文件里现成的输入，要么用 join 拼（Windows 上分隔符不同）';
-const ALLOWED = new Map([
-  [
-    'packages/adapter-probe/src/toolchain/__tests__/runtime-seed.test.ts',
-    '这一组 POSIX 落点的断言在 describePosix 里，Windows 上整组跳过；字面量就是这些落点的契约',
-  ],
-  [
-    'packages/shared/src/host/adapters/__tests__/supply-port.test.ts',
-    '期望值来自 fakeAdapterSet 夹具的固定目录，不是这一层拼出来的',
-  ],
-  [
-    'packages/shared/src/host/runtime/__tests__/env-policy.test.ts',
-    'GIT_ASKPASS 的固定值 /usr/bin/false 是 posix 分支的常量，不是拼出来的路径',
-  ],
-]);
+const ALLOWED = [
+  {
+    file: 'packages/adapter-probe/src/toolchain/__tests__/runtime-seed.test.ts',
+    binding: '*',
+    why: '这一组 POSIX 落点的断言在 describePosix 里，Windows 上整组跳过；字面量就是这些落点的契约',
+  },
+  {
+    file: 'packages/shared/src/host/runtime/__tests__/env-policy.test.ts',
+    binding: '*',
+    why: 'GIT_ASKPASS 的固定值 /usr/bin/false 是 posix 分支的常量，不是拼出来的路径',
+  },
+];
 
 function isPathLiteral(text) {
   if (!text.startsWith('/') || text.startsWith('//')) return false;
@@ -93,14 +91,21 @@ export const checks = [
     run(_ctx, report) {
       const hits = [];
       let scanned = 0;
+      const allowed = exemptionFilesOf(ALLOWED);
+      const exemptHits = [];
       for (const file of testFiles()) {
         const rel = file.slice(REPO.length + 1).replaceAll('\\', '/');
-        if (ALLOWED.has(rel)) continue;
+        const problems = pathLiteralProblems(read(file), rel);
+        if (allowed.has(rel)) {
+          if (problems.length > 0) exemptHits.push({ file: rel, binding: '*' });
+          continue;
+        }
         scanned += 1;
-        for (const problem of pathLiteralProblems(read(file), rel)) {
+        for (const problem of problems) {
           hits.push(`${rel}:${problem.line} 期望值 ${problem.literal} 在文件里没有现成来源：用 join(...) 拼`);
         }
       }
+      hits.push(...exemptionProblemsOf(ALLOWED, exemptHits));
       const flagged = pathLiteralProblems("expect(evidence?.evidence).toBe('/tmp/wb/preflight.json');");
       const echoed = pathLiteralProblems("const file = '/tmp/wb/preflight.json';\nexpect(read(file)).toBe('/tmp/wb/preflight.json');");
       const joined = pathLiteralProblems("expect(evidence?.evidence).toBe(join('/tmp/wb', 'preflight.json'));");
@@ -120,13 +125,13 @@ export const checks = [
         quiet &&
         template.length === 1 &&
         derived.length === 1;
-      const allowed = ALLOWED.size === 0 ? '' : `；${ALLOWED.size} 个文件登记了原因`;
+      const allowedNote = ALLOWED.length === 0 ? '' : `；${ALLOWED.length} 个文件登记了原因`;
       report(
         TITLE,
         hits.length === 0 && negative,
         hits.length === 0
           ? negative
-            ? `扫 ${scanned} 个测试文件零命中${allowed}（判据负例也过）`
+            ? `扫 ${scanned} 个测试文件零命中${allowedNote}（判据负例也过）`
             : '判据自己的负例没过：扫描或来源判定不可信'
           : hits.join(' · '),
       );

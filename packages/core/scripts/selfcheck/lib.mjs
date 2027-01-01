@@ -43,6 +43,28 @@ export function reportFindings(report, title, findings, okText) {
   report(title, findings.length === 0, findings.length === 0 ? okText : findings.slice(0, 8).join('；'));
 }
 
+export function exemptionFilesOf(rows) {
+  return new Set(rows.map((row) => row.file));
+}
+
+export function staleExemptionsOf(rows, hits) {
+  const keys = new Set();
+  const files = new Set();
+  for (const hit of hits) {
+    keys.add(`${hit.file}|${hit.binding}`);
+    files.add(hit.file);
+  }
+  return rows.filter((row) =>
+    row.binding === '*' ? !files.has(row.file) : !keys.has(`${row.file}|${row.binding}`),
+  );
+}
+
+export function exemptionProblemsOf(rows, hits) {
+  return staleExemptionsOf(rows, hits).map(
+    (row) => `豁免未命中真实绑定：${row.file} ${row.binding}（${row.why}）`,
+  );
+}
+
 export function posixProbeOf(script) {
   return bashProbeOf([script]);
 }

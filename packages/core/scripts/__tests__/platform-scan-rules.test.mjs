@@ -211,10 +211,10 @@ describe('readsHomeEnv', () => {
     expect(readsHomeEnv("const home = process.env.HOME ?? '';")).toBe(true);
     expect(readsHomeEnv('const home = homedir();')).toBe(false);
     const entries = [
-      { rel: 'skip.ts', source: 'process.env.HOME' },
       { rel: 'hit.ts', source: 'process.env.HOME' },
+      { rel: 'clean.ts', source: 'const home = homedir();' },
     ];
-    expect(homeReadFindings(entries, new Set(['skip.ts']))).toEqual(['hit.ts']);
+    expect(homeReadFindings(entries)).toEqual(['hit.ts']);
   });
 });
 
@@ -289,13 +289,12 @@ describe('planPosixProblems', () => {
     ]);
   });
 
-  it('findings 跳过白名单并统计扫描文件数', () => {
+  it('findings 统计扫描文件数', () => {
     const entries = [
-      { rel: 'skip.ts', source: 'rm -rf dist' },
       { rel: 'hit.ts', source: 'rm -rf dist' },
       { rel: 'clean.ts', source: 'run: plugin' },
     ];
-    expect(planPosixFindings(entries, new Map([['skip.ts', 'why']]))).toEqual({
+    expect(planPosixFindings(entries)).toEqual({
       scanned: 2,
       hits: ['hit.ts:1 命中 /rm -rf/'],
     });

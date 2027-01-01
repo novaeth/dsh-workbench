@@ -210,19 +210,18 @@ export const hostOsFindings = lineFindingsOf(hostOsProblems);
 export const envPrefixFindings = lineFindingsOf(envPrefixProblems);
 export const shellInvocationFindings = lineFindingsOf(shellInvocationProblems);
 
-export function homeReadFindings(entries, skip = new Set()) {
-  return entries.filter(({ rel, source }) => !skip.has(rel) && readsHomeEnv(source)).map(({ rel }) => rel);
+export function homeReadFindings(entries) {
+  return entries.filter(({ source }) => readsHomeEnv(source)).map(({ rel }) => rel);
 }
 
 export function diyPosixFindings(entries) {
   return findings(entries, new Set(), (_rel, source) => diyPosixProblems(source), (rel, pattern) => `${rel} 命中 ${pattern}`);
 }
 
-export function planPosixFindings(entries, skip = new Map()) {
-  const kept = entries.filter(({ rel }) => !skip.has(rel));
+export function planPosixFindings(entries) {
   return {
-    scanned: kept.length,
-    hits: findings(kept, new Set(), (_rel, source) => planPosixProblems(source), (rel, problem) => `${rel}:${problem.line} ${problem.hit}`),
+    scanned: entries.length,
+    hits: findings(entries, new Set(), (_rel, source) => planPosixProblems(source), (rel, problem) => `${rel}:${problem.line} ${problem.hit}`),
   };
 }
 

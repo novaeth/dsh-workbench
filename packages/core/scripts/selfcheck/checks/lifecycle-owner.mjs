@@ -1,16 +1,29 @@
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { relative } from 'node:path';
-import { REPO, SHARED_SRC, SRC, reportFindings, walk } from '../lib.mjs';
+import { REPO, SHARED_SRC, SRC, exemptionProblemsOf, reportFindings, walk } from '../lib.mjs';
 
 const TITLE = '★ 一次性生命周期与最新票守卫只走共享 createLifetime / onceOf（不得再手写生命周期旗标）';
 
-const ALLOWED = new Set([
-  'packages/shared/src/lib/lifetime.ts',
-]);
+const EXEMPTIONS = [
+  {
+    file: 'packages/shared/src/lib/lifetime.ts',
+    binding: 'disposed',
+    why: '生命周期 owner 本体持有 disposed 旗标',
+  },
+  {
+    file: 'packages/shared/src/lib/lifetime.ts',
+    binding: 'started',
+    why: '生命周期 owner 本体持有 started 旗标',
+  },
+  {
+    file: 'packages/core/src/app/layouts/market/registry/PackageRegistryDialog.tsx',
+    binding: 'alive',
+    why: 'React effect 视图内取消防护，不跨渲染生命周期',
+  },
+];
 
 const FLAGS = new Set(['disposed', 'started', 'stopped', 'cancelled', 'closed', 'finished', 'alive']);
-const EXEMPT = new Set(['packages/core/src/app/layouts/market/registry/PackageRegistryDialog.tsx|alive']);
 
 function sourceFiles() {
   const out = [];
@@ -28,25 +41,21 @@ function sourceFiles() {
 
 function findings() {
   const out = [];
+  const flags = [];
   for (const file of sourceFiles()) {
     const rel = relative(REPO, file).split('\\').join('/');
-    if (ALLOWED.has(rel)) continue;
     const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
     const text = readFileSync(file, 'utf8');
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+    const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
     const record = (node) => {
-      const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
-      out.push(`${rel}:${line}`);
+      out.push(`${rel}:${lineOf(node)}`);
     };
     const visit = (node) => {
       if (ts.isVariableDeclarationList(node) && (node.flags & ts.NodeFlags.Let) !== 0) {
         for (const declaration of node.declarations) {
-          if (
-            ts.isIdentifier(declaration.name) &&
-            FLAGS.has(declaration.name.text) &&
-            !EXEMPT.has(`${rel}|${declaration.name.text}`)
-          ) {
-            record(declaration);
+          if (ts.isIdentifier(declaration.name) && FLAGS.has(declaration.name.text)) {
+            flags.push({ file: rel, binding: declaration.name.text, line: lineOf(declaration) });
           }
         }
       } else if (
@@ -61,6 +70,12 @@ function findings() {
     };
     visit(sf);
   }
+  const exempt = new Set(EXEMPTIONS.map((row) => `${row.file}|${row.binding}`));
+  for (const flag of flags) {
+    if (exempt.has(`${flag.file}|${flag.binding}`) || exempt.has(`${flag.file}|*`)) continue;
+    out.push(`${flag.file}:${flag.line}`);
+  }
+  out.push(...exemptionProblemsOf(EXEMPTIONS, flags));
   return out;
 }
 
