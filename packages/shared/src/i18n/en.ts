@@ -639,6 +639,18 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.add.failureModuleRowRemove': 'The module was removed, but dsh is still using it. Restart the workbench.',
   'panels.market.add.failureNoProfileDir': 'The directory for this workbench configuration cannot be found, so the module cannot be installed. Check the configuration directory in workbench settings, or install the workbench again.',
   'panels.market.add.failureCredentials': 'This repository needs credentials, and this machine has none for it. Run a clone once in a terminal and set up a credential helper, or switch to the SSH address and try again.',
+  'panels.market.agent.removeBlocked':
+    'The old version cannot be removed (dsh cannot overwrite a module that is in use), and an external replacement also failed. Next: ask the user to run dsh plugin add <package>@<version> for this workbench configuration in a terminal, then {restartHint}',
+  'panels.market.agent.bundleList':
+    'The module is installed, but dsh did not load it. Next: have the user follow the install details, then {restartHint}',
+  'panels.market.agent.specHost':
+    'Cannot reach the install source. Git URLs and .tgz links bypass the install source, so this machine needs direct access or a proxy. If the module is also published on npm, use its package name instead.',
+  'panels.market.agent.rawDetail': '{detail}',
+  'panels.market.agent.verdict.applied': 'Installed and in effect',
+  'panels.market.agent.verdict.restart': 'Installed; {restartHint} to take effect',
+  'panels.market.agent.verdict.overridden': 'Superseded by a higher-level declaration; not applied this time',
+  'panels.market.agent.verdict.cancelled': 'Installation cancelled; not applied',
+  'panels.market.agent.verdict.failed': 'Installation failed: {reason}',
   'panels.market.approve.title': 'Install scripts need approval',
   'panels.market.approve.caution': 'Approve only packages you trust. Install scripts run on this machine with your permissions.',
   'panels.market.approve.install': 'Allow and install',

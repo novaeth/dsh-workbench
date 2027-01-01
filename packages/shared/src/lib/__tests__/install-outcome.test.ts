@@ -3,9 +3,11 @@ import type { BundleChange } from '../../contract/protocol/bundle-install.js';
 import {
   installCodeOf,
   installDetailOf,
+  installFailureCopyOf,
   installFailureKeyOf,
   installFailureTextOf,
   installOutcomeOf,
+  installVerdictCopyOf,
   installVerdictPhraseOf,
 } from '../install-outcome.js';
 
@@ -128,6 +130,23 @@ describe('install-outcome：一份 BundleChange 一套裁决', () => {
     expect(installFailureTextOf(installOutcomeOf(change({ errorCode: 'invalid-spec', errorDetail: 'boom' })), RESTART_HINT)).toBe(
       '安装过程中出错。',
     );
+  });
+
+  it('★ 文案以词条引用交出：失败与结论各给 key / params，不在这里写句子', () => {
+    const blocked = installOutcomeOf(change({ errorCode: 'bundle-in-use' }));
+    expect(installFailureCopyOf(blocked, RESTART_HINT)).toEqual({
+      key: 'panels.market.agent.removeBlocked',
+      params: { restartHint: RESTART_HINT },
+    });
+    expect(installVerdictCopyOf(installOutcomeOf(change({ application: 'restart-required' })), RESTART_HINT)).toEqual({
+      key: 'panels.market.agent.verdict.restart',
+      params: { restartHint: RESTART_HINT },
+    });
+    const failed = installOutcomeOf(change({ packageResult: { exitCode: 1, output: '', truncated: false, logPath: '', kind: 'network' } }));
+    expect(installVerdictCopyOf(failed, RESTART_HINT)).toEqual({
+      key: 'panels.market.agent.verdict.failed',
+      params: { reason: '网络连接失败' },
+    });
   });
 
   it('结论短语：五种 application 各一句', () => {

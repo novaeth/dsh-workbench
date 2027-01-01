@@ -633,6 +633,18 @@ export const zh = {
   'panels.market.add.failureModuleRowRemove': '模块已经移除，但 dsh 仍在使用它。请重启工作台。',
   'panels.market.add.failureNoProfileDir': '找不到这份工作台配置的目录，无法安装模块。请在工作台设置里检查配置目录，或重新安装工作台。',
   'panels.market.add.failureCredentials': '这个仓库需要凭证，本机没有它的 git 凭据。请先在终端中执行一次 clone，并配置凭据助手，或改用 SSH 地址后重试。',
+  'panels.market.agent.removeBlocked':
+    '旧版无法卸载（dsh 不能就地覆盖正在使用的模块），从外部替换也失败。下一步：让用户在终端为这份工作台配置执行 dsh plugin add <包>@<版本>，完成后{restartHint}',
+  'panels.market.agent.bundleList':
+    '模块已安装，但 dsh 没有加载它。下一步：让用户按安装详情处理，完成后{restartHint}',
+  'panels.market.agent.specHost':
+    '无法连接安装源。Git 地址和 .tgz 直链不经过安装源，需要本机能直接访问或配置代理。如果该模块也发布到了 npm，请改填包名。',
+  'panels.market.agent.rawDetail': '{detail}',
+  'panels.market.agent.verdict.applied': '安装完成，已生效',
+  'panels.market.agent.verdict.restart': '安装完成，要{restartHint} 才生效',
+  'panels.market.agent.verdict.overridden': '被更高层的声明覆盖，本次未生效',
+  'panels.market.agent.verdict.cancelled': '安装已取消，未生效',
+  'panels.market.agent.verdict.failed': '安装失败：{reason}',
   'panels.market.approve.title': '安装脚本需要批准',
   'panels.market.approve.caution': '请只批准可信的包。安装脚本会以你的权限在这台机器上运行。',
   'panels.market.approve.install': '允许并安装',

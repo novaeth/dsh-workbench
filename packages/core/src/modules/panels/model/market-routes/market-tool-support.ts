@@ -183,7 +183,7 @@ export function describeWorkbenchUpdate(change: BundleChange): string {
   if (outcome.failed) {
     return `更新失败：${installFailureTextOf(outcome, restartHint)}`;
   }
-  if (outcome.verdict === 'overridden') return '被更高层的声明覆盖，本次未生效';
+  if (outcome.verdict === 'overridden') return installVerdictPhraseOf(outcome, restartHint);
   return outcome.verdict === 'restart-required'
     ? `工作台已更新到新版本；要${restartHint} 才生效，重启由用户执行，agent 不要自行重启。`
     : '工作台已更新到新版本；客户端与宿主会自动更新生效，无需重启。';
