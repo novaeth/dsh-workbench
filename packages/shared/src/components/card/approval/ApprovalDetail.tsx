@@ -6,6 +6,7 @@ import { Fragment, h, type ReactNode } from '../../../lib/react.js';
 import { CodeBlock } from '@deepseek-ai/dsh-client-ui-primitives';
 import { ApprovalPlan, type ApprovalPlanRow } from './ApprovalPlan.js';
 import { CardBoundary } from '../frame/CardBoundary.js';
+import { logLineOf } from '../../../lib/log-line.js';
 import './ApprovalDetail.css';
 
 interface ToolCallRoot {
@@ -101,7 +102,7 @@ function planOf(
   try {
     return plan(input, t);
   } catch (error) {
-    console.error(`[dsh-workbench] 模块审批详情读取失败：${reasonOf(error)}`);
+    console.error(logLineOf(`模块审批详情读取失败：${reasonOf(error)}`));
     return null;
   }
 }
@@ -132,7 +133,7 @@ export function ApprovalDetail(props: ApprovalDetailProps) {
       try {
         custom = render({ input, plan, t });
       } catch (error) {
-        console.error(`[dsh-workbench] 模块审批自定义渲染失败：${reasonOf(error)}`);
+        console.error(logLineOf(`模块审批自定义渲染失败：${reasonOf(error)}`));
         return fallback;
       }
       if (custom === null || custom === undefined || custom === false) return fallback;

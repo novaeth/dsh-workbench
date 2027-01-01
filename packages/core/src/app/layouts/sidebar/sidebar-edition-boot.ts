@@ -1,5 +1,5 @@
 import { browserTimers, createLifetime, type IntervalTimerFns } from '@/kernel/client/store-kit';
-import { messageOf } from '@dsh-workbench/shared';
+import { messageOf, logLineOf } from '@dsh-workbench/shared';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { SIDEBAR_CHILD_SLOTS, SIDEBAR_FACTORY_CHILD_SLOTS } from '@dsh-workbench/shared';
 import type { SidebarEdition, SidebarEditionSnapshot } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
@@ -146,7 +146,7 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
       install: register,
       rollback: () => setRuntimeSidebarEdition('official'),
       onFailure: (error) => {
-        console.error(`[dsh-workbench] 自定义左栏注册失败，已回到官方左栏：${messageOf(error)}`);
+        console.error(logLineOf(`自定义左栏注册失败，已回到官方左栏：${messageOf(error)}`));
       },
     });
     if (!installed) return;
@@ -154,7 +154,7 @@ export function createSidebarEditionBoot(input: SidebarEditionBootDeps): Sidebar
     setRuntimeSidebarEdition('custom');
     const missing = missingDeclarationsOf(ctx);
     if (missing.length > 0) {
-      console.warn(`[dsh-workbench] 这些座没有注册成功：${missing.join('、')}。往这些座注册的插件不会收到回调；先查同一个座是否已被别的插件声明。`);
+      console.warn(logLineOf(`这些座没有注册成功：${missing.join('、')}。往这些座注册的插件不会收到回调；先查同一个座是否已被别的插件声明。`));
     }
   }
 

@@ -6,7 +6,7 @@ import type { DiagRecorder } from '@dsh-workbench/shared/host-internal/runtime';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
-import { localizedStrictOf } from '@dsh-workbench/shared/host-internal/text';
+import { localizedStrictOf, hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 import { declarationProblemsOf } from '@dsh-workbench/shared/host-internal/unit';
 import {
   corePeerBlockOf,
@@ -191,7 +191,7 @@ export async function moduleVersionFactsOf(input: ModuleVersionFactsInput): Prom
               const line = refused.join('；');
               if (refusalLog.get(module.pkg) !== line) {
                 refusalLog.set(module.pkg, line);
-                ctx.logger?.warn?.(`[dsh-workbench] ${module.pkg} 已安装但不可用：${line}`);
+                hostLogOf(ctx).warn(`${module.pkg} 已安装但不可用：${line}`);
               }
             }
             return {

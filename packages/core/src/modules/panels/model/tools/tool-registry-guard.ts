@@ -2,11 +2,12 @@ import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-wo
 import { portOf } from '@/kernel/host/host-ports';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf } from '@/kernel/host/tool-output-budget';
 import type { AnyPanelsToolDescriptor, PanelsToolDescriptor } from './tool-descriptor';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export function toolRegistryOf(ctx: DshHostContext, skip: string): DshToolRegistry | undefined {
   const tools = ctx.get('tools') as DshToolRegistry | undefined;
   if (tools === undefined) {
-    ctx.logger?.info?.(`[dsh-workbench] 没有 tools 服务，${skip}`);
+    hostLogOf(ctx).info(`没有 tools 服务，${skip}`);
     return undefined;
   }
   const names = toolNameLedgerOf(portOf(ctx, TOOL_NAMES_SERVICE));

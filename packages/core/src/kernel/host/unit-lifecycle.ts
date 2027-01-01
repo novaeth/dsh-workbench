@@ -14,6 +14,7 @@ import {
 } from './mount-units';
 import { claimsOf, createClaimTable } from './unit-claims';
 import type { HostUnit } from './unit-registry';
+import { LOG_PREFIX, logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface MountedItem {
   readonly host: HostUnit;
@@ -56,7 +57,7 @@ const MOUNT_FAILURE_STAGE_LABEL: Readonly<Record<MountFailureStage, string>> = {
 };
 
 export function mountFailureMessageOf(id: string, reason: string, stage: MountFailureStage): string {
-  return `[dsh-workbench] ${id} 模块启动失败（${MOUNT_FAILURE_STAGE_LABEL[stage]}）：${reason}`;
+  return `${LOG_PREFIX} ${id} 模块启动失败（${MOUNT_FAILURE_STAGE_LABEL[stage]}）：${reason}`;
 }
 
 export function applyPlanFailures(
@@ -181,7 +182,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       return;
     }
     if (item.readiness.missingSoft.length > 0) {
-      warn(`[dsh-workbench] ${item.host.unit} 模块降级：缺 ${item.readiness.missingSoft.join(', ')}`);
+      warn(logLineOf(`${item.host.unit} 模块降级：缺 ${item.readiness.missingSoft.join(', ')}`));
     }
     try {
       claimTable.apply(unit, heldClaims);
@@ -234,7 +235,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       return;
     }
     for (const item of plan.skipped) {
-      warn(`[dsh-workbench] ${item.id} 模块缺必需依赖，跳过：${item.missing.join(', ')}`);
+      warn(logLineOf(`${item.id} 模块缺必需依赖，跳过：${item.missing.join(', ')}`));
     }
     for (const failure of plan.failed) {
       failure.release();
@@ -271,7 +272,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
       try {
         channelUndo.push(binding.register());
       } catch (error) {
-        warn(`[dsh-workbench] ${binding.label} 这条写通道没接上：${failureReasonOf(error)}`);
+        warn(logLineOf(`${binding.label} 这条写通道没接上：${failureReasonOf(error)}`));
       }
     }
   }

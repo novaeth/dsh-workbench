@@ -43,6 +43,7 @@ lib/market-status.js marketStatus
 lib/registry-address.js normalizeRegistry registryAddressOf sameRegistry
 [text]
 lib/localized.js localizedStrictOf
+lib/log-line.js LOG_PREFIX HostLog HostLogSink HostLogSource hostLogOf logLineOf
 lib/progress-category.js progressCategoryOf
 [unit]
 config/constants.js UNITS_SERVICE
@@ -101,6 +102,7 @@ lib/install-outcome.js
 lib/install-spec-source.js
 lib/lifetime.js
 lib/localized.js
+lib/log-line.js
 lib/loose-json.js
 lib/market-activity-outcome.js
 lib/market-shared-target.js

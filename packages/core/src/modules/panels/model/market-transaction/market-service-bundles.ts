@@ -21,6 +21,7 @@ import type { PluginActions } from '../publish/plugin-actions';
 import { installRouted, replaceRouted, type MarketRoutePorts, type SyncRowsSnapshot } from '../market-routes/market-route';
 import type { MarketCore } from './market-service-core';
 import type { MarketWriteRuntime } from './market-runtime';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 interface MarketBundleActions {
   readonly updateUnit: (unit: string, options?: SupplyInstallOptions) => Promise<MarketEntry>;
@@ -81,7 +82,7 @@ export function createMarketBundles(
     spec: string,
     options?: BundleInstallOptions,
   ): Promise<BundleInstallOutcome> {
-    logger?.info?.(`[dsh-workbench] ${mode === 'install' ? '安装' : '替换'}组合包：${spec}`);
+    hostLogOf(logger).info(`${mode === 'install' ? '安装' : '替换'}组合包：${spec}`);
     const manager = requireBundles();
     const pkg = marketPackageNameOf(spec);
     let installedForRegistry: { readonly registry?: string | undefined } | undefined;
@@ -115,8 +116,7 @@ export function createMarketBundles(
               ...(registry === undefined ? {} : { registry }),
             });
       noteInstalled(outcome, { onInstalled, logger });
-      logger?.info?.(
-        `[dsh-workbench] 组合包${mode === 'install' ? '装完' : '替换完'}：application=${outcome.change.application} kind=${outcome.module.kind} pkg=${outcome.module.pkg}`,
+      hostLogOf(logger).info(`组合包${mode === 'install' ? '装完' : '替换完'}：application=${outcome.change.application} kind=${outcome.module.kind} pkg=${outcome.module.pkg}`,
       );
       return outcome;
     } finally {

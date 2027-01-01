@@ -33,6 +33,7 @@ import * as hostState from './checks/host-state.mjs';
 import * as messageOfCheck from './checks/message-of.mjs';
 import * as lifecycleOwner from './checks/lifecycle-owner.mjs';
 import * as timersSeam from './checks/timers-seam.mjs';
+import * as logPrefix from './checks/log-prefix.mjs';
 
 const ENTRY_CHECKS = [
   host,
@@ -75,6 +76,7 @@ const SYSTEM_CHECKS = [
   messageOfCheck,
   lifecycleOwner,
   timersSeam,
+  logPrefix,
 ];
 
 const MODULES = [...ENTRY_CHECKS, ...PANEL_CHECKS, ...SYSTEM_CHECKS];

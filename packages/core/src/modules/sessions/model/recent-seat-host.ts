@@ -18,6 +18,7 @@ import {
   type RecentSeatsInput,
 } from './recent-seats';
 import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 type RecentSeatWorkspace = SessionGroupWorkspace;
 
@@ -269,7 +270,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
       const path = registry.environments.mainDirectory(workspace.defaultEnvironmentId);
       return workspaceLabelOf({ path, title: workspace.title });
     } catch (error) {
-      ctx.logger?.warn?.(`[dsh-workbench] 读取工作区 ${String(workspace.id)} 主目录失败：${String(error)}`);
+      hostLogOf(ctx).warn(`读取工作区 ${String(workspace.id)} 主目录失败：${String(error)}`);
       return '';
     }
   };
@@ -328,7 +329,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
     try {
       items = (await controller.list({}, signal)).items;
     } catch (error) {
-      if (!signal.aborted && !lifetime.disposed) ctx.logger?.warn?.(`[dsh-workbench] 最近分组的会话基线没读成：${String(error)}`);
+      if (!signal.aborted && !lifetime.disposed) hostLogOf(ctx).warn(`最近分组的会话基线没读成：${String(error)}`);
       return;
     }
     if (signal.aborted || lifetime.disposed) return;
@@ -350,7 +351,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): void {
         schedule();
       }
     } catch (error) {
-      if (!signal.aborted && !lifetime.disposed) ctx.logger?.warn?.(`[dsh-workbench] 最近分组跟读未读记录中断：${String(error)}`);
+      if (!signal.aborted && !lifetime.disposed) hostLogOf(ctx).warn(`最近分组跟读未读记录中断：${String(error)}`);
     }
   };
 

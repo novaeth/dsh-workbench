@@ -51,6 +51,7 @@ import {
 } from './policy.js';
 import { createNodeProcessHost } from './process.js';
 import { systemTimers } from '../../lib/timers.js';
+import { hostLogOf } from '../../lib/log-line.js';
 
 export interface SeamRequest {
   readonly command?: string | undefined;
@@ -316,7 +317,7 @@ export function createSeam(ports: SeamPorts): Seam {
     const display = displayOf(request.target);
     record(hostFactOf('spawn', request.target, now()));
     const lifecycle = childLifecycleOf(child, {
-      warn: (error) => ports.logger?.warn?.(`[dsh-workbench] 起进程没跑起来（${display}）：${String(error)}`),
+      warn: (error) => hostLogOf(ports).warn(`起进程没运行起来（${display}）：${String(error)}`),
     });
     return {
       pid: child.pid,
@@ -333,7 +334,7 @@ export function createSeam(ports: SeamPorts): Seam {
     const display = displayOf(request.target);
     record(hostFactOf('open', request.target, now()));
     const lifecycle = childLifecycleOf(child, {
-      warn: (error) => ports.logger?.warn?.(`[dsh-workbench] 双向通道启动失败（${display}）：${String(error)}`),
+      warn: (error) => hostLogOf(ports).warn(`双向通道启动失败（${display}）：${String(error)}`),
     });
     return {
       pid: child.pid,
@@ -406,7 +407,7 @@ export function createSeam(ports: SeamPorts): Seam {
       record(runFactOf({ request, intent, policy, reason, line, result, denial }));
       if (healed) return settle(result, denial);
       if (request.bestEffort === true) {
-        ports.logger?.warn?.(`[dsh-workbench] ${denialMessageOf(scope, path, `${result.stderr}\n${result.stdout}`)}`);
+        hostLogOf(ports).warn(`${denialMessageOf(scope, path, `${result.stderr}\n${result.stdout}`)}`);
         return settle(result, denial);
       }
       throw new SeamError('sandbox-denied', denialMessageOf(scope, path, `${result.stderr}\n${result.stdout}`), {

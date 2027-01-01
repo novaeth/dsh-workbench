@@ -11,6 +11,7 @@ import {
   withDirLockSync,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import { isolatedRoot } from '../foundation/paths.js';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface BrowserExtensionOptions {
   readonly env?: NodeJS.ProcessEnv | undefined;
@@ -96,12 +97,12 @@ function refresh(input: RefreshInput): void {
         asideTaken = true;
         renameSync(staging, input.stable);
       } catch (error) {
-        input.log?.(`[dsh-workbench] 浏览器扩展目录替换失败，改为原地覆盖（${input.stable}）：${String(error)}`);
+        input.log?.(logLineOf(`浏览器扩展目录替换失败，改为原地覆盖（${input.stable}）：${String(error)}`));
         if (!existsSync(input.stable) && asideTaken && existsSync(aside)) {
           try {
             renameSync(aside, input.stable);
           } catch (error) {
-            input.log?.(`[dsh-workbench] 浏览器扩展目录还原失败，改为原地覆盖（${input.stable}）：${String(error)}`);
+            input.log?.(logLineOf(`浏览器扩展目录还原失败，改为原地覆盖（${input.stable}）：${String(error)}`));
             ensureDir(input.stable);
           }
         }
@@ -124,7 +125,7 @@ export function browserExtensionOf(options: BrowserExtensionOptions = {}): Brows
   if (asked !== '') {
     const version = manifestVersionOf(asked);
     if (version !== undefined) return { dir: asked, version, source: 'env' };
-    options.log?.(`[dsh-workbench] 浏览器扩展用 ${EXTENSION_ENV} 指定的副本：目录里没有可用的 manifest.json（需要 version），改用随包副本（${asked}）`);
+    options.log?.(logLineOf(`浏览器扩展用 ${EXTENSION_ENV} 指定的副本：目录里没有可用的 manifest.json（需要 version），改用随包副本（${asked}）`));
   }
   const bundled = options.bundledDir ?? bundledDirOf();
   const stable = options.stableDir ?? stableDirOf();
@@ -136,7 +137,7 @@ export function browserExtensionOf(options: BrowserExtensionOptions = {}): Brows
   try {
     refresh({ bundled, stable, version: bundledVersion, log: options.log });
   } catch (error) {
-    options.log?.(`[dsh-workbench] 刷新浏览器扩展目录失败（${stable}）：${String(error)}`);
+    options.log?.(logLineOf(`刷新浏览器扩展目录失败（${stable}）：${String(error)}`));
   }
   const settled = manifestVersionOf(stable);
   return settled === undefined ? undefined : { dir: stable, version: settled, source: 'bundled' };

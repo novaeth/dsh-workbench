@@ -8,6 +8,7 @@ import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
 import { pendingBuildsOfError } from './market-pending-builds';
 import { supplyFailureOf } from './market-install-error';
 import type { BundleInstallOutcome, BundleSupply, MarketEntry, SupplyInstallOptions } from './market-types';
+import { LOG_PREFIX } from '@dsh-workbench/shared/host-internal/text';
 
 export function restartLogLine(change: BundleChange | null | undefined): string | undefined {
   if (change === null || change === undefined || change.application !== 'restart-required') {
@@ -15,7 +16,7 @@ export function restartLogLine(change: BundleChange | null | undefined): string 
   }
   const why = change.restartReason ?? '未提供';
   return (
-    `[dsh-workbench] ${change.target} 已安装，但要${hostSurface().restartHint} 才生效` +
+    `${LOG_PREFIX} ${change.target} 已安装，但要${hostSurface().restartHint} 才生效` +
     `（dsh 返回的理由：${why}）`
   );
 }

@@ -9,6 +9,7 @@ import { supplyStepError } from './market-install-error';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
 import { supplyUpdateStillBehind } from './market-verify';
 import type { ActionProgressReport, MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 function stepRunnerOf(
   ports: Pick<MarketInstallPorts, 'runAll' | 'run'>,
@@ -57,8 +58,7 @@ export function createNeedsRun(core: NeedsRunCore, runtime: MarketWriteRuntime) 
   ): Promise<MarketEntry> {
     requireKnown(unit);
     const before = await probeBeforeInstall(unit, declared, capabilityOf);
-    logger?.info?.(
-      `[dsh-workbench] 安装依赖：unit=${unit} 声明=${installableNeedsOf(declared).map((need) => `${need.kind}:${need.name}`).join(',') || '无'} 状态=${before.status} 缺=${before.needs.filter((state) => state.status === 'missing').map((state) => `${state.kind}:${state.name}`).join(',') || '无'}`,
+    hostLogOf(logger).info(`安装依赖：unit=${unit} 声明=${installableNeedsOf(declared).map((need) => `${need.kind}:${need.name}`).join(',') || '无'} 状态=${before.status} 缺=${before.needs.filter((state) => state.status === 'missing').map((state) => `${state.kind}:${state.name}`).join(',') || '无'}`,
     );
     const absent = before.needs.filter(
       (state) => state.status === 'missing' && isInstallableKind(state.kind),
@@ -84,7 +84,7 @@ export function createNeedsRun(core: NeedsRunCore, runtime: MarketWriteRuntime) 
         );
       } catch (error) {
         if (state.required === false) {
-          logger?.info?.(`[dsh-workbench] 可选依赖没装上：${state.kind}:${state.name}，继续装其余的`);
+          hostLogOf(logger).info(`可选依赖没装上：${state.kind}:${state.name}，继续装其余的`);
           continue;
         }
         throw supplyStepError(error, state, absent.slice(index + 1), declared, installRelease !== undefined);
@@ -93,7 +93,7 @@ export function createNeedsRun(core: NeedsRunCore, runtime: MarketWriteRuntime) 
     await probeSharing({ action: 'install', unit });
     const after = await capabilityOf(unit, true, declared);
     onInstalled?.(unit);
-    logger?.info?.(`[dsh-workbench] 依赖装完：unit=${unit} 结论=${after.status}`);
+    hostLogOf(logger).info(`依赖装完：unit=${unit} 结论=${after.status}`);
     return looseEntry(unit, after, declared);
   }
 
@@ -153,7 +153,7 @@ export function createNeedsRun(core: NeedsRunCore, runtime: MarketWriteRuntime) 
       } finally {
         if (withLibs) afterLib();
       }
-      for (const state of states) logger?.info?.(`[dsh-workbench] 已更新 ${state.name}`);
+      for (const state of states) hostLogOf(logger).info(`已更新 ${state.name}`);
     };
     await runGroup(
       stale.filter((state) => state.kind === 'lib'),
@@ -215,7 +215,7 @@ export async function installMissingNeed(
     if (installPorts.installRelease === undefined) {
       throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
     }
-    logger?.info?.(`[dsh-workbench] 装发布产物：${release.name}`);
+    hostLogOf(logger).info(`装发布产物：${release.name}`);
     await installPorts.installRelease(release);
     return;
   }
@@ -226,7 +226,7 @@ export async function installMissingNeed(
   if (state.command === undefined) {
     throw new Error(`没有可执行的安装命令（${state.detail}）`);
   }
-  logger?.info?.(`[dsh-workbench] 跑安装命令：${state.kind}:${state.name} → ${state.command}`);
+  hostLogOf(logger).info(`跑安装命令：${state.kind}:${state.name} → ${state.command}`);
   const step = { command: state.command, ...(state.steps === undefined ? {} : { steps: state.steps }) };
   if (state.kind === 'lib') approvalBuild.beforeLib();
   try {

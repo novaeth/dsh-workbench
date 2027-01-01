@@ -1,4 +1,4 @@
-import { createLifetime, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared';
+import { createLifetime, systemTimers, type ClockTimerFns, logLineOf } from '@dsh-workbench/shared';
 import { subscribe, visible } from '@/kernel/client/visibility';
 import {
   moduleVersionsCheckedAt,
@@ -54,7 +54,7 @@ export function createMarketAutoCheck(deps: MarketAutoCheckDeps): MarketAutoChec
   function check(): void {
     lastAt = deps.now();
     void deps.run().catch((error: unknown) => {
-      console.warn('[dsh-workbench] 后台检查更新失败', error);
+      console.warn(logLineOf('后台检查更新失败'), error);
     });
     schedule(AUTO_CHECK_INTERVAL_MS);
   }

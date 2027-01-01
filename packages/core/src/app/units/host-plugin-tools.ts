@@ -5,7 +5,7 @@ import { declaredPluginCommandsOf } from '@dsh-workbench/shared/host-internal/ad
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { PANELS_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { portOf } from '@/kernel/host/host-ports';
-import { warn } from '@/shared/api/host/host/host-args';
+import { warn } from '@/shared/api/host/host/host-log';
 
 export function mountPluginTools(input: {
   readonly ctx: DshHostContext;

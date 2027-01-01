@@ -1,5 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { Toolbox } from '../tools/toolbox';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 interface SkillInvocation {
   readonly modelInvocable: boolean;
@@ -124,8 +125,7 @@ export function registerUnitSkills(deps: UnitSkillDeps): Array<() => void> {
           if (!SKILL_ID.test(id)) {
             if (!warned.has(id)) {
               warned.add(id);
-              deps.logger?.warn?.(
-                `[dsh-workbench] 模块 ${manifest.id} 的 /workbench- 标识不是 kebab-case（${id}）—— 这条入口先不给；` +
+              hostLogOf(deps).warn(`模块 ${manifest.id} 的 /workbench- 标识不是 kebab-case（${id}）—— 这条入口先不给；` +
                   '标识只能用小写字母、数字和横线',
               );
             }

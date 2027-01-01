@@ -4,6 +4,7 @@ import { presetRosterOf } from '@dsh-workbench/shared/host-internal/diy';
 import type { RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import type { WorkbenchDiyPresetsSnapshot } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { WORKBENCH_DIY_PRESETS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export function warnDiyPresetProblem(
   ctx: Pick<DshHostContext, 'logger'>,
@@ -14,18 +15,18 @@ export function warnDiyPresetProblem(
   const detail = problem.detail;
   if (problem.stage === 'list') {
     const text = scope === 'alternate' ? '读模式声明名册失败' : '读 dsh 的模式列表失败';
-    ctx.logger?.warn?.(`[dsh-workbench] ${text}：${detail}`);
+    hostLogOf(ctx).warn(`${text}：${detail}`);
     return;
   }
   if (problem.stage === 'offered') {
-    ctx.logger?.warn?.(`[dsh-workbench] 读官方可派模式名册失败：${detail}`);
+    hostLogOf(ctx).warn(`读官方可派模式名册失败：${detail}`);
     return;
   }
   const text =
     scope === 'alternate'
       ? `读模式「${problem.id ?? ''}」声明失败`
       : `读「${problem.id ?? ''}」的模式声明失败`;
-  ctx.logger?.warn?.(`[dsh-workbench] ${text}：${detail}`);
+  hostLogOf(ctx).warn(`${text}：${detail}`);
 }
 
 export async function diyPresetSourcesSnapshotOf(ctx: DshHostContext): Promise<WorkbenchDiyPresetsSnapshot> {

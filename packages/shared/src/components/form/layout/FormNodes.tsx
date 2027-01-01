@@ -3,6 +3,7 @@ import { h } from '../../../lib/react.js';
 import type { FormAction } from './FormActions.js';
 import type { FormField, FormFieldOf, FormValues } from './FormTypes.js';
 import { FormRow } from './FormRows.js';
+import { logLineOf } from '../../../lib/log-line.js';
 
 /**
  * 只剩要显示的那些格子 —— `visible: false` 的当它不存在：不渲染、不校验、不进 `values`，也不参与找第一处错误。
@@ -45,8 +46,7 @@ export function reportDuplicateKeys(fields: readonly { readonly key: string }[])
   const duplicated = duplicateKeysOf(fields);
   if (duplicated.length === 0) return;
   const named = duplicated.map((key) => (key === '' ? '（空 key）' : key));
-  console.error(
-    `[dsh-workbench] Form 里有重复或缺失的字段 key：${named.join('、')} —— ` +
+  console.error(logLineOf(`Form 里有重复或缺失的字段 key：${named.join('、')} —— `) +
       '同一张表单里 key 必须唯一且非空（它决定 id 与 values 的键），否则 id 会撞车、values 会少一格',
   );
 }

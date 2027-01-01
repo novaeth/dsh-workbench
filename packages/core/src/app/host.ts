@@ -15,12 +15,13 @@ import { createFactLog, createHostActions, createPanelStateStore, createValueHan
 import { workbenchStateHost } from '@/modules/panels';
 import { providePort } from '@/kernel/host/host-ports';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
-import { warn } from '@/shared/api/host/host/host-args';
+import { warn } from '@/shared/api/host/host/host-log';
 import { assembleHostRoutes } from './host/routes';
 import { assembleHostToolScope, type HostGateReader } from './host/tool-scope';
 import { assembleHostSeat, type HostSeat } from './host/seat';
 import { assembleHostEffects } from './host/effects';
 import { installHostRuntime } from '@/shared/api/host/runtime/host-runtime';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const name = 'dsh-workbench';
 export const inject = ['webServer'];
@@ -52,13 +53,13 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   });
   seedRuntime(ctx, adapters, import.meta.url);
   if (loaded.ok) {
-    ctx.logger?.info?.(`[dsh-workbench] 适配器集合：${adapters.id}@${adapters.version}（${loaded.spec}）`);
+    hostLogOf(ctx).info(`适配器集合：${adapters.id}@${adapters.version}（${loaded.spec}）`);
   } else if (loaded.failure !== 'not-configured') {
-    ctx.logger?.warn?.(`[dsh-workbench] 适配器集合没生效（${loaded.failure}）：${loaded.detail}；先用默认集合`);
+    hostLogOf(ctx).warn(`适配器集合没生效（${loaded.failure}）：${loaded.detail}；先用默认集合`);
   }
   providePort(ctx, WORKBENCH_ADAPTERS, adapters);
   const adapterProblems = adapterContractProblems(adapters, ctx);
-  for (const problem of adapterProblems) warn(ctx, `[dsh-workbench] 适配器契约：${problem}`);
+  for (const problem of adapterProblems) warn(ctx, `适配器契约：${problem}`);
   ctx.effect(() => () => adapters.data.dispose?.(), `${PLUGIN_ID}: 卸载时停掉数据侧的空闲回收`);
   const runtimeCommands = adapters.runtime.commands(ctx);
   const runtimeHealth = adapters.runtime.health(ctx);

@@ -4,7 +4,7 @@ import { workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/d
 import { dshInstallAnchorOf, dshVersionIn } from '@dsh-workbench/shared/host-internal/runtime';
 import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host-internal/supply';
 import { basename } from 'node:path';
-import { warn } from '../host/host-args';
+import { warn } from '../host/host-log';
 
 export interface SelfUpdateResumeInput {
   readonly supply: Pick<ModulePort, 'startSelfUpdate'> | undefined;

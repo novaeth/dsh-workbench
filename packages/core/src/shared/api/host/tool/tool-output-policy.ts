@@ -7,6 +7,7 @@ import {
   textOfBlocks,
   type SpillRef,
 } from '@/kernel/host/tool-output-budget';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 interface SpillStore {
   saveText(input: {
@@ -34,7 +35,7 @@ export async function boundToolOutput(
   const store = ctx.get('spillStore') as SpillStore | undefined;
   const owner = sessionIdOfAgent(exec.agent) ?? '';
   if (store === undefined || owner === '') {
-    ctx.logger?.warn?.(`[dsh-workbench] ${name} 的输出超过预算但落不了盘，改成截断`);
+    hostLogOf(ctx).warn(`${name} 的输出超过预算但落不了盘，改成截断`);
     return boundedPreview(output, null);
   }
   try {
@@ -46,7 +47,7 @@ export async function boundToolOutput(
     });
     return boundedPreview(output, ref);
   } catch (error) {
-    ctx.logger?.warn?.(`[dsh-workbench] ${name} 的输出落盘失败，改成截断：${String(error)}`);
+    hostLogOf(ctx).warn(`${name} 的输出落盘失败，改成截断：${String(error)}`);
     return boundedPreview(output, null);
   }
 }

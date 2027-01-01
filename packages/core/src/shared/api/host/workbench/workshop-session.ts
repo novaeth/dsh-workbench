@@ -3,6 +3,7 @@ import { systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-int
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';
 import { workshopPathOf } from '../diy/diy';
+import { LOG_PREFIX } from '@dsh-workbench/shared/host-internal/text';
 
 const RETRY_MS = 250;
 const DEADLINE_MS = 15_000;
@@ -127,7 +128,7 @@ export function createWorkshopSessionOwner(
 
 function problemText(problem: WorkshopSessionProblem): string {
   const reason = problem.outcome === 'timeout' ? '等待 preset 就绪超时' : '登记异常';
-  return `[dsh-workbench] 工坊首会话登记失败（${reason}）—— ${String(problem.error)}`;
+  return `${LOG_PREFIX} 工坊首会话登记失败（${reason}）—— ${String(problem.error)}`;
 }
 
 export function registerWorkshopSession(ctx: DshHostContext, clock: WorkshopSessionClock = {}): void {

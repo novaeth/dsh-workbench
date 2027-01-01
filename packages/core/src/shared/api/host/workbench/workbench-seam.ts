@@ -9,6 +9,7 @@ import {
   type Seam,
   type SeamPolicy,
 } from '@dsh-workbench/shared/host-internal/seam';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 type SandboxSession = NonNullable<Parameters<DshSandboxPolicy['resolve']>[0]>['session'];
 
@@ -31,6 +32,6 @@ export function provideWorkbenchSeam(ctx: DshHostContext): Seam | undefined {
     },
   });
   providePort(ctx, WORKBENCH_SEAM, seam);
-  ctx.logger?.info?.(`[dsh-workbench] 执行缝：产品域 ${runtimeRoot}`);
+  hostLogOf(ctx).info(`执行缝：产品域 ${runtimeRoot}`);
   return seam;
 }

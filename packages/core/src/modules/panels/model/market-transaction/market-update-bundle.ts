@@ -23,6 +23,7 @@ import type { MarketWriteRuntime } from './market-runtime';
 import { verifyBundleUpdate } from './market-verify';
 import { UNPROBED_VERSION_PROBLEM, resolveWorkbenchReleasePackages } from './market-workbench-update';
 import type { ActionProgressReport, BundleInstallOutcome } from './market-types';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface BundleUpdateInput {
   readonly manager: BundleManager;
@@ -121,13 +122,12 @@ async function restoreRemovedBundle(
     });
     const back = deps.installed?.(pkg) ?? { kind: 'unknown', pkg };
     if (change !== null && back.kind === 'module' && back.version === before) {
-      deps.logger?.warn?.(`[dsh-workbench] ${pkg} 更新后读不到它了 —— 已把 ${before} 装回去`);
+      hostLogOf(deps).warn(`${pkg} 更新后读不到它了 —— 已把 ${before} 装回去`);
       return before;
     }
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 更新后读不到它了，装回 ${before} 也没成`);
+    hostLogOf(deps).warn(`${pkg} 更新后读不到它了，装回 ${before} 也没成`);
   } catch (error) {
-    deps.logger?.warn?.(
-      `[dsh-workbench] ${pkg} 更新后读不到它了，装回 ${before} 失败：${
+    hostLogOf(deps).warn(`${pkg} 更新后读不到它了，装回 ${before} 失败：${
         messageOf(error)
       }`,
     );
@@ -150,10 +150,10 @@ async function reEnableBundle(pkg: string, deps: UpdateCall): Promise<boolean> {
   if (deps.manager.setEnabled === undefined) return false;
   const change = await deps.manager.setEnabled(pkg, true).catch(() => null);
   const back = !bundleDropped(deps, pkg);
-  deps.logger?.warn?.(
+  hostLogOf(deps).warn(
     back
-      ? `[dsh-workbench] ${pkg} 更新后从 profile 名单里掉了 —— 已把它那一行放回去，重启后生效`
-      : `[dsh-workbench] ${pkg} 更新后从工作台配置的名单中移除；恢复失败（${change?.errorCode ?? '原因未识别'}）`,
+      ? `${pkg} 更新后从 profile 名单里掉了 —— 已把它那一行放回去，重启后生效`
+      : `${pkg} 更新后从工作台配置的名单中移除；恢复失败（${change?.errorCode ?? '原因未识别'}）`,
   );
   return back;
 }
@@ -325,7 +325,7 @@ export async function updateModuleBundle(
   } catch (error) {
     const reason = messageOf(error);
     depRefresh = { state: 'failed', reason };
-    deps.logger?.warn?.(`[dsh-workbench] 依赖刷新失败：${reason}`);
+    hostLogOf(deps).warn(`依赖刷新失败：${reason}`);
   }
   const remedy = stillStuck(change, after, before)
     ? remedyOf(deps, change, before, after.kind === 'module' ? after.version : undefined, spec)
@@ -385,11 +385,10 @@ export async function swapExternally(
         ...(input.packages === undefined ? {} : { packages: input.packages }),
         pinned: input.pinned,
       },
-      (message) => deps.logger?.warn?.(`[dsh-workbench] ${message}`),
+      (message) => hostLogOf(deps).warn(`${message}`),
     ).paths.marker;
   } catch (error) {
-    deps.logger?.warn?.(
-      `[dsh-workbench] 外部版本切换启动失败（${input.pkg}）：${messageOf(error)}`,
+    hostLogOf(deps).warn(`外部版本切换启动失败（${input.pkg}）：${messageOf(error)}`,
     );
     return undefined;
   }
@@ -405,6 +404,6 @@ export async function swapExternally(
   );
   const after = deps.installed?.(input.pkg) ?? { kind: 'unknown', pkg: input.pkg };
   const version = after.kind === 'module' ? after.version : '读不到';
-  deps.logger?.info?.(`[dsh-workbench] 外部换版 ${input.pkg}：${state}，已安装 ${version}`);
+  hostLogOf(deps).info(`外部换版 ${input.pkg}：${state}，已安装 ${version}`);
   return landedIn(after, input) ? after : undefined;
 }

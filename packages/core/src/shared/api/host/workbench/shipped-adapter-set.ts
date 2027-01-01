@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface BrowserExtensionSource {
   readonly browserExtension?: ((ctx: DshHostContext) => BrowserExtension | undefined) | undefined;
@@ -18,7 +19,7 @@ export function browserExtensionInputOf(
       try {
         return read(ctx);
       } catch (error) {
-        ctx.logger?.warn?.(`[dsh-workbench] 读取浏览器扩展目录失败：${String(error)}`);
+        hostLogOf(ctx).warn(`读取浏览器扩展目录失败：${String(error)}`);
         return undefined;
       }
     },

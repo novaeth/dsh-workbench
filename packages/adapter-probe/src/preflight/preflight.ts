@@ -42,6 +42,7 @@ import type {
   PreflightStep,
   PreflightStepId,
 } from '@dsh-workbench/shared/host-internal/supply';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 export { readBridgeReport } from '../runtime/bridge-report.js';
 export type { PreflightBridgeIssue, PreflightGuidance, PreflightStepStatus } from '@dsh-workbench/shared/host-internal/supply';
 export type {
@@ -368,8 +369,7 @@ const stepSink = {
 
     const bridge: BridgeVerdict = facts.bridge ?? { ok: true, detail: '', issues: [] };
     const host: SettledHost = facts.host ?? {};
-    logger?.warn?.(
-      `[dsh-workbench] 环境体检：${current.steps.map((item) => `${item.id}=${item.status}`).join(' ')}`,
+    hostLogOf(logger).warn(`环境体检：${current.steps.map((item) => `${item.id}=${item.status}`).join(' ')}`,
     );
     const extensionTarget = facts.extensionIncompatible === true ? extension?.version : undefined;
     const ready = set({

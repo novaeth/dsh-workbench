@@ -2,6 +2,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { SESSION_PROJECTIONS_SERVICE } from '@dsh-workbench/shared/host-internal/runtime';
 import { type ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { createToolScope, type ToolScope, type ToolScopeAgent } from '../tool/tool-scope';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export type SessionProjections = DshHostContext['sessionProjections'];
 
@@ -22,7 +23,7 @@ export function presetOfSession(ctx: DshHostContext, handle: ToolScopeAgent): st
     const preset = projections.stateOf(handle.session as ProjectionSession, PRESET_KEY);
     return typeof preset === 'string' && preset !== '' ? preset : null;
   } catch (error: unknown) {
-    ctx.logger?.warn?.(`[dsh-workbench] 读 preset 投影失败，退回会话创建事实：${String(error)}`);
+    hostLogOf(ctx).warn(`读 preset 投影失败，退回会话创建事实：${String(error)}`);
     return null;
   }
 }

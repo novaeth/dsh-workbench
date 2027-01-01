@@ -8,6 +8,7 @@ import {
   type PublishReadinessDeps,
   type ResolvedDeps,
 } from './publish-version';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface PublishModuleFact {
   readonly dir: string;
@@ -28,7 +29,7 @@ export function moduleManifestOf(
   try {
     manifest = JSON.parse(raw);
   } catch (error) {
-    console.warn('[dsh-workbench] 发布就绪：package.json 解析失败', found.dir, error);
+    console.warn(logLineOf('发布就绪：package.json 解析失败'), found.dir, error);
     return null;
   }
   if (typeof manifest !== 'object' || manifest === null) return null;
@@ -64,7 +65,7 @@ function siblingAuthorOf(root: string, unit: string, deps: PublishReadinessDeps)
       const author = authorTextOf(manifest);
       if (author !== '') authors.add(author);
     } catch (error) {
-      console.warn('[dsh-workbench] 发布就绪：同工坊清单解析失败', module.dir, error);
+      console.warn(logLineOf('发布就绪：同工坊清单解析失败'), module.dir, error);
       continue;
     }
   }
@@ -80,7 +81,7 @@ export async function localGitIdentityOf(
       const result = await runGit(args, { cwd: dir });
       return result.exitCode === 0 ? result.stdout.trim() : '';
     } catch (error) {
-      console.warn('[dsh-workbench] 发布就绪：git 身份读取失败', dir, error);
+      console.warn(logLineOf('发布就绪：git 身份读取失败'), dir, error);
       return '';
     }
   };
@@ -99,7 +100,7 @@ export async function lastCommitAuthorOf(
     const author = result.exitCode === 0 ? result.stdout.trim() : '';
     return author === '' ? undefined : author;
   } catch (error) {
-    console.warn('[dsh-workbench] 发布就绪：最近提交作者读取失败', dir, error);
+    console.warn(logLineOf('发布就绪：最近提交作者读取失败'), dir, error);
     return undefined;
   }
 }

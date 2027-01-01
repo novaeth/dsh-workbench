@@ -8,6 +8,7 @@ import type {
   PreflightStepId,
 } from '@dsh-workbench/shared/host-internal/supply';
 import { DIY_UPGRADE_COMMAND, type DiyPresetVerdict } from './diy-preset-health.js';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface StepSink {
   readonly steps: readonly PreflightStep[];
@@ -55,8 +56,7 @@ export async function settleDiyStep(
 ): Promise<PreflightDiyGap | undefined> {
   if (started === undefined) return undefined;
   const verdict = await started.catch((error: unknown) => {
-    logger?.warn?.(
-      `[dsh-workbench] 启动检查读 DIY 模式列表失败：${messageOf(error)}`,
+    hostLogOf(logger).warn(`启动检查读 DIY 模式列表失败：${messageOf(error)}`,
     );
     return undefined;
   });

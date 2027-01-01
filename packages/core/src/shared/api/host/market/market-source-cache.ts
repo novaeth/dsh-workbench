@@ -11,6 +11,7 @@ import { hostInside } from '@dsh-workbench/shared/host-internal/runtime';
 import { marketIndexDirOf, marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 import { withoutAskpassNoise } from '../git/git-exec.js';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const MARKET_SANDBOX_DETAIL = '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录';
 export const MARKET_CACHE_FILE_NAMES = ['repo.git', 'index.json', 'meta.json'] as const;
@@ -101,7 +102,7 @@ export function clearStaleMarketLock(repo: string, stderr: string, at: number, l
     rmSync(file, { force: true });
     return true;
   } catch (error) {
-    logger?.warn?.(`[dsh-workbench] 清理缓存仓库里的 ${file} 失败：${String(error)}`);
+    hostLogOf(logger).warn(`清理缓存仓库里的 ${file} 失败：${String(error)}`);
     return false;
   }
 }

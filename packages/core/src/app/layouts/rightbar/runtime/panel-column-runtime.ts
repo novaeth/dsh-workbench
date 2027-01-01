@@ -9,6 +9,7 @@ import type { LocalSnapshotPersistence } from '@/shared/hooks/runtime/browser-pr
 import { createRightbarController, type RightbarController } from '../rightbar-controller';
 import { createDshBorrow } from './dsh-borrow';
 import { createDshColumnSource, type DshColumnSource } from './dsh-column-source';
+import { logLineOf } from '@dsh-workbench/shared';
 
 export type PanelColumnMount<Seat> = (
   seat: Seat,
@@ -111,7 +112,7 @@ export function createPanelColumnRuntime<Seat>(options: PanelColumnRuntimeOption
     try {
       if (controller.store.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
     } catch (error) {
-      console.warn('[dsh-workbench] 卸载时收起右栏失败：', error);
+      console.warn(logLineOf('卸载时收起右栏失败：'), error);
     }
   });
 

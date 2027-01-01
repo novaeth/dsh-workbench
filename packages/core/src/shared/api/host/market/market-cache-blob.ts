@@ -6,6 +6,7 @@ import {
   missingGitText,
 } from './market-source-cache';
 import { gitFetchWithLockRetry, thrownGitProblemOf } from './remote-read';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export type MarketCacheBlob =
   | { readonly state: 'text'; readonly text: string }
@@ -72,7 +73,7 @@ export function createMarketCacheBlobReader(options: MarketCacheBlobOptions): Ma
         return { state: 'text', text: result.stdout };
       } catch (error) {
         const problem = thrownGitProblemOf(error);
-        options.logger?.warn?.(`[dsh-workbench] 读 ${file} 失败：${problem.detail}`);
+        hostLogOf(options).warn(`读 ${file} 失败：${problem.detail}`);
         return { state: 'unavailable', problem };
       }
     },

@@ -2,6 +2,7 @@ import type { ReactNode } from '../../../lib/react.js';
 import { h } from '../../../lib/react.js';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Spinner } from '../../feedback/Spinner.js';
+import { logLineOf } from '../../../lib/log-line.js';
 import './FormActions.css';
 
 /**
@@ -45,8 +46,7 @@ function ordered(actions: readonly FormAction[]): readonly FormAction[] {
 function reportExtraPrimaries(actions: readonly FormAction[]): void {
   const keys = actions.filter((one) => kindOf(one) === 'primary').map((one) => one.key);
   if (keys.length < 2) return;
-  console.error(
-    `[dsh-workbench] FormActions 一个区里出现了 ${keys.length} 颗 primary（${keys.join('、')}）—— ` +
+  console.error(logLineOf(`FormActions 一个区里出现了 ${keys.length} 颗 primary（${keys.join('、')}）—— `) +
       '一个区只许一颗主操作：多余的这颗该改成 default',
   );
 }

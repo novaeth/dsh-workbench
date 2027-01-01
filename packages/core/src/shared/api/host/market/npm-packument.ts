@@ -1,6 +1,7 @@
 import type { DiscoverProblem } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketFetchOptions } from './market-source-cache';
 import { DEFAULT_REMOTE_TIMEOUT_MS, httpRead } from './remote-read';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface NpmPackumentVersion {
   readonly readme?: unknown;
@@ -51,7 +52,7 @@ export function createNpmPackumentReader(options: NpmPackumentReaderOptions = {}
       });
       if (!read.ok) {
         if (read.problem.kind !== 'http-status' && read.problem.kind !== 'format') {
-          options.logger?.warn?.(`[dsh-workbench] 读 ${name} 的 npm 文档失败：${read.problem.detail}`);
+          hostLogOf(options).warn(`读 ${name} 的 npm 文档失败：${read.problem.detail}`);
         }
         return read;
       }

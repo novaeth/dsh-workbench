@@ -24,7 +24,7 @@ import { mountWorkbenchModuleRows } from '@/shared/api/host/workbench/workbench-
 import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { diagnoseModuleRows } from '@/shared/api/host/module/module-rows-sync';
-import { warn } from '@/shared/api/host/host/host-args';
+import { warn } from '@/shared/api/host/host/host-log';
 
 type HostActions = ReturnType<typeof import('@dsh-workbench/shared/host-internal/unit').createHostActions>;
 type ProfilePort = NonNullable<AdapterSet['profile']>;

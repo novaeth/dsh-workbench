@@ -14,6 +14,7 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { boxOf, numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
 import { LOGS_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 const DESCRIPTION =
   '读取工作台的运行日志：安装 / 卸载命令输出、dsh 启动日志（只读）。安装失败或启动页停住时用；不带 source 先列出文件。';
@@ -171,7 +172,7 @@ async function executeLogs(ctx: DshHostContext, raw: unknown): Promise<Record<st
     };
   } catch (error) {
     const problem = messageOf(error);
-    ctx.logger?.warn?.(`[dsh-workbench] 读日志失败：${problem}`);
+    hostLogOf(ctx).warn(`读日志失败：${problem}`);
     return { mode: 'list', problem, sources: [] };
   }
 }

@@ -26,6 +26,7 @@ import { argsOf, askOf, pair, presentTextOf, shortHeadline, workbenchModule } fr
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { textOutput } from '../tools/tool-output';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const MARKET_CATEGORIES_OUTPUT = textOutput({
   categories: { type: 'array', items: { type: 'object', additionalProperties: true } },
@@ -62,7 +63,7 @@ export async function readModuleVersions(
     return { ok: true, modules: facts.modules };
   } catch (error) {
     const message = messageOf(error);
-    ctx.logger?.warn?.(`[dsh-workbench] 读模块版本失败：${message}`);
+    hostLogOf(ctx).warn(`读模块版本失败：${message}`);
     return { ok: false, message };
   }
 }

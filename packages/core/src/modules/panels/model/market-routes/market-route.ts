@@ -25,6 +25,7 @@ import type {
 import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from '../market-transaction/market-install-run';
 import { pkgNameOf, planRouteOf } from './route-plan';
 import { callOf, type MarketRoutePorts, type RouteCall } from './route-call';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export { routePlanOf, type BundleRoutePlan, type ModuleRoutePlan, type PluginRoutePlan, type RefuseRoutePlan, type RoutePlan, type RoutePlanMode } from './route-plan';
 
@@ -136,8 +137,7 @@ function pendingFrom(deps: RouteCall, output: string): readonly string[] {
   try {
     return recordPendingBuilds(deps.profileDir ?? null, output);
   } catch (error) {
-    deps.logger?.warn?.(
-      `[dsh-workbench] 构建脚本的待批清单没有记下来：${messageOf(error)}`,
+    hostLogOf(deps).warn(`构建脚本的待批清单没有记下来：${messageOf(error)}`,
     );
     return [];
   }
@@ -297,7 +297,7 @@ async function reloadRows(
     return await deps.reconcile(rows);
   } catch (error) {
     const detail = messageOf(error);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 已安装，但没有热加载：${detail}`);
+    hostLogOf(deps).warn(`${pkg} 已安装，但没有热加载：${detail}`);
     return { applied: false };
   }
 }
@@ -311,7 +311,7 @@ async function retryAsModule(
 ): Promise<BundleInstallOutcome> {
   if (outcome.change.errorCode !== 'not-bundle') return outcome;
   const pkg = bundleNameOf(outcome.change, spec);
-  deps.logger?.info?.(`[dsh-workbench] ${pkg} 未声明 dsh.bundle，改按工作台模块安装`);
+  hostLogOf(deps).info(`${pkg} 未声明 dsh.bundle，改按工作台模块安装`);
   const retried = await installModuleRow(
     { ...deps, spec, ...(options === undefined ? {} : { options }) },
     spec,
@@ -364,17 +364,17 @@ async function installModuleRow(
       if (local.error !== undefined) return routedFailureOf(deps, pkg, local.error, pendingFrom(deps, outputOfError(local.error)));
     } else if (!storeMismatchIn(outputOfError(error))) {
       const pending = pendingFrom(deps, outputOfError(error));
-      deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装命令没跑成：${failureDetailOf(error)}`);
+      hostLogOf(deps).warn(`${pkg} 安装命令没跑成：${failureDetailOf(error)}`);
       return routedFailureOf(deps, pkg, error, pending);
     } else {
-      deps.logger?.warn?.(`[dsh-workbench] ${pkg} 的 pnpm store 对不上，先按 lockfile 重装工作台配置再试一次`);
+      hostLogOf(deps).warn(`${pkg} 的 pnpm store 对不上，先按 lockfile 重装工作台配置再试一次`);
       try {
         await deps.runAll([hostCommandStep({ kind: 'run', line: profileRepairLine(profileDir) })], options);
         await run();
       } catch (retry) {
         if (retry instanceof PlanCancelledError) return routedCancelled(deps, pkg);
         const pending = pendingFrom(deps, outputOfError(retry));
-        deps.logger?.warn?.(`[dsh-workbench] ${pkg} 重装工作台配置后仍然装不上：${failureDetailOf(retry)}`);
+        hostLogOf(deps).warn(`${pkg} 重装工作台配置后仍然装不上：${failureDetailOf(retry)}`);
         return routedFailureOf(deps, pkg, retry, pending);
       }
     }
@@ -384,8 +384,7 @@ async function installModuleRow(
   try {
     await wireModule(deps, pkg);
   } catch (error) {
-    deps.logger?.warn?.(
-      `[dsh-workbench] ${pkg} 已安装到工作台配置，但 dsh.profile.bundles 未同步：${messageOf(error)}`,
+    hostLogOf(deps).warn(`${pkg} 已安装到工作台配置，但 dsh.profile.bundles 未同步：${messageOf(error)}`,
     );
     return outcomeOf(deps, pkg, {
       application: 'failed',
@@ -402,7 +401,7 @@ async function installModuleRow(
     rowIds = (synced?.rows ?? []).filter((row) => row.name === pkg).map((row) => row.id);
   } catch (error) {
     const detail = messageOf(error);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 已安装到 profile，但模块行没有写入：${detail}`);
+    hostLogOf(deps).warn(`${pkg} 已安装到 profile，但模块行没有写入：${detail}`);
     return outcomeOf(deps, pkg, {
       application: 'failed',
       stage: 'install',
@@ -414,11 +413,10 @@ async function installModuleRow(
   }
   const skipped = pendingFrom(deps, output);
   if (skipped.length > 0) {
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 已安装到工作台配置，但这些包的构建脚本没有运行：${skipped.join('、')}`);
+    hostLogOf(deps).warn(`${pkg} 已安装到工作台配置，但这些包的构建脚本没有运行：${skipped.join('、')}`);
   }
   const reload = await reloadRows(deps, pkg, rowIds);
-  deps.logger?.info?.(
-    `[dsh-workbench] ${pkg} 按工作台模块安装${reload.applied ? '并已热加载' : '，等重启加载'}：profile 依赖 + 一条模块行`,
+  hostLogOf(deps).info(`${pkg} 按工作台模块安装${reload.applied ? '并已热加载' : '，等重启加载'}：profile 依赖 + 一条模块行`,
   );
   const change: BundleChange = {
     application: reload.applied ? 'applied' : 'restart-required',
@@ -447,7 +445,7 @@ export async function installRouted(
   if (plan.kind === 'module') return installModuleRow(deps, spec, plan.pkg);
   if (plan.kind === 'plugin') return installPluginRouted(deps, spec, plan.pkg, plan.pluginName);
   if (plan.kind === 'refuse') {
-    deps.logger?.warn?.(`[dsh-workbench] 不装 ${plan.pkg}：${refusalReason()}`);
+    hostLogOf(deps).warn(`不装 ${plan.pkg}：${refusalReason()}`);
     return outcomeOf(deps, plan.pkg, {
       application: 'failed',
       stage: 'install',
@@ -485,11 +483,11 @@ async function installPluginRouted(
     await deps.runAll(plan.steps, report === undefined ? undefined : { report: withSource(report, 'plugin-install') });
   } catch (error) {
     deps.ledger?.drop(pkg);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 插件安装没跑成：${failureDetailOf(error)}`);
+    hostLogOf(deps).warn(`${pkg} 插件安装没跑成：${failureDetailOf(error)}`);
     return routedFailureOf(deps, pkg, error);
   }
   deps.ledger?.complete(pkg, installedPluginName(spec, pkg, deps.ledger.pluginFiles));
-  deps.logger?.info?.(`[dsh-workbench] 把 ${pkg} 装进了运行时的插件区`);
+  hostLogOf(deps).info(`把 ${pkg} 装进了运行时的插件区`);
   return outcomeOf(
     deps,
     pkg,

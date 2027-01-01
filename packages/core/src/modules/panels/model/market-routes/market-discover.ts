@@ -43,6 +43,7 @@ import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { effectiveRegistryOf } from '@/shared/api/host/market/effective-registry';
 import { workbenchEntryOf } from '../market-transaction/market-entry';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface MarketDiscover {
   snapshot(filter?: DiscoverFilter & { readonly force?: boolean }): Promise<DiscoverPayload>;
@@ -136,8 +137,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
   async function npmPeer(registry: string, name: string, version: string): Promise<string | undefined> {
     const outcome = await packuments.read(registry, name);
     if (!outcome.ok) {
-      options.logger?.warn?.(
-        `[dsh-workbench] 读 ${name}@${version} 的 peer 失败：${outcome.problem.detail ?? outcome.problem.kind}`,
+      hostLogOf(options).warn(`读 ${name}@${version} 的 peer 失败：${outcome.problem.detail ?? outcome.problem.kind}`,
       );
       return undefined;
     }
@@ -155,8 +155,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     const file = sourceFilePath(git.path, 'package.json');
     const blob = await blobs.read(source, git.commit, file);
     if (blob.state === 'unavailable') {
-      options.logger?.warn?.(
-        `[dsh-workbench] 读 git 条目的 package.json 失败：${blob.problem.detail ?? blob.problem.kind}`,
+      hostLogOf(options).warn(`读 git 条目的 package.json 失败：${blob.problem.detail ?? blob.problem.kind}`,
       );
     }
     if (blob.state !== 'text') return undefined;
@@ -168,7 +167,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
       peerCache.set(key, { at: now(), peer });
       return peer;
     } catch (error) {
-      options.logger?.warn?.(`[dsh-workbench] 读 git 条目的 package.json 失败：${String(error)}`);
+      hostLogOf(options).warn(`读 git 条目的 package.json 失败：${String(error)}`);
       return undefined;
     }
   }

@@ -1,6 +1,7 @@
 import type { LibNeed } from '../../../contract/needs.js';
 import type { LibReader } from '../../../contract/readers/lib.js';
 import type { LibRunner } from '../../../contract/readers/runner.js';
+import { hostLogOf } from '../../../lib/log-line.js';
 
 export type LibRuntimes = Readonly<Record<string, LibRunner>>;
 
@@ -26,7 +27,7 @@ export function withLibRunners(
   const warnOnce = (key: string, message: string): void => {
     if (warned.has(key)) return;
     warned.add(key);
-    logger?.warn?.(message);
+    hostLogOf(logger).warn(message);
   };
   return {
     async load<T = unknown>(need: LibNeed, entry: string): Promise<T> {
@@ -36,7 +37,7 @@ export function withLibRunners(
         if (runner === undefined) {
           warnOnce(
             `${need.name}:${runtime}:unsupported`,
-            `[dsh-workbench] ${need.name} 声明了自己会跑 ${runtime}，但工作台没有这个执行器 —— 它会按自己的方式找`,
+            `${need.name} 声明了自己会跑 ${runtime}，但工作台没有这个执行器 —— 它会按自己的方式找`,
           );
           continue;
         }
@@ -47,7 +48,7 @@ export function withLibRunners(
         if (typeof setter !== 'function') {
           warnOnce(
             `${need.name}:${entry}:${runtime}:missing`,
-            `[dsh-workbench] ${need.name} 声明了自己会跑 ${runtime}，但当前版本没有 ${setterNameOf(runtime)} —— 它会按 PATH 找`,
+            `${need.name} 声明了自己会跑 ${runtime}，但当前版本没有 ${setterNameOf(runtime)} —— 它会按 PATH 找`,
           );
           continue;
         }

@@ -18,6 +18,7 @@ import { effectiveRegistryOf, managerDefaultRegistryOf } from '@/shared/api/host
 import { retryLocalSubdep, type InstallRunOptions } from './market-install-run';
 import type { SyncRowsSnapshot } from '../market-routes/market-route';
 import type { ActionProgressReport } from './market-types';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface RemoveBundleOptions {
   readonly manager: BundleManager;
@@ -53,7 +54,7 @@ function forgetSource(options: RemoveBundleOptions): void {
     forgetPackageSource(dir, options.pkg);
     forgetUserRegistry(dir, options.pkg);
   } catch (error) {
-    options.logger?.warn?.(`[dsh-workbench] 清 ${options.pkg} 的来源记录失败：${String(error)}`);
+    hostLogOf(options).warn(`清 ${options.pkg} 的来源记录失败：${String(error)}`);
   }
 }
 
@@ -67,8 +68,7 @@ function swapScopeFor(options: RemoveBundleOptions): (() => void) | undefined {
   try {
     return notebook.swapScope(scope, source.registry);
   } catch (error) {
-    options.logger?.warn?.(
-      `[dsh-workbench] 临时把 ${scope} 指到 ${source.registry} 失败，卸载照走：${String(error)}`,
+    hostLogOf(options).warn(`临时把 ${scope} 指到 ${source.registry} 失败，卸载照走：${String(error)}`,
     );
     return undefined;
   }
@@ -84,8 +84,7 @@ async function removeOnce(options: RemoveBundleOptions): Promise<BundleChange> {
     return settled;
   }
   const put = await manager.setEnabled?.(pkg, true);
-  logger?.warn?.(
-    `[dsh-workbench] ${pkg} 卸载失败（${settled.errorCode ?? settled.application}）：已把对应行放回名单，避免留下「已安装但未启用」的状态`,
+  hostLogOf(logger).warn(`${pkg} 卸载失败（${settled.errorCode ?? settled.application}）：已把对应行放回名单，避免留下「已安装但未启用」的状态`,
   );
   return put ?? settled;
 }
@@ -100,7 +99,7 @@ export function removeDshBundle(options: RemoveBundleOptions): Promise<BundleCha
       try {
         restore?.();
       } catch (error) {
-        options.logger?.warn?.(`[dsh-workbench] 还原 .npmrc 失败：${String(error)}`);
+        hostLogOf(options).warn(`还原 .npmrc 失败：${String(error)}`);
       }
     }
   });
@@ -126,7 +125,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
   try {
     await run();
   } catch (error) {
-    options.logger?.warn?.(`[dsh-workbench] ${options.pkg} 卸载命令没跑成，检查本地依赖授权后重试`);
+    hostLogOf(options).warn(`${options.pkg} 卸载命令没跑成，检查本地依赖授权后重试`);
     const failure = error instanceof Error ? (error as { failure?: { output?: unknown } }).failure : undefined;
     const detail = typeof failure?.output === 'string' ? failure.output : '';
     const output = [
@@ -157,7 +156,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
     removed = options.syncRows?.()?.removed ?? [];
   } catch (error) {
     const detail = messageOf(error);
-    options.logger?.warn?.(`[dsh-workbench] ${options.pkg} 已从 profile 卸载，但模块行没有删除：${detail}`);
+    hostLogOf(options).warn(`${options.pkg} 已从 profile 卸载，但模块行没有删除：${detail}`);
     return {
       application: 'failed',
       stage: 'remove',
@@ -172,7 +171,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
       ? { applied: true }
       : await options.reconcile(removed).catch((error: unknown) => {
           const detail = messageOf(error);
-          options.logger?.warn?.(`[dsh-workbench] ${options.pkg} 已卸载，但没有热卸载：${detail}`);
+          hostLogOf(options).warn(`${options.pkg} 已卸载，但没有热卸载：${detail}`);
           return { applied: false };
         });
   return {
@@ -204,7 +203,7 @@ export async function rememberInstalledSource(
     try {
       rememberPackageSource(profileDir, pkg, { version, registry: wanted });
     } catch (error) {
-      logger?.warn?.(`[dsh-workbench] 记 ${pkg} 这次的来源失败：${String(error)}`);
+      hostLogOf(logger).warn(`记 ${pkg} 这次的来源失败：${String(error)}`);
     }
   }
   if (registries === undefined) return;
@@ -215,10 +214,10 @@ export async function rememberInstalledSource(
   try {
     const added = registries.remember([{ scope, registry: wanted }]);
     if (added.length > 0) {
-      logger?.info?.(`[dsh-workbench] 把 ${added.join('、')} 记进 profile 的 .npmrc（卸载只认 pnpm 的配置）`);
+      hostLogOf(logger).info(`把 ${added.join('、')} 记进 profile 的 .npmrc（卸载只认 pnpm 的配置）`);
     }
   } catch (error) {
-    logger?.warn?.(`[dsh-workbench] 记这个 scope 的源失败：${String(error)}`);
+    hostLogOf(logger).warn(`记这个 scope 的源失败：${String(error)}`);
   }
 }
 
@@ -237,13 +236,13 @@ export async function retryAfterRegistryFix(
   try {
     added = registries.remember(missing);
   } catch (error) {
-    logger?.warn?.(`[dsh-workbench] 卸 ${pkg} 撞上源，但补配置失败：${String(error)}`);
+    hostLogOf(logger).warn(`卸 ${pkg} 撞上源，但补配置失败：${String(error)}`);
     return change;
   }
   if (added.length === 0) return change;
-  logger?.warn?.(`[dsh-workbench] 卸 ${pkg} 撞上源：补 ${added.join('、')} 后重试一次`);
+  hostLogOf(logger).warn(`卸 ${pkg} 撞上源：补 ${added.join('、')} 后重试一次`);
   const again = await manager.remove(pkg).catch((error: unknown) => {
-    logger?.warn?.(`[dsh-workbench] 卸 ${pkg} 重试仍失败：${String(error)}`);
+    hostLogOf(logger).warn(`卸 ${pkg} 重试仍失败：${String(error)}`);
     return null;
   });
   return again ?? change;

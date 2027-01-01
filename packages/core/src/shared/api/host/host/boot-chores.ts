@@ -22,8 +22,9 @@ import {
 } from '@dsh-workbench/shared/host-internal/supply';
 import { resumeQueuedSelfUpdate } from '../release/self-update-resume';
 import { settlePendingSelfUpdate } from '../release/self-update-settle';
-import { warn } from './host-args';
+import { warn } from './host-log';
 import { syncModuleRows } from '../module/module-rows-sync';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface BootNoteInput {
   readonly version?: string | undefined;
@@ -100,18 +101,15 @@ export function bootChores(input: BootChoresInput): string | undefined {
           modules: input.supply.installedRoster(input.profileDir).modules(),
         });
         if (sync.added.length > 0 || sync.removed.length > 0) {
-          input.log?.(
-            `[dsh-workbench] 模块行已同步：添加 ${sync.added.join('、') || '无'}；移除 ${sync.removed.join('、') || '无'}`,
+          input.log?.(logLineOf(`模块行已同步：添加 ${sync.added.join('、') || '无'}；移除 ${sync.removed.join('、') || '无'}`),
           );
         }
         if (sync.legacy.length > 0) {
-          input.log?.(
-            `[dsh-workbench] ${sync.legacy.join('、')} 仍声明着 dsh.bundle（旧包兼容，按组合包装载）：请重新发布一版去掉这个字段；下次启动会自动改走模块行`,
+          input.log?.(logLineOf(`${sync.legacy.join('、')} 仍声明着 dsh.bundle（旧包兼容，按组合包装载）：请重新发布一版去掉这个字段；下次启动会自动改走模块行`),
           );
         }
         if (sync.stuck.length > 0) {
-          input.log?.(
-            `[dsh-workbench] ${sync.stuck.join('、')} 还声明着 dsh.bundle，没有为它写模块行：请先在模块自己的仓库里去掉这个字段并重新发布，再迁移`,
+          input.log?.(logLineOf(`${sync.stuck.join('、')} 还声明着 dsh.bundle，没有为它写模块行：请先在模块自己的仓库里去掉这个字段并重新发布，再迁移`),
           );
         }
       } catch (error) {

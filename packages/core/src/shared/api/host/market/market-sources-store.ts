@@ -11,6 +11,7 @@ import { writeJsonFileAsync } from '@dsh-workbench/shared/host-internal/runtime'
 import { currentMarketSourceOf, parseMarketSources } from '@dsh-workbench/shared/host-internal/supply';
 import { marketSourcesFileOf } from './market-source-cache';
 import { readMarketSourcesConfig } from './market-sources-config';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export type MarketSourcesWrite = Exclude<
   MarketSourcesAction,
@@ -35,7 +36,7 @@ export function selectedMarketSource(payload: MarketSourcesPayload): MarketSourc
 function readPayload(path: string, logger?: { warn?(message: string): void }): MarketSourcesPayload {
   const snapshot = readMarketSourcesConfig({ file: path });
   for (const problem of snapshot.problems) {
-    logger?.warn?.(`[dsh-workbench] 丢掉一个不合格的索引源：${problem}`);
+    hostLogOf(logger).warn(`丢掉一个不合格的索引源：${problem}`);
   }
   return snapshot.payload;
 }

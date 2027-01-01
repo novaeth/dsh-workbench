@@ -12,6 +12,7 @@ import { createLifetime, type LifetimeTicket } from '@dsh-workbench/shared/host'
 import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
 import { warnDiyPresetProblem } from './diy-preset-sources';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 const RETRY_MS = 250;
 const DEADLINE_MS = 15_000;
@@ -37,8 +38,7 @@ function skillsDirOf(): string | null {
 export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort): void {
   const skillsDir = skillsDirOf();
   if (skillsDir === null) {
-    ctx.logger?.warn?.(
-      '[dsh-workbench] 读不到自己的包根：DIY 的 skills 目录定不下来，本次不注册「工作台 DIY 模式」',
+    hostLogOf(ctx).warn('读不到自己的包根：DIY 的 skills 目录定不下来，本次不注册「工作台 DIY 模式」',
     );
     return;
   }
@@ -55,8 +55,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     if (lifetime.disposed || gaveUp || timer !== undefined) return;
     if (now() >= until) {
       gaveUp = true;
-      ctx.logger?.warn?.(
-        `[dsh-workbench] 等了 ${DEADLINE_MS}ms 仍没有可用的 dsh 模式声明 —— ` +
+      hostLogOf(ctx).warn(`等了 ${DEADLINE_MS}ms 仍没有可用的 dsh 模式声明 —— ` +
           '本次不注册「工作台 DIY 模式」',
       );
       return;
@@ -72,7 +71,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     try {
       document = await registry.readDocument(source);
     } catch (error) {
-      ctx.logger?.warn?.(`[dsh-workbench] 读 dsh 的「${source}」声明失败：${String(error)}`);
+      hostLogOf(ctx).warn(`读 dsh 的「${source}」声明失败：${String(error)}`);
       return { ok: false, retry: true };
     }
     try {
@@ -92,7 +91,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
         source,
       };
     } catch (error) {
-      ctx.logger?.warn?.(`[dsh-workbench] 从「${source}」派生「工作台 DIY 模式」失败：${String(error)}`);
+      hostLogOf(ctx).warn(`从「${source}」派生「工作台 DIY 模式」失败：${String(error)}`);
       return { ok: false, retry: false };
     }
   }
@@ -120,10 +119,10 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     for (const fallbackSource of candidates) {
       const fallback = await derive(registry, fallbackSource);
       if (!fallback.ok) continue;
-      ctx.logger?.warn?.(
+      hostLogOf(ctx).warn(
         wanted.retry
-          ? `[dsh-workbench] dsh 里没有「${source}」这个模式；DIY 模式改为从「${fallbackSource}」派生`
-          : `[dsh-workbench] 「${source}」无法派生 DIY 模式；改为从「${fallbackSource}」派生`,
+          ? `dsh 里没有「${source}」这个模式；DIY 模式改为从「${fallbackSource}」派生`
+          : `「${source}」无法派生 DIY 模式；改为从「${fallbackSource}」派生`,
       );
       const base = fallback.definition.description ?? '';
       return {
@@ -160,8 +159,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
       return;
     }
     active = { source, off };
-    ctx.logger?.info?.(
-      `[dsh-workbench] 「工作台 DIY 模式」从「${derived.source}」派生（${derived.definition.plugins.length} 行）`,
+    hostLogOf(ctx).info(`「工作台 DIY 模式」从「${derived.source}」派生（${derived.definition.plugins.length} 行）`,
     );
   }
 
@@ -174,7 +172,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     }
     const mine = lifetime.latest();
     chain = chain.then(() => reconcile(mine, registry)).catch((error: unknown) => {
-      ctx.logger?.warn?.(`[dsh-workbench] 注册「工作台 DIY 模式」失败：${String(error)}`);
+      hostLogOf(ctx).warn(`注册「工作台 DIY 模式」失败：${String(error)}`);
     });
   }
 

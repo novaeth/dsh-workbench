@@ -1,5 +1,6 @@
 import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
 import { bundledExtensionVersion } from './preflight-bridge.js';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface ExtensionTarget {
   readonly dir: string;
@@ -19,7 +20,7 @@ export function extensionResolverOf(input: ExtensionResolverInput): () => Extens
         const found = input.extension();
         return found === undefined ? undefined : { dir: found.dir, version: found.version };
       } catch (error) {
-        input.log?.(`[dsh-workbench] 读取浏览器扩展目录失败：${String(error)}`);
+        input.log?.(logLineOf(`读取浏览器扩展目录失败：${String(error)}`));
         return undefined;
       }
     }

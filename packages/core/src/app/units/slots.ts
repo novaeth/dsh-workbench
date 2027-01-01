@@ -6,12 +6,7 @@ import type {
   UnitClientFace,
   WorkspaceId,
 } from '@dsh-workbench/shared';
-import {
-  LOCALE_NS,
-  UNITS_SERVICE,
-  dictionaries,
-  mergeMessagesSkipping,
-} from '@dsh-workbench/shared';
+import { LOCALE_NS, UNITS_SERVICE, dictionaries, mergeMessagesSkipping, logLineOf } from '@dsh-workbench/shared';
 import { createClientUnitRegistry } from '@/kernel/client/registry';
 import { currentSessionId } from '@/modules/sessions';
 import { SchemaCard } from '@/shared/components/SchemaCard';
@@ -88,7 +83,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
         ...messagesOf(units.all()),
       ]);
       for (const problem of problems) {
-        console.warn(`[dsh-workbench] 模块 ${problem.unit} 的文案未合并（只有它少了这几句）：${problem.reason}`);
+        console.warn(logLineOf(`模块 ${problem.unit} 的文案未合并（只有它少了这几句）：${problem.reason}`));
       }
       disposeDictionary = ctx.locale.register(LOCALE_NS, merged);
     };
@@ -111,7 +106,7 @@ export function assembleClientSlots(ctx: DshClientContext): void {
   const buildModule = (prompt?: string): void => {
     const workshop = workshopOf();
     if (workshop === null) {
-      console.warn('[dsh-workbench] 工坊还没登记成工作区 —— 重启一次工作台');
+      console.warn(logLineOf('工坊还没登记成工作区 —— 重启一次工作台'));
       return;
     }
     if (workshop.state !== 'ready') {

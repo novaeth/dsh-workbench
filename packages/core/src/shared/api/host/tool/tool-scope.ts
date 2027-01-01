@@ -1,4 +1,5 @@
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface ScopedToolRegistry {
   restrict(filter: { readonly allow?: readonly string[]; readonly deny?: readonly string[] }): () => void;
@@ -67,7 +68,7 @@ export function createToolScope(options: ToolScopeOptions): ToolScope {
   function sync(handle: ToolScopeAgent): void {
     const tools = toolsOf(handle);
     if (tools === undefined) {
-      options.logger?.warn?.('[dsh-workbench] 无法获取 agent 作用域的工具面：本次不限制（下次再试）');
+      hostLogOf(options).warn('无法获取 agent 作用域的工具面：本次不限制（下次再试）');
       return;
     }
 
@@ -82,18 +83,17 @@ export function createToolScope(options: ToolScopeOptions): ToolScope {
     previous?.dispose();
 
     if (deny.length === 0) {
-      options.logger?.info?.('[dsh-workbench] 这个工作区启用了全部模块：不限制工具面');
+      hostLogOf(options).info('这个工作区启用了全部模块：不限制工具面');
       applied.delete(handle);
       return;
     }
     const where = context.preset === null ? context.workspace : `${context.workspace ?? '(未知工作区)'} · ${context.preset}`;
     try {
       applied.set(handle, { signature, dispose: tools.restrict({ deny }) });
-      options.logger?.info?.(
-        `[dsh-workbench] 按会话限制工具面：${where ?? '(未知工作区)'} 里收起 ${deny.length} 个工具（${deny.join(', ')}）`,
+      hostLogOf(options).info(`按会话限制工具面：${where ?? '(未知工作区)'} 里收起 ${deny.length} 个工具（${deny.join(', ')}）`,
       );
     } catch (error) {
-      options.logger?.warn?.(`[dsh-workbench] 限制工具面失败：${String(error)}`);
+      hostLogOf(options).warn(`限制工具面失败：${String(error)}`);
     }
   }
 

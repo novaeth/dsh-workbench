@@ -3,6 +3,7 @@ import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { patchFilePathOf, writePatchFile } from '@dsh-workbench/shared/host-internal/plugin';
 import { setModuleRowsDisabled } from '@dsh-workbench/shared/host-internal/profile';
 import { workbenchWanted, type SidebarEditionDeps } from './sidebar-edition';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 function patchPathOf(deps: SidebarEditionDeps): string | null {
   return deps.profileDir === null ? null : patchFilePathOf(deps.profileDir);
@@ -18,7 +19,7 @@ function toggle(deps: SidebarEditionDeps, disabled: boolean): boolean {
     writePatchFile(path, next);
     return true;
   } catch (error) {
-    deps.warn?.(`[dsh-workbench] 模块行没有${disabled ? '停掉' : '恢复'}：${String(error)}`);
+    deps.warn?.(logLineOf(`模块行没有${disabled ? '停掉' : '恢复'}：${String(error)}`));
     return false;
   }
 }

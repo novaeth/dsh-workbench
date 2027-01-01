@@ -10,6 +10,7 @@ import { opencliFailureOf, type OpencliFailure } from './opencli-failure.js';
 import { SeamError, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { Opencli, OpencliResult, OpencliSession } from './opencli-types.js';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 const SITE_SESSION_ARGS = ['--site-session', 'persistent'] as const;
 
@@ -182,7 +183,7 @@ export function createOpencli(options: {
       return await task;
     } catch (error) {
       const message = messageOf(error);
-      logger?.warn?.(`[dsh-workbench] opencli 调用失败：${message}`);
+      hostLogOf(logger).warn(`opencli 调用失败：${message}`);
       throw error;
     } finally {
       inflight.delete(callKey);

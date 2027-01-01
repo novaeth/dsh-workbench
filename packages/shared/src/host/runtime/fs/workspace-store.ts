@@ -6,6 +6,7 @@ import { workspacesRoot } from '../../data/data-root.js';
 import type { DiagRecorder } from '../diag/diag-records.js';
 import { writeJsonFile } from './fs-write.js';
 import { hostInside } from './inside.js';
+import { hostLogOf, logLineOf } from '../../../lib/log-line.js';
 
 export interface ModuleStore {
   readonly dir: string;
@@ -118,7 +119,7 @@ function fileStore(
       detail: { path: file, reason },
     });
     warn?.(
-      `[dsh-workbench] 模块配置文件读不出来：${file}（${reason}）。下一次写入会先把它备份到 ${CORRUPT_DIR}/，不会直接盖掉`,
+      logLineOf(`模块配置文件读不出来：${file}（${reason}）。下一次写入会先把它备份到 ${CORRUPT_DIR}/，不会直接盖掉`),
     );
   };
   return {
@@ -179,8 +180,7 @@ export function createWorkspaceStore(options: {
   const fallback = (dir: string): ModuleStore => {
     if (!warned) {
       warned = true;
-      options.logger?.warn?.(
-        '[dsh-workbench] 没有可写的数据根：模块配置只在本进程内生效（见 shared/src/host/data/data-root.ts）',
+      hostLogOf(options).warn('没有可写的数据根：模块配置只在本进程内生效（见 shared/src/host/data/data-root.ts）',
       );
     }
     const hit = memory.get(dir);

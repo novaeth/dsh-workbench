@@ -24,6 +24,7 @@ import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';
 import { installError } from './market-install-error';
 import { installAuthGap } from '@dsh-workbench/shared/host-internal/supply';
 import type { ActionProgress, BundleInstallOptions, InstallRunOptions, InstallRunner } from './market-types';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export type { InstallRunOptions, InstallRunner } from './market-types';
 
@@ -229,10 +230,10 @@ export async function realignProfile(deps: RealignDeps, pkg: string): Promise<vo
   if (dir === undefined || dir === null) return;
   try {
     await deps.runAll([hostCommandStep({ kind: 'run', line: profileInstallLine(dir) })]);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，已按 lockfile 重装工作台配置`);
+    hostLogOf(deps).warn(`${pkg} 安装失败，已按 lockfile 重装工作台配置`);
   } catch (error) {
     const detail = messageOf(error);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，按 lockfile 重装工作台配置也失败：${detail}`);
+    hostLogOf(deps).warn(`${pkg} 安装失败，按 lockfile 重装工作台配置也失败：${detail}`);
   }
 }
 
@@ -246,11 +247,11 @@ export async function retryLocalSubdep(input: {
   if (dep === undefined) return { handled: false };
   try {
     await allowLocalSubdep(input.profileDir, dep);
-    input.logger?.warn?.(`[dsh-workbench] 配置里有本地依赖被 pnpm 拒绝（${dep.parent} -> ${dep.child}），已授权后重试`);
+    hostLogOf(input).warn(`配置里有本地依赖被 pnpm 拒绝（${dep.parent} -> ${dep.child}），已授权后重试`);
     await input.run();
     return { handled: true };
   } catch (error) {
-    input.logger?.warn?.(`[dsh-workbench] 授权本地依赖后仍然失败：${messageOf(error)}`);
+    hostLogOf(input).warn(`授权本地依赖后仍然失败：${messageOf(error)}`);
     return { handled: true, error };
   }
 }

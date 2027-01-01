@@ -7,6 +7,7 @@ import {
   dshRequirementsOf,
 } from '@dsh-workbench/shared/host-internal/runtime';
 import type { BundleIncompatible, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export function updateBlockOf(raw: unknown, problems: readonly string[]): ModuleUpdateBlock | undefined {
   if (problems.length === 0) return undefined;
@@ -88,10 +89,10 @@ export async function latestIfReleaseReady(
       : `unconfirmed|${input.version}|${check.unconfirmed.join('、')}`;
   if (input.holdLog.get(input.pkg) !== line) {
     input.holdLog.set(input.pkg, line);
-    input.logger?.warn?.(
+    hostLogOf(input).warn(
       check.missing.length > 0
-    ? `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这一份发布还不完整（${check.missing.join('、')} 在这个版本上还拉不到）—— 先不提示更新；点「重新检查」可以再探一次。`
-        : `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表没铺开）—— 先不提示更新；稍后或点「重新检查」再探。`,
+        ? `源上已经有 ${input.pkg}@${input.version}，但这一份发布还不完整（${check.missing.join('、')} 在这个版本上还拉不到）—— 先不提示更新；点「重新检查」可以再探一次。`
+        : `源上已经有 ${input.pkg}@${input.version}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表没铺开）—— 先不提示更新；稍后或点「重新检查」再探。`,
     );
   }
   return undefined;

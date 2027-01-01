@@ -1,5 +1,5 @@
 import type { DshClientContext, WorkspaceId } from '@dsh-workbench/shared';
-import { LOCALE_NS, SIDEBAR_CHILD_SLOTS, messageOf } from '@dsh-workbench/shared';
+import { LOCALE_NS, SIDEBAR_CHILD_SLOTS, messageOf, hostLogOf } from '@dsh-workbench/shared';
 import type { WorkspaceSnapshotAdapter } from '@/shared/api/workspace-snapshot';
 import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE } from '@/shared/api/diy';
 import { attemptEntry, guardedEffect } from '@/shared/hooks/runtime/entry-report';
@@ -96,8 +96,7 @@ export function assembleSidebarSeats(input: SidebarSeatsInput): void {
     const title = workspaceSnapshots.workspaces.getSnapshot().items.find((item) => item.workspaceId === workshop.workspaceId)?.title;
     if (title !== undefined && WORKSHOP_PAST_TITLES.includes(title) && title !== WORKSHOP_TITLE) {
       void ctx.workspaces.rename(workshop.workspaceId as WorkspaceId, WORKSHOP_TITLE).catch((error: unknown) => {
-        ctx.logger?.warn?.(
-          `[dsh-workbench] 工坊那一行的旧名字没换成「${WORKSHOP_TITLE}」：${messageOf(error)}`,
+        hostLogOf(ctx).warn(`工坊那一行的旧名字没换成「${WORKSHOP_TITLE}」：${messageOf(error)}`,
         );
       });
     }

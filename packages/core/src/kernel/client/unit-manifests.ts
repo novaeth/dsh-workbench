@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared';
+import { messageOf, logLineOf } from '@dsh-workbench/shared';
 import type { UnitManifest, UnitManifestsPayload } from '@dsh-workbench/shared';
 import { browserTimers, createStore, type TimerFns } from '@/kernel/client/store-kit';
 
@@ -150,7 +150,7 @@ export function createUnitManifests(options: UnitManifestsOptions): UnitManifest
         try {
           listener();
         } catch (error) {
-          console.warn(`[dsh-workbench] 模块清单订阅者报错（不影响其它订阅者）：${String(error)}`);
+          console.warn(logLineOf(`模块清单订阅者报错（不影响其它订阅者）：${String(error)}`));
         }
       });
     },

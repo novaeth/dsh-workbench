@@ -3,6 +3,7 @@ import { basename, join } from 'node:path';
 import { diagnosticsRuns } from '@dsh-workbench/shared/host-internal/data';
 import { appendTextFile, now, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { listLogFiles, readLogTail, type LogFileEntry, type LogRead, type LogReadOptions } from './log-files';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const RUN_LOG_CAP_BYTES = 512 * 1024;
 export const RUN_LOG_KEEP = 20;
@@ -117,8 +118,7 @@ export function createRunLogStore(options: RunLogStoreOptions): RunLogStore {
           bytes += size;
         } catch (error) {
           finished = true;
-          process.emitWarning(
-            `[dsh-workbench] 运行日志写不进去，已停止写这一份：${messageOf(error)}`,
+          process.emitWarning(logLineOf(`运行日志写不进去，已停止写这一份：${messageOf(error)}`),
           );
         }
       };
@@ -131,15 +131,13 @@ export function createRunLogStore(options: RunLogStoreOptions): RunLogStore {
         try {
           appendTextFile(path, `\n${tail}\n`);
         } catch (error) {
-          process.emitWarning(
-            `[dsh-workbench] 运行日志结束时写不进去：${messageOf(error)}`,
+          process.emitWarning(logLineOf(`运行日志结束时写不进去：${messageOf(error)}`),
           );
         }
       };
       return { name, path, append, finish };
     } catch (error) {
-      process.emitWarning(
-        `[dsh-workbench] 运行日志开不了，本次不记：${messageOf(error)}`,
+      process.emitWarning(logLineOf(`运行日志开不了，本次不记：${messageOf(error)}`),
       );
       return noopHandle();
     }

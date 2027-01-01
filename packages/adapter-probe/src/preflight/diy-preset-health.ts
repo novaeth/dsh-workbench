@@ -2,6 +2,7 @@ import { systemTimers, now } from '@dsh-workbench/shared/host-internal/runtime';
 import type { DshAgentPresetRegistry, DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { presetRosterOf } from '@dsh-workbench/shared/host-internal/diy';
 import { DIY_PRESET_ID } from '@dsh-workbench/shared/contract/protocol/diy';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const DIY_UPGRADE_COMMAND = 'npm i -g @deepseek-ai/dsh@latest';
 
@@ -40,11 +41,11 @@ async function noUsableBaseOf(
   for (const problem of roster.problems) {
     if (problem.kind === 'missing' && problem.stage === 'offered') continue;
     if (problem.stage === 'offered') {
-      logger?.warn?.(`[dsh-workbench] 启动检查读官方可派模式名册失败：${problem.detail}`);
+      hostLogOf(logger).warn(`启动检查读官方可派模式名册失败：${problem.detail}`);
       continue;
     }
     if (problem.stage === 'read') {
-      logger?.warn?.(`[dsh-workbench] 启动检查读模式「${problem.id ?? ''}」声明失败：${problem.detail}`);
+      hostLogOf(logger).warn(`启动检查读模式「${problem.id ?? ''}」声明失败：${problem.detail}`);
     }
   }
   if (!roster.ok) return undefined;

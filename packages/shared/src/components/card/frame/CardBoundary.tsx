@@ -8,6 +8,7 @@ import { newCorrId, reportClientFailure } from '../../../lib/client-diag.js';
 import { Note } from '../../feedback/Note.js';
 import { FormActions } from '../../form/layout/FormActions.js';
 import styles from './CardBoundary.module.css';
+import { logLineOf } from '../../../lib/log-line.js';
 
 /**
  * `CardBoundary` 的契约：被守的 unit、重来键与失败回调。
@@ -97,7 +98,7 @@ export class CardBoundary extends Component<CardBoundaryProps, CardBoundaryState
       step: this.props.unit,
       reason,
     });
-    console.error(`[dsh-workbench] 模块 ${this.props.unit} 渲染失败：${reason}`, error);
+    console.error(logLineOf(`模块 ${this.props.unit} 渲染失败：${reason}`), error);
     this.props.onFailure?.(reason);
   }
 

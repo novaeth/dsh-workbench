@@ -16,6 +16,7 @@ import { pollUntil, writeJsonFile } from '@dsh-workbench/shared/host-internal/ru
 import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { DesktopBrowserId, WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { currentHostOs } from './platform.js';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 const BROWSER_IDS = BROWSER_SPECS.map((one) => one.id);
 
@@ -180,7 +181,7 @@ export function createDesktopBrowser(options: {
     if (!(await launch(target))) return { status: 'launch-failed', browser: target };
     if (await waitConnected(waitMs)) {
       save(target);
-      options.logger?.warn?.(`[dsh-workbench] Desktop：已打开 ${specOf(target).label}`);
+      hostLogOf(options).warn(`Desktop：已打开 ${specOf(target).label}`);
       return { status: 'connected', browser: target };
     }
     return { status: 'not-connected', browser: target };

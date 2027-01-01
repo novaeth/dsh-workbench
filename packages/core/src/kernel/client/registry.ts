@@ -1,5 +1,5 @@
 import type { CardView, UnitManifest } from '@dsh-workbench/shared';
-import { cardViewProblemsOf } from '@dsh-workbench/shared';
+import { cardViewProblemsOf, logLineOf } from '@dsh-workbench/shared';
 import type { BoardModule, UnitClientFace } from '@dsh-workbench/shared';
 import type { UnitManifests } from './unit-manifests';
 import { createBoardRegistry, type BoardRegistry } from './board-registry';
@@ -35,8 +35,7 @@ export function toBoardModule(
   if (view !== undefined) {
     const problems = cardViewProblemsOf(view);
     if (problems.length > 0) {
-      console.warn(
-        `[dsh-workbench] ${manifest.id} 的 schema 卡没挂上：${problems.join('；')}`,
+      console.warn(logLineOf(`${manifest.id} 的 schema 卡没挂上：${problems.join('；')}`),
       );
       view = undefined;
     }
@@ -90,7 +89,7 @@ export function createClientUnitRegistry(options: {
 
   function warnRefusal(unit: string, kind: ClientRefusalKind, reasons: readonly string[]): void {
     refusals.push({ unit, kind, reasons });
-    console.warn(`[dsh-workbench] ${unit === '' ? '这个模块' : unit} 的卡片没挂上：${reasons.join('；')}`);
+    console.warn(logLineOf(`${unit === '' ? '这个模块' : unit} 的卡片没挂上：${reasons.join('；')}`));
   }
 
   function takeBackRefusal(unit: string): void {
@@ -205,7 +204,7 @@ export function createClientUnitRegistry(options: {
         try {
           listener();
         } catch (error) {
-          console.warn(`[dsh-workbench] 模块注册的订阅者报错（不影响其它订阅者与这次注册）：${String(error)}`);
+          console.warn(logLineOf(`模块注册的订阅者报错（不影响其它订阅者与这次注册）：${String(error)}`));
         }
       });
     },

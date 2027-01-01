@@ -17,6 +17,7 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { boxOf, numberOr, numberParamOf, optionalTextOf, textParamOf } from './tool-params';
 import { DIAG_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from './tool-descriptor';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 dayjs.extend(utc);
 
@@ -159,7 +160,7 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
         if (disk !== undefined) diskState = 'ok';
       } catch (error) {
         diskError = messageOf(error);
-        ctx.logger?.warn?.(`[dsh-workbench] 读诊断记录失败：${diskError}`);
+        hostLogOf(ctx).warn(`读诊断记录失败：${diskError}`);
       }
       const historyHost = view === 'current' ? current : asked.host;
       const history = disk === undefined
@@ -178,7 +179,7 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
         preflight = preflightEvidenceOf(readPreflightSnapshot(root), root);
       } catch (error) {
         preflightError = messageOf(error);
-        ctx.logger?.warn?.(`[dsh-workbench] 读启动检查快照失败：${preflightError}`);
+        hostLogOf(ctx).warn(`读启动检查快照失败：${preflightError}`);
       }
       const health = portOf(ctx, UNIT_HEALTH_SERVICE);
       let refusals: UnitManifestRefusal[] = [];
@@ -187,7 +188,7 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
         refusals = health === undefined ? [] : [...health.refusals()];
       } catch (error) {
         refusalsError = messageOf(error);
-        ctx.logger?.warn?.(`[dsh-workbench] 读模块拒收失败：${refusalsError}`);
+        hostLogOf(ctx).warn(`读模块拒收失败：${refusalsError}`);
       }
       const all = mergedOf(ring, history, view !== 'other');
       const matching = all.filter((one) => matchOf(one, asked));

@@ -1,6 +1,7 @@
 import type { DshHostContext, DshSystemPrompt } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { toolScopeContextOf } from '../tool/tool-scope';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface PromptSectionOptions {
   readonly name: string;
@@ -28,7 +29,7 @@ export function registerPromptText(
 export function registerPromptSection(ctx: DshHostContext, options: PromptSectionOptions): () => void {
   const systemPrompt = ctx.get('systemPrompt') as DshSystemPrompt | undefined;
   if (systemPrompt?.section === undefined) {
-    ctx.logger?.info?.(`[dsh-workbench] ${options.absent}`);
+    hostLogOf(ctx).info(`${options.absent}`);
     return () => {};
   }
   const visible = options.visible ?? (() => true);
@@ -44,7 +45,7 @@ export function registerPromptSection(ctx: DshHostContext, options: PromptSectio
       },
     });
   } catch (error) {
-    ctx.logger?.warn?.(`[dsh-workbench] ${options.failed}：${String(error)}`);
+    hostLogOf(ctx).warn(`${options.failed}：${String(error)}`);
     return () => {};
   }
 }

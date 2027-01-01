@@ -42,9 +42,11 @@ import type { AgentsLookup } from '@/shared/api/host/unit/notice';
 import { createHostActions, createPanelStateStore, toolUnits, createValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import { createFlowAgentGateway } from '@/shared/api/host/flow/agent';
 import { workbenchStateHost } from '@/modules/panels';
-import { warn, asArgs } from '@/shared/api/host/host/host-args';
+import { warn } from '@/shared/api/host/host/host-log';
+import { asArgs } from '@/shared/api/host/host/host-args';
 import { capabilityHandler, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { CAPABILITY_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface HostSeatInput {
   readonly ctx: DshHostContext;
@@ -202,7 +204,7 @@ export function assembleHostSeat(input: HostSeatInput) {
     lifecycle.sync(units.all());
   };
   if (seam === undefined) {
-    ctx.logger?.warn?.('[dsh-workbench] 没有 shell 服务：需要执行缝的模块会降级');
+    hostLogOf(ctx).warn('没有 shell 服务：需要执行缝的模块会降级');
   } else {
     if (probePort !== undefined) {
       try {
@@ -239,7 +241,7 @@ export function assembleHostSeat(input: HostSeatInput) {
   ensurePreflightRoute(routes, {
     ...(runtimeCheck === undefined ? {} : { check: () => runtimeCheck(ctx) }),
     ...(runtimeProfile === null ? {} : { label: runtimeProfile.label }),
-    log: (message) => warn(ctx, `[dsh-workbench] 预检：${message}`),
+    log: (message) => warn(ctx, `预检：${message}`),
   });
 
   sync();

@@ -1,4 +1,4 @@
-import { apiGet } from '@dsh-workbench/shared';
+import { apiGet, logLineOf } from '@dsh-workbench/shared';
 import type { DshObservable, EnvironmentView, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { WORKSPACE_FOLDERS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
@@ -18,7 +18,7 @@ export interface WorkspaceSnapshotAdapterOptions extends WorkspaceSnapshotSource
 }
 
 function warnReadFailure(error: unknown): void {
-  console.warn('[dsh-workbench] 读取工作区文件夹失败，界面继续用官方路径', error);
+  console.warn(logLineOf('读取工作区文件夹失败，界面继续用官方路径'), error);
 }
 
 async function readWorkspaceFolderPaths(): Promise<WorkspaceFolderPathsPayload | undefined> {

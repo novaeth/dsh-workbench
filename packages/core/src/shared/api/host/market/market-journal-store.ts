@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeTextFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
 import { createMarketJournal, type MarketJournal } from './market-journal';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface MarketJournalStore {
   readonly journal: MarketJournal;
@@ -21,7 +22,7 @@ export function createMarketJournalStore(root: string): MarketJournalStore {
     try {
       store.restore(readFileSync(path, 'utf8'));
     } catch (error) {
-      console.warn('[dsh-workbench] market journal unreadable', error);
+      console.warn(logLineOf('market journal unreadable'), error);
       store.markUnreadable(messageOf(error));
     }
   }
@@ -37,7 +38,7 @@ export function createMarketJournalStore(root: string): MarketJournalStore {
         store.prune();
       })
       .catch((error) => {
-        console.warn('[dsh-workbench] market journal write failed', error);
+        console.warn(logLineOf('market journal write failed'), error);
       });
   });
   return {

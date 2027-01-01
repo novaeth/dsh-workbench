@@ -12,6 +12,7 @@ import {
   type MigrationRunResult,
 } from '@/shared/api/host/migrate/migrate-workbench';
 import { dismissFollowUp } from '@/shared/api/host/migrate/follow-up-dismiss';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 export type { WorkbenchFollowUpDeps } from './market-runtime';
 
 export const UNPROBED_VERSION_PROBLEM =
@@ -166,14 +167,13 @@ export async function updateWorkbenchOnce(
     },
     (message: string) => {
       failure = message;
-      deps.logger?.warn?.(`[dsh-workbench] ${message}`);
+      hostLogOf(deps).warn(`${message}`);
     },
   );
   if (!started.started) {
     throw new Error(failure === '' ? '工作台更新没有开始；稍后重试。' : failure);
   }
-  deps.logger?.info?.(
-    `[dsh-workbench] 自更新交给外部执行器（${started.paths.planFile}）：${read.version} → ${askedLatest}，本次操作不删除自己那一行`,
+  hostLogOf(deps).info(`自更新交给外部执行器（${started.paths.planFile}）：${read.version} → ${askedLatest}，本次操作不删除自己那一行`,
   );
   return {
     change: {

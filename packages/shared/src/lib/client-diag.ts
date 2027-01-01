@@ -1,4 +1,5 @@
 import { API_PREFIX } from '../config/constants.js';
+import { logLineOf } from './log-line.js';
 
 const CORR_BYTES = 4;
 
@@ -30,6 +31,6 @@ export function reportClientFailure(input: {
       ...(reason === undefined ? {} : { reason }),
     }),
   }).catch((error: unknown) => {
-    console.warn(`[dsh-workbench] 客户端失败没上报：${String(error)}`);
+    console.warn(logLineOf(`客户端失败没上报：${String(error)}`));
   });
 }

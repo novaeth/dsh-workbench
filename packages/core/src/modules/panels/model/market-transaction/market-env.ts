@@ -3,6 +3,7 @@ import { needsOf } from '@dsh-workbench/shared/host-internal/unit';
 import { buildSupplyIndex, pluginRetentionOf } from '@dsh-workbench/shared/host-internal/supply';
 import { pluginKeptOf, pluginKeptText, type PluginKept, type PluginReferences } from '../publish/plugin-actions';
 import type { PluginLedger } from '../publish/plugin-ledger';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface EnvDropper {
   usersOf(plugin: string, except?: string, roster?: readonly UnitManifest[]): string[];
@@ -95,12 +96,12 @@ export function createEnvDropper(options: {
             by: users,
             unreadable: referencesOf().unreadable,
           });
-          logger?.info?.(`[dsh-workbench] ${pluginKeptText(reason)}`);
+          hostLogOf(logger).info(`${pluginKeptText(reason)}`);
           continue;
         }
         if (!unknown && !onMachine.has(need.name)) continue;
         if (index.entryOf('extension', need.name)?.conflicted === true) {
-          logger?.warn?.(`[dsh-workbench] ${need.name} 的来源声明有冲突，按插件名卸`);
+          hostLogOf(logger).warn(`${need.name} 的来源声明有冲突，按插件名卸`);
         }
         await removePlugin(need);
       }
@@ -125,7 +126,7 @@ export function createEnvDropper(options: {
         }
         if (options.removeReleaseBin === undefined) continue;
         if (await options.removeReleaseBin(need.name)) {
-          logger?.info?.(`[dsh-workbench] 收回了发布产物 ${need.name}`);
+          hostLogOf(logger).info(`收回了发布产物 ${need.name}`);
         }
       }
 
@@ -139,7 +140,7 @@ export function createEnvDropper(options: {
         const present = state !== undefined && state.status !== 'missing';
         if (state !== undefined && !present) continue;
         if (index.entryOf('lib', need.name)?.conflicted === true) {
-          logger?.warn?.(`[dsh-workbench] ${need.name} 的来源声明有冲突，按库名卸`);
+          hostLogOf(logger).warn(`${need.name} 的来源声明有冲突，按库名卸`);
         }
         options.beforeLibCommand?.();
         try {

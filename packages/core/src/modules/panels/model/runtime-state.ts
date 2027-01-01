@@ -8,6 +8,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { providePort } from '@/kernel/host/host-ports';
 import { createGatePassStore, type GatePassStore } from './diy/diy-gate';
 import { createRecordSession, type RecordSession } from './diy-record/diy-record-tab';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const WORKBENCH_STATE = 'workbenchRuntimeState';
 
@@ -43,7 +44,7 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
     try {
       run();
     } catch (error) {
-      options.logger?.warn?.(`[dsh-workbench] 卸载时${what}失败：${messageOf(error)}`);
+      hostLogOf(options).warn(`卸载时${what}失败：${messageOf(error)}`);
     }
   };
   lifetime.onDispose(() => {

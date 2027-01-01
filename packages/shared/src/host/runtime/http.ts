@@ -18,6 +18,7 @@ import { WorkbenchDataError } from '../data/data-error.js';
 import { writeResultForClient } from './fs/write-result.js';
 import type { DiagRecorder } from './diag/diag-records.js';
 import { firstLineOfText } from './diag/diag-text.js';
+import { hostLogOf } from '../../lib/log-line.js';
 
 export type RouteHandler<Result = unknown> = (search: URLSearchParams) => Promise<Result> | Result;
 
@@ -69,7 +70,7 @@ function registerJsonChannel(ctx: DshHostContext, options: JsonChannelOptions): 
       try {
         payload = raw === '' ? {} : JSON.parse(raw);
       } catch (error) {
-        ctx.logger?.warn?.(`[dsh-workbench] ${what}请求体不是 JSON：${messageOf(error)}`);
+        hostLogOf(ctx).warn(`${what}请求体不是 JSON：${messageOf(error)}`);
         sendJson(res, 400, errorBody('bad-json', '请求体不是 JSON'));
         return;
       }
@@ -236,7 +237,7 @@ export function registerApi(ctx: DshHostContext, routes: RouteTable, diag?: Diag
           sendJson(res, 200, failureResponse(payload, corrId));
           return;
         }
-        ctx.logger?.warn?.(`[dsh-workbench] 路由 ${route} 失败：${String(error)}`);
+        hostLogOf(ctx).warn(`路由 ${route} 失败：${String(error)}`);
         sendJson(res, 500, failureResponse(payload, corrId));
       }
     },
@@ -265,8 +266,7 @@ export function registerProvision(
       } catch (error) {
         log?.bump(provisionFacts(provision, request));
         const target = request[provisionTargetOf(request.action)] ?? '';
-        ctx.logger?.warn?.(
-          `[dsh-workbench] provision ${request.action} ${target} 失败：${messageOf(error)}`,
+        hostLogOf(ctx).warn(`provision ${request.action} ${target} 失败：${messageOf(error)}`,
         );
         sendJson(
           res,
@@ -331,7 +331,7 @@ function registerPost(
         sendJson(res, 200, withDiagCorrId(body, corrId));
       } catch (error) {
         const payloadError = toErrorPayload(error);
-        ctx.logger?.warn?.(`[dsh-workbench] ${requested} 失败：${String(error)}`);
+        hostLogOf(ctx).warn(`${requested} 失败：${String(error)}`);
         const corrId = diagCorrIdOf(diag, {
           route: requested,
           ...(resource.unit === undefined ? {} : { unit: resource.unit }),

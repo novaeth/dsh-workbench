@@ -6,6 +6,7 @@ import type { ToolRunContext } from '@dsh-workbench/shared/host-internal/unit';
 import { folderContainingPath, workspaceDirectoryRootOf, workspaceFoldersOf } from '@dsh-workbench/shared/host-internal/workspace';
 import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host-internal/unit';
 import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface SessionWorkspace {
   readonly root: string;
@@ -32,7 +33,7 @@ interface EnvironmentFolders {
 }
 
 function warnOf(ctx: DshHostContext, message: string, error: unknown): void {
-  ctx.logger?.warn?.(`[dsh-workbench] ${message}：${messageOf(error)}`);
+  hostLogOf(ctx).warn(`${message}：${messageOf(error)}`);
 }
 
 function sessionIdParam(sessionId: string | null | undefined): RegisteredSessionId | undefined {

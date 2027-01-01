@@ -1,6 +1,6 @@
 import type { MarketActionPayload, MarketJournalSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
-import { systemTimers, type ClockTimerFns } from '@dsh-workbench/shared';
+import { systemTimers, type ClockTimerFns, logLineOf } from '@dsh-workbench/shared';
 import type { Translate } from '@dsh-workbench/shared';
 import { factChannel } from '@/shared/hooks/data/fact-transport';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
@@ -169,7 +169,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
             try {
               return { item, outcome: outcomeOf(await deps.query(item.record.requestId)) };
             } catch (error) {
-              console.warn('[dsh-workbench] 市场动作对账没查成，按退避重试', error);
+              console.warn(logLineOf('市场动作对账没查成，按退避重试'), error);
               return { item, outcome: { kind: 'unreadable' } as const };
             }
           }),

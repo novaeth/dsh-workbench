@@ -15,6 +15,7 @@ import {
 import { PROFILE_DIR_UNREADABLE, profileManifestOf } from '@dsh-workbench/shared/host-internal/profile';
 import { readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { SHELL_PACKAGE } from '@dsh-workbench/shared/host-internal/shell';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface SidebarEditionDeps {
   readonly profileDir: string | null;
@@ -83,7 +84,7 @@ function selectedBundles(profileDir: string): readonly string[] | undefined {
 function rowDisabled(text: string, id: string, warn?: (message: string) => void): boolean {
   const read = readPatchDocument(lf(text));
   if (!read.ok) {
-    warn?.(`[dsh-workbench] cordis.patch.yml 读不了，先不动左栏：${read.reason}`);
+    warn?.(logLineOf(`cordis.patch.yml 读不了，先不动左栏：${read.reason}`));
     return false;
   }
   return read.document.blockDisabled(id);
@@ -125,13 +126,13 @@ export function mountSidebarEdition(ctx: DshHostContext, deps: SidebarEditionDep
   try {
     reapplySidebarEdition(deps);
   } catch (error) {
-    deps.warn?.(`[dsh-workbench] 左栏偏好没能写回 profile：${String(error)}`);
+    deps.warn?.(logLineOf(`左栏偏好没能写回 profile：${String(error)}`));
   }
   ctx.effect(() => () => {
     try {
       releaseSidebarEdition(deps);
     } catch (error) {
-      deps.warn?.(`[dsh-workbench] 被禁用时没能把左栏还回 dsh：${String(error)}`);
+      deps.warn?.(logLineOf(`被禁用时没能把左栏还回 dsh：${String(error)}`));
     }
   }, `${PLUGIN_ID}: 被禁用时把左栏还给 dsh`);
   return deps;

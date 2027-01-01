@@ -2,6 +2,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { encodeRef, scanMarkers, type ContextRef } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ContextRenderer } from '@dsh-workbench/shared/host-internal/unit';
 import { noticeMessage } from '../unit/notice';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const CONTEXT_SOURCE_KIND = 'workbench';
 
@@ -58,7 +59,7 @@ export function installContextInject(options: {
             messages: [...decision.messages, ...(extra as typeof decision.messages)],
           };
     } catch (error) {
-      options.ctx.logger?.warn?.(`[dsh-workbench] 对话引用注入失败：${String(error)}`);
+      hostLogOf(options.ctx).warn(`对话引用注入失败：${String(error)}`);
       return decision;
     }
   });
@@ -101,7 +102,7 @@ export function createContextInjector(options: {
         try {
           text = await render(ref);
         } catch (error) {
-          options.logger?.warn?.(`[dsh-workbench] 渲染对话引用失败：${String(error)}`);
+          hostLogOf(options).warn(`渲染对话引用失败：${String(error)}`);
           text = `工作台引用（${encodeRef(ref)}）渲染失败：${String(error)}。先确认左栏已选中项目后重试；仍失败就把这条错误原样转给用户。`;
         }
         if (text !== '') texts.push(text);

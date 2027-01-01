@@ -25,6 +25,7 @@ import {
 } from './config';
 import { PANELS_MODULE_ID } from '../unit';
 import { usableOf } from './policy/panel-visibility';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export { PANELS_MODULE_ID };
 
@@ -137,7 +138,7 @@ export function createPanelsService(options: {
       try {
         listener();
       } catch (error) {
-        logger?.warn?.(`[dsh-workbench] 面板配置订阅者报错：${String(error)}`);
+        hostLogOf(logger).warn(`面板配置订阅者报错：${String(error)}`);
       }
     }
   }

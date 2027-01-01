@@ -27,6 +27,7 @@ import {
   pluginToolSession,
   pluginToolWrites,
 } from './plugin-tools.js';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface PluginUnitRow {
   readonly plugin: string;
@@ -226,7 +227,7 @@ function faceOf(
     mount(deps): UnitMountResult {
       const tools = deps.ctx.get('tools') as DshToolRegistry | undefined;
       if (tools === undefined) {
-        deps.logger?.info?.(`[dsh-workbench] 没有 tools 服务，跳过 ${unit.plugin} 的命令工具注册`);
+        hostLogOf(deps).info(`没有 tools 服务，跳过 ${unit.plugin} 的命令工具注册`);
         return { routes: {}, registerTools: () => [] };
       }
       const opencli = opencliFor(unit.plugin);
@@ -313,7 +314,7 @@ export function createPluginUnits(options: PluginUnitsOptions): PluginUnits {
   function note(problem: string): void {
     if (mountProblems.has(problem)) return;
     mountProblems.add(problem);
-    options.logger?.warn?.(`[dsh-workbench] ${problem}`);
+    hostLogOf(options).warn(`${problem}`);
   }
 
   function snapshot(): PluginUnitReport {
@@ -325,7 +326,7 @@ export function createPluginUnits(options: PluginUnitsOptions): PluginUnits {
     const text = [...problems].sort().join('\n');
     if (text === '' || text === warned) return;
     warned = text;
-    options.logger?.warn?.(`[dsh-workbench] opencli 插件命令面：\n${text}`);
+    hostLogOf(options).warn(`opencli 插件命令面：\n${text}`);
   }
 
   async function run(_force: boolean): Promise<PluginUnitReport> {
@@ -364,7 +365,7 @@ export function createPluginUnits(options: PluginUnitsOptions): PluginUnits {
       if (now - lastTouch < PROBE_TTL_MS) return;
       lastTouch = now;
       void refresh().catch((error: unknown) => {
-        options.logger?.warn?.(`[dsh-workbench] 探 opencli 插件命令面时抛了错：${String(error)}`);
+        hostLogOf(options).warn(`探 opencli 插件命令面时抛了错：${String(error)}`);
       });
     },
     report: () => snapshot(),

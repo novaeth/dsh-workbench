@@ -37,6 +37,7 @@ import {
   seedWorkbenchToolchain,
   workshopSeedPlan,
 } from '@dsh-workbench/adapter-probe';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export function runtimePathDirs(
   paths: ReturnType<typeof runtimeSeedPaths>,
@@ -230,7 +231,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
       try {
         const upgraded = upgradeLegacyOpencliPlugins();
         if (upgraded.linked.length > 0) {
-          log(`[dsh-workbench] 旧插件已并入用户 adapter 站点：${upgraded.linked.join('、')}`);
+          log(logLineOf(`旧插件已并入用户 adapter 站点：${upgraded.linked.join('、')}`));
         }
       } catch (error) {
         log(`旧插件升级没做成：${String(error)}`);

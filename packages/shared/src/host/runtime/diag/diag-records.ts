@@ -12,6 +12,7 @@ import {
   type DiagFilter,
   type DiagLevel,
 } from '../../../contract/blocker.js';
+import { logLineOf } from '../../../lib/log-line.js';
 
 export type { DiagFilter } from '../../../contract/blocker.js';
 
@@ -155,8 +156,7 @@ export function createDiagRecorder(options: DiagRecorderOptions = {}): DiagRecor
         listener(record);
       } catch (error) {
         listeners.delete(listener);
-        process.emitWarning(
-          `[dsh-workbench] 诊断记录的订阅者抛错了，已把它移除：${messageOf(error)}`,
+        process.emitWarning(logLineOf(`诊断记录的订阅者抛错了，已把它移除：${messageOf(error)}`),
         );
       }
     }

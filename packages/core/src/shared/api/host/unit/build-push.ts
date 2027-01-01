@@ -8,6 +8,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { BuildPush } from '@dsh-workbench/shared/host-internal/unit';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { createBuildApplier, installedBuildTargets, type BuildApplyOutcome } from './unit-builds';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 const KEEP_FILE = '.keep';
 
@@ -112,11 +113,7 @@ export interface BuildPushMountOptions {
 }
 
 export function mountBuildPush(options: BuildPushMountOptions): void {
-  const host = options.ctx.logger;
-  const logger =
-    host === undefined
-      ? undefined
-      : { warn: (message: string) => host.warn?.(`[dsh-workbench] ${message}`) };
+  const logger = options.ctx.logger === undefined ? undefined : hostLogOf(options.ctx);
   const applier = createBuildApplier({
     targets: () => installedBuildTargets(options.profileDir, (message) => logger?.warn?.(message)),
     apply: options.apply,

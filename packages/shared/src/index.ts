@@ -127,6 +127,7 @@ export * from './lib/install-outcome.js';
 export * from './lib/install-spec-source.js';
 export * from './lib/lifetime.js';
 export * from './lib/localized.js';
+export * from './lib/log-line.js';
 export * from './lib/loose-json.js';
 export * from './lib/market-activity-outcome.js';
 export * from './lib/market-entry-filter.js';

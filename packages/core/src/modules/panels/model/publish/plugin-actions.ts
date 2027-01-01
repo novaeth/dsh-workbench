@@ -19,6 +19,7 @@ export type PluginUpdateOptions = SupplyInstallOptions;
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 import type { PluginLedger } from './plugin-ledger';
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface PluginReferences {
   readonly trustworthy: boolean;
@@ -162,7 +163,7 @@ export function createPluginActions(options: {
         run: (line) => runAll([{ kind: 'run', line }], runOptions),
         runAll: (steps) => runAll(steps, runOptions),
       });
-      logger?.info?.(`[dsh-workbench] 把 ${entry.package} 更新到 ${latest}`);
+      hostLogOf(logger).info(`把 ${entry.package} 更新到 ${latest}`);
       return { name: pluginNameOf(entry, pluginFilesOf()) ?? entry.name ?? entry.package };
     },
 
@@ -172,7 +173,7 @@ export function createPluginActions(options: {
       ledger.release(key);
       const decision = decide(entry, false);
       if (decision.act === 'keep') {
-        logger?.info?.(`[dsh-workbench] ${pluginKeptText(decision.kept)}`);
+        hostLogOf(logger).info(`${pluginKeptText(decision.kept)}`);
         return {
           removed: false,
           ...(decision.plugin === undefined ? {} : { name: decision.plugin }),
@@ -185,7 +186,7 @@ export function createPluginActions(options: {
         uninstallOptions?.report,
       );
       ledger.drop(key);
-      logger?.info?.(`[dsh-workbench] ${pluginRemovedText(key)}`);
+      hostLogOf(logger).info(`${pluginRemovedText(key)}`);
       return { removed: true, name: decision.plugin };
     },
 
@@ -199,12 +200,12 @@ export function createPluginActions(options: {
         try {
           await removeFiles(decision.plugin, entry.local === true ? '' : entry.package);
         } catch (error) {
-          logger?.warn?.(`[dsh-workbench] 清理 ${entry.package} 失败：${String(error)}`);
+          hostLogOf(logger).warn(`清理 ${entry.package} 失败：${String(error)}`);
           continue;
         }
         ledger.drop(entry.package);
         removed.push(entry.package);
-        logger?.info?.(`[dsh-workbench] ${pluginSweptText(entry.package)}`);
+        hostLogOf(logger).info(`${pluginSweptText(entry.package)}`);
       }
       return removed;
     },

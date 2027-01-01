@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { SessionStatusSnapshot, SessionsSnapshot, WorkspaceView, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { UNGROUPED_GROUP_ID, attentionSessionIdOf, currentSessionId, sessionRows, type LongTaskPresence } from '@/modules/sessions';
 import { createLifetime, createListeners, type LifetimeTicket } from '@/kernel/client/store-kit';
+import { logLineOf } from '@dsh-workbench/shared';
 
 export interface WorkspaceIntakeInput {
   readonly items: WorkspaceSnapshot['items'];
@@ -141,7 +142,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
         publish({ stage: 'idle', createFailed: false, installationPrompt: null });
         return false;
       }
-      console.warn('[dsh-workbench] 工作区添加失败', error);
+      console.warn(logLineOf('工作区添加失败'), error);
       if (current(token)) publish({ stage: 'creating', createFailed: true, installationPrompt: null });
       return false;
     } finally {
@@ -160,7 +161,7 @@ export function createWorkspaceIntake(read: () => WorkspaceIntakeInput): Workspa
       }
       return await createAt(token, path, onCreated);
     } catch (error) {
-      console.warn('[dsh-workbench] 目录选择失败', error);
+      console.warn(logLineOf('目录选择失败'), error);
       if (current(token)) publish({ stage: 'idle', createFailed: false, installationPrompt: null });
       return false;
     }

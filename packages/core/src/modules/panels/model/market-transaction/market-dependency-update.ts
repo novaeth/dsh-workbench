@@ -10,6 +10,7 @@ import type { MarketWriteRuntime } from './market-runtime';
 import type { InstallRunOptions } from './market-install-run';
 import type { ActionProgressReport, SupplyInstallOptions } from './market-types';
 import { releaseBinOf } from './market-needs-run';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export interface DependencyRowInput {
   readonly capabilityOf: (unit: string, force?: boolean) => Promise<UnitCapability>;
@@ -32,7 +33,7 @@ async function updateReleaseBin(
   if (installRelease === undefined) {
     throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
   }
-  runtime.logging.logger?.info?.(`[dsh-workbench] 重装发布产物：${need.name}`);
+  hostLogOf(runtime.logging).info(`重装发布产物：${need.name}`);
   await installRelease(need, input.targetVersion);
   await input.reprobe?.();
   return input.snapshot();
@@ -81,7 +82,7 @@ export async function updateDependencyRow(
   }
   const behind = dependencyStillBehind(target, after);
   if (behind !== undefined) throw new Error(`更新命令已完成，但还差一步：${behind}`);
-  logger?.info?.(`[dsh-workbench] 已更新依赖 ${target.id}`);
+  hostLogOf(logger).info(`已更新依赖 ${target.id}`);
   return input.snapshot();
 }
 

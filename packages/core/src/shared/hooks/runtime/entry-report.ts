@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared';
+import { messageOf, LOG_PREFIX } from '@dsh-workbench/shared';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 export interface EntryIssue {
   readonly label: string;
@@ -26,7 +26,7 @@ export function entryReportLine(
   version: string | undefined = runtimeVersionOf(),
 ): string {
   const fields = version === undefined ? [label, reason] : [label, version, reason];
-  return `[dsh-workbench] 客户端入口${kind}：${fields.join(' / ')}`;
+  return `${LOG_PREFIX} 客户端入口${kind}：${fields.join(' / ')}`;
 }
 
 export interface EntryReportRuntime {

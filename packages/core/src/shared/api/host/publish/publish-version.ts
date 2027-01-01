@@ -25,6 +25,7 @@ import {
 import { modulesIn, readDesignOfModule } from '../diy/diy-modules';
 import { readMarketSourcesConfig, type MarketSourcesConfigSnapshot } from '../market/market-sources-config';
 import { marketIndexDirIn, marketSourcePathsOf } from '../market/market-source-cache';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
 
@@ -102,7 +103,7 @@ function sourceMarketOf(source: MarketSourceConfig, root: string): {
     const published = readPublishedMarket({ worktree, sourcePath: source.path });
     return { indexPath: published.indexPath, index: published.index };
   } catch (error) {
-    console.warn('[dsh-workbench] 本地市场索引读不出来，按未发布处理', error);
+    console.warn(logLineOf('本地市场索引读不出来，按未发布处理'), error);
     return { indexPath: marketIndexDirIn(source), index: undefined };
   }
 }
@@ -117,7 +118,7 @@ export function resolveDeps(deps: PublishReadinessDeps): ResolvedDeps {
         try {
           return readFileSync(file, 'utf8');
         } catch (error) {
-          console.warn('[dsh-workbench] 发布就绪：清单文件读不出来', file, error);
+          console.warn(logLineOf('发布就绪：清单文件读不出来'), file, error);
           return undefined;
         }
       }),

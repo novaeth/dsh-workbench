@@ -24,6 +24,7 @@ import type {
   MarketWriteFace,
 } from '@/shared/api/host/market/market-journal';
 import { sharedTargetLandedOf } from './market-verify';
+import { logLineOf } from '@dsh-workbench/shared/host-internal/text';
 
 export const LANDING_BACKOFF_MS = [800, 2000, 5000, 10000, 30000, 60000] as const;
 export const LANDING_MAX_ATTEMPTS = 20;
@@ -346,7 +347,7 @@ export function createMarketLanding(
     try {
       current = await readFacts();
     } catch (error) {
-      console.warn('[dsh-workbench] market landing read failed', error);
+      console.warn(logLineOf('market landing read failed'), error);
       journal.landing.conclude(attempts.map((read) => ({ read, outcome: 'unchecked' as const })));
       return;
     }
@@ -403,7 +404,7 @@ export function createMarketLanding(
       current = await readFacts();
       result = await readVerify(verify, pending);
     } catch (error) {
-      console.warn('[dsh-workbench] market verification failed', error);
+      console.warn(logLineOf('market verification failed'), error);
       try {
         await journal.reads.track(
           { purpose: 'verification', scope: { mode: 'targets', targets: pending } },

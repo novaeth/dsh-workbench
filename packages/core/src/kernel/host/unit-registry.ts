@@ -4,6 +4,7 @@ import { UNITS_SERVICE, effectiveNeedsOf, readDeclaration } from '@dsh-workbench
 import { corePeerVerdictOf } from '@dsh-workbench/shared/host-internal/runtime';
 import type { UnitDeclarationSource } from '@dsh-workbench/shared/host-internal/supply';
 import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host-internal/unit';
+import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 
 export type UnitSource =
   | { readonly kind: 'package'; readonly pkg: string }
@@ -69,11 +70,10 @@ function warnCorePeer(
   if (peer === '' || options.workbenchVersion === undefined) return;
   const verdict = corePeerVerdictOf(peer, options.workbenchVersion);
   if (verdict === 'unsatisfied') {
-    options.logger?.warn?.(
-      `[dsh-workbench] ${source.pkg} 要求工作台 ${peer}，当前 ${options.workbenchVersion} —— 仍然挂载，但可能有功能缺失`,
+    hostLogOf(options).warn(`${source.pkg} 要求工作台 ${peer}，当前 ${options.workbenchVersion} —— 仍然挂载，但可能有功能缺失`,
     );
   } else if (verdict === 'malformed') {
-    options.logger?.warn?.(`[dsh-workbench] ${source.pkg} 的 @dsh-workbench/core peer 范围读不懂：${peer}`);
+    hostLogOf(options).warn(`${source.pkg} 的 @dsh-workbench/core peer 范围读不懂：${peer}`);
   }
 }
 
@@ -147,8 +147,7 @@ export function createUnitRegistry(options: {
       const unit = typeof face?.unit === 'string' ? face.unit.trim() : '';
       const refuse = (pkg: string | undefined, reasons: readonly string[]) => {
         refusals.push({ unit, ...(pkg === undefined ? {} : { pkg }), reasons });
-        options.logger?.warn?.(
-          `[dsh-workbench] ${pkg ?? '这个模块'}没挂上（unit ${unit === '' ? '没写' : unit}）：${reasons.join('；')}`,
+        hostLogOf(options).warn(`${pkg ?? '这个模块'}没挂上（unit ${unit === '' ? '没写' : unit}）：${reasons.join('；')}`,
         );
         notify();
         return () => {};
