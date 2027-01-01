@@ -1689,3 +1689,4 @@ pnpm run check:gates:target
 | ADR-0444 | `packages/core/src/modules/panels/model/tools/tool-surface.ts`、`tool-descriptor.ts`、相关测试 | 删除 bindDescriptor 强转与 PanelsToolRuntimeDeps 死类型；registerPanelsToolFamilies 并入 registerPanelsToolSurface 可选族过滤；diy 分槽统一走具名槽 |
 | ADR-0445 | `packages/shared/src/host/flow/cursor.ts`、`check.ts`、`types.ts` | flow 横切字段词表由 as const 元组派生，`FLOW_SHAPE_FIELDS` 改真值表；`FlowStepPolicy` 片段接口供步骤与校验共用 |
 | ADR-0446 | `packages/shared/src/host/platform/ops/shell-text.ts`、`index-workspace-base.ts`、`pack-files.mjs`、`diy-build.ts`、`market-source-cache.ts` | 输出截尾统一走 `outputTailOf(text, options)` 单一参数表：行数、连接符、裁剪范围与是否去空行显式声明；`tailLines` 与五处局部 tail helper 均委托同一实现 |
+| ADR-0447 | `packages/shared/src/host/runtime/http.ts` | POST 通道统一走 `registerJsonChannel` 请求壳：方法检查、有界读体、JSON 解析、413/400 错误码与文案一处实现；provision 与 prefs/actions/panel-state/diy 通道共用，读通道共用失败体组装 |

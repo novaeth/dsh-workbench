@@ -549,3 +549,34 @@ describe('registerActions（动作：POST /workbench/api/actions/<resource>）',
     expect(wrongMethod.state.statusCode).toBe(405);
   });
 });
+
+describe('JSON 通道统一请求壳（payload 上限与坏 JSON）', () => {
+  function routeOf() {
+    const registered: Array<{ handler: (req: unknown, res: unknown) => Promise<void> }> = [];
+    const ctx = { webServer: { register: (options: { handler: (req: unknown, res: unknown) => Promise<void> }) => { registered.push(options); return () => {}; } } } as never;
+    registerProvision(ctx, { handle: () => ({ ok: true }) } as never);
+    return registered[0]!;
+  }
+  function exchange(raw: string) {
+    const chunks = [Buffer.from(raw)];
+    let done = false;
+    const req = {
+      method: 'POST',
+      [Symbol.asyncIterator]: () => ({ next: async () => (done ? { value: undefined, done: true } : ((done = true), { value: chunks[0], done: false })) }),
+    };
+    const res = { statusCode: 0, headers: {} as Record<string, string>, body: '', setHeader() {}, end(chunk: string) { this.body = chunk; } };
+    return { req, res };
+  }
+  it('坏 JSON 两扇门同一份 400 码与文案', async () => {
+    const { req, res } = exchange('{坏的');
+    await routeOf().handler(req, res);
+    expect(res.statusCode).toBe(400);
+    expect((JSON.parse(res.body).error as { code: string; message: string })).toEqual({ code: 'bad-json', message: '请求体不是 JSON' });
+  });
+  it('超过 8KB 两扇门同一份 413 码与文案', async () => {
+    const { req, res } = exchange(JSON.stringify({ pad: 'x'.repeat(9000) }));
+    await routeOf().handler(req, res);
+    expect(res.statusCode).toBe(413);
+    expect((JSON.parse(res.body).error as { code: string; message: string })).toEqual({ code: 'payload-too-large', message: '请求体过大' });
+  });
+});

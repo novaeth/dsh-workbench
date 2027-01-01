@@ -21,7 +21,7 @@ export type RouteHandler<Result = unknown> = (search: URLSearchParams) => Promis
 
 export type RouteTable = Record<string, RouteHandler>;
 
-const MAX_PREFS_BODY_BYTES = 8 * 1024;
+const DEFAULT_JSON_BODY_BYTES = 8 * 1024;
 
 const PROVISION_FACTS = ['capability', 'panels'] as const;
 
@@ -35,6 +35,46 @@ function sendJson(res: DshResponse, status: number, body: unknown): void {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('cache-control', 'no-store');
   res.end(JSON.stringify(body));
+}
+
+function errorBody(code: string, message: string): { readonly ok: false; readonly error: { readonly code: string; readonly message: string } } {
+  return { ok: false, error: { code, message } };
+}
+
+interface JsonChannelOptions {
+  readonly prefix: string;
+  readonly what: string;
+  readonly maxBytes?: number | undefined;
+  onPayload(payload: unknown, requested: string, res: DshResponse): Promise<void> | void;
+}
+
+function registerJsonChannel(ctx: DshHostContext, options: JsonChannelOptions): () => void {
+  const { prefix, what, maxBytes = DEFAULT_JSON_BODY_BYTES, onPayload } = options;
+  return ctx.webServer.register({
+    kind: 'prefix',
+    path: prefix,
+    handler: async (req: DshRequest, res: DshResponse) => {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, errorBody('method-not-allowed', `${what}只支持 POST`));
+        return;
+      }
+      const raw = await readBoundedBody(req, maxBytes);
+      if (raw === null) {
+        sendJson(res, 413, errorBody('payload-too-large', '请求体过大'));
+        return;
+      }
+      let payload: unknown;
+      try {
+        payload = raw === '' ? {} : JSON.parse(raw);
+      } catch (error) {
+        ctx.logger?.warn?.(`[dsh-workbench] ${what}请求体不是 JSON：${messageOf(error)}`);
+        sendJson(res, 400, errorBody('bad-json', '请求体不是 JSON'));
+        return;
+      }
+      const requested = (req.url ?? '/').slice(prefix.length).replace(/^\//, '').split('?')[0] ?? '';
+      await onPayload(payload, requested, res);
+    },
+  });
 }
 
 function isDataError(error: unknown): boolean {
@@ -191,30 +231,13 @@ export function registerProvision(
   provision: ProvisionHandler,
   log?: { bump(facts: readonly string[]): unknown } | undefined,
 ): () => void {
-  return ctx.webServer.register({
-    kind: 'prefix',
-    path: PROVISION_PREFIX,
-    handler: async (req: DshRequest, res: DshResponse) => {
-      if (req.method !== 'POST') {
-        sendJson(res, 405, { ok: false, error: { code: 'method-not-allowed', message: '机器供给只支持 POST' } });
-        return;
-      }
-      let payload: unknown;
-      try {
-        const raw = await readBoundedBody(req);
-        if (raw === null) {
-          sendJson(res, 413, { ok: false, error: { code: 'body-too-large', message: '请求体太大' } });
-          return;
-        }
-        payload = raw === '' ? {} : JSON.parse(raw);
-      } catch (error) {
-        sendJson(res, 400, { ok: false, error: { code: 'bad-json', message: String(error) } });
-        return;
-      }
-
+  return registerJsonChannel(ctx, {
+    prefix: PROVISION_PREFIX,
+    what: '机器供给',
+    onPayload: async (payload, _requested, res) => {
       const parsed = parseProvisionBody(payload);
       if (!parsed.ok) {
-        sendJson(res, 400, { ok: false, error: { code: parsed.code, message: parsed.message } });
+        sendJson(res, 400, errorBody(parsed.code, parsed.message));
         return;
       }
       const request: ProvisionRequest = parsed.request;
@@ -264,33 +287,13 @@ function registerPost(
 ): () => void {
   const { prefix, what, resources, refusedCode, wrote, diag } = options;
   const table = new Map(resources.map((item) => [item.resource, item] as const));
-  return ctx.webServer.register({
-    kind: 'prefix',
-    path: prefix,
-    handler: async (req: DshRequest, res: DshResponse) => {
-      if (req.method !== 'POST') {
-        sendJson(res, 405, { ok: false, error: { code: 'method-not-allowed', message: `${what}只支持 POST` } });
-        return;
-      }
-
-      const raw = await readBoundedBody(req);
-      if (raw === null) {
-        sendJson(res, 413, { ok: false, error: { code: 'payload-too-large', message: '请求体过大' } });
-        return;
-      }
-
-      let payload: unknown;
-      try {
-        payload = raw === '' ? {} : JSON.parse(raw);
-      } catch {
-        sendJson(res, 400, { ok: false, error: { code: 'bad-json', message: '请求体不是 JSON' } });
-        return;
-      }
-
-      const requested = (req.url ?? '/').slice(prefix.length).replace(/^\//, '').split('?')[0] ?? '';
+  return registerJsonChannel(ctx, {
+    prefix,
+    what,
+    onPayload: async (payload, requested, res) => {
       const resource = table.get(requested);
       if (resource === undefined) {
-        sendJson(res, 404, { ok: false, error: { code: 'not-found', message: `没有这个${what}资源：${requested}` } });
+        sendJson(res, 404, errorBody('not-found', `没有这个${what}资源：${requested}`));
         return;
       }
       try {
@@ -324,13 +327,13 @@ function registerPost(
   });
 }
 
-async function readBoundedBody(req: DshRequest): Promise<string | null> {
+async function readBoundedBody(req: DshRequest, maxBytes = DEFAULT_JSON_BODY_BYTES): Promise<string | null> {
   if (typeof req[Symbol.asyncIterator] !== 'function') return '';
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of req as AsyncIterable<Uint8Array>) {
     size += chunk.byteLength;
-    if (size > MAX_PREFS_BODY_BYTES) return null;
+    if (size > maxBytes) return null;
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString('utf8');
