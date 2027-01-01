@@ -1,4 +1,4 @@
-import { runSelfcheck } from '../../../../scripts/selfcheck-run.mjs';
+import { runSelfcheck } from './selfcheck-run.mjs';
 import { findToolchain } from './lib.mjs';
 import * as golden from './checks/golden.mjs';
 import * as scaffold from './checks/scaffold.mjs';

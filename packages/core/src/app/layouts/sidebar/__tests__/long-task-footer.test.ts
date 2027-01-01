@@ -18,7 +18,7 @@ describe('左栏底部长任务入口的登记常量', () => {
 
 describe('长任务入口的样式口径', () => {
   it('★ 底部状态行在侧栏外壳里按 footerActions 对齐，入口内还有座位样式', () => {
-    expect(APP_CSS).toContain("[class$='_footerActions']");
+    expect(APP_CSS).toContain('[class$=_footerActions]');
     expect(CSS).toContain('.seat {');
   });
 

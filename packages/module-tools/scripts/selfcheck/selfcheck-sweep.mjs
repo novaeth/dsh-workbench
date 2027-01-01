@@ -2,7 +2,7 @@ import { readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PACKAGES_DIR = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'packages');
+const PACKAGES_DIR = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', '..', 'packages');
 
 const PROBE = /^\.[a-z][a-z-]*-[A-Za-z0-9]{6}$/;
 
