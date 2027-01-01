@@ -10,6 +10,7 @@ import {
 } from '../release/generation-pointer.js';
 import { generationLinkTarget } from '../release/snapshot-restore.js';
 import { isManagedLinkSpec, isUpdatableRegistrySpec } from './installed-module.js';
+import { lockImporterEntriesOf, rewriteLegacyLockSpecs, rewriteLockImporters } from './pnpm-lock.js';
 import {
   LOCK_FILES,
   manifestDependencies,
@@ -146,7 +147,7 @@ export function generationAlignedProblems(input: {
     for (const file of LOCK_FILES) {
       const text = readLockText(join(input.profileDir, file));
       if (text === undefined || !text.includes('importers:')) continue;
-      const entry = importerEntriesOf(text, [pkg]).get(pkg);
+      const entry = lockImporterEntriesOf(text, [pkg]).get(pkg);
       if (entry === undefined) problems.push(`${file} 里没有 ${pkg}`);
       else if (entry.specifier !== spec || entry.version !== spec) problems.push(`${file} 里的 ${pkg} 还是旧 spec`);
     }
@@ -172,9 +173,6 @@ function managedPackagesOf(versionDir: string): readonly string[] {
   }
 }
 
-function packageOfEntry(name: string): string {
-  return name.startsWith(`${SCOPE}/`) ? name : `${SCOPE}/${name}`;
-}
 
 function rewriteLock(
   file: string,
@@ -195,8 +193,8 @@ function rewriteLock(
     throw new Error(`${file} 是 lockfileVersion ${String(major)}，先运行一次 pnpm install 生成 v${String(SUPPORTED_LOCK_MAJOR)} 锁再迁移`);
   }
   const next = text.includes('importers:')
-    ? rewriteImporters(text, specs, remove)
-    : rewriteLinkLines(text, specs);
+    ? rewriteLockImporters(text, specs, remove)
+    : rewriteLegacyLockSpecs(text, specs);
   if (next.changed.length === 0) return { changed: [] };
   (write ?? writeTextFile)(file, next.text);
   return { changed: next.changed };
@@ -207,211 +205,6 @@ function lockfileMajorOf(text: string): number | undefined {
   return match === null ? undefined : Number(match[1]);
 }
 
-function rewriteLinkLines(
-  text: string,
-  specs: ReadonlyMap<string, string>,
-): { readonly text: string; readonly changed: readonly string[] } {
-  const changed = new Set<string>();
-  const lines = text.split('\n').map((line) => {
-    const match = /^(\s+)(specifier|version): (link:\S+)$/u.exec(line);
-    if (match === null) return line;
-    const [, indent, key, spec] = match;
-    const pkg = packageOfSpec(spec);
-    if (pkg === undefined) return line;
-    const desired = specs.get(pkg);
-    if (desired === undefined || desired === spec) return line;
-    changed.add(pkg);
-    return `${indent}${key}: ${desired}`;
-  });
-  return { text: lines.join('\n'), changed: [...changed].sort() };
-}
-
-function packageOfSpec(spec: string): string | undefined {
-  const match = /\/@dsh-workbench\/([^/\s]+)\/?$/u.exec(spec.trim());
-  return match === null ? undefined : packageOfEntry(match[1] as string);
-}
-
-interface ImportersBlock {
-  readonly rootAt: number;
-  readonly rootIndent: number;
-  readonly blockEnd: number;
-}
-
-function importersBlockOf(lines: readonly string[]): ImportersBlock | undefined {
-  const importersAt = lines.findIndex((line) => line.trimEnd() === 'importers:');
-  if (importersAt === -1) return undefined;
-  const rootAt = lines.findIndex((line, index) => index > importersAt && /^ {2}'?\.'?:\s*$/u.test(line));
-  if (rootAt === -1) return undefined;
-  const rootIndent = indentOf(lines[rootAt] as string);
-  let blockEnd = lines.length;
-  for (let index = rootAt + 1; index < lines.length; index += 1) {
-    const line = lines[index] as string;
-    if (line.trim() === '') continue;
-    if (indentOf(line) <= rootIndent && !line.trimStart().startsWith('#')) {
-      blockEnd = index;
-      break;
-    }
-  }
-  return { rootAt, rootIndent, blockEnd };
-}
-
-function rewriteImporters(
-  text: string,
-  specs: ReadonlyMap<string, string>,
-  remove: readonly string[],
-): { readonly text: string; readonly changed: readonly string[] } {
-  const lines = text.split('\n');
-  let block = importersBlockOf(lines);
-  if (block === undefined) return { text, changed: [] };
-  const changed = new Set<string>();
-  for (const pkg of remove) {
-    const entryAt = findEntryLine(lines, block.rootAt, block.blockEnd, pkg);
-    if (entryAt === -1) continue;
-    const entryIndent = indentOf(lines[entryAt] as string);
-    let end = entryAt + 1;
-    while (end < block.blockEnd) {
-      const line = lines[end] as string;
-      if (line.trim() === '') {
-        end += 1;
-        continue;
-      }
-      if (indentOf(line) <= entryIndent) break;
-      end += 1;
-    }
-    lines.splice(entryAt, end - entryAt);
-    changed.add(pkg);
-  }
-  block = importersBlockOf(lines);
-  if (block === undefined) return { text: lines.join('\n'), changed: [...changed].sort() };
-  const missing: [string, string][] = [];
-  for (const [pkg, spec] of specs) {
-    const entryAt = findEntryLine(lines, block.rootAt, block.blockEnd, pkg);
-    if (entryAt === -1) {
-      missing.push([pkg, spec]);
-      continue;
-    }
-    if (applyEntrySpec(lines, entryAt, block.blockEnd, spec)) changed.add(pkg);
-  }
-  if (missing.length > 0) {
-    insertEntries(lines, block, missing);
-    for (const [pkg] of missing) changed.add(pkg);
-  }
-  if (changed.size === 0) return { text, changed: [] };
-  return { text: lines.join('\n'), changed: [...changed].sort() };
-}
-
-function insertEntries(lines: string[], block: ImportersBlock, entries: readonly [string, string][]): void {
-  const inserts = entries.map(([pkg, spec]) => entryLinesOf(pkg, spec, block.rootIndent));
-  const groupAt = findGroupLine(lines, block.rootAt, block.blockEnd, 'dependencies');
-  if (groupAt === -1) {
-    lines.splice(block.rootAt + 1, 0, `${' '.repeat(block.rootIndent + 2)}dependencies:`, ...inserts.flat());
-    return;
-  }
-  lines.splice(groupEndOf(lines, groupAt, block.blockEnd), 0, ...inserts.flat());
-}
-
-function eachChildLine(
-  lines: readonly string[],
-  from: number,
-  to: number,
-  baseIndent: number,
-  visit: (index: number, line: string) => void,
-): void {
-  for (let index = from + 1; index < to; index += 1) {
-    const line = lines[index] as string;
-    if (line.trim() === '') continue;
-    if (indentOf(line) <= baseIndent) return;
-    visit(index, line);
-  }
-}
-
-function groupEndOf(lines: readonly string[], groupAt: number, blockEnd: number): number {
-  let end = groupAt + 1;
-  eachChildLine(lines, groupAt, blockEnd, indentOf(lines[groupAt] as string), (index) => {
-    end = index + 1;
-  });
-  return end;
-}
-
-function entryLinesOf(pkg: string, spec: string, rootIndent: number): string[] {
-  const entryIndent = ' '.repeat(rootIndent + 4);
-  const keyIndent = ' '.repeat(rootIndent + 6);
-  return [`${entryIndent}'${pkg}':`, `${keyIndent}specifier: ${spec}`, `${keyIndent}version: ${spec}`];
-}
-
-function findLine(lines: readonly string[], from: number, to: number, match: (line: string) => boolean): number {
-  for (let index = from + 1; index < to; index += 1) {
-    if (match(lines[index] as string)) return index;
-  }
-  return -1;
-}
-
-function findGroupLine(lines: readonly string[], from: number, to: number, group: string): number {
-  const pattern = new RegExp(`^\\s+${group}:\\s*$`, 'u');
-  return findLine(lines, from, to, (line) => pattern.test(line));
-}
-
-function findEntryLine(lines: readonly string[], from: number, to: number, pkg: string): number {
-  return findLine(lines, from, to, (line) => entryNameOf(line) === pkg);
-}
-
-function entryNameOf(line: string): string | undefined {
-  const match = /^(\s+)('([^']+)'|"([^"]+)"|([^:\s]+)):\s*$/u.exec(line);
-  if (match === null) return undefined;
-  return (match[3] ?? match[4] ?? match[5]) as string;
-}
-
-interface EntrySpecLine {
-  readonly index: number;
-  readonly indent: string;
-  readonly key: string;
-  readonly value: string;
-}
-
-function entrySpecLinesOf(lines: readonly string[], entryAt: number, blockEnd: number): EntrySpecLine[] {
-  const found: EntrySpecLine[] = [];
-  eachChildLine(lines, entryAt, blockEnd, indentOf(lines[entryAt] as string), (index, line) => {
-    const match = /^(\s+)(specifier|version):\s*(\S+)\s*$/u.exec(line);
-    if (match === null) return;
-    found.push({ index, indent: match[1] as string, key: match[2] as string, value: match[3] as string });
-  });
-  return found;
-}
-
-function applyEntrySpec(lines: string[], entryAt: number, blockEnd: number, spec: string): boolean {
-  let changed = false;
-  for (const line of entrySpecLinesOf(lines, entryAt, blockEnd)) {
-    if (line.value === spec) continue;
-    lines[line.index] = `${line.indent}${line.key}: ${spec}`;
-    changed = true;
-  }
-  return changed;
-}
-
-function importerEntriesOf(
-  text: string,
-  packages: readonly string[],
-): ReadonlyMap<string, { readonly specifier?: string; readonly version?: string }> {
-  const entries = new Map<string, { specifier?: string; version?: string }>();
-  const lines = text.split('\n');
-  const block = importersBlockOf(lines);
-  if (block === undefined) return entries;
-  for (const pkg of packages) {
-    const entryAt = findEntryLine(lines, block.rootAt, block.blockEnd, pkg);
-    if (entryAt === -1) continue;
-    const found: { specifier?: string; version?: string } = {};
-    for (const line of entrySpecLinesOf(lines, entryAt, block.blockEnd)) {
-      if (line.key === 'specifier') found.specifier = line.value;
-      else found.version = line.value;
-    }
-    entries.set(pkg, found);
-  }
-  return entries;
-}
-
-function indentOf(line: string): number {
-  return /^\s*/u.exec(line)?.[0].length ?? 0;
-}
 
 
 export function resolveLinkTarget(link: string): string | undefined {

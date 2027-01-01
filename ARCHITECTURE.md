@@ -1690,3 +1690,4 @@ pnpm run check:gates:target
 | ADR-0445 | `packages/shared/src/host/flow/cursor.ts`、`check.ts`、`types.ts` | flow 横切字段词表由 as const 元组派生，`FLOW_SHAPE_FIELDS` 改真值表；`FlowStepPolicy` 片段接口供步骤与校验共用 |
 | ADR-0446 | `packages/shared/src/host/platform/ops/shell-text.ts`、`index-workspace-base.ts`、`pack-files.mjs`、`diy-build.ts`、`market-source-cache.ts` | 输出截尾统一走 `outputTailOf(text, options)` 单一参数表：行数、连接符、裁剪范围与是否去空行显式声明；`tailLines` 与五处局部 tail helper 均委托同一实现 |
 | ADR-0447 | `packages/shared/src/host/runtime/http.ts` | POST 通道统一走 `registerJsonChannel` 请求壳：方法检查、有界读体、JSON 解析、413/400 错误码与文案一处实现；provision 与 prefs/actions/panel-state/diy 通道共用，读通道共用失败体组装 |
+| ADR-0448 | `packages/shared/src/host/supply/install/pnpm-lock.ts`、`workbench-links.ts` | pnpm-lock 的 importers 读写共用 YAML AST（`parseDocument` + 节点 range 原位替换/插入/删除），删除 14 个缩进行扫描 helper；对外 `reconcileWorkbenchLinks` / `generationAlignedProblems` 不变，legacy 锁沿用同模块遍历标量 |
