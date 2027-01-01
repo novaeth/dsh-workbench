@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/base';
+import { installableNeedsIn, messageOf } from '@dsh-workbench/shared/host-internal/base';
 import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -54,9 +54,7 @@ export function createSupplyAfter(deps: SupplyAfterDeps) {
     if (declared === undefined) {
       return change.application === 'restart-required' ? { state: 'pending-restart' } : { state: 'no-needs' };
     }
-    const needs = declared.filter(
-      (need) => need.kind === 'extension' || need.kind === 'lib' || need.kind === 'bin',
-    ).length;
+    const needs = installableNeedsIn(declared).length;
     if (needs === 0) return { state: 'no-needs' };
     try {
       return { state: 'installed', entry: await deps.install(module.unit, options, declared) };

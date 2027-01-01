@@ -1,5 +1,5 @@
 import type { AuthLoss } from './readers/data.js';
-import { binScopeOf, npmSourceOfInstall } from './needs.js';
+import { binScopeOf, npmSourceOfInstall, supplyNeedsIn } from './needs.js';
 import type { ExtensionNeed, LibNeed, Need } from './needs.js';
 
 /**
@@ -156,10 +156,8 @@ export function effectiveNeedsOf(manifest: UnitManifest): readonly Need[] {
  * @returns 可代装的 need 列表。
  */
 export function provisionableNeedsOf(manifest: UnitManifest): readonly (ExtensionNeed | LibNeed)[] {
-  return needsOf(manifest).filter(
-    (need): need is ExtensionNeed | LibNeed =>
-      (need.kind === 'extension' || need.kind === 'lib') &&
-      (need.sources ?? []).some((source) => source.kind !== 'builtin'),
+  return supplyNeedsIn(needsOf(manifest)).filter((need) =>
+    (need.sources ?? []).some((source) => source.kind !== 'builtin'),
   );
 }
 
@@ -169,7 +167,5 @@ export function provisionableNeedsOf(manifest: UnitManifest): readonly (Extensio
  * @returns extension / lib 的 need 列表。
  */
 export function supplyNeedsOf(manifest: UnitManifest): readonly (ExtensionNeed | LibNeed)[] {
-  return needsOf(manifest).filter(
-    (need): need is ExtensionNeed | LibNeed => need.kind === 'extension' || need.kind === 'lib',
-  );
+  return supplyNeedsIn(needsOf(manifest));
 }

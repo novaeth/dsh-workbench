@@ -218,6 +218,62 @@ export function isKnownNeedKind(value: unknown): value is NeedKind {
 }
 
 /**
+ * 这种 need 类别算不算供给面（接口插件或共用依赖包）。
+ * @param kind need 类别。
+ * @returns 是 extension 或 lib。
+ */
+export function isSupplyKind(kind: NeedKind): kind is 'extension' | 'lib' {
+  return kind === 'extension' || kind === 'lib';
+}
+
+/**
+ * 这种 need 类别算不算可安装（供给面再加 bin 命令）。
+ * @param kind need 类别。
+ * @returns 是 extension、lib 或 bin。
+ */
+export function isInstallableKind(kind: NeedKind): kind is 'extension' | 'lib' | 'bin' {
+  return kind === 'extension' || kind === 'lib' || kind === 'bin';
+}
+
+/**
+ * 这条 need 是不是供给面声明。
+ * @param need 一条 need。
+ * @returns 是就收窄成 ExtensionNeed | LibNeed。
+ */
+export function isSupplyNeed(need: Need): need is ExtensionNeed | LibNeed {
+  return isSupplyKind(need.kind);
+}
+
+/**
+ * 这条 need 是不是可安装的声明。
+ * @param need 一条 need。
+ * @returns 是就收窄成 ExtensionNeed | LibNeed | BinNeed。
+ */
+export function isInstallableNeed(need: Need): need is ExtensionNeed | LibNeed | BinNeed {
+  return isInstallableKind(need.kind);
+}
+
+/**
+ * 从一组 need 里挑出供给面的那些。
+ * @param needs 一组 need；可以缺省。
+ * @returns extension / lib 的 need。
+ */
+export function supplyNeedsIn(needs: readonly Need[] | undefined): readonly (ExtensionNeed | LibNeed)[] {
+  return (needs ?? []).filter(isSupplyNeed);
+}
+
+/**
+ * 从一组 need 里挑出可安装的那些。
+ * @param needs 一组 need；可以缺省。
+ * @returns extension / lib / bin 的 need。
+ */
+export function installableNeedsIn(
+  needs: readonly Need[] | undefined,
+): readonly (ExtensionNeed | LibNeed | BinNeed)[] {
+  return (needs ?? []).filter(isInstallableNeed);
+}
+
+/**
  * 一条 need 的稳定标识：作者写 `id` 就用它，否则 `kind:name`。
  * @param need 一条 need。
  * @returns 标识串。

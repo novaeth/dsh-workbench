@@ -2,7 +2,7 @@ import type { Need, UnitManifest } from '@dsh-workbench/shared';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { UnitCapability } from '@dsh-workbench/shared/host-internal/base';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host-internal/unit';
-import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
+import { installableNeedsIn, needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host-internal/base';
 import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
 import type { MarketIndexEntry } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_WORKBENCH_LABEL } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -76,9 +76,7 @@ export function declaredNeedsOf(unit: string, deps: DeclaredNeedsDeps): readonly
 }
 
 export function installableNeedsOf(declared: readonly Need[] | undefined): readonly Need[] {
-  return (declared ?? []).filter(
-    (need) => need.kind === 'extension' || need.kind === 'lib' || need.kind === 'bin',
-  );
+  return installableNeedsIn(declared);
 }
 
 export const PROBE_RETRY_MS = 1_200;

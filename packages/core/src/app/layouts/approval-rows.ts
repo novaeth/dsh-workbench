@@ -1,5 +1,5 @@
 import type { Need, Translate, UnitManifest, UnitToolRuntime } from '@dsh-workbench/shared';
-import { APPROVAL_NOTE_ARG, PLAN_APPROVAL_FIELDS, singleLineTextOf } from '@dsh-workbench/shared';
+import { APPROVAL_NOTE_ARG, PLAN_APPROVAL_FIELDS, isSupplyNeed, singleLineTextOf, supplyNeedsIn } from '@dsh-workbench/shared';
 import {
   DIY_DEBUG_START_TOOL,
   MODULES_INSTALL_BUNDLE_TOOL,
@@ -96,7 +96,7 @@ const SUPPLY_LABEL: Readonly<Record<string, string>> = {
 
 function supplyNeedRows(needs: readonly Need[], t: Translate): readonly ApprovalRow[] {
   return needs.flatMap((need) => {
-    if (need.kind !== 'extension' && need.kind !== 'lib') return [];
+    if (!isSupplyNeed(need)) return [];
     const version = typeof need.version === 'string' && need.version !== '' ? ` ${need.version}` : '';
     const purpose = need.purpose.trim();
     return [
@@ -117,7 +117,7 @@ export function moduleSupplyRows(
   if (manifest === undefined) {
     return [...rows, { label: t('approval.supply.kind'), value: t('approval.supply.missing') }];
   }
-  const needs = (manifest.needs ?? []).filter((need) => need.kind === 'extension' || need.kind === 'lib');
+  const needs = supplyNeedsIn(manifest.needs);
   if (needs.length === 0) {
     return [...rows, { label: t('approval.supply.kind'), value: t('approval.supply.none') }];
   }

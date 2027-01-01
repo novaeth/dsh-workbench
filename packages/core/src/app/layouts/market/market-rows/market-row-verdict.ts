@@ -2,11 +2,14 @@ import type {
   CapabilityPayload,
   MarketDecision,
   MarketLevel,
+  NeedKind,
   SupplySource,
   UnitManifest,
 } from '@dsh-workbench/shared';
 import {
   depOnlyOutdated,
+  isSupplyKind,
+  isSupplyNeed,
   marketBlockedOf,
   marketStatus,
   requirementsText,
@@ -27,6 +30,15 @@ import type {
   ModuleUpdate,
 } from './market-row-types';
 import { updateBlockHintOf } from './market-update-verdict';
+
+function declaredBuiltinNeed(manifest: UnitManifest | undefined, kind: NeedKind, name: string): boolean {
+  const declared = manifest?.needs?.find((item) => item.kind === kind && item.name === name);
+  return (
+    declared !== undefined &&
+    isSupplyNeed(declared) &&
+    (declared.sources ?? []).some((source) => source.kind === 'builtin')
+  );
+}
 
 export interface MarketRowVerdict {
   readonly state: MarketState;
@@ -157,13 +169,7 @@ function noteOf(
     return { key: 'panels.market.needBinary', params: { command: problem.name } };
   }
   if (problem.kind === 'lib') return { key: 'panels.market.needLib', params: { name: problem.name } };
-  const declared = manifest?.needs?.find(
-    (item) => item.kind === problem.kind && item.name === problem.name,
-  );
-  const builtin =
-    declared !== undefined &&
-    (declared.kind === 'extension' || declared.kind === 'lib') &&
-    (declared.sources ?? []).some((source) => source.kind === 'builtin');
+  const builtin = declaredBuiltinNeed(manifest, problem.kind, problem.name);
   if (builtin && problem.status === 'missing') {
     return { key: 'panels.market.needBuiltinMissing', params: {} };
   }
@@ -229,17 +235,9 @@ function builtinBrokenOf(
   capability: CapabilityPayload | undefined,
   manifest: UnitManifest | undefined,
 ): boolean {
-  return (capability?.needs ?? []).some((need) => {
-    if (need.status !== 'missing') return false;
-    const declared = manifest?.needs?.find(
-      (item) => item.kind === need.kind && item.name === need.name,
-    );
-    return (
-      declared !== undefined &&
-      (declared.kind === 'extension' || declared.kind === 'lib') &&
-      (declared.sources ?? []).some((source) => source.kind === 'builtin')
-    );
-  });
+  return (capability?.needs ?? []).some(
+    (need) => need.status === 'missing' && declaredBuiltinNeed(manifest, need.kind, need.name),
+  );
 }
 
 export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
@@ -312,8 +310,7 @@ export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
         ? 'unusable'
         : decision?.level;
   const undeclared = capability?.needs.find(
-    (need) =>
-      need.provision === 'not-declared' && (need.kind === 'extension' || need.kind === 'lib'),
+    (need) => need.provision === 'not-declared' && isSupplyKind(need.kind),
   );
   const stateToken: MarketRowToken | undefined =
     capability?.status === 'failed'
@@ -368,7 +365,7 @@ export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
       : undefined;
   const staleAll = (capability?.needs ?? []).filter(
     (need) =>
-      (need.kind === 'extension' || need.kind === 'lib') &&
+      isSupplyKind(need.kind) &&
       need.status === 'outdated' &&
       ((need.missing?.length ?? 0) === 0 || need.latest !== undefined),
   );

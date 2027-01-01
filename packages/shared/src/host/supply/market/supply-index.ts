@@ -1,4 +1,4 @@
-import type { ExtensionNeed, LibNeed, Need, SupplySource } from '../../../contract/needs.js';
+import { isSupplyNeed, type ExtensionNeed, type LibNeed, type Need, type SupplySource } from '../../../contract/needs.js';
 import { npmRegistryOf } from '../npm/npm-registry.js';
 
 export interface SupplyDeclaration {
@@ -210,7 +210,7 @@ export function buildSupplyIndex(
 
   for (const declaration of declarations) {
     for (const need of declaration.needs ?? []) {
-      if (need.kind !== 'extension' && need.kind !== 'lib') continue;
+      if (!isSupplyNeed(need)) continue;
       const pkg = packageOf(need, prefix);
       const entry = ensure(need.kind, pkg);
       if (!entry.names.includes(need.name)) entry.names.push(need.name);

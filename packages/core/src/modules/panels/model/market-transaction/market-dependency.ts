@@ -7,7 +7,7 @@ import type {
   UnitCapability,
   UnitManifest,
 } from '@dsh-workbench/shared/host-internal/base';
-import { needsOf, sharedNeedBucketsOf } from '@dsh-workbench/shared/host-internal/base';
+import { isSupplyKind, needsOf, sharedNeedBucketsOf } from '@dsh-workbench/shared/host-internal/base';
 import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 
 export const DEPENDENCY_KINDS = ['extension', 'lib'] as const;
@@ -78,8 +78,7 @@ export function findDependency(
     manifests.map((manifest) => ({ id: manifest.id, needs: needsOf(manifest) })),
     { env: process.env, ...(packagePrefix === undefined ? {} : { packagePrefix }) },
   );
-  const entry =
-    parsed.kind === 'extension' || parsed.kind === 'lib' ? index.entryOf(parsed.kind, parsed.name) : undefined;
+  const entry = isSupplyKind(parsed.kind) ? index.entryOf(parsed.kind, parsed.name) : undefined;
   const conflict =
     entry?.conflicted === true
       ? index.conflicts.find((item) => item.names.includes(parsed.name))?.detail

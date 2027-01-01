@@ -1,5 +1,5 @@
 import type { ExtensionNeed, LibNeed, Need, NeedKind, NeedStatus } from './needs.js';
-import { needIdOf, worstNeedStatusOf } from './needs.js';
+import { isSupplyNeed, needIdOf, worstNeedStatusOf } from './needs.js';
 /**
  * 聚合共享桶时读的一条 need 读数（与 NeedState 结构兼容）。
  */
@@ -77,7 +77,7 @@ export function sharedNeedBucketsOf(options: SharedNeedBucketOptions): SharedNee
     const released = options.isReleased !== undefined ? options.isReleased(manifest.id) : capability?.released === true;
     if (released) continue;
     for (const need of manifest.needs ?? []) {
-      if (need.kind !== 'extension' && need.kind !== 'lib') continue;
+      if (!isSupplyNeed(need)) continue;
       const id = `${need.kind}:${need.name}`;
       let bucket = buckets.get(id);
       if (bucket === undefined) {

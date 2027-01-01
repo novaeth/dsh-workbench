@@ -3,6 +3,7 @@ import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/ho
 import type { ApprovalCall, Parsed } from '@dsh-workbench/shared/host-internal/unit';
 import {
   depOnlyOutdated,
+  isSupplyKind,
   installFailureTextOf,
   installOutcomeOf,
   installVerdictPhraseOf,
@@ -73,9 +74,7 @@ export async function readModuleVersions(
 }
 
 function supplyNamesOf(entry: MarketEntry): readonly string[] {
-  return entry.needs
-    .filter((need) => need.kind === 'extension' || need.kind === 'lib')
-    .map((need) => need.name);
+  return entry.needs.filter((need) => isSupplyKind(need.kind)).map((need) => need.name);
 }
 
 export function stateOf(entry: MarketEntry): string {

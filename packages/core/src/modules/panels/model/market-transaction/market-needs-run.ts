@@ -1,11 +1,13 @@
 import type { Need } from '@dsh-workbench/shared';
-import type {
-  BinNeed,
-  NeedState,
-  PluginPlanStep,
-  ResolvedPluginSource,
-  UnitCapability,
-  UnitManifest,
+import {
+  isInstallableKind,
+  isSupplyKind,
+  type BinNeed,
+  type NeedState,
+  type PluginPlanStep,
+  type ResolvedPluginSource,
+  type UnitCapability,
+  type UnitManifest,
 } from '@dsh-workbench/shared/host-internal/base';
 import { mergeInstallCommands, type InstallRunOptions, type InstallRunner } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
@@ -46,9 +48,7 @@ export function createNeedsRun(deps: NeedsRunDeps) {
       `[dsh-workbench] 安装依赖：unit=${unit} 声明=${installableNeedsOf(declared).map((need) => `${need.kind}:${need.name}`).join(',') || '无'} 状态=${before.status} 缺=${before.needs.filter((state) => state.status === 'missing').map((state) => `${state.kind}:${state.name}`).join(',') || '无'}`,
     );
     const absent = before.needs.filter(
-      (state) =>
-        state.status === 'missing' &&
-        (state.kind === 'extension' || state.kind === 'lib' || state.kind === 'bin'),
+      (state) => state.status === 'missing' && isInstallableKind(state.kind),
     );
     if (absent.length === 0) {
       deps.onInstalled?.(unit);
@@ -99,8 +99,7 @@ export function createNeedsRun(deps: NeedsRunDeps) {
     const before = await capabilityOf(unit, true, declared);
     const stale = before.needs.filter(
       (state) =>
-        (state.kind === 'extension' || state.kind === 'lib') &&
-        (state.status === 'outdated' || state.status === 'unsatisfied'),
+        isSupplyKind(state.kind) && (state.status === 'outdated' || state.status === 'unsatisfied'),
     );
     const stepOf = (
       state: (typeof stale)[number],

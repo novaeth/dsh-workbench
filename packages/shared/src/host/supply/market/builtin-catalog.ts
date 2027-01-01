@@ -1,4 +1,4 @@
-import type { ExtensionNeed, LibNeed, Need } from '../../../contract/needs.js';
+import { isSupplyNeed, type Need } from '../../../contract/needs.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 
 export function builtinCommandsOf(file: string): ReadonlyMap<string, readonly string[]> {
@@ -26,7 +26,7 @@ export function builtinMissingOf(
   catalog: ReadonlyMap<string, readonly string[]>,
 ): readonly string[] {
   return (needs ?? [])
-    .filter((need): need is ExtensionNeed | LibNeed => need.kind === 'extension' || need.kind === 'lib')
+    .filter(isSupplyNeed)
     .filter((need) => (need.sources ?? []).some((source) => source.kind === 'builtin'))
     .filter((need) => {
       const commands = catalog.get(need.name);

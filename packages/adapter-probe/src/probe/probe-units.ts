@@ -6,6 +6,7 @@ import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.j
 import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
 import {
   binScopeOf,
+  isSupplyNeed,
   NEED_KIND_SPECS,
   needIdOf,
   mapWithLimit,
@@ -255,7 +256,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
 
   const statesOfUnit = (unit: NeedProbeInput): NeedState[] =>
     unit.needs.map((need): NeedState => {
-      const conflict = need.kind === 'extension' || need.kind === 'lib' ? conflictOf(index, need) : undefined;
+      const conflict = isSupplyNeed(need) ? conflictOf(index, need) : undefined;
       if (conflict !== undefined) {
         return {
           id: needIdOf(need),
