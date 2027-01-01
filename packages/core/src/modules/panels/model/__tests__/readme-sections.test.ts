@@ -1,3 +1,4 @@
+import { README_SECTION_HEADINGS } from '@dsh-workbench/shared';
 import { describe, expect, it } from 'vitest';
 import {
   HEADLESS_LABELS,
@@ -5,7 +6,6 @@ import {
   readmeLabelsOf,
   readmeSectionItemsOf,
   readmeSectionOf,
-  SECTION_LABELS,
 } from '../flow/readme-sections';
 
 describe('README 四段：解析与差异结论', () => {
@@ -34,8 +34,8 @@ describe('README 四段：解析与差异结论', () => {
 
   it('★ 无界面目的地换一套段名，其余用看板段名', () => {
     expect(readmeLabelsOf('headless')).toBe(HEADLESS_LABELS);
-    expect(readmeLabelsOf(null)).toBe(SECTION_LABELS);
-    expect(readmeLabelsOf('board')).toBe(SECTION_LABELS);
-    expect(readmeLabelsOf('tweak')).toBe(SECTION_LABELS);
+    expect(readmeLabelsOf(null)).toBe(README_SECTION_HEADINGS);
+    expect(readmeLabelsOf('board')).toBe(README_SECTION_HEADINGS);
+    expect(readmeLabelsOf('tweak')).toBe(README_SECTION_HEADINGS);
   });
 });

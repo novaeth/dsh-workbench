@@ -1,13 +1,6 @@
-import { README_SECTION_KEYS } from '@dsh-workbench/shared/host-internal/plugin';
+import { README_SECTION_HEADINGS, README_SECTION_KEYS } from '@dsh-workbench/shared/host-internal/plugin';
 
 export type ReadmeSectionKey = (typeof README_SECTION_KEYS)[number];
-
-export const SECTION_LABELS: Readonly<Record<ReadmeSectionKey, string>> = {
-  see: '你会看到什么',
-  do: '你能做什么',
-  agent: 'agent 能做什么',
-  data: '数据从哪来',
-};
 
 export const HEADLESS_LABELS: Readonly<Record<ReadmeSectionKey, string>> = {
   see: '输出',
@@ -17,7 +10,7 @@ export const HEADLESS_LABELS: Readonly<Record<ReadmeSectionKey, string>> = {
 };
 
 export function readmeLabelsOf(destination: string | null): Readonly<Record<ReadmeSectionKey, string>> {
-  return destination === 'headless' ? HEADLESS_LABELS : SECTION_LABELS;
+  return destination === 'headless' ? HEADLESS_LABELS : README_SECTION_HEADINGS;
 }
 
 export type ReadmeSectionParse =
