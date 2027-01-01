@@ -1,3 +1,4 @@
+import type { PublishRequest } from '../publish/publish-request';
 import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/base';
 import type { DebugState, RecordState } from '@dsh-workbench/shared/host-internal/diy';
 import type {
@@ -15,6 +16,7 @@ export interface PublishPreflightAsk {
   readonly session?: string | undefined;
   readonly unit: string;
   readonly arguments?: unknown;
+  readonly request?: PublishRequest | undefined;
 }
 
 export interface PublishPreviewAsk {
