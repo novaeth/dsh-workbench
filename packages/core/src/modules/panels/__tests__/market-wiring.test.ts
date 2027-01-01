@@ -139,16 +139,11 @@ describe('assembleMarket', () => {
     const register = assembleTools({
       ctx: input.ctx,
       manifests: () => [],
-      profileDir: input.profileDir,
-      toolbox: diy.toolbox,
       panels: input.panels,
+      diy,
       market: market.tools,
-      debug: diy.debug,
-      state: diy.diyState,
+      deployment: 'web',
       readPrereleaseChannels: input.readPrereleaseChannels,
-      installRuns: diy.installRuns,
-      record: diy.record,
-      diyRuns: diy.diyRuns,
       inferredAuthor: input.inferredAuthor,
     });
     expect(typeof register).toBe('function');
