@@ -314,8 +314,8 @@ export interface MarketActionBoot {
 export function createMarketActionBoot(t?: Translate, clock: ClockTimerFns = systemTimers): MarketActionBoot {
   const activeSlot = slot.current();
   const refresh = (): void => {
-    factChannel.refresh(MARKET_FACT);
-    factChannel.refresh(MARKET_JOURNAL_FACT);
+    factChannel().refresh(MARKET_FACT);
+    factChannel().refresh(MARKET_JOURNAL_FACT);
   };
   let runtime: MarketActionRuntime | null = null;
   const add = createMarketAddTask({

@@ -22,4 +22,3 @@ export function createPanelPinsStore(persistence?: LocalSnapshotPersistence): Pa
   };
 }
 
-export const panelPinsStore = createPanelPinsStore();

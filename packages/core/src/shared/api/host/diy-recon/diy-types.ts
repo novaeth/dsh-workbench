@@ -12,7 +12,32 @@ export interface PublicTypeFact {
   readonly text: string;
 }
 
-const cache = new Map<string, { readonly stamp: string; readonly facts: readonly PublicTypeFact[] }>();
+export interface PublicTypeMemo {
+  facts(coreRoot: string | null, kitFiles: readonly string[]): readonly PublicTypeFact[];
+  fact(name: string, coreRoot: string | null, kitFiles: readonly string[]): PublicTypeFact | null;
+  clear(): void;
+}
+
+export function createPublicTypeMemo(): PublicTypeMemo {
+  const cache = new Map<string, { readonly stamp: string; readonly facts: readonly PublicTypeFact[] }>();
+  const factsOf = (coreRoot: string | null, kitFiles: readonly string[]): readonly PublicTypeFact[] => {
+    const files = [...sharedBarrelFiles(coreRoot), ...kitFiles.filter((file) => existsSync(file))];
+    const key = files.join('\n');
+    const stamp = files.map(stampOf).join('\n');
+    const hit = cache.get(key);
+    if (hit?.stamp === stamp) return hit.facts;
+    const facts = files.flatMap(factsOfFile);
+    cache.set(key, { stamp, facts });
+    return facts;
+  };
+  return {
+    facts: factsOf,
+    fact: (name, coreRoot, kitFiles) => factsOf(coreRoot, kitFiles).find((fact) => fact.name === name) ?? null,
+    clear: () => {
+      cache.clear();
+    },
+  };
+}
 
 function declarationEndOf(lines: readonly string[], start: number): number {
   let depth = 0;
@@ -82,25 +107,6 @@ function stampOf(file: string): string {
   } catch {
     return `${file}:missing`;
   }
-}
-
-export function publicTypeFacts(coreRoot: string | null, kitFiles: readonly string[]): readonly PublicTypeFact[] {
-  const files = [...sharedBarrelFiles(coreRoot), ...kitFiles.filter((file) => existsSync(file))];
-  const key = files.join('\n');
-  const stamp = files.map(stampOf).join('\n');
-  const hit = cache.get(key);
-  if (hit?.stamp === stamp) return hit.facts;
-  const facts = files.flatMap(factsOfFile);
-  cache.set(key, { stamp, facts });
-  return facts;
-}
-
-export function publicTypeOf(
-  name: string,
-  coreRoot: string | null,
-  kitFiles: readonly string[],
-): PublicTypeFact | null {
-  return publicTypeFacts(coreRoot, kitFiles).find((fact) => fact.name === name) ?? null;
 }
 
 export function typeNameIn(text: string): string | null {

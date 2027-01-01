@@ -99,6 +99,26 @@ import {
   installSidebarEditionRuntime,
   type SidebarEditionRuntime,
 } from '@/app/layouts/sidebar/edition';
+import {
+  createSidebarPrefsRuntime,
+  installSidebarPrefsRuntime,
+  type SidebarPrefsRuntime,
+} from '@/app/layouts/sidebar/sidebar-prefs-runtime';
+import {
+  createRecentSeatsRuntime,
+  installRecentSeatsRuntime,
+  type RecentSeatsRuntime,
+} from '@/app/layouts/sidebar/recent/recent-seats';
+import {
+  createMarketSnapshotGuardRuntime,
+  installMarketSnapshotGuardRuntime,
+  type MarketSnapshotGuardRuntime,
+} from '@/app/layouts/market/hooks/market-snapshot-guard';
+import {
+  createFactTransportRuntime,
+  installFactTransportRuntime,
+  type FactTransportRuntime,
+} from '@/shared/hooks/data/fact-transport';
 
 export interface ClientRuntime {
   readonly longTasks: ShellLongTasksRuntime;
@@ -121,6 +141,10 @@ export interface ClientRuntime {
   readonly writeSession: WriteSessionRuntime;
   readonly localeText: LocaleTextRuntime;
   readonly sidebarEdition: SidebarEditionRuntime;
+  readonly sidebarPrefs: SidebarPrefsRuntime;
+  readonly recentSeats: RecentSeatsRuntime;
+  readonly marketSnapshotGuard: MarketSnapshotGuardRuntime;
+  readonly factTransport: FactTransportRuntime;
   dispose(): void;
 }
 
@@ -130,6 +154,7 @@ export function createClientRuntime(): ClientRuntime {
     navigation: createLongTaskNavigationRuntime(), boardFact: createBoardFactRuntime(), marketActions: createMarketActionRuntimeSlot(), moduleVersions: createModuleVersionsRuntime(), marketTab: createMarketTabRuntime(),
     marketTransient: createMarketTransientRuntime(), panelHints: createPanelHintsRuntime(), entryReport: createEntryReportRuntime(), bootOk: createBootOkRuntime(), capabilityStore: createCapabilityStore(),
     apiResource: createApiResourceRuntime(), contextChips: createContextChipsRuntime(), writeSession: createWriteSessionRuntime(), localeText: createLocaleTextRuntime(), sidebarEdition: createSidebarEditionRuntime(),
+    sidebarPrefs: createSidebarPrefsRuntime(), recentSeats: createRecentSeatsRuntime(), marketSnapshotGuard: createMarketSnapshotGuardRuntime(), factTransport: createFactTransportRuntime(),
   };
   let disposed = false;
   return {
@@ -144,17 +169,42 @@ export function createClientRuntime(): ClientRuntime {
 
 const clientSlot = createRuntimeSlot(createClientRuntime());
 
+type ClientPartInstallers = {
+  readonly [Key in keyof Omit<ClientRuntime, 'dispose'>]: (part: ClientRuntime[Key]) => void;
+};
+
+const CLIENT_PART_INSTALLERS: ClientPartInstallers = {
+  longTasks: installShellLongTasksRuntime,
+  capabilities: installRuntimeCapabilitiesRuntime,
+  panelState: installPanelStateRuntime,
+  readGate: installDataReadGateRuntime,
+  marketToasts: installMarketToastRuntime,
+  navigation: installLongTaskNavigationRuntime,
+  boardFact: installBoardFactRuntime,
+  marketActions: installMarketActionRuntimeSlot,
+  moduleVersions: installModuleVersionsRuntime,
+  marketTab: installMarketTabRuntime,
+  marketTransient: installMarketTransientRuntime,
+  panelHints: installPanelHintsRuntime,
+  entryReport: installEntryReportRuntime,
+  bootOk: installBootOkRuntime,
+  capabilityStore: installCapabilityStore,
+  apiResource: installApiResourceRuntime,
+  contextChips: installContextChipsRuntime,
+  writeSession: installWriteSessionRuntime,
+  localeText: installLocaleTextRuntime,
+  sidebarEdition: installSidebarEditionRuntime,
+  sidebarPrefs: installSidebarPrefsRuntime,
+  recentSeats: installRecentSeatsRuntime,
+  marketSnapshotGuard: installMarketSnapshotGuardRuntime,
+  factTransport: installFactTransportRuntime,
+};
+
 export function installClientRuntime(runtime: ClientRuntime): void {
   clientSlot.install(runtime);
-  const {
-    longTasks, capabilities, panelState, readGate, marketToasts, navigation, boardFact,
-    marketActions, moduleVersions, marketTab, marketTransient, panelHints, entryReport,
-    bootOk, capabilityStore, apiResource, contextChips, writeSession, localeText, sidebarEdition,
-  } = runtime;
-  installShellLongTasksRuntime(longTasks); installRuntimeCapabilitiesRuntime(capabilities); installPanelStateRuntime(panelState); installDataReadGateRuntime(readGate); installMarketToastRuntime(marketToasts);
-  installLongTaskNavigationRuntime(navigation); installBoardFactRuntime(boardFact); installMarketActionRuntimeSlot(marketActions); installModuleVersionsRuntime(moduleVersions); installMarketTabRuntime(marketTab);
-  installMarketTransientRuntime(marketTransient); installPanelHintsRuntime(panelHints); installEntryReportRuntime(entryReport); installBootOkRuntime(bootOk); installCapabilityStore(capabilityStore);
-  installApiResourceRuntime(apiResource); installContextChipsRuntime(contextChips); installWriteSessionRuntime(writeSession); installLocaleTextRuntime(localeText); installSidebarEditionRuntime(sidebarEdition);
+  for (const key of Object.keys(CLIENT_PART_INSTALLERS) as (keyof ClientPartInstallers)[]) {
+    (CLIENT_PART_INSTALLERS[key] as (part: unknown) => void)(runtime[key]);
+  }
 }
 
 export function disposeClientRuntime(): void {

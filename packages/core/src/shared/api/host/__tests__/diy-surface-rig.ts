@@ -5,6 +5,7 @@ import type { ShellCall, ShellReply } from '@dsh-workbench/shared/testing';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import type { SurfaceAnswer, SurfaceRequest, SurfaceRuntime } from '../diy-recon/diy-surface';
 import { surfaceAnswerOf } from '../diy-recon/diy-surface';
+import { createPublicTypeMemo } from '../diy-recon/diy-types';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
 
 export interface SurfaceReplies {
@@ -41,7 +42,7 @@ export function surfaceRigOf(
             : JSON.stringify(replies.kit ?? {}),
         });
   const fake = createFakeShell(reply);
-  const runtime: SurfaceRuntime = { root, seam: fakeSeamOf(fake.shell), profileDirOf: () => null };
+  const runtime: SurfaceRuntime = { root, seam: fakeSeamOf(fake.shell), profileDirOf: () => null, typeMemo: createPublicTypeMemo() };
   return {
     root,
     get commands() {

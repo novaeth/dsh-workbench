@@ -17,7 +17,7 @@ import {
 import { modulesIn } from '../diy/diy-modules';
 import { toolchainArgvOf, toolchainIn } from '../diy/diy-toolchain';
 import { renderTokensText } from './diy-tokens';
-import { publicTypeOf, renderTypeText } from './diy-types';
+import { renderTypeText, type PublicTypeMemo } from './diy-types';
 import {
   TWO_FACE_ALL,
   filesOf,
@@ -57,6 +57,7 @@ export interface SurfaceRuntime {
   readonly root: string;
   readonly seam: Seam | undefined;
   readonly profileDirOf: () => string | null;
+  readonly typeMemo: PublicTypeMemo;
 }
 
 
@@ -134,13 +135,13 @@ export async function surfaceAnswerOf(request: SurfaceRequest, runtime: SurfaceR
   const root = runtime.root;
   if (scope === 'deps') {
     const coreRoot = surfaceCoreRoot();
-    const type = name === '' || isDepName(name) ? null : publicTypeOf(name, coreRoot, []);
+    const type = name === '' || isDepName(name) ? null : runtime.typeMemo.fact(name, coreRoot, []);
     const body =
       name === ''
         ? renderDepsText(coreRoot)
         : type !== null
           ? renderTypeText(type)
-          : renderDepText(name, coreRoot);
+          : renderDepText(name, coreRoot, runtime.typeMemo);
     return {
       scope,
       name,
@@ -225,11 +226,11 @@ export async function surfaceAnswerOf(request: SurfaceRequest, runtime: SurfaceR
       kit: kit ?? null,
       deps: DEPS_NAMES,
       files: depDeclarationFiles(coreRoot),
-      text: renderDepText(name, coreRoot),
+      text: renderDepText(name, coreRoot, runtime.typeMemo),
     };
   }
   if ((scope === 'all' || scope === 'kit') && name !== '' && found === null) {
-    const fact = publicTypeOf(name, surfaceCoreRoot(), Object.values(filesOf(kit ?? {})));
+    const fact = runtime.typeMemo.fact(name, surfaceCoreRoot(), Object.values(filesOf(kit ?? {})));
     if (fact !== null) {
       return {
         scope,
@@ -246,7 +247,7 @@ export async function surfaceAnswerOf(request: SurfaceRequest, runtime: SurfaceR
   }
   const kitFiles = Object.values(filesOf(kit ?? {}));
   const hint =
-    found !== null && found.from === 'kit' ? kitTypeHintOf(found.file, name, surfaceCoreRoot(), kitFiles) : '';
+    found !== null && found.from === 'kit' ? kitTypeHintOf(found.file, name, surfaceCoreRoot(), kitFiles, runtime.typeMemo) : '';
   const body =
     name === '' ? renderSurfaceText(query, { scope, all, bucket }) : renderNameText(name, found, query, hint);
   return {

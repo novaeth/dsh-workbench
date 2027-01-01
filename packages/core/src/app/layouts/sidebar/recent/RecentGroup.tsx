@@ -12,7 +12,7 @@ import { cx, workspaceLabelTextOf } from '@dsh-workbench/shared';
 import { SessionOverflow } from '../session/SessionOverflow';
 import { SessionRow } from '../session/SessionRow';
 import { useScrollEdges } from '../session/use-scroll-edges';
-import { recentPrefsStore } from './recent-prefs';
+import { sidebarPrefsRuntime } from '../sidebar-prefs-runtime';
 import type { RecentGroupProps } from './recent-group-props';
 import styles from './RecentGroup.module.css';
 
@@ -75,7 +75,8 @@ export function RecentGroup({
   );
   const pinned = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const currentId = panelActive ? undefined : currentRowSessionId(sessions);
-  const prefs = useSyncExternalStore(recentPrefsStore.subscribe, recentPrefsStore.getSnapshot);
+  const prefsStore = sidebarPrefsRuntime().prefs;
+  const prefs = useSyncExternalStore(prefsStore.subscribe, prefsStore.getSnapshot);
   const [revealed, setRevealed] = useState<number | null>(null);
   const window = recentSessionsWindow(rows, prefs.limit, revealed);
   const listRef = useRef<HTMLDivElement>(null);
@@ -89,7 +90,7 @@ export function RecentGroup({
   }, [menuOpener, recentMenuOpen]);
 
   if (rows.length === 0) return null;
-  const toggleCollapsed = (): void => recentPrefsStore.setCollapsed(!prefs.collapsed);
+  const toggleCollapsed = (): void => prefsStore.setCollapsed(!prefs.collapsed);
   const expand = (): void => setRevealed(nextRecentReveal(rows, prefs.limit, revealed));
   const collapse = (): void => setRevealed(null);
 

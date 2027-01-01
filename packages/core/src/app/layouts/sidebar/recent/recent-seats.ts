@@ -5,6 +5,7 @@ import { createResourceStore } from '@/shared/hooks/data/resource-store';
 import type { ResourceState } from '@/shared/hooks/data/resource-view';
 import { readRecentSeats } from '@/shared/hooks/runtime/recent-seats';
 import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
+import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 
 export interface RecentSeatsClientState {
   readonly order: readonly string[];
@@ -71,7 +72,20 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
   };
 }
 
-export const recentSeatsStore = createRecentSeatsClientStore({
-  read: readRecentSeats,
-  subscribeFact: (listener) => subscribeFactRevision(RECENT_SEATS_ROUTE, listener),
-});
+export interface RecentSeatsRuntime {
+  readonly store: RecentSeatsClientStore;
+  dispose(): void;
+}
+
+export function createRecentSeatsRuntime(): RecentSeatsRuntime {
+  const store = createRecentSeatsClientStore({
+    read: readRecentSeats,
+    subscribeFact: (listener) => subscribeFactRevision(RECENT_SEATS_ROUTE, listener),
+  });
+  return { store, dispose: () => {} };
+}
+
+const slot = createRuntimeSlot(createRecentSeatsRuntime());
+
+export const installRecentSeatsRuntime = slot.install;
+export const recentSeatsRuntime = slot.current;

@@ -5,9 +5,9 @@ import { fetchMarketSnapshot } from '@/shared/hooks/data/market-queries';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
 import { createResourceStore } from '@/shared/hooks/data/resource-store';
-import { sharedMarketSnapshotGuard, type MarketSnapshotGuard } from './market-snapshot-guard';
+import { marketSnapshotGuardRuntime, type MarketSnapshotGuard } from './market-snapshot-guard';
 
-export function marketSessionStartedAt(guard: MarketSnapshotGuard = sharedMarketSnapshotGuard): number {
+export function marketSessionStartedAt(guard: MarketSnapshotGuard = marketSnapshotGuardRuntime().guard): number {
   return guard.startedAt();
 }
 
@@ -29,7 +29,7 @@ export interface MarketSnapshotClientStore {
 }
 
 export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps): MarketSnapshotClientStore {
-  const guard = deps.guard ?? sharedMarketSnapshotGuard;
+  const guard = deps.guard ?? marketSnapshotGuardRuntime().guard;
   return createResourceStore<MarketSnapshot>({
     read: deps.read,
     subscribeFact: deps.subscribeFact,
@@ -38,7 +38,7 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
   });
 }
 
-export function createMarketSnapshotStore(guard: MarketSnapshotGuard = sharedMarketSnapshotGuard): MarketSnapshotClientStore {
+export function createMarketSnapshotStore(guard: MarketSnapshotGuard = marketSnapshotGuardRuntime().guard): MarketSnapshotClientStore {
   return createMarketSnapshotClientStore({
     read: fetchMarketSnapshot,
     subscribeFact: (listener) => subscribeFactRevision(MARKET_FACT, listener),

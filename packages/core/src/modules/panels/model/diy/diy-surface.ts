@@ -5,6 +5,7 @@ import type {
 } from '@dsh-workbench/shared/host-internal/base';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
+import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import {
   surfaceAnswerOf,
   surfaceCallOf,
@@ -55,6 +56,7 @@ export const surfaceToolDescriptors: readonly PanelsToolDescriptor<SurfaceToolRu
         root,
         seam: seamOf(ctx),
         profileDirOf: () => adaptersOf(ctx).supply.modules.profileDirOf(ctx),
+        typeMemo: hostRuntimeOf(ctx).diyTypesMemo,
       };
       if (call.names.length > 1 && call.scope !== 'platform') {
         const limited = call.names.slice(0, MAX_SURFACE_NAMES);

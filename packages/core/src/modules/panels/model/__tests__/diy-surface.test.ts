@@ -5,7 +5,7 @@ import { surfaceTool } from '../diy/diy-surface';
 import { registerPanelsToolSurface } from '../tools/tool-surface';
 import { DIY_SURFACE_TOOL, READ_TOOLS, WRITE_TOOLS } from '../../unit';
 import { surfaceCoreRoot } from '@/shared/api/host/diy/diy-deps';
-import { publicTypeOf, renderTypeText } from '@/shared/api/host/diy-recon/diy-types';
+import { createPublicTypeMemo, renderTypeText } from '@/shared/api/host/diy-recon/diy-types';
 
 describe('workbench_diy_surface · 工具形状', () => {
   it('★ 名字是那一把、四个参数（name / scope / bucket / all），scope 只认五个面，而且只归读侧（不写东西、不用点头）', () => {
@@ -53,7 +53,7 @@ describe('workbench_diy_surface · 工具形状', () => {
     expect(root).not.toBeNull();
 
     for (const name of ['CardProps', 'ApprovalPlanData', 'UnitMountDeps']) {
-      const fact = publicTypeOf(name, root, []);
+      const fact = createPublicTypeMemo().fact(name, root, []);
       expect(fact, name).not.toBeNull();
       if (fact === null) throw new Error(`缺公开类型 ${name}`);
       const text = renderTypeText(fact);

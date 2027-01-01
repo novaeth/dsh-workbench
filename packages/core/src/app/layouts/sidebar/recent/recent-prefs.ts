@@ -63,4 +63,3 @@ export function createRecentPrefsStore(
   };
 }
 
-export const recentPrefsStore = createRecentPrefsStore();

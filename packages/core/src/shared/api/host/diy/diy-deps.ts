@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UNIT_MOUNT_DEP_NAMES } from '@dsh-workbench/shared/host-internal/unit';
 import { depthOf } from './diy-lines';
-import { publicTypeOf, typeNameIn } from '../diy-recon/diy-types';
+import { typeNameIn, type PublicTypeMemo } from '../diy-recon/diy-types';
 
 export const DEPS_NAMES = UNIT_MOUNT_DEP_NAMES;
 
@@ -113,14 +113,14 @@ export function renderDepsText(coreRoot: string | null): string {
   ].join('\n');
 }
 
-export function renderDepText(name: string, coreRoot: string | null): string {
+export function renderDepText(name: string, coreRoot: string | null, memo: PublicTypeMemo): string {
   if (!isDepName(name)) {
     return `「${name}」不在工作台 deps 里（${String(DEPS_NAMES.length)} 个成员，scope=deps 看全表）。`;
   }
   const found = depDeclarationOf(name, coreRoot);
   if (found === null) return [name, '（没找到它的声明；这份工作台可能没装 @dsh-workbench/shared）'].join('\n');
   const typeName = typeNameIn(found.text);
-  const type = typeName === null ? null : publicTypeOf(typeName, coreRoot, []);
+  const type = typeName === null ? null : memo.fact(typeName, coreRoot, []);
   return [
     `${name} → ${found.path}:${String(found.line)}`,
     found.text,

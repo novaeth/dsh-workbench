@@ -7,8 +7,8 @@ import {
   RECENT_LIMIT_MAX,
   RECENT_LIMIT_MIN,
   clampRecentLimit,
-  recentPrefsStore,
 } from '@/app/layouts/sidebar/recent/recent-prefs';
+import { sidebarPrefsRuntime } from '@/app/layouts/sidebar/sidebar-prefs-runtime';
 import styles from './RecentLimitItem.module.css';
 
 export interface RecentLimitItemProps {
@@ -17,9 +17,10 @@ export interface RecentLimitItemProps {
 
 export function RecentLimitItem({ t }: RecentLimitItemProps): JSX.Element | null {
   const edition = useRuntimeSidebarEdition();
+  const prefsStore = sidebarPrefsRuntime().prefs;
   const limit = useSyncExternalStore(
-    recentPrefsStore.subscribe,
-    () => recentPrefsStore.getSnapshot().limit,
+    prefsStore.subscribe,
+    () => prefsStore.getSnapshot().limit,
   );
   const [draft, setDraft] = useState(() => String(limit));
 
@@ -30,7 +31,7 @@ export function RecentLimitItem({ t }: RecentLimitItemProps): JSX.Element | null
       return;
     }
     const next = clampRecentLimit(value);
-    recentPrefsStore.setLimit(next);
+    prefsStore.setLimit(next);
     setDraft(String(next));
   };
 
@@ -60,7 +61,7 @@ export function RecentLimitItem({ t }: RecentLimitItemProps): JSX.Element | null
               value >= RECENT_LIMIT_MIN &&
               value <= RECENT_LIMIT_MAX
             ) {
-              recentPrefsStore.setLimit(value);
+              prefsStore.setLimit(value);
             }
           }}
           onBlur={commit}

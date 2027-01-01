@@ -5,6 +5,7 @@ import { providePort, portOf } from '@/kernel/host/host-ports';
 import { createDiagRouteCache, diagHostOf, type DiagRoutesDeps } from '../diag/diag-routes';
 import { createHeldNotices, type HeldNotices } from '../diy/held-notices';
 import { createGitProbeCache, type GitProbeCache } from '../git/git-probe';
+import { createPublicTypeMemo, type PublicTypeMemo } from '../diy-recon/diy-types';
 
 export const HOST_RUNTIME_SERVICE = 'workbenchHostRuntime';
 
@@ -23,6 +24,7 @@ export interface HostRuntime {
   readonly root: string;
   readonly heldNotices: HeldNotices;
   readonly gitProbe: GitProbeCache;
+  readonly diyTypesMemo: PublicTypeMemo;
   diagRoutesOf(host?: DiagHost): DiagRoutesDeps;
   recorder(): DiagRecorder;
   holdLog(): Map<string, string>;
@@ -37,6 +39,7 @@ export function createHostRuntime(options: HostRuntimeOptions = {}): HostRuntime
   let diag = diagCache.routesOf(root, options.host);
   const heldNotices = createHeldNotices({ diag: () => diag.recorder });
   const gitProbe = createGitProbeCache();
+  const diyTypesMemo = createPublicTypeMemo();
   const holdLog = new Map<string, string>();
   const refusalLog = new Map<string, string>();
   const publishSupported = new Set<string>();
@@ -45,6 +48,7 @@ export function createHostRuntime(options: HostRuntimeOptions = {}): HostRuntime
     root,
     heldNotices,
     gitProbe,
+    diyTypesMemo,
     diagRoutesOf(host?: DiagHost): DiagRoutesDeps {
       if (host !== undefined) diag = diagCache.routesOf(root, host);
       return diag;
@@ -59,6 +63,7 @@ export function createHostRuntime(options: HostRuntimeOptions = {}): HostRuntime
       diagCache.dispose();
       heldNotices.clear();
       gitProbe.clear();
+      diyTypesMemo.clear();
       holdLog.clear();
       refusalLog.clear();
       publishSupported.clear();

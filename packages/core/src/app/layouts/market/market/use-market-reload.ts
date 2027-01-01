@@ -39,7 +39,7 @@ export interface MarketReloadInput {
 }
 
 export function reloadUnitManifests(): void {
-  factChannel.refresh(factOfRoute(UNIT_MANIFESTS_ROUTE));
+  factChannel().refresh(factOfRoute(UNIT_MANIFESTS_ROUTE));
 }
 
 export function useMarketReload(input: MarketReloadInput): MarketReload {

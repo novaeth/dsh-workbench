@@ -6,7 +6,7 @@ import { panelRowName, usePanelHint } from '@/app/layouts/panel-hint';
 import { cx } from '@dsh-workbench/shared';
 import { Tip } from '@/shared/components/Tip';
 import { canUnpinPanel, FIXED_PANEL_ID, isPanelShown } from './panel-pins';
-import { panelPinsStore } from './panel-pins-store';
+import { sidebarPrefsRuntime } from '../sidebar-prefs-runtime';
 import { PanelMoreMenu } from './PanelMoreMenu';
 import styles from './PanelNav.module.css';
 
@@ -108,7 +108,8 @@ export function PanelList({
   renderFactorySlot,
   t,
 }: PanelListProps) {
-  const unpinned = useSyncExternalStore(panelPinsStore.subscribe, panelPinsStore.getSnapshot);
+  const pins = sidebarPrefsRuntime().pins;
+  const unpinned = useSyncExternalStore(pins.subscribe, pins.getSnapshot);
   const nav = useRef<HTMLElement | null>(null);
   const shown = entries.filter((entry) => isPanelShown(entry.id, unpinned, hasActions));
   const more = entries
@@ -120,7 +121,7 @@ export function PanelList({
       active: activePanelId === entry.id,
     }));
   const setPinned = (panelId: string, pinned: boolean): void => {
-    panelPinsStore.setPinned(panelId, pinned);
+    pins.setPinned(panelId, pinned);
     if (pinned) return;
     const moreButton = nav.current?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
     if (moreButton !== null && moreButton !== undefined) focusWithoutRing(moreButton);

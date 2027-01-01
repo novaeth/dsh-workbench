@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { recentSeatsStore, type RecentSeatsClientState } from './recent-seats';
+import { recentSeatsRuntime, type RecentSeatsClientState } from './recent-seats';
 
 export function useRecentSeats(): RecentSeatsClientState {
-  return useSyncExternalStore(recentSeatsStore.subscribe, recentSeatsStore.getSnapshot);
+  const store = recentSeatsRuntime().store;
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }

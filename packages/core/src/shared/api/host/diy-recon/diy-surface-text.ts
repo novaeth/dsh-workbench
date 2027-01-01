@@ -5,7 +5,7 @@ import { recordOf, text, texts } from '@dsh-workbench/shared/host-internal/base'
 import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host-internal/runtime';
 import { editDistance } from '@dsh-workbench/shared/host-internal/text';
 import { skillDirOf } from '../diy/diy-deps';
-import { declaredTypeIn, publicTypeOf } from './diy-types';
+import { declaredTypeIn, type PublicTypeMemo } from './diy-types';
 
 const EXCERPT_LINES = 60;
 const SUMMARY_PER_BUCKET = 12;
@@ -299,11 +299,12 @@ export function kitTypeHintOf(
   name: string,
   coreRoot: string | null,
   kitFiles: readonly string[],
+  memo: PublicTypeMemo,
 ): string {
   if (!existsSync(file)) return '';
   const typeName = declaredTypeIn(readFileSync(file, 'utf8'), name);
   if (typeName === null) return '';
-  const fact = publicTypeOf(typeName, coreRoot, kitFiles);
+  const fact = memo.fact(typeName, coreRoot, kitFiles);
   return fact === null
     ? ''
     : `类型：${typeName} → ${fact.path}:${String(fact.line)}（字段与默认值见 name=${typeName}）`;

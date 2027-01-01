@@ -8,6 +8,7 @@ import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { RELEASE_CONTRACT } from '@dsh-workbench/shared/host-internal/unit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { toolchainArgvOf, toolchainBinAmong, toolchainBinOf } from '../diy/diy-toolchain';
+import { createPublicTypeMemo } from '../diy-recon/diy-types';
 import { surfaceAnswerOf } from '../diy-recon/diy-surface';
 import { surfaceRigOf, type SurfaceRig } from './diy-surface-rig';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
@@ -99,7 +100,7 @@ describe('workbench_diy_surface · 真跑一遍工具链', () => {
         const fake = createFakeShell((call) => ({
           stdout: execFileSync('/bin/sh', ['-c', call.command], { cwd: call.workdir, encoding: 'utf8' }),
         }));
-        const runtime = { root, seam: fakeSeamOf(fake.shell), profileDirOf: () => null };
+        const runtime = { root, seam: fakeSeamOf(fake.shell), profileDirOf: () => null, typeMemo: createPublicTypeMemo() };
 
         const payload = await surfaceAnswerOf({ scope: 'primitives' }, runtime);
 
@@ -145,7 +146,7 @@ describe('workbench_diy_surface · 工具链定位与起命令', () => {
       writeFileSync(bin, '');
       const fake = createFakeShell(() => ({ stdout: '{}' }));
 
-      await surfaceAnswerOf({ scope: 'kit' }, { root, seam: fakeSeamOf(fake.shell), profileDirOf: () => null });
+      await surfaceAnswerOf({ scope: 'kit' }, { root, seam: fakeSeamOf(fake.shell), profileDirOf: () => null, typeMemo: createPublicTypeMemo() });
 
       expect(fake.calls[0]?.command).toBe(`'${bin}' check --only kit --json`);
       expect(fake.calls[0]?.workdir).toBe(root);
@@ -164,7 +165,7 @@ describe('workbench_diy_surface · 工具链定位与起命令', () => {
       expect(toolchainBinOf(dir)).toBe(file);
       const fake = createFakeShell(() => ({ stdout: '{}' }));
 
-      await surfaceAnswerOf({ scope: 'kit' }, { root: dir, seam: fakeSeamOf(fake.shell), profileDirOf: () => null });
+      await surfaceAnswerOf({ scope: 'kit' }, { root: dir, seam: fakeSeamOf(fake.shell), profileDirOf: () => null, typeMemo: createPublicTypeMemo() });
 
       expect(fake.calls[0]?.command).toBe(`${quoteShellArg(process.execPath)} '${file}' check --only kit --json`);
       expect(toolchainArgvOf(file)).toEqual([process.execPath, file]);

@@ -1,3 +1,4 @@
+import { createPublicTypeMemo } from '../diy-recon/diy-types';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -106,13 +107,13 @@ describe('workbench_diy_surface · 一次调用的参数与分派', () => {
     expect(text).toContain('声明：');
     expect(text).toContain('drafts: 会话草稿库');
 
-    const one = renderDepText('seam', root);
+    const one = renderDepText('seam', root, createPublicTypeMemo());
     expect(one.split('\n')[0]).toMatch(/^seam → .+host-kit\.(?:d\.ts|ts):\d+$/);
     expect(one).toContain('/**');
     expect(one).toContain('受控执行缝');
     expect(one).toContain('readonly seam');
     expect(one).toContain('类型：UnitSeam → ');
-    expect(renderDepText('nope', root)).toContain('「nope」不在工作台 deps 里');
+    expect(renderDepText('nope', root, createPublicTypeMemo())).toContain('「nope」不在工作台 deps 里');
   });
 
   it('★ 给名字回那一件的文件：kit 与原语都认，两个面都有同名时先给原语', async () => {
