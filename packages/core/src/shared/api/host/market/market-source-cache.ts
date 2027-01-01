@@ -73,7 +73,7 @@ export function sandboxBlockedText(text: string): boolean {
 }
 
 export function missingGitText(text: string): boolean {
-  return /does not exist|exists on disk, but not in|path .* not in|unknown revision|not found/i.test(text);
+  return gitFailureKindOf(text) === 'not-found';
 }
 
 export function classifyGitFailure(stderr: string, timedOut: boolean): DiscoverProblem {

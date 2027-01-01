@@ -107,6 +107,8 @@ describe('stderr 与失败分类', () => {
     });
     expect(sandboxBlockedText('get EPERM')).toBe(true);
     expect(missingGitText('fatal: path x does not exist')).toBe(true);
+    expect(missingGitText('fatal: path x not in tree')).toBe(true);
+    expect(missingGitText('ERROR: Repository not found.')).toBe(false);
   });
 });
 

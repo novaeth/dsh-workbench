@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { IndexSourceSpec } from '../../../contract/protocol/market-index.js';
 import { marketSourceDir } from '../../data/data-root.js';
 import { outputTailOf } from '../../platform/ops/shell-text.js';
+import { gitFailureKindOf } from '../../../lib/git-failure.js';
 import { gitUrlOk, marketSourceKey } from './market-index-parse.js';
 
 export interface IndexGitResult {
@@ -29,8 +30,7 @@ export function tailOf(text: string): string {
 }
 
 export function sandboxOf(text: string): boolean {
-  const lower = text.toLowerCase();
-  return lower.includes('operation not permitted') || /\beperm\b/.test(lower);
+  return gitFailureKindOf(text) === 'sandbox';
 }
 
 export function isGithub(url: string): boolean {
