@@ -4,31 +4,16 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { importsOf } from '../packages/module-tools/src/support/import-facts.mjs';
+import { publishablePackages } from '../packages/shared/scripts/release-roster.mjs';
 import { LIBRARY_DECISIONS } from './arch/library-decisions.mjs';
 import { libraryDecisionProblems } from './check-library-decisions.mjs';
-import { importsOf } from '../packages/module-tools/src/support/import-facts.mjs';
-
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const RELEASE_LIST = join(ROOT, 'packages/shared/src/host/supply/release-packages.generated.ts');
-const BUILTINS = new Set([...builtinModules, ...builtinModules.map((name) => `node:${name}`)]);
-
-function releaseNames() {
-  const text = readFileSync(RELEASE_LIST, 'utf8');
-  return [...text.matchAll(/'([^']+)'/g)].map((one) => one[1]);
-}
-
-function dirOf(name) {
-  return join(ROOT, 'packages', name.split('/')[1]);
-}
 
 function walk(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(full));
-    else out.push(full);
-  }
-  return out;
+    return entry.isDirectory() ? walk(full) : [full];
+  });
 }
 
 function topOf(spec) {
@@ -40,11 +25,12 @@ function testLooking(file) {
   return parts.includes('__tests__') || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file);
 }
 
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const BUILTINS = new Set([...builtinModules, ...builtinModules.map((name) => `node:${name}`)]);
 const problems = [];
 const scanned = [];
 
-for (const name of releaseNames()) {
-  const dir = dirOf(name);
+for (const { name, dir } of publishablePackages(ROOT)) {
   const manifestPath = join(dir, 'package.json');
   if (!existsSync(manifestPath)) continue;
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));

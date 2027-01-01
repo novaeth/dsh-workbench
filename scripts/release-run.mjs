@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import semver from "semver";
 import { publishTagOf } from "../packages/module-tools/src/release/release-util.mjs";
 import { createReleaseAttempt, failureOutcomeOf, needsRegistryProbeOf, Stage } from "./release-attempt.mjs";
+import { publishablePackages } from "../packages/shared/scripts/release-roster.mjs";
 
 const REGISTRY = "https://registry.npmjs.org/";
 const PACKUMENT_ACCEPT = "application/vnd.npm.install-v1+json";
@@ -80,20 +81,13 @@ function collectPackageJsonPaths(ctx, dir = ctx.packagesDir) {
 }
 
 function listPublishablePackages(ctx) {
-  return fs
-    .readdirSync(ctx.packagesDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
-    .map((entry) => path.join(ctx.packagesDir, entry.name, "package.json"))
-    .filter((jsonPath) => fs.existsSync(jsonPath))
-    .map((jsonPath) => ({ jsonPath, json: readJson(jsonPath) }))
-    .filter(({ json }) => Boolean(json.name) && !json.private && Boolean(json.publishConfig))
-    .map(({ jsonPath, json }) => ({
-      name: json.name,
-      version: json.version,
-      dir: path.dirname(jsonPath),
-      jsonPath,
-      registry: json.publishConfig.registry ?? "https://registry.npmjs.org/",
-    }));
+  return publishablePackages(ctx.rootDir).map(({ name, version, dir, jsonPath, registry }) => ({
+    name,
+    version,
+    dir,
+    jsonPath,
+    registry,
+  }));
 }
 
 function syncVersions(ctx, version) {

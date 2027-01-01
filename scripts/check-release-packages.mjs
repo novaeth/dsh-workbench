@@ -1,38 +1,12 @@
 #!/usr/bin/env node
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publishablePackages, releasePackagesContent } from '../packages/shared/scripts/release-roster.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-
-function generatedNames(constant) {
-  const text = readFileSync(join(ROOT, 'packages/shared/src/host/supply/release-packages.generated.ts'), 'utf8');
-  const match = new RegExp(`export const ${constant} = \\[([\\s\\S]*?)\\] as const;`).exec(text);
-  return match === null ? [] : [...match[1].matchAll(/'([^']+)'/g)].map((one) => one[1]);
-}
-
-function scannedNames() {
-  const dirs = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-    .map((entry) => join(ROOT, 'packages', entry.name, 'package.json'))
-    .filter((file) => existsSync(file))
-    .map((file) => JSON.parse(readFileSync(file, 'utf8')))
-    .filter((json) => Boolean(json.name) && !json.private && Boolean(json.publishConfig))
-    .map((json) => json.name)
-    .sort();
-  return dirs;
-}
-
-function dirOf(name) {
-  return join(ROOT, 'packages', name.split('/')[1]);
-}
-
-function readManifest(name) {
-  const file = join(dirOf(name), 'package.json');
-  if (!existsSync(file)) return undefined;
-  return JSON.parse(readFileSync(file, 'utf8'));
-}
+const GENERATED = join(ROOT, 'packages/shared/src/host/supply/release-packages.generated.ts');
 
 function targetsOf(value, out) {
   if (typeof value === 'string') {
@@ -45,27 +19,20 @@ function targetsOf(value, out) {
 }
 
 function main() {
-  const names = generatedNames('RELEASE_PACKAGES');
-  const core = readManifest('@dsh-workbench/core');
+  const packages = publishablePackages(ROOT);
+  const core = packages.find((pkg) => pkg.name === '@dsh-workbench/core');
   if (core === undefined) {
     console.error('❌ 找不到 packages/core/package.json');
     return 1;
   }
   const version = core.version;
   const problems = [];
-  const scanned = scannedNames();
-  const missingInList = scanned.filter((name) => !names.includes(name));
-  const extraInList = names.filter((name) => !scanned.includes(name));
-  for (const name of missingInList) problems.push(`${name}：会被发布，但不在 RELEASE_PACKAGES 里`);
-  for (const name of extraInList) problems.push(`${name}：在 RELEASE_PACKAGES 里，但扫描 package.json 不满足发布条件`);
-  for (const name of names) {
-    const dir = dirOf(name);
-    const manifest = readManifest(name);
-    if (manifest === undefined) {
-      problems.push(`${name}：没有 packages/${name.split('/')[1]}/package.json`);
-      continue;
-    }
-    if (manifest.name !== name) problems.push(`${name}：package.json 里的名字是 ${String(manifest.name)}`);
+  const generated = existsSync(GENERATED) ? readFileSync(GENERATED, 'utf8') : '';
+  if (generated !== releasePackagesContent(ROOT)) {
+    problems.push('release-packages.generated.ts 与工作区包清单不一致：跑 `node packages/shared/scripts/gen-release-packages.mjs` 重新生成');
+  }
+  for (const { name, dir, manifest } of packages) {
+    if (basename(dir) !== name.split('/')[1]) problems.push(`${name}：目录名 ${basename(dir)} 与包名对不上`);
     if (manifest.version !== version) problems.push(`${name}：版本 ${String(manifest.version)} ≠ core 的 ${version}`);
     for (const rel of targetsOf(manifest.exports ?? {}, [])) {
       if (!existsSync(join(dir, rel))) problems.push(`${name}：exports 指向的 ${rel} 不在这棵树里（构建没跑？）`);
@@ -76,7 +43,7 @@ function main() {
     console.error(`❌ 发布包自检没过：${problems.length} 条（构建之后再看：pnpm -w run build）`);
     return 1;
   }
-  console.log(`✅ 发布包自检过了：${names.length} 个包 · 版本都是 ${version} · exports 指向的产物都在`);
+  console.log(`✅ 发布包自检过了：${packages.length} 个包 · 版本都是 ${version} · exports 指向的产物都在`);
   return 0;
 }
 
