@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { Translate, UnitManifest } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { ManifestReadProblem, UnitManifests, UnitManifestsSnapshot } from '@/kernel/client/unit-manifests';
@@ -18,6 +18,7 @@ import { marketSceneRowsOf, type MarketRefusal, type MarketSceneInput as MarketS
 import { useMarketProjection, useMarketDisplay } from '../hooks/use-market-display';
 import { useMarketReadRequest } from '../hooks/use-market-read-request';
 import { useMarketJournal, useMarketSnapshot, useMarketSnapshotRefresh } from '../hooks/use-market-snapshot';
+import { useMarketLiveRefresh } from '../hooks/use-market-live-refresh';
 import { snapshotNoticeCardOf } from '../failure/market-problem-card';
 import type { MarketDisplayState, MarketReadProblems, MarketReadState } from '../market-rows/market-display';
 import { useSettleHold, useSelfUpdateBusyRefresh } from '../market-state/market-settle-hold';
@@ -210,8 +211,8 @@ export function useMarketViewLive(input: MarketViewLiveInput): {
     () => ({ problems: input.readProblems, capabilities: input.capabilities }),
     [input.readProblems, input.capabilities],
   );
-  const [journalTick, setJournalTick] = useState(0);
-  const journalRead = useMarketJournal(journalTick);
+  const journalRead = useMarketJournal(0);
+  useMarketLiveRefresh(input.pending !== null);
   const display = useMarketDisplay({
     rows: input.rows,
     shared: input.shared,
@@ -226,18 +227,6 @@ export function useMarketViewLive(input: MarketViewLiveInput): {
     removing: input.removing,
     names: input.names,
   });
-  useEffect(() => {
-    const journalTimer = setInterval(() => {
-      setJournalTick((value) => value + 1);
-    }, 300);
-    const snapshotTimer = setInterval(() => {
-      retrySnapshot();
-    }, 1500);
-    return () => {
-      clearInterval(journalTimer);
-      clearInterval(snapshotTimer);
-    };
-  }, [retrySnapshot]);
   useMarketReadRequest(display, input.onChanged);
   const displayNotice =
     display.notice === null || display.notice.kind === 'snapshot-error'
