@@ -1,5 +1,5 @@
-import { join } from 'node:path';
-import { checkVersionRange, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
+import { checkVersionRange } from '@dsh-workbench/shared/host-internal/runtime';
+import { extensionManifestVersionOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { readBridgeReport, type PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import type { ProbeInstanceState } from '../probe/probe-instance.js';
 
@@ -19,9 +19,7 @@ export function canWarm(bridge: { ok: boolean; issues: readonly PreflightBridgeI
 }
 
 export function bundledExtensionVersion(dir: string | undefined): string | undefined {
-  if (dir === undefined) return undefined;
-  const version = readJsonObject(join(dir, 'manifest.json'))?.['version'];
-  return typeof version === 'string' && version.trim() !== '' ? version.trim() : undefined;
+  return extensionManifestVersionOf(dir);
 }
 
 export function extensionDriftOf(installed: string | undefined, bundled: string | undefined): string | undefined {

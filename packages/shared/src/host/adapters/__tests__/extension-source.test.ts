@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readExtensionOf } from '../extension-source.js';
+import { EXTENSION_MANIFEST_FILE, extensionManifestVersionOf, readExtensionOf } from '../extension-source.js';
 
 describe('readExtensionOf', () => {
   it('读出扩展目录', () => {
@@ -25,5 +28,26 @@ describe('readExtensionOf', () => {
         throw new Error('boom');
       }),
     ).toBeUndefined();
+  });
+});
+
+describe('extensionManifestVersionOf', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ext-manifest-'));
+
+  it('读出 manifest 的 version 并去掉空白', () => {
+    writeFileSync(join(dir, EXTENSION_MANIFEST_FILE), JSON.stringify({ version: ' 1.2.3 ' }));
+    expect(extensionManifestVersionOf(dir)).toBe('1.2.3');
+  });
+
+  it('目录缺失、文件缺失或版本为空都退回 undefined', () => {
+    expect(extensionManifestVersionOf(undefined)).toBeUndefined();
+    expect(extensionManifestVersionOf(join(dir, 'missing'))).toBeUndefined();
+    writeFileSync(join(dir, EXTENSION_MANIFEST_FILE), JSON.stringify({ version: '  ' }));
+    expect(extensionManifestVersionOf(dir)).toBeUndefined();
+  });
+
+  it('用完清理临时目录', () => {
+    rmSync(dir, { recursive: true, force: true });
+    expect(extensionManifestVersionOf(dir)).toBeUndefined();
   });
 });

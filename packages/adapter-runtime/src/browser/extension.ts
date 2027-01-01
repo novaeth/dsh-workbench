@@ -2,11 +2,10 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
+import { EXTENSION_MANIFEST_FILE, extensionManifestVersionOf, type BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
 import {
   copyDirInto,
   ensureDir,
-  readJsonObject,
   removePath,
   withDirLockSync,
 } from '@dsh-workbench/shared/host-internal/runtime';
@@ -21,16 +20,10 @@ export interface BrowserExtensionOptions {
 }
 
 const EXTENSION_ENV = 'DSH_WB_OPENCLI_EXTENSION';
-const MANIFEST = 'manifest.json';
 const PACKAGE_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 function stableDirOf(): string {
   return join(isolatedRoot(), 'extension');
-}
-
-function manifestVersionOf(dir: string): string | undefined {
-  const version = readJsonObject(join(dir, MANIFEST))?.['version'];
-  return typeof version === 'string' && version.trim() !== '' ? version.trim() : undefined;
 }
 
 function filesUnder(dir: string, prefix = ''): readonly string[] {
@@ -58,19 +51,19 @@ function sameContent(left: string, right: string, files: readonly string[]): boo
 
 function bundledDirOf(): string | undefined {
   const dir = join(PACKAGE_ROOT, 'vendor', 'browser-extension');
-  return existsSync(join(dir, MANIFEST)) ? dir : undefined;
+  return existsSync(join(dir, EXTENSION_MANIFEST_FILE)) ? dir : undefined;
 }
 
 function copyOver(from: string, to: string): void {
   ensureDir(to);
   const files = filesUnder(from);
   for (const rel of files) {
-    if (rel === MANIFEST) continue;
+    if (rel === EXTENSION_MANIFEST_FILE) continue;
     const target = join(to, rel);
     ensureDir(dirname(target));
     cpSync(join(from, rel), target);
   }
-  if (files.includes(MANIFEST)) cpSync(join(from, MANIFEST), join(to, MANIFEST));
+  if (files.includes(EXTENSION_MANIFEST_FILE)) cpSync(join(from, EXTENSION_MANIFEST_FILE), join(to, EXTENSION_MANIFEST_FILE));
 }
 
 interface RefreshInput {
@@ -85,7 +78,7 @@ function refresh(input: RefreshInput): void {
   withDirLockSync(
     input.stable,
     () => {
-      if (manifestVersionOf(input.stable) === input.version && sameContent(input.bundled, input.stable, files)) return;
+      if (extensionManifestVersionOf(input.stable) === input.version && sameContent(input.bundled, input.stable, files)) return;
       const staging = `${input.stable}.next-${process.pid}`;
       const aside = `${input.stable}.stale-${process.pid}`;
       removePath(staging);
@@ -123,15 +116,15 @@ export function browserExtensionOf(options: BrowserExtensionOptions = {}): Brows
   const env = options.env ?? process.env;
   const asked = (env[EXTENSION_ENV] ?? '').trim();
   if (asked !== '') {
-    const version = manifestVersionOf(asked);
+    const version = extensionManifestVersionOf(asked);
     if (version !== undefined) return { dir: asked, version, source: 'env' };
     options.log?.(logLineOf(`浏览器扩展用 ${EXTENSION_ENV} 指定的副本：目录里没有可用的 manifest.json（需要 version），改用随包副本（${asked}）`));
   }
   const bundled = options.bundledDir ?? bundledDirOf();
   const stable = options.stableDir ?? stableDirOf();
-  const bundledVersion = bundled === undefined ? undefined : manifestVersionOf(bundled);
+  const bundledVersion = bundled === undefined ? undefined : extensionManifestVersionOf(bundled);
   if (bundled === undefined || bundledVersion === undefined) {
-    const version = manifestVersionOf(stable);
+    const version = extensionManifestVersionOf(stable);
     return version === undefined ? undefined : { dir: stable, version, source: 'bundled' };
   }
   try {
@@ -139,6 +132,6 @@ export function browserExtensionOf(options: BrowserExtensionOptions = {}): Brows
   } catch (error) {
     options.log?.(logLineOf(`刷新浏览器扩展目录失败（${stable}）：${String(error)}`));
   }
-  const settled = manifestVersionOf(stable);
+  const settled = extensionManifestVersionOf(stable);
   return settled === undefined ? undefined : { dir: stable, version: settled, source: 'bundled' };
 }
