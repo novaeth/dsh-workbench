@@ -1,6 +1,6 @@
 import type { Need } from '@dsh-workbench/shared';
 import { type PluginPlanStep, type ResolvedPluginSource } from '@dsh-workbench/shared/host-internal/plugin';
-import { isInstallableKind, isSupplyKind, type BinNeed, type NeedState, type UnitCapability, type UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
+import { isInstallableKind, isSupplyKind, needBehindOf, type BinNeed, type NeedState, type UnitCapability, type UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import { mergeInstallCommands, type InstallRunOptions } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
 import { runInstallStep } from './market-pending-builds';
@@ -110,8 +110,7 @@ export function createNeedsRun(core: NeedsRunCore, runtime: MarketWriteRuntime) 
       runInstallStep({ command: line }, approved, buildApproval, { run: steps.runLine, runAll: steps.run });
     const before = await capabilityOf(unit, true, declared);
     const stale = before.needs.filter(
-      (state) =>
-        isSupplyKind(state.kind) && (state.status === 'outdated' || state.status === 'unsatisfied'),
+      (state) => isSupplyKind(state.kind) && needBehindOf(state.status),
     );
     const stepOf = (
       state: (typeof stale)[number],

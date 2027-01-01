@@ -1,5 +1,5 @@
 import { Fragment, createElement as h } from 'react';
-import type { Translate } from '@dsh-workbench/shared';
+import { needBehindOf, type Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import { marketRowTitle, marketToneOf, stateTextOf } from '../market-rows/market-rows';
@@ -218,7 +218,7 @@ function dependenciesSectionOf(
                 stateText={
                   need.kind === 'env' && need.status === 'missing'
                     ? t('panels.market.depEnvNotSet')
-                    : need.command === undefined && (need.status === 'outdated' || need.status === 'unsatisfied')
+                    : need.command === undefined && needBehindOf(need.status)
                       ? t('panels.market.depCannotUpdate')
                       : undefined
                 }
@@ -228,7 +228,7 @@ function dependenciesSectionOf(
                 ].join(t('panels.market.listSeparator'))}
               />
               <div className={rightStyles.marketEnd}>
-                {need.command === undefined && (need.status === 'outdated' || need.status === 'unsatisfied') ? (
+                {need.command === undefined && needBehindOf(need.status) ? (
                   <CopyAgentButton t={t} prompt={depCopyPromptOf(t, row, need)} />
                 ) : (
                   <SharedActions

@@ -48,7 +48,7 @@ lib/progress-category.js progressCategoryOf
 [unit]
 config/constants.js UNITS_SERVICE
 contract/need-rollup.js sharedNeedBucketsOf
-contract/needs.js BinNeed EnvNeed ExtensionNeed LibNeed NEED_KIND_SPECS NEED_STATUS_RANK Need SupplySource binScopeOf installableNeedsIn isInstallableKind isSupplyKind isSupplyNeed needIdOf worstNeedStatusOf
+contract/needs.js BinNeed EnvNeed ExtensionNeed LibNeed NEED_KIND_SPECS NEED_STATUS_RANK Need SupplySource binScopeOf installableNeedsIn isInstallableKind isSupplyKind isSupplyNeed needBehindOf needIdOf worstNeedStatusOf
 contract/unit.js PluginRelease UnitManifest UnitTitle effectiveNeedsOf needsOf supplyNeedsOf unitTitleKey
 contract/unit/module-context.js ToolRunContext
 contract/unit/unit-capability.js NeedProbeInput NeedState UnitCapability depOnlyOutdated

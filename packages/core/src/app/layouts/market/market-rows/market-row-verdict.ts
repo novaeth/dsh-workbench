@@ -12,6 +12,7 @@ import {
   isSupplyNeed,
   marketBlockedOf,
   marketStatus,
+  needBehindOf,
   requirementsText,
   supplyNeedsOf,
 } from '@dsh-workbench/shared';
@@ -77,7 +78,7 @@ function latestUnavailableNote(
 function isOutdated(capability: CapabilityPayload | undefined): boolean {
   if (capability?.status === 'outdated') return true;
   return (
-    capability?.needs.some((need) => need.status === 'outdated' || need.status === 'unsatisfied') === true
+    capability?.needs.some((need) => needBehindOf(need.status)) === true
   );
 }
 
@@ -366,7 +367,7 @@ export function rowVerdictOf(facts: MarketRowVerdictFacts): MarketRowVerdict {
   const staleAll = (capability?.needs ?? []).filter(
     (need) =>
       isSupplyKind(need.kind) &&
-      need.status === 'outdated' &&
+      needBehindOf(need.status) &&
       ((need.missing?.length ?? 0) === 0 || need.latest !== undefined),
   );
   const staleDeps = staleAll.map((need) => need.name).filter((name) => !facts.held.has(name)).length;

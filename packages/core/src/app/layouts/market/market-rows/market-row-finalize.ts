@@ -1,4 +1,4 @@
-import type { CapabilityPayload, MarketDecision } from '@dsh-workbench/shared';
+import { needBehindOf, type CapabilityPayload, type MarketDecision } from '@dsh-workbench/shared';
 import type { MarketRowToken } from './market-row-state';
 import { hostLabel } from '../../host-requirement';
 import { noticeKeyOf } from './market-level';
@@ -236,8 +236,7 @@ function dependencyIdsOf(capability: CapabilityPayload | undefined): readonly st
   return (capability?.needs ?? [])
     .filter(
       (need) =>
-        (need.status === 'outdated' || need.status === 'unsatisfied') &&
-        (need.command !== undefined || need.release === true),
+        needBehindOf(need.status) && (need.command !== undefined || need.release === true),
     )
     .map((need) => need.id);
 }

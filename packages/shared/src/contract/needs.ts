@@ -626,6 +626,15 @@ export const NEED_STATUS_RANK: Readonly<Record<NeedStatus, number>> = Object.fre
 });
 
 /**
+ * 这条 need 是不是已经落后：有更新（outdated）或版本对不上（unsatisfied）。
+ * @param status 一条 need 的状态。
+ * @returns 落后时为 true。
+ */
+export function needBehindOf(status: NeedStatus): boolean {
+  return status === 'outdated' || status === 'unsatisfied';
+}
+
+/**
  * 多条 need 状态取最差的一条；空表按 ok。
  * @param statuses 各条状态。
  * @returns 最差的档位。

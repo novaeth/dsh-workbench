@@ -4,7 +4,7 @@ import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protoco
 import { sharedNameOfTarget } from '@dsh-workbench/shared/host-internal/supply';
 import { isNewerVersion } from '@dsh-workbench/shared/host-internal/runtime';
 import type { InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
-import type { UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
+import { needBehindOf, type UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 import type { DependencyTarget } from './market-dependency';
 
 function failedAs(change: BundleChange, errorCode: string, errorDetail: string): BundleChange {
@@ -50,7 +50,7 @@ export function verifyBundleUpdate(input: {
 }
 
 export function supplyUpdateStillBehind(after: UnitCapability): string | undefined {
-  const stale = after.needs.find((need) => need.status === 'outdated' || need.status === 'unsatisfied');
+  const stale = after.needs.find((need) => needBehindOf(need.status));
   if (stale === undefined) return undefined;
   return `更新命令已完成，但这一项仍是旧版本：${stale.detail}`;
 }
@@ -64,7 +64,7 @@ export function dependencyStillBehind(
       .get(manifest.id)
       ?.needs.find((item) => item.kind === target.kind && item.name === target.name);
     if (seen === undefined) continue;
-    if (seen.status !== 'outdated' && seen.status !== 'unsatisfied') continue;
+    if (!needBehindOf(seen.status)) continue;
     const version =
       seen.installed === undefined
         ? ''

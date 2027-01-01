@@ -28,7 +28,7 @@ export * from '../host/unit/tool/write-tool.js';
 export * from '../host/unit/value-handoff.js';
 export { UNITS_SERVICE } from '../config/constants.js';
 export { sharedNeedBucketsOf } from '../contract/need-rollup.js';
-export { NEED_KIND_SPECS, NEED_STATUS_RANK, binScopeOf, installableNeedsIn, isInstallableKind, isSupplyKind, isSupplyNeed, needIdOf, worstNeedStatusOf } from '../contract/needs.js';
+export { NEED_KIND_SPECS, NEED_STATUS_RANK, binScopeOf, installableNeedsIn, isInstallableKind, isSupplyKind, isSupplyNeed, needBehindOf, needIdOf, worstNeedStatusOf } from '../contract/needs.js';
 export type { BinNeed, EnvNeed, ExtensionNeed, LibNeed, Need, SupplySource } from '../contract/needs.js';
 export { effectiveNeedsOf, needsOf, supplyNeedsOf, unitTitleKey } from '../contract/unit.js';
 export type { PluginRelease, UnitManifest, UnitTitle } from '../contract/unit.js';

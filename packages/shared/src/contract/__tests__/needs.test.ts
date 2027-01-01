@@ -3,6 +3,7 @@ import {
   NEED_KINDS,
   NEED_KIND_SPECS,
   SUPPLY_SOURCE_KINDS,
+  needBehindOf,
   needIdOf,
   needProblemsOf,
   needsProblemsOf,
@@ -203,6 +204,11 @@ describe('needs 校验矩阵', () => {
     expect(read.errors).toEqual([]);
     expect(read.warnings.join(' ')).toContain('不认识的字段 future');
     expect(read.warnings.join(' ')).not.toContain('x-vendor');
+  });
+
+  it('★ 落后判定只认 outdated 与 unsatisfied', () => {
+    expect(['outdated', 'unsatisfied'].every((status) => needBehindOf(status as never))).toBe(true);
+    expect(['ok', 'missing', 'unchecked'].some((status) => needBehindOf(status as never))).toBe(false);
   });
 
   it('没写 needs → 空表不报', () => {
