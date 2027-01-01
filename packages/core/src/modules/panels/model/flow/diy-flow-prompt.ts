@@ -2,15 +2,15 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/base';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { registerPromptText } from '@/shared/api/host/prompt/prompt-section';
-import { flowPacksOf, stepGuidanceOf } from './step-guidance';
+import { flowPacksOf, stepFollowUpToolOf, stepToolOf } from './step-guidance';
 
 export const DIY_FLOW_SECTION = 'workbench:diy-flow';
 
-const PLAN_TOOL = stepGuidanceOf('plan')?.tool ?? '';
-const STEP_TOOL = stepGuidanceOf('scan')?.tool ?? '';
-const RECORD_PREPARE_TOOL = stepGuidanceOf('record')?.tool ?? '';
-const RECORD_READ_TOOL = stepGuidanceOf('record')?.followUpTool ?? '';
-const RECORD_STOP_TOOL = stepGuidanceOf('finish')?.tool ?? '';
+const PLAN_TOOL = stepToolOf('plan');
+const STEP_TOOL = stepToolOf('scan');
+const RECORD_PREPARE_TOOL = stepToolOf('record');
+const RECORD_READ_TOOL = stepFollowUpToolOf('record');
+const RECORD_STOP_TOOL = stepToolOf('finish');
 const PROBE_PACK = flowPacksOf('probe').join('/');
 const BUILD_PACK = flowPacksOf('build').join('/');
 const PAGE_PACK = flowPacksOf('verify').join('/');
