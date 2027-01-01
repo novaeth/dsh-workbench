@@ -137,16 +137,21 @@ function needNode<S>(
   host.changed(run, node);
 }
 
+export function finishNode(node: TreeNode, own: 'done' | 'failed' | 'skipped' | 'stopped', at: string): void {
+  clearWait(node);
+  node.own = own;
+  node.endedAt = at;
+  node.intervention = undefined;
+  node.handlers = undefined;
+}
+
 function skipNode<S>(host: TreeHost<S>, run: TreeRun<S>, node: TreeNode, reason?: string): void {
   if (isTerminal(node.own)) throw new Error('阶段已经结束，不能再跳过');
   if (activeWait(node)) throw new Error('阶段正在等待，不能跳过');
   if (hasFailedChild(node)) throw new Error('子阶段已经失败，不能把父阶段标成跳过');
-  node.own = 'skipped';
-  node.endedAt = host.now();
-  node.intervention = undefined;
-  node.handlers = undefined;
+  finishNode(node, 'skipped', host.now());
   if (reason !== undefined && reason.trim() !== '') {
-    node.events.push({ at: node.endedAt, kind: 'log', text: reason });
+    node.events.push({ at: node.endedAt ?? host.now(), kind: 'log', text: reason });
   }
   for (const child of node.children) markSkipped(host, child);
   host.changed(run, node);
@@ -154,11 +159,7 @@ function skipNode<S>(host: TreeHost<S>, run: TreeRun<S>, node: TreeNode, reason?
 
 function markSkipped<S>(host: TreeHost<S>, node: TreeNode): void {
   if (isTerminal(node.own)) return;
-  clearWait(node);
-  node.own = 'skipped';
-  node.endedAt = host.now();
-  node.intervention = undefined;
-  node.handlers = undefined;
+  finishNode(node, 'skipped', host.now());
   for (const child of node.children) markSkipped(host, child);
 }
 
@@ -214,10 +215,7 @@ function childHandle<S>(host: TreeHost<S>, run: TreeRun<S>, node: TreeNode): Lon
       }
       if (output?.artifacts !== undefined) node.artifacts.push(...output.artifacts);
       if (output?.links !== undefined) node.links.push(...output.links);
-      node.own = 'done';
-      node.endedAt = host.now();
-      node.intervention = undefined;
-      node.handlers = undefined;
+      finishNode(node, 'done', host.now());
       host.changed(run, node);
     },
     fail: (why) => {
@@ -244,9 +242,13 @@ export function resetForRetry(node: TreeNode): void {
   node.children.length = 0;
   node.artifacts.length = 0;
   node.links.length = 0;
+  clearPresentation(node);
+  node.own = 'running';
+}
+
+function clearPresentation(node: TreeNode): void {
   node.intervention = undefined;
   node.handlers = undefined;
-  node.own = 'running';
 }
 
 function closeNode<S>(
@@ -257,11 +259,8 @@ function closeNode<S>(
   why?: string,
 ): void {
   clearWaits([node]);
-  node.own = own;
+  finishNode(node, own, host.now());
   if (why !== undefined) node.why = why;
-  node.endedAt = host.now();
-  node.intervention = undefined;
-  node.handlers = undefined;
   host.changed(run, node);
 }
 
@@ -293,10 +292,7 @@ function stopActive<S>(host: TreeHost<S>, nodes: readonly TreeNode[]): void {
     clearWait(node);
     const state = derive(node);
     if (state === 'running' || state === 'waiting') {
-      node.own = 'stopped';
-      node.endedAt = host.now();
-      node.intervention = undefined;
-      node.handlers = undefined;
+      finishNode(node, 'stopped', host.now());
     }
     stopActive(host, node.children);
   }
