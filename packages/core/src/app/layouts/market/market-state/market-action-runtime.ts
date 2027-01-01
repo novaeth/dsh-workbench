@@ -137,10 +137,9 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
     groups.delete(group.id);
     const outcomes = group.records.map((record) => group.done.get(record.requestId));
     const succeeded = outcomes.every((one) => one === 'success');
-    const vanished = outcomes.some((one) => one === 'unknown');
     if (succeeded) {
       if (group.text !== undefined) deps.toast(group.text);
-    } else if (vanished) {
+    } else {
       deps.refresh();
     }
     clearPendingOf(group);

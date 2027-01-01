@@ -54,12 +54,12 @@ describe('common', () => {
   it('graphProbeOf 用真图跑判据', () => {
     const hit = graphProbeOf(
       { 'src/a.ts': "import './b';\nexport const a = 1;\n", 'src/b.ts': 'export const b = 1;\n' },
-      (graph) => [...graph].some((file) => file.split('/').pop() === 'b.ts'),
+      (graph) => [...graph].some((file) => file.split(/[\\/]/).pop() === 'b.ts'),
     );
     expect(hit).toBe(true);
     const miss = graphProbeOf(
       { 'src/a.ts': 'export const a = 1;\n' },
-      (graph) => [...graph].some((file) => file.split('/').pop() === 'b.ts'),
+      (graph) => [...graph].some((file) => file.split(/[\\/]/).pop() === 'b.ts'),
     );
     expect(miss).toBe(false);
   });

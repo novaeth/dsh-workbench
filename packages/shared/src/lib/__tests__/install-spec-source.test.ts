@@ -17,6 +17,11 @@ const ROWS: readonly Row[] = [
   { spec: 'file:./rel-pkg', kind: 'local', path: './rel-pkg', direct: true, registry: false, updatable: false, git: undefined },
   { spec: 'link:../linked', kind: 'local', path: '../linked', direct: true, registry: false, updatable: false, git: undefined },
   { spec: '/abs/local', kind: 'local', path: '/abs/local', direct: true, registry: false, updatable: false, git: undefined },
+  { spec: 'C:\\work\\local-module', kind: 'local', path: 'C:\\work\\local-module', direct: true, registry: false, updatable: false, git: undefined },
+  { spec: 'C:/work/local-module', kind: 'local', path: 'C:/work/local-module', direct: true, registry: false, updatable: false, git: undefined },
+  { spec: '.\\local-module', kind: 'local', path: '.\\local-module', direct: true, registry: false, updatable: false, git: undefined },
+  { spec: '..\\linked', kind: 'local', path: '..\\linked', direct: true, registry: false, updatable: false, git: undefined },
+  { spec: '\\\\server\\share\\local-module', kind: 'local', path: '\\\\server\\share\\local-module', direct: true, registry: false, updatable: false, git: undefined },
   { spec: 'git@github.com:user/repo.git', kind: 'git', path: undefined, direct: true, registry: false, updatable: false, git: 'ssh' },
   { spec: 'git+https://github.com/a/b.git#main', kind: 'git', path: undefined, direct: true, registry: false, updatable: false, git: 'https' },
   { spec: 'github:user/repo', kind: 'git', path: undefined, direct: true, registry: false, updatable: false, git: undefined },
@@ -51,6 +56,7 @@ describe('安装 spec 来源归类：一张表六个回答同源', () => {
       ['file:../x.tgz', '../x.tgz'],
       ['./x.tgz', './x.tgz'],
       ['/tmp/x.tgz', '/tmp/x.tgz'],
+      ['C:\\tmp\\x.tgz', 'C:\\tmp\\x.tgz'],
       ['https://example.com/a.tgz', undefined],
     ] as const) {
       const source = installSpecSourceOf(spec);
