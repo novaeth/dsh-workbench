@@ -1,21 +1,11 @@
-import type { CallOverrides, RecipeAuth, RequestRecipe } from '../../contract/readers/data.js';
+import type { CallOverrides, RequestRecipe } from '../../contract/readers/data.js';
 import { recipeAuthOf, recipeProblemOf } from './recipe-rules.js';
 import type { ResponseSpec } from './page-probe-response.js';
-import { resolvePageRequest } from './page-request.js';
+import { resolvePageRequest, type ResolvedPageRequest } from './page-request.js';
 
 export type RecipeWireResponse = ResponseSpec;
 
-export interface RecipeWire {
-  readonly origin: string;
-  readonly method: string;
-  readonly url: string;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: unknown;
-  readonly contentType: 'json' | 'form';
-  readonly auth: RecipeAuth;
-  readonly response: RecipeWireResponse;
-  readonly authLoss?: RequestRecipe['authLoss'];
-}
+export type RecipeWire = ResolvedPageRequest;
 
 const MISSING_ORIGIN = '这条配方还没解析站点：缺少 origin（只写 site 的配方要先经宿主解析）';
 

@@ -1,10 +1,9 @@
 import { actBrowser, actErrorOf } from '../diy-browser/diy-browser-act';
 import { tabsOf } from '../diy-browser/browser-result';
 import { recordEval, type RecordSession } from './diy-record-tab';
-import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import type { Wire } from '../diy-browser/diy-browser';
 import { runForegroundStep } from '../diy-browser/diy-browser';
-import { OPEN_TIMEOUT_MS, SETTLE_MS, releaseQuietly } from './diy-record';
+import { OPEN_TIMEOUT_MS, SETTLE_MS, releaseQuietly, type RecordRelease } from './diy-record';
 import { RECORD_ARM_BAR_SCRIPT } from './diy-record-bar-scripts';
 
 export function samePageOf(here: string, want: string): boolean {
@@ -45,15 +44,7 @@ async function paintAtOf(input: {
   return { href: at, why: at === '' ? actErrorOf(step) : '' };
 }
 
-interface OpenRecordInput {
-  readonly record: RecordSession;
-  readonly live: LiveCaptures;
-  readonly session: string;
-  readonly url: string;
-  readonly captureFile: string;
-  readonly wire?: Wire | undefined;
-  readonly tab?: string | undefined;
-}
+type OpenRecordInput = RecordRelease;
 
 export async function openRecordWithRetryOf(input: OpenRecordInput): Promise<{
   readonly ok: boolean;

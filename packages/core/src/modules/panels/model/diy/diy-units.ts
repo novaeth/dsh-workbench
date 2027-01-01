@@ -6,7 +6,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/base';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host-internal/unit';
-import { insideRoot, modulesIn } from '@/shared/api/host/diy/diy-modules';
+import { insideRoot, modulesIn, type DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 
 export async function workspaceOf(
@@ -24,13 +24,7 @@ export async function workspaceOf(
   return found;
 }
 
-export interface KnownUnit {
-  readonly unit: string;
-  readonly name: string;
-  readonly description: string;
-  readonly dir: string;
-  readonly installed: boolean;
-}
+export type KnownUnit = DiyModule;
 
 function installedUnitsOf(ctx: DshHostContext): string[] {
   const supply = adaptersOf(ctx).supply.modules;

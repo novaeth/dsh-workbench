@@ -1,16 +1,10 @@
 import { PANEL_STATE_PATH, apiPost } from '@dsh-workbench/shared';
-import type { PanelCardError, PanelCardPhase } from '@dsh-workbench/shared/host-internal/unit';
+import type { PanelCardError, PanelCardPhase, PanelCardRead } from '@dsh-workbench/shared/host-internal/unit';
 import { createRuntimeSlot } from '@/kernel/client/runtime-slot';
 
 const FLUSH_MS = 400;
 
-interface PendingRead {
-  readonly unit: string;
-  readonly route: string;
-  readonly phase: PanelCardPhase;
-  readonly at: number;
-  readonly error?: PanelCardError;
-}
+type PendingRead = PanelCardRead;
 
 export interface PanelStateReportInput {
   readonly unit: string;

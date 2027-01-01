@@ -1,3 +1,4 @@
+import type { RecordSnapRead } from './diy-record-page-protocol';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { formSnapOf, writeFormFields, writeFormHtml, type FormSnap } from '@/shared/api/host/diy/diy-form-file';
 import { actBrowser } from '../diy-browser/diy-browser-act';
@@ -54,15 +55,7 @@ export interface RetainedTab {
   readonly site: string;
 }
 
-interface FormSnapView {
-  readonly href: string;
-  readonly title: string;
-  readonly bytes: number;
-  readonly truncated: boolean;
-  readonly at: number;
-  readonly fields: number;
-  readonly required: readonly string[];
-}
+type FormSnapView = RecordSnapRead;
 
 interface TakenSnap extends FormSnap {
   readonly html: string;

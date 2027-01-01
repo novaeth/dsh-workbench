@@ -1,32 +1,15 @@
-import type { BundleVersionList, LatestUnavailable, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { BundleVersionList, ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { InstallFailure, MarketBlockedSource, MarketLevel, UnitTitle } from '@dsh-workbench/shared';
+import type { InstallFailure, MarketBlockedSource, MarketLevel } from '@dsh-workbench/shared';
 import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { ActivityFailureCode, ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { FailureCardExtras, FailureCardModel } from '../failure/failure-card-text';
 import type { MarketRowToken, MarketState } from './market-row-state';
 export type { MarketState, SharedState } from './market-row-state';
 
-export interface InstalledWorkbenchModule {
-  readonly unit: string;
-  readonly pkg: string;
-  readonly installed: string;
-  readonly title?: UnitTitle | undefined;
-  readonly latest?: string | undefined;
-  readonly latestBlocked?: ModuleUpdateBlock | undefined;
-  readonly installedBlocked?: ModuleUpdateBlock | undefined;
-  readonly incompatible?: ModuleUpdateBlock | undefined;
-  readonly latestUnavailable?: LatestUnavailable | undefined;
-  readonly local?: boolean | undefined;
-  readonly refused?: readonly string[] | undefined;
+export type InstalledWorkbenchModule = ModuleVersion & {
   readonly clientRefused?: readonly string[] | undefined;
-  readonly market?: MarketInstalledModule | undefined;
-  readonly versions?: BundleVersionList | undefined;
-  readonly spec?: string | undefined;
-  readonly declared?: string | undefined;
-  readonly registry?: string | undefined;
-  readonly registryManaged?: boolean | undefined;
-}
+};
 
 export type MarketProblem =
   | { readonly kind: 'startup'; readonly detail?: string }
