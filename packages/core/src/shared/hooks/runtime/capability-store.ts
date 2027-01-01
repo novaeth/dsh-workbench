@@ -1,4 +1,4 @@
-import type { ApiResponse, CapabilityPayload } from '@dsh-workbench/shared';
+import { CAPABILITY_ROUTE, type ApiResponse, type CapabilityPayload } from '@dsh-workbench/shared';
 
 import { readCapabilityTransport } from '../data/fact-transports';
 import { createRetrySchedule } from '../data/retry-schedule';
@@ -118,7 +118,7 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   }
 
   async function fetchAll(force: boolean): Promise<CapabilityMap | null> {
-    const response = await request('capability', force ? { force: 1 } : {}).catch(() => null);
+    const response = await request(CAPABILITY_ROUTE, force ? { force: 1 } : {}).catch(() => null);
     if (response?.ok !== true || !Array.isArray(response.units)) return null;
     return Object.fromEntries(response.units.map((unit) => [unit.unit, unit]));
   }

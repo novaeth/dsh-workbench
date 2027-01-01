@@ -2,6 +2,7 @@ import type { TimerFns } from '@/kernel/client/store-kit';
 import type { ApiResponse, Query } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host-internal/supply';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
+import { PREFLIGHT_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
 
 export const PREFLIGHT_POLL_MS = 400;
 
@@ -88,7 +89,7 @@ export function createPreflightSession(deps: PreflightSessionDeps): PreflightSes
 
   async function poll(): Promise<void> {
     if (cancelled) return;
-    const response = await deps.request<PreflightSnapshot>('preflight', forcePlan.next());
+    const response = await deps.request<PreflightSnapshot>(PREFLIGHT_ROUTE, forcePlan.next());
     if (cancelled) return;
     if (response === null || !response.ok) {
       failures += 1;

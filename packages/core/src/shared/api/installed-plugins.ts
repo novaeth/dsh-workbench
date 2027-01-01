@@ -1,4 +1,4 @@
-export const INSTALLED_PLUGINS_ROUTE = 'panels/plugins';
+export { INSTALLED_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
 
 export interface InstalledPlugin {
   readonly pkg: string;

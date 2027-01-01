@@ -66,6 +66,7 @@ export * from './contract/protocol/bundle-install.js';
 export * from './contract/protocol/config-sync.js';
 export * from './contract/protocol/diy.js';
 export * from './contract/protocol/dsh-plugins.js';
+export * from './contract/protocol/host-routes.js';
 export * from './contract/protocol/long-tasks.js';
 export * from './contract/protocol/market-activity.js';
 export * from './contract/protocol/market-index.js';

@@ -5,7 +5,7 @@ import type {
   RuntimeProfile,
   RuntimeStatus,
 } from '@dsh-workbench/shared';
-import { apiGet } from '@dsh-workbench/shared';
+import { apiGet, HEALTH_ROUTE } from '@dsh-workbench/shared';
 
 export type RuntimeCapabilitiesPayload = {
   readonly capabilities: RuntimeCapabilities;
@@ -15,5 +15,5 @@ export type RuntimeCapabilitiesPayload = {
 };
 
 export function readRuntimeCapabilities(): Promise<ApiResponse<RuntimeCapabilitiesPayload>> {
-  return apiGet<RuntimeCapabilitiesPayload>('health');
+  return apiGet<RuntimeCapabilitiesPayload>(HEALTH_ROUTE);
 }

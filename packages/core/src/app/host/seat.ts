@@ -40,6 +40,7 @@ import { createFlowAgentGateway } from '@/shared/api/host/flow/agent';
 import { workbenchStateHost } from '@/modules/panels';
 import { warn, asArgs } from '@/shared/api/host/host/host-args';
 import { capabilityHandler, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
+import { CAPABILITY_ROUTE } from '@dsh-workbench/shared/contract/protocol/host-routes';
 
 export interface HostSeatInput {
   readonly ctx: DshHostContext;
@@ -217,7 +218,7 @@ export function assembleHostSeat(input: HostSeatInput) {
         warn(ctx, `适配器注册预检失败：${messageOf(error)}`);
       }
     }
-    routes.capability = capabilityHandler(async (unit, force) => {
+    routes[CAPABILITY_ROUTE] = capabilityHandler(async (unit, force) => {
       if (unit === undefined) {
         if (probePort === undefined) return { units: [] };
         const common = { seam, runtimeCommands, force };
