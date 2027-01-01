@@ -38,8 +38,6 @@ export interface CapabilityStore {
   subscribeProbe(listener: () => void): () => void;
   readCapabilities(options: CapabilityReadOptions): Promise<void>;
   invalidateCapabilities(): void;
-  markNextProbeSilent(): void;
-  consumeNextProbeSilent(): boolean;
   dropCapabilityConclusion(unit: string): void;
   scheduleCapabilityReprobe(delayMs?: number): void;
   reset(): void;
@@ -78,7 +76,6 @@ function keepConclusion(previous: CapabilityMap | null, next: CapabilityMap): Ca
 export function createCapabilityStore(options: CapabilityStoreOptions = {}): CapabilityStore {
   const request: CapabilityApiGet =
     options.apiGet ?? readCapabilityTransport;
-  let silentNextProbe = false;
   let probe: CapabilityProbeState = NO_PROBE;
   let probing = 0;
   const probeListeners = createListeners();
@@ -203,7 +200,6 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   }
 
   function reset(): void {
-    silentNextProbe = false;
     clearUncheckedRetry();
     clearFailureRetry();
     cancelTimer(reprobeTimer, (handle) => systemTimers.clearTimeout(handle as unknown));
@@ -223,14 +219,6 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
     readCapabilities: read,
     invalidateCapabilities: () => {
       book.bumpEpoch();
-    },
-    markNextProbeSilent: () => {
-      silentNextProbe = true;
-    },
-    consumeNextProbeSilent: () => {
-      const silent = silentNextProbe;
-      silentNextProbe = false;
-      return silent;
     },
     dropCapabilityConclusion,
     scheduleCapabilityReprobe,
@@ -255,10 +243,6 @@ export function readCapabilities(options: CapabilityReadOptions): Promise<void> 
 
 export function invalidateCapabilities(): void {
   slot.current().invalidateCapabilities();
-}
-
-export function markNextProbeSilent(): void {
-  slot.current().markNextProbeSilent();
 }
 
 export function dropCapabilityConclusion(unit: string): void {

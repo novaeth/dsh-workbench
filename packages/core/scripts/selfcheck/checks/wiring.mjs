@@ -126,14 +126,18 @@ export const checks = [
     run(ctx, report) {
 
       const source = marketEnterProbeSource();
-      const marketEnterProbe =
-        source.match(/if \(!shouldProbeOnEnter\(\{[\s\S]{0,120}?markNextProbeSilent\(\);[\s\S]{0,80}?forceProbe\(\);/g) ?? [];
+      const hook = read(pkg('src/app/layouts/market/market-rows/market-freshness.ts'));
+      const panelModules = read(pkg('src/app/layouts/rightbar/shell/PanelModules.tsx'));
+      const calls = source.match(/\buseProbeOnEnter\(/g) ?? [];
+      const guarded =
+        /if \(!shouldProbeOnEnter\(\{[\s\S]{0,160}?forceProbe\(\{ silent: true \}\)/.test(hook);
+      const ok = calls.length === 1 && guarded && panelModules.includes('useProbeOnEnter(');
       report(
         '★ 进市场页不强探（有结论且新鲜就一次都不探；只有"没结论 / 过旧"才后台补一次）',
-        marketEnterProbe.length === 1 && source.includes('shouldProbeOnEnter('),
-        marketEnterProbe.length === 1
-          ? '进页面那次补探先过 shouldProbeOnEnter 判据（别退回"挂载即强探"）'
-          : `进页面那次补探的写法变了（找到 ${marketEnterProbe.length} 处）—— 判据应当是 shouldProbeOnEnter`,
+        ok,
+        ok
+          ? '两处进页补探都走 useProbeOnEnter，强探显式带 silent'
+          : `进页补探接线变了（调用 ${String(calls.length)} 处 · hook=${String(guarded)} · 面板=${String(panelModules.includes('useProbeOnEnter('))}）`,
       );
     },
   },

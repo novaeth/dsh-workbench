@@ -649,27 +649,17 @@ describe('capability store · 复探定时器', () => {
   });
 });
 
-describe('capability store · 静默标记', () => {
-  it('全局一次性：取走一次就清掉', () => {
-    store.markNextProbeSilent();
-    expect(store.consumeNextProbeSilent()).toBe(true);
-    expect(store.consumeNextProbeSilent()).toBe(false);
-  });
-});
-
 describe('capability store · 复位', () => {
-  it('reset 清掉结论、探针、静默标记与定时器', async () => {
+  it('reset 清掉结论、探针与定时器', async () => {
     const { apiGet, calls } = scripted([ok(payload('demo'))]);
     store = createCapabilityStore({ apiGet });
     await store.readCapabilities({ mode: 'force' });
-    store.markNextProbeSilent();
     store.scheduleCapabilityReprobe(100);
 
     store.reset();
 
     expect(store.getSnapshot()).toBeNull();
     expect(store.getProbeSnapshot()).toEqual({ checkedAt: null, checking: false, failed: false });
-    expect(store.consumeNextProbeSilent()).toBe(false);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(calls).toHaveLength(1);
   });

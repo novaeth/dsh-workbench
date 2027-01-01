@@ -49,8 +49,8 @@ export interface CapabilityMapView {
   readonly checking: boolean;
   /** 最近一次探测失败（读数仍是 null）。 */
   readonly failed: boolean;
-  /** 立刻探一次。 */
-  forceProbe(): void;
+  /** 立刻探一次；可指定这次强探不带忙碌态（进页自动补探用）。 */
+  forceProbe(options?: { readonly silent?: boolean }): void;
   /** 重取整张表。 */
   reload(): void;
 }
@@ -60,14 +60,18 @@ export interface CapabilityMapView {
  * `checking` 正在探测；没探过时 `capabilities` 是 `null`。
  */
 export function useCapabilityMap(refreshToken: number): CapabilityMapView {
-  const [probeNonce, setProbeNonce] = useState(0);
+  const [probeRequest, setProbeRequest] = useState({ nonce: 0, silent: false });
   const [reloadNonce, setReloadNonce] = useState(0);
-  const forceProbe = useCallback(() => setProbeNonce((value) => value + 1), []);
+  const forceProbe = useCallback(
+    (request?: { readonly silent?: boolean }) =>
+      setProbeRequest((value) => ({ nonce: value.nonce + 1, silent: request?.silent === true })),
+    [],
+  );
   const reload = useCallback(() => setReloadNonce((value) => value + 1), []);
   const probe = useCapabilityProbe();
 
   return {
-    capabilities: useCapabilities(refreshToken + probeNonce, reloadNonce),
+    capabilities: useCapabilities(refreshToken + probeRequest.nonce, reloadNonce, probeRequest),
     ...probe,
     forceProbe,
     reload,

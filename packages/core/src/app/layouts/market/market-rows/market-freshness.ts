@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { VERSION_CHECK_TTL_MS } from '@dsh-workbench/shared';
 import type { Translate } from '@dsh-workbench/shared';
 
@@ -15,7 +16,6 @@ export function checkedAgo(at: number, t: Translate): string {
   return checkedAgoText(at, Date.now(), t);
 }
 
-
 export function shouldProbeOnEnter(input: {
   readonly checkedAt: number | null;
   readonly now: number;
@@ -23,4 +23,22 @@ export function shouldProbeOnEnter(input: {
 }): boolean {
   if (input.checkedAt === null) return true;
   return input.now - input.checkedAt >= input.staleMs;
+}
+
+
+export function useProbeOnEnter(input: {
+  readonly checkedAt: number | null;
+  readonly forceProbe: (options?: { readonly silent?: boolean }) => void;
+  readonly extra?: () => void;
+  readonly enabled?: boolean;
+}): void {
+  const entered = useRef(false);
+  const { checkedAt, forceProbe, extra, enabled = true } = input;
+  useEffect(() => {
+    if (!enabled || entered.current) return;
+    entered.current = true;
+    if (!shouldProbeOnEnter({ checkedAt, now: Date.now(), staleMs: MARKET_STALE_MS })) return;
+    forceProbe({ silent: true });
+    extra?.();
+  }, [enabled, checkedAt, forceProbe, extra]);
 }

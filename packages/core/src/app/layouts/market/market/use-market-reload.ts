@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { factOfRoute } from '@dsh-workbench/shared';
 import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import {
   invalidateCapabilities,
-  markNextProbeSilent,
   scheduleCapabilityReprobe,
 } from '@/shared/hooks/runtime/capability-store';
 import { factChannel } from '@/shared/hooks/data/fact-transport';
-import { MARKET_STALE_MS, shouldProbeOnEnter } from '../market-rows/market-freshness';
+import { useProbeOnEnter } from '../market-rows/market-freshness';
 import {
   bumpModuleVersionsEpoch,
   type ModuleVersionsView,
@@ -87,16 +86,7 @@ export function useMarketReload(input: MarketReloadInput): MarketReload {
     [check],
   );
 
-  const enteredRef = useRef(false);
-
-  useEffect(() => {
-    if (enteredRef.current) return;
-    enteredRef.current = true;
-    if (!shouldProbeOnEnter({ checkedAt, now: Date.now(), staleMs: MARKET_STALE_MS })) return;
-    markNextProbeSilent();
-    forceProbe();
-    check();
-  }, [checkedAt, forceProbe, check]);
+  useProbeOnEnter({ checkedAt, forceProbe, extra: check });
 
   return { reload, recheck, checkPart };
 }

@@ -10,9 +10,6 @@ const capability = vi.hoisted(() => {
     invalidateCapabilities: vi.fn(() => {
       order.push('invalidate');
     }),
-    markNextProbeSilent: vi.fn(() => {
-      order.push('markSilent');
-    }),
     scheduleCapabilityReprobe: vi.fn(() => {
       order.push('schedule');
     }),
@@ -25,7 +22,6 @@ const capability = vi.hoisted(() => {
 
 vi.mock('@/shared/hooks/runtime/capability-store', () => ({
   invalidateCapabilities: capability.invalidateCapabilities,
-  markNextProbeSilent: capability.markNextProbeSilent,
   scheduleCapabilityReprobe: capability.scheduleCapabilityReprobe,
   dropCapabilityConclusion: capability.dropCapabilityConclusion,
   readCapabilities: capability.readCapabilities,
@@ -127,17 +123,18 @@ describe('能力结论的意图级接线', () => {
     expect(capability.scheduleCapabilityReprobe).not.toHaveBeenCalled();
   });
 
-  it('★ 进页读数过期：先标静默，再强探一次，不排复探', () => {
+  it('★ 进页读数过期：强探一次并显式带 silent，不排复探', () => {
     capability.order.length = 0;
     const forceProbe = vi.fn(() => capability.order.push('forceProbe'));
 
     render(() => useMarketReload(reloadInput({ checkedAt: null, forceProbe })));
 
-    expect(capability.order).toEqual(['markSilent', 'forceProbe']);
+    expect(capability.order).toEqual(['forceProbe']);
     expect(forceProbe).toHaveBeenCalledTimes(1);
+    expect(forceProbe).toHaveBeenCalledWith({ silent: true });
   });
 
-  it('进页读数还新鲜：不标静默也不强探', () => {
+  it('进页读数还新鲜：不强探', () => {
     capability.order.length = 0;
     const forceProbe = vi.fn(() => capability.order.push('forceProbe'));
 

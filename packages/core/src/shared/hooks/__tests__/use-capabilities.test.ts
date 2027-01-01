@@ -37,14 +37,8 @@ vi.mock('react', () => ({
 const store = vi.hoisted(() => {
   const state = {
     reads: [] as Array<{ readonly mode: string; readonly silent: boolean }>,
-    silent: false,
     readCapabilities: vi.fn(async (options: { readonly mode: string; readonly silent?: boolean }) => {
       state.reads.push({ mode: options.mode, silent: options.silent === true });
-    }),
-    consumeNextProbeSilent: vi.fn(() => {
-      const silent = state.silent;
-      state.silent = false;
-      return silent;
     }),
     getSnapshot: () => null,
     subscribe: () => () => undefined,
@@ -58,10 +52,14 @@ vi.mock('../runtime/capability-store', () => ({ currentCapabilityStore: () => st
 
 import { shouldForce, useCapabilities, useCapabilityProbe } from '../runtime/use-capabilities';
 
-function mount(refreshToken: number, reloadToken = 0): void {
+function mount(
+  refreshToken: number,
+  reloadToken = 0,
+  silentProbe?: { readonly nonce: number; readonly silent: boolean },
+): void {
   cells.cursor = 0;
   cells.pending = [];
-  useCapabilities(refreshToken, reloadToken);
+  useCapabilities(refreshToken, reloadToken, silentProbe);
   const pending = cells.pending;
   cells.pending = [];
   for (const effect of pending) effect();
@@ -73,9 +71,7 @@ beforeEach(() => {
   cells.refs = [];
   cells.pending = [];
   store.reads.length = 0;
-  store.silent = false;
   store.readCapabilities.mockClear();
-  store.consumeNextProbeSilent.mockClear();
 });
 
 afterEach(() => {
@@ -139,16 +135,16 @@ describe('useCapabilities 把刷新令牌映射成读取意图', () => {
     ]);
   });
 
-  it('★ 下一次探测被标静默：这一次读取带 silent 并把它用掉', () => {
+  it('★ 静默强探随这次调用显式传入：只对这一次 nonce 生效', () => {
     mount(0);
-    store.silent = true;
-    mount(1);
-    mount(2);
+    mount(1, 0, { nonce: 1, silent: true });
+    mount(2, 0, { nonce: 1, silent: true });
+    mount(3);
 
-    expect(store.consumeNextProbeSilent).toHaveBeenCalledTimes(3);
     expect(store.reads).toEqual([
       { mode: 'cache', silent: false },
       { mode: 'force', silent: true },
+      { mode: 'force', silent: false },
       { mode: 'force', silent: false },
     ]);
   });

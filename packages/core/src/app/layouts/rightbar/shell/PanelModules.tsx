@@ -1,14 +1,13 @@
-import { createElement as h, useEffect, useRef } from 'react';
+import { createElement as h, useRef } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import { cx, type Translate } from '@dsh-workbench/shared';
 import { IconModules } from '@/shared/components/IconModules';
 import { Button, MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives';
-import { markNextProbeSilent } from '@/shared/hooks/runtime/capability-store';
 import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 
 import styles from './ModulesPage.module.css';
 import stripStyles from './StripButton.module.css';
-import { MARKET_STALE_MS, shouldProbeOnEnter } from '../../market/market-rows/market-freshness';
+import { useProbeOnEnter } from '../../market/market-rows/market-freshness';
 import { ModulesPage } from './ModulesPage';
 import type { PanelBoardRead } from '../../market/shared/use-panels';
 import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -38,14 +37,7 @@ export function PanelModules({
   onOpenMarket,
 }: PanelModulesProps) {
   const { checkedAt, forceProbe } = useCapabilityMap(refreshToken);
-  const decided = useRef(false);
-  useEffect(() => {
-    if (!open || decided.current) return;
-    decided.current = true;
-    if (!shouldProbeOnEnter({ checkedAt, now: Date.now(), staleMs: MARKET_STALE_MS })) return;
-    markNextProbeSilent();
-    forceProbe();
-  }, [open, checkedAt, forceProbe]);
+  useProbeOnEnter({ checkedAt, forceProbe, enabled: open });
   const root = useRef<HTMLDivElement | null>(null);
 
   useDismissOnOutsidePointer(root, open, (next) =>
