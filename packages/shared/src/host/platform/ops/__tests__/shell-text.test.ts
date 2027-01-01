@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { cmdNameOf, failureSummaryOf, outputTailOf, quoteShellArg, quoteShellArgFor, shellKindOf, tailLines } from '../shell-text.js';
+import { cmdNameOf, failureSummaryOf, outputTailOf, quoteShellArg, quoteShellArgFor, shellKindOf, tailLines, type OutputTailOptions } from '../shell-text.js';
 import { splitShellLine } from '../shell-text.js';
 
 function shellSees(value: string): string {
@@ -86,6 +86,23 @@ describe('outputTailOf（输出截尾的统一参数表）', () => {
 
   it('不过滤空行时保留原有空行', () => {
     expect(outputTailOf('a\n\nb', { lines: 2, joiner: ' | ', trim: 'text' })).toBe(' | b');
+  });
+
+  it('trim × dropEmpty × joiner 参数矩阵锁住全部变体', () => {
+    const raw = '  one  \n\n two \n three\n';
+    const cases: [OutputTailOptions['trim'], boolean, string, number, string][] = [
+      ['none', false, '|', 5, '  one  || two | three|'],
+      [undefined, true, ' | ', 2, ' two  |  three'],
+      ['text', false, '\n', 2, ' two \n three'],
+      ['text', true, ' | ', 2, ' two  |  three'],
+      ['lines', false, '|', 5, 'one||two|three|'],
+      ['lines', true, ' / ', 2, 'two / three'],
+      ['both', true, ' | ', 1, 'three'],
+      ['both', false, '\n', 2, 'two\nthree'],
+    ];
+    for (const [trim, dropEmpty, joiner, lines, expected] of cases) {
+      expect(outputTailOf(raw, { lines, joiner, trim, dropEmpty }), `${String(trim)}/${String(dropEmpty)}`).toBe(expected);
+    }
   });
 });
 

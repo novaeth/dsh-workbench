@@ -1,4 +1,5 @@
 import { gitFailureKindOf } from './git-failure.js';
+import { outputTailOf } from './output-tail.js';
 import type { BundleApplication, BundleChange } from '../contract/protocol/bundle-install.js';
 import { zh } from '../i18n/zh.js';
 
@@ -78,9 +79,11 @@ export function installCodeOf(change: InstallOutcomeInput): string {
 }
 
 export function installDetailOf(change: InstallOutcomeInput): string {
-  const raw = (change.packageResult?.output ?? change.errorDetail ?? '').trim();
-  if (raw === '') return '';
-  return raw.split('\n').slice(-3).join(' | ');
+  return outputTailOf(change.packageResult?.output ?? change.errorDetail, {
+    lines: 3,
+    joiner: ' | ',
+    trim: 'text',
+  });
 }
 
 export function installOutcomeOf(change: InstallOutcomeInput): InstallOutcome {

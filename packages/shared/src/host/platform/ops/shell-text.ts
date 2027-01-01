@@ -79,30 +79,7 @@ export function quoteShellArg(value: unknown): string {
 }
 
 
-export interface OutputTailOptions {
-  readonly lines: number;
-  readonly joiner: string;
-  readonly trim?: 'none' | 'text' | 'lines' | 'both' | undefined;
-  readonly dropEmpty?: boolean | undefined;
-}
-
-export function outputTailOf(
-  text: string | null | undefined,
-  options: OutputTailOptions,
-): string {
-  const raw = String(text ?? '');
-  const body = options.trim === 'text' || options.trim === 'both' ? raw.trim() : raw;
-  const trimmed =
-    options.trim === 'lines' || options.trim === 'both'
-      ? body.split('\n').map((line) => line.trim())
-      : body.split('\n');
-  const kept = options.dropEmpty === true ? trimmed.filter((line) => line.trim() !== '') : trimmed;
-  return kept.slice(-options.lines).join(options.joiner);
-}
-
-export function tailLines(text: string | null | undefined, lines = 6): string {
-  return outputTailOf(text, { lines, joiner: '\n', trim: 'text' });
-}
+export { outputTailOf, tailLines, type OutputTailOptions } from '../../../lib/output-tail.js';
 
 const FAILURE_HINT =
   /(?:\bERR_(?:PNPM|NPM)_[A-Z0-9_]+|npm (?:ERR!|error)\b|\b(?:Error|TypeError|RangeError|FetchError|RequestError|SyntaxError):|\b(?:EACCES|EPERM|ENOENT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EPROTO|ENETUNREACH|EHOSTUNREACH|ENETDOWN|ENOSPC|EROFS|EMFILE|EADDRINUSE)\b|socket hang up|certificate|self[- ]signed|unable to verify|tls handshake)/;

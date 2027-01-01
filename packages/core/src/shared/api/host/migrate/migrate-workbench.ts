@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 
 export interface MigrationRunInput {
   readonly script: string;
@@ -41,7 +42,7 @@ export async function migrateWorkbench(input: MigrateWorkbenchInput): Promise<Mi
     env: { DSH_HOME: input.home, WORKBENCH_PROFILE: input.profile, DSH_WORKBENCH_HOME: runtimeRoot },
   });
   if (result.exitCode !== 0) {
-    const tail = (result.stderr || result.stdout).trim().split('\n').slice(-6).join('\n');
+    const tail = tailLines(result.stderr || result.stdout, 6);
     throw new Error(`迁移没成（退出码 ${result.exitCode}）${tail === '' ? '' : `：${tail}`}`);
   }
   const added = Number.parseInt(/新增\s+(\d+)\s+个项目/.exec(result.stdout)?.[1] ?? '0', 10);

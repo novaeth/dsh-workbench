@@ -3,14 +3,14 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } fr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { declaration, manifestOf, read, runCheck, runProbe, scaffoldModule, BIN, PACKAGES_DIR, PKG_ROOT } from '../lib.mjs';
+import { declaration, manifestOf, read, runCheck, runProbe, scaffoldModule, BIN, PACKAGES_DIR, PKG_ROOT, tailOfText } from '../lib.mjs';
 
 function checkOf(title, makeDir, body) {
   return {
     title,
     run(_ctx, report) {
       const dir = makeDir();
-      const tail = (out) => out.trim().split('\n').slice(-4).join(' | ');
+      const tail = (out) => tailOfText(out, 4);
       const problems = [];
       runProbe(dir, problems, () => {
         body({ dir, problems, tail });

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 
 const HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh');
 const PROFILE = process.env.WORKBENCH_PROFILE ?? 'workbench';
@@ -69,7 +70,7 @@ function installedNames() {
 function verdictOf(change, verb = '装') {
   const application = change?.application ?? 'failed';
   const target = change?.target ?? '';
-  const tail = (change?.packageResult?.output ?? '').trim().split('\n').slice(-3).join(' | ');
+  const tail = outputTailOf(change?.packageResult?.output, { lines: 3, joiner: ' | ', trim: 'text' });
   if (application === 'applied') return verb === '卸' ? `卸下了（${target}）` : `装好了（${target}）`;
   if (application === 'restart-required') {
     return `要重启才能生效（${target}）—— 同名重装 / 替换已有包都走这一支；迭代只该重建，不该再装一次`;

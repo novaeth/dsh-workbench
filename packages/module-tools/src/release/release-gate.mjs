@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 
 import { DESIGN_FILE } from '../contract/design-record.mjs';
 import { isWorkbenchModule } from '../support/pack-files.mjs';
@@ -18,8 +19,8 @@ function stage(exec, command, argv, { cwd, capture, err, label }) {
   const result = exec(command, argv, { cwd, capture, allowFailure: true });
   if (result.status === 0) return result;
   if (capture) {
-    const text = `${result.stdout}\n${result.stderr}`.trim();
-    if (text !== '') err(text.split('\n').slice(-30).join('\n'));
+    const text = outputTailOf(`${result.stdout}\n${result.stderr}`, { lines: 30, joiner: '\n', trim: 'text' });
+    if (text !== '') err(text);
   }
   throw new ReleaseError(`${label} 失败 —— 请先修复错误，不要发布`);
 }
@@ -36,8 +37,8 @@ function runScriptStage(exec, root, script, options) {
   const result = exec(pm, ['run', script], { cwd: root, capture: options.capture, allowFailure: true });
   if (result.status === 0) return result;
   if (options.capture) {
-    const text = `${result.stdout}\n${result.stderr}`.trim();
-    if (text !== '') options.err(text.split('\n').slice(-30).join('\n'));
+    const text = outputTailOf(`${result.stdout}\n${result.stderr}`, { lines: 30, joiner: '\n', trim: 'text' });
+    if (text !== '') options.err(text);
   }
   throw new ReleaseError(
     scriptFailureText({

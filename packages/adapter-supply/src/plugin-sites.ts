@@ -1,6 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { looseRecordOf, text, texts } from '@dsh-workbench/shared/host-internal/guards';
-import { quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
+import { outputTailOf, quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
 import { productWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { InstalledPluginSite } from '@dsh-workbench/shared/host-internal/adapters';
 import { OPENCLI_TIMEOUT_MS } from '@dsh-workbench/adapter-runtime';
@@ -223,7 +223,7 @@ async function runList(
     return { failure: `${line} 超过 ${String(Math.round(timeoutMs / 1000))} 秒没返回` };
   }
   if (result.exitCode !== 0) {
-    const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
+    const tail = outputTailOf(`${result.stderr}\n${result.stdout}`, { lines: 3, joiner: ' | ', trim: 'text' });
     return {
       failure: `${line} 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
     };

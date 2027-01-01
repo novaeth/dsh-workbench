@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { README_SOURCE_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/plugin';
 
-import { BIN, fillPendingDesign } from '../lib.mjs';
+import { BIN, fillPendingDesign, tailOfText } from '../lib.mjs';
 
 const TITLE = '文档：init 生成用户 README 与作者 DEVELOPING；design render 两份都更新；绑定与审批图缺了直接红；旧 README 能迁到 DEVELOPING';
 
@@ -161,7 +161,7 @@ export const checks = [
         if (!existsSync(join(probe, 'design.json'))) problems.push('design.json 不见了');
       } catch (error) {
         const out = `${error.stdout ?? ''}${error.stderr ?? ''}`;
-        problems.push(`流程跑红：${out.trim().split('\n').slice(-3).join(' | ')}`);
+        problems.push(`流程跑红：${tailOfText(out, 3)}`);
       } finally {
         rmSync(probe, { recursive: true, force: true });
       }

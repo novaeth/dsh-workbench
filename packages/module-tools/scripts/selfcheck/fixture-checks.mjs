@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { PACKAGES_DIR, manifestOf, runCheck } from './lib.mjs';
+import { PACKAGES_DIR, manifestOf, runCheck, tailOfText } from './lib.mjs';
 
 export function source(text) {
   const lines = text.split('\n');
@@ -25,7 +25,7 @@ function fixtureCheckOf(entry) {
       const paths = Object.fromEntries(
         Object.entries(files).map(([name, path]) => [name, join(probe, path)]),
       );
-      const tail = (out) => out.trim().split('\n').slice(-tailLines).join(' | ');
+      const tail = (out) => tailOfText(out, tailLines);
       const problems = [];
       let reported = false;
       const reportOnce = (...args) => {

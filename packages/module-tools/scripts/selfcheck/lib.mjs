@@ -13,9 +13,14 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/unit';
 
 export { WORKBENCH_API_VERSION };
+
+export function tailOfText(text, lines = 4) {
+  return outputTailOf(text, { lines, joiner: ' | ', trim: 'text' });
+}
 
 export const PKG_ROOT = fileURLToPath(new URL('../../', import.meta.url)).replace(/[/\\]+$/, '');
 export const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url)).replace(/[/\\]+$/, '');

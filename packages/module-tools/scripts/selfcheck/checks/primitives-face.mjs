@@ -4,11 +4,11 @@ import { join, relative } from 'node:path';
 
 import { shellKitOf } from '../../../src/checks/shell-artifact.mjs';
 import { memberFilesOf } from '../../../src/contract/shell-type-files.mjs';
-import { BIN, FACES, PACKAGES_DIR, declaration, read } from '../lib.mjs';
+import { BIN, FACES, PACKAGES_DIR, declaration, read, tailOfText } from '../lib.mjs';
 
 const PRIMITIVES = '@deepseek-ai/dsh-client-ui-primitives';
 const PINNED = '7.7.7';
-const tail = (out) => out.trim().split('\n').slice(-4).join(' | ');
+const tail = (out) => tailOfText(out, 4);
 
 function writeProbe(probe, external) {
   mkdirSync(join(probe, 'src'), { recursive: true });

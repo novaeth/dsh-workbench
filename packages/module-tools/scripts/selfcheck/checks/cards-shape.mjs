@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BIN, FACES, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, runBin, scaffoldModule, withCleanup } from '../lib.mjs';
+import { BIN, FACES, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, runBin, scaffoldModule, tailOfText, withCleanup } from '../lib.mjs';
 
 const DESIGN_SHAPE =
   'design：填好的绿 / 挖空一格红（点名叫哪一格）/ README 落后也红 / accept 逐条打勾 / ' +
@@ -58,7 +58,7 @@ export const checks = [
         const message = failureOf(() => run('check'));
         if (message === '') throw new Error('挖空一格之后 design check 还是绿的');
         if (!message.includes('panel[0].conclusion')) {
-          throw new Error(`报错里没点名那一格：${message.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`报错里没点名那一格：${tailOfText(message, 3)}`);
         }
         if (!message.includes('落后于 design.json')) {
           throw new Error('design.json 改了、README 没跟，居然没报');
@@ -88,7 +88,7 @@ export const checks = [
         writeFileSync(design, JSON.stringify(blank, null, 2));
         const blankMessage = failureOf(() => run('check'));
         if (!blankMessage.includes('states.loading.sees')) {
-          throw new Error(`既不写 na 又不填的态没被点出来：${blankMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`既不写 na 又不填的态没被点出来：${tailOfText(blankMessage, 3)}`);
         }
       });
     },
@@ -153,7 +153,7 @@ export function apply(ctx) {
         writeFileSync(manifestFile, JSON.stringify(manifestOf(declarationNames), null, 2));
         writeFileSync(hostFile, face(declarationNames));
       };
-      const tail = (out) => out.trim().split('\n').slice(-6).join(' | ');
+      const tail = (out) => tailOfText(out, 6);
       return withCleanup(RECONCILE, report, [probe], () => {
         scaffoldModule(probe);
 
@@ -227,7 +227,7 @@ export function apply(ctx) {
         const oneMessage = fails('check');
         if (oneMessage === '') throw new Error('writes 挖空一格，design check 还是绿的');
         if (!oneMessage.includes('write.failure')) {
-          throw new Error(`单条写没点名 write.failure：${oneMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`单条写没点名 write.failure：${tailOfText(oneMessage, 3)}`);
         }
 
         const undoBlank = parsed();
@@ -235,7 +235,7 @@ export function apply(ctx) {
         save(undoBlank);
         const undoMessage = fails('check');
         if (!undoMessage.includes('write.undo')) {
-          throw new Error(`配对撤销那一格没点名：${undoMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`配对撤销那一格没点名：${tailOfText(undoMessage, 3)}`);
         }
         const undoNone = parsed();
         undoNone.writes[0] = write({ undo: '没有配对，一次就是真的' });
@@ -251,7 +251,7 @@ export function apply(ctx) {
         save(noSource);
         const sourceMessage = fails('check');
         if (!sourceMessage.includes('write.params.source')) {
-          throw new Error(`params 写了必填却没有来源，没点名 write.params.source：${sourceMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`params 写了必填却没有来源，没点名 write.params.source：${tailOfText(sourceMessage, 3)}`);
         }
         const sourced = parsed();
         sourced.writes[0] = write();
@@ -271,7 +271,7 @@ export function apply(ctx) {
         save(bareRequired);
         const bareMessage = fails('check');
         if (!bareMessage.includes('write.params.source')) {
-          throw new Error(`params 只写"必填"没来源，没点名 write.params.source：${bareMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`params 只写"必填"没来源，没点名 write.params.source：${tailOfText(bareMessage, 3)}`);
         }
 
         const negated = parsed();
@@ -284,7 +284,7 @@ export function apply(ctx) {
         save(mixedNegated);
         const mixedMessage = fails('check');
         if (!mixedMessage.includes('write.params.source')) {
-          throw new Error(`既有一处裸的"必填"、别处写"非必填"，却没点名：${mixedMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`既有一处裸的"必填"、别处写"非必填"，却没点名：${tailOfText(mixedMessage, 3)}`);
         }
 
         const mixedSourced = parsed();
@@ -307,7 +307,7 @@ export function apply(ctx) {
         save(manyBlank);
         const manyMessage = fails('check');
         if (!manyMessage.includes('writes[1].readback')) {
-          throw new Error(`报错里没点名第几条写的哪一格：${manyMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`报错里没点名第几条写的哪一格：${tailOfText(manyMessage, 3)}`);
         }
 
         const writeOnly = parsed();
@@ -316,7 +316,7 @@ export function apply(ctx) {
         save(writeOnly);
         const writeMessage = fails('check');
         if (!writeMessage.includes('write.credentials')) {
-          throw new Error(`单条写（write{}）没被认 / 没点名：${writeMessage.trim().split('\n').slice(-3).join(' | ')}`);
+          throw new Error(`单条写（write{}）没被认 / 没点名：${tailOfText(writeMessage, 3)}`);
         }
       });
     },

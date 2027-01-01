@@ -15,6 +15,7 @@ import {
   WORKBENCH_API_VERSION,
   runBin,
   scaffoldModule,
+  tailOfText,
 } from '../lib.mjs';
 
 const STATES_TITLE =
@@ -69,7 +70,7 @@ export const checks = [
           return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
         }
       };
-      const tail = (out) => out.trim().split('\n').slice(-6).join(' | ');
+      const tail = (out) => tailOfText(out, 6);
 
       const expectRed = (count, cardSource, messagesSource, needles) => {
         write(cardSource, messagesSource);
@@ -412,7 +413,7 @@ export function apply(ctx) {
         );
         writeFileSync(hostFile, face(withPrefs, distPrefs));
       };
-      const tail = (out) => out.trim().split('\n').slice(-6).join(' | ');
+      const tail = (out) => tailOfText(out, 6);
       const problems = [];
       try {
         scaffoldModule(probe);
@@ -509,7 +510,7 @@ export function apply(ctx) {
         }
         if (message === '') problems.push('第二条读缺一格，design check 还是绿的');
         else if (!message.includes('reads[1].notLoggedIn')) {
-          problems.push(`报错里没点名是第几条读的哪一格：${message.trim().split('\n').slice(-3).join(' | ')}`);
+          problems.push(`报错里没点名是第几条读的哪一格：${tailOfText(message, 3)}`);
         }
 
         parsed.reads[1].notLoggedIn = '没登录 / 凭据过期时：阻断屏，码 auth-required';
@@ -523,7 +524,7 @@ export function apply(ctx) {
           }
         } catch (error) {
           const out = `${error.stdout ?? ''}${error.stderr ?? ''}`;
-          problems.push(`补全后 render / check 还是红的：${out.trim().split('\n').slice(-3).join(' | ')}`);
+          problems.push(`补全后 render / check 还是红的：${tailOfText(out, 3)}`);
         }
       } finally {
         rmSync(probe, { recursive: true, force: true });

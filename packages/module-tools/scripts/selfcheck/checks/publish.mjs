@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { BIN, PACKAGES_DIR, fillPendingDesign, linkIfMissing, linkToolchain, writeCoverageReport } from '../lib.mjs';
+import { BIN, PACKAGES_DIR, fillPendingDesign, linkIfMissing, linkToolchain, tailOfText, writeCoverageReport } from '../lib.mjs';
 
 function runPublish(probe, env) {
   const result = spawnSync(process.execPath, [BIN, 'publish', '--cwd', probe], { encoding: 'utf8', env });
@@ -62,10 +62,6 @@ function publishWithExtra(probe, env, { files, entries }) {
   return runPublish(probe, env);
 }
 
-function outputTail(text, count = 3) {
-  return String(text).trim().split('\n').slice(-count).join(' | ');
-}
-
 function publishCase(title, body, prepare) {
   return {
     title,
@@ -84,7 +80,7 @@ export const checks = [
     const failed = runPublish(probe, env);
     if (failed.ok) throw new Error('files 少了产物居然没报');
     if (!failed.out.includes('exports') && !failed.out.includes('dist')) {
-      throw new Error(`files 少了产物但没说清：${outputTail(failed.out)}`);
+      throw new Error(`files 少了产物但没说清：${tailOfText(failed.out)}`);
     }
   }),
   publishCase('publish：files 的目录与 glob 声明按 npm pack 清单命中，额外资源可出货', ({ probe, env }) => {
@@ -95,9 +91,9 @@ export const checks = [
         'assets/note.txt': 'note\n',
       },
     });
-    if (!result.ok) throw new Error(`额外资源没通过：${outputTail(result.out)}`);
+    if (!result.ok) throw new Error(`额外资源没通过：${tailOfText(result.out)}`);
     if (!result.out.includes('assets/data.json') || !result.out.includes('assets/note.txt')) {
-      throw new Error(`额外资源没进清单：${outputTail(result.out, 4)}`);
+      throw new Error(`额外资源没进清单：${tailOfText(result.out, 4)}`);
     }
   }),
   publishCase('publish：模块包把 template* 判成泄漏（普通包才要求模板目录进 files）', ({ probe, env }) => {
@@ -108,7 +104,7 @@ export const checks = [
     const result = publishWithExtra(probe, env, extra);
     if (result.ok) throw new Error('模块包带了模板目录居然没判泄漏');
     if (!result.out.includes('不应发布') || !result.out.includes('template-x')) {
-      throw new Error(`模块包带了模板目录但没说清：${outputTail(result.out)}`);
+      throw new Error(`模块包带了模板目录但没说清：${tailOfText(result.out)}`);
     }
   }),
   publishCase('publish：files 声明了清单里没有的路径就失败并点名', ({ probe, env }) => {
@@ -118,7 +114,7 @@ export const checks = [
     const result = runPublish(probe, env);
     if (result.ok) throw new Error('files 声明项缺失居然没报');
     if (!result.out.includes('assets/missing.txt')) {
-      throw new Error(`files 声明项缺失但没说清：${outputTail(result.out)}`);
+      throw new Error(`files 声明项缺失但没说清：${tailOfText(result.out)}`);
     }
   }),
   publishCase(
@@ -127,7 +123,7 @@ export const checks = [
       const result = runPublish(probe, env);
       if (result.ok) throw new Error('普通包的模板目录没进 files 居然没报');
       if (!result.out.includes('template-a')) {
-        throw new Error(`普通包模板目录未声明但没说清：${outputTail(result.out)}`);
+        throw new Error(`普通包模板目录未声明但没说清：${tailOfText(result.out)}`);
       }
     },
     preparePlain,

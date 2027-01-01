@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { HostCapabilities, HostSurface } from '@dsh-workbench/shared/contract/protocol/platform';
 import { recordOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { dshHome } from '@dsh-workbench/shared/host-internal/data';
-import { hostSurface, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
+import { hostSurface, outputTailOf, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { readTokens } from '@dsh-workbench/shared/host-internal/shell';
 import { RELEASE_CONTRACT } from '@dsh-workbench/shared/host-internal/unit';
@@ -302,14 +302,14 @@ async function runSurfaceQuery(
     if (secondParsed !== null) return withoutProblems(secondParsed);
   }
   if (result.exitCode !== 0) {
-    const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
+    const tail = outputTailOf(`${result.stderr}\n${result.stdout}`, { lines: 3, joiner: ' | ', trim: 'text' });
     throw new Error(
       `工具链的 \`check --only ${only} --json\` 未成功（exit ${String(result.exitCode)}）—— ` +
         `这不是工具链坏了，是工作区里有模块过不了判据，所以连清单也没打出来${tail === '' ? '' : `：${tail}`}`,
     );
   }
   throw new Error(
-    `工具链的 \`check --only ${only} --json\` 没回 JSON：${result.stdout.trim().split('\n').slice(-2).join(' | ')}` +
+    `工具链的 \`check --only ${only} --json\` 没回 JSON：${outputTailOf(result.stdout, { lines: 2, joiner: ' | ', trim: 'text' })}` +
       (retry === undefined
         ? ` —— 这份工具链可能太旧（没有 --json）：在 ${root} 里把 @dsh-workbench/module-tools 升到 >=${RELEASE_CONTRACT.minimumToolchain}（pnpm install）`
         : ' —— 连跑着的那份工作台自带的工具链也没回 JSON，这条得问人'),

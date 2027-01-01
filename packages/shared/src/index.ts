@@ -137,6 +137,7 @@ export * from './lib/market-source-address.js';
 export * from './lib/market-source-capabilities.js';
 export * from './lib/market-status.js';
 export * from './lib/optional.js';
+export * from './lib/output-tail.js';
 export * from './lib/path/inside.js';
 export * from './lib/plan-approval-shape.js';
 export * from './lib/plan-approval.js';

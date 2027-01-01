@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { manifestOf, runCheck, PACKAGES_DIR } from '../lib.mjs';
+import { manifestOf, runCheck, PACKAGES_DIR, tailOfText } from '../lib.mjs';
 
 export const checks = [
   {
@@ -26,7 +26,7 @@ ${cardLine}
 `,
         );
       const run = () => runCheck(probe, 'cards');
-      const tail = (out) => out.trim().split('\n').slice(-4).join(' | ');
+      const tail = (out) => tailOfText(out, 4);
       let problem = null;
       try {
         mkdirSync(probe, { recursive: true });

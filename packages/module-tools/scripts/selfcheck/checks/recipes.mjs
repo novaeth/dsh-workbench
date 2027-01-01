@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { PACKAGES_DIR, fillPendingDesign, runBin } from '../lib.mjs';
+import { PACKAGES_DIR, fillPendingDesign, runBin, tailOfText } from '../lib.mjs';
 import { datasourceProblemOf, renderDatasource } from '../../../src/contract/datasource-file.mjs';
 
 const TITLE =
@@ -43,7 +43,7 @@ export const checks = [
         });
         render();
         const green = check();
-        if (green.failed) problems.push(`带 key + recipe 的读没判绿：${green.out.trim().split('\n').slice(-3).join(' | ')}`);
+        if (green.failed) problems.push(`带 key + recipe 的读没判绿：${tailOfText(green.out, 3)}`);
         if (!read('DEVELOPING.md').includes('调用形状（配方）')) problems.push('DEVELOPING.md 里没有「调用形状（配方）」那一行');
 
         edit((design) => {
@@ -52,7 +52,7 @@ export const checks = [
         render();
         const withCalls = check();
         if (withCalls.failed) {
-          problems.push(`key + recipe + calls 没判绿：${withCalls.out.trim().split('\n').slice(-3).join(' | ')}`);
+          problems.push(`key + recipe + calls 没判绿：${tailOfText(withCalls.out, 3)}`);
         }
         if (!read('DEVELOPING.md').includes('一次打几条（批量）')) problems.push('DEVELOPING.md 里没有「一次打几条（批量）」那一行');
 
@@ -90,7 +90,7 @@ export const checks = [
         render();
         const withWrite = check();
         if (withWrite.failed) {
-          problems.push(`写配方没判绿：${withWrite.out.trim().split('\n').slice(-3).join(' | ')}`);
+          problems.push(`写配方没判绿：${tailOfText(withWrite.out, 3)}`);
         }
         if (!read('DEVELOPING.md').includes('POST https://x.example.com/api/comment')) {
           problems.push('写通道没有「调用形状（配方）」那一行');
@@ -119,7 +119,7 @@ export const checks = [
         render();
         const customWrite = check();
         if (customWrite.failed) {
-          problems.push(`写只有 custom + why 应判绿：${customWrite.out.trim().split('\n').slice(-3).join(' | ')}`);
+          problems.push(`写只有 custom + why 应判绿：${tailOfText(customWrite.out, 3)}`);
         } else if (!customWrite.out.includes('⚠')) {
           problems.push('写 custom 没有记 warn');
         }
@@ -172,7 +172,7 @@ export const checks = [
         });
         render();
         const onlyCustom = check();
-        if (onlyCustom.failed) problems.push(`只有 custom + why 应判绿（只记 warn）：${onlyCustom.out.trim().split('\n').slice(-3).join(' | ')}`);
+        if (onlyCustom.failed) problems.push(`只有 custom + why 应判绿（只记 warn）：${tailOfText(onlyCustom.out, 3)}`);
         else if (!onlyCustom.out.includes('⚠') || !onlyCustom.out.includes('custom')) {
           problems.push('custom 没有记 warn');
         }

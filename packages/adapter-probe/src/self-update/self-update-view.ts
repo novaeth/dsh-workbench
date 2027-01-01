@@ -1,4 +1,5 @@
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 import { now, runningVersionOf } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   markerBusyOf,
@@ -28,13 +29,14 @@ function readTail(file: string): string | undefined {
     } finally {
       closeSync(fd);
     }
-    const lines = buffer
-      .toString('utf8')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '');
-    if (lines.length === 0) return undefined;
-    return lines.slice(-4).join(' / ').slice(0, 800);
+    const tail = outputTailOf(buffer.toString('utf8'), {
+      lines: 4,
+      joiner: ' / ',
+      trim: 'lines',
+      dropEmpty: true,
+    });
+    if (tail === '') return undefined;
+    return tail.slice(0, 800);
   } catch {
     return undefined;
   }

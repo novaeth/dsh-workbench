@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { declaration, manifestOf, read, runCheck, BIN, FACES, PACKAGES_DIR } from '../lib.mjs';
+import { declaration, manifestOf, read, runCheck, BIN, FACES, PACKAGES_DIR, tailOfText } from '../lib.mjs';
 
 import { inlinedShellRules } from '../../../src/build/css-shell.mjs';
 
@@ -14,7 +14,7 @@ export const checks = [
 
       const probe = mkdtempSync(join(PACKAGES_DIR, '.anchor-'));
       const client = join(probe, 'src/client.tsx');
-      const tail = (out) => out.trim().split('\n').slice(-4).join(' | ');
+      const tail = (out) => tailOfText(out, 4);
       try {
         mkdirSync(join(probe, 'src'), { recursive: true });
         writeFileSync(join(probe, 'package.json'), manifestOf('demo-anchor', { unit: 'demo-anchor' }));
@@ -45,7 +45,7 @@ export const checks = [
 
       const probe = mkdtempSync(join(PACKAGES_DIR, '.control-'));
       const client = join(probe, 'src/client.tsx');
-      const tail = (out) => out.trim().split('\n').slice(-4).join(' | ');
+      const tail = (out) => tailOfText(out, 4);
       try {
         mkdirSync(join(probe, 'src'), { recursive: true });
         writeFileSync(join(probe, 'package.json'), manifestOf('demo-control', { unit: 'demo-control' }));
@@ -108,7 +108,7 @@ export const checks = [
         }
       };
       const check = () => run(['check', '--only', 'bundles']);
-      const tail = (out) => out.trim().split('\n').slice(-4).join(' | ');
+      const tail = (out) => tailOfText(out, 4);
 
       const artifact = (css) =>
         `window.__ModuleLoader__.load({ id: "@dsh-workbench/module-demo-kitcss", factory: (require) => { var css = ${JSON.stringify(css)}; return {}; } });\n`;
@@ -196,7 +196,7 @@ export const checks = [
 
       const probe = mkdtempSync(join(PACKAGES_DIR, '.formrow-'));
       const client = join(probe, 'src/client.tsx');
-      const tail = (out) => out.trim().split('\n').slice(-4).join(' | ');
+      const tail = (out) => tailOfText(out, 4);
       try {
         mkdirSync(join(probe, 'src'), { recursive: true });
         writeFileSync(join(probe, 'package.json'), manifestOf('demo-formrow'));

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { CHECKS } from '../../../src/check.mjs';
-import { BIN, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, linkIfMissing, linkToolchain, read } from '../lib.mjs';
+import { BIN, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, linkIfMissing, linkToolchain, read, tailOfText } from '../lib.mjs';
 
 const SCAFFOLD_TITLE = `init 生成的骨架：${Object.keys(CHECKS).length} 条判据 + build / typecheck / test / selfcheck 全绿；design.json 开箱是「（待填）」（填好才绿）`;
 const LEFTOVER_TITLE = '探针清理干净（packages/ 下没有 .init-* 残留）';
@@ -74,7 +74,7 @@ export const checks = [
               throw new Error('diy 模板的 design.json 没打「（待填）」哨兵：init 完 design check 就绿了');
             }
             if (!designFailure.includes('还空着')) {
-              throw new Error(`diy 的 design check 没报「还空着」：${designFailure.trim().split('\n').slice(-2).join(' | ')}`);
+              throw new Error(`diy 的 design check 没报「还空着」：${tailOfText(designFailure, 2)}`);
             }
             fillPendingDesign(scaffold);
             execFileSync(process.execPath, [BIN, 'design', 'render', '--cwd', scaffold], { stdio: 'pipe', env });

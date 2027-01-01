@@ -4,6 +4,7 @@ import {
   type ReleaseOutcome,
   type ReleaseResumeState,
 } from '@dsh-workbench/shared/contract/protocol/release-outcome';
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 import { jsonOf } from '../diy-browser/browser-result';
 import type { RunEnd } from '../diy/diy-build';
 
@@ -28,5 +29,5 @@ export function releaseCliResultOf(result: ReleaseCliShellResult): ReleaseCliRes
 }
 
 export function releaseCliTailOf(result: ReleaseCliShellResult, lines: number): string {
-  return `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-lines).join(' | ');
+  return outputTailOf(`${result.stderr}\n${result.stdout}`, { lines, joiner: ' | ', trim: 'text' });
 }

@@ -1,3 +1,5 @@
+import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
+
 const STARTUP = [
   /Cannot find native binding/,
   /ERR_DLOPEN_FAILED/,
@@ -32,7 +34,12 @@ function commandOf(pm, script, node) {
 }
 
 export function scriptFailureText({ pm, script, status, stdout, stderr, captured, node, engineProblem }) {
-  const tail = linesOf(`${stdout ?? ''}\n${stderr ?? ''}`).slice(-6).join(' | ');
+  const tail = outputTailOf(`${stdout ?? ''}\n${stderr ?? ''}`, {
+    lines: 6,
+    joiner: ' | ',
+    trim: 'lines',
+    dropEmpty: true,
+  });
   const command = commandOf(pm, script, node);
   const facts = [...(engineProblem === undefined ? [] : [engineProblem]), ...(tail === '' ? [] : [`输出末几行：${tail}`])];
   if (!captured) {
