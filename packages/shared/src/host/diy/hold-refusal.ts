@@ -1,28 +1,28 @@
 type HoldOwnerState = { readonly sessionId: string };
 
-type HoldBusyCode = 'already-held' | 'held-by-other';
+export type HoldBusy = 'already-held' | 'held-by-other';
 
-type HoldMissCode = 'none' | 'not-owner';
+export type HoldMiss = 'none' | 'not-owner';
 
 interface HoldPhasedState extends HoldOwnerState {
   readonly phase: string;
 }
 
-type DebugRefusalCode = HoldBusyCode | HoldMissCode | 'already-paused' | 'already-debugging';
+type DebugRefusalCode = HoldBusy | HoldMiss | 'already-paused' | 'already-debugging';
 
 type RecordRefusalCode =
-  | HoldBusyCode
-  | HoldMissCode
+  | HoldBusy
+  | HoldMiss
   | 'already-recording'
   | 'not-armed'
   | 'not-recording';
 
-export function holdBeginRefusalOf(state: HoldOwnerState | null, sessionId: string): HoldBusyCode | null {
+export function holdBeginRefusalOf(state: HoldOwnerState | null, sessionId: string): HoldBusy | null {
   if (state === null) return null;
   return state.sessionId === sessionId ? 'already-held' : 'held-by-other';
 }
 
-export function holdAccessRefusalOf(state: HoldOwnerState | null, sessionId: string): HoldMissCode | null {
+export function holdAccessRefusalOf(state: HoldOwnerState | null, sessionId: string): HoldMiss | null {
   if (state === null) return 'none';
   return state.sessionId === sessionId ? null : 'not-owner';
 }

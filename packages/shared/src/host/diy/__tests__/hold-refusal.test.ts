@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { DebugState } from '../diy-debug.js';
 import type { RecordState } from '../diy-record.js';
 import {
+  type HoldBusy,
+  type HoldMiss,
   debugRefusalOf,
   holdAccessRefusalOf,
   holdBeginRefusalOf,
   recordRefusalOf,
 } from '../hold-refusal.js';
+import type { HoldBusy as HoldBusyPublic, HoldCode, HoldMiss as HoldMissPublic } from '../hold.js';
 
 function debug(overrides: Partial<DebugState> = {}): DebugState {
   return {
@@ -127,5 +130,13 @@ describe('record refusal：start 对 finished 放行；其余动作先判访问�
     expect(recordRefusalOf(record({ phase: 'armed' }), 'finished', 's1')).toBe('not-recording');
     expect(recordRefusalOf(record({ phase: 'finished' }), 'finished', 's1')).toBe('not-recording');
     expect(recordRefusalOf(record({ phase: 'armed' }), 'finished', 's2')).toBe('not-owner');
+  });
+});
+
+describe('hold 拒绝码：低层 hold-refusal 是唯一 owner，hold 只转出', () => {
+  it('HoldBusy / HoldMiss 与 hold.ts 的公开名同型，HoldCode 是两者之并', () => {
+    expectTypeOf<HoldBusyPublic>().toEqualTypeOf<HoldBusy>();
+    expectTypeOf<HoldMissPublic>().toEqualTypeOf<HoldMiss>();
+    expectTypeOf<HoldCode>().toEqualTypeOf<HoldMiss | HoldBusy>();
   });
 });

@@ -1,13 +1,11 @@
-import { holdAccessRefusalOf, holdBeginRefusalOf } from './hold-refusal.js';
+import { type HoldBusy, type HoldMiss, holdAccessRefusalOf, holdBeginRefusalOf } from './hold-refusal.js';
+
+export type { HoldBusy, HoldMiss };
 
 export interface HoldSlot {
   readonly sessionId: string;
   readonly at: number;
 }
-
-export type HoldMiss = 'none' | 'not-owner';
-
-export type HoldBusy = 'already-held' | 'held-by-other';
 
 export type HoldCode = HoldMiss | HoldBusy;
 
