@@ -67,11 +67,15 @@ import {
   createRuntimeCapabilitiesRuntime,
   hostSurfaceValue,
   installRuntimeCapabilitiesRuntime,
-  runtimeCapabilitiesValue,
   runtimeProfileValue,
-  runtimeStatusesValue,
   useRuntimeCapabilities,
 } from '../runtime/use-runtime-capabilities';
+
+let active = createRuntimeCapabilitiesRuntime();
+installRuntimeCapabilitiesRuntime(active);
+
+const runtimeCapabilitiesValue = () => active.store.get().capabilities;
+const runtimeStatusesValue = () => active.store.get().runtimes;
 
 const CAPABILITIES: RuntimeCapabilities = { console: true, pluginMarket: true, browserBridge: true };
 
@@ -139,7 +143,8 @@ beforeEach(() => {
 
 afterEach(() => {
   reads.calls.length = 0;
-  installRuntimeCapabilitiesRuntime(createRuntimeCapabilitiesRuntime());
+  active = createRuntimeCapabilitiesRuntime();
+  installRuntimeCapabilitiesRuntime(active);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });

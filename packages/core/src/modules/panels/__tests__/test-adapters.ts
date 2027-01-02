@@ -1,4 +1,4 @@
-import type { RuntimeCommandSurface, WorkbenchAdapters } from '@dsh-workbench/shared/host-internal/adapters';
+import type { AdapterSet, RuntimeCommandSurface } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { createFakeDataReader, fakeAdapterSet } from '@dsh-workbench/shared/testing';
@@ -105,7 +105,7 @@ export function testAdaptersWith(paths: {
   readonly surface?: RuntimeCommandSurface | null;
   readonly cliDirs?: boolean | undefined;
   readonly bridge?: boolean | undefined;
-}): WorkbenchAdapters {
+}): AdapterSet {
   const surface = paths.surface === undefined ? opencliSurface : paths.surface;
   const supply = fsSupply({
     root: paths.root,

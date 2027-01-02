@@ -18,7 +18,6 @@ import {
   flipProfileLinks,
   installVersionDir,
   isManagedLinkSpec,
-  previousVersionLinksOf,
   versionLinksOf,
   versionProjectFiles,
   versionSelfCheck,
@@ -274,24 +273,6 @@ describe('迁移现场：真目录先搬进版本目录，回退才翻得回去'
     }
   });
 
-  it('回退那七条按现场算：真目录落进版本目录，已有的链接回自己那条', () => {
-    const profileDir = fakeProfile();
-    const versionsDir = join(caseDir(), 'versions');
-    const older = join(versionsDir, V0, 'node_modules', PACKAGES[1] as string);
-    mkdirSync(older, { recursive: true });
-    writeFileSync(join(older, 'package.json'), JSON.stringify({ name: PACKAGES[1], version: V0 }), 'utf8');
-    writePackage(profileDir, PACKAGES[0] as string, V1);
-    flipProfileLinks(versionLinksOf({ profileDir, versionDir: join(versionsDir, V0), packages: [PACKAGES[1] as string] }));
-    carryPreviousVersion({ profileDir, versionsDir, version: V0, packages: PACKAGES });
-
-    const links = previousVersionLinksOf({ profileDir, versionsDir, version: V0, packages: PACKAGES });
-
-    expect(links.map((link) => link.target)).toEqual([
-      join(versionsDir, V0, 'node_modules', PACKAGES[0] as string),
-      join(versionsDir, V0, 'node_modules', PACKAGES[1] as string),
-    ]);
-    for (const link of links) expect(existsSync(link.target)).toBe(true);
-  });
 });
 
 function linkedProfile(versionsDir: string, version: string): string {

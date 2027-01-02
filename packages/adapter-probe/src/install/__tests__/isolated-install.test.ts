@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toolchainInstallStateOf } from '@dsh-workbench/adapter-runtime';
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
-import { cleanupToolchainSiblings, installIsolatedRuntime, rollbackToolchain } from '../isolated-install.js';
+import { cleanupToolchainSiblings, installIsolatedRuntime } from '../isolated-install.js';
 import { installRecordFile, readInstallRecord } from '../install-record.js';
 import type { IsolatedInstallDeps } from '../isolated-install.js';
 
@@ -149,31 +149,6 @@ describe('installIsolatedRuntime（旧树先挪成 prev → 直接装进 live �
 
     expect(result.ok).toBe(false);
     expect(readFileSync(join(live, 'old.txt'), 'utf8')).toBe('old');
-  });
-});
-
-describe('rollbackToolchain', () => {
-  it('★ 把最新 prev 换回 live，坏树丢掉', () => {
-    const live = liveDir();
-    mkdirSync(live, { recursive: true });
-    writeFileSync(join(live, 'broken.txt'), 'broken');
-    mkdirSync(`${live}.prev-1`, { recursive: true });
-    writeFileSync(`${live}.prev-1/old.txt`, 'old');
-
-    expect(rollbackToolchain(live)).toBe(true);
-
-    expect(existsSync(join(live, 'old.txt'))).toBe(true);
-    expect(existsSync(join(live, 'broken.txt'))).toBe(false);
-    expect(readdirSync(dirname(live)).filter((entry) => entry.startsWith('toolchain.broken-'))).toHaveLength(0);
-  });
-
-  it('没有 prev → false，不动 live', () => {
-    const live = liveDir();
-    mkdirSync(live, { recursive: true });
-    writeFileSync(join(live, 'current.txt'), 'current');
-
-    expect(rollbackToolchain(live)).toBe(false);
-    expect(existsSync(join(live, 'current.txt'))).toBe(true);
   });
 });
 

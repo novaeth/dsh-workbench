@@ -1,4 +1,4 @@
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
 import type {
   MarketSourceConfig,
@@ -19,7 +19,6 @@ import {
   presentTextOf,
 } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionsOf } from '../tools/tool-registry-guard';
 
 export interface MarketSourceGateway {
   readonly read: () => MarketSourcesPayload;
@@ -187,10 +186,3 @@ export const marketSourceToolDescriptors: readonly PanelsToolDescriptor<MarketSo
     },
   }),
 ];
-
-export function marketSourceToolsOf(
-  sources: MarketSourceGateway | undefined,
-  output: DshToolDefinition['output'],
-): DshToolDefinition[] {
-  return panelsToolDefinitionsOf(marketSourceToolDescriptors, { sources }).map((tool) => ({ ...tool, output }));
-}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketService } from '../market-routes/market';
-import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
+import { createMarketJournal } from '@/shared/api/host/market/market-journal';
+import { emptyMarketFacts } from '@/shared/api/host/__tests__/market-facts-fixture';
 import { progressReportOf, withMarketJournal } from '../market-transaction/market-journal-write';
 import type { ActionProgressReport } from '../market-transaction/market-types';
 import { marketLandedOf } from '../market-transaction/market-landing';

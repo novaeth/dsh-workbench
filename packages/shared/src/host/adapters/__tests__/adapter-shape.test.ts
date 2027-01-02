@@ -1,10 +1,9 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   ADAPTER_CAPABILITY_KEYS,
   ADAPTER_IDENTITY_TEXT_FIELDS,
   ADAPTER_MEMBERS,
   ADAPTER_METHODS,
-  CORE_METHODS,
   LEGACY_V2_DATA_METHODS,
   MODULE_TEXT_METHODS,
   PROFILE_TERM_KEYS,
@@ -12,8 +11,6 @@ import {
   RUNTIME_STATUS_SOURCES,
   SUPPLY_METHODS,
   requiredAdapterMethodsOf,
-  type AdapterMethodTableValid,
-  type SupplyMethodTableValid,
 } from '../adapter-shape.js';
 
 describe('适配器形状事实', () => {
@@ -33,10 +30,6 @@ describe('适配器形状事实', () => {
     expect(SUPPLY_METHODS.env).toContain('splitNpmSpec');
     expect(SUPPLY_METHODS.modules).toContain('startSelfUpdate');
     expect(ADAPTER_METHODS.runtime).toContain('seed');
-    expect(CORE_METHODS).toContainEqual(['data', 'plan']);
-    expect(CORE_METHODS).toContainEqual(['supply.env', 'splitNpmSpec']);
-    expect(CORE_METHODS).toContainEqual(['supply.modules', 'startSelfUpdate']);
-    expect(CORE_METHODS).toContainEqual(['runtime', 'seed']);
   });
 
   it('能力键、协议文案键、状态来源、模块文本方法都来自清单', () => {
@@ -46,15 +39,5 @@ describe('适配器形状事实', () => {
     expect(MODULE_TEXT_METHODS).toEqual([
       'runtimeInstallCommand', 'cliCatalogPath', 'vendorPluginsDir', 'pluginPackagePrefix', 'pluginManifestFile',
     ]);
-  });
-
-  it('清单与端口类型同构：方法表覆盖全部必填方法', () => {
-    expectTypeOf<AdapterMethodTableValid<typeof ADAPTER_METHODS>>().toEqualTypeOf<true>();
-    expectTypeOf<SupplyMethodTableValid<typeof SUPPLY_METHODS>>().toEqualTypeOf<true>();
-  });
-
-  it('负例：漏掉必填方法 data.plan 的方法表不通过类型约束', () => {
-    type MissingPlan = Omit<typeof ADAPTER_METHODS, 'data'> & { readonly data: readonly ['read'] };
-    expectTypeOf<AdapterMethodTableValid<MissingPlan>>().toEqualTypeOf<false>();
   });
 });

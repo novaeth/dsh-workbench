@@ -54,10 +54,6 @@ export function authorTextOf(manifest: unknown): string {
   return email === '' ? name : `${name} <${email}>`;
 }
 
-export function authorNameOf(manifest: unknown): string {
-  return authorPartsOf(manifest).name;
-}
-
 export function labelsOfManifest(manifest: unknown): readonly string[] {
   const workbench = recordOf(recordOf(recordOf(manifest)['dsh'])['workbench']);
   return uniqueTrimmedStringsOf(recordOf(workbench['market'])['labels']);

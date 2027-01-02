@@ -12,7 +12,6 @@ import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bund
 import {
   dotOfLevel,
   dotOfState,
-  dotTable,
   toneOfDot,
   type MarketDot,
   type MarketTone,
@@ -43,26 +42,6 @@ export type { SharedRow, SharedState } from '../market-detail/market-shared-rows
 export { SHARED_DOT, sharedActions, sharedRows } from '../market-detail/market-shared-rows';
 export { MARKET_STATE_KEY, sharedStateTextOf, stateTextOf, type MarketRowToken } from './market-row-state';
 export type { MarketDot };
-
-const MARKET_STATES: readonly MarketState[] = [
-  'checking',
-  'installed',
-  'inactive',
-  'unusable',
-  'broken',
-  'unsupported',
-  'outdated',
-  'needs-update',
-  'older-on-disk',
-  'pending-restart',
-  'pending-followup',
-  'missing',
-  'unchecked',
-  'unknown',
-  'blocked',
-];
-
-export const MARKET_DOT: Readonly<Record<MarketState, MarketDot>> = dotTable(MARKET_STATES, dotOfState);
 
 export type ModuleUpdateMap = Readonly<Record<string, ModuleUpdate>>;
 

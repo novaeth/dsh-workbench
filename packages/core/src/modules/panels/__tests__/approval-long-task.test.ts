@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { APPROVAL_HEADLINE_LIMIT } from '@dsh-workbench/shared/host-internal/unit';
+import {
+  APPROVAL_DETAIL_LIMIT,
+  APPROVAL_NOTE_LIMIT,
+  APPROVAL_QUESTION_LIMIT,
+} from '@dsh-workbench/shared/host-internal/unit';
+
+const APPROVAL_HEADLINE_LIMIT = APPROVAL_DETAIL_LIMIT + APPROVAL_QUESTION_LIMIT + APPROVAL_NOTE_LIMIT + 8;
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { stopRuns } from './approval-samples';
 import { LONG_TASKS_STOP_TOOL } from '../unit';

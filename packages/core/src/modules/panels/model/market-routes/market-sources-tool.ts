@@ -1,9 +1,8 @@
-import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { sourceCapabilitiesOf } from '@dsh-workbench/shared/host-internal/supply';
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
+import { readOnlyPanelsToolOf } from '../tools/tool-registry-guard';
 import { MARKET_SOURCES_OUTPUT } from './market-tool-support';
 
 export interface MarketSourcesToolRuntime {
@@ -11,13 +10,11 @@ export interface MarketSourcesToolRuntime {
 }
 
 export const marketSourcesToolDescriptors: readonly PanelsToolDescriptor<MarketSourcesToolRuntime>[] = [
-  {
+  readOnlyPanelsToolOf<MarketSourcesToolRuntime>({
     name: MARKET_SOURCES_TOOL,
-    writes: false,
     description: '查看本机的模块来源：id、地址、是否可发布，以及当前选中的来源。',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: MARKET_SOURCES_OUTPUT,
-    async execute(_raw: unknown, _exec: DshToolRunContext, runtime: MarketSourcesToolRuntime) {
+    execute: async (_raw, _exec, runtime) => {
       if (runtime.readSources === undefined) throw new Error('本机没有模块来源服务，无法读取');
       const payload = runtime.readSources();
       const rows = payload.sources.map((source) => ({
@@ -50,9 +47,5 @@ export const marketSourcesToolDescriptors: readonly PanelsToolDescriptor<MarketS
         text: [head, ...lines].join('\n'),
       };
     },
-  },
+  }),
 ];
-
-export const marketSourcesTool = (
-  read: (() => MarketSourcesPayload) | undefined,
-): DshToolDefinition => panelsToolDefinitionOf(marketSourcesToolDescriptors[0] as PanelsToolDescriptor<MarketSourcesToolRuntime>, { readSources: read });

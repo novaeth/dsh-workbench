@@ -73,10 +73,6 @@ export function isMarketTargetId(id: string): boolean {
   return TARGET_ROW_KINDS.some((kind) => targetBodyOfKind(id, kind) !== undefined);
 }
 
-export function sharedTargetOf(id: string): string {
-  return `shared:${hasKind(id) ? id : `lib:${id}`}`;
-}
-
 export function sharedIdOfTarget(target: string): string | undefined {
   if (targetKindOf(target) !== 'shared') return undefined;
   const id = targetBodyOf(target);

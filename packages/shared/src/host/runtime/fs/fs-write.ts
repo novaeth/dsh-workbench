@@ -1,4 +1,4 @@
-import { appendFileSync, chmodSync, cpSync, lstatSync, mkdirSync, readdirSync, renameSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, lstatSync, mkdirSync, readdirSync, renameSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import writeFileAtomic from 'write-file-atomic';
 import type { ShellKind } from '../../platform/ops/shell-text.js';
@@ -113,10 +113,6 @@ export function ensureDir(dir: string): void {
   mkdirSync(dir, { recursive: true });
 }
 
-
-export function makeExecutable(path: string): void {
-  chmodSync(path, 0o755);
-}
 
 
 export function removePath(path: string): void {

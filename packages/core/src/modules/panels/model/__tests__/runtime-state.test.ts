@@ -3,7 +3,7 @@ import { createHeldNotices } from '@/shared/api/host/diy/held-notices';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { noticeMessage } from '@/shared/api/host/unit/notice';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
-import { createDiyState, createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE } from '../runtime-state';
+import { createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE } from '../runtime-state';
 import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 
 function lifecycleCtx() {
@@ -30,8 +30,8 @@ function lifecycleCtx() {
 
 describe('DiyState：插件实例状态容器', () => {
   it('两个实例不共享门禁、录制与 live 租约', () => {
-    const a = createDiyState();
-    const b = createDiyState();
+    const a = createWorkbenchState();
+    const b = createWorkbenchState();
     a.gates.set('k', {} as never);
     a.record.remember('p1', 'https://site.example/form');
 
@@ -42,7 +42,7 @@ describe('DiyState：插件实例状态容器', () => {
   });
 
   it('dispose 先停 live、再收录制、最后清门禁；之后不能再起捕获', async () => {
-    const state = createDiyState();
+    const state = createWorkbenchState();
     state.gates.set('k', {} as never);
     state.record.remember('p1');
 

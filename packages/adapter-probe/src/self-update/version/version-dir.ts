@@ -5,7 +5,6 @@ import { ensureDir, moveDir, readJsonObject, removePath, writeTextFile } from '@
 import {
   generationPointerPackagePath,
   generationPointerSpec,
-  generationPointerTarget,
   isManagedLinkSpec,
   isUpdatableRegistrySpec,
   realDirAt,
@@ -170,18 +169,6 @@ export function profileLinkOf(profileDir: string, pkg: string, versionDir: strin
     profileDir,
     versionDir,
   };
-}
-
-export function previousVersionLinksOf(input: {
-  readonly profileDir: string;
-  readonly versionsDir: string;
-  readonly version: string;
-  readonly packages: readonly string[];
-}): readonly VersionLink[] {
-  const { packages } = input;
-  const kept = versionDirOf(input.versionsDir, input.version);
-  const versionDir = generationPointerTarget(input.profileDir) ?? kept;
-  return packages.map((pkg) => profileLinkOf(input.profileDir, pkg, versionDir));
 }
 
 export function carryPreviousVersion(input: {

@@ -5,9 +5,12 @@ import {
   changelogHasEntry,
   changelogSectionOf,
   changelogSkeleton,
-  parseChangelog,
   planChangelog,
 } from '../version/changelog.js';
+import { changelogBodyOf, changelogSections } from '../version/changelog-parse.mjs';
+
+const parseChangelog = (text: string) =>
+  changelogSections(text).map((one) => ({ version: one.version, body: changelogBodyOf(one.rows) }));
 
 const SAMPLE = [
   '# 更新日志',

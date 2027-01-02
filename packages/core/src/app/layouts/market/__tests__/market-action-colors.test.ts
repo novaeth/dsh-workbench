@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARKET_ACTION_SPECS, actionLabelKey, isHighlightAction, verbOf } from '../market-state/market-action-spec';
+import { MARKET_ACTION_SPECS, actionLabelKey, actionSpecOf, isHighlightAction } from '../market-state/market-action-spec';
 import { marketActions } from '../market-rows/market-rows';
 import type { MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import { rowOf as baseRowOf } from './row-fixture';
@@ -19,13 +19,13 @@ describe('「更新」的颜色口径跟着文案走', () => {
   });
 
   it('动作到写入口 verb 的映射和产品决策一致', () => {
-    expect(verbOf('install')).toBe('install');
-    expect(verbOf('update')).toBe('update-deps');
-    expect(verbOf('update-bundle')).toBe('update');
-    expect(verbOf('install-version')).toBe('update-version');
-    expect(verbOf('uninstall')).toBe('remove');
-    expect(verbOf('update-dependency')).toBe('update-deps');
-    expect(verbOf('migrate-workbench')).toBe('migrate-workbench');
+    expect(actionSpecOf('install').copy.verb).toBe('install');
+    expect(actionSpecOf('update').copy.verb).toBe('update-deps');
+    expect(actionSpecOf('update-bundle').copy.verb).toBe('update');
+    expect(actionSpecOf('install-version').copy.verb).toBe('update-version');
+    expect(actionSpecOf('uninstall').copy.verb).toBe('remove');
+    expect(actionSpecOf('update-dependency').copy.verb).toBe('update-deps');
+    expect(actionSpecOf('migrate-workbench').copy.verb).toBe('migrate-workbench');
   });
 
   it('依赖行的「更新依赖」也是更新色，和主按钮同一种黄', () => {

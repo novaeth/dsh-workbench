@@ -7,7 +7,6 @@ import {
   reconcileRegistryChoice,
   registryChoiceFrom,
   registryOfChoice,
-  sameChoiceOf,
   sameRegistryUrl,
 } from '../registry/registry-choice';
 import { registryOptions } from '../registry/registry-options';
@@ -67,8 +66,6 @@ describe('registry choice 规则', () => {
     expect(reconcileRegistryChoice({ kind: 'url', value: 'https://gone.example' }, options)).toEqual(
       DEFAULT_REGISTRY_CHOICE,
     );
-    expect(sameChoiceOf(choice, { kind: 'url', value: 'https://registry.npmmirror.com/' })).toBe(true);
-    expect(sameChoiceOf(choice, { kind: 'default', value: '' })).toBe(false);
   });
 
   it('preset 的 registry 非空时作自定义 choice', () => {

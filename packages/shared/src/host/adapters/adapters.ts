@@ -38,8 +38,6 @@ export type CoreAdapterSet = Pick<
 export type AdapterOverride = Pick<AdapterSet, 'apiVersion' | 'id' | 'version'> &
   Partial<Omit<AdapterSet, 'apiVersion' | 'id' | 'version'>>;
 
-export type WorkbenchAdapters = AdapterSet;
-
 export function adaptersOf(ctx: DshHostContext): AdapterSet {
   const adapters = ctx.get(WORKBENCH_ADAPTERS, false) as AdapterSet | undefined;
   if (adapters !== undefined) return adapters;

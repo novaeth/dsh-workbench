@@ -112,22 +112,6 @@ export function manifestCommandsOf(raw: string): readonly ReconCommand[] {
   return commands;
 }
 
-export function pluginNamesOf(entries: readonly string[], prefix: string): readonly string[] {
-  return entries
-    .filter((one) => one.startsWith(prefix))
-    .map((one) => one.slice(prefix.length))
-    .filter((one) => one !== '')
-    .sort();
-}
-
-export function pluginCommandsOf(files: readonly string[]): readonly string[] {
-  return files
-    .filter((one) => one.endsWith('.js'))
-    .map((one) => one.slice(0, -3))
-    .filter((one) => one !== 'index' && !one.startsWith('_'))
-    .sort();
-}
-
 export function keywordsOf(keyword: string, url: string): readonly string[] {
   const words = new Set<string>();
   const trimmed = keyword.trim().toLowerCase();

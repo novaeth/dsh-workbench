@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   APPROVAL_DETAIL_LIMIT,
-  APPROVAL_HEADLINE_LIMIT,
   APPROVAL_NOTE_ARG,
   APPROVAL_NOTE_LIMIT,
-  APPROVAL_QUESTION_LIMIT,
   approvalFor,
   withApprovalNote,
   writeApprovalOf,
@@ -386,12 +384,6 @@ describe('★ 上屏那一句永远只有一行：明细与问句里的折行都
     const decision = await approvalFor(writer, { writes: true, policy: folded });
 
     expect(askedText(decision)).toBe('agent 想 做这件事。允许吗？');
-  });
-
-  it('★ 预算：装配那一句是"明细 + 问句 + 附注 + 分隔符"之和 —— 再往上加一个来源，就必须同时改这个数', () => {
-    expect(APPROVAL_HEADLINE_LIMIT).toBe(
-      APPROVAL_DETAIL_LIMIT + APPROVAL_QUESTION_LIMIT + APPROVAL_NOTE_LIMIT + 8,
-    );
   });
 });
 

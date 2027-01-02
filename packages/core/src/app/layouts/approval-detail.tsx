@@ -10,8 +10,8 @@ import type {
   UnitToolRuntime,
 } from '@dsh-workbench/shared';
 import { ApprovalDetail } from '@dsh-workbench/shared';
-import { approvalScreenOf, pluginToolIndexOf, type ApprovalScreenDeps, type ApprovalScreenId } from './approval-screens';
-import { approvalSeatOf } from './approval-seat';
+import { pluginToolIndexOf, type ApprovalScreenDeps, type ApprovalScreenId } from './approval-screens';
+import { approvalSeatForOf } from './approval-seat';
 
 export type { ApprovalRow } from './approval-rows';
 export type { ApprovalScreenId };
@@ -52,7 +52,5 @@ export function shellApprovalDetail(
   session?: string | undefined,
 ): ReactNode {
   const deps: ApprovalScreenDeps = { pluginTools, manifests, workspace, session };
-  const screen = approvalScreenOf(input, deps);
-  if (screen === undefined) return undefined;
-  return approvalSeatOf(screen, input, t, deps);
+  return approvalSeatForOf(input, t, deps);
 }

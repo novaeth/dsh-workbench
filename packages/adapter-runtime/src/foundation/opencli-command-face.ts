@@ -8,7 +8,7 @@ import {
   runtimeLayoutOf,
   type RuntimeLayout,
 } from '@dsh-workbench/shared/host-internal/runtime';
-import { builtinCommandsOf } from '@dsh-workbench/shared/host-internal/supply';
+import { builtinCommandsOf, commandNamesIn } from '@dsh-workbench/shared/host-internal/supply';
 import { OPENCLI_CATALOG_ENV, OPENCLI_NPM_PACKAGE } from './opencli-identity.js';
 
 export const OPENCLI_MANIFEST_FILE = 'opencli-plugin.json';
@@ -102,11 +102,7 @@ export function opencliCatalogOf(file: string = opencliCatalogPathOf()): Opencli
 
 export function opencliSiteCommandsOf(dir: string): readonly string[] {
   if (!(statSync(dir, { throwIfNoEntry: false })?.isDirectory() ?? false)) return [];
-  return readdirSync(dir)
-    .filter((file) => file.endsWith('.js') && !file.endsWith('.d.js') && !file.endsWith('.test.js'))
-    .map((file) => file.slice(0, -3))
-    .filter((name) => name !== 'index' && !name.startsWith('_'))
-    .sort();
+  return commandNamesIn(dir, { skipTestAndDeclaration: true });
 }
 
 export function opencliInstalledSitesOf(options: OpencliPathOptions = {}): readonly OpencliUserSite[] {

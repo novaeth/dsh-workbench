@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   gitInstallPackageOf,
-  gitInstallPartsOf,
   gitInstallPathOf,
   gitInstallSourceOf,
   gitInstallSpecOf,
@@ -54,21 +53,5 @@ describe('git 安装 spec 的解析', () => {
     expect(gitInstallPackageOf('git+https://host/repo.git#abc&path:/artifacts/@scope/module-x')).toBe('@scope/module-x');
     expect(gitInstallPackageOf('git+https://host/repo.git#abc&path:/packages/module-y')).toBe('module-y');
     expect(gitInstallPackageOf('@scope/module-x@0.1.1')).toBeUndefined();
-  });
-
-  it('拆出 url / ref / path / 包名', () => {
-    expect(gitInstallPartsOf('git+https://host/repo.git#v1.2.3&path:/packages/module-y')).toEqual({
-      url: 'https://host/repo.git',
-      ref: 'v1.2.3',
-      path: 'packages/module-y',
-      package: 'module-y',
-    });
-    expect(gitInstallPartsOf(`git+https://host/repo.git#${'a'.repeat(40)}`)).toEqual({
-      url: 'https://host/repo.git',
-      ref: 'a'.repeat(40),
-    });
-    expect(gitInstallPartsOf('@scope/module-x@0.1.1')).toBeUndefined();
-    expect(gitInstallPartsOf('git+https://host/repo.git')).toBeUndefined();
-    expect(gitInstallPartsOf('git+https://host/repo.git#')).toBeUndefined();
   });
 });

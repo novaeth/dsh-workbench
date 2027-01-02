@@ -313,7 +313,3 @@ export function pushVerifyErrorOf({ action, policy, branch, remoteHead, headSha 
         : `初始化提交未能推送：${where}`;
   return new MarketIndexError(message, 'git-market-pushed');
 }
-
-export function initPushErrorOf({ workdir, branch, code, reason }) {
-  return new MarketIndexError(`初始化提交无法推送：${reason}`, code, pushCommandText(workdir, branch));
-}

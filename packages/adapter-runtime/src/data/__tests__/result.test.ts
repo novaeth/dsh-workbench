@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { BrowserReadResult } from '../../browser/index.js';
-import { browserFailure, pageFailure } from '../result.js';
+import { pageFailureOf } from '@dsh-workbench/shared/host-internal/data';
+import { browserFailure } from '../result.js';
+
+function pageFailure(pageCode: string, message: string, loginUrl?: string) {
+  return { ok: false as const, error: { ...pageFailureOf(pageCode, loginUrl), message } };
+}
 
 describe('result · 页面码归一', () => {
   it('认证码：精确、带后缀、带连字符都归 auth', () => {

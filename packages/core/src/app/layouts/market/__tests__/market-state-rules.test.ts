@@ -3,7 +3,6 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { extensionNeedOf, fakeNpmSource, manifestOf } from '@dsh-workbench/shared/testing';
 import {
-  MARKET_DOT,
   MARKET_STATE_KEY,
   installedRows,
   marketActions,
@@ -11,6 +10,7 @@ import {
   marketSwitchLocked,
   marketUpdatesOf,
 } from '../market-rows/market-rows';
+import { dotOfState } from '../market-rows/market-level';
 import { marketSections } from '../market-sections/market-sections';
 
 function unit(id: string, plugin?: string): UnitManifest {
@@ -347,6 +347,6 @@ describe('运行时与插件版本不一致：单独一档，不冒充损坏', (
 
     expect(row?.state).toBe('unsupported');
     expect(MARKET_STATE_KEY.unsupported).toBe('panels.market.notUsable');
-    expect(MARKET_DOT.unsupported).toBe('error');
+    expect(dotOfState('unsupported')).toBe('error');
   });
 });

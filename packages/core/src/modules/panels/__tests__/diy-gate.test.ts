@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DIY_GATE_TOOL } from '../unit';
 import { GATE_TIMEOUT_MS, gateStateOf } from '../model/diy/diy-gate';
-import { createDiyState } from '../model/runtime-state';
+import { createWorkbenchState } from '../model/runtime-state';
 import { createDiyRig } from './diy-harness';
 
 const rig = createDiyRig();
@@ -55,7 +55,7 @@ describe('workbench_diy_gate · 发布前门禁', () => {
     const dir = rig.scaffold('demo');
     withBin();
     const bin = path.join(rig.WORKSHOP(), 'node_modules', '.bin', 'dsh-wb-module');
-    const diyState = createDiyState();
+    const diyState = createWorkbenchState();
     const { tool } = rig.harness({
       diyState,
       probe: [{ stdout: CONTRACT }, { stdout: '全部通过' }],

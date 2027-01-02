@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createFlowHost } from '@dsh-workbench/shared/host-internal/flow';
 import type { FlowStepEvent } from '@dsh-workbench/shared/host-internal/flow';
-import { DIY_BOARD_FLOW, DIY_BOARD_STEPS, DIY_TWEAK_FLOW } from '../model/flow/definitions';
+import { DIY_BOARD_FLOW, DIY_TWEAK_FLOW } from '../model/flow/definitions';
+
+const DIY_BOARD_STEPS = DIY_BOARD_FLOW.steps.map((step) => step.id);
 
 function openBoard(destination = 'board') {
   const events: FlowStepEvent[] = [];

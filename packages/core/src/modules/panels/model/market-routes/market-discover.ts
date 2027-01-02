@@ -2,7 +2,6 @@ import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters
 import type {
   DiscoverDoc,
   DiscoverDocKind,
-  DiscoverEntry,
   DiscoverFilter,
   DiscoverInstallState,
   DiscoverPayload,
@@ -29,7 +28,6 @@ import {
   compareSemver,
   filterMarketIndex,
   marketEntryLabels,
-  marketInstallTarget,
   marketSourceOf,
   sameSourceUrl,
 } from '@dsh-workbench/shared/host-internal/supply';
@@ -87,15 +85,6 @@ function stateOf(installed: ProfileModule | undefined, version: string, latest: 
   const order = compareSemver(latest, installed.version) ?? 0;
   if (order > 0 && version === latest) return 'update-available';
   return 'different-version';
-}
-
-export function installTargetOf(
-  entry: DiscoverEntry,
-  version: string,
-): { readonly spec: string; readonly registry?: string } | undefined {
-  const row = entry.versions.find((item) => item.version === version);
-  if (row === undefined) return undefined;
-  return marketInstallTarget(entry.name, version, row.source);
 }
 
 export function createMarketDiscover(options: MarketDiscoverOptions): MarketDiscover {

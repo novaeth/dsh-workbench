@@ -11,7 +11,6 @@ import type {
   InstalledPluginState,
   MarketSourceState,
   MarketState,
-  PanelPluginConfig,
   PanelUnitConfig,
   Provenance,
   WorkspacePanelConfig,
@@ -82,10 +81,6 @@ export function marketSource(
 
 export function panelUnit(unit: string, shown = true): PanelUnitConfig {
   return { unit, shown };
-}
-
-export function panelPlugin(pkg: string, shown = true): PanelPluginConfig {
-  return { pkg, shown };
 }
 
 export function workspacePanel(

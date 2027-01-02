@@ -340,17 +340,6 @@ ${clearWindowKeysSnippet()}
   return { ok: true };
 })()`;
 
-export const RECORD_READY_SCRIPT = `(() => {
-${recordKeyConst('KEY')}
-  const state = window[KEY];
-  return {
-    ready: state !== null && typeof state === 'object' && state.__ready === true,
-    bar: document.getElementById('${RECORD_DOM_IDS.bar}') !== null,
-    href: typeof location === 'object' ? String(location.href) : '',
-    title: String(document.title ?? ''),
-  };
-})()`;
-
 export const RECORD_ARM_SCRIPTS = [
   RECORD_ARM_STATE_SCRIPT,
   RECORD_ARM_BAR_SCRIPT,
@@ -359,6 +348,4 @@ export const RECORD_ARM_SCRIPTS = [
   RECORD_ARM_SNAP_SCRIPT,
   RECORD_ARM_NET_SCRIPT,
 ] as const;
-
-export const RECORD_ARM_SCRIPT = RECORD_ARM_SCRIPTS.join(';\n');
 

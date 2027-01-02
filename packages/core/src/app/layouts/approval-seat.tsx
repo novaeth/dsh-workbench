@@ -5,7 +5,7 @@ import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { PublishChangelog } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { PlanCard } from './approval-plan';
 import styles from './approval-detail.module.css';
-import { approvalViewOf, type ApprovalScreenDeps, type ApprovalScreenId, type ApprovalScreenSpec } from './approval-screens';
+import { approvalScreenOf, approvalViewOf, type ApprovalScreenDeps, type ApprovalScreenId, type ApprovalScreenSpec } from './approval-screens';
 import { useApprovalScreenLoad } from './approval-load';
 
 export type ApprovalSeatId = 'publish' | 'market' | 'plan' | 'rows';
@@ -136,4 +136,10 @@ export function approvalSeatOf(
   deps: ApprovalScreenDeps,
 ): ReactNode {
   return SEAT_RENDERERS[APPROVAL_SEATS[screen.id]](screen, input, t, deps);
+}
+
+export function approvalSeatForOf(input: ApprovalInput, t: Translate, deps: ApprovalScreenDeps): ReactNode {
+  const screen = approvalScreenOf(input, deps);
+  if (screen === undefined) return undefined;
+  return approvalSeatOf(screen, input, t, deps);
 }

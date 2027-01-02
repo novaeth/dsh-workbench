@@ -13,7 +13,6 @@ import {
   resultKindOf,
   supplyCauseKey,
   supplyKey,
-  verdictKey,
 } from '../add/add-module-failure';
 
 const t = translateStubOf(zh);
@@ -179,20 +178,7 @@ describe('添加模块浮层：失败原因与结果话术', () => {
     expect(supplyKey('no-needs')).toBeUndefined();
   });
 
-  it('结果话术：cancelled 不说成失败', () => {
-    expect(verdictKey(change({ application: 'applied' }))).toBe('panels.market.add.doneApplied');
-    expect(verdictKey(change({ application: 'restart-required' }))).toBe('panels.market.add.doneRestart');
-    expect(verdictKey(change({ application: 'cancelled' }))).toBe('panels.market.add.cancelled');
-    expect(verdictKey(change({ stage: 'remove', application: 'applied' }))).toBe(
-      'panels.market.add.removed',
-    );
-    expect(verdictKey(change({ stage: 'remove', application: 'restart-required' }))).toBe(
-      'panels.market.add.removedRestart',
-    );
-    expect(verdictKey(change({ application: 'failed' }))).toBe('panels.market.add.failed');
-    expect(verdictKey(change({ application: 'overridden' }))).toBe(
-      'panels.market.failure.code.overridden',
-    );
+  it('结果分类：overridden 单独一类', () => {
     expect(
       resultKindOf({
         change: change({ application: 'overridden' }),

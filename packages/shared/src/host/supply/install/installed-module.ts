@@ -409,10 +409,6 @@ export function declaredPluginCommands(profileDir: string | null): ReadonlyMap<s
   return rosterOf(profileDir).pluginCommands();
 }
 
-export function isPackedArtifactSpec(spec: string): boolean {
-  return installSpecSourceOf(spec).kind === 'packed';
-}
-
 export function isLocalDependencySpec(spec: string): boolean {
   return installSpecSourceOf(spec).kind === 'local';
 }
@@ -456,9 +452,4 @@ export function isRegistryDependencySpec(spec: string): boolean {
 export function generationMatchesInstalled(profileDir: string | null, versionDir: string): boolean {
   const version = rosterOf(profileDir).packageOf('@dsh-workbench/core').profilePackage?.version;
   return version !== undefined && version === path.basename(versionDir);
-}
-
-export function packageVersionAt(packageRoot: string): string | undefined {
-  const version = rawText(readJsonObject(path.join(packageRoot, 'package.json'))?.['version']);
-  return version === '' ? undefined : version;
 }

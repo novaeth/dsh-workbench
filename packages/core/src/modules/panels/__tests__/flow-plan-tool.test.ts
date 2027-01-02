@@ -5,7 +5,8 @@ import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-
 import { PLAN_APPROVAL_FIELDS } from '@dsh-workbench/shared/host-internal/flow';
 import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host-internal/plugin';
 import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES, planBaselineOf } from '../model/flow/definitions';
-import { confirmVerdictFor, planStep } from '../model/flow/plan';
+import { confirmVerdictFor } from '../model/flow/plan';
+import { planStep } from './flow-plan-call-fixture';
 import { createDiyFlowRuns } from '../model/flow/runs';
 import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { DIY_PLAN_TOOL } from '../unit';

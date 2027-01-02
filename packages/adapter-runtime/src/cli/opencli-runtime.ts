@@ -10,7 +10,7 @@ import {
   isolatedRoot,
   libsPrefix,
 } from '../foundation/paths.js';
-import { isolatedOpencliPathOf, opencliPin, toolchainDir } from './opencli-status.js';
+import { opencliPin, toolchainDir } from './opencli-status.js';
 import { textOrUndefined as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { jsonAt } from './json-file.js';
 
@@ -42,9 +42,6 @@ export function cliCatalogPath(): string {
   return opencliCatalogPathOf();
 }
 
-export function isolatedCommand(): string {
-  return isolatedOpencliPathOf() ?? '';
-}
 
 export function libDir(name: string): string {
   return join(libsPrefix(), 'node_modules', name);

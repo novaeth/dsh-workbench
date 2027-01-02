@@ -78,7 +78,6 @@ export function createWorkbenchState(options: WorkbenchStateOptions = {}): Workb
 
 export type DiyState = WorkbenchState;
 
-export const createDiyState = createWorkbenchState;
 
 export function mountWorkbenchState(
   ctx: DshHostContext,

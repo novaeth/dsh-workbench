@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
   createMarketJournal,
-  emptyMarketFacts,
   restartKindOf,
 } from '@/shared/api/host/market/market-journal';
+import { emptyMarketFacts } from '@/shared/api/host/__tests__/market-facts-fixture';
 import type { LandingRead, MarketJournal } from '@/shared/api/host/market/market-journal';
 import {
   exhaustedLandingOf,

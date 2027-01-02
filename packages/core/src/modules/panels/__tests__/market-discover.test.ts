@@ -7,7 +7,8 @@ import type { GitRunner } from '@/shared/api/host/git/git-process';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
-import { createMarketDiscover, installTargetOf } from '../model/market-routes/market-discover';
+import { createMarketDiscover } from '../model/market-routes/market-discover';
+import { marketInstallTarget } from '@dsh-workbench/shared';
 
 const SOURCE: MarketSourceConfig = {
   id: 'team',
@@ -212,7 +213,8 @@ describe('发现域', () => {
   it('安装目标从条目 source 拼', async () => {
     const discover = setup({ index: indexOf([entry('@a/x', '0.1.1')]) });
     const payload = await discover.snapshot();
-    const target = installTargetOf(payload.entries[0]!, '0.1.1');
+    const row = payload.entries[0]!;
+    const target = marketInstallTarget(row.name, '0.1.1', row.versions.find((one) => one.version === '0.1.1')!.source);
     expect(target?.spec).toBe(`git+https://git.company.com/wb/market.git#${'a'.repeat(40)}&path:/packages/x`);
   });
 
@@ -237,7 +239,13 @@ describe('发现域', () => {
       ['1.9.0-alpha.0', 'different-version'],
       ['1.8.0', 'update-available'],
     ]);
-    expect(installTargetOf(hiddenRow, '1.9.0-alpha.0')?.spec).toContain('&path:/packages/x');
+    expect(
+      marketInstallTarget(
+        hiddenRow.name,
+        '1.9.0-alpha.0',
+        hiddenRow.versions.find((one) => one.version === '1.9.0-alpha.0')!.source,
+      )?.spec,
+    ).toContain('&path:/packages/x');
 
     const seen = await setup({ ...base, prereleaseChannels: ['alpha'] }).snapshot();
     const seenRow = seen.entries[0]!;

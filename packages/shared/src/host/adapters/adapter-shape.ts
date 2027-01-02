@@ -141,27 +141,3 @@ type MissingModuleTextMethod = Exclude<ModuleTextMethods, (typeof MODULE_TEXT_ME
 
 const MODULE_TEXT_METHODS_COVERED: MissingModuleTextMethod extends never ? true : false = true;
 void MODULE_TEXT_METHODS_COVERED;
-
-type MethodTableShape = { readonly [M in FlatAdapterMember]: readonly string[] };
-
-export type AdapterMethodTableValid<T extends MethodTableShape> = {
-  readonly [M in FlatAdapterMember]: RequiredKeys<AdapterPortOf<M>> extends T[M][number] ? true : false;
-}[FlatAdapterMember] extends true ? true : false;
-
-type SupplyMethodTableShape = { readonly env: readonly string[]; readonly modules: readonly string[] };
-
-export type SupplyMethodTableValid<T extends SupplyMethodTableShape> = {
-  readonly env: RequiredKeys<EnvSupplyPort> extends T['env'][number] ? true : false;
-  readonly modules: RequiredKeys<ModulePort> extends T['modules'][number] ? true : false;
-} extends { readonly env: true; readonly modules: true } ? true : false;
-
-function methodsOf<const M extends keyof typeof ADAPTER_METHODS>(member: M) {
-  return ADAPTER_METHODS[member].map((method) => [member, method] as const);
-}
-
-export const CORE_METHODS = [
-  ...methodsOf('data'),
-  ...SUPPLY_METHODS.env.map((method) => ['supply.env', method] as const),
-  ...SUPPLY_METHODS.modules.map((method) => ['supply.modules', method] as const),
-  ...methodsOf('runtime'),
-] as const;

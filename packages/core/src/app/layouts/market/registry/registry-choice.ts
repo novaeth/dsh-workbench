@@ -32,12 +32,6 @@ export function sameRegistryUrl(left: string, right: string): boolean {
   return sameRegistryAddress(left, right);
 }
 
-export function sameChoiceOf(left: RegistryChoice, right: RegistryChoice): boolean {
-  if (left.kind !== right.kind) return false;
-  if (left.kind === 'url') return sameRegistryUrl(left.value, right.value);
-  return true;
-}
-
 export function registryChoiceFrom(registry: string | undefined): RegistryChoice | undefined {
   const value = registry?.trim() ?? '';
   return value === '' ? undefined : { kind: 'custom', value };

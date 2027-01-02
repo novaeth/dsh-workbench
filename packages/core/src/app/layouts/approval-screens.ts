@@ -377,12 +377,12 @@ export function approvalScreenOf(
   return APPROVAL_SCREENS.find((screen) => screen.matches(input, deps));
 }
 
-export function approvalViewOf(
+export const approvalViewOf = (
   input: ApprovalInput,
   t: Translate,
   deps: ApprovalScreenDeps = {},
   loaded: ApprovalScreenLoaded = {},
-): ApprovalScreenView | undefined {
+): ApprovalScreenView | undefined => {
   const screen = approvalScreenOf(input, deps);
   if (screen === undefined) return undefined;
   const warn = screen.warn?.(input, t);
@@ -391,20 +391,4 @@ export function approvalViewOf(
     rows: screen.rows(input, t, deps, loaded),
     ...(warn === undefined ? {} : { warn }),
   };
-}
-
-export interface ApprovalPlanView {
-  readonly rows: readonly ApprovalRow[];
-  readonly warn?: string | undefined;
-}
-
-export function shellApprovalPlan(
-  input: ApprovalInput,
-  t: Translate,
-  pluginTools?: ReadonlyMap<string, UnitToolRuntime> | undefined,
-  manifests?: readonly UnitManifest[] | undefined,
-): ApprovalPlanView | undefined {
-  const view = approvalViewOf(input, t, { pluginTools, manifests });
-  if (view === undefined) return undefined;
-  return { rows: view.rows, ...(view.warn === undefined ? {} : { warn: view.warn }) };
-}
+};

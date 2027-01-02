@@ -68,10 +68,6 @@ export function tailOfStderr(text: string): string {
   return outputTailOf(withoutAskpassNoise(text), { lines: 3, joiner: ' ', dropEmpty: true });
 }
 
-export function sandboxBlockedText(text: string): boolean {
-  return gitFailureKindOf(text) === 'sandbox';
-}
-
 export function missingGitText(text: string): boolean {
   return gitFailureKindOf(text) === 'not-found';
 }

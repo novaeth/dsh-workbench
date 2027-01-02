@@ -1,15 +1,15 @@
 import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { UnitManifest } from '@dsh-workbench/shared';
+import type { ApprovalInput, Translate, UnitManifest, UnitToolRuntime } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
 import { approvalFor, type ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
 import {
+  approvalViewOf,
   marketSourceRows,
   pluginToolIndexOf,
   publishRows,
-  shellApprovalPlan,
-  type ApprovalPlanView,
+  type ApprovalRow,
 } from '@/app/layouts/approval-screens';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { ASK_TOOLS, WRITE_CALLS, stopRuns } from './approval-samples';
@@ -18,6 +18,22 @@ import { DIY_PUBLISH_TOOL, MARKET_DISABLE_TOOL, MARKET_ENABLE_TOOL } from '../un
 const GOLDEN = new URL('../../../../test/golden/approval-screens.md', import.meta.url);
 
 const t = translateStubOf(zh);
+
+type ApprovalPlanView = {
+  readonly rows: readonly ApprovalRow[];
+  readonly warn?: string | undefined;
+};
+
+function shellApprovalPlan(
+  input: ApprovalInput,
+  t: Translate,
+  pluginTools?: ReadonlyMap<string, UnitToolRuntime> | undefined,
+  manifests?: readonly UnitManifest[] | undefined,
+): ApprovalPlanView | undefined {
+  const view = approvalViewOf(input, t, { pluginTools, manifests });
+  if (view === undefined) return undefined;
+  return { rows: view.rows, ...(view.warn === undefined ? {} : { warn: view.warn }) };
+}
 
 function displayWidth(text: string): number {
   let width = 0;

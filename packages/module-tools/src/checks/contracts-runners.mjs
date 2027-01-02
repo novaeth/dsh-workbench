@@ -1,12 +1,12 @@
 import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { canonicalOriginOf, originProblemOf } from '@dsh-workbench/shared/contract/unit/site-origin';
 import { isUnitId, unitIdProblemOf } from '@dsh-workbench/shared/contract/unit/unit-id';
 import { recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
-import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
+import { buildSupplyIndex, commandNamesIn } from '@dsh-workbench/shared/host-internal/supply';
 import { probeHostApply, probeUnitMount } from '@dsh-workbench/shared/testing';
 import {
   DECLARED_TOOLS_FILE,
@@ -89,10 +89,7 @@ function pluginDirOf(env, plugin) {
 
 function pluginCommandsIn(dir) {
   try {
-    return readdirSync(dir)
-      .filter((one) => one.endsWith('.js'))
-      .map((one) => one.slice(0, -3))
-      .filter((one) => one !== 'index' && !one.startsWith('_'));
+    return commandNamesIn(dir);
   } catch {
     return undefined;
   }

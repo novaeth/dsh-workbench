@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET_INSTALLED_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
+import { createMarketJournal } from '@/shared/api/host/market/market-journal';
+import { emptyMarketFacts } from '@/shared/api/host/__tests__/market-facts-fixture';
 import { marketInstalledRoutes } from '../market-transaction/market-installed';
 
 describe('全局已装读也进宿主 journal', () => {

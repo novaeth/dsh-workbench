@@ -3,7 +3,7 @@ import { plainLine } from '../diy-browser/diy-browser';
 import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { actBrowser } from '../diy-browser/diy-browser-act';
-import { bindCurrentTab, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser/diy-browser';
+import { bindCurrentTab, readyPageOf, runBrowserStep, runForegroundStep } from '../diy-browser/diy-browser';
 import { jsonOf, payloadOf } from '../diy-browser/browser-result';
 import { cardSelectorOf } from '../diy/diy-scripts';
 import { fakeSeamOf } from '@dsh-workbench/shared/testing';
@@ -169,13 +169,6 @@ describe('抠 JSON 与那一页的握手', () => {
 
     expect(handshake).toMatchObject({ ok: true, bound: true });
     expect(rig.lines[1]).toContain("'bind'");
-  });
-
-  it('★ 建截图目录走 shell（套件不许自己 import node:fs —— arch S67）', async () => {
-    const rig = fakeShell([{ stdout: 'ok' }]);
-
-    expect(await writeShotsDir(rig.seam, '/w/demo/shots')).toBe(true);
-    expect(withoutCallOperator(rig.lines[0]!)).toBe("'mkdir' '-p' '/w/demo/shots'");
   });
 
   it('★ 卡锚点是外壳盖的那一个（模块自己写的卡壳也认）', () => {

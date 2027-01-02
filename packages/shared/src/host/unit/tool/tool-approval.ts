@@ -10,11 +10,7 @@ export {
 } from '../../../contract/approval.js';
 
 import { APPROVAL_NOTE_ARG } from '../../../contract/approval.js';
-import {
-  APPROVAL_DETAIL_LIMIT,
-  APPROVAL_NOTE_LIMIT,
-  APPROVAL_QUESTION_LIMIT,
-} from '../../../contract/approval.js';
+import { APPROVAL_NOTE_LIMIT } from '../../../contract/approval.js';
 
 export type AskDecision =
   | {
@@ -33,11 +29,6 @@ export interface ApprovalDetail {
 }
 
 export type ApprovalFacts = ApprovalDetail | { readonly blocked: string };
-
-export const APPROVAL_SEPARATOR_LIMIT = 8;
-
-export const APPROVAL_HEADLINE_LIMIT =
-  APPROVAL_DETAIL_LIMIT + APPROVAL_QUESTION_LIMIT + APPROVAL_NOTE_LIMIT + APPROVAL_SEPARATOR_LIMIT;
 
 const NOTE_SCHEMA: Readonly<Record<string, unknown>> = {
   type: 'string',

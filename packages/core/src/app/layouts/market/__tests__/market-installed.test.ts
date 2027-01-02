@@ -4,7 +4,6 @@ import { dictionaries } from '@dsh-workbench/shared';
 import { createClientUnitRegistry } from '@/kernel/client/registry';
 import { actionLabelKey } from '../market-state/market-action-spec';
 import {
-  MARKET_DOT,
   MARKET_STATE_KEY,
   installedRows,
   marketActions,
@@ -12,6 +11,7 @@ import {
   withClientRefusals,
   refusalRows,
 } from '../market-rows/market-rows';
+import { dotOfState } from '../market-rows/market-level';
 
 function unit(id: string): UnitManifest {
   return {
@@ -76,7 +76,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       hint: { key: 'panels.market.dshIncompatibleWaiting', detailOnly: true },
     });
     expect(MARKET_STATE_KEY.blocked).toBe('panels.market.dshIncompatible');
-    expect(MARKET_DOT.blocked).toBe('error');
+    expect(dotOfState('blocked')).toBe('error');
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
   });
 
@@ -298,7 +298,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     );
 
     expect(rows[0]?.state).toBe('unknown');
-    expect(MARKET_DOT.unknown).toBe('idle');
+    expect(dotOfState('unknown')).toBe('idle');
     expect(MARKET_STATE_KEY.unknown).toBe('panels.market.unchecked');
     expect(dictionaries.zh['panels.market.unchecked']).toBe('状态未知');
     expect(dictionaries.zh['panels.market.moduleRestartHint']).not.toContain('还没生效');
@@ -319,7 +319,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     );
 
     expect(rows[0]?.state).toBe('unusable');
-    expect(MARKET_DOT.unusable).toBe('error');
+    expect(dotOfState('unusable')).toBe('error');
     expect(MARKET_STATE_KEY.unusable).toBe('panels.market.notUsable');
     expect(dictionaries.zh['panels.market.notUsable']).toBe('不可用');
     expect(rows[0]?.note?.key).toBe('panels.market.moduleRefused');

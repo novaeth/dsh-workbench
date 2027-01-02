@@ -1,11 +1,10 @@
-import { chmodSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   ensureDir,
   linkDir,
-  makeExecutable,
   removeFileIfExists,
   removePath,
   writeBytesFile,
@@ -44,10 +43,6 @@ describe('宿主文件写入口', () => {
     const script = join(ROOT, 'bin', 'run.sh');
     writeTextFile(script, '#!/bin/sh\n', { mode: 0o755 });
     expect(statSync(script).mode & 0o777).toBe(0o755);
-    const plain = join(ROOT, 'plain.sh');
-    writeTextFile(plain, '#!/bin/sh\n');
-    makeExecutable(plain);
-    expect(statSync(plain).mode & 0o777).toBe(0o755);
   });
 
   it('JSON：两空格缩进 + 末尾换行', () => {
@@ -93,7 +88,6 @@ describe('宿主文件写入口', () => {
     ensureDir(dir);
     ensureDir(dir);
     writeFileSync(join(dir, 'f'), '', 'utf8');
-    chmodSync(join(dir, 'f'), 0o644);
     expect(readdirSync(dir)).toEqual(['f']);
   });
 

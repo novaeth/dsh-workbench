@@ -1,7 +1,6 @@
 import type { FlowDefinition } from '@dsh-workbench/core/contract';
 
 
-export const FLOW_TARGET = 'sample';
 export const RUN_TASK = '__UNIT__-sample';
 export const RUN_RESOURCE = '__UNIT__-run';
 

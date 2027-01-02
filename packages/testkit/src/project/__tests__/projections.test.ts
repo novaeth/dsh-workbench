@@ -12,7 +12,6 @@ import {
   longTasksOf,
   moduleVersionsOf,
   panelsOf,
-  panelPlugin,
   panelUnit,
   projectRoute,
   unitManifestsOf,
@@ -78,6 +77,8 @@ function sample() {
     market: { sources: [marketSource('registry', { registry: 'https://registry.invalid/' })] },
   });
 }
+
+const panelPlugin = (pkg: string, shown = true) => ({ pkg, shown });
 
 describe('市场快照事实投影', () => {
   it('★ 已装清单取 installed（不取源上最新），版本表不带 latest，插件带 runtime-plugin 形', () => {

@@ -108,12 +108,6 @@ export interface IndexRemoteHeadInput {
   readonly errorOf?: IndexErrorFactory;
 }
 
-export interface IndexBranchInput {
-  readonly git: IndexGit;
-  readonly workdir: string;
-  readonly errorOf?: IndexErrorFactory;
-}
-
 function shortOf(sha: string): string {
   return sha === '' ? '（空）' : sha.slice(0, 7);
 }
@@ -402,14 +396,6 @@ export async function initializeIndexWorkspace(input: IndexWorkspaceInitInput): 
 
 export async function indexWorktreeOf(input: IndexWorktreeInput): Promise<string> {
   return (await resolveWorktreeOf(input)).worktree;
-}
-
-export async function indexCurrentBranch(input: IndexBranchInput): Promise<string> {
-  return await currentBranchOf(input.git, input.workdir, input.errorOf);
-}
-
-export async function assertIndexClean(input: IndexBranchInput): Promise<void> {
-  await assertCleanOf(input.git, input.workdir, input.errorOf);
 }
 
 async function prepareResume(

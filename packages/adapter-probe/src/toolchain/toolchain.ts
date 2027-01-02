@@ -1,11 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { quoteShellArg, quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
-import { removePath, withDirLockSync, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
-import { installFailureFactsOf, recoveryOf } from '../runtime/install-attempt.js';
+import { withDirLockSync, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { hostSurface } from '../runtime/platform.js';
 import { desktopNodeExecutable, desktopPnpmPath } from '../runtime/desktop-runtime.js';
-import type { PnpmProcess } from '../runtime/desktop-runtime.js';
 
 export { desktopBundledBins, desktopNodeExecutable, desktopPnpmPath, desktopPnpmVersion, desktopResourcesDir, desktopRuntimeEnv, desktopRuntimeEnvPath } from '../runtime/desktop-runtime.js';
 export type { PnpmProcess } from '../runtime/desktop-runtime.js';
@@ -29,7 +27,6 @@ export interface ToolchainResult {
   readonly files: readonly string[];
 }
 
-export const LOCAL_NPM_VERSION = [10, 9, 4].join('.');
 
 export function localNpmRoot(root: string): string {
   return join(root, 'npm');
@@ -47,107 +44,10 @@ export function localNpmCommand(root: string, platform: NodeJS.Platform = proces
   return join(localNpmBin(root), platform === 'win32' ? 'npm.cmd' : 'npm');
 }
 
-function localInstallCommand(
-  root: string,
-  dir: string,
-  packageName: string,
-  version: string,
-  storeDir: string,
-  proc: PnpmProcess,
-  exists: (path: string) => boolean,
-  platform: NodeJS.Platform,
-): string | undefined {
-  const pnpm = desktopPnpmPath(proc, exists);
-  if (pnpm === undefined) return undefined;
-  return (
-    `node ${quoteShellArgFor(pnpm, platform)} add --dir ${quoteShellArgFor(join(root, dir), platform)} ` +
-    `${packageName}@${version} --store-dir ${quoteShellArgFor(join(root, storeDir), platform)}`
-  );
-}
-
-interface LocalInstallTool {
-  readonly dir: string;
-  readonly packageName: string;
-  readonly version: string;
-  readonly storeDir: string;
-}
-
-function localInstallCommandOf(tool: LocalInstallTool) {
-  return (
-    root: string,
-    proc: PnpmProcess = process,
-    exists: (path: string) => boolean = existsSync,
-    platform: NodeJS.Platform = process.platform,
-  ): string | undefined =>
-    localInstallCommand(root, tool.dir, tool.packageName, tool.version, tool.storeDir, proc, exists, platform);
-}
-
-export const localNpmInstallCommand = localInstallCommandOf({
-  dir: 'npm',
-  packageName: 'npm',
-  version: LOCAL_NPM_VERSION,
-  storeDir: 'npm-store',
-});
-
 export interface LocalNpmProvision {
   readonly ok: boolean;
   readonly detail: string;
   readonly binDir?: string | undefined;
-}
-
-async function runWithStoreHeal(
-  run: (command: string) => Promise<{ ok: boolean; detail: string }>,
-  command: string,
-  nodeModules: string,
-  remove: (path: string) => void,
-): Promise<{ ok: boolean; detail: string }> {
-  const first = await run(command);
-  if (first.ok || recoveryOf(installFailureFactsOf(first.detail), 'store-heal') !== 'clear-store') return first;
-  try {
-    remove(nodeModules);
-  } catch (error) {
-    return { ok: false, detail: `${first.detail}；清 ${nodeModules} 没清掉：${String(error)}` };
-  }
-  const second = await run(command);
-  return second.ok ? second : { ok: false, detail: `删除 node_modules 并重新安装后仍然失败：${second.detail}` };
-}
-
-export async function provisionLocalNpm(options: {
-  readonly root: string;
-  readonly run: (command: string) => Promise<{ ok: boolean; detail: string }>;
-  readonly installed?: (() => boolean) | undefined;
-  readonly platform?: NodeJS.Platform | undefined;
-  readonly proc?: PnpmProcess | undefined;
-  readonly exists?: ((path: string) => boolean) | undefined;
-  readonly remove?: ((path: string) => void) | undefined;
-}): Promise<LocalNpmProvision> {
-  const command = localNpmInstallCommand(
-    options.root,
-    options.proc ?? process,
-    options.exists ?? existsSync,
-    options.platform,
-  );
-  if (command === undefined) return { ok: false, detail: '找不到 Desktop 自带 pnpm，装不了本地 npm' };
-  try {
-    mkdirSync(localNpmRoot(options.root), { recursive: true });
-  } catch (error) {
-    return { ok: false, detail: `建不了 ${localNpmRoot(options.root)}：${String(error)}` };
-  }
-  const result = await runWithStoreHeal(
-    options.run,
-    command,
-    join(localNpmRoot(options.root), 'node_modules'),
-    options.remove ?? removePath,
-  );
-  if (!result.ok) return { ok: false, detail: result.detail };
-  const platform = options.platform ?? process.platform;
-  const installed = options.installed?.() ?? existsSync(localNpmCommand(options.root, platform));
-  if (!installed) return { ok: false, detail: 'pnpm 运行完成，但本地 npm 不存在' };
-  return {
-    ok: true,
-    binDir: localNpmBin(options.root),
-    detail: `npm@${LOCAL_NPM_VERSION} 装到 ${localNpmRoot(options.root)}`,
-  };
 }
 
 function readText(file: string): string | null {
@@ -177,7 +77,6 @@ function desktopNodeOf(
   );
   return exists(path) ? { desktop: true, path } : { desktop: true };
 }
-
 
 export function desktopNodeShim(
   proc: ToolchainProcess = process,

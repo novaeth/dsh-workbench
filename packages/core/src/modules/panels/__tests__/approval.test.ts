@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  APPROVAL_HEADLINE_LIMIT,
+  APPROVAL_DETAIL_LIMIT,
+  APPROVAL_NOTE_LIMIT,
   APPROVAL_QUESTION_LIMIT,
   approvalFor,
   type ApprovalCall,
 } from '@dsh-workbench/shared/host-internal/unit';
+
+const APPROVAL_HEADLINE_LIMIT = APPROVAL_DETAIL_LIMIT + APPROVAL_QUESTION_LIMIT + APPROVAL_NOTE_LIMIT + 8;
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { ALLOWED_WRITES, ASK_TOOLS, WRITE_CALLS, writers } from './approval-samples';
 import {

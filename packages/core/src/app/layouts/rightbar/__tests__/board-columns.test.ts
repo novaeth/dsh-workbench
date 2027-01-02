@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BOARD_COLUMNS_AT,
   BOARD_COLUMN_GAP,
   BOARD_COLUMN_MIN_WIDTH,
   BOARD_PANEL_PADDING,
@@ -9,9 +8,34 @@ import {
   boardLayout,
   boardColumnCount,
   boardColumnIndexes,
-  boardColumnsByHeight,
-  roundRobinColumns,
 } from '../board/board-columns';
+
+const BOARD_COLUMNS_AT = BOARD_COLUMN_MIN_WIDTH * 2 + BOARD_COLUMN_GAP + BOARD_PANEL_PADDING * 2;
+
+function roundRobinColumns<T>(items: readonly T[], columns: number): readonly (readonly T[])[] {
+  const width = Math.max(1, Math.floor(columns));
+  const buckets: T[][] = Array.from({ length: width }, () => []);
+  items.forEach((item, index) => {
+    buckets[index % width].push(item);
+  });
+  return buckets;
+}
+
+function boardColumnsByHeight<T>(
+  items: readonly T[],
+  heights: readonly number[],
+  columns: number,
+): readonly (readonly T[])[] {
+  const width = Math.max(1, Math.min(Math.floor(columns), Math.max(1, items.length)));
+  if (width === 1 || items.length < 2) return [items];
+  if (heights.length !== items.length) return roundRobinColumns(items, width);
+  const buckets: T[][] = Array.from({ length: width }, () => []);
+  boardAssignment(heights, width).forEach((column, index) => {
+    buckets[column].push(items[index]);
+  });
+  if (buckets.some((bucket) => bucket.length === 0)) return roundRobinColumns(items, width);
+  return buckets;
+}
 
 const letters = (count: number): readonly string[] =>
   Array.from({ length: count }, (_unused, index) => String.fromCharCode(97 + index));

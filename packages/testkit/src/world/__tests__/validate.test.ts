@@ -8,10 +8,10 @@ import {
   installedModule,
   marketSource,
   panelUnit,
-  validateWorld,
   workspacePanel,
   world,
 } from '../index';
+import { validateWorld } from '../../testing/validate';
 
 function problemsOf(input: World): readonly WorldProblem[] {
   const result = validateWorld(input);

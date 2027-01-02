@@ -56,12 +56,16 @@ export function installEntryReportRuntime(runtime: EntryReportRuntime): void {
   slot.install(runtime);
 }
 
+export function currentEntryReportRuntime(): EntryReportRuntime {
+  return slot.current();
+}
+
 export function reportEntrySkip(label: string, error: unknown, version?: string | undefined): void {
-  console.warn(slot.current().remember('跳过', label, error, version));
+  console.warn(currentEntryReportRuntime().remember('跳过', label, error, version));
 }
 
 export function reportEntryFailure(label: string, error: unknown, version?: string | undefined): void {
-  console.error(slot.current().remember('失败', label, error, version), error);
+  console.error(currentEntryReportRuntime().remember('失败', label, error, version), error);
 }
 
 export function attemptEntry(label: string, step: () => void): boolean {
@@ -81,8 +85,4 @@ export function guardedEffect(label: string, body: () => (() => void) | undefine
     reportEntrySkip(label, error);
     return () => undefined;
   }
-}
-
-export function entryIssues(): readonly EntryIssue[] {
-  return slot.current().issues();
 }

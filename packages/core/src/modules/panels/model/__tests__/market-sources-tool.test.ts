@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourcesTool } from '../market-routes/market-sources-tool';
+import { marketSourcesToolDescriptors } from '../market-routes/market-sources-tool';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 const ssh = {
   id: 'ssh',
@@ -13,7 +14,7 @@ const ssh = {
 const web = { id: 'web', label: '公开', kind: 'http' as const, url: 'https://r.example/market.json' };
 
 async function run(read: (() => MarketSourcesPayload) | undefined): Promise<Record<string, unknown>> {
-  const tool = marketSourcesTool(read);
+  const tool = panelsToolDefinitionOf(marketSourcesToolDescriptors[0]!, { readSources: read });
   const execute = tool.execute as (args: unknown) => Promise<unknown>;
   return (await execute({})) as Record<string, unknown>;
 }

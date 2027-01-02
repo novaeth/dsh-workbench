@@ -187,14 +187,3 @@ export function createMarketJournal(): MarketJournal {
 
   return { query, write, reads: readsFace, store, landing: landingBook };
 }
-
-export function emptyMarketFacts(): MarketSnapshotFacts {
-  return {
-    installed: [],
-    versions: [],
-    plugins: [],
-    workbenchVersion: null,
-    selfUpdate: null,
-    capabilities: null,
-  };
-}

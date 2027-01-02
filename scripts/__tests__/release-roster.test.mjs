@@ -4,8 +4,6 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   publishablePackages,
-  readReleaseNames,
-  readSelfUpdateNames,
   releasePackagesContent,
 } from '../../packages/shared/scripts/release-roster.mjs';
 
@@ -47,8 +45,18 @@ describe('发布包名册：一条判定回答哪些包随发', () => {
       '@demo/module-tools',
       '@demo/shared',
     ]);
-    expect(readReleaseNames(root)).toEqual(packages.map((pkg) => pkg.name));
-    expect(readSelfUpdateNames(root)).toEqual(['@demo/core', '@demo/deep', '@demo/shared']);
+    expect(packages.map((pkg) => pkg.name)).toEqual([
+      '@demo/core',
+      '@demo/deep',
+      '@demo/module-hello',
+      '@demo/module-tools',
+      '@demo/shared',
+    ]);
+    expect(packages.filter((pkg) => pkg.selfUpdate).map((pkg) => pkg.name)).toEqual([
+      '@demo/core',
+      '@demo/deep',
+      '@demo/shared',
+    ]);
   });
 
   it('生成内容带两份名册，与名册顺序一致', () => {

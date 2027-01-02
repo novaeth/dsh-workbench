@@ -9,10 +9,6 @@ export function prereleaseChannelOf(version: string): string | undefined {
   return first === '' ? undefined : first;
 }
 
-export function isBetaVersion(value: string): boolean {
-  return prereleaseChannelOf(value) === 'beta';
-}
-
 function allowedChannelsOf(channels: readonly string[]): ReadonlySet<string> {
   return new Set(
     channels

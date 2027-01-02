@@ -1,7 +1,5 @@
 import {
-  assertIndexClean,
   forgetIndexedVersion as forgetIndexedVersionShared,
-  indexCurrentBranch,
   indexWorktreeOf,
   openIndexWorkspace as openIndexWorkspaceShared,
   pushIndexCommit as pushIndexCommitShared,
@@ -32,10 +30,6 @@ export function revOf(exec, workdir, ref) {
   return result.status === 0 ? result.stdout.trim() : '';
 }
 
-export async function currentBranch(exec, cwd) {
-  return await indexCurrentBranch({ git: gitOf(exec), workdir: cwd, errorOf });
-}
-
 export async function worktreeOf(plan, exec, home) {
   return await indexWorktreeOf({
     git: gitOf(exec),
@@ -43,10 +37,6 @@ export async function worktreeOf(plan, exec, home) {
     source: plan.source,
     errorOf,
   });
-}
-
-export async function assertClean(exec, workdir) {
-  await assertIndexClean({ git: gitOf(exec), workdir, errorOf });
 }
 
 export async function openIndexWorkspace({ plan, exec, home, resume, resumePaths = [], onBranch }) {

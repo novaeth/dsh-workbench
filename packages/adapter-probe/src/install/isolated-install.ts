@@ -50,29 +50,6 @@ export function cleanupToolchainSiblings(liveDir: string): void {
   }
 }
 
-export function rollbackToolchain(liveDir: string): boolean {
-  const parent = dirname(liveDir);
-  const name = basename(liveDir);
-  let entries: readonly string[];
-  try {
-    entries = readdirSync(parent);
-  } catch {
-    return false;
-  }
-  const newest = entries.filter((entry) => entry.startsWith(`${name}.prev-`)).sort().at(-1);
-  if (newest === undefined) return false;
-  const broken = `${liveDir}.broken-${now()}`;
-  if (existsSync(liveDir)) renameSync(liveDir, broken);
-  try {
-    renameSync(join(parent, newest), liveDir);
-  } catch (error) {
-    if (existsSync(broken) && !existsSync(liveDir)) renameSync(broken, liveDir);
-    throw error;
-  }
-  discard(broken);
-  return true;
-}
-
 function discard(dir: string): void {
   if (!existsSync(dir)) return;
   try {

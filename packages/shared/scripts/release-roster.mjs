@@ -46,16 +46,6 @@ export function publishablePackages(root = REPO_ROOT) {
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
-export function readReleaseNames(root = REPO_ROOT) {
-  return publishablePackages(root).map((pkg) => pkg.name);
-}
-
-export function readSelfUpdateNames(root = REPO_ROOT) {
-  return publishablePackages(root)
-    .filter((pkg) => pkg.selfUpdate)
-    .map((pkg) => pkg.name);
-}
-
 export function releasePackagesContent(root = REPO_ROOT) {
   const packages = publishablePackages(root);
   const names = packages.map((pkg) => pkg.name);

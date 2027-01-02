@@ -2,11 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { createDiyRig } from './diy-harness';
 import { healthOf } from '../model/diy/diy-report';
 import { createUnitRegistry } from '@/kernel/host/unit-registry';
-import { applyPlanFailures } from '@/kernel/host/unit-lifecycle';
+import { mountFailureMessageOf } from '@/kernel/host/unit-lifecycle';
 import { createUnitHealth } from '@/kernel/host/unit-health';
 import { DIY_STATUS_TOOL } from '../unit';
 
 const rig = createDiyRig();
+
+function applyPlanFailures(
+  failures: readonly { readonly id: string; readonly reason: string }[],
+  sinks: { readonly note: (unit: string, reason: string) => void; readonly warn: (message: string) => void },
+): void {
+  for (const failure of failures) {
+    sinks.note(failure.id, failure.reason);
+    sinks.warn(mountFailureMessageOf(failure.id, failure.reason, 'conflict'));
+  }
+}
 
 type StatusRow = {
   unit: string;

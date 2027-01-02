@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketCategoriesTool } from '../market-routes/market-categories-tool';
+import { marketCategoriesToolDescriptors } from '../market-routes/market-categories-tool';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 function payloadOf(categories: readonly (string | undefined)[]): DiscoverPayload {
   return {
@@ -17,7 +18,7 @@ function payloadOf(categories: readonly (string | undefined)[]): DiscoverPayload
 }
 
 async function run(read: (() => Promise<DiscoverPayload>) | undefined): Promise<Record<string, unknown>> {
-  const tool = marketCategoriesTool(read);
+  const tool = panelsToolDefinitionOf(marketCategoriesToolDescriptors[0]!, { readCategories: read });
   const execute = tool.execute as (args: unknown) => Promise<unknown>;
   return (await execute({})) as Record<string, unknown>;
 }

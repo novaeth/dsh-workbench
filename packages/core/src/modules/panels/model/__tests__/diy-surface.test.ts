@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { HostCapabilities } from '@dsh-workbench/shared';
 import { platformTextOf } from '@/shared/api/host/diy-recon/diy-surface';
-import { surfaceTool } from '../diy/diy-surface';
+import { surfaceToolDescriptors } from '../diy/diy-surface';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
+import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { registerPanelsToolSurface } from '../tools/tool-surface';
 import { DIY_SURFACE_TOOL, READ_TOOLS, WRITE_TOOLS } from '../../unit';
 import { surfaceCoreRoot } from '@/shared/api/host/diy/diy-deps';
 import { createPublicTypeMemo, renderTypeText } from '@/shared/api/host/diy-recon/diy-types';
+
+const surfaceTool = (ctx: DshHostContext) => panelsToolDefinitionOf(surfaceToolDescriptors[0]!, { ctx });
 
 describe('workbench_diy_surface · 工具形状', () => {
   it('★ 名字是那一把、四个参数（name / scope / bucket / all），scope 只认五个面，而且只归读侧（不写东西、不用点头）', () => {

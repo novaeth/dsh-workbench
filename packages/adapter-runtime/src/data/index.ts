@@ -16,7 +16,6 @@ import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 export * from './channel-plugin.js';
 export * from './legacy-upgrade.js';
-export * from './user-adapters.js';
 export type { QueueWaitEvent } from './session-lease.js';
 export type { DataReaderOptions, RuntimeDataReader, SaveBytes, SaveBytesInput } from './types.js';
 

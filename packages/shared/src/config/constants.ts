@@ -150,5 +150,3 @@ export const RIGHTBAR_FULLSCREEN_WIDTH = 768;
 /** dsh i18n 的命名空间：词表都注册在它下面，`ctx.locale.register` / `bind` 按它取。 */
 export const LOCALE_NS = "workbench";
 
-/** 外壳支持的语言标识，顺序即回退顺序：首项是基准，其余词表必须与它逐键同构。 */
-export const LOCALES = ["zh", "en"] as const;

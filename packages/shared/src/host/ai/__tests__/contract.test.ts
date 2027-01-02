@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { AiAdapter, AiAgentResult, AiCompleteRequest, AiCompleteResult } from '../adapter.js';
 import { createAiPort } from '../port.js';
 import { problemsOf } from '../schema.js';
-import { isAiError, type AgentOptions, type JsonSchema } from '../types.js';
+import type { AgentOptions, JsonSchema } from '../types.js';
+
+const isAiError = (value: unknown): value is { readonly code?: unknown; readonly details?: Record<string, unknown> } =>
+  value instanceof Error && (value as { name?: unknown }).name === 'AiError';
 
 interface Harness {
   readonly adapter: AiAdapter & {

@@ -86,7 +86,7 @@ const set = createAdapterSet(ctx);
 无条件调一次（默认集合与第三方完整集合同一条路），所以工厂自己再 seed 只会双写。
 它不依赖 `core` 包（方向是 core → adapters-default）。
 
-默认包的公开导出面只有 `createAdapterSet`、`DEFAULT_ADAPTER_SET_ID`、`DEFAULT_ADAPTERS` 与 setup 代际的
+默认包的公开导出面只有 `createAdapterSet`、`DEFAULT_ADAPTER_SET_ID` 与 setup 代际的
 `versionProjectFiles` / `versionSelfCheck` / `writeVersionProject`；其余实现包符号直接从各自的包引入
 （ADR-0222）。
 

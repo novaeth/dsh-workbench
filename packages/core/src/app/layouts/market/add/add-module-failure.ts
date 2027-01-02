@@ -1,4 +1,4 @@
-import { installFailureKeyOf, installOutcomeOf, type Translate } from '@dsh-workbench/shared';
+import { installFailureKeyOf, type Translate } from '@dsh-workbench/shared';
 import type {
   BundleChange,
   BundleInspectProblem,
@@ -110,18 +110,4 @@ export function restartWhy(change: BundleChange, t: Translate): string | undefin
   const key = restartWhyKey(change.restartReason);
   if (key === undefined) return undefined;
   return t('panels.market.add.restartWhy', { reason: t(key) });
-}
-
-export function verdictKey(change: BundleChange): string {
-  const outcome = installOutcomeOf(change);
-  if (outcome.verdict === 'overridden') return 'panels.market.failure.code.overridden';
-  if (change.stage === 'remove') {
-    return outcome.verdict === 'restart-required'
-      ? 'panels.market.add.removedRestart'
-      : 'panels.market.add.removed';
-  }
-  if (outcome.verdict === 'applied') return 'panels.market.add.doneApplied';
-  if (outcome.verdict === 'restart-required') return 'panels.market.add.doneRestart';
-  if (outcome.verdict === 'cancelled') return 'panels.market.add.cancelled';
-  return 'panels.market.add.failed';
 }

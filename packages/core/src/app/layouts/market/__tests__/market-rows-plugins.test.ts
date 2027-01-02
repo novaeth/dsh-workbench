@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
 import { installedPluginRows } from '../market-rows/market-plugin-rows';
 import {
-  MARKET_DOT,
   marketActions,
   marketRowTitle,
   MARKET_STATE_KEY,
   marketSwitchLocked,
 } from '../market-rows/market-rows';
+import { dotOfState } from '../market-rows/market-level';
 
 const KEY_PASS = translateStubOf({});
 
@@ -83,7 +83,7 @@ it('★ 插件名 ≠ 包名 → 标题给插件名，版本号只给版本不�
     expect(row?.signals).toContain('unusable');
     expect(row?.state).toBe('broken');
     expect(MARKET_STATE_KEY.broken).toBe('panels.market.broken');
-    expect(MARKET_DOT.broken).toBe('error');
+    expect(dotOfState('broken')).toBe('error');
     expect(dictionaries.zh['panels.market.broken']).toBe('无法启动');
     expect(dictionaries.zh['panels.market.pluginBrokenShort']).toBe('插件已损坏');
     expect(row?.note?.key).toBe('panels.market.pluginBroken');

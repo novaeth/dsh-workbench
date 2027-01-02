@@ -59,7 +59,7 @@ describe('opencli 隔离运行时', () => {
   it('★ 对外给的入口是**稳定路径**（软链），不依赖本仓库在哪', async () => {
     const runtime = await load('/tmp/dshhome', '/tmp/realhome');
 
-    expect(runtime.isolatedCommand()).toBe(
+    expect(runtime.isolatedOpencliPathOf()).toBe(
       join('/tmp/dshhome', 'workbench', 'opencli', 'bin', process.platform === 'win32' ? 'opencli.cmd' : 'opencli'),
     );
   });

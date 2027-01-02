@@ -215,7 +215,6 @@ export const DIY_TWEAK_FLOW: DiyFlow = {
   ],
 };
 
-export const DIY_BOARD_STEPS = DIY_BOARD_FLOW.steps.map((step) => step.id);
 
 const RECORD_SCHEMA = schemaOf(['rows'], { rows: { type: 'array' } });
 

@@ -4,7 +4,6 @@ import {
   GIT_TIMEOUT_MS,
   INSTALL_TIMEOUT_MS,
   LOCALE_NS,
-  LOCALES,
   PREFLIGHT_DOCTOR_TIMEOUT_MS,
   PREFLIGHT_INSTALL_TIMEOUT_MS,
   PREFLIGHT_VERSION_TIMEOUT_MS,
@@ -45,10 +44,8 @@ describe('constants', () => {
     for (const key of keys) expect(key.trim()).not.toBe('');
   });
 
-  it('locale 命名空间与语言表非空且无重复', () => {
+  it('locale 命名空间非空', () => {
     expect(LOCALE_NS.trim()).not.toBe('');
-    expect(LOCALES.length).toBeGreaterThan(0);
-    expect(new Set(LOCALES).size).toBe(LOCALES.length);
   });
 
   it('插件 id 是包名格式（浏览器模块表按它注册）', () => {

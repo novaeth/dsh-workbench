@@ -6,7 +6,7 @@ import {
 import { createRequire } from 'node:module';
 
 import { mkdirSync, readFileSync } from 'node:fs';
-import { delimiter, dirname, join, sep } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { WorkshopPaths } from '@dsh-workbench/shared/host-internal/workspace';
 import { runtimeRootOf, workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
@@ -87,10 +87,6 @@ export function wrapperRootOf(fallbackRoot: string): string {
   } catch {
     return fallbackRoot;
   }
-}
-
-export function isInstalledCopy(packageRoot: string): boolean {
-  return packageRoot.split(sep).includes('node_modules');
 }
 
 export function opencliWrapperScript(

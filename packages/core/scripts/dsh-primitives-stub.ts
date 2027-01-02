@@ -45,7 +45,6 @@ export const IconDownloadOutlineRegular = icon('IconDownloadOutlineRegular');
 export const IconFolderOpenOutlineRegular = icon('IconFolderOpenOutlineRegular');
 export const IconLinkOutlineRegular = icon('IconLinkOutlineRegular');
 export const IconTrashOutlineRegular = icon('IconTrashOutlineRegular');
-export const useAnchoredPosition = (): null => null;
 export const useDismissOnOutsidePointer = (): void => undefined;
 export const focusWithoutRing = (): void => undefined;
 export const writeClipboard = async (): Promise<boolean> => true;

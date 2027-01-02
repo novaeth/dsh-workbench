@@ -66,10 +66,11 @@ export function panelsToolDefinitionOf<Runtime>(
 export function readOnlyPanelsToolOf<Runtime>(
   descriptor: Omit<PanelsToolDescriptor<Runtime>, 'writes' | 'parameters'>,
 ): PanelsToolDescriptor<Runtime> {
+  const parameters = { type: 'object', properties: {}, additionalProperties: false };
   return {
     ...descriptor,
     writes: false,
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    parameters,
   };
 }
 

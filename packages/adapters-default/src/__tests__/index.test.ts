@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import * as adaptersDefault from '../index.js';
-import { DEFAULT_ADAPTERS, createAdapterSet } from '../index.js';
+import { createAdapterSet } from '../index.js';
 
 const dirs: string[] = [];
 
@@ -22,20 +22,8 @@ afterEach(() => {
 });
 
 describe('adapters-default', () => {
-  it('defaults to the six host adapters', () => {
-    expect(DEFAULT_ADAPTERS.map((adapter) => adapter.id)).toEqual([
-      'opencli',
-      'browser',
-      'supply',
-      'profile',
-      'probe',
-      'data',
-    ]);
-  });
-
-  it('公开导出面只留六个运行时导出', () => {
+  it('公开导出面只留五个运行时导出', () => {
     expect(Object.keys(adaptersDefault).sort()).toEqual([
-      'DEFAULT_ADAPTERS',
       'DEFAULT_ADAPTER_SET_ID',
       'createAdapterSet',
       'versionProjectFiles',

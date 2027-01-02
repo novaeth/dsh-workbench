@@ -3,7 +3,8 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { extensionNeedOf, libNeedOf, manifestOf } from '@dsh-workbench/shared/testing';
-import { MARKET_DOT, marketRows, sharedActions, sharedRows, SHARED_DOT } from '../market-rows/market-rows';
+import { marketRows, sharedActions, sharedRows, SHARED_DOT } from '../market-rows/market-rows';
+import { dotOfState } from '../market-rows/market-level';
 
 const NPM = { kind: 'npm' as const, registryEnv: 'X', registryDefault: 'https://r.invalid/' };
 
@@ -236,9 +237,9 @@ describe('共用依赖那颗点：跟模块行同一口径', () => {
 
   it('★ 模块行与依赖行在「装了 / 没装 / 不知道」三处同色；「有新版本」不同色是故意的', () => {
     for (const state of ['installed', 'missing', 'unchecked'] as const) {
-      expect(SHARED_DOT[state], state).toBe(MARKET_DOT[state]);
+      expect(SHARED_DOT[state], state).toBe(dotOfState(state));
     }
-    expect(MARKET_DOT.outdated).toBe('done');
+    expect(dotOfState('outdated')).toBe('done');
     expect(SHARED_DOT.outdated).toBe('warning');
   });
 });

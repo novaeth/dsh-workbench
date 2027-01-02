@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { emptyMarketFacts } from '@/shared/api/host/market/market-journal';
+import { emptyMarketFacts } from './market-facts-fixture';
 import { createMarketJournalStore } from '@/shared/api/host/market/market-journal-store';
 
 const dirs: string[] = [];

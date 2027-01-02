@@ -299,10 +299,6 @@ export function actionSpecOf(action: MarketRowAction): MarketActionSpec {
   return MARKET_ACTION_SPECS[action];
 }
 
-export function verbOf(action: MarketRowAction): MarketActionVerb {
-  return MARKET_ACTION_SPECS[action].copy.verb;
-}
-
 export function verbOfAction(row: MarketRow | undefined, action: MarketRowAction): MarketActionVerb {
   return copyOf(row, action).verb;
 }

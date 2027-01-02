@@ -136,14 +136,9 @@ export function pluginMarketOf(capabilities: RuntimeCapabilities | undefined): b
   return capabilities?.pluginMarket !== false;
 }
 
-export const runtimeCapabilitiesValue = (): RuntimeCapabilities | undefined => currentState().capabilities;
-
 export const runtimeProfileValue = (): RuntimeProfile | undefined => currentState().profile;
 
 export const hostSurfaceValue = (): HostSurface | undefined => currentState().surface;
-
-export const runtimeStatusesValue = (): Readonly<Record<string, RuntimeStatus>> | undefined =>
-  currentState().runtimes;
 
 function currentState(): RuntimeCapabilitiesState {
   return slot.current().store.get();

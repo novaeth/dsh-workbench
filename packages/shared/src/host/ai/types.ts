@@ -121,11 +121,3 @@ export function aiError(code: AiErrorCode, message: string, details?: Record<str
   if (details !== undefined) error.details = details;
   return error as AiError;
 }
-
-export function isAiError(value: unknown): value is AiError {
-  return (
-    value instanceof Error &&
-    typeof (value as { code?: unknown }).code === 'string' &&
-    (value as { name?: unknown }).name === 'AiError'
-  );
-}

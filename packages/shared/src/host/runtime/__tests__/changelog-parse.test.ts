@@ -14,7 +14,7 @@ import {
   isChangelogHeading,
   normalizeChangelogText,
 } from '../version/changelog-parse.mjs';
-import { changelogHasEntry as typedHasEntry, parseChangelog, planChangelog } from '../version/changelog.js';
+import { changelogHasEntry as typedHasEntry, planChangelog } from '../version/changelog.js';
 
 describe('标题语法矩阵', () => {
   it.each([
@@ -140,7 +140,7 @@ describe('节查询', () => {
     const bracket = '# 更新日志\n\n## [1.2.3]\n\n`2026-10-26`\n\n- 一条\n';
     expect(changelogHasEntry(bracket, '1.2.3')).toBe(true);
     expect(typedHasEntry(bracket, '1.2.3')).toBe(true);
-    expect(parseChangelog(bracket).map((one) => one.version)).toEqual(['1.2.3']);
+    expect(changelogSections(bracket).map((one) => one.version)).toEqual(['1.2.3']);
   });
 
   it('changelogSectionRange 给出节在行数组里的起止下标，到下一个二级标题为止', () => {

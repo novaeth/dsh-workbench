@@ -1,5 +1,4 @@
 export * from '../host/unit/board-fact.js';
-export * from '../host/unit/face/extension.js';
 export * from '../host/unit/face/facts.js';
 export * from '../host/unit/face/host-kit.js';
 export * from '../host/unit/face/local-declaration.js';

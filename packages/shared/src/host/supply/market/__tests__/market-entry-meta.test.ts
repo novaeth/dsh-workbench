@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptanceOfDesign,
-  authorNameOf,
   authorPartsOf,
   authorTextOf,
   categoryOfManifest,
@@ -74,19 +73,17 @@ const AUTHOR_ROWS: ReadonlyArray<{
   },
 ];
 
-describe('author 三口径（name 取解析后的名字，两种写法同解）', () => {
+describe('author 两口径（parts / text，两种写法同解）', () => {
   for (const row of AUTHOR_ROWS) {
-    it(`${row.label}：parts / text / name`, () => {
+    it(`${row.label}：parts / text`, () => {
       expect(authorPartsOf(row.manifest)).toEqual(row.parts);
       expect(authorTextOf(row.manifest)).toBe(row.text);
-      expect(authorNameOf(row.manifest)).toBe(row.author);
     });
   }
 
   it('非对象作者按缺省处理', () => {
     expect(authorPartsOf(null)).toEqual({ name: '', email: '' });
     expect(authorTextOf(42)).toBe('');
-    expect(authorNameOf('张三')).toBe('');
   });
 });
 

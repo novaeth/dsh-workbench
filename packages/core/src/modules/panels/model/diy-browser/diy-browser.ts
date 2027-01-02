@@ -4,7 +4,7 @@ export { textOf };
 import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
-import { productWrite, type Seam, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
+import { productWrite, type WriteIntent } from '@dsh-workbench/shared/host-internal/seam';
 import type {
   BrowserBridgeOp,
   BrowserBridgeResult,
@@ -129,12 +129,6 @@ export async function workbenchPageOf(
     open: parsed.open,
     shown: parsed.shown,
   };
-}
-
-export async function writeShotsDir(seam: Seam, dir: string): Promise<boolean> {
-  const line = ['mkdir', '-p', dir].map((one) => `'${one}'`).join(' ');
-  const result = await seam.run({ command: line, intent: productWrite(), timeoutMs: LOOK_TIMEOUT_MS });
-  return result.exitCode === 0 && !result.timedOut;
 }
 
 export interface PageHandshake {

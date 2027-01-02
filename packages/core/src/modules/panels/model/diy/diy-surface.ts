@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { seamOf } from '@dsh-workbench/shared/host-internal/seam';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
@@ -12,7 +12,6 @@ import { workspaceOf } from './diy-units';
 import { DIY_OUTPUT as OUTPUT, plainJson } from '../tools/tool-output';
 import { DIY_SURFACE_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 const MAX_SURFACE_NAMES = 8;
 
@@ -90,10 +89,6 @@ export const surfaceToolDescriptors: readonly PanelsToolDescriptor<SurfaceToolRu
     },
   },
 ];
-
-export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
-  return panelsToolDefinitionOf(surfaceToolDescriptors[0] as PanelsToolDescriptor<SurfaceToolRuntime>, { ctx });
-}
 
 export function surfaceToolRuntimeOf(ctx: DshHostContext): SurfaceToolRuntime {
   return { ctx };

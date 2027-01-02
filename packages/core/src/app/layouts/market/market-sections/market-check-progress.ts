@@ -26,17 +26,6 @@ export function checkTotalOf(
   return checkProgressOf({ modules, plugins, workbench }).total;
 }
 
-export function checkDoneOf(
-  done: number,
-  workbench: WorkbenchVersion | null | undefined,
-  modulesChecking: boolean,
-): number {
-  return (
-    done +
-    (workbenchCountedOf(workbench) && !modulesChecking ? 1 : 0)
-  );
-}
-
 export interface CheckCountsInput {
   readonly modules: readonly ModuleVersion[] | null | undefined;
   readonly plugins: readonly InstalledPlugin[] | null | undefined;

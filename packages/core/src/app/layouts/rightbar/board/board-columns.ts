@@ -1,8 +1,6 @@
 export const BOARD_COLUMN_MIN_WIDTH = 332;
 export const BOARD_COLUMN_GAP = 12;
 export const BOARD_PANEL_PADDING = 12;
-export const BOARD_COLUMNS_AT =
-  BOARD_COLUMN_MIN_WIDTH * 2 + BOARD_COLUMN_GAP + BOARD_PANEL_PADDING * 2;
 export const BOARD_SPLIT_SEARCH_LIMIT = 100000;
 export const BOARD_SPLIT_MIN_GAIN = 32;
 export const BOARD_SPLIT_QUIET_MS = 600;
@@ -24,15 +22,6 @@ function boardHeightsKnown(heights: readonly number[]): boolean {
 export function roundRobinIndexes(count: number, columns: number): readonly number[] {
   const width = Math.max(1, Math.floor(columns));
   return Array.from({ length: count }, (_unused, index) => index % width);
-}
-
-export function roundRobinColumns<T>(items: readonly T[], columns: number): readonly (readonly T[])[] {
-  const width = Math.max(1, Math.floor(columns));
-  const buckets: T[][] = Array.from({ length: width }, () => []);
-  items.forEach((item, index) => {
-    buckets[index % width].push(item);
-  });
-  return buckets;
 }
 
 function boardTops(heights: readonly number[], indexes: readonly number[], columns: number): readonly number[] {
@@ -129,22 +118,6 @@ export function boardAssignment(heights: readonly number[], columns: number): re
   const evenTop = Math.max(...boardTops(heights, even, width));
   const bestTop = Math.max(...boardTops(heights, best, width));
   return evenTop - bestTop < BOARD_SPLIT_MIN_GAIN ? even : best;
-}
-
-export function boardColumnsByHeight<T>(
-  items: readonly T[],
-  heights: readonly number[],
-  columns: number,
-): readonly (readonly T[])[] {
-  const width = Math.max(1, Math.min(Math.floor(columns), Math.max(1, items.length)));
-  if (width === 1 || items.length < 2) return [items];
-  if (heights.length !== items.length) return roundRobinColumns(items, width);
-  const buckets: T[][] = Array.from({ length: width }, () => []);
-  boardAssignment(heights, width).forEach((column, index) => {
-    buckets[column].push(items[index]);
-  });
-  if (buckets.some((bucket) => bucket.length === 0)) return roundRobinColumns(items, width);
-  return buckets;
 }
 
 export interface BoardSlot {

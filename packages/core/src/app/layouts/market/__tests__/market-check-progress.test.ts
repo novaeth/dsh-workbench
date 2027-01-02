@@ -3,7 +3,6 @@ import type { ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-a
 import type { ModuleVersion, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import {
-  checkDoneOf,
   checkPartsOf,
   checkProgressOf,
   checkTotalOf,
@@ -41,13 +40,6 @@ describe('检查进度聚合', () => {
     expect(checkTotalOf([], [], workbench({ local: true }))).toBe(0);
     expect(checkTotalOf([], [], workbench({ broken: true, installed: '' }))).toBe(0);
     expect(checkTotalOf([], [], workbench({ installed: '' }))).toBe(0);
-  });
-
-  it('工作台探完才记一格；模块那趟还在飞时不提前加', () => {
-    expect(checkDoneOf(4, workbench(), true)).toBe(4);
-    expect(checkDoneOf(4, workbench(), false)).toBe(5);
-    expect(checkDoneOf(4, workbench({ local: true }), false)).toBe(4);
-    expect(checkDoneOf(4, undefined, false)).toBe(4);
   });
 
   it('模块/插件各取最新一条，合计是两段之和', () => {

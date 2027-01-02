@@ -9,7 +9,6 @@ import {
   indexPlanFromArgument,
   indexPlanFromSources,
   indexPushErrorOf,
-  initPushErrorOf,
   mergeEntryLabels,
   pushVerifyErrorOf,
   refreshMetaOf,
@@ -226,10 +225,6 @@ describe('失败信封与阶段文案纯规则', () => {
     expect(indexPushErrorOf({ code: 'git-auth', reason: '没权限', sha: 's1' }).message)
       .toBe('模块已进入仓库、索引未更新（本地 commit s1）：没权限');
     expect(indexPushErrorOf({ code: 'git-market-rewritten', reason: '历史变了', sha: 's1' }).message).toBe('历史变了');
-    expect(initPushErrorOf({ workdir: '/w', branch: 'dev', code: 'git-auth', reason: '拒绝' })).toMatchObject({
-      message: '初始化提交无法推送：拒绝',
-      command: 'git -C /w push origin HEAD:refs/heads/dev',
-    });
   });
 
   it('远端核对失败区分 update / refresh / init 与策略，并截短 sha', () => {

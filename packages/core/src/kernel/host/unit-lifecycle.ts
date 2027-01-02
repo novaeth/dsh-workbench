@@ -39,11 +39,6 @@ export interface PostChannelSource {
   bindings(resources: PostResources, wrote: PostWriteListener | undefined): readonly PostChannelBinding[];
 }
 
-export interface PlanFailureSinks {
-  readonly note: (unit: string, reason: string) => void;
-  readonly warn: (message: string) => void;
-}
-
 export type MountFailureStage = 'conflict' | 'mount' | 'register';
 
 const MOUNT_FAILURE_STAGE_LABEL: Readonly<Record<MountFailureStage, string>> = {
@@ -54,16 +49,6 @@ const MOUNT_FAILURE_STAGE_LABEL: Readonly<Record<MountFailureStage, string>> = {
 
 export function mountFailureMessageOf(id: string, reason: string, stage: MountFailureStage): string {
   return `${LOG_PREFIX} ${id} 模块启动失败（${MOUNT_FAILURE_STAGE_LABEL[stage]}）：${reason}`;
-}
-
-export function applyPlanFailures(
-  failures: readonly { readonly id: string; readonly reason: string }[],
-  sinks: PlanFailureSinks,
-): void {
-  for (const failure of failures) {
-    sinks.note(failure.id, failure.reason);
-    sinks.warn(mountFailureMessageOf(failure.id, failure.reason, 'conflict'));
-  }
 }
 
 export interface UnitLifecycleDeps {

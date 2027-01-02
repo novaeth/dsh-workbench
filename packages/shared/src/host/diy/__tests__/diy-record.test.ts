@@ -3,7 +3,6 @@ import {
   RECORD_STALE_MS,
   createRecordStore,
   parseRecordIntent,
-  recordOwnerText,
   type RecordPact,
   type RecordState,
 } from '../diy-record.js';
@@ -146,16 +145,6 @@ describe('录制交接：一台机器一次一场，谁开谁收工', () => {
     expect(state.startedAt).toBe(1000);
     expect(store.live(late + RECORD_STALE_MS)).not.toBeNull();
     expect(store.live(late + RECORD_STALE_MS + 1)).toBeNull();
-  });
-
-  it('★ 占着的那句话里有会话、时间和要录的是什么（另一场要看得懂是谁占的）', () => {
-    const store = createRecordStore();
-    const state = held(store.begin(pact('s1', 1000)));
-    const text = recordOwnerText(state);
-
-    expect(text).toContain('s1');
-    expect(text).toContain('demo');
-    expect(text).toContain('发布');
   });
 });
 

@@ -229,13 +229,11 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
 
 const slot = createRuntimeSlot(createCapabilityStore());
 
-export function installCapabilityStore(store: CapabilityStore): void {
+export const installCapabilityStore = (store: CapabilityStore): void => {
   slot.install(store);
-}
+};
 
-export function currentCapabilityStore(): CapabilityStore {
-  return slot.current();
-}
+export const currentCapabilityStore = (): CapabilityStore => slot.current();
 
 export function readCapabilities(options: CapabilityReadOptions): Promise<void> {
   return slot.current().readCapabilities(options);

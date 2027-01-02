@@ -1,5 +1,5 @@
 import { longTaskProgressIsValid } from '@dsh-workbench/shared/contract/long-task/tree';
-import type { Provenance, ValidationResult, World, WorldProblem } from './types';
+import type { Provenance, ValidationResult, World, WorldProblem } from '../world/types';
 
 type ProvenanceProblem = readonly [code: string, message: string];
 

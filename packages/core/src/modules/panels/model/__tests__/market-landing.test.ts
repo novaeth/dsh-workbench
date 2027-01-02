@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createManualTimers } from '@dsh-workbench/shared/testing';
 import type { ActivityEntry, MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { LandingView } from '@/shared/api/host/market/market-journal';
-import { createMarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
+import { createMarketJournal } from '@/shared/api/host/market/market-journal';
+import { emptyMarketFacts } from '@/shared/api/host/__tests__/market-facts-fixture';
 import {
   createMarketLanding,
   exhaustedLandingOf,

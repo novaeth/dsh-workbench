@@ -14,7 +14,6 @@ import {
   marketSourcePathsOf,
   marketSourcesFileOf,
   missingGitText,
-  sandboxBlockedText,
   sourceFilePath,
   tailOfStderr,
 } from '../market/market-source-cache';
@@ -105,7 +104,6 @@ describe('stderr 与失败分类', () => {
       kind: 'git-network',
       detail: 'fatal: unable to access remote',
     });
-    expect(sandboxBlockedText('get EPERM')).toBe(true);
     expect(missingGitText('fatal: path x does not exist')).toBe(true);
     expect(missingGitText('fatal: path x not in tree')).toBe(true);
     expect(missingGitText('ERROR: Repository not found.')).toBe(false);

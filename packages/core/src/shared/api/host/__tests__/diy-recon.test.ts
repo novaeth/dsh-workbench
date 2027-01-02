@@ -4,8 +4,6 @@ import {
   keywordsOf,
   manifestCommandsOf,
   nextOf,
-  pluginCommandsOf,
-  pluginNamesOf,
   reconOf,
   scoreOf,
   type ReconCommand,
@@ -141,17 +139,6 @@ describe('读那份自带目录', () => {
 
   it('没写 access 的当只读（宁可说成只读，也别把写当成只读）', () => {
     expect(manifestCommandsOf(JSON.stringify([{ command: 'a/b', site: 'a' }]))[0]?.access).toBe('read');
-  });
-
-  it('插件目录：名字去掉前缀、命令取 .js 去掉 index/_ 开头', () => {
-    expect(pluginNamesOf(['opencli-plugin-inventory', 'dayjs', 'opencli-plugin-demo'], 'opencli-plugin-')).toEqual([
-      'demo',
-      'inventory',
-    ]);
-    expect(pluginCommandsOf(['envs.js', 'builds.js', 'index.js', '_shared.js', 'readme.md'])).toEqual([
-      'builds',
-      'envs',
-    ]);
   });
 });
 

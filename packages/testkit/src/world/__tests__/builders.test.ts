@@ -6,10 +6,10 @@ import {
   installedPlugin,
   marketSource,
   panelUnit,
-  validateWorld,
   workspacePanel,
   world,
 } from '../index';
+import { validateWorld } from '../../testing/validate';
 
 describe('世界构造器', () => {
   it('★ 空世界也有工作台本体行（它不可能不存在）', () => {

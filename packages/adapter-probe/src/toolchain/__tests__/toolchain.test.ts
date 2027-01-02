@@ -10,10 +10,6 @@ import {
   desktopPnpmShim,
   ensureToolchain,
   localNpmBin,
-  localNpmCache,
-  localNpmInstallCommand,
-  LOCAL_NPM_VERSION,
-  provisionLocalNpm,
   toolchainBinDir,
 } from '../../index.js';
 
@@ -34,6 +30,9 @@ const resources =
   process.platform === 'win32'
     ? 'C:\\Applications\\Test.app\\Contents\\Resources'
     : '/Applications/Test.app/Contents/Resources';
+
+const pnpmCjs = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.cjs');
+const desktopPnpm = { versions: { electron: '44.7.0', node: '24.15.0' }, resourcesPath: resources };
 
 describe('desktopNodeShim', () => {
   it('★ Desktop 用 Electron 的 Node 模式跑同一个 runtime；web 不生成', () => {
@@ -115,86 +114,8 @@ describe('ensureToolchain', () => {
   });
 });
 
-const pnpmCjs = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.cjs');
-const desktopPnpm = { versions: { electron: '44.7.0', node: '24.15.0' }, resourcesPath: resources };
 
 describe('本地 npm', () => {
-  it('★ Desktop 有 bundled pnpm → 装 npm@10.9.4 到工作台目录', () => {
-    const root = tempRoot();
-    const command = localNpmInstallCommand(root, desktopPnpm, (path) => path === pnpmCjs);
-
-    expect(command).toContain(pnpmCjs);
-    expect(command).toContain(`add --dir '${join(root, 'npm')}'`);
-    expect(command).toContain(`npm@${LOCAL_NPM_VERSION}`);
-    expect(command).toContain(`--store-dir '${join(root, 'npm-store')}'`);
-    expect(localNpmCache(root)).toBe(join(root, 'npm-cache'));
-  });
-
-  it('★ win32 按 pwsh 的字面量包路径（单引号），不留 POSIX 那套反斜杠逃逸', () => {
-    const root = tempRoot();
-    const command = localNpmInstallCommand(root, desktopPnpm, (path) => path === pnpmCjs, 'win32');
-
-    expect(command).toContain(`'${pnpmCjs}'`);
-    expect(command).toContain(`--dir '${join(root, 'npm')}'`);
-    expect(command).toContain(`--store-dir '${join(root, 'npm-store')}'`);
-    expect(command).not.toContain(`"${pnpmCjs}"`);
-  });
-
-  it('web 不生成本地 npm 命令', () => {
-    expect(localNpmInstallCommand(tempRoot(), web, () => true)).toBeUndefined();
-  });
-
-  it('★ provision 成功 → 返回 bin 目录；命令真发出去一次', async () => {
-    const root = tempRoot();
-    const commands: string[] = [];
-    const result = await provisionLocalNpm({
-      root,
-      proc: desktopPnpm,
-      exists: (path) => path === pnpmCjs,
-      installed: () => true,
-      run: async (command) => {
-        commands.push(command);
-        return { ok: true, detail: '' };
-      },
-    });
-
-    expect(result.ok).toBe(true);
-    expect(result.binDir).toBe(localNpmBin(root));
-    expect(commands).toHaveLength(1);
-    expect(commands[0]).toContain(`npm@${LOCAL_NPM_VERSION}`);
-  });
-
-  it('provision 失败保留原因，不假装装好', async () => {
-    const root = tempRoot();
-    const result = await provisionLocalNpm({
-      root,
-      proc: desktopPnpm,
-      exists: (path) => path === pnpmCjs,
-      run: async () => ({ ok: false, detail: 'network down' }),
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.detail).toContain('network down');
-  });
-
-  it('★ 全新工作台（目标目录还不存在）先建目录再装 —— `pnpm add --dir` 不自己建（真机 ENOENT）', async () => {
-    const root = tempRoot();
-    let dirAtRun = false;
-    const result = await provisionLocalNpm({
-      root,
-      proc: desktopPnpm,
-      exists: (path) => path === pnpmCjs,
-      installed: () => true,
-      run: async () => {
-        dirAtRun = existsSync(join(root, 'npm'));
-        return { ok: true, detail: '' };
-      },
-    });
-
-    expect(dirAtRun).toBe(true);
-    expect(result.ok).toBe(true);
-  });
-
   it('已装好本地 npm 时，ensureToolchain 把它的 bin 一起返回', () => {
     const root = tempRoot();
     const bin = localNpmBin(root);
@@ -208,57 +129,4 @@ describe('本地 npm', () => {
     expect(again.npmDir).toBe(bin);
     expect(again.files).toEqual([]);
   });
-});
-
-
-const STORE_ERROR = 'ERR_PNPM_UNEXPECTED_STORE  Unexpected store location';
-
-describe('种子工具链：store 位置与既有 node_modules 对不上时清一次重装', () => {
-  it('★ 本地 npm：同样清一次 npm/node_modules 再装', async () => {
-    const root = tempRoot();
-    const calls: string[] = [];
-    const removed: string[] = [];
-    const result = await provisionLocalNpm({
-      root,
-      proc: desktopPnpm,
-      exists: (path) => path === pnpmCjs,
-      installed: () => true,
-      remove: (path) => removed.push(path),
-      run: async (command) => {
-        calls.push(command);
-        return calls.length === 1 ? { ok: false, detail: STORE_ERROR } : { ok: true, detail: '' };
-      },
-    });
-
-    expect(result.ok).toBe(true);
-    expect(result.binDir).toBe(localNpmBin(root));
-    expect(calls).toHaveLength(2);
-    expect(removed).toEqual([join(root, 'npm', 'node_modules')]);
-  });
-});
-
-describe('平台注入要真的生效', () => {
-  const win = join(tempRoot(), "it's");
-  const existsPnpm = (path: string) => path === pnpmCjs;
-
-  it('★ provisionLocalNpm 把 platform 传下去：win32 用 pwsh 字面量，不是 POSIX 那套逃逸', async () => {
-    const commands: string[] = [];
-    const result = await provisionLocalNpm({
-      root: win,
-      platform: 'win32',
-      proc: desktopPnpm,
-      exists: existsPnpm,
-      installed: () => true,
-      run: async (command) => {
-        commands.push(command);
-        return { ok: true, detail: '' };
-      },
-    });
-
-    expect(result.ok).toBe(true);
-    expect(commands).toHaveLength(1);
-    expect(commands[0]).toBe(localNpmInstallCommand(win, desktopPnpm, existsPnpm, 'win32'));
-    expect(commands[0]).not.toBe(localNpmInstallCommand(win, desktopPnpm, existsPnpm, 'linux'));
-  });
-
 });

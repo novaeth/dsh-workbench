@@ -1,12 +1,10 @@
 import { now as clockNow } from '../time.js';
 import dayjs from 'dayjs';
 import {
-  changelogBodyOf,
   changelogHasEntry as parseHasEntry,
   changelogLines,
   changelogSectionBody,
   changelogSectionRange,
-  changelogSections,
   changelogVersion as parseVersion,
   isChangelogHeading,
   normalizeChangelogText as normalizeText,
@@ -17,11 +15,6 @@ export const CHANGELOG_FILE = 'CHANGELOG.md';
 export const CHANGELOG_KINDS = ['added', 'changed', 'fixed', 'removed', 'security', 'deprecated'] as const;
 
 export type ChangelogKind = (typeof CHANGELOG_KINDS)[number];
-
-export interface ChangelogSection {
-  readonly version: string;
-  readonly body: string;
-}
 
 export interface ChangelogEntryOptions {
   readonly version: string;
@@ -55,13 +48,6 @@ export function normalizeChangelogText(text: string): string {
 
 export function changelogSkeleton(): string {
   return '# 更新日志\n';
-}
-
-export function parseChangelog(text: string): readonly ChangelogSection[] {
-  return changelogSections(text).map((one: { readonly version: string; readonly rows: readonly string[] }) => ({
-    version: one.version,
-    body: changelogBodyOf(one.rows),
-  }));
 }
 
 export function changelogSectionOf(text: string, version: string): string | undefined {

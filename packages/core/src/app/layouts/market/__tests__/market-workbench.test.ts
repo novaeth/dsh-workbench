@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
-import { MARKET_DOT, MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../market-rows/market-rows';
+import { MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../market-rows/market-rows';
+import { dotOfState } from '../market-rows/market-level';
 import { actionLabelKey } from '../market-state/market-action-spec';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import type { MarketRow } from '../market-rows/market-rows';
@@ -169,7 +170,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     });
     expect(row?.hint).toBeUndefined();
     expect(row?.canCheckUpdate).toBeUndefined();
-    expect(MARKET_DOT['pending-restart']).toBe('warning');
+    expect(dotOfState('pending-restart')).toBe('warning');
     expect(MARKET_STATE_KEY['pending-restart']).toBe('panels.market.pendingRestart');
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
@@ -239,7 +240,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
       },
     });
     expect(MARKET_STATE_KEY['older-on-disk']).toBe('panels.market.olderOnDisk');
-    expect(MARKET_DOT['older-on-disk']).toBe('warning');
+    expect(dotOfState('older-on-disk')).toBe('warning');
     expect(marketActions(row as MarketRow)).toEqual(['update-workbench']);
   });
 
@@ -397,7 +398,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(row?.signals).toContain('unusable');
     expect(row?.note?.params.command).toBe(rescue);
     expect(MARKET_STATE_KEY['broken']).toBe('panels.market.broken');
-    expect(MARKET_DOT['broken']).toBe('error');
+    expect(dotOfState('broken')).toBe('error');
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
 

@@ -8,8 +8,6 @@ import {
   createDeclarationLookup,
   declaredPluginCommands,
   isLocalDependencySpec,
-  isPackedArtifactSpec,
-  packageVersionAt,
   profileDirOf,
   rosterOf,
 } from '@dsh-workbench/shared/host-internal/supply';
@@ -457,25 +455,15 @@ describe('读 profile 里某一份包（工作台自己那一行要的：版本 
       '/Users/x/workbench-core-0.3.8.tgz',
       'file:../core-core-0.3.8.tar.gz',
     ]) {
-      expect(isPackedArtifactSpec(spec), spec).toBe(true);
       expect(isLocalDependencySpec(spec), spec).toBe(false);
       expect(rosterOf(profile(spec, '0.1.18')).packageOf('@dsh-workbench/core').profilePackage?.local, spec).toBeUndefined();
     }
-    expect(isPackedArtifactSpec('file:../packages/core')).toBe(false);
-    expect(isPackedArtifactSpec('link:/Users/x/dsh-workbench/packages/core')).toBe(false);
   });
 
   it('没这份包 / 自述里没版本 → undefined（结论缺失，不冒充 0.0.0）', () => {
     expect(rosterOf(profile('^0.1.18', undefined)).packageOf('@dsh-workbench/core').profilePackage).toBeUndefined();
     expect(rosterOf(profile('^0.1.18', '0.1.18')).packageOf('@dsh-workbench/other').profilePackage).toBeUndefined();
     expect(rosterOf(null).packageOf('@dsh-workbench/core').profilePackage).toBeUndefined();
-  });
-
-  it('从某个包根读它自己的版本（宿主用它记"跑着的那份"）', () => {
-    const root = profile('^0.1.18', '0.1.18');
-    expect(packageVersionAt(root)).toBeUndefined();
-    expect(packageVersionAt(path.join(root, 'node_modules', '@dsh-workbench', 'core'))).toBe('0.1.18');
-    expect(packageVersionAt('/nope/never')).toBeUndefined();
   });
 });
 

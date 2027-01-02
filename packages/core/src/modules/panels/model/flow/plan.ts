@@ -1,7 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
-import type { ReadmeDraft, ReadmeShot } from '@dsh-workbench/shared/host-internal/plugin';
+import type { ReadmeShot } from '@dsh-workbench/shared/host-internal/plugin';
 import type { FlowNodeStep } from '@dsh-workbench/shared/host-internal/flow';
 import type { ApprovalCall, ApprovalVerdict, Parsed } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
@@ -71,12 +71,6 @@ export interface PlanCallOutcome {
   readonly call: PlanCall;
   readonly draft: PlanDraft | undefined;
   readonly apply: (runs: DiyFlowRuns) => Promise<PlanResult>;
-}
-
-export interface PlanInput extends ReadmeDraft {
-  readonly destination: Destination;
-  readonly restart?: boolean | undefined;
-  readonly approval?: PlanApproval | undefined;
 }
 
 export interface PlanResult {
@@ -371,14 +365,6 @@ function decidePlanCall(context: PlanCallContext): PlanCall {
   const mismatch = planStepMismatchText(flowStep, destination);
   if (mismatch !== undefined) return { kind: 'deny', reason: mismatch };
   return hasContent ? { kind: 'submit' } : { kind: 'start' };
-}
-
-export async function planStep(
-  runs: DiyFlowRuns,
-  session: string,
-  input: PlanInput,
-): Promise<PlanResult> {
-  return planCallOf({ session, record: { ...input }, flow: runs }).apply(runs);
 }
 
 async function applyPlanCall(

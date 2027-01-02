@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { outboxDirOf, pushBuild } from '../build/push.mjs';
+import { buildPushDirOf } from '@dsh-workbench/shared/host-internal/unit';
+import { workbenchRootOf } from '../release/release-util.mjs';
+import { pushBuild } from '../build/push.mjs';
 
 const dirs = [];
 const beforeHome = process.env.DSH_WORKBENCH_HOME;
@@ -61,6 +63,6 @@ describe('pushBuild（构建完直接推给运行中的工作台）', () => {
 
     pushBuild({ unit: 'acme/demo:v2', root: '/w/demo' });
 
-    expect(existsSync(join(outboxDirOf(home), 'acme_demo_v2.json'))).toBe(true);
+    expect(existsSync(join(buildPushDirOf(workbenchRootOf(home)), 'acme_demo_v2.json'))).toBe(true);
   });
 });

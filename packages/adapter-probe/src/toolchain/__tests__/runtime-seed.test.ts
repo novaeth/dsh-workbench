@@ -17,7 +17,7 @@ import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { workshopPathsOf } from '@dsh-workbench/shared/host-internal/workspace';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import { opencliRuntimePathsOf } from '@dsh-workbench/adapter-runtime';
-import { isInstalledCopy, opencliWrapperScript, packageRootOf, prependPath, runDetached, runtimeSeedPaths, runtimeSeedRootOf, seedRuntimeFiles, seedWorkbenchToolchain, workshopSeedPlan } from '../../index.js';
+import { opencliWrapperScript, packageRootOf, prependPath, runDetached, runtimeSeedPaths, runtimeSeedRootOf, seedRuntimeFiles, seedWorkbenchToolchain, workshopSeedPlan } from '../../index.js';
 
 
 const describePosix = process.platform === 'win32' ? describe.skip : describe;
@@ -94,14 +94,6 @@ describePosix('packageRootOf', () => {
   it('源码入口与打包产物入口推出来的是同一个包根', () => {
     expect(packageRootOf('file:///pkg/src/app/host.ts')).toBe('/pkg');
     expect(packageRootOf('file:///pkg/dist/host/index.js')).toBe('/pkg');
-  });
-});
-
-describePosix('isInstalledCopy', () => {
-  it('路径里有 node_modules 段 = 安装包副本（自举的重活只对它做）', () => {
-    expect(isInstalledCopy('/Users/x/.dsh/profiles/web/node_modules/@dsh-workbench/core')).toBe(true);
-    expect(isInstalledCopy('/Users/x/npm/_npx/abc/node_modules/@dsh-workbench/core')).toBe(true);
-    expect(isInstalledCopy('/Users/x/repo/packages/core')).toBe(false);
   });
 });
 

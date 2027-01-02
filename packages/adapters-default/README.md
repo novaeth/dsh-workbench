@@ -11,10 +11,10 @@
 ## 入口
 
 ```ts
-import { DEFAULT_ADAPTERS, createAdapterSet } from '@dsh-workbench/adapters-default';
+import { createAdapterSet } from '@dsh-workbench/adapters-default';
 ```
 
-公开导出面固定为：`createAdapterSet`、`DEFAULT_ADAPTER_SET_ID`、`DEFAULT_ADAPTERS`，以及 setup 代际的
+公开导出面固定为：`createAdapterSet`、`DEFAULT_ADAPTER_SET_ID`，以及 setup 代际的
 `versionProjectFiles` / `versionSelfCheck` / `writeVersionProject`。其余实现包符号从各自包引入（ADR-0222）。
 
 ## 默认集合

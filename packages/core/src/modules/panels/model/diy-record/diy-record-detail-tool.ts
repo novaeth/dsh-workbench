@@ -1,5 +1,5 @@
 import { requireBridge } from '../diy-browser/browser-door';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { recordRefusalOf } from '@dsh-workbench/shared/host-internal/diy';
 import { sessionIdOf } from '@dsh-workbench/shared/host-internal/unit';
@@ -30,7 +30,6 @@ import {
   lastCaptureFileOf,
 } from './diy-record';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 export interface RecordDetailToolRuntime {
   readonly ctx: DshHostContext;
@@ -156,11 +155,3 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
     });
   },
 };
-
-export function recordDetailToolOf(
-  ctx: DshHostContext,
-  store: RecordStore,
-  record: RecordSession,
-): DshToolDefinition {
-  return panelsToolDefinitionOf(recordDetailToolDescriptor, { ctx, store, record });
-}

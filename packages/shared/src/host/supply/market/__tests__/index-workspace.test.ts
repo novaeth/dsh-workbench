@@ -5,9 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { IndexGit, IndexGitResult } from '../index-workspace.js';
 import {
   IndexWorkspaceError,
-  assertIndexClean,
   forgetIndexedVersion,
-  indexCurrentBranch,
   indexWorktreeOf,
   initializeIndexWorkspace,
   openIndexWorkspace,
@@ -241,18 +239,26 @@ describe('openIndexWorkspace 事务', () => {
     await expect(
       openIndexWorkspace({ git: dirty.git, root: '/root', source: { kind: 'git', url: '', localPath: worktree } }),
     ).rejects.toThrow(/detached HEAD/);
-    const detach = syncGit((args) => {
-      if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'HEAD\n' };
-      return {};
-    });
-    await expect(indexCurrentBranch({ git: detach.git, workdir: worktree })).rejects.toThrow(/detached HEAD/);
     const clean = syncGit((args) => {
+      if (args[0] === 'remote') return { stdout: 'https://github.com/demo/market.git\n' };
+      if (args[0] === 'rev-parse' && args[1] === '--verify') return { stdout: `${SHA}\n` };
+      if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'main\n' };
       if (args[0] === 'status') return { stdout: ' M a.txt\n?? b.txt\n' };
       return {};
     });
-    await expect(assertIndexClean({ git: clean.git, workdir: worktree })).rejects.toThrow(/有未提交改动/);
-    const broken = syncGit((args) => (args[0] === 'status' ? { status: 1, stderr: 'boom' } : undefined));
-    await expect(assertIndexClean({ git: broken.git, workdir: worktree })).rejects.toThrow(/无法读取索引仓库状态/);
+    await expect(
+      openIndexWorkspace({ git: clean.git, root: '/root', source: { kind: 'git', url: '', localPath: worktree } }),
+    ).rejects.toThrow(/有未提交改动/);
+    const broken = syncGit((args) => {
+      if (args[0] === 'remote') return { stdout: 'https://github.com/demo/market.git\n' };
+      if (args[0] === 'rev-parse' && args[1] === '--verify') return { stdout: `${SHA}\n` };
+      if (args[0] === 'rev-parse' && args[1] === '--abbrev-ref') return { stdout: 'main\n' };
+      if (args[0] === 'status') return { status: 1, stderr: 'boom' };
+      return {};
+    });
+    await expect(
+      openIndexWorkspace({ git: broken.git, root: '/root', source: { kind: 'git', url: '', localPath: worktree } }),
+    ).rejects.toThrow(/无法读取索引仓库状态/);
   });
 
   it('resume 时拉取失败报 git-auth，本地仓则跳过拉取', async () => {

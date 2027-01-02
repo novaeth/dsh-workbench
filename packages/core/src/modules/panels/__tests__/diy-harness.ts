@@ -25,7 +25,7 @@ import {
   type PanelsToolSurfaceDeps,
 } from '../model/tools/tool-surface';
 import type { RecordFlowPort } from '../model/diy-record/record-flow-port';
-import { createDiyState, type DiyState } from '../model/runtime-state';
+import { createWorkbenchState, type DiyState } from '../model/runtime-state';
 import { stopObservers, withObserverCleanup } from '../model/diy-browser/diy-observers';
 import type { BundleInstallOutcome } from '../model/market-routes/market';
 import { createPanelsService } from '../model/service';
@@ -270,7 +270,7 @@ export function createDiyRig() {
         now: Date.now(),
       });
     }
-    const diyState = options.diyState ?? createDiyState();
+    const diyState = options.diyState ?? createWorkbenchState();
     const debug = withObserverCleanup(raw, (workspace) => stopObservers(ctx as never, workspace, diyState.live));
     const record = options.record ?? createRecordStore();
     const ctx = {

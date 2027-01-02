@@ -56,17 +56,6 @@ export function browserFailure(result: BrowserReadResult, loginUrl?: string): Da
   };
 }
 
-export function pageFailure(pageCode: string, message: string, loginUrl?: string): DataFailure {
-  const facts = pageFailureOf(pageCode, loginUrl);
-  return {
-    ok: false,
-    error: {
-      ...facts,
-      message,
-    },
-  };
-}
-
 export function answerFailureOf(answer: PageAnswer, loginUrl?: string): DataResult<unknown> {
   const pageCode = answer.ok ? '' : answer.pageCode;
   return {

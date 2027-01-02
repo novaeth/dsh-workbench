@@ -17,7 +17,6 @@ import {
   steadyOf,
   toastKeyOf,
   updateVerdictApplies,
-  verbOf,
   verbOfAction,
 } from '../market-state/market-action-spec';
 import { actionToastOf } from '../market-state/market-action-text';
@@ -296,7 +295,7 @@ describe('市场行动语义表', () => {
   it('★ 遍历所有动作：verb、标签、进度、toast、目标种类与标记都从表来', () => {
     for (const action of ALL_ACTIONS) {
       const expected = BASE[action];
-      expect(verbOf(action), action).toBe(expected.verb);
+      expect(actionSpecOf(action).copy.verb, action).toBe(expected.verb);
       expect(actionLabelKey(undefined, action), action).toBe(expected.label);
       expect(progressKeyOf(undefined, action), action).toBe(expected.progress);
       expect(toastKeyOf(undefined, action), action).toBe(expected.toast);

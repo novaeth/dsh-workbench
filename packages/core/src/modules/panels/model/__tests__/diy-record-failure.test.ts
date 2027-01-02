@@ -3,7 +3,7 @@ import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createDiyState } from '../runtime-state';
+import { createWorkbenchState } from '../runtime-state';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { RECORD_STALE_MS } from '@dsh-workbench/shared/host-internal/diy';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host-internal/dsh';
@@ -15,7 +15,7 @@ import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, captureFixture, GET, POST, heldStore, line } from '../../__tests__/record-fixtures';
 import { foreignDomainText, releaseQuietly } from '../diy-record/diy-record';
 import { watchFinishStepOf } from '../diy-record/diy-record-watch';
-import { RECORD_ARM_SCRIPT } from '../diy-record/diy-record-scripts';
+import { RECORD_ARM_SCRIPT } from './record-arm-fixture';
 import { domainOfUrl } from '@dsh-workbench/shared';
 import { readDomainsOf, type RecordListRow } from '../diy-record/diy-record-text';
 import { DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
@@ -30,7 +30,7 @@ const heldNotices = createHeldNotices();
 
 describe('录制交接：半路失败与实话（每一档都单独说）', () => {
   const rig = createDiyRig();
-  const diyState = createDiyState();
+  const diyState = createWorkbenchState();
 
   beforeEach(() => {
     diyState.record.forget();

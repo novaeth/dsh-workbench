@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_DISABLE_TOOL, MARKET_ENABLE_TOOL } from '../../unit';
-import { marketSourceToolsOf, textArg } from '../market-routes/market-source-tools';
+import { marketSourceToolDescriptors, textArg, type MarketSourceGateway } from '../market-routes/market-source-tools';
+import { panelsToolDefinitionsOf } from '../tools/tool-registry-guard';
+
+function marketSourceToolsOf(sources: MarketSourceGateway | undefined, output: Record<string, unknown>) {
+  return panelsToolDefinitionsOf(marketSourceToolDescriptors, { sources }).map((tool) => ({ ...tool, output }));
+}
 
 const output = { schema: {}, render: () => [] };
 

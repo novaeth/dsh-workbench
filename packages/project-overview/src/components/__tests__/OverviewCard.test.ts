@@ -91,6 +91,21 @@ function textOf(value: unknown, out: string[] = []): string[] {
   return out;
 }
 
+function collectElementProps(value: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(value)) {
+    for (const one of value) collectElementProps(one, out);
+    return out;
+  }
+  if (value === null || typeof value !== 'object') return out;
+  const record = value as Record<string, unknown>;
+  if ('type' in record && record['props'] !== null && typeof record['props'] === 'object') {
+    const props = record['props'] as Record<string, unknown>;
+    out.push(props);
+    collectElementProps(props['children'], out);
+  }
+  return out;
+}
+
 const cardProps = {
   path: '/tmp/project-overview-workspace',
   refreshToken: 1,
@@ -160,5 +175,35 @@ describe('OverviewCard：待机 / 加载 / 就绪 / 就绪但空 / 出错', () =
     shell.writeFailed = '网络不通，没发出去';
     expect(textOf(OverviewCard(cardProps)).join(' ')).toContain('网络不通，没发出去');
     shell.writeFailed = null;
+  });
+
+  it('刷新、跑示例、写笔记、改偏好都接回对应的写入与刷新', async () => {
+    const onRefresh = vi.fn();
+    shell.resource = {
+      phase: 'ready',
+      value: { ok: true, path: '/real/workbench', files: 1, dirs: 0, bytes: 10, largest: [] },
+    };
+    const props = collectElementProps(OverviewCard({ ...cardProps, onRefresh }));
+    const card = props.find((one) => typeof one['onRefresh'] === 'function');
+    (card?.['onRefresh'] as () => void)();
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    const run = props.find((one) => typeof one['onClick'] === 'function' && 'disabled' in one);
+    (run?.['onClick'] as () => void)();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onRefresh.mock.calls.length).toBeGreaterThanOrEqual(2);
+
+    const notes = props.find((one) => 'write' in one && typeof one['onDraft'] === 'function');
+    (notes?.['onDraft'] as (value: string) => void)('记一笔');
+    await (notes?.['write'] as { send: (text: string) => Promise<unknown> }).send('记一笔');
+    await Promise.resolve();
+    expect(onRefresh.mock.calls.length).toBeGreaterThanOrEqual(3);
+
+    const prefs = props.find((one) => typeof one['onChange'] === 'function' && 'busy' in one);
+    (prefs?.['onChange'] as (limit: number) => void)(10);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onRefresh.mock.calls.length).toBeGreaterThanOrEqual(4);
   });
 });

@@ -2,14 +2,9 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   buildPushRecordOf,
-  buildPushDirOf,
   writeBuildPush,
 } from '@dsh-workbench/shared/host-internal/unit';
 import { workbenchRootOf } from '../release/release-util.mjs';
-
-export function outboxDirOf(home) {
-  return buildPushDirOf(workbenchRootOf(home));
-}
 
 export function pushBuild({ unit, root, files = [], home, now = new Date() }) {
   const workbench = workbenchRootOf(home);

@@ -6,8 +6,6 @@ import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { marketSourceKey } from '@dsh-workbench/shared/host-internal/supply';
 import {
   MarketIndexError,
-  assertClean,
-  currentBranch,
   failureEnvelopeOf,
   forgetIndexedVersion,
   openIndexWorkspace,
@@ -72,7 +70,6 @@ describe('runGit 与分支读取', async () => {
     });
     expect(runGit(exec, '/w', ['status']).status).toBe(0);
     expect(exec.calls[0].raw).toEqual(['-C', '/w', 'status']);
-    await expect(currentBranch(exec, '/w')).rejects.toThrow(MarketIndexError);
     expect(revOf(exec, '/w', 'HEAD')).toBe('');
   });
 
@@ -88,17 +85,6 @@ describe('runGit 与分支读取', async () => {
     await expect(remoteHeadOf(good, '/w', 'main')).resolves.toBe(SHA);
     const bad = scripted(() => ({ status: 1, stderr: 'boom' }));
     await expect(remoteHeadOf(bad, '/w', 'main')).rejects.toThrow(/无法核对远端分支 main/);
-  });
-});
-
-describe('assertClean 检查工作区', async () => {
-  it('脏工作区点名前三条，读取失败报无法读取', async () => {
-    const dirty = scripted(() => ({ stdout: ' M a\n?? b\n?? c\n?? d\n' }));
-    await expect(assertClean(dirty, '/w')).rejects.toThrow(/索引仓库的工作区不干净：有未提交改动（M a、\?\? b、\?\? c）/);
-    const failing = scripted(() => ({ status: 1, stderr: 'not a repo' }));
-    await expect(assertClean(failing, '/w')).rejects.toThrow(/无法读取索引仓库状态/);
-    const clean = scripted(() => ({ stdout: '\n' }));
-    await expect(assertClean(clean, '/w')).resolves.toBeUndefined();
   });
 });
 

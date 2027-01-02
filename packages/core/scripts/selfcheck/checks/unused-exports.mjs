@@ -12,10 +12,14 @@ function relOf(file) {
   return relative(REPO, file).split('\\').join('/');
 }
 
+function isTestFile(rel) {
+  return rel.includes('/__tests__/') || /\.(?:test|spec)\.[^.]+$/.test(rel);
+}
+
 function isScannedSource(rel) {
   if (!/^(?:packages\/[^/]+\/(?:src|scripts|bin)\/|scripts\/)/.test(rel)) return false;
   if (/\.(?:tsx?|mjs|js)$/.test(rel) === false) return false;
-  if (rel.includes('/__tests__/') || /\.test\.[^.]+$/.test(rel) || rel.endsWith('.d.ts')) return false;
+  if (isTestFile(rel) || rel.endsWith('.d.ts')) return false;
   return true;
 }
 
@@ -27,6 +31,7 @@ function isPublicEntry(rel) {
 export function unusedExportsOf(files, face = undefined) {
   const counts = new Map();
   for (const file of files) {
+    if (isTestFile(file.rel)) continue;
     for (const token of file.text.match(TOKEN) ?? []) counts.set(token, (counts.get(token) ?? 0) + 1);
   }
   const findings = [];
