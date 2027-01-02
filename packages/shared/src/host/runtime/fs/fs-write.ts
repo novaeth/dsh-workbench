@@ -140,6 +140,16 @@ export function removePath(path: string): void {
 }
 
 
+export function removeFileIfExists(path: string): boolean {
+  try {
+    unlinkSync(path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
 export function copyDirInto(from: string, to: string): void {
   removePath(to);
   ensureDir(to);

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { workspacesRoot } from '../../data/data-root.js';
 import type { DiagRecorder } from '../diag/diag-records.js';
-import { writeJsonFile } from './fs-write.js';
+import { removeFileIfExists, writeJsonFile } from './fs-write.js';
 import { nowIso } from '../time.js';
 import { hostInside } from './inside.js';
 import { hostLogOf, logLineOf } from '../../../lib/log-line.js';
@@ -149,12 +149,7 @@ function fileStore(
       writeJsonFile(file, value);
     },
     remove: (name) => {
-      const file = inside(dir, name);
-      try {
-        fs.unlinkSync(file);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
+      removeFileIfExists(inside(dir, name));
     },
     list: () => {
       try {

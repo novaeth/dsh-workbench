@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { reclaimEmptyLockDir, withDirLockSync } from './dir-lock.js';
-import { writeJsonFile, writeTextFileExclusive } from './fs/fs-write.js';
+import { removeFileIfExists, writeJsonFile, writeTextFileExclusive } from './fs/fs-write.js';
 import { pidAlive } from './process-alive.js';
 import { now, nowIso } from './time.js';
 import { epochOf } from '../../lib/time.js';
@@ -302,10 +302,5 @@ export function releaseUpdateLease(input: {
   const record = readUpdateLease(input.root);
   if (record === undefined || record.token !== input.token) return false;
   if (input.pid !== undefined && record.pid !== 0 && record.pid !== input.pid) return false;
-  try {
-    unlinkSync(record.file);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;
-  }
-  return true;
+  return removeFileIfExists(record.file);
 }

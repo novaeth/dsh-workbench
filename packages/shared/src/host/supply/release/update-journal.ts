@@ -1,8 +1,8 @@
 import { asRecord, messageOf, text } from '../../../contract/guards.js';
-import { existsSync, unlinkSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readBootRecord } from '../../runtime/boot-record.js';
-import { writeJsonFile } from '../../runtime/fs/fs-write.js';
+import { removeFileIfExists, writeJsonFile } from '../../runtime/fs/fs-write.js';
 import { acquireUpdateLease, updateLeaseActive, type UpdateLeaseHandle } from '../../runtime/lease.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { epochOf } from '../../../lib/time.js';
@@ -31,11 +31,7 @@ export function writeUpdateJournal(file: string, record: UpdateJournalRecord): v
 }
 
 export function clearUpdateJournal(file: string): void {
-  try {
-    unlinkSync(file);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-  }
+  removeFileIfExists(file);
 }
 
 export function readUpdateJournal(file: string): UpdateJournalRecord | undefined {

@@ -6,6 +6,7 @@ import {
   ensureDir,
   linkDir,
   makeExecutable,
+  removeFileIfExists,
   removePath,
   writeBytesFile,
   writeBytesFileAsync,
@@ -165,5 +166,21 @@ describe('removePath', () => {
     removePath(dir);
 
     expect(() => lstatSync(dir)).toThrow();
+  });
+});
+
+describe('removeFileIfExists', () => {
+  it('★ 删了返回 true、本来没有返回 false；非 ENOENT 错误向上抛', () => {
+    const file = join(ROOT, 'remove-file-if-exists.txt');
+    writeFileSync(file, 'x', 'utf8');
+
+    expect(removeFileIfExists(file)).toBe(true);
+    expect(() => lstatSync(file)).toThrow();
+    expect(removeFileIfExists(file)).toBe(false);
+
+    const dir = join(ROOT, 'remove-file-if-exists-dir');
+    ensureDir(dir);
+    expect(() => removeFileIfExists(dir)).toThrow();
+    expect(statSync(dir).isDirectory()).toBe(true);
   });
 });

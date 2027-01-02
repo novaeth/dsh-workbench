@@ -1,7 +1,6 @@
 import { text } from '../../../contract/guards.js';
-import { unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { writeJsonFile } from '../../runtime/fs/fs-write.js';
+import { removeFileIfExists, writeJsonFile } from '../../runtime/fs/fs-write.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import type { SelfUpdateReinstallState } from '../../../contract/protocol/bundle-install.js';
 
@@ -28,11 +27,7 @@ export function writeReinstallRecord(file: string, record: ReinstallRecord): voi
 }
 
 export function clearReinstallRecord(file: string): void {
-  try {
-    unlinkSync(file);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-  }
+  removeFileIfExists(file);
 }
 
 export function readReinstallRecord(file: string): ReinstallRecord | undefined {
