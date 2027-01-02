@@ -123,80 +123,57 @@
 - 冻结工作树上完整 `pnpm run check` 通过，工作树干净；
 - 用同一套规范做一次增量复扫：没有新的 Strong 候选，Worth 候选逐条有状态，Speculative 只登记。
 
-当前仓库基线（`8a9773b28`，2027-01-01）上，本批 17 条 Strong 已全部按第 4～8 节收尾，工作树干净，冻结树上 `pnpm run check` 20 步全绿；增量复扫没有新的 Strong 候选。
+当前仓库基线（`190fb35c9`，2027-01-02）上，本批 39 条候选已全部按第 4～8 节落地并收尾，工作树干净，收尾冻结树上 `pnpm run check` 20 步全绿；下一轮扫描从本台账与当前 owner 表出发。
 
-## 9. 本批收尾台账（2027-01-01，基线 8a9773b28）
+## 9. 本批收尾台账（2027-01-02，基线 5f71a8573）
 
-### 9.1 Strong（全部 landed，旧路清零）
+本批 39 条全部 landed：01–08 Strong、09–24 Worth、25–39 Speculative；每条候选一个独立提交、一份独立内部 ADR，提交前均在冻结工作树上通过完整 `pnpm run check`（20 步）。最终 HEAD `190fb35c9`，工作树干净；结构化台账见 `private-docs/.scratch/architecture/2027-01-02-landing-closeout.md`。
 
-| id | owner / 主题 | commit | ADR | status |
-|---|---|---|---|---|
-| 01 | 市场索引仓库 git 原语单一 owner | `cfb13adff` | ARCHITECTURE owner 段 | landed |
-| 02 | needs 供给面谓词收进契约导出 | `411016a93` | ARCHITECTURE owner 段 | landed |
-| 03 | 工坊首会话单一 owner | `8f77aa890` | ARCHITECTURE owner 段 | landed |
-| 04 | 共享 `createLifetime` 生命周期 owner | `5147eef74` | ADR-0449 | landed |
-| 05 | 看板拖拽状态机 `board-drag` | `f158591aa` | ARCHITECTURE owner 段 | landed |
-| 06 | 发布请求与审批共用 `publish-rule` | `e56f79105` | ARCHITECTURE owner 段 | landed |
-| 07 | 时间接缝铺满（timer / clock） | `24ac51291` | ARCHITECTURE owner 段 | landed |
-| 08 | 发布包名册单一模块 | `6b675ae9f` | ARCHITECTURE owner 段 | landed |
-| 09 | `DataReader` 收窄为 `read + plan`，适配器协议 v3 兼容窗 | `0bc29373e` | ADR-0461 | landed |
-| 10 | 安装失败文案收进词表单一来源 | `b364d84bf` | ARCHITECTURE owner 段 | landed |
-| 11 | 供给结果收成带名字的回复契约 | `19ebb339f` | ARCHITECTURE owner 段 | landed |
-| 12 | 写入失败信封单一契约 | `83a32567d` | ARCHITECTURE owner 段 | landed |
-| 13 | 删除无人读取的 `host.lock` 与失实启动效果 | `3e0a15267` | — | landed |
-| 14 | 页面脚本读路径收进 `scriptedPage` 深模块 | `b26c8d14c` | ARCHITECTURE owner 段 | landed |
-| 15 | `host-internal/base` 拆成 19 个按概念具名入口，死导出清零 | `62a09b98f` | ADR-0462 | landed |
-| 16 | 市场写路径收拢为单一 `MarketWriteRuntime` | `7b158b4fb` | ARCHITECTURE owner 段 | landed |
-| 17 | 六个模块级单例收进运行时对象 | `52fd1bdc2` | ARCHITECTURE owner 段 | landed |
-| 49 | spec 目标指向的包名收进 shared 唯一出口 | `43b0b4209` | ADR-0463 | landed |
+| id | 等级 | 主题 | commit | ADR | status |
+|---|---|---|---|---|---|
+| 01 | Strong | 日志前缀收回唯一 owner `hostLogOf` | `346e3fe60` | ADR-0468 | landed |
+| 02 | Strong | 同形接口第五波归并到各自 owner | `dfdbb06a5` | ADR-0469 | landed |
+| 03 | Strong | 输出截尾规则收进 shared output-tail | `eb592422b` | ADR-0470 | landed |
+| 04 | Strong | 宿主时钟接缝补满 hostSide 盲区 | `8634bfbc6` | ADR-0471 | landed |
+| 05 | Strong | 手写 deadline 重试改走 wait owner | `7af179bc9` | ADR-0472 | landed |
+| 06 | Strong | 依赖落后判定收进 `needBehindOf` | `1b09818f9` | ADR-0473 | landed |
+| 07 | Strong | 最新票序号收进 `createLatestTicketSequence` | `2a98ddfab` | ADR-0474 | landed |
+| 08 | Strong | `DSH_WB_PNPM` 覆盖值收进 pnpm-command owner | `971363c7b` | ADR-0475 | landed |
+| 09 | Worth | 发现页 core peer 兼容判定收回 core-peer owner | `5895279e1` | ADR-0476 | landed |
+| 10 | Worth | 值守卫本地副本收回 shared guards | `752edb530` | ADR-0477 | landed |
+| 11 | Worth | 自更新两处 profile 清单 reader 收回 `profileManifestOf` | `8c3794a34` | ADR-0478 | landed |
+| 12 | Worth | 诊断日志 UTC 日分区键收进 `diagDayOf` | `9bfece1ef` | ADR-0479 | landed |
+| 13 | Worth | 页面门禁占用判定收回 hold-refusal owner | `9ebec0a6f` | ADR-0480 | landed |
+| 14 | Worth | 状态点档位以 dsh `StateDotState` 为上游 | `c15698e88` | ADR-0481 | landed |
+| 15 | Worth | `Deployment` 联合收回 shared contract | `d3b047a45` | ADR-0482 | landed |
+| 16 | Worth | JSON 文件读取收口到 `readJsonValue` / `readJsonObject` | `71231d22c` | ADR-0483 | landed |
+| 17 | Worth | preflight 路径与协议字面量统一 owner | `65564190e` | ADR-0484 | landed |
+| 18 | Worth | README 四节标题改走 shared contract | `d7199078a` | ADR-0485 | landed |
+| 19 | Worth | 错误文案统一走 guards，messageOf 门禁扩面 | `bf29911ac` | ADR-0486 | landed |
+| 20 | Worth | closed / finished 守卫收回 createLifetime 与 onceOf | `140ccc9bb` | ADR-0487 | landed |
+| 21 | Worth | git 失败分类漏网正则收回 `gitFailureKindOf` | `cd4ee652d` | ADR-0488 | landed |
+| 22 | Worth | selfcheck 豁免表统一形状并校验真实命中 | `e5d36fcf6` | ADR-0489 | landed |
+| 23 | Worth | unit / id 参数族收回 `diy-unit-param` | `51a74961c` | ADR-0490 | landed |
+| 24 | Worth | 更正 ARCHITECTURE 的 vitest 假集合与长任务说明 | `c6ce9d311` | ADR-0491 | landed |
+| 25 | Speculative | 时刻文案统一走 `clockOf` / `clockStampOf` | `2e24a7083` | ADR-0492 | landed |
+| 26 | Speculative | `JsonSchemaProblem` 文案统一走 `problemSentenceOf` | `b831f79f6` | ADR-0493 | landed |
+| 27 | Speculative | claim 阻塞规则统一走 `claimBlockOf` | `632246b3d` | ADR-0494 | landed |
+| 28 | Speculative | 清理无引用导出并加 selfcheck 判据 | `80115df1c` | ADR-0495 | landed |
+| 29 | Speculative | 进页补探收进 `useProbeOnEnter` | `d81979c2e` | ADR-0496 | landed |
+| 30 | Speculative | 删除 `SegmentedTabsSm` 过期强转 | `bf68efa87` | ADR-0497 | landed |
+| 31 | Speculative | opencli-status 频道版本改走 `channelVersionOf` | `a84373e58` | ADR-0498 | landed |
+| 32 | Speculative | 散落同体小函数与同句守卫收进各自 owner | `493b199f4` | ADR-0499 | landed |
+| 33 | Speculative | 浏览器扩展 manifest 版本读取收进 shared | `6e10fa45b` | ADR-0500 | landed |
+| 34 | Speculative | facts 路由映射改用协议常量 | `8e7bdd356` | ADR-0501 | landed |
+| 35 | Speculative | 市场需更新工作台信号改认 `MarketNotice` 枚举 | `6b9eed9e8` | ADR-0502 | landed |
+| 36 | Speculative | 工作区稳定短键统一走 `workspaceKey` | `d9ac26cde` | ADR-0503 | landed |
+| 37 | Speculative | e2e 等待、提示监听与欢迎关闭收敛到 verify | `a9cba8327` | ADR-0504 | landed |
+| 38 | Speculative | shared 目标拆解与展示名统一走 market-shared-target | `dc2511d9a` | ADR-0505 | landed |
+| 39 | Speculative | vitest 适配器回填按 fallback 自有键 | `190fb35c9` | ADR-0506 | landed |
 
-收尾复核：17 条合计 17 个独立提交；每条都曾在冻结树上通过完整 `pnpm run check`（04 / 09 / 15 日志分别在 `/tmp/gate-04.log`、`/tmp/gate-09d.log`、`/tmp/gate-15c.log`）；最终 HEAD `62a09b98f` 上 `git status --short` 为空、核心 selfcheck 222/222、module-tools selfcheck 167/167、重复代码 4.65% 无新增克隆、`check:release-artifacts` 720 份产物通过。
+### 9.1 收尾核对
 
-### 9.2 Worth（逐条有结论：landed 或 closed）
-
-| id | 主题 | status | 结论 / commit / 理由 |
-|---|---|---|---|
-| 18 | 同形接口第三波（7 对） | landed | `9db2fefb0`：每对确认一个 owner，另一侧改为 `export type` 别名；`PluginCatalogOptions` 保持反向窄化以避开包内环依赖 |
-| 19 | 页面可见性监听收成一个模块 | landed | `8a9773b28`：新增 `kernel/client/visibility.ts`（`visible` / `subscribe`），四处监听改用它并补测试 |
-| 20 | 录制阶段 `PHASE_WORD` 两份 | landed | `c345eca8a`：词表只留 `diy-record-act` 一处 owner |
-| 21 | `cordis.patch.yml` 路径单一 owner | landed | `5d9c1b47c`：路径拼接收进 `patchFilePathOf` |
-| 22 | 市场行：一份事实、三套状态词表 | closed | ADR-0301 明确行判定、等级、展示三层分开；三套词表语义不同，合并会推翻该非目标，保留分层 |
-| 23 | 市场行 WeakMap 种子 finalize | closed | 与 ADR-0203（行句柄保留私有 WeakMap 种子）直接冲突；本轮不重开该 ADR，维持现状 |
-| 24 | 宿主启动胶水进 ctx 闭包 | closed | 三个文件均已按域归位且无跨层引用；再拆纯函数只移动代码不改依赖方向，投入产出不成立，关闭 |
-| 25 | 启动检查 26 键匿名选项袋 | closed | `provisionNpm` 读取为零但选项仍由探测侧按需注入；收窄需重排 preflight 端口契约，非本轮债，关闭并注明后续随探测契约一起处理 |
-| 26 | `workbench:self` 与自更新目标判定重复 | landed | `1fd336f14`：目标值与谓词收进 `market-activity` 契约 |
-| 27 | 侧栏折叠全局类名广播 | landed | `24e2c9713`：折叠/根/右栏改为 `data-wb-*` 属性，样式与 DIY 探测改读属性 |
-| 28 | 共享 HTTP 运行时宽而浅枢纽 | closed | `http.ts` 的 17 个导出都是路由注册入口，拆三模块只改文件边界、不改注册模型；M03 行数达标，关闭 |
-| 29 | 页面响应规格契约与探测两份 | closed | 与 ADR 已登记「PlanStepResponse / PageResponseSpec 先别硬并」一致；探测侧需宽松 string 以兼容第三方页面，保留两份 |
-| 30 | `installed-module.ts` 六概念混住 | closed | 475 行在 M03 上限内，导出均被宿主与自检引用（仅测试调的 3 个导出已在本轮前清理）；关闭 |
-| 31 | ARCHITECTURE owner 表旧 rightbar 路径 | landed | `cbe7cf96c`：18 处路径改 market，并加 `arch-paths` 文档事实守卫 |
-| 32 | 设置行乐观覆盖四份手写 | landed | `c175b3e7d`：收进 `useOptimisticWrite` |
-| 33 | 工具家族表 Runtime unknown 强转 | landed | `074135c9f`：`defineFamily` 在构造处对齐，强转删除 |
-| 34 | 路由表不拥有路径到载荷 | closed | ADR-0214 §5 明确路由不与载荷配对；强行建配对表会推翻该决定，关闭 |
-| 35 | `pnpm-workspace.yaml` 负责方 | closed | 6 处读取服务于安装审批/子依赖/发布年龄/版本目录，各自需要不同字段；已收敛到少数纯读函数，单独建 module 收益不足，关闭 |
-| 36 | 工坊骨架工具链版本表手抄 | closed | 版本表由 `workshop-generation` 测试钉住与 `core/package.json` 一致，机械化守卫已在；把手抄改注入不降风险，关闭 |
-| 37 | 发布判据 `release.mjs` 1245 行 | closed | 该文件在 module-tools 的 selfcheck 脚本目录，非出货源码、不受 M03 约束；拆分会打散同批用例夹具，关闭 |
-| 38 | `design-docs.mjs` 生成与判据两半 | closed | 生成与判据共用同一份版式常量，拆分需跨文件导出内部表；当前测试已覆盖，关闭 |
-| 39 | 录制阶段同步 page → store 两份 | closed | 两份分别服务「录制工具即时写」与「监听轮询」，触发时机与节流不同；统一 `syncFromPage` 会引入共享可变状态，关闭 |
-| 40 | 启动闸门 `gate-dom` 缺节点描述测试 | closed | `gate-dom` 只做 DOM 绑定且由闸门集成测试整体覆盖；单测需引入 DOM 夹具，收益低于维护成本，关闭 |
-| 50 | 自更新轮询计时器改走 timers 接缝并补防回流守卫 | landed | `5f4fe5a86`：`useSelfUpdateBusyRefresh` 加可注入 timers；新增 selfcheck 判据 `timers-seam`；`createManualTimers` 周期任务保持句柄稳定 |
-| 51 | DIY 工具的 unit 参数与解析提示唯一 owner | landed | `deee07db6`：新增 `diy-unit-param`，show / install / build / gate / publish 共用；拆掉 `unitToolOf`；`diy` 目录登记 S27 例外 |
-| 52 | 同形接口第四波（9 对） | landed | `104a0994c`：每对确认 owner，另一侧改为 `export type` 别名（旧名旧路径不变）；`workbench-check` 的私有 `CheckState` 删除直用 `VersionsCheck` |
-
-### 9.3 Speculative（全部 closed，不排期）
-
-| id | 主题 | status | 结论 |
-|---|---|---|---|
-| 41 | 散落小同文（cacheFlag / envValue / ENOENT 清理） | closed | 三处各 3–7 行且分属不同包，抽出会增加跨包导出；按 Speculative 关闭 |
-| 42 | 工具输出文本渲染两份 | closed | 宿主与面板两份面向不同输入结构（工具结果对象 / 面板投影），不合并 |
-| 43 | @ 引用回填重试循环 | closed | 低覆盖但逻辑简单、无外部调用方；保留现状 |
-| 44 | 旧审批口径与 writeTool 文本解析 | closed | 旧路 `writeApprovalOf` 已登记 1.9.0 删除窗口，随窗口一并移除，不单独收敛 |
-| 45 | kit 与 primitives 的 `--file / --files` 判据 | closed | 两份提示文本随各自判据表走，文案由仓内词表门禁约束，可接受 |
-| 46 | relativeTime 四兄弟两套分档 | closed | 分档差异对应不同展示面（时间线 / 卡片 / 详注），按 Speculative 关闭 |
-| 47 | 覆盖率门禁看不到 core 一半源码 | closed | 排除清单是有意为之（视图/组件/钩子由集成测试覆盖），改动需重排覆盖率门禁，不属本轮债 |
-| 48 | React 订阅接缝 35 处 direct useSyncExternalStore | closed | 五种 store 形状尚未稳定，提前统一抽象会固化错误边界；保留现状 |
-| 53 | pending 的 requestIds 归一 | landed | `7dee44c03`：`pendingRequestIdsOf` 统一三处（requestIds 非空优先，否则回退单条 requestId，否则空数组）；补五类用例 |
-
-### 9.4 增量复扫结论
-
-按第 1、2、8 节在当前 HEAD `8a9773b28` 复核：Strong 17 条与 Worth 18–40 均已落地或给出关闭结论，Speculative 41–48 全部 closed，台账无 open 项。当前源码复核：`host-internal` 顶级项 19 / arch 上限 20；arch 守卫 88/128 规则全绿（此前一次失败仅因新增 `visibility.ts` 缺同名测试，补齐后通过）；全仓代码零注释与 M03 行数门禁通过；重复代码门禁无新增克隆；文档事实 7 管理块 / 16 条断言全绿。基于新 HEAD 的抽样未发现新的 Strong 候选。本批满足第 8 节收尾判据，后续深化从本台账与当前 owner 表出发。
+- 旧路清零：39 条候选涉及的旧 helper、旧副本、手抄名单与旧导出均已在同一条提交内删除或改为别名；后续由对应 selfcheck / 契约测试 / barrel 生成器守住。
+- 门禁：每条候选各自通过完整 `pnpm run check` 20 步（日志 `/tmp/gate-01.log` … `/tmp/gate-39.log` 同批记录），跑前跑后 `git status --short` 一致；收尾 docs 提交前在冻结树上再次通过完整门禁。
+- ADR：private-docs `docs/adr/0468-*` … `0506-*` 共 39 份，与候选编号一一对应。
+- 增量复扫：本批候选来自最近十个审查会话报告汇总；收尾登记后下一轮扫描从本台账与当前 owner 表出发。
