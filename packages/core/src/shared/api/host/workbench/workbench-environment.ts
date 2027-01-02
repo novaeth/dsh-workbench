@@ -1,10 +1,17 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { hostSurface } from '@dsh-workbench/shared/host-internal/platform';
-import { registerPromptText } from '../prompt/prompt-section';
+import { registerPromptSection } from '../prompt/prompt-section';
 
 export const ENVIRONMENT_SECTION = 'workbench:environment';
 
 export const ENVIRONMENT_ORDER = 702;
+
+const ENVIRONMENT_PROMPT_BASE = {
+  name: ENVIRONMENT_SECTION,
+  order: ENVIRONMENT_ORDER,
+  absent: '这个 dsh 没有 systemPrompt 服务：工作台运行环境不进系统提示词',
+  failed: '注册工作台运行环境提示词段失败',
+};
 
 const DESKTOP_TEXT =
   'This workbench runs in DeepSeek Harness Desktop. Page debugging and the console-log family do not exist here; ' +
@@ -26,13 +33,9 @@ export function registerWorkbenchEnvironment(
   ctx: DshHostContext,
   isChild: (sessionId: string) => boolean,
 ): () => void {
-  return registerPromptText(
-    ctx,
+  return registerPromptSection(ctx, {
+    ...ENVIRONMENT_PROMPT_BASE,
+    text: environmentTextOf(hostSurface().deployment),
     isChild,
-    ENVIRONMENT_SECTION,
-    ENVIRONMENT_ORDER,
-    environmentTextOf(hostSurface().deployment),
-    '这个 dsh 没有 systemPrompt 服务：工作台运行环境不进系统提示词',
-    '注册工作台运行环境提示词段失败',
-  );
+  });
 }

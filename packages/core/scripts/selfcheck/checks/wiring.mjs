@@ -7,7 +7,6 @@ const HOST_EFFECT_EXCEPTIONS = new Set([
   'registerBridgeTool',
   'registerDiyPreset',
   'registerPromptSection',
-  'registerPromptText',
   'registeredToolNames',
   'registeredWorkspacePathOf',
 ]);

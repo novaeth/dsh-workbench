@@ -1,7 +1,7 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
-import { registerPromptText } from '@/shared/api/host/prompt/prompt-section';
+import { registerPromptSection } from '@/shared/api/host/prompt/prompt-section';
 import { flowPacksOf, stepGuidanceFor } from './step-guidance';
 
 export const DIY_FLOW_SECTION = 'workbench:diy-flow';
@@ -34,6 +34,14 @@ export const DIY_FLOW_TEXT =
 
 const DIY_FLOW_ORDER = 701;
 
+const DIY_FLOW_PROMPT_BASE = {
+  name: DIY_FLOW_SECTION,
+  order: DIY_FLOW_ORDER,
+  text: DIY_FLOW_TEXT,
+  absent: '这个 dsh 没有 systemPrompt 服务：DIY 流程入口不进系统提示词',
+  failed: '注册 DIY 流程提示词段失败',
+};
+
 const DIY_FLOW_VISIBLE = (scope: ToolScopeContext | null): boolean =>
   scope !== null && scope.preset === DIY_PRESET_ID;
 
@@ -41,5 +49,9 @@ export function registerDiyFlowPrompt(
   ctx: DshHostContext,
   isChild: (sessionId: string) => boolean,
 ): () => void {
-  return registerPromptText(ctx, isChild, DIY_FLOW_SECTION, DIY_FLOW_ORDER, DIY_FLOW_TEXT, '这个 dsh 没有 systemPrompt 服务：DIY 流程入口不进系统提示词', '注册 DIY 流程提示词段失败', DIY_FLOW_VISIBLE);
+  return registerPromptSection(ctx, {
+    ...DIY_FLOW_PROMPT_BASE,
+    isChild,
+    visible: DIY_FLOW_VISIBLE,
+  });
 }
