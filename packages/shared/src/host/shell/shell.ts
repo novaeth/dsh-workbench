@@ -2,7 +2,7 @@ import type { DshShell, DshShellSandboxPolicy } from '../../api/dsh.js';
 
 export type { DshShellSandboxPolicy };
 import { GIT_TIMEOUT_MS } from '../../config/constants.js';
-import { systemTimers } from '../../lib/timers.js';
+import { withinTimeout } from '../../lib/timers.js';
 
 export interface ShellSandboxFacts {
   readonly mode?: string | undefined;
@@ -38,18 +38,6 @@ function stalledResult(): ShellResult {
   };
 }
 
-async function settleWithin<T>(work: Promise<T>, limitMs: number): Promise<T | null> {
-  let timer: unknown | undefined;
-  const guard = new Promise<null>((resolve) => {
-    timer = systemTimers.setTimeout(() => resolve(null), limitMs);
-  });
-  try {
-    return await Promise.race([work, guard]);
-  } finally {
-    if (timer !== undefined) systemTimers.clearTimeout(timer);
-  }
-}
-
 export async function runShell(
   shell: DshShell,
   command: string,
@@ -65,16 +53,16 @@ export async function runShell(
 
   const spec = shell.resolve({
     command,
-    ...(workdir === undefined ? {} : { workdir }),
     timeoutMs,
-    onExpiry: 'kill',
-    stdoutMaxBytes: DEFAULT_MAX_BYTES,
+    ...(workdir === undefined ? {} : { workdir }),
     ...(signal === undefined ? {} : { signal }),
     ...(env === undefined ? {} : { env }),
     ...(sandboxPolicy === undefined ? {} : { sandboxPolicy }),
+    onExpiry: 'kill',
+    stdoutMaxBytes: DEFAULT_MAX_BYTES,
   });
 
-  const settled = await settleWithin(
+  const settled = await withinTimeout(
     (async (): Promise<ShellResult> => {
       const execution = await shell.execute(spec);
       const result = await execution.result();

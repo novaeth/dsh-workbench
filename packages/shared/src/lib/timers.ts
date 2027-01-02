@@ -57,3 +57,26 @@ export function cancelTimer(slot: TimerSlot, clear: (handle: unknown) => void): 
   slot.handle = undefined;
   clear(handle);
 }
+
+export async function withinTimeout<T>(
+  work: T | Promise<T>,
+  ms: number,
+  options: { readonly timers?: TimerFns; readonly onTimeout?: () => void } = {},
+): Promise<T | null> {
+  const timers = options.timers ?? systemTimers;
+  let timer: unknown | undefined;
+  let expired = false;
+  const guard = new Promise<null>((resolve) => {
+    timer = timers.setTimeout(() => {
+      expired = true;
+      resolve(null);
+    }, ms);
+  });
+  try {
+    const result = await Promise.race([Promise.resolve(work), guard]);
+    if (expired) options.onTimeout?.();
+    return result;
+  } finally {
+    if (timer !== undefined) timers.clearTimeout(timer);
+  }
+}

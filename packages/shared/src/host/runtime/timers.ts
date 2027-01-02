@@ -3,6 +3,7 @@ export {
   cancelTimer,
   createTimerSlot,
   systemTimers,
+  withinTimeout,
   type ClockTimerFns,
   type IntervalTimerFns,
   type TimerFns,

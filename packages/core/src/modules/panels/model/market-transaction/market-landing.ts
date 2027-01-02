@@ -2,7 +2,7 @@ import { epochOf } from '@dsh-workbench/shared/lib/time';
 import { createLifetime } from '@dsh-workbench/shared/host';
 import { randomUUID } from 'node:crypto';
 import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
-import { isNewerVersion, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
+import { isNewerVersion, systemTimers, withinTimeout, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,
@@ -127,23 +127,13 @@ interface PendingRead<T> {
   readonly controller: AbortController;
 }
 
-function withTimeout<T>(work: Promise<T>, ms: number, controller: AbortController, clock: ClockTimerFns): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = clock.setTimeout(() => {
-      controller.abort();
-      reject(new Error('market read timeout'));
-    }, ms);
-    work.then(
-      (value) => {
-        clock.clearTimeout(timer);
-        resolve(value);
-      },
-      (error: unknown) => {
-        clock.clearTimeout(timer);
-        reject(error);
-      },
-    );
+async function withTimeout<T>(work: Promise<T>, ms: number, controller: AbortController, clock: ClockTimerFns): Promise<T> {
+  const outcome = await withinTimeout(work, ms, {
+    timers: clock,
+    onTimeout: () => controller.abort(),
   });
+  if (outcome === null) throw new Error('market read timeout');
+  return outcome;
 }
 
 function completePending<T>(created: PendingRead<T>, release: () => void): void {

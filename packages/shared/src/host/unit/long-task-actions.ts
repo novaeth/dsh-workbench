@@ -6,7 +6,7 @@ import {
 import type { HumanWaitProbeResult } from '../../contract/long-task/wait.js';
 import type { LongTaskStage, LongTaskStageWait } from '../../contract/long-task/tree.js';
 import type { LongTaskTreeRuns } from './long-task-host.js';
-import { systemTimers } from '../../lib/timers.js';
+import { withinTimeout } from '../../lib/timers.js';
 
 type LongTaskWaitFailure =
   | { readonly kind: 'missing-id' }
@@ -61,21 +61,6 @@ function recheckCapOf(wait: LongTaskStageWait): number {
   return Math.max(500, Math.min(5000, wait.timeoutMs - 250));
 }
 
-async function probeWithin(
-  probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult>,
-  capMs: number,
-): Promise<HumanWaitProbeResult | null> {
-  let timer: unknown | undefined;
-  try {
-    const timeout = new Promise<null>((resolve) => {
-      timer = systemTimers.setTimeout(() => resolve(null), capMs);
-    });
-    return await Promise.race([Promise.resolve(probe), timeout]);
-  } finally {
-    if (timer !== undefined) systemTimers.clearTimeout(timer);
-  }
-}
-
 function probeStartOf(
   runs: LongTaskTreeRuns,
   id: string,
@@ -93,7 +78,7 @@ async function probeResultOf(
   capMs: number,
 ): Promise<{ readonly ok: true; readonly result: HumanWaitProbeResult | null } | { readonly ok: false }> {
   try {
-    return { ok: true, result: await probeWithin(probe, capMs) };
+    return { ok: true, result: await withinTimeout(probe, capMs) };
   } catch {
     return { ok: false };
   }

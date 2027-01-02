@@ -1,4 +1,4 @@
-import { messageOf, logLineOf } from '@dsh-workbench/shared';
+import { messageOf, logLineOf, withinTimeout } from '@dsh-workbench/shared';
 import type { UnitManifest, UnitManifestsPayload } from '@dsh-workbench/shared';
 import { browserTimers, createStore, type TimerFns } from '@/kernel/client/store-kit';
 
@@ -99,14 +99,12 @@ export function createUnitManifests(options: UnitManifestsOptions): UnitManifest
     }
     inFlight = true;
     const controller = new AbortController();
-    let timer: unknown;
     try {
-      const timedOut = new Promise<'timeout'>((resolve) => {
-        timer = timers.setTimeout(() => resolve('timeout'), timeoutMs);
+      const outcome = await withinTimeout(options.readManifests(controller.signal), timeoutMs, {
+        timers,
+        onTimeout: () => controller.abort(),
       });
-      const outcome = await Promise.race([options.readManifests(controller.signal), timedOut]);
-      if (outcome === 'timeout') {
-        controller.abort();
+      if (outcome === null) {
         reportProblem({ kind: 'timeout', message: options.timeoutText(timeoutMs) });
         return;
       }
@@ -124,7 +122,6 @@ export function createUnitManifests(options: UnitManifestsOptions): UnitManifest
         message: messageOf(error),
       });
     } finally {
-      if (timer !== undefined) timers.clearTimeout(timer);
       inFlight = false;
       if (queued) {
         queued = false;
