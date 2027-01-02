@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { boundToolOutput } from '../tool/tool-output-policy';
-import { installToolResultEffects, provideToolNames } from '../tool/tool-result-effects';
+import { provideToolNames, toolResultEffectsOf } from '../tool/tool-result-effects';
 
 const exec = { name: 'workbench_demo_list', callId: 'c1', agent: { session: { id: 's1' } } };
 const long = Array.from({ length: 20000 }, () => '中').join('');
@@ -110,13 +110,15 @@ function install(store: unknown) {
   const { ctx, listeners } = recordingCtx(store);
   const toolNames = provideToolNames(ctx);
   toolNames.add('workbench_demo_list');
-  installToolResultEffects(ctx, {
-    toolNames,
-    unitsOfTool: () => new Map(),
-    declaredFactsOf: () => undefined,
-    facts: { bump: vi.fn() } as never,
-    factsOfUnit: () => [],
-  });
+  ctx.effect(() =>
+    toolResultEffectsOf(ctx, {
+      toolNames,
+      unitsOfTool: () => new Map(),
+      declaredFactsOf: () => undefined,
+      facts: { bump: vi.fn() } as never,
+      factsOfUnit: () => [],
+    }),
+  );
   return listeners.at(-1) as PostExecute;
 }
 

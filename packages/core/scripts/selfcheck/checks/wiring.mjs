@@ -3,7 +3,6 @@ import { appHostSource, pkg, read, sourceIndex, walk } from '../lib.mjs';
 const HOST_EFFECT_EXCEPTIONS = new Set([
   'installLogDir',
   'installRunLogStore',
-  'installToolResultEffects',
   'installedBuildTargets',
   'registerBridgeTool',
   'registerDiyPreset',

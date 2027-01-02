@@ -1,7 +1,6 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { FactLog, ToolUnit, UnitCall } from '@dsh-workbench/shared/host-internal/unit';
 import { looseRecordOf } from '@dsh-workbench/shared/host-internal/guards';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { wroteNow } from '@dsh-workbench/shared/host-internal/unit';
 import { TOOL_NAMES_SERVICE, createToolNameLedger, type ToolNameLedger } from '@/kernel/host/tool-output-budget';
 import { boundToolOutput } from '@/shared/api/host/tool/tool-output-policy';
@@ -52,8 +51,4 @@ export function toolResultEffectsOf(ctx: DshHostContext, deps: ToolResultEffectD
     offFacts?.();
     offBudget?.();
   };
-}
-
-export function installToolResultEffects(ctx: DshHostContext, deps: ToolResultEffectDeps): void {
-  ctx.effect(() => toolResultEffectsOf(ctx, deps), `${PLUGIN_ID}: 工具结果（事实归属 + 输出预算）`);
 }
