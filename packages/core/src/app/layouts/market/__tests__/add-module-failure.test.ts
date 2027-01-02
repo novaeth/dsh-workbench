@@ -3,17 +3,21 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries, zh } from '@dsh-workbench/shared';
 
-import { RESTART_REASONS, type BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import {
+  RESTART_REASONS,
+  type BundleChange,
+  type BundleSupplyState,
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   failureReason,
   failureReasonKey,
   problemKey,
   restartWhy,
   restartWhyKey,
-  resultKindOf,
   supplyCauseKey,
   supplyKey,
 } from '../add/add-module-failure';
+import { addModuleResultKindOf } from '../add/add-module-outcome';
 
 const t = translateStubOf(zh);
 
@@ -88,8 +92,8 @@ describe('添加模块浮层：失败原因与结果话术', () => {
 
 
   it('★ 装完那句话按结果分档：插件这一档排在"要重启"前面，永远不说重启', () => {
-    const at = (application: string, supplyState = 'no-needs', plugin = false): string =>
-      resultKindOf({
+    const at = (application: string, supplyState: BundleSupplyState = 'no-needs', plugin = false): string =>
+      addModuleResultKindOf({
         change: change({ application: application as BundleChange['application'] }),
         supplyState,
         plugin,
@@ -180,7 +184,7 @@ describe('添加模块浮层：失败原因与结果话术', () => {
 
   it('结果分类：overridden 单独一类', () => {
     expect(
-      resultKindOf({
+      addModuleResultKindOf({
         change: change({ application: 'overridden' }),
         supplyState: 'installed',
         plugin: false,

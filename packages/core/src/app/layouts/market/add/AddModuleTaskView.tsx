@@ -138,6 +138,65 @@ function AddModuleTaskFooter({
   );
 }
 
+function closeActionOf(
+  task: MarketAddTask,
+  t: Translate,
+  onClear: () => void,
+  onClose: () => void,
+): () => void {
+  if (task.phase !== 'installing') {
+    return () => {
+      onClear();
+      onClose();
+    };
+  }
+  return () => {
+    const name = task.name;
+    pushMarketToast(
+      name === undefined
+        ? t('panels.market.add.backgroundToastNoName')
+        : t('panels.market.add.backgroundToast', { name }),
+      'progress',
+    );
+    onClose();
+  };
+}
+
+function retryActionOf(task: MarketAddTask, state: AddModuleState, onClear: () => void): () => void {
+  return () => {
+    const target = targetOf(task);
+    onClear();
+    state.install([], target);
+  };
+}
+
+function approveActionOf(task: MarketAddTask, state: AddModuleState, onClear: () => void): () => void {
+  return () => {
+    const target = targetOf(task);
+    const approved = flowOf(task).builds;
+    onClear();
+    state.install(approved, target);
+  };
+}
+
+function retryDepsActionOf(task: MarketAddTask, state: AddModuleState): () => void {
+  return () => {
+    const unit = task.outcome?.module.unit;
+    state.retryDeps({
+      ...(unit === undefined ? {} : { unit }),
+      requestId: task.requestId,
+    });
+  };
+}
+
+function reopenActionOf(task: MarketAddTask, state: AddModuleState, onClear: () => void): () => void {
+  return () => {
+    state.setSpec(task.spec);
+    onClear();
+    state.edit();
+  };
+}
+
 export function AddModuleTaskModal({
   t,
   task,
@@ -151,46 +210,7 @@ export function AddModuleTaskModal({
   readonly onClear: () => void;
   readonly onClose: () => void;
 }) {
-  const closeTask = (): void => {
-    onClear();
-    onClose();
-  };
-  const close =
-    task.phase === 'installing'
-      ? (): void => {
-          const name = task.name;
-          pushMarketToast(
-            name === undefined
-              ? t('panels.market.add.backgroundToastNoName')
-              : t('panels.market.add.backgroundToast', { name }),
-            'progress',
-          );
-          onClose();
-        }
-      : closeTask;
-  const retryTask = (): void => {
-    const target = targetOf(task);
-    onClear();
-    state.install([], target);
-  };
-  const approveTask = (): void => {
-    const target = targetOf(task);
-    const approved = flowOf(task).builds;
-    onClear();
-    state.install(approved, target);
-  };
-  const retryTaskDeps = (): void => {
-    const unit = task.outcome?.module.unit;
-    state.retryDeps({
-      ...(unit === undefined ? {} : { unit }),
-      requestId: task.requestId,
-    });
-  };
-  const reopenWizard = (): void => {
-    state.setSpec(task.spec);
-    onClear();
-    state.edit();
-  };
+  const close = closeActionOf(task, t, onClear, onClose);
   return (
     <AddModuleModal
       t={t}
@@ -203,10 +223,10 @@ export function AddModuleTaskModal({
           task={task}
           state={state}
           onClose={close}
-          onRetry={retryTask}
-          onApprove={approveTask}
-          onReopen={reopenWizard}
-          onRetryDeps={retryTaskDeps}
+          onRetry={retryActionOf(task, state, onClear)}
+          onApprove={approveActionOf(task, state, onClear)}
+          onReopen={reopenActionOf(task, state, onClear)}
+          onRetryDeps={retryDepsActionOf(task, state)}
         />
       }
     >

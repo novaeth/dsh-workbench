@@ -6,39 +6,7 @@ import type {
   RestartReason,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostActionKey, hostRequirementParams } from '../../host-requirement';
-import { marketWriteResultOf, type MarketWriteKind } from '../market-write-result';
-
-export type AddModuleResultKind =
-  | 'plugin'
-  | 'failed'
-  | 'cancelled'
-  | 'overridden'
-  | 'restart'
-  | 'took-effect'
-  | 'supply-failed'
-  | 'quiet';
-
-const RESULT_KIND_OF: Readonly<Record<MarketWriteKind, AddModuleResultKind>> = {
-  effective: 'took-effect',
-  partial: 'supply-failed',
-  written: 'restart',
-  overridden: 'overridden',
-  failed: 'failed',
-  cancelled: 'cancelled',
-  'not-a-module': 'quiet',
-};
-
-export function resultKindOf(input: {
-  readonly change: Pick<BundleChange, 'application'> & { readonly stage?: BundleChange['stage'] | undefined };
-  readonly supplyState: string;
-  readonly plugin: boolean;
-}): AddModuleResultKind {
-  if (input.plugin) return 'plugin';
-  const supply =
-    input.supplyState === 'not-a-module' || input.supplyState === 'failed' ? input.supplyState : undefined;
-  const kind = marketWriteResultOf(input.change, supply).kind;
-  return RESULT_KIND_OF[kind];
-}
+export { addModuleResultKindOf as resultKindOf } from './add-module-outcome';
 
 const PROBLEM_KEYS: Readonly<Record<BundleInspectProblem, string>> = {
   'invalid-spec': 'panels.market.add.problemInvalid',

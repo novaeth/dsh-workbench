@@ -1,6 +1,6 @@
 import type { BundleChange, BundleSupplyPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketAddTaskPhase } from '../market-detail/market-add-task-types';
-import { marketWriteResultOf } from '../market-write-result';
+import { addModuleFlowFlagsOf, addModuleOutcomeOf } from './add-module-outcome';
 
 export type AddModuleTaskPhase = MarketAddTaskPhase;
 
@@ -55,37 +55,33 @@ export function addModuleBuildsOf(input: {
   ];
 }
 
+function resultActionsOf(input: {
+  readonly result: boolean;
+  readonly notModule: boolean;
+  readonly builds: readonly string[];
+  readonly failed: boolean;
+  readonly partial: boolean;
+}): AddModuleResultAction[] {
+  if (!input.result) return [];
+  const actions: AddModuleResultAction[] = [];
+  if (input.notModule) actions.push('remove');
+  actions.push('close');
+  if (input.builds.length > 0) actions.push('approve');
+  if (input.failed && input.builds.length === 0) actions.push('changeRegistry', 'retry');
+  if (input.partial && input.builds.length === 0) actions.push('retryDeps');
+  return actions;
+}
+
 export function addModuleFlowViewOf(input: AddModuleFlowInput): AddModuleFlowView {
-  const installing = input.taskPhase === 'installing';
-  const write = input.outcome === null ? null : marketWriteResultOf(input.outcome.change, input.outcome.supply.state);
-  const result = input.taskPhase === 'settled' || input.taskPhase === 'failed';
-  const failed =
-    result &&
-    (input.taskPhase === 'failed' ||
-      input.outcome === null ||
-      write?.kind === 'failed');
-  const overridden = result && write?.kind === 'overridden';
-  const partial = result && !failed && write?.kind === 'partial';
+  const state = addModuleOutcomeOf({ phase: input.taskPhase, outcome: input.outcome });
   const builds = addModuleBuildsOf({ outcome: input.outcome, failureBuilds: input.failureBuilds });
   const notModule = input.outcome?.supply.state === 'not-a-module';
-  const removePkg = input.outcome?.module?.pkg;
-  const actions: AddModuleResultAction[] = [];
-  if (result) {
-    if (notModule) actions.push('remove');
-    actions.push('close');
-    if (builds.length > 0) actions.push('approve');
-    if (failed && builds.length === 0) actions.push('changeRegistry', 'retry');
-    if (partial && builds.length === 0) actions.push('retryDeps');
-  }
+  const flags = addModuleFlowFlagsOf(state);
   return {
-    result,
-    installing,
-    failed,
-    partial,
-    overridden,
+    ...flags,
     notModule,
     builds,
-    removePkg,
-    actions,
+    removePkg: input.outcome?.module?.pkg,
+    actions: resultActionsOf({ ...flags, notModule, builds }),
   };
 }

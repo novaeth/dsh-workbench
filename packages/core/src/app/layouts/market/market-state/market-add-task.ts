@@ -8,13 +8,14 @@ import {
 import {
   newAddTask,
   type MarketAddTask,
+  type MarketAddTaskInput,
   type MarketAddTaskLedger,
   type MarketAddTaskOutcome,
   type MarketAddTaskSeed,
   type MarketAddTaskTexts,
 } from '../market-detail/market-add-task-types';
 import type { MarketToastKind } from './market-toast';
-import { marketWriteResultOf } from '../market-write-result';
+import { addModuleOutcomeOf, addModuleToastOf, type AddModuleOutcomeState } from '../add/add-module-outcome';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
 import { createLifetime, createListeners } from '@/kernel/client/store-kit';
 
@@ -57,6 +58,55 @@ function settledOf(payload: MarketActionPayload): boolean {
   return payload.entry?.status === 'succeeded';
 }
 
+function holdAddPending(task: MarketAddTask | null): void {
+  if (task === null) return;
+  const pending = marketTransientFacts().pending;
+  if (pending !== null) return;
+  setMarketPending({
+    id: `spec:${task.spec}`,
+    action: 'install',
+    since: task.since,
+    requestId: task.requestId,
+    label: task.name ?? task.spec,
+  });
+}
+
+function dropAddPending(task: MarketAddTask | null): void {
+  const pending = marketTransientFacts().pending;
+  if (pending === null || task === null) return;
+  if (pending.requestId === task.requestId) setMarketPending(null);
+}
+
+function textsFrom(input: MarketAddTaskInput): MarketAddTaskTexts {
+  return {
+    done: input.doneText,
+    failed: input.failedText,
+    viewDone: input.viewDoneText ?? input.doneText,
+    partial: input.partialText ?? input.doneText,
+    viewPartial: input.viewPartialText ?? input.viewDoneText ?? input.partialText ?? input.doneText,
+  };
+}
+
+function matchesTask(task: MarketAddTask | null, requestId: string): task is MarketAddTask {
+  return task !== null && task.requestId === requestId;
+}
+
+function matchesInstalling(task: MarketAddTask | null, requestId: string): task is MarketAddTask {
+  return matchesTask(task, requestId) && task.phase === 'installing';
+}
+
+function announceFinished(
+  deps: MarketAddTaskDeps,
+  texts: MarketAddTaskTexts,
+  viewing: boolean,
+  state: AddModuleOutcomeState,
+): void {
+  const toast = addModuleToastOf(state, viewing);
+  if (toast === undefined) return;
+  const warning = toast === 'failed' || toast === 'partial' || toast === 'viewPartial';
+  deps.toast(texts[toast], warning ? 'warning' : undefined);
+}
+
 export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModule {
   let addTask: MarketAddTask | null = null;
   let addTexts: MarketAddTaskTexts | null = null;
@@ -73,28 +123,9 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
     notifyAdd();
   }
 
-  function holdAddPending(): void {
-    if (addTask === null) return;
-    const pending = marketTransientFacts().pending;
-    if (pending !== null) return;
-    setMarketPending({
-      id: `spec:${addTask.spec}`,
-      action: 'install',
-      since: addTask.since,
-      requestId: addTask.requestId,
-      label: addTask.name ?? addTask.spec,
-    });
-  }
-
-  function dropAddPending(): void {
-    const pending = marketTransientFacts().pending;
-    if (pending === null || addTask === null) return;
-    if (pending.requestId === addTask.requestId) setMarketPending(null);
-  }
-
   function clearAddInternal(): void {
     if (addTask === null) return;
-    dropAddPending();
+    dropAddPending(addTask);
     addTexts = null;
     addViewing = false;
     setAddTask(null);
@@ -108,26 +139,12 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
   ): void {
     if (addTask === null) return;
     addTask = { ...addTask, phase, outcome, failure, late };
-    dropAddPending();
+    dropAddPending(addTask);
     notifyAdd();
     deps.refresh();
-    const texts = addTexts;
-    if (texts === null) return;
-    const write = outcome === null ? null : marketWriteResultOf(outcome.change, outcome.supply.state);
-    const cancelled = write?.kind === 'cancelled';
-    const failed = phase === 'failed' || write?.kind === 'failed';
-    const partial = phase === 'settled' && write?.kind === 'partial';
-    if (addViewing) {
-      if (phase === 'settled' && !cancelled && !failed) {
-        deps.toast(partial ? texts.viewPartial : texts.viewDone, partial ? 'warning' : undefined);
-      }
-      return;
+    if (addTexts !== null) {
+      announceFinished(deps, addTexts, addViewing, addModuleOutcomeOf({ phase, outcome }));
     }
-    if (cancelled) return;
-    deps.toast(
-      failed ? texts.failed : partial ? texts.partial : texts.done,
-      failed || partial ? 'warning' : undefined,
-    );
   }
 
   lifetime.onDispose(() => {
@@ -138,16 +155,10 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
   return {
     begin(input) {
       if (lifetime.disposed || (addTask !== null && addTask.phase === 'installing')) return false;
-      addTexts = {
-        done: input.doneText,
-        failed: input.failedText,
-        viewDone: input.viewDoneText ?? input.doneText,
-        partial: input.partialText ?? input.doneText,
-        viewPartial: input.viewPartialText ?? input.viewDoneText ?? input.partialText ?? input.doneText,
-      };
+      addTexts = textsFrom(input);
       addViewing = false;
       setAddTask(newAddTask(input, deps.now()));
-      holdAddPending();
+      holdAddPending(addTask);
       return true;
     },
     adopt(input) {
@@ -155,30 +166,25 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       addTexts = input.texts ?? null;
       addViewing = false;
       setAddTask(newAddTask(input, input.since));
-      holdAddPending();
+      holdAddPending(addTask);
       return true;
     },
     settle(requestId, outcome) {
-      if (addTask === null || addTask.requestId !== requestId || addTask.phase !== 'installing') return;
+      if (!matchesInstalling(addTask, requestId)) return;
       finishAdd('settled', outcome, null, null);
     },
     fail(requestId, failure) {
-      if (addTask === null || addTask.requestId !== requestId || addTask.phase !== 'installing') return;
+      if (!matchesInstalling(addTask, requestId)) return;
       finishAdd('failed', null, failure, null);
     },
     actionFailure(requestId, failure) {
-      if (addTask === null || addTask.requestId !== requestId) return;
+      if (!matchesTask(addTask, requestId)) return;
       if (addTask.actionFailure === failure) return;
       addTask = { ...addTask, actionFailure: failure };
       notifyAdd();
     },
     recoverSupply(requestId, supply) {
-      if (
-        addTask === null ||
-        addTask.requestId !== requestId ||
-        addTask.phase !== 'settled' ||
-        addTask.outcome === null
-      ) {
+      if (!matchesTask(addTask, requestId) || addTask.phase !== 'settled' || addTask.outcome === null) {
         return;
       }
       const outcome = addTask.outcome;
@@ -187,7 +193,7 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       deps.refresh();
     },
     markUnresponsive(requestId) {
-      if (lifetime.disposed || addTask === null || addTask.requestId !== requestId) return;
+      if (lifetime.disposed || !matchesTask(addTask, requestId)) return;
       deps.reconcile();
     },
     clear() {
@@ -204,7 +210,7 @@ export function createMarketAddTask(deps: MarketAddTaskDeps): MarketAddTaskModul
       return addTask !== null && addTask.phase === 'installing' ? addTask.requestId : null;
     },
     acceptAnswer(requestId, answer) {
-      if (addTask === null || addTask.requestId !== requestId || addTask.phase !== 'installing') return false;
+      if (!matchesInstalling(addTask, requestId)) return false;
       if (!answer.ok || answer.payload === undefined) return true;
       const payload = answer.payload;
       if (payload.state === 'in-flight') return false;

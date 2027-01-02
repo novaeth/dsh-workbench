@@ -8,7 +8,9 @@ import {
 } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { MarketAddTask, MarketAddTaskModule } from '../market-state/market-add-task';
-import { marketWriteResultOf } from '../market-write-result';
+import { addModuleStatusOf, type AddTaskStatus } from './add-module-outcome';
+
+export type { AddTaskStatus } from './add-module-outcome';
 
 const AddTaskContext = createContext<MarketAddTaskModule | null>(null);
 
@@ -40,20 +42,8 @@ export interface AddTaskEntry {
   readonly disabled: boolean;
 }
 
-export type AddTaskStatus = 'installing' | 'settled' | 'partial' | 'failed' | 'cancelled' | 'overridden';
-
 export function addTaskStatusOf(task: MarketAddTask): AddTaskStatus {
-  if (task.phase === 'installing') return 'installing';
-  if (task.phase === 'failed') return 'failed';
-  const outcome = task.outcome ?? null;
-  if (outcome !== null) {
-    const kind = marketWriteResultOf(outcome.change, outcome.supply.state).kind;
-    if (kind === 'failed') return 'failed';
-    if (kind === 'cancelled') return 'cancelled';
-    if (kind === 'overridden') return 'overridden';
-    if (kind === 'partial') return 'partial';
-  }
-  return 'settled';
+  return addModuleStatusOf(task);
 }
 
 export function useAddTaskEntry(input: {
