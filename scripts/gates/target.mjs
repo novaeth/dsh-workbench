@@ -37,7 +37,7 @@ const GATES = [
   gate('MOD-C2', '模块不本地重声明协议', pickGate(moduleGates, 'MOD-C2')),
   gate('MOD-C3', '模块契约 import 必须 type-only', Object.assign({}, moduleGates['MOD-C3'])),
   gate('MOD-M1', '模块 model 有配对测试', moduleGates['MOD-M1']),
-  gate('TEST-1', '测试文件住在 __tests__ 目录里', { ...moduleGates['TEST-1'] }),
+  gate('TEST-1', '测试文件住在 __tests__ 目录里并引用父目录源码', { ...moduleGates['TEST-1'] }),
   gate('MOD-L1', '模块 model / messages 不碰宿主与 UI', pickGate(moduleGates, 'MOD-L1')),
   gate('MOD-L2', '模块 components 不碰宿主与 node', moduleGates['MOD-L2']),
   gate('MOD-C4', '模块不依赖外壳源码', { ...moduleGates['MOD-C4'] }),

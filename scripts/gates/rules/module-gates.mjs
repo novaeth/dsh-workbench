@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, posix, relative } from 'node:path';
 import { misplacedTests } from '../../arch/rules/tests-in-folders.mjs';
 import {
   componentImportFindingsOf,
@@ -116,6 +116,49 @@ export function moduleImportSelfTestOf(rel, findingsOf, source, expected) {
   return moduleRel === expected && findingsOf(moduleRel, importsOf(source)).length === 1;
 }
 
+const LAYOUT_TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?(?:\.tpl)?$/;
+
+function layoutParentOf(rel) {
+  const match = /^(packages\/core\/src\/app\/layouts\/[^/]+)\/__tests__\//.exec(rel);
+  return match === null ? undefined : match[1];
+}
+
+function relativeRefsOf(source) {
+  const refs = importsOf(source)
+    .filter((one) => one.spec.startsWith('.'))
+    .map((one) => ({ spec: one.spec, line: one.line }));
+  const pattern = /(?:vi\.mock|vi\.doMock|vi\.importActual|new URL)\(\s*['"](\.[^'"]*)['"]/g;
+  for (const match of source.matchAll(pattern)) {
+    const line = source.slice(0, match.index).split('\n').length;
+    refs.push({ spec: match[1], line });
+  }
+  return refs;
+}
+
+export function residingTestFindingsOf(records) {
+  const findings = [];
+  for (const { rel, source } of records) {
+    if (!LAYOUT_TEST_FILE.test(rel)) continue;
+    const parent = layoutParentOf(rel);
+    if (parent === undefined) continue;
+    const refs = relativeRefsOf(source);
+    if (refs.length === 0) continue;
+    const inside = refs.some((one) => {
+      const target = posix.normalize(posix.join(posix.dirname(rel), one.spec));
+      return target === parent || target.startsWith(`${parent}/`);
+    });
+    if (inside) continue;
+    findings.push({
+      rel,
+      line: refs[0].line,
+      parent,
+      text: `测试寄居：没有 import 父目录下的源码（${parent}）`,
+      hint: '挪到被测域的 __tests__/，相对路径的 import 各退一级',
+    });
+  }
+  return findings;
+}
+
 export const moduleGates = {
   'MOD-C1': withGate(() => {
       const faces = moduleSources().filter((file) => /\/src\/(?:host\.ts|client\.tsx)(?:\.tpl)?$/.test(file));
@@ -161,11 +204,29 @@ export const moduleGates = {
         return missing === 1 && missingModelTests([at('src/model/probe.ts')], tmp).length === 0;
       });
     }),
-  'TEST-1': withGate(() =>
-      verdictOf(misplacedTests(repoFiles()).map((rel) =>
+  'TEST-1': withGate(() => {
+      const files = repoFiles();
+      const findings = misplacedTests(files).map((rel) =>
         finding(rel, 1, '测试文件不在 __tests__ 目录里', '挪进同目录的 __tests__/，相对路径的 import 各退一级'),
-      ), '测试文件都在 __tests__ 里'), () =>
-      misplacedTests(['src/a/b.test.ts', 'src/a/__tests__/b.test.ts']).length === 1),
+      );
+      const layoutTests = files.filter((rel) => layoutParentOf(rel) !== undefined && LAYOUT_TEST_FILE.test(rel));
+      for (const one of residingTestFindingsOf(layoutTests.map((rel) => ({ rel, source: read(join(ROOT, rel)) })))) {
+        findings.push(finding(one.rel, one.line, one.text, one.hint));
+      }
+      return verdictOf(findings, '测试文件都在 __tests__ 里，且引用父目录源码');
+    }, () => {
+      const home = 'packages/core/src/app/layouts/market/__tests__';
+      const records = [
+        { rel: `${home}/away.test.ts`, source: "import { x } from '../../rightbar/x';\n" },
+        { rel: `${home}/own.test.ts`, source: "import { x } from '../market-rows/market-rows';\n" },
+        { rel: `${home}/copy.test.ts`, source: "import { dictionaries } from '@dsh-workbench/shared';\n" },
+        { rel: `${home}/url-away.test.ts`, source: "const css = new URL('../../rightbar/x.css', import.meta.url);\n" },
+        { rel: `${home}/url-own.test.ts`, source: "const base = new URL('../', import.meta.url);\n" },
+      ];
+      const flagged = residingTestFindingsOf(records).map((one) => one.rel.split('/').pop());
+      const misplaced = misplacedTests(['src/a/b.test.ts', 'src/a/__tests__/b.test.ts']).length === 1;
+      return misplaced && flagged.length === 2 && flagged.includes('away.test.ts') && flagged.includes('url-away.test.ts');
+    }),
   'MOD-L1': withGate(() => {
       const findings = moduleImportFindingsOf(modelImportFindingsOf, (imported) =>
         `model import 了 ${imported.spec}`, '纯逻辑只依赖 model / 类型');

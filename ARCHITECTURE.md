@@ -1460,7 +1460,7 @@ pnpm run check:gates:target
 | `WB-A1` | 只有组合根可以 import `adapters-default` / 具体 adapter；与 `check:adapter-defaults` 共用 `scripts/arch/adapter-imports.mjs` 的同一份 TS AST 扫描结论 |
 | `WB-A3` | `shared` / `core` 的非测试源码不出现适配器知识（适配器名、包名、环境变量、清单名、浏览器命令旗标与命令字面量）；浏览器桥、`RuntimeProfile` 与命令面契约承接这些知识 |
 | `SH-A1` | shared 不依赖、不 import adapter / core；`shared/src/adapters` 为空（例外只有三个统一入口模块：`src/host/seam/process.ts` 可用 execa、`src/host/runtime/fs/fs-write.ts` 可用 write-file-atomic、`src/host/runtime/lease.ts` 可用 proper-lockfile —— 它们是统一入口的机制，不是适配器实现） |
-| `TEST-1` | 全仓测试文件都在同目录的 `__tests__/` 下（模板 `.tpl` 也算） |
+| `TEST-1` | 全仓测试文件都在同目录的 `__tests__/` 下（模板 `.tpl` 也算）；`app/layouts/<域>/__tests__/` 的测试只要引用相对路径，就必须至少有一处落在父目录 `<域>/` 下，只 import 别的域的测试算寄居 |
 | `SK-2 / SK-3` | skill 链接与 SKILL.md 索引 |
 | `CHAIN-1/2` | 目标报告入口与并入时机 |
 | `COV-1` | 关键文件覆盖率与棘轮（低于 `packages/core/arch.coverage.json` 即红；基线取 macOS / Linux 的公共下界，向下取整到 0.1，避免 v8 平台差异假红） |
