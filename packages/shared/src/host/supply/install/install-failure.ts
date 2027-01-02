@@ -1,19 +1,14 @@
 import { accessSync, constants, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { InstallFailure, InstallFailureKind } from '../../../contract/readers/command.js';
-import { failureSummaryOf, splitShellLine } from '../../platform/ops/shell-text.js';
+import { failureSummaryOf } from '../../platform/ops/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
+import { installCommandOf, installVerbAt } from './install-command.js';
 
-const TARGET_FLAGS = ['--prefix', '--cache', '--dir', '--store-dir'];
+export { installVerbAt } from './install-command.js';
 
 const AUTH_HINT =
   /err_pnpm_fetch_40[13]|\be40[13]\b|\beneedauth\b|unauthorized|no authorization header was set|forbidden/;
-
-const PACKAGE_MANAGER = /^(?:pnpm|npm)(?:\.c?m?js|\.cmd|\.exe)?$/;
-
-const INSTALL_VERB = /^(?:add|install|i)$/;
-
-const LAUNCHER_TOKENS = 2;
 
 const NPM_PATH = /^npm (?:error|ERR!) path (.+)$/m;
 
@@ -23,28 +18,8 @@ export interface DirFacts {
   readonly writable: boolean;
 }
 
-export function installVerbAt(command: string): number | undefined {
-  const tokens = splitShellLine(command);
-  const limit = Math.min(tokens.length - 1, LAUNCHER_TOKENS + 1);
-  for (let index = 0; index < limit; index += 1) {
-    if (!PACKAGE_MANAGER.test(binNameOf(tokens[index] ?? ''))) continue;
-    return INSTALL_VERB.test((tokens[index + 1] ?? '').toLowerCase()) ? index + 1 : undefined;
-  }
-  return undefined;
-}
-
-function binNameOf(token: string): string {
-  const at = Math.max(token.lastIndexOf('/'), token.lastIndexOf('\\'));
-  return (at >= 0 ? token.slice(at + 1) : token).toLowerCase();
-}
-
 export function installTargets(command: string): string[] {
-  const tokens = splitShellLine(command);
-  const targets: string[] = [];
-  for (let index = 0; index < tokens.length - 1; index += 1) {
-    if (TARGET_FLAGS.includes(tokens[index] ?? '')) targets.push(tokens[index + 1] ?? '');
-  }
-  return targets.filter((target) => target !== '');
+  return [...(installCommandOf(command)?.targets ?? [])];
 }
 
 const FETCH_TARGET = /(?:^|\s)(?:GET|PUT|POST)\s+(https?:\/\/\S+)/gimu;
@@ -60,13 +35,7 @@ export function authSourceOf(output: string, command: string): string | undefine
 }
 
 export function registryIn(command: string): string | undefined {
-  const tokens = splitShellLine(command);
-  for (let index = 0; index < tokens.length - 1; index += 1) {
-    if (tokens[index] !== '--registry') continue;
-    const value = tokens[index + 1] ?? '';
-    if (value !== '') return value;
-  }
-  return undefined;
+  return installCommandOf(command)?.registry;
 }
 
 export function failurePathIn(output: string): string | undefined {

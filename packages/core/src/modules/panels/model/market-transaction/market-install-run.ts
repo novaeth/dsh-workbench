@@ -13,6 +13,7 @@ import { hostInside, removePath, sleep } from '@dsh-workbench/shared/host-intern
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 import {
   diagnoseInstallFailure,
+  installCommandOf,
   installWriteProblem,
   storeMismatchIn,
 } from '@dsh-workbench/shared/host-internal/supply';
@@ -43,9 +44,9 @@ function failureOutputOf(error: unknown): string | undefined {
 }
 
 function dropTargetOf(line: string, root: string): string | undefined {
-  const match = /--dir\s+'([^']+)'/.exec(line);
-  if (match === null) return undefined;
-  const dir = resolve(match[1] ?? '');
+  const configured = installCommandOf(line)?.dir;
+  if (configured === undefined || configured === '') return undefined;
+  const dir = resolve(configured);
   if (!hostInside(root, dir)) return undefined;
   return join(dir, 'node_modules');
 }
@@ -267,38 +268,21 @@ export function profileRepairLine(profileDir: string): string {
   return profileInstallCommand(profileDir, '--force');
 }
 
-interface InstallCommand {
-  readonly before: string;
-  readonly spec: string;
-  readonly preAllow: string;
-  readonly allow: string;
-  readonly postAllow: string;
-}
-
-const DIR = /^(.*?--dir\s+'[^']*'\s+)('[^']*')(.*)$/u;
-
-const ALLOW = /(^|\s)(--allow-build=(?:'[^']*'|\S+))([\s\S]*)$/u;
-
-function parseInstallCommand(line: string): InstallCommand | undefined {
-  const dir = DIR.exec(line);
-  if (dir === null) return undefined;
-  const before = dir[1] ?? '';
-  const spec = dir[2] ?? '';
-  const after = dir[3] ?? '';
-  const allow = ALLOW.exec(after);
-  if (allow === null) return undefined;
-  const preAllow = after.slice(0, allow.index + (allow[1] ?? '').length);
-  const postAllow = allow[3] ?? '';
-  if (postAllow.includes('--allow-build=')) return undefined;
-  return { before, spec, preAllow, allow: allow[2] ?? '', postAllow };
-}
-
 export function mergeInstallCommands(lines: readonly string[]): string | undefined {
   if (lines.length < 2) return undefined;
-  const parsed: InstallCommand[] = [];
+  const parsed = [];
   for (const line of lines) {
-    const entry = parseInstallCommand(line);
-    if (entry === undefined) return undefined;
+    const entry = installCommandOf(line);
+    if (
+      entry === undefined ||
+      entry.verb !== 'add' ||
+      entry.dir === undefined ||
+      entry.dirRaw === undefined ||
+      entry.specs.length === 0 ||
+      entry.allowBuilds.length === 0
+    ) {
+      return undefined;
+    }
     parsed.push(entry);
   }
   const first = parsed[0];
@@ -306,14 +290,24 @@ export function mergeInstallCommands(lines: readonly string[]): string | undefin
   if (
     !parsed.every(
       (entry) =>
-        entry.before === first.before &&
-        entry.preAllow === first.preAllow &&
-        entry.postAllow === first.postAllow,
+        entry.launcherRaw === first.launcherRaw &&
+        entry.dir === first.dir &&
+        entry.dirRaw === first.dirRaw &&
+        entry.registry === first.registry &&
+        entry.trailing === first.trailing &&
+        entry.optionsRaw.length === first.optionsRaw.length &&
+        entry.optionsRaw.every((option, index) => option === first.optionsRaw[index]),
     )
   ) {
     return undefined;
   }
-  const specs = parsed.map((entry) => entry.spec).join(' ');
-  const allows = parsed.map((entry) => entry.allow).join(' ');
-  return `${first.before}${specs}${first.preAllow}${allows}${first.postAllow}`;
+  const parts = [
+    first.launcherRaw,
+    '--dir',
+    first.dirRaw,
+    ...parsed.flatMap((entry) => entry.specsRaw),
+    ...first.optionsRaw,
+    ...parsed.flatMap((entry) => entry.allowBuildsRaw),
+  ];
+  return `${parts.join(' ')}${first.trailing}`;
 }

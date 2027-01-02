@@ -67,6 +67,13 @@ export function pnpmInvocationOf(override: string | undefined): PnpmCommand | un
   return command === undefined || command === '' ? undefined : { command, args };
 }
 
+export function pnpmConfiguredInvocationOf(
+  primary: Readonly<Record<string, string | undefined>>,
+  fallback: Readonly<Record<string, string | undefined>> = {},
+): PnpmCommand | undefined {
+  return pnpmInvocationOf(pnpmOverrideOf(primary) ?? pnpmOverrideOf(fallback));
+}
+
 export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = process.env): PnpmCommand {
   const modules = modulesOf(profileDir);
   const storeDir = typeof modules['storeDir'] === 'string' ? modules['storeDir'].trim() : '';

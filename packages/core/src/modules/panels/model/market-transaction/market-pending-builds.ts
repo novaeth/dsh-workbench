@@ -1,6 +1,6 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host-internal/plugin';
-import { installTargets } from '@dsh-workbench/shared/host-internal/supply';
+import { installCommandOf } from '@dsh-workbench/shared/host-internal/supply';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import {
   approveBuilds,
@@ -28,7 +28,7 @@ export function approvalDirsOf(
 
 export function policyDirOf(command: string | undefined): string | undefined {
   if (command === undefined) return undefined;
-  const [dir] = installTargets(command);
+  const dir = installCommandOf(command)?.dir;
   return dir === undefined || dir.trim() === '' ? undefined : dir.trim();
 }
 

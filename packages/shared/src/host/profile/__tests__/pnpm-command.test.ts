@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   bundledPnpmOf,
+  pnpmConfiguredInvocationOf,
   pnpmInvocationOf,
   pnpmLinePrefixOf,
   pnpmOverrideOf,
@@ -169,5 +170,19 @@ describe('DSH_WB_PNPM 覆盖值唯一出口', () => {
       args: ['/x/pnpm.cjs'],
     });
     expect(pnpmInvocationOf('/opt/pnpm')).toEqual({ command: '/opt/pnpm', args: [] });
+  });
+});
+
+describe('pnpmConfiguredInvocationOf：环境覆盖先 trim，空串回退下一层', () => {
+  it('主环境为空串 / 全空白时回退到下一层，有值且带引号时按共享 argv 拆分', () => {
+    expect(pnpmConfiguredInvocationOf({ DSH_WB_PNPM: '' }, { DSH_WB_PNPM: "'/host/pnpm' '--config' '/x'" })).toEqual({
+      command: '/host/pnpm',
+      args: ['--config', '/x'],
+    });
+    expect(pnpmConfiguredInvocationOf({ DSH_WB_PNPM: '   ' }, { DSH_WB_PNPM: '/fallback/pnpm' })).toEqual({
+      command: '/fallback/pnpm',
+      args: [],
+    });
+    expect(pnpmConfiguredInvocationOf({ DSH_WB_PNPM: '  ' }, { DSH_WB_PNPM: '' })).toBeUndefined();
   });
 });

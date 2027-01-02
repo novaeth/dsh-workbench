@@ -3,8 +3,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import which from 'which';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
-import { splitShellLine } from '@dsh-workbench/shared/host-internal/platform';
-import { pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
+import { pnpmConfiguredInvocationOf } from '@dsh-workbench/shared/host-internal/profile';
 import { appendTextFile, ensureDir, systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 import { createNodeProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import { seedWorkshop, workshopPathsOf } from '@dsh-workbench/shared/host-internal/workspace';
@@ -114,13 +113,10 @@ function pnpmOnPathOf(env) {
   });
 }
 
-function pnpmInvocationOf(context, mergedEnv) {
-  const configured = pnpmOverrideOf({ DSH_WB_PNPM: context.env['DSH_WB_PNPM'] ?? mergedEnv['DSH_WB_PNPM'] });
-  if (configured !== undefined) {
-    const parts = splitShellLine(configured);
-    if (parts.length > 0) {
-      return { file: parts[0], args: [...parts.slice(1), 'install', '--no-frozen-lockfile'] };
-    }
+function pnpmInvocationFor(context, mergedEnv) {
+  const invocation = pnpmConfiguredInvocationOf(context.env, mergedEnv);
+  if (invocation !== undefined) {
+    return { file: invocation.command, args: [...invocation.args, 'install', '--no-frozen-lockfile'] };
   }
   const found = pnpmOnPathOf(mergedEnv);
   if (found === null) {
@@ -147,7 +143,7 @@ function appendInstallOutput(logFile, output) {
 
 async function installWorkshop(context) {
   const mergedEnv = { ...process.env, ...context.env };
-  const command = pnpmInvocationOf(context, mergedEnv);
+  const command = pnpmInvocationFor(context, mergedEnv);
   const spawned = spawnOutcomeOf(createNodeProcessHost(), {
     file: command.file,
     args: command.args,

@@ -1,3 +1,4 @@
+export * from '../host/supply/install/install-command.js';
 export * from '../host/supply/install/install-failure.js';
 export * from '../host/supply/install/installed-module.js';
 export * from '../host/supply/install/installed-sources.js';

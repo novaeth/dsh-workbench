@@ -26,14 +26,23 @@ const ESCAPED_IN_DOUBLE_QUOTES: ReadonlySet<string> = new Set(['"', '\\']);
 
 const ESCAPED_IN_WORD: ReadonlySet<string> = new Set(["'", '"', '\\', ' ', '\t', '\n', '\r']);
 
-export function splitShellLine(line: string): readonly string[] {
-  const words: string[] = [];
+export interface ShellToken {
+  readonly value: string;
+  readonly raw: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+export function splitShellLineTokens(line: string): readonly ShellToken[] {
+  const tokens: ShellToken[] = [];
   let current = '';
   let inWord = false;
   let quote: string | undefined;
+  let start = 0;
+  let end = 0;
   const flush = (): void => {
     if (!inWord) return;
-    words.push(current);
+    tokens.push({ value: current, raw: line.slice(start, end), start, end });
     current = '';
     inWord = false;
   };
@@ -49,28 +58,45 @@ export function splitShellLine(line: string): readonly string[] {
       } else {
         current += char;
       }
+      end = index + 1;
       continue;
     }
     if (char === "'" || char === '"') {
+      if (!inWord) {
+        inWord = true;
+        start = index;
+      }
       quote = char;
-      inWord = true;
+      end = index + 1;
       continue;
     }
     if (char === '\\' && next !== undefined && ESCAPED_IN_WORD.has(next)) {
+      if (!inWord) {
+        inWord = true;
+        start = index;
+      }
       index += 1;
       current += next;
-      inWord = true;
+      end = index + 1;
       continue;
     }
     if (char === ' ' || char === '\t' || char === '\n' || char === '\r') {
       flush();
       continue;
     }
+    if (!inWord) {
+      inWord = true;
+      start = index;
+    }
     current += char;
-    inWord = true;
+    end = index + 1;
   }
   flush();
-  return words;
+  return tokens;
+}
+
+export function splitShellLine(line: string): readonly string[] {
+  return splitShellLineTokens(line).map((token) => token.value);
 }
 
 
