@@ -125,6 +125,8 @@
 
 当前仓库基线（`190fb35c9`，2027-01-02）上，本批 39 条候选已全部按第 4～8 节落地并收尾，工作树干净，收尾冻结树上 `pnpm run check` 20 步全绿；下一轮扫描从本台账与当前 owner 表出发。
 
+2027-01-02 第二批（基线 `09961c44c`）的 38 个主题（B01–B38）也已按同一规范落地并收尾，最终代码 HEAD `6e3e87aae`，工作树干净，收尾文档改动后冻结树上 `pnpm run check` 20 步全绿；下一轮扫描从本台账与当前 owner 表出发。
+
 ## 9. 本批收尾台账（2027-01-02，基线 5f71a8573）
 
 本批 39 条全部 landed：01–08 Strong、09–24 Worth、25–39 Speculative；每条候选一个独立提交、一份独立内部 ADR，提交前均在冻结工作树上通过完整 `pnpm run check`（20 步）。最终 HEAD `190fb35c9`，工作树干净；结构化台账见 `private-docs/.scratch/architecture/2027-01-02-landing-closeout.md`。
@@ -177,3 +179,60 @@
 - 门禁：每条候选各自通过完整 `pnpm run check` 20 步（日志 `/tmp/gate-01.log` … `/tmp/gate-39.log` 同批记录），跑前跑后 `git status --short` 一致；收尾 docs 提交前在冻结树上再次通过完整门禁。
 - ADR：private-docs `docs/adr/0468-*` … `0506-*` 共 39 份，与候选编号一一对应。
 - 增量复扫：本批候选来自最近十个审查会话报告汇总；收尾登记后下一轮扫描从本台账与当前 owner 表出发。
+
+## 10. 第二批收尾台账（2027-01-02，基线 09961c44c）
+
+本批来自十场只读扫描汇总（62 候选 → 39 个主题）：38 个主题全部 landed（Strong 8 / Worth 18 / Speculative 12；B17 并入 B06），W-10 关闭，未落地 0。每条主题一个独立 `refactor:` 提交与一份内部 ADR（0507–0544；B17 另有补记 0523）；提交前均在冻结工作树上通过完整 `pnpm run check`（20 步）。最终代码 HEAD `6e3e87aae`，收尾文档改动后冻结树门禁全绿（`/tmp/gate-closeout.log`）；结构化台账见 `private-docs/.scratch/architecture/2027-01-02-b-closeout.md`。
+
+| id | 强度 | 主题 | commit | ADR | status |
+|---|---|---|---|---|---|
+| B01 | Strong | JSON 文件读取二次收口（read-json owner 补档 + 调用点迁移 + 门禁） | `8bc29ec04` | ADR-0507 | landed |
+| B02 | Strong | 家目录 / 工作台根 / profile 解析收口（data-root owner + S75 扩面） | `c6591fdff` | ADR-0508 | landed |
+| B03 | Strong | 同形接口残余（第六波，剔除 DiscoverFilterState 一对） | `8cec0b376` | ADR-0509 | landed |
+| B04 | Strong | messageOf 门禁扩面到 scripts / bin | `c44bf92c4` | ADR-0510 | landed |
+| B05 | Strong | 值守卫判据按形状扩面（内联 77 处 + 别名副本 16 文件） | `48f370bfc` | ADR-0511 | landed |
+| B06 | Strong | 时间口径（时钟接缝 new Date + module-tools ISO + epochOf 下沉） | `1008e6edb` | ADR-0512 | landed |
+| B07 | Strong | 通道协议契约两端对齐（常量 + --timeout） | `8913c611b` | ADR-0513 | landed |
+| B08 | Strong | 市场测试文件搬回 market/__tests__（77 文件：75 测试 + 2 夹具） | `136f8ce7e` | ADR-0514 | landed |
+| B09 | Worth | 门禁扫描面 / 受检包名册 / selfcheck helper | `4011e6b43` | ADR-0515 | landed |
+| B10 | Worth | 测试夹具 owner（Translate 桩 / deferred / 定时器） | `c0b730e26` | ADR-0516 | landed |
+| B11 | Worth | 带时限等待竞速原语 | `90942d8d9` | ADR-0517 | landed |
+| B12 | Worth | pnpm 命令串解析 / argv 拆分 | `c042a5dc7` | ADR-0518 | landed |
+| B13 | Worth | 删文件容忍 ENOENT 副本收回 fs-write | `05bf5490f` | ADR-0519 | landed |
+| B14 | Worth | 55 个仅测试使用的导出收窄 | `c8b7b9c5e` | ADR-0520 | landed |
+| B15 | Worth | DIY 录制 read 轮询改 pollUntil | `4fa72eca3` | ADR-0521 | landed |
+| B16 | Worth | module-tools 跨包约定手抄字面量 | `7deb99f0e` | ADR-0522 | landed |
+| B17 | Worth | module-tools 接 shared runtime（ISO / JSON） | `1008e6edb` | ADR-0523 | landed |
+| B18 | Worth | 发布型 bin need 判定三份 | `6accd604c` | ADR-0524 | landed |
+| B19 | Worth | 内核契约供应商字段规则两份 | `ac7033596` | ADR-0525 | landed |
+| B20 | Worth | 加模块结果态 4 消费者 | `11ee23c09` | ADR-0526 | landed |
+| B21 | Worth | 发现页来源标签 URL / 协议判定 | `c2d3419cb` | ADR-0527 | landed |
+| B22 | Worth | 双语 {zh,en} 类型 9 份声明 | `adaf2a381` | ADR-0528 | landed |
+| B23 | Worth | hold 拒绝码联合 | `1302d794e` | ADR-0529 | landed |
+| B24 | Worth | launcher-guard semver 双实现 | `59b3d15b1` | ADR-0530 | landed |
+| B25 | Worth | 对外 ARCHITECTURE.md 清理（§13 归属台账 + ADR 引用 / §10 门禁 / selfcheck 细节迁 private-docs） | `1be6f6930 + 23d9c23d5` | ADR-0531 | landed |
+| B26 | Worth | shell 引号规则两份手写副本 | `21ecdf9fe` | ADR-0532 | landed |
+| B27 | Spec | CardView section 名单三份 | `8843dd52b` | ADR-0533 | landed |
+| B28 | Spec | 同体小函数残余（envValue / shortOf / abortError / readText / cacheFlag / isTestSource / 清记录） | `da59344f0` | ADR-0534 | landed |
+| B29 | Spec | e2e 欢迎弹窗第二助手 | `da9ea130a` | ADR-0535 | landed |
+| B30 | Spec | installToolResultEffects 仅测试在调 | `5b7c586c2` | ADR-0536 | landed |
+| B31 | Spec | escapeRegExp 4 处 | `d8e63c3a3` | ADR-0537 | landed |
+| B32 | Spec | ApiResponse 成功分支 as unknown as T | `eaea27427` | ADR-0538 | landed |
+| B33 | Spec | 可订阅快照原语 5 套接口 | `958d7b92a` | ADR-0539 | landed |
+| B34 | Spec | diag 路由 6 处拼串 | `5281c8d65` | ADR-0540 | landed |
+| B35 | Spec | 默认命令输出上限 8MB 两份 | `5a9a392d8` | ADR-0541 | landed |
+| B36 | Spec | 目录遍历 30+ 份本地 walk | `b7a147d09` | ADR-0542 | landed |
+| B37 | Spec | plugin-dir 裸 console.warn | `7c06e9cbe` | ADR-0543 | landed |
+| B38 | Spec | registerPromptText 8 位置参数转接头 | `6e3e87aae` | ADR-0544 | landed |
+
+### 10.1 关闭与未落地
+
+- W-10 默认 npm 源 / 公网主机表：closed（#06 已判否，官方 npm 源字面量各包用途不同，不是同一规则；本轮复核不满足单一来源门槛）。
+- S-03 中 `DiscoverFilterState ↔ MarketEntryFilterState` 一对：前轮已判否，剔除出 B03。
+- B17 module-tools 接 shared runtime：复核无剩余改动，并入 B06（`1008e6edb` / ADR 0512），另补 ADR 0523 留档。
+
+### 10.2 收尾核对
+
+- 旧路清零：B36 全仓 30+ 份本地 walk 改为 `walkFiles` 单一 owner（`packages/shared/src/host/runtime/fs/walk.ts`），`sourceFilesOf` / `moduleSources` 复用同一 owner；B37 `plugin-dir` 日志改走 `logLineOf` 并补宿主侧 console 首参判据；B38 删除 `registerPromptText` 位置参数转接头，3 处调用直入具名 `PromptSectionOptions`。
+- 门禁：B36 增补 `directory-walk` 能力登记与 `walk` 单测，B37 增补 `log-prefix` 第二条检查与单测；其余机械约束沿用对应 ADR / selfcheck 判据。
+- 文档边界：B25 已把归属台账与内部细节移出对外 `ARCHITECTURE.md`（ADR 0531），本批收尾不向公开架构文档写回内部台账 / ADR；内部细节补记在 `private-docs/docs/architecture-internals.md`。
