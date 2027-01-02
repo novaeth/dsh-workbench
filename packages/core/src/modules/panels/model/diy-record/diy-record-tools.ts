@@ -10,14 +10,12 @@ import { text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { holdNotice, noticeMessage } from '@/shared/api/host/unit/notice';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
-import { actBrowser } from '../diy-browser/diy-browser-act';
 import { doorOf, stopPageOf } from './diy-record-door';
 import { recordDetailToolDescriptor } from './diy-record-detail-tool';
 import { stepGuidanceOf } from '../flow/step-guidance';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
-import { armRecordPage } from './diy-record';
+import { readRecordWithWait } from './diy-record';
 import { recordCaptureOf } from './diy-record-capture-source';
-import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
 import {
   bodyMissingOf,
   filterTextOf,
@@ -26,7 +24,7 @@ import {
   renderRecordRead,
 } from './diy-record-text';
 import { materialsOf, materialsTextOf } from './diy-record-materials';
-import { createRecordSession, recordEval, saveSnapFile, snapViewOf, type RecordSession } from './diy-record-tab';
+import { createRecordSession, saveSnapFile, snapViewOf, type RecordSession } from './diy-record-tab';
 import { readFormSnap } from '@/shared/api/host/diy/diy-form-file';
 import { RECORD_FLOW_ID, type RecordFlowPort } from './record-flow-port';
 import {
@@ -36,12 +34,10 @@ import {
   DIY_RECORD_STOP_TOOL,
 } from '../../unit';
 import {
-  POLL_MS,
   WAIT_CAP_MS,
   captureReadOf,
   keepCaptureOf,
   lastCaptureFileOf,
-  pauseFor,
   releaseQuietly,
   waitOf,
 } from './diy-record';
@@ -67,45 +63,11 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
     async execute(raw: unknown, exec: DshToolRunContext, runtime: RecordToolRuntime) {
       const { ctx, store, record, flow, notices, segments } = runtime;
       const { wire, sessionId, held } = doorOf(ctx, store, exec, '读取录制');
-      const budget = waitOf(recordOf(raw)['waitMs']);
-      const opened = budget === 0 ? 0 : now();
-      const deadline = opened + budget;
-      const sync = (page: ReturnType<typeof recordPageOf>) => {
-        if (page.ok && page.phase === 'recording' && page.t0 !== null) {
-          if (store.live(now())?.phase === 'armed') store.started(sessionId, page.t0, now());
-        }
-        if (page.ok && page.phase === 'finished' && page.t1 !== null) {
-          if (store.live(now())?.phase === 'armed' && page.t0 !== null) {
-            store.started(sessionId, page.t0, now());
-          }
-          if (store.live(now())?.phase === 'recording') store.finished(sessionId, page.t1, now());
-        }
-      };
-      const over = held.phase === 'finished';
-      if (!over) await armRecordPage(wire, BROWSER_RECORD_SESSION, {}, record);
-      let step = await actBrowser(
-        wire,
-        BROWSER_RECORD_SESSION,
-        recordEval(RECORD_READ_SCRIPT, record),
-      );
-      let page = recordPageOf(step.payload);
-      const stepOk = step.ok;
-      sync(page);
-      while (budget > 0 && page.phase !== 'finished' && now() < deadline) {
-        await pauseFor(Math.min(POLL_MS, Math.max(0, deadline - now())));
-        step = await actBrowser(
-          wire,
-          BROWSER_RECORD_SESSION,
-          recordEval(RECORD_READ_SCRIPT, record),
-        );
-        const next = recordPageOf(step.payload);
-        if (next.ok) page = next;
-        sync(page);
-      }
-      const timedOut = !over && budget > 0 && page.phase !== 'finished';
-      const waitedMs = opened === 0 ? 0 : now() - opened;
+      const waitMs = waitOf(recordOf(raw)['waitMs']);
+      const read = await readRecordWithWait({ wire, record, store, sessionId, held, waitMs });
+      const { page, stepOk, timedOut, waitedMs, over } = read;
       if (timedOut) {
-        const waited = String(Math.round(budget / 1000));
+        const waited = String(Math.round(waitMs / 1000));
         holdNotice(
           sessionId,
           noticeMessage(

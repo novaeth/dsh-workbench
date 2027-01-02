@@ -4,7 +4,8 @@ import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { adaptersOf } from '@dsh-workbench/shared/host-internal/adapters';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host-internal/data';
 import { isBrowserAppName } from '@dsh-workbench/shared/host-internal/platform';
-import { sleep } from '@dsh-workbench/shared/host-internal/runtime';
+import { now, pollUntil, sleep } from '@dsh-workbench/shared/host-internal/runtime';
+import type { RecordState, RecordStore } from '@dsh-workbench/shared/host-internal/diy';
 import {
   LIVE_TAIL_LINES,
   keepCaptureFile,
@@ -21,13 +22,14 @@ import { actBrowser, type ActStep } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { tabsOf } from '../diy-browser/browser-result';
 import { RECORD_ARM_SCRIPTS, RECORD_RESET_SCRIPT } from './diy-record-scripts';
+import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
 import { recordEval, type RecordSession } from './diy-record-tab';
 import type { CaptureRows } from './diy-record-capture';
 import type { CaptureRead } from './diy-record-capture-source';
 import type { CaptureEntry } from './diy-record-capture';
 import { domainOfUrl } from '@dsh-workbench/shared/host-internal/workspace';
 import { readDomainsOf, renderRecordDetail } from './diy-record-text';
-import type { RecordCall, RecordPageRead } from './diy-record-page-protocol';
+import { recordPageOf, type RecordCall, type RecordPageRead } from './diy-record-page-protocol';
 import type { RecordDetailFacts } from './diy-record-text';
 import { plainJson } from '../tools/tool-output';
 
@@ -69,6 +71,80 @@ export async function armRecordPage(
   }
   if (out === undefined) throw new Error('没有可注入的录制条脚本');
   return out;
+}
+
+export interface RecordPageSnapshot {
+  readonly step: ActStep;
+  readonly page: RecordPageRead;
+}
+
+export async function readRecordPage(
+  wire: Wire | undefined,
+  record: RecordSession,
+): Promise<RecordPageSnapshot> {
+  const step = await actBrowser(wire, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record));
+  return { step, page: recordPageOf(step.payload) };
+}
+
+export interface ReadRecordWait {
+  readonly step: ActStep;
+  readonly page: RecordPageRead;
+  readonly stepOk: boolean;
+  readonly timedOut: boolean;
+  readonly waitedMs: number;
+  readonly over: boolean;
+}
+
+export async function readRecordWithWait(input: {
+  readonly wire: Wire | undefined;
+  readonly record: RecordSession;
+  readonly store: RecordStore;
+  readonly sessionId: string;
+  readonly held: RecordState;
+  readonly waitMs: number;
+}): Promise<ReadRecordWait> {
+  const { wire, record, store, sessionId, held, waitMs } = input;
+  const over = held.phase === 'finished';
+  const opened = waitMs === 0 ? 0 : now();
+  const deadline = opened + waitMs;
+  const sync = (page: RecordPageRead): void => {
+    if (page.ok && page.phase === 'recording' && page.t0 !== null) {
+      if (store.live(now())?.phase === 'armed') store.started(sessionId, page.t0, now());
+    }
+    if (page.ok && page.phase === 'finished' && page.t1 !== null) {
+      if (store.live(now())?.phase === 'armed' && page.t0 !== null) {
+        store.started(sessionId, page.t0, now());
+      }
+      if (store.live(now())?.phase === 'recording') store.finished(sessionId, page.t1, now());
+    }
+  };
+  if (!over) await armRecordPage(wire, BROWSER_RECORD_SESSION, {}, record);
+  const first = await readRecordPage(wire, record);
+  let step = first.step;
+  let page = first.page;
+  const stepOk = step.ok;
+  sync(page);
+  let firstPoll = true;
+  const outcome =
+    waitMs === 0 || page.phase === 'finished'
+      ? 'met'
+      : await pollUntil(
+          async () => {
+            if (firstPoll) {
+              firstPoll = false;
+              return false;
+            }
+            const next = await readRecordPage(wire, record);
+            step = next.step;
+            if (next.page.ok) page = next.page;
+            sync(page);
+            return page.phase === 'finished';
+          },
+          { waitMs: Math.max(0, deadline - now()), pollMs: POLL_MS },
+        );
+  const timedOut = !over && waitMs > 0 && outcome === 'timeout' && page.phase !== 'finished';
+  const waitedMs = opened === 0 ? 0 : now() - opened;
+  return { step, page, stepOk, timedOut, waitedMs, over };
 }
 
 export function rememberWorkbenchApp(session: RecordSession, app: string | undefined): void {
