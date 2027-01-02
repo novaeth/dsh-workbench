@@ -35,7 +35,6 @@ import { LONG_TASKS_ROUTE } from '@dsh-workbench/shared/contract/protocol/long-t
 import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import { ensurePreflightRoute } from '@/shared/api/host/workbench/preflight-fallback';
 import { browserExtensionInputOf } from '@/shared/api/host/workbench/shipped-adapter-set';
-import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import type { AgentsLookup } from '@/shared/api/host/unit/notice';
@@ -115,7 +114,7 @@ export function assembleHostSeat(input: HostSeatInput) {
     released: releasedOf,
     ...(probePort === undefined ? {} : { probe: (options) => probePort.probeUnits(options) }),
   });
-  const store = createWorkspaceStore({ logger: ctx.logger, diag: hostRuntimeOf(ctx).diagRoutesOf(diagHostOf(ctx)).recorder });
+  const store = createWorkspaceStore({ logger: ctx.logger, diag: hostRuntimeOf(ctx).diagRecorder() });
   const drafts = createDraftStore();
   ctx.effect(
     () => () => drafts.dispose(),
@@ -217,7 +216,7 @@ export function assembleHostSeat(input: HostSeatInput) {
           ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
           ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
           warmReads: () => lifecycle.warmReads(),
-          diag: hostRuntimeOf(ctx).diagRoutesOf(diagHostOf(ctx)).recorder,
+          diag: hostRuntimeOf(ctx).diagRecorder(),
         });
       } catch (error) {
         warn(ctx, `适配器注册预检失败：${messageOf(error)}`);

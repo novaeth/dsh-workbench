@@ -1,7 +1,6 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DiagRecorder, PostResource } from '@dsh-workbench/shared/host-internal/runtime';
 import { withDiagProvision } from '../diag/diag-provision.js';
-import { diagHostOf } from '../diag/diag-routes.js';
 import { hostRuntimeOf } from '../runtime/host-runtime.js';
 import { ACTIONS_PREFIX, PREFS_PREFIX, PROVISION_PREFIX } from '@dsh-workbench/shared/host-internal/runtime';
 import {
@@ -45,7 +44,7 @@ export function createPostChannels(deps: PostChannelDeps): PostChannels {
           register: () =>
             registerProvision(
               ctx,
-              withDiagProvision(provision, hostRuntimeOf(ctx).diagRoutesOf(diagHostOf(ctx)).recorder),
+              withDiagProvision(provision, hostRuntimeOf(ctx).diagRecorder()),
               facts,
             ),
         });

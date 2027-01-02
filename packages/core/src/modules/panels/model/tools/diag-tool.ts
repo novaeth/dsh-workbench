@@ -4,7 +4,6 @@ import { diagMatches } from '@dsh-workbench/shared/host-internal/guards';
 import { optionalOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
 import { diagDayOf, diagSummary, now, originsOf } from '@dsh-workbench/shared/host-internal/runtime';
-import { diagHostOf } from '@/shared/api/host/diag/diag-routes';
 import { hostRuntimeOf } from '@/shared/api/host/runtime/host-runtime';
 import type { UnitManifestRefusal } from '@dsh-workbench/shared';
 import { UNIT_HEALTH_SERVICE } from '@/kernel/host/unit-health';
@@ -139,7 +138,7 @@ export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>
     output: OUTPUT,
     execute(raw: unknown, _exec: unknown, runtime: DiagToolRuntime) {
       const { ctx } = runtime;
-      const routes = hostRuntimeOf(ctx).diagRoutesOf(diagHostOf(ctx));
+      const routes = hostRuntimeOf(ctx).diagRoutes();
       const current = routes.host?.profile ?? 'unknown';
       const asked = queryOf(raw);
       const view = asked.host === undefined || asked.host === current ? 'current' : asked.host === '*' ? 'all' : 'other';

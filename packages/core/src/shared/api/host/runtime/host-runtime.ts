@@ -27,6 +27,8 @@ export interface HostRuntime {
   readonly gitProbe: GitProbeCache;
   readonly diyTypesMemo: PublicTypeMemo;
   diagRoutesOf(host?: DiagHost): DiagRoutesDeps;
+  diagRoutes(): DiagRoutesDeps;
+  diagRecorder(): DiagRecorder;
   recorder(): DiagRecorder;
   holdLog(): Map<string, string>;
   refusalLog(): Map<string, string>;
@@ -37,7 +39,12 @@ export interface HostRuntime {
 export function createHostRuntime(options: HostRuntimeOptions = {}): HostRuntime {
   const root = options.root ?? workbenchRoot();
   const diagCache = createDiagRouteCache();
-  let diag = diagCache.routesOf(root, options.host);
+  const currentHost = options.host;
+  let diag = diagCache.routesOf(root, currentHost);
+  const currentDiagRoutes = (): DiagRoutesDeps => {
+    if (currentHost !== undefined) diag = diagCache.routesOf(root, currentHost);
+    return diag;
+  };
   const heldNotices = createHeldNotices({ diag: () => diag.recorder });
   const gitProbe = createGitProbeCache();
   const diyTypesMemo = createPublicTypeMemo();
@@ -63,6 +70,8 @@ export function createHostRuntime(options: HostRuntimeOptions = {}): HostRuntime
       if (host !== undefined) diag = diagCache.routesOf(root, host);
       return diag;
     },
+    diagRoutes: currentDiagRoutes,
+    diagRecorder: () => currentDiagRoutes().recorder,
     recorder: () => diag.recorder,
     holdLog: () => holdLog,
     refusalLog: () => refusalLog,
