@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { satisfiesVersionRequirement } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   bundlesGateOf,
   floorOf,
@@ -86,5 +87,40 @@ describe('launcher-guard · CLI', () => {
     expect(spawnSync(process.execPath, [GUARD, 'version-gate', '>=0.2.1', '0.2.1']).status).toBe(0);
     expect(spawnSync(process.execPath, [GUARD, 'bundles-gate', manifest, '@dsh-workbench/core']).status).toBe(1);
     expect(spawnSync(process.execPath, [GUARD, 'nope']).status).toBe(2);
+  });
+});
+
+describe('launcher-guard · 与 shared 的版本下限对拍表', () => {
+  const FLOORS = ['>=0.2.1-alpha.4', '>=0.2.1', '>=0.9.0', '>=0.11.0', '>=0.2.1-beta.2', '>=0.2.1-alpha.2'];
+  const VERSIONS = [
+    '0.2.1-alpha.4',
+    '0.2.1-alpha.3',
+    '0.2.1-alpha.10',
+    '0.2.1',
+    '0.2.1-beta',
+    '0.2.1-beta.2',
+    '0.2.1-alpha.2.1',
+    '0.2.2-alpha',
+    '0.2.0',
+    '0.11.0',
+    '0.9.9',
+    '0.2.2-rc.1+build.5',
+    'v0.2.2',
+    '1.0.0',
+  ];
+
+  it('同一批「下限 × 版本」两边裁决一致：启动器拦 ⇔ runtime 档 unsatisfied', () => {
+    for (const floor of FLOORS) {
+      for (const version of VERSIONS) {
+        const verdict = satisfiesVersionRequirement(floor, version, 'runtime');
+        expect(verdict, `${version} ${floor}`).not.toBe('malformed');
+        expect(versionGateOf(floor, version), `${version} ${floor}`).toBe(verdict === 'unsatisfied' ? 1 : 0);
+      }
+    }
+  });
+
+  it('版本认不出：启动器放行，shared runtime 判 malformed', () => {
+    expect(versionGateOf('>=0.2.1', 'dev')).toBe(0);
+    expect(satisfiesVersionRequirement('>=0.2.1', 'dev', 'runtime')).toBe('malformed');
   });
 });

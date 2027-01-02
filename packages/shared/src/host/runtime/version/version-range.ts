@@ -1,6 +1,7 @@
 import semver from 'semver';
+import { type VersionVerdict, versionFloorVerdictOf } from '../../../lib/version-order.js';
 
-export type VersionVerdict = 'satisfied' | 'unsatisfied' | 'malformed';
+export type { VersionVerdict } from '../../../lib/version-order.js';
 
 export type VersionRequirementPolicy = 'release' | 'runtime';
 
@@ -18,6 +19,8 @@ export function satisfiesVersionRequirement(
     if (parsed === null) return 'malformed';
     return semver.satisfies(parsed, range) ? 'satisfied' : 'unsatisfied';
   }
+  const floor = versionFloorVerdictOf(spec, version);
+  if (floor !== 'malformed') return floor;
   const plain = version.trim();
   if (plain === '' || semver.valid(plain) === null) return 'malformed';
   return semver.satisfies(plain, range, { includePrerelease: true }) ? 'satisfied' : 'unsatisfied';

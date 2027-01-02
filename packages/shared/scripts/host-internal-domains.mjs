@@ -20,6 +20,7 @@ i18n/index.js LOCALES
 i18n/validate.js messagesProblemsOf
 lib/loose-json.js looseJsonOf
 lib/text.js parseJsonLoose
+lib/version-order.js versionFloorVerdictOf
 [longtask]
 contract/long-task/row.js longTaskCurrentStage
 contract/long-task/tree.js LongTaskSnapshot LongTaskStage LongTaskStageContext LongTaskStageWait LongTaskTreeChange LongTaskTreeDefinition LongTaskTreeRegistry answerRouteOf longTaskDeepestStage longTaskStageById recheckRouteOf runsRouteOf seenRouteOf stopRouteOf
@@ -123,6 +124,7 @@ lib/sidebar-contract.js
 lib/site-host.js
 lib/text.js
 lib/ui.js
+lib/version-order.js
 lib/workspace/board-fact.js
 lib/workspace/workspace-folders.js
 lib/workspace/workspace-name.js

@@ -5,3 +5,4 @@ export { LOCALES } from '../i18n/index.js';
 export { messagesProblemsOf } from '../i18n/validate.js';
 export { looseJsonOf } from '../lib/loose-json.js';
 export { parseJsonLoose } from '../lib/text.js';
+export { versionFloorVerdictOf } from '../lib/version-order.js';

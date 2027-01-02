@@ -156,6 +156,7 @@ export * from './lib/text.js';
 export * from './lib/time.js';
 export * from './lib/timers.js';
 export * from './lib/ui.js';
+export * from './lib/version-order.js';
 export * from './lib/workspace/board-fact.js';
 export * from './lib/workspace/workspace-folders.js';
 export * from './lib/workspace/workspace-name.js';

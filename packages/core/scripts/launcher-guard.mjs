@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { messageOf, versionFloorVerdictOf } from '@dsh-workbench/shared/host-internal/guards';
 
 function attemptOf(run) {
   try {
@@ -23,31 +23,7 @@ export function floorOf(manifestPath) {
 }
 
 export function versionGateOf(floorText, versionText) {
-  const floor = /^>=\s*(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec((floorText ?? '').trim());
-  const got = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec((versionText ?? '').trim());
-  if (floor === null || got === null) return 0;
-  const want = { nums: [+floor[1], +floor[2], +floor[3]], pre: floor[4] === undefined ? [] : floor[4].split('.') };
-  const have = { nums: [+got[1], +got[2], +got[3]], pre: got[4] === undefined ? [] : got[4].split('.') };
-  for (let i = 0; i < 3; i += 1) {
-    if (have.nums[i] !== want.nums[i]) return have.nums[i] > want.nums[i] ? 0 : 1;
-  }
-  if (have.pre.length === 0) return 0;
-  if (want.pre.length === 0) return 1;
-  for (let i = 0; i < Math.max(have.pre.length, want.pre.length); i += 1) {
-    const a = have.pre[i];
-    const b = want.pre[i];
-    if (a === undefined) return 1;
-    if (b === undefined) return 0;
-    const an = /^\d+$/.test(a);
-    const bn = /^\d+$/.test(b);
-    if (an && bn) {
-      if (+a !== +b) return +a > +b ? 0 : 1;
-      continue;
-    }
-    if (an !== bn) return an ? 1 : 0;
-    if (a !== b) return a > b ? 0 : 1;
-  }
-  return 0;
+  return versionFloorVerdictOf(floorText, versionText) === 'unsatisfied' ? 1 : 0;
 }
 
 function parsedOf(raw) {
