@@ -1,6 +1,7 @@
 import { text } from '@dsh-workbench/shared/host-internal/guards';
 import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
+import type { LocalizedPair } from '@dsh-workbench/shared/contract/localized';
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
 import { LONG_TASKS_STOP_TOOL } from '../../unit';
 import { argsOf } from './approval-args';
@@ -21,10 +22,7 @@ const SPEC_LIMIT = 80;
 
 const TARGET_LIMIT = 20;
 
-interface Pair {
-  readonly zh: string;
-  readonly en: string;
-}
+type Pair = LocalizedPair;
 
 function missing(id: string | undefined): boolean {
   return id === undefined || id === '';

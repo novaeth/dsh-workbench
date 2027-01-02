@@ -1,4 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
+import type { LocalizedPair } from '@dsh-workbench/shared/contract/localized';
 import type { McpServerPacks } from '@dsh-workbench/shared/host-internal/adapters';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
@@ -30,10 +31,7 @@ export type ShellPackId =
 
 export type PackId = ShellPackId | `unit:${string}` | `mcp:${string}`;
 
-export interface PackLabel {
-  readonly zh: string;
-  readonly en: string;
-}
+export type PackLabel = LocalizedPair;
 
 export type PackKind = 'shell' | 'unit' | 'mcp';
 

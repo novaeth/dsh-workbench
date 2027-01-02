@@ -1,13 +1,12 @@
+import type { LocalizedPair } from './localized.js';
+
 export interface RuntimeCapabilities {
   readonly console: boolean;
   readonly pluginMarket: boolean;
   readonly browserBridge: boolean;
 }
 
-export interface RuntimeText {
-  readonly zh: string;
-  readonly en: string;
-}
+export type RuntimeText = LocalizedPair;
 
 export interface RuntimeTerms {
   readonly plugin: RuntimeText;

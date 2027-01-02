@@ -1,13 +1,7 @@
 import { text } from '../contract/guards.js';
-export interface LocalizedText {
-  readonly zh?: string;
-  readonly en?: string;
-}
+import type { LocalizedPair, LocalizedText } from '../contract/localized.js';
 
-export interface LocalizedPair {
-  readonly zh: string;
-  readonly en: string;
-}
+export type { LocalizedPair, LocalizedText } from '../contract/localized.js';
 
 export interface LocalizedOptions {
   readonly allowString?: boolean;

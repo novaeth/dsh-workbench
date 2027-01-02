@@ -1,14 +1,12 @@
 import type { AuthLoss } from './readers/data.js';
+import type { LocalizedPair } from './localized.js';
 import { binScopeOf, npmSourceOfInstall, supplyNeedsIn } from './needs.js';
 import type { ExtensionNeed, LibNeed, Need } from './needs.js';
 
 /**
  * 模块的人类可读名字：中英各一份，写在 package.json 的 dsh.workbench.title 里。
  */
-export interface UnitTitle {
-  readonly zh: string;
-  readonly en: string;
-}
+export type UnitTitle = LocalizedPair;
 
 /**
  * 外壳替模块名合成的词表键：模块自己不必写名字键，名字直接从清单里的 title 注册进来。

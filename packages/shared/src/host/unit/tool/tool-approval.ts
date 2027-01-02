@@ -1,4 +1,5 @@
 import { localizedStrictOf } from '../../../lib/localized.js';
+import type { LocalizedPair } from '../../../contract/localized.js';
 import { looseRecordOrUndefined, messageOf } from '../../../contract/guards.js';
 export {
   APPROVAL_DETAIL_LIMIT,
@@ -16,17 +17,14 @@ export type AskDecision =
   | {
       readonly kind: 'ask';
       readonly reason: string;
-      readonly displayReason: { readonly en: string; readonly zh: string };
+      readonly displayReason: LocalizedPair;
     }
   | {
       readonly kind: 'deny';
       readonly reason: string;
     };
 
-export interface ApprovalDetail {
-  readonly en: string;
-  readonly zh: string;
-}
+export type ApprovalDetail = LocalizedPair;
 
 export type ApprovalFacts = ApprovalDetail | { readonly blocked: string };
 

@@ -2,6 +2,7 @@ import { existsSync, realpathSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { cmdNameOf } from '@dsh-workbench/shared/host-internal/platform';
+import type { LocalizedPair } from '@dsh-workbench/shared/contract/localized';
 import {
   checkVersionRange,
   runtimePinOf,
@@ -157,7 +158,7 @@ function opencliHandshakeOkOf(report: OpencliVersionReport): boolean {
 
 function opencliHandshakeNoteOf(
   report: OpencliVersionReport,
-): { readonly zh: string; readonly en: string } | undefined {
+): LocalizedPair | undefined {
   if (report.cli === undefined) {
     return {
       zh: `运行环境里还没有 ${report.pin} —— 重启一次 dsh；还不行就重装工作台`,
@@ -191,7 +192,7 @@ function opencliHandshakeTextOf(report: OpencliVersionReport): string {
 export interface OpencliHandshakeStatus {
   readonly ok: boolean;
   readonly text: string;
-  readonly note?: { readonly zh: string; readonly en: string };
+  readonly note?: LocalizedPair;
 }
 
 export interface OpencliRuntimeStatus {

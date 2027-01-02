@@ -1,5 +1,6 @@
 import { installSpecSourceOf, marketInstallTarget, type RuntimeStatus, type Translate } from '@dsh-workbench/shared';
 import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
+import type { LocalizedPair } from '@dsh-workbench/shared/contract/localized';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { FactRowItem } from '../fact-rows';
 import type { SharedRow } from './market-shared-rows';
@@ -253,7 +254,7 @@ export function sharedDetailFacts(
 export function workbenchRuntimeFact(
   runtimes: Readonly<Record<string, RuntimeStatus>> | undefined,
   label: string,
-  resolveNote: (text: { readonly zh: string; readonly en: string }) => string,
+  resolveNote: (text: LocalizedPair) => string,
 ): MarketRuntimeFact | undefined {
   const entry = Object.entries(runtimes ?? {})[0];
   if (entry === undefined) return undefined;

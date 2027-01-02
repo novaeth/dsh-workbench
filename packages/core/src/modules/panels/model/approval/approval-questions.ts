@@ -1,7 +1,6 @@
-interface ApprovalCopy {
-  readonly zh: string;
-  readonly en: string;
-}
+import type { LocalizedPair } from '@dsh-workbench/shared/contract/localized';
+
+type ApprovalCopy = LocalizedPair;
 
 export function copiesOf(label: string, labelEn: string): Record<string, ApprovalCopy> {
   return {

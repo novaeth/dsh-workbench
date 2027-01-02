@@ -57,6 +57,7 @@ export * from './contract/data-limits.js';
 export * from './contract/extension.js';
 export * from './contract/facts.js';
 export * from './contract/guards.js';
+export * from './contract/localized.js';
 export * from './contract/long-task/presentation.js';
 export * from './contract/long-task/row.js';
 export * from './contract/long-task/tree.js';

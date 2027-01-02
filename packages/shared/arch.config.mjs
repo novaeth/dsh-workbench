@@ -126,6 +126,12 @@ export default {
       },
       {
         rule: 'S27',
+        glob: 'src/contract/*.ts',
+        reason:
+          'contract 顶层按契约域一份平铺：中英双语形状是跨 protocol、unit、宿主审批共用的唯一 owner，硬分子目录会把相邻契约的导入路径拉深。',
+      },
+      {
+        rule: 'S27',
         glob: 'src/contract/protocol/*.ts',
         reason:
           'contract/protocol 是按路由一份的纯协议表，路由与载荷类型一一对应；硬分子目录会把同一套路由导入路径拆散。',

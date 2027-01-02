@@ -1,3 +1,5 @@
+import type { LocalizedText } from '../localized.js';
+
 export const MARKET_INDEX_FORMAT = 1;
 export const MARKET_INDEX_DIR = 'market';
 export const MARKET_ARTIFACTS_DIR = 'artifacts';
@@ -37,10 +39,7 @@ export interface MarketSourceConfig extends IndexSourceSpec {
   readonly policy?: MarketSourcePolicy;
 }
 
-export interface MarketLocalizedText {
-  readonly zh?: string;
-  readonly en?: string;
-}
+export type MarketLocalizedText = LocalizedText;
 
 export interface MarketIndexNpmSource {
   readonly type: 'npm';
