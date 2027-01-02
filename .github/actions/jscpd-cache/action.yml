@@ -7,10 +7,7 @@ outputs:
     value: ${{ steps.cache-dir.outputs.root }}
   embeddings-key:
     description: 本次运行的向量缓存键（保存时使用）
-    value: ${{ steps.embeddings.outputs.cache-primary-key }}
-  embeddings-hit:
-    description: 向量缓存是否精确命中
-    value: ${{ steps.embeddings.outputs.cache-hit }}
+    value: ${{ steps.cache-dir.outputs.embeddings-key }}
 
 runs:
   using: composite
@@ -25,20 +22,32 @@ runs:
           *) root="${XDG_CACHE_HOME:-$HOME/.cache}/jscpd" ;;
         esac
         echo "root=$root" >> "$GITHUB_OUTPUT"
-    - name: Cache jscpd semantic model
+        echo "embeddings-key=jscpd-embeddings-$RUNNER_OS-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+    - name: Restore jscpd semantic model
       id: model
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: ${{ steps.cache-dir.outputs.root }}/models
         key: jscpd-model-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-    - name: Download jscpd semantic model
-      if: steps.model.outputs.cache-hit != 'true'
-      shell: bash
-      run: pnpm exec jscpd --semantic-download
     - name: Restore jscpd embeddings cache
       id: embeddings
       uses: actions/cache/restore@v6
       with:
         path: ${{ steps.cache-dir.outputs.root }}/embeddings
-        key: jscpd-embeddings-${{ runner.os }}-${{ github.run_id }}
+        key: ${{ steps.cache-dir.outputs.embeddings-key }}
         restore-keys: jscpd-embeddings-${{ runner.os }}-
+    - name: Download jscpd semantic model
+      if: steps.model.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        config="$RUNNER_TEMP/jscpd-model-download.json"
+        printf '{}' > "$config"
+        pnpm exec jscpd --config "$config" --semantic-download
+        rm -f "$config"
+    - name: Save jscpd semantic model
+      if: steps.model.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.cache-dir.outputs.root }}/models
+        key: jscpd-model-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}

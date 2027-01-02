@@ -15,13 +15,14 @@ jobs:
   test:
     name: unit tests / ubuntu
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       HUSKY: 0
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: jscpd semantic cache
+        id: jscpd-cache
         uses: ./.github/actions/jscpd-cache
       - name: Build (except docs)
         shell: bash
@@ -45,6 +46,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
           path: check.log
+      - name: Check jscpd embeddings cache
+        id: jscpd-embeddings-dir
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "${{ steps.jscpd-cache.outputs.cache-root }}/embeddings" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save jscpd embeddings cache
+        if: always() && steps.jscpd-embeddings-dir.outputs.exists == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.jscpd-cache.outputs.cache-root }}/embeddings
+          key: ${{ steps.jscpd-cache.outputs.embeddings-key }}
       - name: Unit tests (所有包)
         shell: bash
         run: pnpm -w run test

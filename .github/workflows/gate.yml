@@ -18,7 +18,7 @@ jobs:
   check:
     name: full gate / ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -46,8 +46,17 @@ jobs:
             exit 1
           fi
           tail -n 3 gate.log
+      - name: Check jscpd embeddings cache
+        id: jscpd-embeddings-dir
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "${{ steps.jscpd-cache.outputs.cache-root }}/embeddings" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Save jscpd embeddings cache
-        if: always() && steps.jscpd-cache.outputs.embeddings-hit != 'true'
+        if: always() && steps.jscpd-embeddings-dir.outputs.exists == 'true'
+        continue-on-error: true
         uses: actions/cache/save@v6
         with:
           path: ${{ steps.jscpd-cache.outputs.cache-root }}/embeddings
