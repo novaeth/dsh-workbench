@@ -1,11 +1,10 @@
 import { readText, writeText, parseBlocks, replaceBlock, normalizeBody } from './lib.mjs';
-import { adapterSet, archRules, dataContract, gateChain, gateChainInline, gateChainLabels } from './blocks.mjs';
+import { adapterSet, archRules, dataContract, gateChainInline, gateChainLabels } from './blocks.mjs';
 import { depEdges, packageTable, sharedExportsCheck } from './checks.mjs';
 import { approvalBudgets, archPaths, contractPorts, copyGlossary, counts, gateProse, mountContract, needsKinds, privateSymlink, skillsDesign, skillsSchema, skillsTools, templateScripts, vitestSetupFake } from './extra-checks.mjs';
 import { selfTest } from './selftest.mjs';
 
 const BLOCK_FACTS = {
-  'gate-chain': { files: ['ARCHITECTURE.md'], render: gateChain },
   'gate-chain-inline': { files: ['AGENTS.md', 'CONTRIBUTING.md'], render: gateChainInline },
   'gate-chain-labels': {
     files: ['packages/docs/site/desktop/views/guide/architecture.md'],

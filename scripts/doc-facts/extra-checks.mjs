@@ -163,14 +163,6 @@ export function contractPorts() {
 
 export function counts() {
   const findings = [];
-  const arch = readText('ARCHITECTURE.md');
-  const gates = gateCount();
-  const reported = arch.match(/当前目标报告是 \*\*(\d+) 绿/);
-  if (reported === null) {
-    findings.push(finding('ARCHITECTURE.md', lineOf(arch, '当前目标报告'), '没有写目标门禁绿数', '写「当前目标报告是 N 绿 / 0 红」'));
-  } else if (Number(reported[1]) !== gates) {
-    findings.push(finding('ARCHITECTURE.md', lineOf(arch, '当前目标报告'), `写 ${reported[1]} 绿，目标门禁实际 ${gates} 条`, `改成 ${gates} 绿`));
-  }
   const readme = readText('packages/module-tools/README.md');
   const tableBegin = readme.indexOf('<!-- dsh-wb-module:begin checks -->');
   const tableEnd = readme.indexOf('<!-- dsh-wb-module:end checks -->');

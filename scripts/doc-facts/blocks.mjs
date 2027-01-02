@@ -42,11 +42,6 @@ function wrap(items, max) {
   return lines;
 }
 
-export function gateChain() {
-  const steps = gateSteps().map(displayOf);
-  return ['```text', ...wrap(steps, 92), '```'].join('\n');
-}
-
 export function gateChainInline() {
   const steps = gateSteps().map((step) => `\`${displayOf(step)}\``);
   return wrap(steps, 92).join('\n');
