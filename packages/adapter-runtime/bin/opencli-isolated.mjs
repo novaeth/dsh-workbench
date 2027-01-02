@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import { execa } from 'execa';
 import { existsSync, mkdirSync } from 'node:fs';
-import { homedir, userInfo } from 'node:os';
+import { userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { productHomeEnv } from '@dsh-workbench/shared/host-internal/platform';
+import { runtimeLayoutOf } from '@dsh-workbench/shared/host-internal/runtime';
 
-const dshHome = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
-const workbenchHome = process.env.DSH_WORKBENCH_HOME?.trim() || join(dshHome, 'workbench');
-const root = join(workbenchHome, 'opencli');
-const isolatedHome = join(root, 'home');
+const layout = runtimeLayoutOf('opencli');
+const root = layout.root;
+const isolatedHome = layout.home;
 const main = join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'dist', 'src', 'main.js');
 const realHome = userInfo().homedir;
 const preload = join(dirname(fileURLToPath(import.meta.url)), 'opencli-node-mode.cjs');
@@ -28,7 +28,7 @@ const env = {
 for (const key of Object.keys(env)) {
   if (key.toLowerCase() === 'npm_config_cache') delete env[key];
 }
-env.npm_config_cache = join(root, 'npm-cache');
+env.npm_config_cache = layout.npmCacheDir;
 env.NPM_CONFIG_CACHE = env.npm_config_cache;
 const userConfig = join(realHome, '.npmrc');
 if (existsSync(userConfig)) env.NPM_CONFIG_USERCONFIG = userConfig;

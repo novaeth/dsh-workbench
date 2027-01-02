@@ -204,6 +204,23 @@ function patchDocumentImport(file) {
 
 const ownSkip = (own) => (file) => allowed(file, own);
 
+const SCRIPT_HOME_ENV = /\bhomedir\s*\(|['"`]\.dsh['"`]|\bprocess\.env\.(?:DSH_WORKBENCH_HOME|DSH_HOME)\b|\bprocess\.env\[['"](?:DSH_WORKBENCH_HOME|DSH_HOME)['"]\]/;
+
+const scriptFiles = () =>
+  walk(join(REPO, 'packages'), { match: (name) => /\.(?:mjs|js|cjs)$/.test(name) })
+    .map((file) => rel(file))
+    .filter((name) => /^packages\/[^/]+\/(?:scripts|bin)\//.test(name) && !name.startsWith('packages/core/scripts/selfcheck/'));
+
+export function scriptHomeHits() {
+  const hits = [];
+  for (const name of scriptFiles()) {
+    const source = read(join(REPO, name));
+    const match = SCRIPT_HOME_ENV.exec(source);
+    if (match !== null) hits.push(`${name}:${String(lineOf(source, match.index))}`);
+  }
+  return hits;
+}
+
 export function readJsonHits() {
   return scanHits([/JSON\.parse\s*\(\s*(?:fs\.)?readFileSync\s*\(/], ownSkip(READ_JSON_OWN));
 }
@@ -309,5 +326,5 @@ export const checks = [
   checkOf(RAW_TITLE, rawShellHits, '底层执行缝只在执行缝模块内部'), checkOf(INTENT_TITLE, intentHits, '每次调用都带写入域'), checkOf(SWALLOW_TITLE, swallowHits, '拒绝都有去处'),
   checkOf(ROOT_TITLE, productRootHits, '产品域根只由 data-root 算'), checkOf(EXEC_TITLE, execEntryHits, 'run / spawn / open 是宿主侧唯一的起进程入口'), checkOf(HOST_TITLE, hostCapabilityHits, 'allowHost 只在宿主接线与执行缝内部出现'),
   checkOf(WRITE_TITLE, writeEntryHits, '原子写只走 fs-write 的 writeTextFile / writeJsonFile / writeBytesFile'), checkOf(TIME_TITLE, timeEntryHits, '宿主「现在几点」只走 time.ts 的 now() / nowIso()'),
-  checkOf(ENV_TITLE, envEntryHits, '受控 env（寄 HOME/缓存、关交互提示、删键）只在 env-policy 里定义'), checkOf(PATCH_TITLE, patchParseHits, 'patch 解析只住在 shared 的 patch 文档，脚本也只许用'), checkOf('★ JSON 文件读取只有一份（JSON.parse(readFileSync) 走 shared read-json owner）', readJsonHits, 'JSON 文件读取只走 read-json.ts 的 readJsonValue / readJsonObject / readJsonAttempt'),
+  checkOf(ENV_TITLE, envEntryHits, '受控 env（寄 HOME/缓存、关交互提示、删键）只在 env-policy 里定义'), checkOf(PATCH_TITLE, patchParseHits, 'patch 解析只住在 shared 的 patch 文档，脚本也只许用'), checkOf('★ 包内脚本的家目录与工作台根也只走 shared data-root', scriptHomeHits, 'scripts / bin 里没有自己解析 home 或读 DSH_HOME 的副本'), checkOf('★ JSON 文件读取只有一份（JSON.parse(readFileSync) 走 shared read-json owner）', readJsonHits, 'JSON 文件读取只走 read-json.ts 的 readJsonValue / readJsonObject / readJsonAttempt'),
 ].map((check) => (WIN32_TITLES.includes(check.title) ? { ...check, tags: ['win32'] } : check));

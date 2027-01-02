@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dshHomeOf, profilesRootOf, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { check, read, pkg, slotsSource, SRC } from '../lib.mjs';
 
 function childrenCheck(title, test) {
@@ -11,12 +11,11 @@ function childrenCheck(title, test) {
 }
 
 function installedDshBundle(packageName) {
-  const home = process.env.DSH_HOME ?? join(homedir(), '.dsh');
   const roots = [
     join(dirname(dirname(process.execPath)), 'lib', 'node_modules'),
     join(dirname(dirname(process.execPath)), 'node_modules'),
   ];
-  for (const base of [join(home, 'profiles'), join(home, 'workbench')]) {
+  for (const base of [profilesRootOf(), workbenchRootOf(), join(dshHomeOf(), 'workbench')]) {
     if (!existsSync(base)) continue;
     for (const entry of readdirSync(base, { withFileTypes: true })) {
       if (entry.isDirectory()) roots.push(join(base, entry.name, 'node_modules'));

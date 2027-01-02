@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import { execa } from 'execa';
+import { dshProfileDirOf, workbenchProfileOf, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import {
@@ -28,9 +28,8 @@ function launcher(args) {
 const desktop = process.argv.includes('--desktop');
 
 const port = Number(process.env.WORKBENCH_PORT ?? 3081);
-const profile = process.env.WORKBENCH_PROFILE?.trim() || 'workbench';
-const dshHome = process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh');
-const profileDir = path.join(dshHome, 'profiles', profile);
+const profile = workbenchProfileOf();
+const profileDir = dshProfileDirOf(profile);
 
 const watchers = [];
 let app;
@@ -51,7 +50,7 @@ function profilePointsHere() {
 }
 
 function reportDesktopProfile() {
-  const there = realpathOr(path.join(dshHome, 'profiles', 'desktop', 'node_modules', PKG));
+  const there = realpathOr(path.join(dshProfileDirOf('desktop'), 'node_modules', PKG));
   const here = realpathOr(pkgRoot);
   if (there !== null && there === here) {
     console.log('dev：Desktop 的 desktop profile 里那份就是本目录 —— 重建出来的就是它要热换的产物。');
@@ -271,7 +270,7 @@ if (desktop) {
   console.log('     浏览器里那个页面不用刷新，客户端改动会自己换。');
 } else {
   console.log(`dev：起工作台 :${port} …`);
-  const workbenchHome = process.env.DSH_WORKBENCH_HOME?.trim() || path.join(dshHome, profile);
+  const workbenchHome = workbenchRootOf();
   fs.mkdirSync(path.join(workbenchHome, 'diy', 'packages'), { recursive: true });
   app = execa('dsh', ['--profile', profile, '--patch', devPreset, '--port', String(port)], {
     cwd: pkgRoot,

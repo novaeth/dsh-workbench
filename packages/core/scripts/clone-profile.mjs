@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { dshProfileDirOf } from '@dsh-workbench/shared/host-internal/data';
 import { readPatchDocument } from '@dsh-workbench/shared/host-internal/plugin';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { ISOLATION_BLOCK_IDS, PROFILE_NAME, rewriteProfileHome } from '@dsh-workbench/shared/host-internal/profile';
 
-const home = process.env['DSH_HOME']?.trim() || join(homedir(), '.dsh');
 const sourceName = process.env['WB_SOURCE_PROFILE']?.trim() || 'web';
 const targetName = process.env['WB_TARGET_PROFILE']?.trim() || '';
-const sourceDir = join(home, 'profiles', sourceName);
-const targetDir = join(home, 'profiles', targetName);
+const sourceDir = dshProfileDirOf(sourceName);
+const targetDir = dshProfileDirOf(targetName);
 const copySettings = process.env.WB_COPY_SETTINGS === '1';
 
 function say(message) {

@@ -12,11 +12,14 @@ import {
   dshHomeOf,
   marketIndexBase,
   marketSourceDir,
+  dshProfileDirOf,
+  profilesRootOf,
   releaseLock,
   releasesFile,
   runtimeRootOf,
   seedLog,
   versionsDir,
+  workbenchProfileOf,
   workbenchRoot,
   workbenchRootOf,
   workshopDir,
@@ -63,6 +66,26 @@ describe('dshHome', () => {
 
     expect(workbenchRoot()).toBe('/tmp/runtime');
     expect(workspacesRoot()).toBe(join('/tmp/runtime', 'workspaces'));
+  });
+
+  it('没配 DSH_WORKBENCH_HOME 时，工作台根按 WORKBENCH_PROFILE 取名（默认 workbench）', () => {
+    vi.stubEnv('DSH_HOME', '/tmp/root');
+    vi.stubEnv('DSH_WORKBENCH_HOME', '');
+    vi.stubEnv('WORKBENCH_PROFILE', 'wb2');
+
+    expect(workbenchProfileOf()).toBe('wb2');
+    expect(workbenchRoot()).toBe(join('/tmp/root', 'wb2'));
+    expect(profilesRootOf()).toBe(join('/tmp/root', 'profiles'));
+    expect(dshProfileDirOf('wb2')).toBe(join('/tmp/root', 'profiles', 'wb2'));
+  });
+
+  it('profile 与工作台根的环境口径都在 owner 里归零（trim / 空串 / 显式入参）', () => {
+    expect(workbenchProfileOf({ WORKBENCH_PROFILE: '  ' })).toBe('workbench');
+    expect(workbenchProfileOf({ WORKBENCH_PROFILE: ' wb3 ' })).toBe('wb3');
+    expect(workbenchRootOf('/tmp/g', { DSH_HOME: '/tmp/env', WORKBENCH_PROFILE: 'wb2' })).toBe(join('/tmp/g', 'wb2'));
+    expect(workbenchRootOf('/tmp/g', { WORKBENCH_PROFILE: 'wb2', DSH_WORKBENCH_HOME: '/tmp/runtime' })).toBe('/tmp/runtime');
+    expect(dshProfileDirOf('web', '/tmp/g', { DSH_HOME: '/tmp/env' })).toBe(join('/tmp/g', 'profiles', 'web'));
+    expect(profilesRootOf('', { DSH_HOME: '/tmp/env' })).toBe(join('/tmp/env', 'profiles'));
   });
 
   it('显式 home 覆盖环境变量，空串仍回退系统主目录', () => {

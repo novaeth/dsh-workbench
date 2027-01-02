@@ -4,20 +4,34 @@ import { join } from 'node:path';
 export interface RootEnv {
   readonly DSH_HOME?: string | undefined;
   readonly DSH_WORKBENCH_HOME?: string | undefined;
+  readonly WORKBENCH_PROFILE?: string | undefined;
+}
+
+function trimmedOrUndefined(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed === undefined || trimmed === '' ? undefined : trimmed;
 }
 
 export function dshHomeOf(home?: string, env: RootEnv = process.env): string {
-  const given = home?.trim();
-  if (given !== undefined && given !== '') return given;
-  const configured = env.DSH_HOME?.trim();
-  if (configured !== undefined && configured !== '') return configured;
-  return join(homedir(), '.dsh');
+  const given = trimmedOrUndefined(home);
+  if (given !== undefined) return given;
+  return trimmedOrUndefined(env.DSH_HOME) ?? join(homedir(), '.dsh');
+}
+
+export function workbenchProfileOf(env: RootEnv = process.env): string {
+  return trimmedOrUndefined(env.WORKBENCH_PROFILE) ?? 'workbench';
 }
 
 export function workbenchRootOf(home?: string, env: RootEnv = process.env): string {
-  const configured = env.DSH_WORKBENCH_HOME?.trim();
-  if (configured !== undefined && configured !== '') return configured;
-  return join(dshHomeOf(home, env), 'workbench');
+  return trimmedOrUndefined(env.DSH_WORKBENCH_HOME) ?? join(dshHomeOf(home, env), workbenchProfileOf(env));
+}
+
+export function profilesRootOf(home?: string, env: RootEnv = process.env): string {
+  return join(dshHomeOf(home, env), 'profiles');
+}
+
+export function dshProfileDirOf(profile: string, home?: string, env: RootEnv = process.env): string {
+  return join(profilesRootOf(home, env), profile);
 }
 
 export function dshHome(): string {

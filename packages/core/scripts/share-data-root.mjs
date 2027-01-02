@@ -2,8 +2,13 @@
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import {
+  dshHomeOf,
+  dshProfileDirOf,
+  workbenchProfileOf,
+  workbenchRootOf,
+} from '@dsh-workbench/shared/host-internal/data';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   DATA_ROOT_IDS,
@@ -17,14 +22,10 @@ import {
   withoutBlocksOf,
 } from './data-root-rules.mjs';
 
-function envText(name, fallback) {
-  return process.env[name]?.trim() || fallback;
-}
-
-const HOME = envText('DSH_HOME', join(homedir(), '.dsh'));
-const PROFILE = envText('WORKBENCH_PROFILE', 'workbench');
-const PROFILE_DIR = join(HOME, 'profiles', PROFILE);
-const RUNTIME_ROOT = envText('DSH_WORKBENCH_HOME', join(HOME, PROFILE));
+const HOME = dshHomeOf();
+const PROFILE = workbenchProfileOf();
+const PROFILE_DIR = dshProfileDirOf(workbenchProfileOf());
+const RUNTIME_ROOT = workbenchRootOf();
 const PATCH_PATH = join(PROFILE_DIR, 'cordis.patch.yml');
 const MARKER = join(RUNTIME_ROOT, '.data-root-shared');
 

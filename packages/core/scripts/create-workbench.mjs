@@ -2,16 +2,15 @@
 
 import { execaSync } from 'execa';
 import { existsSync, readdirSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prompts from 'prompts';
+import { profilesRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { launcherInvocationOf, shellKindOf } from '@dsh-workbench/shared/host-internal/platform';
 import { profileNameProblemOf } from '@dsh-workbench/shared/host-internal/profile';
 
 const PKG_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
-const PROFILES_DIR = join(HOME, 'profiles');
+const PROFILES_DIR = profilesRootOf();
 
 function say(message) {
   process.stdout.write(`${message}\n`);

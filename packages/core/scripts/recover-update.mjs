@@ -2,8 +2,8 @@
 
 import { existsSync } from 'node:fs';
 import { execaSync } from 'execa';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { cmdNameOf, shellKindOf } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmInvocationOf, pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import {
@@ -19,9 +19,7 @@ import {
   writeReinstallRecord,
 } from '@dsh-workbench/shared/host-internal/supply';
 
-const HOME = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh');
-const PROFILE = process.env.WORKBENCH_PROFILE?.trim() || 'workbench';
-const ROOT = process.env.DSH_WORKBENCH_HOME?.trim() || join(HOME, PROFILE);
+const ROOT = workbenchRootOf();
 const FILE = join(ROOT, 'self-update-journal.json');
 const RECORD = reinstallRecordFile(ROOT);
 const MAX_REINSTALL_ATTEMPTS = 3;

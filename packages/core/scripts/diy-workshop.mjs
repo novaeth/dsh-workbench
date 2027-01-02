@@ -1,16 +1,14 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
+import { dshProfileDirOf, workbenchProfileOf, workshopDir } from '@dsh-workbench/shared/host-internal/data';
 import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 
-const HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh');
-const PROFILE = process.env.WORKBENCH_PROFILE ?? 'workbench';
 const PORT = process.env.WORKBENCH_PORT ?? '3081';
 const BASE = `http://127.0.0.1:${PORT}/workbench/api`;
 
-const WORKSHOP = join(HOME, 'workbench', 'diy');
+const WORKSHOP = workshopDir();
 const MODULES_DIR = join(WORKSHOP, 'packages');
-const PROFILE_MANIFEST = join(HOME, 'profiles', PROFILE, 'package.json');
+const PROFILE_MANIFEST = join(dshProfileDirOf(workbenchProfileOf()), 'package.json');
 
 function die(message) {
   console.error(`diy-workshop: ${message}`);

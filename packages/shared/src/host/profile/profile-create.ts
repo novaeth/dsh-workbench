@@ -1,6 +1,7 @@
 import { messageOf, text } from '../../contract/guards.js';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { workbenchRootOf } from '../data/data-root.js';
 import { hostInside } from '../runtime/fs/inside.js';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
 import { quoteShellArgFor, shellKindOf } from '../platform/ops/shell-text.js';
@@ -46,7 +47,7 @@ export function profileSetupEnvOf(input: {
 }): Record<string, string> {
   return {
     DSH_HOME: input.home,
-    DSH_WORKBENCH_HOME: join(input.home, input.profile),
+    DSH_WORKBENCH_HOME: workbenchRootOf(input.home, { WORKBENCH_PROFILE: input.profile }),
     WORKBENCH_PROFILE: input.profile,
     WORKBENCH_SOURCE_PROFILE: input.source,
     WB_CLONE: '1',
