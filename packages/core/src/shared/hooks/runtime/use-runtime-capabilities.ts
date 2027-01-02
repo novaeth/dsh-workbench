@@ -58,12 +58,12 @@ export function createRuntimeCapabilitiesRuntime(): RuntimeCapabilitiesRuntime {
   });
 
   function retryAfterBackoff(): void {
-    if (loadTicket?.current() === true || runtimeStore.get().capabilities !== undefined) return;
+    if (loadTicket?.current() === true || runtimeStore.snapshot().capabilities !== undefined) return;
     load();
   }
 
   function kick(): void {
-    if (loadTicket?.current() === true || runtimeStore.get().capabilities !== undefined) return;
+    if (loadTicket?.current() === true || runtimeStore.snapshot().capabilities !== undefined) return;
     load();
   }
 
@@ -141,7 +141,7 @@ export const runtimeProfileValue = (): RuntimeProfile | undefined => currentStat
 export const hostSurfaceValue = (): HostSurface | undefined => currentState().surface;
 
 function currentState(): RuntimeCapabilitiesState {
-  return slot.current().store.get();
+  return slot.current().store.snapshot();
 }
 
 function useRuntimeView<T>(pick: (state: RuntimeCapabilitiesState) => T): T {

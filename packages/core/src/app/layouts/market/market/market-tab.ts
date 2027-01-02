@@ -9,7 +9,7 @@ const tabSlot = createRuntimeValueSlot<MarketTab>('installed');
 export const createMarketTabRuntime = tabSlot.create;
 export const installMarketTabRuntime = tabSlot.install;
 export const subscribeMarketTab = (listener: () => void) => tabSlot.subscribe(listener);
-export const marketTabValue = tabSlot.value;
+export const marketTabValue = tabSlot.snapshot;
 export const setMarketTab = (next: MarketTab) => tabSlot.set(next);
 
 export function useMarketTab(): {

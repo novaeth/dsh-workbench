@@ -74,8 +74,8 @@ import {
 let active = createRuntimeCapabilitiesRuntime();
 installRuntimeCapabilitiesRuntime(active);
 
-const runtimeCapabilitiesValue = () => active.store.get().capabilities;
-const runtimeStatusesValue = () => active.store.get().runtimes;
+const runtimeCapabilitiesValue = () => active.store.snapshot().capabilities;
+const runtimeStatusesValue = () => active.store.snapshot().runtimes;
 
 const CAPABILITIES: RuntimeCapabilities = { console: true, pluginMarket: true, browserBridge: true };
 

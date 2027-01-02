@@ -1,4 +1,4 @@
-import { systemTimers } from '@dsh-workbench/shared';
+import { onceOf, systemTimers } from '@dsh-workbench/shared';
 
 export interface StoreListeners {
   subscribe(listener: () => void): () => void;
@@ -53,10 +53,8 @@ export function createStore<S>(
   };
 }
 
-export interface SnapshotChannel<S> {
-  snapshot(): S;
+export interface SnapshotChannel<S> extends Store<S> {
   publish(): void;
-  subscribe(listener: () => void): () => void;
   clear(): void;
 }
 
@@ -64,18 +62,17 @@ export function createSnapshotChannel<S extends object>(
   read: () => S,
   same: (left: S, right: S) => boolean = sameFields,
 ): SnapshotChannel<S> {
-  let current = read();
-  const listeners = createListeners();
+  let store = createStore(read(), same);
   return {
-    snapshot: () => current,
+    snapshot: () => store.snapshot(),
+    subscribe: (listener) => store.subscribe(listener),
+    set: (next) => store.set(next),
     publish: () => {
-      const next = read();
-      if (same(current, next)) return;
-      current = next;
-      listeners.notify();
+      store.set(read());
     },
-    subscribe: listeners.subscribe,
-    clear: listeners.clear,
+    clear: () => {
+      store = createStore(store.snapshot(), same);
+    },
   };
 }
 
@@ -145,29 +142,25 @@ export interface SharedStoreOptions<S> {
   readonly stop: () => void;
 }
 
-export interface SharedStore<S> {
-  subscribe(listener: () => void): () => void;
-  get(): S;
-  set(next: S): void;
+export interface SharedStore<S> extends Store<S> {
   reset(): void;
 }
 
 export function createSharedStore<S>(options: SharedStoreOptions<S>): SharedStore<S> {
-  let value = options.initial;
+  let store = createStore(options.initial);
   let watchers = 0;
-  const listeners = createListeners();
   const reset = (): void => {
     try {
       if (watchers > 0) options.stop();
     } finally {
-      value = options.initial;
+      store = createStore(options.initial);
       watchers = 0;
-      listeners.clear();
     }
   };
   return {
+    snapshot: () => store.snapshot(),
     subscribe: (listener) => {
-      const stopListening = listeners.subscribe(listener);
+      const stopListening = store.subscribe(listener);
       watchers += 1;
       if (watchers === 1) {
         try {
@@ -178,27 +171,24 @@ export function createSharedStore<S>(options: SharedStoreOptions<S>): SharedStor
           throw error;
         }
       }
-      let open = true;
+      const release = onceOf();
       return () => {
-        if (!open) return;
-        open = false;
-        stopListening();
-        if (watchers === 0) return;
-        watchers -= 1;
-        if (watchers !== 0) return;
-        try {
-          options.stop();
-        } finally {
-          value = options.initial;
-        }
+        release.run(() => {
+          stopListening();
+          if (watchers > 0) {
+            watchers -= 1;
+            if (watchers === 0) {
+              try {
+                options.stop();
+              } finally {
+                store = createStore(options.initial);
+              }
+            }
+          }
+        });
       };
     },
-    get: () => value,
-    set: (next) => {
-      if (Object.is(value, next)) return;
-      value = next;
-      listeners.notify();
-    },
+    set: (next) => store.set(next),
     reset,
   };
 }

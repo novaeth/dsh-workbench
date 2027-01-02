@@ -10,7 +10,7 @@ export const createSidebarEditionRuntime = (): SidebarEditionRuntime => editionS
 export const installSidebarEditionRuntime = (runtime: SidebarEditionRuntime): void =>
   editionSlot.install(runtime);
 export const subscribeSidebarEdition = editionSlot.subscribe;
-export const runtimeSidebarEdition = editionSlot.value;
+export const runtimeSidebarEdition = editionSlot.snapshot;
 export const setRuntimeSidebarEdition = editionSlot.set;
 
 export function useRuntimeSidebarEdition(): SidebarEdition {

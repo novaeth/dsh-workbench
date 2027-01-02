@@ -147,6 +147,15 @@ describe('createSnapshotChannel', () => {
     expect(seen).toHaveLength(1);
   });
 
+  it('set 直接换快照并按比较器通知', () => {
+    const channel = createSnapshotChannel(() => ({ count: 1 }));
+    const seen: number[] = [];
+    channel.subscribe(() => seen.push(channel.snapshot().count));
+    channel.set({ count: 2 });
+    channel.set({ count: 2 });
+    expect(seen).toEqual([2]);
+  });
+
   it('自定义比较器随快照形状传入；clear 退订全部监听', () => {
     let state = { nested: { value: 1 } };
     const channel = createSnapshotChannel(() => state, (left, right) => left.nested.value === right.nested.value);
@@ -187,12 +196,12 @@ describe('createSharedStore', () => {
     expect(starts).toBe(1);
     expect(stops).toBe(0);
     store.set(2);
-    expect(store.get()).toBe(2);
+    expect(store.snapshot()).toBe(2);
     offA();
     expect(stops).toBe(0);
     offB();
     expect(stops).toBe(1);
-    expect(store.get()).toBe(1);
+    expect(store.snapshot()).toBe(1);
     offB();
     expect(stops).toBe(1);
   });
@@ -225,12 +234,12 @@ describe('createSharedStore', () => {
     const initial = { n: 1 };
     const store = createSharedStore({ initial, start: () => {}, stop: () => {} });
     const seen: number[] = [];
-    const off = store.subscribe(() => seen.push(store.get().n));
+    const off = store.subscribe(() => seen.push(store.snapshot().n));
     store.set(initial);
     expect(seen).toEqual([]);
     store.set({ n: 2 });
     expect(seen).toEqual([2]);
-    expect(store.get()).toEqual({ n: 2 });
+    expect(store.snapshot()).toEqual({ n: 2 });
     off();
   });
 
@@ -256,7 +265,7 @@ describe('createSharedStore', () => {
     store.reset();
     expect(starts).toBe(1);
     expect(stops).toBe(1);
-    expect(store.get()).toBe(initial);
+    expect(store.snapshot()).toBe(initial);
     store.set({ n: 3 });
     expect(hits).toBe(1);
     off();

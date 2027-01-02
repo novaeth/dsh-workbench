@@ -73,7 +73,7 @@ export function createShellLongTasksRuntime(): ShellLongTasksRuntime {
   }
 
   function setReadFailure(): void {
-    publish({ ...tasksStore.get(), ready: true, failed: true });
+    publish({ ...tasksStore.snapshot(), ready: true, failed: true });
   }
 
   function read(): void {
@@ -102,7 +102,7 @@ export function createShellLongTasksRuntime(): ShellLongTasksRuntime {
   function every(): number {
     return mode === 'sse'
       ? SSE_HEARTBEAT_MS
-      : longTaskPollMs(tasksStore.get().rows.some((row) => longTaskIsLive(row.status)));
+      : longTaskPollMs(tasksStore.snapshot().rows.some((row) => longTaskIsLive(row.status)));
   }
 
   function clearTimer(): void {

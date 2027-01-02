@@ -1,4 +1,4 @@
-import { createStore } from './store-kit';
+import { createStore, type Store } from './store-kit';
 
 export interface RuntimeSlot<T extends { dispose(): void }> {
   current(): T;
@@ -17,10 +17,7 @@ export function createRuntimeSlot<T extends { dispose(): void }>(initial: T): Ru
   };
 }
 
-export interface RuntimeValueStore<T> {
-  value(): T;
-  subscribe(listener: () => void): () => void;
-  set(next: T): void;
+export interface RuntimeValueStore<T> extends Store<T> {
   dispose(): void;
 }
 
@@ -30,7 +27,7 @@ export function createRuntimeValueStore<T>(
 ): RuntimeValueStore<T> {
   const store = createStore<T>(initial, same);
   return {
-    value: () => store.snapshot(),
+    snapshot: () => store.snapshot(),
     subscribe: (listener) => store.subscribe(listener),
     set: (next) => store.set(next),
     dispose: () => store.set(initial),
@@ -64,7 +61,7 @@ export function bindRuntimeSlot<T extends { dispose(): void }>(initial: T): Boun
 export interface RuntimeValueSlot<T> {
   create(): RuntimeValueStore<T>;
   install(next: RuntimeValueStore<T>): void;
-  value(): T;
+  snapshot(): T;
   subscribe(listener: () => void): () => void;
   set(next: T): void;
 }
@@ -75,7 +72,7 @@ export function createRuntimeValueSlot<T>(initial: T): RuntimeValueSlot<T> {
   return {
     create: () => createRuntimeValueStore(initial),
     install: slot.install,
-    value: api.value,
+    snapshot: api.snapshot,
     subscribe: api.subscribe,
     set: api.set,
   };
