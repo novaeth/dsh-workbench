@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { walkFiles } from '../../runtime/fs/walk.js';
 import type { MarketIndex, MarketIndexEntry, MarketIndexProblem } from '../../../contract/protocol/market-index.js';
 import { MARKET_INDEX_DIR, MARKET_INDEX_FORMAT } from '../../../contract/protocol/market-index.js';
 import type { MarketEntryFile, MarketIndexAssemble } from './market-index-doc.js';
@@ -108,20 +109,10 @@ function healedUnit(entry: MarketIndexEntry): MarketIndexEntry {
 
 export function collectMarketEntryFiles(dir: string): readonly MarketEntryFile[] {
   if (!existsSync(dir)) return [];
-  const files: MarketEntryFile[] = [];
-  const walk = (current: string): void => {
-    for (const item of readdirSync(current, { withFileTypes: true })) {
-      const full = join(current, item.name);
-      if (item.isDirectory()) {
-        walk(full);
-        continue;
-      }
-      if (!item.name.endsWith('.json')) continue;
-      files.push({ path: relative(dir, full).split(sep).join('/'), text: readFileSync(full, 'utf8') });
-    }
-  };
-  walk(dir);
-  return files;
+  return walkFiles(dir, { extensions: ['.json'], relativeTo: dir }).map((path) => ({
+    path,
+    text: readFileSync(join(dir, path), 'utf8'),
+  }));
 }
 
 export function marketEntryFilesOfLegacy(text: string, dir: string = MARKET_INDEX_DIR): readonly MarketEntryFile[] | undefined {

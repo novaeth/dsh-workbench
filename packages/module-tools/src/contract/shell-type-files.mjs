@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 
 const PATTERNS = [
   /^export declare (?:const|function|class) (\w+)/gm,
@@ -9,15 +10,6 @@ const PATTERNS = [
   /^declare (?:const|function|class) (\w+)/gm,
   /^(?:interface|type) (\w+)/gm,
 ];
-
-function walk(dir, acc = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, acc);
-    else if (full.endsWith('.d.ts')) acc.push(full);
-  }
-  return acc;
-}
 
 function namesIn(clause) {
   if (!clause.includes(',') && !clause.includes(' ')) return [clause];
@@ -63,7 +55,7 @@ export function memberFilesOf(shellClientPath, names) {
   const { roots } = shellTypeRoots(shellClientPath);
   const index = new Map();
   for (const root of Object.values(roots)) {
-    for (const file of walk(root)) {
+    for (const file of walkFiles(root, { extensions: ['.d.ts'] })) {
       let text;
       try {
         text = readFileSync(file, 'utf8');

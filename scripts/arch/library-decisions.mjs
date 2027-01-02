@@ -169,10 +169,10 @@ export const LIBRARY_DECISIONS = [
   },
   {
     capability: 'directory-walk',
-    candidates: ['tinyglobby@0.2.17', 'fdir@6.5.0', 'fast-glob'],
-    decision: 'defer',
-    reason: '现有目录遍历都带自己的 skipDirs、扩展名过滤、符号链接与相对路径约定；统一迁 tinyglobby 需要逐个确认返回路径语义，当前 workspace 发现已经用 tinyglobby',
-    fallback: '新增第三类目录扫描或现有遍历需要花括号与排除模式时改 tinyglobby 并删除本地 walk；替换点是 shared 与 scripts 的目录发现工具',
+    candidates: ['tinyglobby@0.2.17', 'fdir@6.5.0', 'fast-glob', 'node:fs'],
+    decision: 'adopt',
+    reason: '目录遍历已收口为单一 walk owner（packages/shared/src/host/runtime/fs/walk.ts，node:fs 实现，统一 skipDirs / 扩展名 / 符号链接 / 相对路径口径）；tinyglobby 已是 shared 与 core 依赖，不新增包体，仅 scripts 面多一条解析路径',
+    fallback: 'owner 需要花括号与复杂排除模式或符号链接语义变化时重评 tinyglobby / fdir；替换点是 packages/shared/src/host/runtime/fs/walk.ts 与 scripts/arch/stack.mjs',
   },
   {
     capability: 'archive-codec',

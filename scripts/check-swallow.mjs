@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { messageOf } from '../packages/shared/src/contract/guards.ts';
+import { sourceFilesOf } from '../packages/module-tools/src/support/files.mjs';
 import ts from 'typescript';
 import {
   BUCKET_ORDER,
@@ -23,30 +24,16 @@ const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TOP_LIMIT = 12;
 const LIST_LIMIT = 25;
 
-function walk(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.')) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (SKIP_DIRS.has(entry.name)) continue;
-      walk(full, out);
-      continue;
-    }
-    if (!SOURCE.test(entry.name) || TEST_FILE.test(entry.name) || entry.name.endsWith('.d.ts')) continue;
-    if (GENERATED.test(full)) continue;
-    out.push(full);
-  }
-  return out;
-}
-
 function sourceFiles() {
-  const out = [];
-  for (const target of TARGETS) {
-    const dir = join(ROOT, target);
-    if (!existsSync(dir)) continue;
-    walk(dir, out);
-  }
-  return out.sort();
+  return TARGETS.flatMap((target) =>
+    sourceFilesOf(join(ROOT, target), {
+      extensions: SOURCE,
+      skipDirs: [...SKIP_DIRS],
+      skipHidden: true,
+    }),
+  )
+    .filter((file) => !TEST_FILE.test(file) && !file.endsWith('.d.ts') && !GENERATED.test(file))
+    .sort();
 }
 
 function scriptKind(file) {

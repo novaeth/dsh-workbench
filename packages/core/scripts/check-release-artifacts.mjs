@@ -4,31 +4,22 @@ import { execaSync } from 'execa';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, posix, sep } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { alwaysShippedGaps, auditTree, looksLikeDevBuild } from './release-artifact-rules.mjs';
+import { walkFiles } from '../../shared/src/host/runtime/fs/walk.ts';
+
+function toPosix(rel) {
+  return rel.split(sep).join('/');
+}
 
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url));
-
 const SPEC_HINT = '内部设计记录';
-
-const toPosix = (rel) => rel.split(sep).join('/');
-
-function walkFiles(rootDir, prefix = '') {
-  const out = [];
-  for (const entry of readdirSync(rootDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-    const rel = prefix === '' ? entry.name : posix.join(prefix, entry.name);
-    const full = join(rootDir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(full, rel));
-    else out.push(rel);
-  }
-  return out;
-}
 
 function collectAudited(rootDir) {
   const audited = [];
   if (existsSync(join(rootDir, 'client.js'))) audited.push('client.js');
-  if (existsSync(join(rootDir, 'dist'))) audited.push(...walkFiles(join(rootDir, 'dist'), 'dist'));
+  if (existsSync(join(rootDir, 'dist'))) audited.push(...walkFiles(join(rootDir, 'dist'), { relativeTo: rootDir }));
   return audited;
 }
 
@@ -42,7 +33,7 @@ function expandFrom(rootDir, entries) {
   for (const entry of entries) {
     const abs = join(rootDir, entry);
     if (!existsSync(abs)) continue;
-    if (statSync(abs).isDirectory()) out.push(...walkFiles(abs, entry));
+    if (statSync(abs).isDirectory()) out.push(...walkFiles(abs, { relativeTo: rootDir }));
     else out.push(entry);
   }
   return out;

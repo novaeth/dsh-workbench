@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dshHomeOf, profilesRootOf, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { check, read, pkg, slotsSource, SRC } from '../lib.mjs';
+import { walkFiles } from '../../../../shared/src/host/runtime/fs/walk.ts';
 
 function childrenCheck(title, test) {
   return check(title, (ctx, report) => report(title, test(ctx.children), ctx.children.join(',')), {
@@ -67,19 +68,9 @@ export const checks = [
         return null;
       };
 
-      const files = [];
-      const walkSrc = (dir, prefix = '') => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-          if (entry.isDirectory()) {
-            if (entry.name !== '__tests__') walkSrc(new URL(`${entry.name}/`, dir), `${prefix}${entry.name}/`);
-            continue;
-          }
-          if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
-            files.push({ path: `${prefix}${entry.name}`, url: new URL(entry.name, dir) });
-          }
-        }
-      };
-      walkSrc(srcRoot);
+      const files = walkFiles(SRC, { skipDirs: ['__tests__'], extensions: ['.ts', '.tsx'] })
+        .filter((file) => !/\.test\.tsx?$/.test(file))
+        .map((file) => ({ path: file.slice(root.length), url: pathToFileURL(file) }));
 
       const edges = new Map();
       for (const file of files) {

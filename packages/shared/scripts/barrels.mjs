@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { HOST_INTERNAL_DOMAINS, HOST_INTERNAL_SOURCES } from './host-internal-domains.mjs';
 import { PUBLIC_HOST_NAMES } from './host-public.mjs';
+import { walkFiles } from '../src/host/runtime/fs/walk.ts';
 
 const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ROOT = process.env.WB_SHARED_BARRELS_ROOT ?? DEFAULT_ROOT;
@@ -41,17 +42,6 @@ function isInternal(rel) {
   return INTERNAL.has(rel);
 }
 
-function walk(dir, acc = []) {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      if (entry === '__tests__' || full === join(SRC, 'host-internal')) continue;
-      walk(full, acc);
-    } else if (/\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)) acc.push(full);
-  }
-  return acc;
-}
-
 function relOf(file, base) {
   return relative(base, file).replace(/\\/g, '/');
 }
@@ -68,7 +58,9 @@ function fileOfSpec(spec, base) {
   throw new Error(`barrel 里保留的再导出指向不存在的文件：${spec}`);
 }
 
-const sourceFiles = walk(SRC).filter((file) => !BARRELS.includes(relOf(file, SRC)));
+const sourceFiles = walkFiles(SRC, { skipDirs: ['__tests__', 'host-internal'], extensions: ['.ts', '.tsx'] }).filter(
+  (file) => !/\.test\.tsx?$/.test(file) && !BARRELS.includes(relOf(file, SRC)),
+);
 const program = ts.createProgram(sourceFiles, {
   module: ts.ModuleKind.NodeNext,
   moduleResolution: ts.ModuleResolutionKind.NodeNext,
@@ -225,21 +217,10 @@ function explicitBarrelOf(domain) {
 }
 function referencedHostInternalByDomain() {
   const out = new Map();
-  const scanned = [];
-  function walkWorkspace(dir) {
-    if (!existsSync(dir)) return;
-    for (const entry of readdirSync(dir)) {
-      const full = join(dir, entry);
-      if (statSync(full).isDirectory()) {
-        if (entry === 'node_modules' || entry === 'dist' || entry === '.verify' || entry === '.git') continue;
-        walkWorkspace(full);
-      } else if (/\.(?:ts|tsx|mjs|js)$/.test(entry)) {
-        scanned.push(full);
-      }
-    }
-  }
-  walkWorkspace(join(REPO, 'packages'));
-  walkWorkspace(join(REPO, 'scripts'));
+  const scanned = [
+    ...walkFiles(join(REPO, 'packages'), { skipDirs: ['node_modules', 'dist', '.verify', '.git'], extensions: ['.ts', '.tsx', '.mjs', '.js'] }),
+    ...walkFiles(join(REPO, 'scripts'), { skipDirs: ['node_modules', 'dist', '.verify', '.git'], extensions: ['.ts', '.tsx', '.mjs', '.js'] }),
+  ];
   const named = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"][^'"]*host-internal\/([a-z0-9-]+)(?:\.js)?['"]/g;
   const inline = /import\(['"][^'"]*host-internal\/([a-z0-9-]+)(?:\.js)?['"]\)\.([A-Za-z_$][A-Za-z0-9_$]*)/g;
   for (const file of scanned) {

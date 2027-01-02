@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import ts from 'typescript';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gateScannedPackages } from '../../../../scripts/lib/gate-packages.mjs';
+import { walkFiles } from '../../../shared/src/host/runtime/fs/walk.ts';
 
 export const PKG_URL = new URL('../../', import.meta.url);
 const strip = (path) => path.replace(/[/\\]+$/, '');
@@ -97,37 +98,21 @@ export function read(path) {
 const JUNK = new Set(['node_modules', 'dist', 'coverage', '.git']);
 
 export function walk(dir, { withTests = false, skip, match } = {}) {
-  const skipped = skip === undefined ? JUNK : new Set([...JUNK, ...skip]);
-  const out = [];
-  const visit = (here) => {
-    for (const entry of readdirSync(here, { withFileTypes: true })) {
-      if (skipped.has(entry.name)) continue;
-      if (!withTests && entry.name === '__tests__') continue;
-      const full = join(here, entry.name);
-      if (entry.isDirectory()) visit(full);
-      else if (match === undefined || match(entry.name)) out.push(full);
-    }
-  };
-  if (existsSync(dir)) visit(dir);
-  return out;
+  const skipNames = [...JUNK, ...(skip ?? []), ...(withTests ? [] : ['__tests__'])];
+  const files = walkFiles(dir, { skipDirs: skipNames, skipNames });
+  return match === undefined ? files : files.filter((file) => match(basename(file)));
 }
 
 export function markdownFilesUnder(dir) {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) return markdownFilesUnder(full);
-    return entry.name.endsWith('.md') ? [full] : [];
-  });
+  return walkFiles(dir, { extensions: ['.md'] });
 }
 
 export function sourceIndex() {
   const out = [];
   for (const root of [SRC, SHARED_SRC]) {
     if (!existsSync(root)) continue;
-    for (const name of readdirSync(root, { recursive: true })) {
-      if (!name.endsWith('.ts') && !name.endsWith('.tsx')) continue;
-      out.push({ name, source: read(join(root, name)) });
+    for (const file of walkFiles(root, { extensions: ['.ts', '.tsx'] })) {
+      out.push({ name: relative(root, file).split('\\').join('/'), source: read(file) });
     }
   }
   return out;
@@ -289,10 +274,9 @@ export function gateSourceFace() {
 }
 
 export function walkCode(dir = REPO) {
-  return walk(dir, {
-    withTests: true,
-    skip: CODE_SKIP,
-    match: (name) => name !== 'client.js' && CODE_EXT.has(name.slice(name.lastIndexOf('.'))),
+  return walkFiles(dir, { skipDirs: [...CODE_SKIP], skipNames: [...CODE_SKIP] }).filter((file) => {
+    const name = basename(file);
+    return name !== 'client.js' && CODE_EXT.has(name.slice(name.lastIndexOf('.')));
   });
 }
 

@@ -4,7 +4,7 @@ import { syncDesignDocs } from './contract/design-sync.mjs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WORKBENCH_API_VERSION, isUnitId } from '@dsh-workbench/shared/host-internal/unit';
-import { DSH_UI_SPECIFIER, VERIFIED_DSH, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
+import { DSH_UI_SPECIFIER, VERIFIED_DSH, readJsonObject, walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 import { OptionError, parseOptions } from './support/options.mjs';
 
 const TEMPLATES = {
@@ -118,23 +118,14 @@ export async function init({ root, args = [] }) {
     process.exit(2);
   }
   cpSync(templateDir, target, { recursive: true });
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-        continue;
-      }
-      if (!/\.(tpl|ts|tsx|json|md|yml)$/.test(entry.name)) continue;
-      writeFileSync(full, fill(readFileSync(full, 'utf8')));
-      if (/\.tpl$/.test(entry.name)) {
-        const stripped = join(dir, entry.name.replace(/\.tpl$/, ''));
-        cpSync(full, stripped);
-        rmSync(full);
-      }
+  for (const full of walkFiles(target, { extensions: ['.tpl', '.ts', '.tsx', '.json', '.md', '.yml'] })) {
+    writeFileSync(full, fill(readFileSync(full, 'utf8')));
+    if (/\.tpl$/.test(full)) {
+      const stripped = full.replace(/\.tpl$/, '');
+      cpSync(full, stripped);
+      rmSync(full);
     }
-  };
-  walk(target);
+  }
   if (existsSync(join(target, DESIGN_FILE))) syncDesignDocs(target);
   const tables = existsSync(join(target, DESIGN_FILE)) ? `${DESIGN_FILE} 里那份三张表` : '还没有三张表（dsh-wb-module design init 生成）';
   console.log(`${target} 已创建：${unit} 模块骨架（模板 ${which}；build / check / design / selfcheck 已接入工具）`);

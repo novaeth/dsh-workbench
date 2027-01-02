@@ -1,8 +1,9 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { join } from 'node:path';
 import { ADAPTER_IMPL_PACKAGES } from '../../../scripts/arch/adapter-packages.mjs';
 import { adapterImportFindingsOf } from '../../../scripts/arch/adapter-imports.mjs';
+import { walkFiles } from '../../shared/src/host/runtime/fs/walk.ts';
 
 const root = join(import.meta.dirname, '..');
 const packages = join(root, '..');
@@ -10,7 +11,6 @@ const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const core = read(join(root, 'package.json'));
 const meta = read(join(packages, 'adapters-default', 'package.json'));
 const problems = [];
-const walk = (dir) => existsSync(dir) ? readdirSync(dir).flatMap((entry) => { const full = join(dir, entry); return statSync(full).isDirectory() ? walk(full) : [full]; }) : [];
 
 const shipped = core.workbench?.adapterSet;
 if (typeof shipped !== 'string' || shipped.trim() === '') {
@@ -30,7 +30,7 @@ for (const name of ADAPTER_IMPL_PACKAGES) {
   if (pkg.peerDependencies?.['@dsh-workbench/core'] !== undefined) problems.push(`${pkgName} 不应声明 core peer（core 依赖它，会成环）`);
   const entry = pkg.exports?.['.']?.default;
   if (typeof entry !== 'string' || !existsSync(join(packages, name, entry))) problems.push(`${pkgName} 的出货入口不存在：${String(entry)}`);
-  for (const file of walk(join(packages, name, 'dist'))) {
+  for (const file of walkFiles(join(packages, name, 'dist'))) {
     const rel = file.slice(join(packages, name, 'dist').length);
     if (/\.test\.|__tests__|fixture|mock|testing|fake/i.test(rel)) problems.push(`${pkgName} 的 dist 里混入测试/夹具：${rel}`);
   }

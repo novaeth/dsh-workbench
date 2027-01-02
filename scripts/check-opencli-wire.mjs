@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as channelCore from '../packages/adapter-runtime/channel/core.js';
 import { adapterGatePackages, gateScannedPackages } from './lib/gate-packages.mjs';
+import { walkFiles } from '../packages/shared/src/host/runtime/fs/walk.ts';
 import {
   CHANNEL_API_VERSION,
   CHANNEL_ARGV,
@@ -39,26 +40,6 @@ const BROWSER_LINE = /backgroundLine\s*\(/;
 const BROWSER_ARGV = /['"]browser['"]/;
 const DIALECT = /\bdialect\b/;
 
-function walk(dir, out = []) {
-  let entries;
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return out;
-  }
-  for (const entry of entries) {
-    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '__tests__') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walk(full, out);
-      continue;
-    }
-    if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.(ts|tsx)$/.test(entry.name)) continue;
-    out.push(full);
-  }
-  return out;
-}
-
 const findings = [];
 
 function report(rel, lines, pattern, why, fix) {
@@ -68,7 +49,7 @@ function report(rel, lines, pattern, why, fix) {
 }
 
 for (const pkg of PACKAGES) {
-  for (const file of walk(join(ROOT, 'packages', pkg, 'src'))) {
+  for (const file of walkFiles(join(ROOT, 'packages', pkg, 'src'), { skipDirs: ['node_modules', 'dist', '__tests__'], extensions: ['.ts', '.tsx'] }).filter((one) => !/\.test\.(ts|tsx)$/.test(one))) {
     const rel = file.slice(ROOT.length + 1).split('\\').join('/');
     const text = readFileSync(file, 'utf8');
     const lines = text.split('\n');

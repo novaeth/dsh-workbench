@@ -1,21 +1,12 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walkFiles } from '../src/host/runtime/fs/walk.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = join(HERE, '..', '..', '..');
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
-
-function walk(dir, found = []) {
-  for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry.startsWith('.')) continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walk(full, found);
-    else if (entry === 'package.json') found.push(full);
-  }
-  return found;
-}
 
 export function scopeOf(name) {
   const cut = typeof name === 'string' ? name.indexOf('/') : -1;
@@ -25,16 +16,19 @@ export function scopeOf(name) {
 export function publishablePackages(root = REPO_ROOT) {
   const scope = scopeOf(readJson(join(root, 'package.json')).name);
   const toolchain = `${scope}module-tools`;
-  return walk(join(root, 'packages'))
-    .map((jsonPath) => ({ jsonPath, manifest: readJson(jsonPath) }))
-    .filter(
-      ({ manifest }) =>
-        typeof manifest.name === 'string' &&
-        manifest.name.startsWith(scope) &&
-        manifest.private !== true &&
-        manifest.publishConfig !== undefined,
-    )
-    .map(({ jsonPath, manifest }) => ({
+  const packages = [];
+  for (const jsonPath of walkFiles(join(root, 'packages'), { skipHidden: true })) {
+    if (basename(jsonPath) !== 'package.json') continue;
+    const manifest = readJson(jsonPath);
+    if (
+      typeof manifest.name !== 'string' ||
+      !manifest.name.startsWith(scope) ||
+      manifest.private === true ||
+      manifest.publishConfig === undefined
+    ) {
+      continue;
+    }
+    packages.push({
       name: manifest.name,
       version: manifest.version,
       dir: dirname(jsonPath),
@@ -42,8 +36,9 @@ export function publishablePackages(root = REPO_ROOT) {
       manifest,
       registry: manifest.publishConfig.registry ?? 'https://registry.npmjs.org/',
       selfUpdate: manifest.dsh?.workbench === undefined && manifest.name !== toolchain,
-    }))
-    .sort((left, right) => left.name.localeCompare(right.name));
+    });
+  }
+  return packages.sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export function releasePackagesContent(root = REPO_ROOT) {

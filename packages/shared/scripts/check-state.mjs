@@ -1,20 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walkFiles } from '../src/host/runtime/fs/walk.ts';
 
-const SRC = fileURLToPath(new URL('../src', import.meta.url));
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-
-function walk(dir, acc = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) walk(join(dir, entry.name), acc);
-    else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) acc.push(join(dir, entry.name));
-  }
-  return acc;
-}
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
+const ROOT = resolve(SRC, '..');
 
 const findings = [];
-for (const file of walk(SRC)) {
+for (const file of walkFiles(SRC, { extensions: ['.ts', '.tsx'] }).filter((one) => !/\.test\.tsx?$/.test(one))) {
   const rel = file.slice(SRC.length + 1);
   const source = readFileSync(file, 'utf8');
   source.split('\n').forEach((line, index) => {
@@ -42,7 +35,7 @@ const RUNTIME_FS_WRITES = [
     '写文件系统'],
 ];
 
-for (const file of walk(join(SRC, 'host'))) {
+for (const file of walkFiles(join(SRC, 'host'), { extensions: ['.ts', '.tsx'] }).filter((one) => !/\.test\.tsx?$/.test(one))) {
   const rel = `host/${file.slice(join(SRC, 'host').length + 1)}`;
   const source = readFileSync(file, 'utf8');
   source.split('\n').forEach((line, index) => {

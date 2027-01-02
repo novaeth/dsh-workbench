@@ -1,31 +1,24 @@
 import { createRequire } from 'node:module';
 import { execaSync } from 'execa';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walkFiles } from '../../shared/src/host/runtime/fs/walk.ts';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
+function isFixtureName(name) {
+  return /mock/i.test(name) || name.startsWith('kit-preview');
+}
 
 const STAGE = process.env.WB_STAGE_DIR;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = STAGE ? join(STAGE, 'dist/types') : join(ROOT, 'dist/types');
-
-const isFixtureName = (name) => /mock/i.test(name) || name.startsWith('kit-preview');
 
 const dropped = (rel) => {
   const parts = rel.split('/');
   if (parts.includes('__tests__')) return true;
   return isFixtureName(parts[parts.length - 1]);
 };
-
-function walk(dir, acc = []) {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walk(full, acc);
-    else if (entry.endsWith('.d.ts')) acc.push(full);
-  }
-  return acc;
-}
 
 const rewriteAliases = (text, file, emitRoot) =>
   text.replace(/(from\s+|import\()'@\/([^']+)'/g, (_all, lead, spec) => {
@@ -44,7 +37,7 @@ try {
     { cwd: ROOT, stdio: 'inherit' },
   );
 
-  const emitted = walk(EMIT);
+  const emitted = walkFiles(EMIT, { extensions: ['.d.ts'] });
   rmSync(OUT, { recursive: true, force: true });
 
   let written = 0;

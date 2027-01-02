@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { CHECKS } from '../../../src/check.mjs';
 import { runCheck, BIN, REPO_ROOT, linkToolchain, read } from '../lib.mjs';
+import { walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 
 function initTemplate(workspace, unit, template) {
   const dir = join(workspace, 'packages', `module-${unit}`);
@@ -15,18 +16,9 @@ function initTemplate(workspace, unit, template) {
 
 function hashTree(dir) {
   const hash = createHash('sha256');
-  const walk = (at) => {
-    const entries = readdirSync(at, { withFileTypes: true }).sort((left, right) =>
-      left.name.localeCompare(right.name),
-    );
-    for (const entry of entries) {
-      if (entry.name === 'node_modules') continue;
-      const full = join(at, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else hash.update(`${relative(dir, full)}\n${readFileSync(full)}`);
-    }
-  };
-  walk(dir);
+  for (const file of walkFiles(dir, { skipDirs: ['node_modules'] })) {
+    hash.update(`${relative(dir, file)}\n${readFileSync(file)}`);
+  }
   return hash.digest('hex');
 }
 

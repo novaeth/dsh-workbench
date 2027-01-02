@@ -6,6 +6,7 @@ import { publishTagOf } from "../packages/module-tools/src/release/release-util.
 import { createReleaseAttempt, failureOutcomeOf, needsRegistryProbeOf, Stage } from "./release-attempt.mjs";
 import { publishablePackages } from "../packages/shared/scripts/release-roster.mjs";
 import { messageOf } from '../packages/shared/src/contract/guards.ts';
+import { walkFiles } from '../packages/shared/src/host/runtime/fs/walk.ts';
 
 const REGISTRY = "https://registry.npmjs.org/";
 const PACKUMENT_ACCEPT = "application/vnd.npm.install-v1+json";
@@ -61,24 +62,7 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf-8"));
 const writeJson = (file, value) => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 
 function collectPackageJsonPaths(ctx, dir = ctx.packagesDir) {
-  if (!fs.existsSync(dir)) return [];
-  const result = [];
-  for (const entry of fs.readdirSync(dir)) {
-    const full = path.join(dir, entry);
-    let stat;
-    try {
-      stat = fs.statSync(full);
-    } catch {
-      continue;
-    }
-    if (stat.isDirectory()) {
-      if (entry === "node_modules" || entry.startsWith(".")) continue;
-      result.push(...collectPackageJsonPaths(ctx, full));
-    } else if (entry === "package.json") {
-      result.push(full);
-    }
-  }
-  return result;
+  return walkFiles(dir, { skipHidden: true }).filter((file) => path.basename(file) === "package.json");
 }
 
 function listPublishablePackages(ctx) {
@@ -448,18 +432,14 @@ function assertNoFixtures(ctx) {
 function shippedArtifactFingerprints(ctx) {
   const root = path.join(ctx.rootDir, "packages", "core");
   const fingerprints = new Map();
-  const walk = (dir) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else fingerprints.set(path.relative(root, full), createHash("sha256").update(fs.readFileSync(full)).digest("hex"));
-    }
-  };
   for (const rel of ["client.js", "dist"]) {
     const full = path.join(root, rel);
     if (!fs.existsSync(full)) continue;
-    if (fs.statSync(full).isDirectory()) walk(full);
-    else fingerprints.set(rel, createHash("sha256").update(fs.readFileSync(full)).digest("hex"));
+    if (fs.statSync(full).isDirectory()) {
+      for (const file of walkFiles(full)) {
+        fingerprints.set(path.relative(root, file), createHash("sha256").update(fs.readFileSync(file)).digest("hex"));
+      }
+    } else fingerprints.set(rel, createHash("sha256").update(fs.readFileSync(full)).digest("hex"));
   }
   return fingerprints;
 }

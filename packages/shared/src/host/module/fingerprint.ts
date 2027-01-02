@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { walkFiles } from '../runtime/fs/walk.js';
 
 export type FingerprintPurpose = 'gate' | 'dist';
 
@@ -45,15 +46,6 @@ function digestOf(content: Buffer | string): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
-function walk(dir: string, skippedNames: readonly string[], found: string[]): void {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (skippedNames.includes(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, skippedNames, found);
-    else if (entry.isFile()) found.push(full);
-  }
-}
-
 function manifestTextOf(file: string, mode: 'normalized' | 'raw'): string {
   const text = readFileSync(file, 'utf8');
   if (mode === 'raw') return text;
@@ -77,7 +69,7 @@ function sourceFilesOf(root: string, rules: FingerprintRules): string[] {
   const files: string[] = [];
   for (const name of rules.sourceRoots) {
     const dir = join(root, name);
-    if (existsSync(dir) && statSync(dir).isDirectory()) walk(dir, rules.skippedNames, files);
+    if (existsSync(dir) && statSync(dir).isDirectory()) files.push(...walkFiles(dir, { skipNames: rules.skippedNames }));
   }
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isFile() || !rules.configFiles.some((pattern) => pattern.test(entry.name))) continue;
@@ -98,7 +90,7 @@ function artifactFilesOf(root: string, rules: FingerprintRules): string[] {
     return files;
   }
   const dist = join(root, 'dist');
-  if (existsSync(dist)) walk(dist, rules.skippedNames, files);
+  if (existsSync(dist)) files.push(...walkFiles(dist, { skipNames: rules.skippedNames }));
   const client = join(root, 'client.js');
   if (existsSync(client)) files.push(client);
   return files;

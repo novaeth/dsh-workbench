@@ -1,10 +1,11 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { COLLOQUIAL, INTERNAL_UI, TERMINOLOGY, UI_COLLOQUIAL, matches } from './copy-terms.mjs';
 import { tooltipLengthFindings } from '../packages/module-tools/src/tooltip-length.mjs';
 import { fencedBlocksOf } from './lib/markdown-fences.mjs';
+import { walkFiles } from '../packages/shared/src/host/runtime/fs/walk.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FAIL_ON_RED = process.argv.includes('--fail-on-red');
@@ -128,8 +129,10 @@ function workbenchDictionaries() {
 
 function scanTooltips() {
   const { zh, en } = workbenchDictionaries();
-  const files = [...walk('packages/core/src', new Set(['__tests__', 'node_modules'])), ...walk('packages/shared/src', new Set(['__tests__', 'node_modules']))]
-    .filter((file) => file.endsWith('.tsx'));
+  const files = [
+    ...walkFiles(join(ROOT, 'packages/core/src'), { relativeTo: ROOT, skipDirs: ['__tests__', 'node_modules'], extensions: ['.tsx'] }),
+    ...walkFiles(join(ROOT, 'packages/shared/src'), { relativeTo: ROOT, skipDirs: ['__tests__', 'node_modules'], extensions: ['.tsx'] }),
+  ];
   for (const file of files) {
     const text = readFileSync(join(ROOT, file), 'utf8');
     for (const item of tooltipLengthFindings({ sourceText: text, fileName: file, zh, en, extraTargets: { MarketDefaultSwitch: ['hint'] } })) {
@@ -139,20 +142,6 @@ function scanTooltips() {
   }
 }
 
-function walk(dir, skip) {
-  const out = [];
-  for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
-    const path = `${dir}/${entry.name}`;
-    if (skip.has(entry.name)) continue;
-    if (entry.isDirectory()) {
-      out.push(...walk(path, skip));
-      continue;
-    }
-    out.push(path);
-  }
-  return out;
-}
-
 const I18N = [
   'packages/shared/src/i18n/zh.ts',
   'packages/shared/src/i18n/settings.ts',
@@ -160,23 +149,27 @@ const I18N = [
   'packages/shared/src/i18n/runtime-terms.ts',
   'packages/module-hello/src/messages.ts',
 ];
-const TOOLS = walk('packages/core/src/modules', new Set(['__tests__', 'dist', 'node_modules'])).filter((file) => file.endsWith('.ts'));
+const TOOLS = walkFiles(join(ROOT, 'packages/core/src/modules'), { relativeTo: ROOT, skipDirs: ['__tests__', 'dist', 'node_modules'], extensions: ['.ts'] });
 const MODULE_TOOLS = [
-  ...walk('packages/module-tools/src', new Set(['__tests__', 'dist', 'node_modules'])).filter((file) => file.endsWith('.mjs')),
-  ...walk('packages/module-tools/bin', new Set(['node_modules'])).filter((file) => file.endsWith('.mjs')),
+  ...walkFiles(join(ROOT, 'packages/module-tools/src'), { relativeTo: ROOT, skipDirs: ['__tests__', 'dist', 'node_modules'], extensions: ['.mjs'] }),
+  ...walkFiles(join(ROOT, 'packages/module-tools/bin'), { relativeTo: ROOT, skipDirs: ['node_modules'], extensions: ['.mjs'] }),
 ];
-const SRC = walk('packages', new Set(['node_modules', 'dist', '__tests__', '.runtime', 'coverage', 'scripts', 'bin']))
-  .filter((file) => file.includes('/src/'))
-  .filter((file) => file.endsWith('.ts') || file.endsWith('.tsx'));
-const SKILLS = walk('packages/core/skills', new Set(['node_modules'])).filter(
-  (file) => file.endsWith('.md') && !file.endsWith('/COPY.md'),
-);
+const SRC = walkFiles(join(ROOT, 'packages'), {
+  relativeTo: ROOT,
+  skipDirs: ['node_modules', 'dist', '__tests__', '.runtime', 'coverage', 'scripts', 'bin'],
+  extensions: ['.ts', '.tsx'],
+}).filter((file) => file.includes('/src/'));
+const SKILLS = walkFiles(join(ROOT, 'packages/core/skills'), {
+  relativeTo: ROOT,
+  skipDirs: ['node_modules'],
+  extensions: ['.md'],
+}).filter((file) => !file.endsWith('/COPY.md'));
 const DOCS = [
   'README.md',
   'packages/module-tools/README.md',
-  ...walk('packages/module-tools/template-diy', new Set(['node_modules'])).filter((file) => file.endsWith('.md')),
+  ...walkFiles(join(ROOT, 'packages/module-tools/template-diy'), { relativeTo: ROOT, skipDirs: ['node_modules'], extensions: ['.md'] }),
   'packages/core/README.md',
-  ...walk('packages/docs/site/desktop/views', new Set(['node_modules'])).filter((file) => file.endsWith('.md')),
+  ...walkFiles(join(ROOT, 'packages/docs/site/desktop/views'), { relativeTo: ROOT, skipDirs: ['node_modules'], extensions: ['.md'] }),
 ];
 
 if (SCOPE === 'all' || SCOPE === 'ui') I18N.forEach(scanI18n);

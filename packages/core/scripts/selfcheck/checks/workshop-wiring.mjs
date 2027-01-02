@@ -1,9 +1,10 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { appHostSource, PKG, pkg, read } from '../lib.mjs';
+import { walkFiles } from '../../../../shared/src/host/runtime/fs/walk.ts';
 
 const bundlePatch = () =>
   read(pkg('cordis.patch.yml'))
@@ -221,12 +222,4 @@ function executable(file) {
   return process.platform === 'win32' || (statSync(file).mode & 0o111) !== 0;
 }
 
-function entriesUnder(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...entriesUnder(path));
-    else if (entry.isFile()) out.push(path);
-  }
-  return out;
-}
+const entriesUnder = (dir) => walkFiles(dir);

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
 import { misplacedTests } from '../../arch/rules/tests-in-folders.mjs';
 import {
@@ -10,6 +10,7 @@ import { moduleDeclarationProblemsOf } from '../../../packages/module-tools/src/
 import { ROOT, WORKBENCH_SRC, importsOf, missingModelTests, moduleSources, read } from '../lib.mjs';
 import { workspacePackages } from '../../lib/gate-packages.mjs';
 import { finding, inProbe, isSharedHostSpec, tempImportTest, verdictOf, withGate } from './common.mjs';
+import { walkFiles } from '../../../packages/shared/src/host/runtime/fs/walk.ts';
 
 export const CORE_PKG = join(ROOT, 'packages/core/package.json');
 export const CORE_CONTRACT = join(WORKBENCH_SRC, 'kernel/contract/index.ts');
@@ -17,20 +18,7 @@ const TEST_SCAN_ROOTS = [join(ROOT, 'packages'), join(ROOT, 'scripts')];
 const TEST_SCAN_SKIP = new Set(['node_modules', 'dist', 'coverage', 'site-dist', '.git', '.verify']);
 
 function repoFiles() {
-  const out = [];
-  const visit = (here) => {
-    for (const entry of readdirSync(here, { withFileTypes: true })) {
-      if (TEST_SCAN_SKIP.has(entry.name)) continue;
-      const full = join(here, entry.name);
-      if (entry.isDirectory()) {
-        visit(full);
-        continue;
-      }
-      out.push(relative(ROOT, full).split('\\').join('/'));
-    }
-  };
-  for (const base of TEST_SCAN_ROOTS) visit(base);
-  return out;
+  return TEST_SCAN_ROOTS.flatMap((base) => walkFiles(base, { relativeTo: ROOT, skipDirs: [...TEST_SCAN_SKIP] }));
 }
 
 function moduleFindingsOf(visit) {

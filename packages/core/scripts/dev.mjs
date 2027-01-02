@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execa } from 'execa';
 import { dshProfileDirOf, workbenchProfileOf, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
-import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import {
@@ -197,12 +197,7 @@ else {
 
 function newestMtime(dir) {
   if (!fs.existsSync(dir)) return 0;
-  let newest = 0;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    newest = Math.max(newest, entry.isDirectory() ? newestMtime(full) : fs.statSync(full).mtimeMs);
-  }
-  return newest;
+  return walkFiles(dir).reduce((newest, file) => Math.max(newest, fs.statSync(file).mtimeMs), 0);
 }
 
 function reportSharedBuildFailure(code) {

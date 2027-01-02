@@ -28,16 +28,17 @@ const TOP_COLLECTION = /^(export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*new\s+(Map
 const TOP_STATE_FACTORY = /^(export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(createHeldNotices|createLiveCaptures|createRecordSession|createWaitNoticers|createGatePassStore)\b/;
 const GLOBAL_WRITE = /globalThis\.[A-Za-z_$][\w$]*\s*=[^=]|Object\.defineProperty\(globalThis|Reflect\.set\(globalThis/;
 
-function sourceFiles() {
-  const out = [...EXTRA.filter((file) => existsSync(file))];
+function* sourceFiles() {
+  for (const file of EXTRA) {
+    if (existsSync(file)) yield file;
+  }
   for (const dir of HOST_DIRS) {
     for (const file of walk(dir)) {
       if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue;
       if (dir === join(SRC, 'modules') && !file.split('\\').join('/').includes('/model/')) continue;
-      out.push(file);
+      yield file;
     }
   }
-  return out;
 }
 
 function allSourceFiles() {

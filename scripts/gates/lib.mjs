@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,6 +12,8 @@ export { protocolDeclarationsOf };
 
 import coreArch from '../../packages/core/arch.config.mjs';
 import sharedArch from '../../packages/shared/arch.config.mjs';
+import { sourceFilesOf } from '../../packages/module-tools/src/support/files.mjs';
+import { walkFiles } from '../../packages/shared/src/host/runtime/fs/walk.ts';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const WORKBENCH_SRC = join(ROOT, 'packages/core/src');
@@ -35,24 +37,11 @@ export function isTest(rel) {
 }
 
 export function walkCode(base, { tests = false } = {}) {
-  const out = [];
-  const visit = (here) => {
-    for (const entry of readdirSync(here)) {
-      if (entry === 'node_modules' || entry === 'dist' || entry === 'coverage') continue;
-      if (!tests && entry === '__tests__') continue;
-      const full = join(here, entry);
-      const stat = statSync(full);
-      if (stat.isDirectory()) {
-        visit(full);
-        continue;
-      }
-      if (!/\.(?:ts|tsx)$/.test(entry)) continue;
-      if (!tests && /\.(?:test|spec)\./.test(entry)) continue;
-      out.push(full);
-    }
-  };
-  if (existsSync(base)) visit(base);
-  return out;
+  const files = walkFiles(base, {
+    extensions: ['.ts', '.tsx'],
+    skipDirs: tests ? ['dist', 'coverage'] : ['dist', 'coverage', '__tests__'],
+  });
+  return tests ? files : files.filter((file) => !/\.(?:test|spec)\./.test(basename(file)));
 }
 
 export function importsOf(text, fileName) {
@@ -205,28 +194,9 @@ export function reachableFrom(entry, srcRoot, options = {}) {
   return seen;
 }
 
+const MODULE_SOURCE_OPTIONS = { extensions: ['.ts', '.tsx', '.tpl'], skipDirs: ['node_modules'], skipTests: true };
+const MODULE_SOURCE_DIRS = [join(ROOT, 'packages/module-hello/src'), join(ROOT, 'packages/module-tools/template-diy/src')];
+
 export function moduleSources() {
-  const dirs = [
-    join(ROOT, 'packages/module-hello/src'),
-    join(ROOT, 'packages/module-tools/template-diy/src'),
-  ];
-  const out = [];
-  for (const dir of dirs) {
-    if (!existsSync(dir)) continue;
-    const walk = (here) => {
-      for (const entry of readdirSync(here)) {
-        if (entry === 'node_modules') continue;
-        const full = join(here, entry);
-        if (statSync(full).isDirectory()) {
-          walk(full);
-          continue;
-        }
-        if (!/\.(?:ts|tsx|tpl)$/.test(entry)) continue;
-        if (/\.test\./.test(entry)) continue;
-        out.push(full);
-      }
-    };
-    walk(dir);
-  }
-  return out;
+  return MODULE_SOURCE_DIRS.reduce((out, dir) => [...out, ...sourceFilesOf(dir, MODULE_SOURCE_OPTIONS)], []);
 }

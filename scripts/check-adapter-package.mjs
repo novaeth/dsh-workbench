@@ -1,21 +1,11 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ADAPTER_ALLOWED_IMPORTS } from './arch/adapter-packages.mjs';
+import { walkFiles } from '../packages/shared/src/host/runtime/fs/walk.ts';
 
 const dir = process.cwd();
 const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 const problems = [];
-
-function walk(path) {
-  if (!existsSync(path)) return [];
-  const out = [];
-  for (const entry of readdirSync(path)) {
-    const full = join(path, entry);
-    if (statSync(full).isDirectory()) out.push(...walk(full));
-    else out.push(full);
-  }
-  return out;
-}
 
 if (existsSync(join(dir, 'src', 'contract'))) problems.push('src/contract 仍在本包；协议必须住 shared/src/contract/protocol');
 if (!pkg.scripts?.build) problems.push('缺少 build 脚本');
@@ -23,7 +13,7 @@ if (!pkg.scripts?.test) problems.push('缺少 test 脚本');
 if (!pkg.files?.includes('dist')) problems.push('files 未包含 dist');
 if (!existsSync(join(dir, 'dist'))) problems.push('dist 不存在，先跑 build');
 
-for (const file of walk(join(dir, 'src'))) {
+for (const file of walkFiles(join(dir, 'src'))) {
   if (!file.endsWith('.ts') || file.endsWith('.test.ts')) continue;
   const rel = relative(dir, file).split('\\').join('/');
   if (/\.(js|jsx|mjs|cjs)$/.test(rel)) problems.push(`${rel}: 源码必须是 TypeScript`);

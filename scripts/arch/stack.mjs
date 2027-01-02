@@ -6,6 +6,7 @@ function softCapability(preferred, softSyntax, apiNames, hint) {
 }
 
 export const DEPENDENCY_ALLOWLIST = [
+  'node:fs',
   '@deepseek-ai/cordis',
   '@deepseek-ai/cordis-plugin-group',
   '@deepseek-ai/cordis-plugin-include',
@@ -39,6 +40,12 @@ export const STACK_CAPABILITIES = {
     hint: '浏览器 E2E 用 Playwright Test 驱动，不要手搓 CDP。',
   },
   'cli-args': 'commander',
+  'directory-walk': {
+    preferred: 'node:fs',
+    softSyntax: ['for\\s*\\(\\s*const\\s+\\w+\\s+of\\s+readdirSync\\s*\\('],
+    apiNames: ['walkFiles', 'walkDirectory'],
+    hint: '目录遍历统一走 shared 的 walkFiles（node:fs 单一 owner）；别在调用点手写递归目录遍历',
+  },
   'unique-id': 'crypto.randomUUID',
   'number-format': 'Intl.NumberFormat',
   'deep-equal': 'node:util.isDeepStrictEqual',

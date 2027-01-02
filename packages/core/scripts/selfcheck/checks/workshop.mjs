@@ -1,16 +1,12 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import { PKG, pkg, posixLineProbeOf, posixProbeOf, read } from '../lib.mjs';
+import { walkFiles } from '../../../../shared/src/host/runtime/fs/walk.ts';
 
 const SKILL_CHAR_BUDGET = 8192;
 const skillsDir = pkg('skills');
-const markdownUnder = (dir) =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) return markdownUnder(full);
-    return entry.name.endsWith('.md') ? [full] : [];
-  });
+const markdownUnder = (dir) => walkFiles(dir, { extensions: ['.md'] });
 
 export const checks = [
   {

@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 import postcss from 'postcss';
 import { isTestSource, posixRelativeOf } from '../support/files.mjs';
 
@@ -101,22 +101,6 @@ export function classifyFontValue(value) {
   return { kind: 'size', px, value: first };
 }
 
-function walk(dir, acc = []) {
-  let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return acc;
-  }
-  for (const entry of entries) {
-    if (entry === 'node_modules' || entry === 'dist') continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walk(full, acc);
-    else if (/\.(css|ts|tsx)$/.test(full)) acc.push(full);
-  }
-  return acc;
-}
-
 export function auditFontSizes({ roots, scale }) {
   const refs = [];
   const offScale = [];
@@ -125,7 +109,7 @@ export function auditFontSizes({ roots, scale }) {
   const refFiles = new Set();
   const litFiles = new Set();
   for (const root of roots) {
-    for (const file of walk(root.dir)) {
+    for (const file of walkFiles(root.dir, { skipDirs: ['node_modules', 'dist'], extensions: ['.css', '.ts', '.tsx'] })) {
       const isCss = /\.css$/.test(file);
       if (!isCss && isTestSource(file)) continue;
       let text;

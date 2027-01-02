@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 
 import { CHECKS } from '../../../src/check.mjs';
 import { PKG_ROOT, read } from '../lib.mjs';
@@ -73,17 +74,9 @@ export const checks = [
         .map((entry) => entry.name)
         .sort();
       const notShipped = templateDirs.filter((name) => !shipped.has(name));
-      const dropped = [];
-      const walk = (dir, prefix) => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-          if (entry.isDirectory()) {
-            walk(join(dir, entry.name), `${prefix}${entry.name}/`);
-            continue;
-          }
-          if (NPM_DROPS.has(entry.name)) dropped.push(`${prefix}${entry.name}`);
-        }
-      };
-      for (const name of templateDirs) walk(join(PKG_ROOT, name), `${name}/`);
+      const dropped = templateDirs.flatMap((name) =>
+        walkFiles(join(PKG_ROOT, name), { relativeTo: PKG_ROOT }).filter((file) => NPM_DROPS.has(file.split('/').pop())),
+      );
       const problems = [
         ...notShipped.map((name) => `没写进 files：${name}`),
         ...dropped.map((name) => `${name} 会被 npm 从安装包中排除；改名为 ${name}.tpl（init 会去掉后缀）`),
@@ -100,9 +93,7 @@ export const checks = [
     run(_ctx, report) {
       const allowJson = new Set(['sync', 'migrate', 'init', 'release-gate', 'pack-files', 'build']);
       const bad = [];
-      const files = readdirSync(join(PKG_ROOT, 'src'), { recursive: true })
-        .map((entry) => String(entry).split('\\').join('/'))
-        .filter((entry) => entry.endsWith('.mjs') && !entry.split('/').includes('__tests__'));
+      const files = walkFiles(join(PKG_ROOT, 'src'), { relativeTo: join(PKG_ROOT, 'src'), extensions: ['.mjs'], skipDirs: ['__tests__'] });
       for (const entry of files) {
         const content = read(join(PKG_ROOT, 'src', entry));
         if (/\bnew\s+Date\s*\(\s*\)\s*\.\s*toISOString\s*\(/.test(content)) bad.push(`${entry} 用了裸 new Date()`);

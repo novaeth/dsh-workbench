@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 
@@ -6,6 +6,7 @@ import { fencedBlocksOf } from '../lib/markdown-fences.mjs';
 import { ROOT, lineOfIndex, readText } from './lib.mjs';
 import { arrayLengthOf, arrayValuesOf, interfaceFacts } from './ts-facts.mjs';
 import { gateSteps } from './facts.mjs';
+import { walkFiles } from '../../packages/shared/src/host/runtime/fs/walk.ts';
 
 const DIGITS = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const SKILL_DIR = 'packages/core/skills/workbench-module-diy';
@@ -190,24 +191,10 @@ export function counts() {
   return findings;
 }
 
-function walk(dir, extension, skip = new Set()) {
-  const out = [];
-  const visit = (here) => {
-    for (const entry of readdirSync(here)) {
-      if (skip.has(entry)) continue;
-      const full = join(here, entry);
-      if (statSync(full).isDirectory()) visit(full);
-      else if (entry.endsWith(extension)) out.push(full);
-    }
-  };
-  visit(dir);
-  return out;
-}
-
 export function skillsTools() {
   const known = new Set();
   for (const root of ['packages/core/src', 'packages/shared/src']) {
-    for (const file of walk(root, '.ts', new Set(['__tests__', 'dist', 'node_modules']))) {
+    for (const file of walkFiles(join(ROOT, root), { relativeTo: ROOT, extensions: ['.ts'], skipDirs: ['__tests__', 'dist', 'node_modules'] })) {
       const text = readText(file);
       for (const match of text.matchAll(/['"](workbench_[a-z0-9_]+)['"]/g)) known.add(match[1]);
     }

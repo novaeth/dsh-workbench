@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import GithubSlugger from 'github-slugger';
 import MarkdownIt from 'markdown-it';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -6,27 +6,13 @@ import { GATE_STEPS } from '../../gate/steps.mjs';
 import { fencedBlocksOf } from '../../lib/markdown-fences.mjs';
 import { ROOT, SKILL_DIR, hasRolesBlock, read } from '../lib.mjs';
 import { fail, finding, inProbe, pass, verdictOf, withGate } from './common.mjs';
+import { walkFiles } from '../../../packages/shared/src/host/runtime/fs/walk.ts';
 
 const MODULE_TOOLS_SRC = join(ROOT, 'packages/module-tools/src');
 const ARCHITECTURE = join(ROOT, 'ARCHITECTURE.md');
 
 export function walkMarkdown(dir) {
-  const out = [];
-  const visit = (here) => {
-    for (const entry of readdirSync(here)) {
-      const full = join(here, entry);
-      let stat;
-      try {
-        stat = statSync(full);
-      } catch {
-        continue;
-      }
-      if (stat.isDirectory()) visit(full);
-      else if (entry.endsWith('.md')) out.push(full);
-    }
-  };
-  if (existsSync(dir)) visit(dir);
-  return out;
+  return existsSync(dir) ? walkFiles(dir, { extensions: ['.md'] }) : [];
 }
 
 export function linksOf(text) {
@@ -56,26 +42,7 @@ export const DOC_SKIP = new Set([
 ]);
 
 export function firstPartyDocs() {
-  const out = [];
-  const visit = (here) => {
-    for (const entry of readdirSync(here)) {
-      if (DOC_SKIP.has(entry)) continue;
-      const full = join(here, entry);
-      let stat;
-      try {
-        stat = statSync(full);
-      } catch {
-        continue;
-      }
-      if (stat.isDirectory()) {
-        if (full !== ROOT) visit(full);
-        continue;
-      }
-      if (entry.endsWith('.md')) out.push(full);
-    }
-  };
-  visit(ROOT);
-  return out.sort();
+  return walkFiles(ROOT, { extensions: ['.md'], skipDirs: [...DOC_SKIP] }).sort();
 }
 
 export function proseLinesOf(text) {

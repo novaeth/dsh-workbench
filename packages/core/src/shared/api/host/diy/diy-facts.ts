@@ -1,7 +1,7 @@
-import { readdirSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
-import { readJsonValue } from '@dsh-workbench/shared/host-internal/runtime';
+import { readJsonValue, walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface ModuleBuildFacts {
   readonly artifacts: readonly { readonly path: string; readonly at: string | null }[];
@@ -24,23 +24,10 @@ function mtimeOf(file: string): number | undefined {
 
 function newestMtime(dir: string): number | undefined {
   let newest: number | undefined;
-  const walk = (at: string): void => {
-    let entries;
-    try {
-      entries = readdirSync(at, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const full = join(at, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.isFile()) {
-        const stamp = mtimeOf(full);
-        if (stamp !== undefined && (newest === undefined || stamp > newest)) newest = stamp;
-      }
-    }
-  };
-  walk(dir);
+  for (const file of walkFiles(dir)) {
+    const stamp = mtimeOf(file);
+    if (stamp !== undefined && (newest === undefined || stamp > newest)) newest = stamp;
+  }
   return newest;
 }
 

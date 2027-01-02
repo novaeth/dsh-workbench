@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,17 +8,9 @@ import { importsOf } from '../packages/module-tools/src/support/import-facts.mjs
 import { publishablePackages } from '../packages/shared/scripts/release-roster.mjs';
 import { LIBRARY_DECISIONS } from './arch/library-decisions.mjs';
 import { libraryDecisionProblems } from './check-library-decisions.mjs';
+import * as walkOwner from '../packages/shared/src/host/runtime/fs/walk.ts';
 
-function walk(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = join(dir, entry.name);
-    return entry.isDirectory() ? walk(full) : [full];
-  });
-}
-
-function topOf(spec) {
-  return spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
-}
+const topOf = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
 
 function testLooking(file) {
   const parts = file.split(sep);
@@ -42,7 +34,7 @@ for (const { name, dir } of publishablePackages(ROOT)) {
   const roots = ['dist', 'bin']
     .map((one) => join(dir, one))
     .filter((one) => existsSync(one) && statSync(one).isDirectory());
-  const files = roots.flatMap(walk).filter((one) => /\.(?:js|mjs|cjs)$/.test(one));
+  const files = roots.flatMap((one) => walkOwner.walkFiles(one, { extensions: ['.js', '.mjs', '.cjs'] }));
   scanned.push(`${name}(${files.length})`);
   for (const file of files) {
     const rel = relative(dir, file).split(sep).join('/');

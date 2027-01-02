@@ -1,9 +1,52 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { appHostSource, check, read, pkg, SHARED_SRC } from '../lib.mjs';
+import { walkFiles } from '../../../../shared/src/host/runtime/fs/walk.ts';
 
 function reportMissing(report, title, missing, known, tail) {
   return report(title, missing.length === 0, missing.join(' · ') || known.join(' · ') + tail);
+}
+
+function usesSummaryMechanismOf(id) {
+  const dir = pkg(`src/modules/${id}`);
+  return walkFiles(dir, { extensions: ['.ts', '.tsx'] }).some((file) => {
+    const source = read(file);
+    return source.includes('useUnitBoard(') || source.includes('useCardSummary(');
+  });
+}
+
+function readModuleSources(dir) {
+  return walkFiles(dir, { extensions: ['.ts', '.tsx'] })
+    .filter((file) => !file.endsWith('.test.ts'))
+    .map((file) => read(file));
+}
+
+function constantOf(sources, token) {
+  const pattern = new RegExp(`export const ${token}\\s*=\\s*['"]([^'"]+)['"]`);
+  for (const source of sources) {
+    const found = pattern.exec(source);
+    if (found !== null) return found[1];
+  }
+  return undefined;
+}
+
+function declaredWritersOf(modulesDir) {
+  const writers = [];
+  const moduleNames = readdirSync(modulesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => existsSync(join(modulesDir, name, 'unit.ts')));
+  for (const moduleName of moduleNames) {
+    const unitSource = read(join(modulesDir, moduleName, 'unit.ts'));
+    const sources = [unitSource, ...readModuleSources(join(modulesDir, moduleName))];
+    for (const match of unitSource.matchAll(/name:\s*([^,}]+?)\s*,\s*writes:\s*true/g)) {
+      const token = match[1].trim();
+      const literal = /^['"]([^'"]+)['"]$/.exec(token);
+      const name = literal === null ? constantOf(sources, token) : literal[1];
+      writers.push({ module: moduleName, token, name });
+    }
+  }
+  return writers;
 }
 
 export const checks = [
@@ -12,17 +55,8 @@ export const checks = [
       const approvingBoardUnits = [];
       const readOnlyBoardUnits = [];
       const boardUnits = [...approvingBoardUnits, ...readOnlyBoardUnits];
-      ctx.approvingBoardUnits = approvingBoardUnits;
-      ctx.readOnlyBoardUnits = readOnlyBoardUnits;
-      ctx.boardUnits = boardUnits;
-      const usesSummaryMechanism = (id) => {
-        const dir = pkg(`src/modules/${id}`);
-        return readdirSync(dir, { recursive: true })
-          .filter((name) => name.endsWith('.ts') || name.endsWith('.tsx'))
-          .map((name) => read(join(dir, name)))
-          .some((source) => source.includes('useUnitBoard(') || source.includes('useCardSummary('));
-      };
-      const missingSummary = boardUnits.filter((id) => !usesSummaryMechanism(id));
+      Object.assign(ctx, { approvingBoardUnits, readOnlyBoardUnits, boardUnits });
+      const missingSummary = boardUnits.filter((id) => !usesSummaryMechanismOf(id));
       reportMissing(report, '★ 每个卡片套件都用机制上报（useUnitBoard / useCardSummary），不许手写 useEffect', missingSummary, boardUnits, ' 都在');
     }, { provides: ['approvingBoardUnits', 'readOnlyBoardUnits', 'boardUnits'] }),
   check('★ 审批闸门从套件取策略与明细（host.ts 接线 + approval-gate.ts 按归属套件取，没有第二份兜底）', (ctx, report) => {
@@ -69,36 +103,7 @@ export const checks = [
     }),
   check('★ 清单里声明会写的工具都由**它自己的套件**认领（外壳不再按名字认领）', (ctx, report) => {
 
-      const modulesDir = pkg('src/modules');
-      const readModuleSources = (dir) =>
-        readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-          const child = join(dir, entry.name);
-          if (entry.isDirectory()) return readModuleSources(child);
-          if (!/\.(ts|tsx)$/.test(entry.name) || entry.name.endsWith('.test.ts')) return [];
-          return [read(child)];
-        });
-      const constantOf = (sources, token) => {
-        const pattern = new RegExp(`export const ${token}\\s*=\\s*['"]([^'"]+)['"]`);
-        for (const source of sources) {
-          const found = pattern.exec(source);
-          if (found !== null) return found[1];
-        }
-        return undefined;
-      };
-      const writers = [];
-      for (const entry of readdirSync(modulesDir, { withFileTypes: true })) {
-        if (!entry.isDirectory()) continue;
-        const unitPath = join(modulesDir, entry.name, 'unit.ts');
-        if (!existsSync(unitPath)) continue;
-        const unitSource = read(unitPath);
-        const sources = [unitSource, ...readModuleSources(join(modulesDir, entry.name))];
-        for (const match of unitSource.matchAll(/name:\s*([^,}]+?)\s*,\s*writes:\s*true/g)) {
-          const token = match[1].trim();
-          const literal = /^['"]([^'"]+)['"]$/.exec(token);
-          const name = literal === null ? constantOf(sources, token) : literal[1];
-          writers.push({ module: entry.name, token, name });
-        }
-      }
+      const writers = declaredWritersOf(pkg('src/modules'));
 
       const missing = [];
       for (const moduleId of new Set(writers.map((item) => item.module))) {

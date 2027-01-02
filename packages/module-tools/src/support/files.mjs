@@ -1,5 +1,5 @@
-import { existsSync, readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
+import { walkFiles } from '@dsh-workbench/shared/host-internal/runtime';
 
 const DEFAULT_SKIP_DIRS = ['node_modules', 'dist'];
 const DEFAULT_EXTENSIONS = /\.tsx?$/;
@@ -18,18 +18,20 @@ export function moduleSourceFilesOf(pkgDir) {
 }
 
 export function sourceFilesOf(dir, options = {}) {
-  const skipDirs = new Set(options.skipDirs ?? DEFAULT_SKIP_DIRS);
+  const skipDirs = options.skipDirs ?? DEFAULT_SKIP_DIRS;
   const extensions = options.extensions === undefined ? DEFAULT_EXTENSIONS : options.extensions;
-  const skipTests = options.skipTests === true;
-  const filesIn = (at) =>
-    readdirSync(at, { withFileTypes: true }).flatMap((entry) => {
-      if (skipDirs.has(entry.name)) return [];
-      const full = join(at, entry.name);
-      if (entry.isDirectory()) return filesIn(full);
-      if (skipTests && TEST_FILE.test(entry.name)) return [];
-      if (extensions === null) return [full];
-      if (extensions instanceof RegExp) return extensions.test(entry.name) ? [full] : [];
-      return [...extensions].some((extension) => entry.name.endsWith(extension)) ? [full] : [];
-    });
-  return existsSync(dir) ? filesIn(dir) : [];
+  const pattern = extensions instanceof RegExp ? extensions : null;
+  const suffixes = extensions === null || pattern !== null ? null : [...extensions];
+  const files = walkFiles(dir, {
+    skipDirs: [...skipDirs],
+    ...(suffixes === null ? {} : { extensions: suffixes }),
+  });
+  const kept = [];
+  for (const file of files) {
+    const name = basename(file);
+    if (options.skipTests === true && TEST_FILE.test(name)) continue;
+    if (pattern !== null && !pattern.test(name)) continue;
+    kept.push(file);
+  }
+  return kept;
 }
