@@ -5,18 +5,15 @@ import type {
   DiscoverPayload,
   DiscoverProblem,
   DiscoverSourceRow,
-  DiscoverVersionRow,
   GitTransportKind,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { AddModulePreset } from './add/add-module-session-types';
+import type { DiscoverChoice } from './discover/discover-confirm';
 import type { DiscoverSort } from './discover/discover-view';
 import type { StoreSession } from '@/kernel/client/store-kit';
 
-export interface InstallTarget {
-  readonly entry: DiscoverEntry;
-  readonly version: DiscoverVersionRow;
-}
+export type InstallTarget = DiscoverChoice;
 
 export interface DiscoverProblemView {
   readonly id: string;

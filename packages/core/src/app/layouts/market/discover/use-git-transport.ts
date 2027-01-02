@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gitTransportCandidates } from '@dsh-workbench/shared';
+import type { GitTransportCandidate } from '@dsh-workbench/shared';
 import type { GitProbeStatus, GitTransportKind, MarketIndexGitSource } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readGitProbe } from '@/shared/hooks/data/market-queries';
 
 export type TransportProbe = GitProbeStatus | 'checking' | 'unknown';
 
-export interface GitTransportRow {
-  readonly kind: 'https' | 'ssh';
-  readonly url: string;
-}
+export type GitTransportRow = GitTransportCandidate;
 
 export interface GitTransportState {
   readonly rows: readonly GitTransportRow[];

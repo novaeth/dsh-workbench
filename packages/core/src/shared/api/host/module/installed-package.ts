@@ -1,5 +1,6 @@
 import { text as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { authorTextOf } from '@dsh-workbench/shared/host-internal/supply';
+import type { RosterPackage } from '@dsh-workbench/shared/host-internal/workspace';
 import { isPackageName } from '@dsh-workbench/shared/host-internal/data';
 import { existsSync, readFileSync } from 'node:fs';
 import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
@@ -20,11 +21,6 @@ export interface InstalledPackageReaderOptions {
 export interface InstalledPackageReader {
   info(pkg: string): InstalledPackageInfo | null;
   doc(pkg: string, version: string, kind: DiscoverDocKind): Promise<DiscoverDoc>;
-}
-
-interface Found {
-  readonly dir: string;
-  readonly manifest: Record<string, unknown>;
 }
 
 function keywordsOf(manifest: Record<string, unknown>): readonly string[] {
@@ -65,7 +61,7 @@ export function createInstalledPackageReader(
     return [...new Set(dirs)];
   }
 
-  function find(pkg: string, version: string | undefined, strict: boolean): Found | null {
+  function find(pkg: string, version: string | undefined, strict: boolean): RosterPackage | null {
     for (const dir of dirsOf(pkg)) {
       const manifest = manifestOf(dir);
       if (manifest === null) continue;

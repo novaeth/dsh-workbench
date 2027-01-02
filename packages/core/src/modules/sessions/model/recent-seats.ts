@@ -1,5 +1,6 @@
 import type { RecentSeatRow } from '@dsh-workbench/shared';
 import { compareByRecency } from './session-recency';
+import type { RecencyKey } from './session-recency';
 
 export interface RecentActivity {
   readonly pending: boolean;
@@ -7,10 +8,7 @@ export interface RecentActivity {
   readonly running: boolean;
 }
 
-export interface RecentSeatCandidate {
-  readonly id: string;
-  readonly updatedAt: number;
-}
+export type RecentSeatCandidate = RecencyKey;
 
 export interface RecentSeatState {
   readonly order: readonly string[];

@@ -6,16 +6,14 @@ import {
   publishPreviewInputOf,
   publishPreviewKeyOf,
 } from '@/shared/hooks/data/publish-preview-fields';
+import type { PublishPreviewDeps } from '@/shared/hooks/data/publish-preview-fields';
 
 export interface ApprovalScreenLoaded {
   readonly preview?: PublishPreview | null | undefined;
   readonly marketSources?: MarketSourcesPayload | null | undefined;
 }
 
-export interface ApprovalLoadDeps {
-  readonly workspace?: string | undefined;
-  readonly session?: string | undefined;
-}
+export type ApprovalLoadDeps = PublishPreviewDeps;
 
 export interface ApprovalReads {
   readonly readPublishPreview: typeof readPublishPreview;
