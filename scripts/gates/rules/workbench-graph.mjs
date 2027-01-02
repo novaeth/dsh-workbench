@@ -6,6 +6,7 @@ import {
   CLIENT_GRAPH_HOST_PATHS,
   HOST_GRAPH_CLIENT_PATHS,
 } from '../../../packages/core/arch/runtime-boundaries.mjs';
+import { vendorFieldsOf } from '../../../packages/shared/arch/rules/kernel.mjs';
 import {
   ROOT,
   SHARED_SRC,
@@ -20,7 +21,6 @@ import {
   relOf,
   reverseLayerFindings,
   scanImports,
-  vendorFieldsOf,
   walkCode,
 } from '../lib.mjs';
 import { CORE_CONTRACT, CORE_PKG, contractEntryFindings } from './module-gates.mjs';

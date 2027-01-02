@@ -168,21 +168,6 @@ export function kernelSideFindings(files, srcRoot) {
   return findings;
 }
 
-export function vendorFieldsOf(text) {
-  const match = /export interface UnitMountDeps \{([\s\S]*?)\n\}/.exec(text);
-  if (match === null) return [];
-  const body = match[1] ?? '';
-  const bodyStart = match.index + match[0].indexOf('{') + 1;
-  const known = new Set(['opencliCommand', 'probe']);
-  const fields = [];
-  for (const field of body.matchAll(/^\s*readonly\s+([A-Za-z0-9_]+)/gm)) {
-    const name = field[1];
-    if (!/^(opencli|browser|plugin|probe)/i.test(name) || known.has(name)) continue;
-    fields.push({ name, line: text.slice(0, bodyStart + field.index).split('\n').length });
-  }
-  return fields;
-}
-
 export function hostExportSpecsOf(text) {
   return importsOf(text).filter((imported) => imported.spec.startsWith('./host/'));
 }

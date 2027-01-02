@@ -24,21 +24,29 @@ const kernelKeepsAdaptersOut = ruleOf('structure', 'L2', 'S71', '内核不依赖
 const VENDOR_FIELD = /^(opencli|browser|plugin|probe)/i;
 const KNOWN_FIELDS = new Set(['probe']);
 
-const kernelHasNoVendorFields = ruleOf('structure', 'L2', 'S72', '内核契约不新增供应商字段', 'UnitMountDeps 是宿主交给每个模块的全部依赖；新增一个 opencli / browser / plugin / probe 字段，' + '等于让所有模块都背这个供应商。先证明它所有模块都需要，否则放适配器。', (ctx) => {
-  const file = 'src/host/unit/face/unit-face.ts';
-  const text = ctx.sourceOf(file);
-  if (text === undefined) return [];
+export function vendorFieldsOf(text) {
   const match = /export interface UnitMountDeps \{([\s\S]*?)\n\}/.exec(text);
   if (match === null) return [];
   const bodyStart = match.index + match[0].indexOf('{') + 1;
-  const findings = [];
+  const fields = [];
   for (const field of (match[1] ?? '').matchAll(/^\s*readonly\s+([A-Za-z0-9_]+)/gm)) {
     const name = field[1];
     if (!VENDOR_FIELD.test(name) || KNOWN_FIELDS.has(name)) continue;
-    const line = text.slice(0, bodyStart + field.index).split('\n').length;
-    findings.push(findingOf('S72', file, line, undefined, `UnitMountDeps 新增供应商字段 ${name}`, '把它放进适配器端口（如 DataReader / SupplyProbe），不要放进每个模块都会收到的 deps'));
+    fields.push({ name, line: text.slice(0, bodyStart + field.index).split('\n').length });
   }
-  return findings;
+  return fields;
+}
+
+function vendorFindingsOf(file, text) {
+  return vendorFieldsOf(text).map(({ name, line }) =>
+    findingOf('S72', file, line, undefined, `UnitMountDeps 新增供应商字段 ${name}`, '把它放进适配器端口（如 DataReader / SupplyProbe），不要放进每个模块都会收到的 deps'),
+  );
+}
+
+const kernelHasNoVendorFields = ruleOf('structure', 'L2', 'S72', '内核契约不新增供应商字段', 'UnitMountDeps 是宿主交给每个模块的全部依赖；新增一个 opencli / browser / plugin / probe 字段，' + '等于让所有模块都背这个供应商。先证明它所有模块都需要，否则放适配器。', (ctx) => {
+  const file = 'src/host/unit/face/unit-face.ts';
+  const text = ctx.sourceOf(file);
+  return text === undefined ? [] : vendorFindingsOf(file, text);
 });
 
 const RUNTIME_IN_TEXT = /['"`][^'"`]*opencli[^'"`]*['"`]/i;
