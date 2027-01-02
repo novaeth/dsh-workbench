@@ -1,5 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { logLineOf } from '../../../lib/log-line.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 
 export function isCommandFile(name: string): boolean {
@@ -29,7 +30,7 @@ export function hasCommandFile(dir: string): boolean {
   try {
     return readdirSync(dir).some(isCommandFile);
   } catch (error) {
-    console.warn(`无法读取插件目录 ${dir}`, error);
+    console.warn(logLineOf('无法读取插件目录'), dir, error);
     return false;
   }
 }
