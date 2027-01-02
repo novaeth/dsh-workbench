@@ -4,6 +4,7 @@ import { buildSupplyIndex, pluginRetentionOf } from '@dsh-workbench/shared/host-
 import { pluginKeptOf, pluginKeptText, type PluginKept, type PluginReferences } from '../publish/plugin-actions';
 import type { PluginLedger } from '../publish/plugin-ledger';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
+import { releaseBinNeedOf, releaseBinNeedsOf } from './market-release-bin';
 
 export interface EnvDropper {
   usersOf(plugin: string, except?: string, roster?: readonly UnitManifest[]): string[];
@@ -106,18 +107,14 @@ export function createEnvDropper(options: {
         await removePlugin(need);
       }
 
-      const bins = (needs ?? []).filter(
-        (need): need is Extract<Need, { kind: 'bin' }> => need.kind === 'bin' && need.install?.kind === 'release',
-      );
+      const bins = releaseBinNeedsOf(needs);
       for (const need of bins) {
         const keepers = known
           .filter(
             (item) =>
               item.id !== unit &&
               !(isReleased?.(item.id) ?? false) &&
-              needsOf(item).some(
-                (one) => one.kind === 'bin' && one.name === need.name && one.install?.kind === 'release',
-              ),
+              releaseBinNeedOf(needsOf(item), need.name) !== undefined,
           )
           .map((item) => item.id);
         if (keepers.length > 0) {

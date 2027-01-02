@@ -5,6 +5,7 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/unit';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host-internal/data';
 import { pendingBuildsOfError } from './market-pending-builds';
+import { releaseBinNeedOf } from './market-release-bin';
 
 const INSTALL_PROBLEM = {
   permission: '没有写入权限',
@@ -78,12 +79,6 @@ function refOf(need: Pick<NeedState, 'kind' | 'name'>): BundleSupplyNeed {
   return { kind: need.kind, name: need.name };
 }
 
-function releaseNeedOf(declared: readonly Need[] | undefined, name: string): Need | undefined {
-  return (declared ?? []).find(
-    (item) => item.kind === 'bin' && item.name === name && item.install?.kind === 'release',
-  );
-}
-
 function causeOf(
   cause: unknown,
   state: NeedState,
@@ -95,7 +90,7 @@ function causeOf(
   if (state.provision !== undefined && state.provision !== 'ready') {
     return state.provision === 'env-missing' ? 'env-missing' : 'no-install-method';
   }
-  if (state.kind === 'bin' && releaseNeedOf(declared, state.name) !== undefined) {
+  if (state.kind === 'bin' && releaseBinNeedOf(declared, state.name) !== undefined) {
     return releaseInstall ? 'command-failed' : 'no-install-method';
   }
   if (state.command === undefined) return 'no-install-method';

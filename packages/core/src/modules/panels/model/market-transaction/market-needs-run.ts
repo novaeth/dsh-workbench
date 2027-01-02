@@ -6,6 +6,7 @@ import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './
 import { runInstallStep } from './market-pending-builds';
 import { releaseInstallPortOf, type MarketInstallPorts, type MarketWriteRuntime } from './market-runtime';
 import { supplyStepError } from './market-install-error';
+import { releaseBinNeedOf } from './market-release-bin';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
 import { supplyUpdateStillBehind } from './market-verify';
 import type { ActionProgressReport, MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
@@ -182,19 +183,10 @@ export function releaseBinOf(
   if (!id.startsWith('bin:')) return undefined;
   const name = id.slice('bin:'.length);
   for (const manifest of manifests) {
-    const need = (manifest.needs ?? []).find(
-      (item): item is BinNeed =>
-        item.kind === 'bin' && item.name === name && item.install?.kind === 'release',
-    );
+    const need = releaseBinNeedOf(manifest.needs, name);
     if (need !== undefined) return { unit: manifest.id, need };
   }
   return undefined;
-}
-
-function releaseNeedOf(declared: readonly Need[] | undefined, name: string): BinNeed | undefined {
-  const need = (declared ?? []).find((item) => item.name === name);
-  if (need === undefined || need.kind !== 'bin' || need.install?.kind !== 'release') return undefined;
-  return need;
 }
 
 export async function installMissingNeed(
@@ -209,7 +201,7 @@ export async function installMissingNeed(
 ): Promise<void> {
   const { installPorts, approvalBuild, logging } = runtime;
   const { logger } = logging;
-  const release = releaseNeedOf(input.declared, state.name);
+  const release = releaseBinNeedOf(input.declared, state.name);
   if (release !== undefined) {
     const installRelease = releaseInstallPortOf(installPorts);
     hostLogOf(logger).info(`装发布产物：${release.name}`);
