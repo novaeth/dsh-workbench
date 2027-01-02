@@ -1,8 +1,9 @@
 import type { HostOs } from '../../../contract/protocol/platform.js';
+import { quotedShellWordOf, type ShellWordKind } from '../../../lib/shell-word.js';
 import { hostOsOf } from '../facts.js';
 
 
-export type ShellKind = 'posix' | 'pwsh';
+export type ShellKind = ShellWordKind;
 
 
 export function shellKindOf(platform?: NodeJS.Platform | HostOs): ShellKind {
@@ -16,9 +17,7 @@ export function cmdNameOf(name: string, platform?: NodeJS.Platform | HostOs): st
 
 
 export function quoteShellArgFor(value: unknown, platform?: NodeJS.Platform | HostOs): string {
-  const text = String(value);
-  if (shellKindOf(platform) === 'pwsh') return `'${text.replace(/'/g, "''")}'`;
-  return `'${text.replace(/'/g, `'\\''`)}'`;
+  return quotedShellWordOf(value, shellKindOf(platform));
 }
 
 
@@ -106,6 +105,8 @@ export function quoteShellArg(value: unknown): string {
 
 
 export { outputTailOf, tailLines, type OutputTailOptions } from '../../../lib/output-tail.js';
+
+export { shellWordOf } from '../../../lib/shell-word.js';
 
 const FAILURE_HINT =
   /(?:\bERR_(?:PNPM|NPM)_[A-Z0-9_]+|npm (?:ERR!|error)\b|\b(?:Error|TypeError|RangeError|FetchError|RequestError|SyntaxError):|\b(?:EACCES|EPERM|ENOENT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EPROTO|ENETUNREACH|EHOSTUNREACH|ENETDOWN|ENOSPC|EROFS|EMFILE|EADDRINUSE)\b|socket hang up|certificate|self[- ]signed|unable to verify|tls handshake)/;

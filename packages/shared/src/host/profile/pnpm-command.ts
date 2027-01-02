@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { splitShellLine } from '../platform/ops/shell-text.js';
+import { shellWordOf } from '../../lib/shell-word.js';
 import { readJsonObject } from '../runtime/fs/read-json.js';
 import { runtimeNodePath } from '../runtime/desktop-runtime.js';
 import { majorOf } from '../runtime/version/version.js';
@@ -43,12 +44,6 @@ export function bundledPnpmOf(execPath: string, wanted: string): string | undefi
   return sameMajor(bundled, wanted) ? candidate : undefined;
 }
 
-const SAFE_WORD = /^[A-Za-z0-9_@%+=:,./-]+$/;
-
-function quoteWord(arg: string): string {
-  return SAFE_WORD.test(arg) ? arg : quoteShellArg(arg);
-}
-
 export function pnpmOverrideOf(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): string | undefined {
@@ -58,7 +53,7 @@ export function pnpmOverrideOf(
 
 export function pnpmLinePrefixOf(override: string | undefined): string {
   const parts = override === undefined ? [] : splitShellLine(override);
-  return parts.length === 0 ? 'pnpm' : parts.map(quoteWord).join(' ');
+  return parts.length === 0 ? 'pnpm' : parts.map((arg) => shellWordOf(arg)).join(' ');
 }
 
 export function pnpmInvocationOf(override: string | undefined): PnpmCommand | undefined {

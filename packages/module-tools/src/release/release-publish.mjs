@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { looseJsonOf } from '@dsh-workbench/shared/host-internal/guards';
+import { shellWordOf } from '@dsh-workbench/shared/host-internal/platform';
 import { join } from 'node:path';
 
 import {
@@ -11,11 +12,6 @@ import {
 } from '../support/pack-files.mjs';
 import { NeedsUser, ReleaseError, publishTagOf, tailOf } from './release-util.mjs';
 import { npmrcArgs } from './release-target.mjs';
-
-function quote(value) {
-  const text = String(value);
-  return /[\s"'$`\\]/.test(text) ? `'${text.replace(/'/g, `'\\''`)}'` : text;
-}
 
 export function localFiles(exec, root) {
   return localPackOf(exec, root, (message) => new ReleaseError(message)).files;
@@ -62,7 +58,7 @@ function publishArgsOf(info, version) {
 function otpCommandOf(root, info, version) {
   const tag = publishTagOf(version);
   return [
-    `cd ${quote(root)}`,
+    `cd ${shellWordOf(root)}`,
     '&&',
     'npm',
     'publish',

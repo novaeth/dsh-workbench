@@ -6,7 +6,6 @@ import {
   failureCodeTitleOf,
   installCardOf,
   ownerLabel,
-  shellPath,
   updateStuckCardOf,
 } from '../failure/failure-card-text';
 
@@ -266,8 +265,15 @@ describe('failureCardOf（卡片上那三行 + 能照抄的那条）', () => {
   });
 
   it('带空格的路径要能直接粘进终端', () => {
-    expect(shellPath('/Users/a b/x')).toBe("'/Users/a b/x'");
-    expect(shellPath('/Users/ksen/.dsh')).toBe('/Users/ksen/.dsh');
+    const spaced = failureCardOf(failure({ kind: 'disk-full', fix: { kind: 'space', path: '/Users/a b/x' } }), t);
+    expect(spaced.fix).toBe("du -sh '/Users/a b/x'");
+    const safe = failureCardOf(failure({ kind: 'disk-full', fix: { kind: 'space', path: '/Users/ksen/.dsh' } }), t);
+    expect(safe.fix).toBe('du -sh /Users/ksen/.dsh');
+  });
+
+  it('单引号与 $ 按同一 shell word owner 转义', () => {
+    const card = failureCardOf(failure({ kind: 'disk-full', fix: { kind: 'space', path: "/x/it's$" } }), t);
+    expect(card.fix).toBe("du -sh '/x/it'\\''s$'");
   });
 
   it('uid 0 说 root，别的说 uid', () => {

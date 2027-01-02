@@ -1,4 +1,4 @@
-import { installOutcomeOf, type InstallFailure, type Translate } from '@dsh-workbench/shared';
+import { installOutcomeOf, shellWordOf as shellPath, type InstallFailure, type Translate } from '@dsh-workbench/shared';
 import type { ActivityFailureCode } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostLabel } from '../../host-requirement';
@@ -79,9 +79,6 @@ export function updateStuckCardOf(
   };
 }
 
-export function shellPath(path: string): string {
-  return /^[\w./@%+-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`;
-}
 
 export function ownerLabel(uid: number): string {
   return uid === 0 ? 'root' : `uid ${uid}`;
