@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { makeFakeDom, PKG_URL } from '../lib.mjs';
 import { createClientWindow, stubGlobals } from './client-scene.mjs';
 
@@ -70,7 +71,7 @@ export const checks = [
         report(
           '★ client.js 重复执行不撞全局声明（模块脚本可被热换重放）',
           false,
-          caught instanceof Error ? caught.message : String(caught),
+          messageOf(caught),
         );
       }
     },

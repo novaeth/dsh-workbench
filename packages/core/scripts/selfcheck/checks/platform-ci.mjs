@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 
 import { REPO, read, walk } from '../lib.mjs';
 import {
@@ -109,7 +110,7 @@ function manifestFindings(sites, workflowsList) {
   try {
     manifest = JSON.parse(read(MANIFEST));
   } catch (error) {
-    return [`读不了清单 ${normal(relative(REPO, MANIFEST))}：${error instanceof Error ? error.message : String(error)}`];
+    return [`读不了清单 ${normal(relative(REPO, MANIFEST))}：${messageOf(error)}`];
   }
   return manifestFindingsOf(sites, workflowsList, {
     manifest,

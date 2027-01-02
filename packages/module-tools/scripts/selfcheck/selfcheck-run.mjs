@@ -2,6 +2,7 @@ import { availableParallelism } from 'node:os';
 import { createInterface } from 'node:readline';
 import { execa } from 'execa';
 import { fileURLToPath } from 'node:url';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { sweepProbes } from './selfcheck-sweep.mjs';
 import { reportAndExit } from './selfcheck-report.mjs';
 
@@ -150,7 +151,7 @@ async function executeChecks(checks, ctx, mode) {
         report(
           check.title ?? '未命名判据',
           false,
-          '这条判据自己抛了（别的判据继续跑）：' + (error instanceof Error ? error.message : String(error)),
+          '这条判据自己抛了（别的判据继续跑）：' + (messageOf(error)),
         );
       }
       if (mode.timing) {
@@ -171,7 +172,7 @@ async function executeChecks(checks, ctx, mode) {
         report(
           `${check.title} · 拆桩`,
           false,
-          '拆桩时自己抛了：' + (error instanceof Error ? error.message : String(error)),
+          '拆桩时自己抛了：' + (messageOf(error)),
         );
       }
     }

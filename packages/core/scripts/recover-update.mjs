@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { execaSync } from 'execa';
 import { join } from 'node:path';
 import { workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { cmdNameOf, shellKindOf } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmInvocationOf, pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
 import {
@@ -43,7 +44,7 @@ function recoverJournal() {
     if (recovered.kind === 'kept') say(`换版现场没能自动恢复：${recovered.detail}`);
     return recovered.kind;
   } catch (error) {
-    say(`读换版日志时出错了：${error instanceof Error ? error.message : String(error)}`);
+    say(`读换版日志时出错了：${messageOf(error)}`);
     return 'error';
   }
 }
@@ -67,7 +68,7 @@ function reinstallPending() {
   try {
     lease = acquireUpdateLease({ root: ROOT, pid: process.pid, kind: 'reinstall' });
   } catch (error) {
-    say(`重装锁没写上，这次先不重装：${error instanceof Error ? error.message : String(error)}`);
+    say(`重装锁没写上，这次先不重装：${messageOf(error)}`);
     return;
   }
   if (lease === undefined) return;
@@ -101,7 +102,7 @@ function reinstallPending() {
       at: new Date().toISOString(),
     });
   } catch (error) {
-    say(`待重装记录没处理成：${error instanceof Error ? error.message : String(error)}`);
+    say(`待重装记录没处理成：${messageOf(error)}`);
   } finally {
     lease.release();
   }

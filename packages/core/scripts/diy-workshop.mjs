@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { dshProfileDirOf, workbenchProfileOf, workshopDir } from '@dsh-workbench/shared/host-internal/data';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 
 const PORT = process.env.WORKBENCH_PORT ?? '3081';
@@ -24,7 +25,7 @@ async function post(path, body) {
       body: JSON.stringify(body),
     });
   } catch (error) {
-    die(`连不上工作台（${BASE}）—— 它在跑吗？${error instanceof Error ? error.message : String(error)}`);
+    die(`连不上工作台（${BASE}）—— 它在跑吗？${messageOf(error)}`);
   }
   const text = await response.text();
   try {

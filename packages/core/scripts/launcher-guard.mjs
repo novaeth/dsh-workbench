@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 
 function attemptOf(run) {
   try {
     return { ok: true, value: run() };
   } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: messageOf(error) };
   }
 }
 

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Command } from 'commander';
 import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/unit';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { build } from '../src/build.mjs';
 import { CHECKS, check } from '../src/check.mjs';
@@ -141,7 +142,7 @@ async function dispatch(name, raw) {
     if (root !== process.cwd()) process.chdir(root);
     await commands[name]({ root, only: flagValue(raw, '--only'), args });
   } catch (error) {
-    console.error(`✖ ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`✖ ${messageOf(error)}`);
     process.exit(1);
   }
 }

@@ -1,4 +1,5 @@
 import { execaSync } from 'execa';
+import { messageOf } from '../packages/shared/src/contract/guards.ts';
 
 const args = process.argv.slice(2);
 const waiverAt = args.indexOf('--waiver');
@@ -47,7 +48,7 @@ function loginThenToken() {
     const result = execaSync('gh', ['auth', 'login'], { stdio: 'inherit', reject: false });
     if ((result.exitCode ?? 1) !== 0) failClosed('gh 登录失败');
   } catch (error) {
-    failClosed(`gh auth login 执行失败：${error instanceof Error ? error.message : String(error)}`);
+    failClosed(`gh auth login 执行失败：${messageOf(error)}`);
   }
   return cliToken();
 }
@@ -68,7 +69,7 @@ try {
   );
   issues = JSON.parse(result.stdout);
 } catch (error) {
-  console.error(`✖ 查不了 compat issue：${error instanceof Error ? error.message : String(error)}`);
+  console.error(`✖ 查不了 compat issue：${messageOf(error)}`);
   process.exit(1);
 }
 

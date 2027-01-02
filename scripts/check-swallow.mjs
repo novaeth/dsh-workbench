@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { messageOf } from '../packages/shared/src/contract/guards.ts';
 import ts from 'typescript';
 import {
   BUCKET_ORDER,
@@ -112,7 +113,7 @@ function readBaseline() {
     return parsed.entries;
   } catch (error) {
     console.error(
-      `⚠️  读不到 .swallow-baseline.json（${error instanceof Error ? error.message : String(error)}）：先按空基线算`,
+      `⚠️  读不到 .swallow-baseline.json（${messageOf(error)}）：先按空基线算`,
     );
     return {};
   }

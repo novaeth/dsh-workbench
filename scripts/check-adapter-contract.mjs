@@ -6,6 +6,7 @@ import { CLI_DIR_METHODS } from '../packages/shared/dist/host-internal/adapters.
 import { createAdapterSet as defaultSet } from '../packages/adapters-default/dist/index.js';
 import { createAdapterSet as chromeMcpSet } from '../packages/adapters-chrome-mcp/dist/index.js';
 import { ADAPTER_CONTRACT_SETS } from './arch/adapter-packages.mjs';
+import { messageOf } from '../packages/shared/src/contract/guards.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'wb-adapter-contract-'));
 process.env.DSH_HOME = home;
@@ -28,7 +29,7 @@ for (const item of sets) {
     set = item.make();
   } catch (error) {
     failed += 1;
-    console.error(`✖ ${item.name} 造不出来：${error instanceof Error ? error.message : String(error)}`);
+    console.error(`✖ ${item.name} 造不出来：${messageOf(error)}`);
     continue;
   }
   const gaps = [...adapterContractGaps(set, ctx)];

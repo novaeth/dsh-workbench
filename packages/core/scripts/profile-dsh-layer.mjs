@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isValidVersion } from '@dsh-workbench/shared/host-internal/runtime';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { exitCodeOf, summaryOf, verdictOf } from './profile-dsh-layer-rules.mjs';
 
 export { verdictOf } from './profile-dsh-layer-rules.mjs';
@@ -130,7 +131,7 @@ function parseOptions(argv) {
 }
 
 function fail(error) {
-  process.stderr.write(`profile-dsh-layer: ${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(`profile-dsh-layer: ${messageOf(error)}\n`);
   process.exit(2);
 }
 

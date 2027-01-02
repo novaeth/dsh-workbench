@@ -3,6 +3,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { execa } from 'execa';
 import { dshProfileDirOf, workbenchProfileOf, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import {
@@ -140,7 +141,7 @@ async function watchMode(mode) {
         return;
       }
       if (event.code === 'ERROR') {
-        const detail = event.error instanceof Error ? `：${event.error.message}` : '';
+        const detail = event.error instanceof Error ? `：${messageOf(event.error)}` : '';
         console.error(`dev：${mode} 构建失败${detail}${ready ? '' : '（修好后工作台才会起来）'}`);
       }
     });

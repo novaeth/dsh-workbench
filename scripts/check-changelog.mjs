@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import semver from 'semver';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { messageOf } from '../packages/shared/src/contract/guards.ts';
 import { parseFlags } from './lib/flags.mjs';
 import { FORMAT_FROM, atLeast, formatProblemsOf } from './changelog-format.mjs';
 import {
@@ -169,7 +170,7 @@ let code;
 try {
   code = main(process.argv.slice(2));
 } catch (error) {
-  console.error('✖ ' + (error instanceof Error ? error.message : String(error)));
+  console.error('✖ ' + messageOf(error));
   code = 2;
 }
 process.exitCode = code;

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { execa } from 'execa';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { compareVersions, removePath } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   SELF_UPDATE_PACKAGES,
@@ -93,6 +94,3 @@ export function adoptGeneration(input) {
   return { ok: true, code: 0, pointer };
 }
 
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
-}

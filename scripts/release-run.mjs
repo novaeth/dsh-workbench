@@ -5,6 +5,7 @@ import semver from "semver";
 import { publishTagOf } from "../packages/module-tools/src/release/release-util.mjs";
 import { createReleaseAttempt, failureOutcomeOf, needsRegistryProbeOf, Stage } from "./release-attempt.mjs";
 import { publishablePackages } from "../packages/shared/scripts/release-roster.mjs";
+import { messageOf } from '../packages/shared/src/contract/guards.ts';
 
 const REGISTRY = "https://registry.npmjs.org/";
 const PACKUMENT_ACCEPT = "application/vnd.npm.install-v1+json";
@@ -561,7 +562,7 @@ async function finish(ctx, options, targetVersion) {
     commitAndPush(ctx, targetVersion);
   } catch (error) {
     throw new ReleaseError(
-      `${error instanceof Error ? error.message : String(error)}\n   包已发布，请手动完成 git 收尾（或稍后执行 pnpm run release:resume）：\n     git add -A && git commit -m "chore: 发布版本 v${targetVersion}"\n     git tag v${targetVersion} && git push && git push origin v${targetVersion}`,
+      `${messageOf(error)}\n   包已发布，请手动完成 git 收尾（或稍后执行 pnpm run release:resume）：\n     git add -A && git commit -m "chore: 发布版本 v${targetVersion}"\n     git tag v${targetVersion} && git push && git push origin v${targetVersion}`,
     );
   }
 
@@ -580,7 +581,7 @@ function describeState(state) {
 }
 
 async function handleFailure(ctx, error) {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = messageOf(error);
   err(ctx, `\n❌ ${message}`);
 
   const run = ctx.attempt.snapshot();
@@ -591,7 +592,7 @@ async function handleFailure(ctx, error) {
     try {
       progress = await verifyPublished(ctx, run.targetVersion, FINAL_PROBE);
     } catch (inspectError) {
-      const detail = inspectError instanceof Error ? inspectError.message : String(inspectError);
+      const detail = messageOf(inspectError);
       err(ctx, `\n⚠️  无法查询 registry 确认发布进度：${detail}`);
       probeFailed = true;
     }
@@ -729,7 +730,7 @@ async function startRelease(ctx, options) {
   } catch (error) {
     out(
       ctx,
-      `⚠️  查询 registry 失败（${error instanceof Error ? error.message : String(error)}），按全部未发布处理`,
+      `⚠️  查询 registry 失败（${messageOf(error)}），按全部未发布处理`,
     );
   }
   if (inspect && !inspect.pending.length) {
@@ -783,7 +784,7 @@ async function resumeRelease(ctx, options, state) {
   } catch (error) {
     out(
       ctx,
-      `   ⚠️  查询 registry 失败（${error instanceof Error ? error.message : String(error)}），交给 pnpm 自己跳过已存在的版本`,
+      `   ⚠️  查询 registry 失败（${messageOf(error)}），交给 pnpm 自己跳过已存在的版本`,
     );
   }
 

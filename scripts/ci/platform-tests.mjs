@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runLogged } from './run-logged.mjs';
 import { testsOfManifest } from '../../packages/core/scripts/selfcheck/checks/platform-ci.mjs';
+import { messageOf } from '../../packages/shared/src/contract/guards.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const MANIFEST = join(ROOT, 'packages/core/scripts/selfcheck/platform-landings.json');
@@ -17,7 +18,7 @@ function manifestOf() {
   try {
     return JSON.parse(readFileSync(MANIFEST, 'utf8'));
   } catch (error) {
-    fail(`读不了 ${relative(ROOT, MANIFEST)}：${error instanceof Error ? error.message : String(error)}`);
+    fail(`读不了 ${relative(ROOT, MANIFEST)}：${messageOf(error)}`);
   }
 }
 

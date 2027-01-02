@@ -9,6 +9,7 @@ import {
   workbenchProfileOf,
   workbenchRootOf,
 } from '@dsh-workbench/shared/host-internal/data';
+import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   DATA_ROOT_IDS,
@@ -178,7 +179,7 @@ function mergeDataRoot() {
     files += mergeTree(join(RUNTIME_ROOT, 'attachments'), join(HOME, 'attachments'));
     files += mergeTree(sourceStorages, join(HOME, 'storages'), new Set(['workspace.json']));
   } catch (error) {
-    warn(`并回 ${HOME} 时出错：${error instanceof Error ? error.message : String(error)}`);
+    warn(`并回 ${HOME} 时出错：${messageOf(error)}`);
     return null;
   }
   repairTarget(targetWorkspace);

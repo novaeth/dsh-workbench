@@ -3,9 +3,6 @@ import { parseArgs } from 'node:util';
 import { execa } from 'execa';
 import { GATE_STEPS } from './gate/steps.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TAIL = 6000;
-
 const HELP = [
   '用法：node scripts/gate.mjs [选项]',
   '',
@@ -16,6 +13,7 @@ const HELP = [
   '  --list                列出步骤与依赖',
   '  --help                显示本说明',
 ].join('\n');
+import { messageOf } from '../packages/shared/src/contract/guards.ts';
 
 function parse() {
   try {
@@ -30,7 +28,7 @@ function parse() {
       },
     }).values;
   } catch (error) {
-    console.error('✖ ' + (error instanceof Error ? error.message : String(error)));
+    console.error('✖ ' + messageOf(error));
     console.error(HELP);
     process.exit(2);
   }
@@ -63,6 +61,8 @@ function list() {
   }
 }
 
+const TAIL = 6000;
+
 async function runStep(step) {
   const command = step.node === true ? process.execPath : 'pnpm';
   const args =
@@ -72,7 +72,7 @@ async function runStep(step) {
   let tail = '';
   try {
     const child = execa(command, args, {
-      cwd: ROOT,
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: process.env,
       reject: false,
       buffer: false,
@@ -89,7 +89,7 @@ async function runStep(step) {
     const result = await child;
     return { status: result.exitCode === 0 ? 'pass' : 'fail', ms: Math.round(performance.now() - started), tail };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     console.error('✖ ' + step.name + ' 启动失败：' + message);
     return { status: 'fail', ms: Math.round(performance.now() - started), tail: (tail + '\n' + message).trim() };
   }

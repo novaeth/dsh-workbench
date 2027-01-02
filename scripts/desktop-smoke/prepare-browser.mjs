@@ -7,6 +7,7 @@ import { unzipSync } from 'fflate';
 
 import { FIXTURE } from './fixture.mjs';
 import { OPENCLI_PIN } from '../../packages/adapter-runtime/dist/index.js';
+import { messageOf } from '../../packages/shared/src/contract/guards.ts';
 
 const temp = process.env.RUNNER_TEMP ?? tmpdir();
 const label = process.env.DESKTOP_SMOKE_OS ?? '';
@@ -36,7 +37,7 @@ async function withRetries(what, run) {
     } catch (error) {
       last = error;
       if (attempt < DOWNLOAD_ATTEMPTS) {
-        log(`${what}（第 ${String(attempt)} 次）失败：${error instanceof Error ? error.message : String(error)}，重试`);
+        log(`${what}（第 ${String(attempt)} 次）失败：${messageOf(error)}，重试`);
         await new Promise((resolve) => {
           setTimeout(resolve, attempt * 3000);
         });
