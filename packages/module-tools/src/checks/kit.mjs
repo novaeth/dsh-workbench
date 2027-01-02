@@ -1,3 +1,4 @@
+import { CORE_CLIENT_ENV } from '@dsh-workbench/shared/contract/conventions';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
@@ -122,96 +123,93 @@ function faceNotes(asked, shells, context) {
   }
 }
 
-export async function run(options = {}) {
-  const problems = [];
-  let inspected = 0;
-  let noArtifact = 0;
-  let noShell = 0;
-  const override = process.env.DSH_WB_CORE_CLIENT;
-  const shells = [];
-  const modulePackages = scopedModulePackages(options);
-
-  for (const pkg of modulePackages) {
-    const name = pkg.manifest.name;
-    const client = join(pkg.dir, 'client.js');
-    if (!existsSync(client)) {
-      noArtifact += 1;
-      continue;
-    }
-    inspected += 1;
-    const text = readFileSync(client, 'utf8');
-    const used = kitUsageOf(text);
-    const uses = used.size > 0 ? text.includes(KIT_SPECIFIER) : false;
-
-    if (uses) {
-      const shellClient = shellClientPathOf(pkg.dir);
-      if (shellClient === undefined || !existsSync(shellClient)) {
-        noShell += 1;
-      } else {
-        let kit;
-        try {
-          kit = shellKitOf(shellClient);
-        } catch (error) {
-          problems.push(
-            `${name}: 无法读取这份工作台的 kit（${shellClient}）—— ${messageOf(error)}。` +
-              `执行产物是这份判据唯一可信的数据来源；无法理解时不要搁置不管`,
-          );
-          kit = undefined;
-        }
-        if (kit !== undefined) {
-          if (!shells.includes(shellClient)) shells.push(shellClient);
-          const missing = [];
-          for (const [bucket, members] of used) {
-            for (const member of [...members].sort()) {
-              if (kit[bucket]?.[member] === undefined) missing.push(`kit.${bucket}.${member}`);
-            }
-          }
-          if (missing.length > 0) {
-            problems.push(
-              `${name}: 产物用了这份工作台（${shellClient}）里没有的 ${missing.join('、')} —— ` +
-                `顶层解构不会抛出异常（得到 undefined），卡片首帧渲染时才报错 "Element type is invalid"；` +
-                `工作台会把这张卡收进错误态（仅影响这一张，但用户看到的是错误页而不是你的卡）。` +
-                `要么移除或替换这些成员，要么将 peer 下限提升到实际需要的那版`,
-            );
-          }
-        }
-      }
-    }
-
-    const peerFloor = floorOf(pkg.manifest.peerDependencies?.[SHELL]);
-    const devFloor = floorOf(pkg.manifest.devDependencies?.[SHELL]);
-    if (peerFloor !== undefined && devFloor !== undefined && below(peerFloor, devFloor) && override === undefined) {
-      problems.push(
-        `${name}: peer 下限 ${pkg.manifest.peerDependencies[SHELL]} 低于 devDependency ${pkg.manifest.devDependencies[SHELL]} —— ` +
-          `你对用户承诺的那版工作台，产物从未针对该版本验证。请将 peer 下限提升到与 devDependency 相同的版本；` +
-          `确实需要支持更旧的工作台，请用 DSH_WB_CORE_CLIENT=<那版工作台的 client.js> 运行一次 check --only kit，验证 kit 面足够`,
-      );
+function inspectShellKit(name, dir, used, state, shells) {
+  const shellClient = shellClientPathOf(dir);
+  if (shellClient === undefined || !existsSync(shellClient)) {
+    state.noShell += 1;
+    return;
+  }
+  let kit;
+  try {
+    kit = shellKitOf(shellClient);
+  } catch (error) {
+    state.problems.push(
+      `${name}: 无法读取这份工作台的 kit（${shellClient}）—— ${messageOf(error)}。` +
+        `执行产物是这份判据唯一可信的数据来源；无法理解时不要搁置不管`,
+    );
+    kit = undefined;
+  }
+  if (kit === undefined) return;
+  if (!shells.includes(shellClient)) shells.push(shellClient);
+  const missing = [];
+  for (const [bucket, members] of used) {
+    for (const member of [...members].sort()) {
+      if (kit[bucket]?.[member] === undefined) missing.push(`kit.${bucket}.${member}`);
     }
   }
+  if (missing.length > 0) {
+    state.problems.push(
+      `${name}: 产物用了这份工作台（${shellClient}）里没有的 ${missing.join('、')} —— ` +
+        `顶层解构不会抛出异常（得到 undefined），卡片首帧渲染时才报错 "Element type is invalid"；` +
+        `工作台会把这张卡收进错误态（仅影响这一张，但用户看到的是错误页而不是你的卡）。` +
+        `要么移除或替换这些成员，要么将 peer 下限提升到实际需要的那版`,
+    );
+  }
+}
 
+function inspectPeerFloor(pkg, override, state) {
+  const name = pkg.manifest.name;
+  const peerFloor = floorOf(pkg.manifest.peerDependencies?.[SHELL]);
+  const devFloor = floorOf(pkg.manifest.devDependencies?.[SHELL]);
+  if (peerFloor !== undefined && devFloor !== undefined && below(peerFloor, devFloor) && override === undefined) {
+    state.problems.push(
+      `${name}: peer 下限 ${pkg.manifest.peerDependencies[SHELL]} 低于 devDependency ${pkg.manifest.devDependencies[SHELL]} —— ` +
+        `你对用户承诺的那版工作台，产物从未针对该版本验证。请将 peer 下限提升到与 devDependency 相同的版本；` +
+        `确实需要支持更旧的工作台，请用 DSH_WB_CORE_CLIENT=<那版工作台的 client.js> 运行一次 check --only kit，验证 kit 面足够`,
+    );
+  }
+}
+
+function inspectPackage(pkg, override, state, shells) {
+  const name = pkg.manifest.name;
+  const client = join(pkg.dir, 'client.js');
+  if (!existsSync(client)) {
+    state.noArtifact += 1;
+    return;
+  }
+  state.inspected += 1;
+  const text = readFileSync(client, 'utf8');
+  const used = kitUsageOf(text);
+  const uses = used.size > 0 ? text.includes(KIT_SPECIFIER) : false;
+  if (uses) inspectShellKit(name, pkg.dir, used, state, shells);
+  inspectPeerFloor(pkg, override, state);
+}
+
+export async function run(options = {}) {
+  const override = process.env[CORE_CLIENT_ENV];
+  const shells = [];
+  const state = { problems: [], inspected: 0, noArtifact: 0, noShell: 0 };
+  const modulePackages = scopedModulePackages(options);
+  for (const pkg of modulePackages) inspectPackage(pkg, override, state, shells);
   const asked = isOnly(options.context, 'kit');
   const face = faceNotes(asked, shells, options.context);
   const payload = face.payload === undefined ? {} : { payload: face.payload };
-
-  if (problems.length > 0) {
-
-    const extra = face.payload === undefined ? {} : { payload: { ...face.payload, problems } };
-    return verdictOf({ problems, payload: extra });
+  if (state.problems.length > 0) {
+    const extra = face.payload === undefined ? {} : { payload: { ...face.payload, problems: state.problems } };
+    return verdictOf({ problems: state.problems, payload: extra });
   }
-
-  if (inspected === 0) {
+  if (state.inspected === 0) {
     const why =
       modulePackages.length === 0
         ? '没有模块包（没有声明 dsh.workbench 的包）—— 没有产物可对账'
-        : `${noArtifact} 个尚未构建产物（跳过）`;
-    return verdictOf({ skip: [why, ...face.notes], payload: payload });
+        : `${state.noArtifact} 个尚未构建产物（跳过）`;
+    return verdictOf({ skip: [why, ...face.notes], payload });
   }
-
   const notes = [
-    `${inspected} 个模块的产物已核对过工作台 kit 面`,
+    `${state.inspected} 个模块的产物已核对过工作台 kit 面`,
     override === undefined ? '（按各自装的那份工作台）' : `（DSH_WB_CORE_CLIENT=${override}）`,
   ];
-  if (noArtifact > 0) notes.push(`${noArtifact} 个尚未构建产物（跳过）`);
-  if (noShell > 0) notes.push(`${noShell} 个未安装工作台（跳过面差）`);
-  return verdictOf({ notes: [...notes, ...face.notes], payload: payload });
+  if (state.noArtifact > 0) notes.push(`${state.noArtifact} 个尚未构建产物（跳过）`);
+  if (state.noShell > 0) notes.push(`${state.noShell} 个未安装工作台（跳过面差）`);
+  return verdictOf({ notes: [...notes, ...face.notes], payload });
 }

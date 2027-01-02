@@ -34,6 +34,7 @@ import * as messageOfCheck from './checks/message-of.mjs';
 import * as lifecycleOwner from './checks/lifecycle-owner.mjs';
 import * as timersSeam from './checks/timers-seam.mjs';
 import * as logPrefix from './checks/log-prefix.mjs';
+import * as conventionLiterals from './checks/convention-literals.mjs';
 import * as outputTail from './checks/output-tail.mjs';
 import * as valueGuards from './checks/value-guards.mjs';
 import * as unusedExports from './checks/unused-exports.mjs';
@@ -80,6 +81,7 @@ const SYSTEM_CHECKS = [
   lifecycleOwner,
   timersSeam,
   logPrefix,
+  conventionLiterals,
   valueGuards,
   outputTail,
   unusedExports,

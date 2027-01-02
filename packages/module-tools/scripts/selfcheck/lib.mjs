@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DESIGN_FILE } from '@dsh-workbench/shared/contract/readme';
 import { outputTailOf } from '@dsh-workbench/shared/host-internal/platform';
 import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host-internal/unit';
 
@@ -194,7 +195,7 @@ export function fillPending(value) {
 }
 
 export function fillPendingDesign(dir) {
-  const file = join(dir, 'design.json');
+  const file = join(dir, DESIGN_FILE);
   writeFileSync(file, `${JSON.stringify(fillPending(JSON.parse(readFileSync(file, 'utf8'))), null, 2)}\n`);
   const sourceFile = join(dir, 'readme.json');
   if (existsSync(sourceFile)) {

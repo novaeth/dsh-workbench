@@ -1,0 +1,27 @@
+{
+  "packageName": "@jackwener/opencli",
+  "catalogEnv": "DSH_WB_OPENCLI_CATALOG",
+  "pin": "2.2.0",
+  "supportedRange": ">=2.2.0 <3.0.0",
+  "supportedSets": [
+    [
+      {
+        "operator": ">=",
+        "version": "2.2.0"
+      },
+      {
+        "operator": "<",
+        "version": "3.0.0"
+      }
+    ]
+  ],
+  "extensionCompatRange": ">=1.7.0",
+  "extensionCompatSets": [
+    [
+      {
+        "operator": ">=",
+        "version": "1.7.0"
+      }
+    ]
+  ]
+}

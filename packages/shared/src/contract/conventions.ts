@@ -1,0 +1,3 @@
+export const CORE_CLIENT_ENV = 'DSH_WB_CORE_CLIENT';
+
+export const WORKSPACE_ROOT_ENV = 'DSH_WB_ROOT';

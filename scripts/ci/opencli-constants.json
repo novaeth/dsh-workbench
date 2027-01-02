@@ -1,4 +1,6 @@
 {
+  "packageName": "@jackwener/opencli",
+  "catalogEnv": "DSH_WB_OPENCLI_CATALOG",
   "pin": "2.2.0",
   "supportedRange": ">=2.2.0 <3.0.0",
   "supportedSets": [

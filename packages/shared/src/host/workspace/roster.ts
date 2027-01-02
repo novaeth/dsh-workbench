@@ -2,6 +2,7 @@ import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hostInside } from '../runtime/fs/inside.js';
 import { asRecord, isRecord } from '../../contract/guards.js';
+import { WORKSPACE_ROOT_ENV } from '../../contract/conventions.js';
 import { readJsonObject } from '../runtime/fs/read-json.js';
 import { workspaceDeclarationIn, workspaceDirsOf } from '../supply/install/pnpm-workspace.js';
 
@@ -46,7 +47,7 @@ export function manifestAt(dir: string): Record<string, unknown> | undefined {
 
 export function packageWorkspaceRootOf(start: string, options: PackageRootOptions = {}): string {
   if (options.locate === 'explicit') return start;
-  const env = options.envRoot === undefined ? process.env.DSH_WB_ROOT : options.envRoot;
+  const env = options.envRoot === undefined ? process.env[WORKSPACE_ROOT_ENV] : options.envRoot;
   if (env) return env;
   const legacyFallback = options.legacyFallback ?? true;
   let dir = start;
@@ -163,7 +164,7 @@ export function packageRosterOf(options: PackageRosterOptions): PackageRoster {
   if (locate === 'explicit') {
     return rosterOfPackages(collect(explicitDirs(start), false, true));
   }
-  const env = options.envRoot === undefined ? process.env.DSH_WB_ROOT : options.envRoot;
+  const env = options.envRoot === undefined ? process.env[WORKSPACE_ROOT_ENV] : options.envRoot;
   const workspace = packageWorkspaceRootOf(start, options);
   const dirs = checkDirs(workspace, start, env);
   return rosterOfPackages(collect(dirs, true, false));

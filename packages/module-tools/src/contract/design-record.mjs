@@ -1,10 +1,11 @@
+import { DESIGN_FILE } from '@dsh-workbench/shared/contract/readme';
 import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
 
-export const DESIGN_FILE = 'design.json';
+export { DESIGN_FILE };
 
 export function readDesignRecord(root) {
   const file = join(root, DESIGN_FILE);

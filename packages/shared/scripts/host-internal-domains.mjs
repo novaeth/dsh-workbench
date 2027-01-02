@@ -16,6 +16,7 @@ lib/git-failure.js gitFailureKindOf
 [guards]
 contract/blocker.js DIAG_AREAS DIAG_CLASSES DiagArea DiagClass diagMatches
 contract/guards.js asRecord errorMessageOf isRecord looseRecordOf looseRecordOrUndefined messageOf nonEmptyStringsOf rawText recordOf stringsOf text textOrUndefined texts
+i18n/index.js LOCALES
 i18n/validate.js messagesProblemsOf
 lib/loose-json.js looseJsonOf
 lib/text.js parseJsonLoose
@@ -96,6 +97,7 @@ contract/unit/unit-capability.js
 contract/unit/unit-declaration.js
 contract/unit/unit-id.js
 contract/workbench-contract.js
+i18n/index.js
 i18n/validate.js
 lib/bridge/bridge-issue-order.js
 lib/concurrency.js

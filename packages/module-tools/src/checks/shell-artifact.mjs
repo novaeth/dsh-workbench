@@ -1,3 +1,4 @@
+import { CORE_CLIENT_ENV } from '@dsh-workbench/shared/contract/conventions';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -21,7 +22,7 @@ function defaultSeed() {
 }
 
 export function shellClientPathOf(pkgDir) {
-  const override = process.env.DSH_WB_CORE_CLIENT;
+  const override = process.env[CORE_CLIENT_ENV];
   if (override !== undefined && override.trim() !== '') return override.trim();
   try {
     const require = createRequire(join(pkgDir, 'package.json'));

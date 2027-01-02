@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { LOCALES, messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -8,8 +8,6 @@ import { manifestOf } from '../support/discover.mjs';
 import { fakeDshPackage, fakeKit, fakeReact, probeClientFace } from '../support/client-face.mjs';
 import { shellClientPathOf, shellKitOf, shellSchemaCardOf } from './shell-artifact.mjs';
 
-
-const LANGUAGES = ['zh', 'en'];
 
 const FORBIDDEN = [
   { token: 'undefined', pattern: /\bundefined\b/ },
@@ -388,7 +386,7 @@ function runSchemaProbe(modulePackages, shellDictionaries, problems, rows, footn
 
   for (const snapshot of SNAPSHOTS) {
     counts.set(snapshot.name, []);
-    for (const language of LANGUAGES) {
+    for (const language of LOCALES) {
       const budget = { left: 20000, maxDepth: 0, classNames: new Set(), stubs: new Set(), texts: [] };
       const t = translatorOf(language, PROBE_MESSAGES, shellDictionaries, missing, snapshot.name);
       const capability = snapshot.capability?.('probe') ?? null;
@@ -615,7 +613,7 @@ export function renderStatesOf({
   shellDictionaries,
   current,
   snapshots = SNAPSHOTS,
-  languages = LANGUAGES,
+  languages = LOCALES,
 }) {
   const problems = [];
   const missing = [];

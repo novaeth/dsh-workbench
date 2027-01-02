@@ -52,6 +52,7 @@ export * from './contract/approval.js';
 export * from './contract/blocker.js';
 export * from './contract/capabilities.js';
 export * from './contract/channel-protocol.js';
+export * from './contract/conventions.js';
 export * from './contract/data-limits.js';
 export * from './contract/extension.js';
 export * from './contract/facts.js';

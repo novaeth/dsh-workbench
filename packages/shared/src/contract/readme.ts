@@ -1,5 +1,7 @@
 export const README_SOURCE_FILE = 'readme.json';
 
+export const DESIGN_FILE = 'design.json';
+
 export const README_SHOTS_TITLE = '界面预览';
 
 export const README_SECTION_KEYS = ['see', 'do', 'agent', 'data'] as const;

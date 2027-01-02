@@ -1,4 +1,4 @@
-import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
+import { readJsonAttempt, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -37,6 +37,10 @@ import { mountedFactsOf, sourceFactsOf } from '../support/source-facts.mjs';
 import { SEED_SHORT } from '../build/seed.mjs';
 
 
+const OPENCLI_CONSTANTS = readJsonObject(new URL('../contract/opencli-constants.json', import.meta.url)) ?? {};
+const OPENCLI_NPM_PACKAGE = String(OPENCLI_CONSTANTS.packageName);
+const OPENCLI_CATALOG_ENV = String(OPENCLI_CONSTANTS.catalogEnv);
+
 const WRITE_TOOL_MARK = Symbol.for('dsh-workbench.write-tool');
 
 const SEED = SEED_SHORT;
@@ -44,10 +48,6 @@ const SEED = SEED_SHORT;
 const PLATFORMS = new Set(['web']);
 
 const SHELL = '@dsh-workbench/core';
-
-const OPENCLI_NPM_PACKAGE = '@jackwener/opencli';
-
-const OPENCLI_CATALOG_ENV = 'DSH_WB_OPENCLI_CATALOG';
 
 
 async function unitFaceOf(dir, name, problems) {

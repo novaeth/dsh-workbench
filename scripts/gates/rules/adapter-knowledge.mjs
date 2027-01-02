@@ -75,7 +75,7 @@ export const adapterKnowledgeGates = {
       return inProbe(
         {
           'shared/src/a.ts': "export const name = 'opencli';\n",
-          'shared/src/b.ts': "export const pkg = '@jackwener/opencli';\n",
+          'shared/src/b.ts': "export const pkg = '@jackwener/' + 'opencli';\n",
           'shared/src/c.ts': "export const manifest = 'cli-manifest.json';\n",
           'core/src/d.ts': "export const win = '--window';\nexport const tab = '--tab';\n",
           'core/src/e.ts': "export const argv = [\n  'browser',\n  'x',\n];\n",

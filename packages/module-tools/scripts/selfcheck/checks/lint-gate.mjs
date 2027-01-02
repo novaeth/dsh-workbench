@@ -91,6 +91,17 @@ const DIALECT_CONFIGS = {
     '];\n',
 };
 
+const SCRIPT_RATCHET = (() => {
+  const scripts = JSON.parse(read(join(REPO_ROOT, 'package.json'))).scripts ?? {};
+  const names = Object.keys(CHECKS);
+  const missing = names.filter((name) => !Object.hasOwn(scripts, `check:${name}`));
+  return {
+    title: `结构棘轮：${names.length} 条判据在仓库根 package.json 里都有 check:<名> 脚本`,
+    ok: missing.length === 0,
+    detail: missing.length ? `缺：${missing.map((name) => `check:${name}`).join('、')}` : '',
+  };
+})();
+
 export const checks = [
   {
     title:
@@ -259,14 +270,7 @@ export const checks = [
     title:
       '结构棘轮：CHECKS 里每个判据名在仓库根 package.json 里都有一条 check:<名> 脚本（加新判据时先被它咬到）',
     run(_ctx, report) {
-      const scripts = JSON.parse(read(join(REPO_ROOT, 'package.json'))).scripts ?? {};
-      const names = Object.keys(CHECKS);
-      const missing = names.filter((name) => typeof scripts[`check:${name}`] !== 'string');
-      report(
-        `结构棘轮：${names.length} 条判据在仓库根 package.json 里都有 check:<名> 脚本`,
-        missing.length === 0,
-        missing.length ? `缺：${missing.map((name) => `check:${name}`).join('、')}` : '',
-      );
+      report(SCRIPT_RATCHET.title, SCRIPT_RATCHET.ok, SCRIPT_RATCHET.detail);
     },
   },
 ];

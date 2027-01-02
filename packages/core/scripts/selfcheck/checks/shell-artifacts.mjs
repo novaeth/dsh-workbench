@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { PKG, REPO, pkg, read, walk } from '../lib.mjs';
@@ -44,6 +44,19 @@ function tracked() {
 }
 
 const RUNTIME_WORDS = /opencli/i;
+
+
+function runtimeWordSites() {
+  const dirs = [pkg('bin'), pkg('scripts')];
+  const hits = [];
+  for (const file of dirs.flatMap((dir) => walk(dir, { skip: ['selfcheck'] }))) {
+    const source = read(file);
+    if (!RUNTIME_WORDS.test(source)) continue;
+    const line = source.split('\n').findIndex((one) => RUNTIME_WORDS.test(one)) + 1;
+    hits.push(`${relative(PKG, file)}:${String(line)}`);
+  }
+  return hits;
+}
 
 export const checks = [
 
@@ -94,23 +107,7 @@ export const checks = [
   {
     title: '★ 随包的启动 / 安装脚本不点名运行时（文案与入口都跟着适配器走）',
     run(_ctx, report) {
-      const dirs = [pkg('bin'), pkg('scripts')];
-      const hits = [];
-      const walk = (dir) => {
-        for (const name of readdirSync(dir)) {
-          const path = join(dir, name);
-          if (statSync(path).isDirectory()) {
-            walk(path);
-            continue;
-          }
-          if (path.includes('/selfcheck/')) continue;
-          const source = read(path);
-          if (!RUNTIME_WORDS.test(source)) continue;
-          const line = source.split('\n').findIndex((one) => RUNTIME_WORDS.test(one)) + 1;
-          hits.push(`${relative(PKG, path)}:${String(line)}`);
-        }
-      };
-      for (const dir of dirs) walk(dir);
+      const hits = runtimeWordSites();
       report(
         '★ 随包的启动 / 安装脚本不点名运行时（文案与入口都跟着适配器走）',
         hits.length === 0,

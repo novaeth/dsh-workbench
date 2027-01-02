@@ -1,14 +1,20 @@
+import { WORKSPACE_ROOT_ENV } from '@dsh-workbench/shared/contract/conventions';
+import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseOptions } from './options.mjs';
+
+const OPENCLI_CATALOG_ENV = String(
+  readJsonObject(new URL('../contract/opencli-constants.json', import.meta.url))?.catalogEnv,
+);
 
 const CHECK_OPTIONS = { values: ['--file', '--tokens', '--root', '--opencli-catalog'] };
 
 const DEFAULT_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 
 export function checkEnvFrom(env = process.env) {
-  const root = typeof env.DSH_WB_ROOT === 'string' && env.DSH_WB_ROOT !== '' ? env.DSH_WB_ROOT : DEFAULT_ROOT;
-  const catalog = typeof env.DSH_WB_OPENCLI_CATALOG === 'string' ? env.DSH_WB_OPENCLI_CATALOG.trim() : '';
+  const root = typeof env[WORKSPACE_ROOT_ENV] === 'string' && env[WORKSPACE_ROOT_ENV] !== '' ? env[WORKSPACE_ROOT_ENV] : DEFAULT_ROOT;
+  const catalog = typeof env[OPENCLI_CATALOG_ENV] === 'string' ? env[OPENCLI_CATALOG_ENV].trim() : '';
   return { root: resolve(root), opencliCatalog: catalog === '' ? undefined : catalog };
 }
 

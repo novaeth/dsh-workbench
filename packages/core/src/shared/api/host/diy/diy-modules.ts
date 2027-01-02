@@ -1,3 +1,4 @@
+import { DESIGN_FILE } from '@dsh-workbench/shared/contract/readme';
 import { asRecord, text as asText } from '@dsh-workbench/shared/host-internal/guards';
 import { join } from 'node:path';
 import { hostInside, readJsonValue } from '@dsh-workbench/shared/host-internal/runtime';
@@ -49,7 +50,7 @@ export function modulesIn(root: string, installed: readonly string[] = []): read
 }
 
 export function readDesignOfModule(dir: string): unknown {
-  return readJsonValue(join(dir, 'design.json'));
+  return readJsonValue(join(dir, DESIGN_FILE));
 }
 
 export interface SyncState {
