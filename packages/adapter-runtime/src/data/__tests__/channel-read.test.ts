@@ -134,3 +134,19 @@ describe('通道读模块：响应解码', () => {
     expect(result).toMatchObject({ ok: false, error: { code: 'timeout' } });
   });
 });
+
+describe('通道读模块：超时下传', () => {
+  it('配方写了 timeoutMs → 作为 --timeout 下传，不按插件默认值提前掐断', async () => {
+    const { fake, read } = readOf([OK({ data: 1 })]);
+
+    expect(await read({ ...COOKIE, timeoutMs: 60_000 })).toEqual({ ok: true, data: 1 });
+    expect(fake.commands()[0]).toContain("'--timeout' '60000'");
+  });
+
+  it('配方没写 timeoutMs → 下传 shared 契约的默认值', async () => {
+    const { fake, read } = readOf([OK({ data: 1 })]);
+
+    expect(await read()).toEqual({ ok: true, data: 1 });
+    expect(fake.commands()[0]).toContain("'--timeout' '25000'");
+  });
+});

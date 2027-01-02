@@ -3,25 +3,17 @@ import { PAGE_LIMITS, PAGE_REF } from './page-probe-protocol.js';
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 export const CONTENT_TYPES = ['json', 'form'];
-export const CREDENTIAL_HEADERS = [
-  'authorization',
-  'cookie',
-  'x-api-key',
-  'x-auth-token',
-  'x-csrf-token',
-  'x-xsrf-token',
-];
 export const IDENT = /^[A-Za-z][A-Za-z0-9_]*$/;
 export const REF = PAGE_REF;
 
-export const DEFAULT_MAX_BYTES = 2_000_000;
-export const MAX_MAX_BYTES = 8_000_000;
 export const MAX_CALLS = 8;
 export const MAX_STEPS = PAGE_LIMITS.maxSteps;
 export const DEFAULT_LOOP = 20;
 export const MAX_LOOP = 50;
 export {
+  DATA_DEFAULT_MAX_BYTES as DEFAULT_MAX_BYTES,
   DATA_DEFAULT_TIMEOUT_MS as DEFAULT_TIMEOUT_MS,
+  DATA_MAX_MAX_BYTES as MAX_MAX_BYTES,
   DATA_TIMEOUT_MAX_MS as MAX_TIMEOUT_MS,
   DATA_TIMEOUT_MIN_MS as MIN_TIMEOUT_MS,
 } from '../../contract/data-limits.js';

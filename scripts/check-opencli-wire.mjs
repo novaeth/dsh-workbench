@@ -1,6 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as channelCore from '../packages/adapter-runtime/channel/core.js';
+import {
+  CHANNEL_API_VERSION,
+  CHANNEL_ARGV,
+  CHANNEL_CREDENTIAL_HEADERS,
+  CHANNEL_DEFAULT_MAX_BYTES,
+  CHANNEL_DEFAULT_TIMEOUT_MS,
+  CHANNEL_MAX_MAX_BYTES,
+} from '../packages/shared/dist/contract/channel-protocol.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const PACKAGES = ['shared', 'adapter-runtime', 'adapter-supply', 'adapter-probe', 'adapters-default', 'core'];
@@ -118,6 +127,55 @@ for (const pkg of PACKAGES) {
   }
 }
 
+const CHANNEL_CORE_REL = 'packages/adapter-runtime/channel/core.js';
+const channelCoreLines = readFileSync(join(ROOT, CHANNEL_CORE_REL), 'utf8').split('\n');
+
+function coreAtOf(needle) {
+  const at = channelCoreLines.findIndex((line) => line.includes(needle));
+  return at === -1 ? 1 : at + 1;
+}
+
+function channelFinding(needle, why, fix) {
+  const at = coreAtOf(needle);
+  findings.push({ rel: CHANNEL_CORE_REL, at, text: channelCoreLines[at - 1]?.trim() ?? '', why, fix });
+}
+
+const CHANNEL_SCALARS = [
+  ['API_VERSION', channelCore.API_VERSION, CHANNEL_API_VERSION],
+  ['DEFAULT_TIMEOUT_MS', channelCore.DEFAULT_TIMEOUT_MS, CHANNEL_DEFAULT_TIMEOUT_MS],
+  ['DEFAULT_MAX_BYTES', channelCore.DEFAULT_MAX_BYTES, CHANNEL_DEFAULT_MAX_BYTES],
+  ['MAX_MAX_BYTES', channelCore.MAX_MAX_BYTES, CHANNEL_MAX_MAX_BYTES],
+];
+for (const [name, actual, expected] of CHANNEL_SCALARS) {
+  if (actual === expected) continue;
+  channelFinding(
+    name,
+    `通道协议常量 ${name} 与 shared 的通道契约不一致（${String(actual)} ≠ ${String(expected)}）`,
+    '协议常量只有 shared 的 contract/channel-protocol.ts 一份；两端对表，改值先改 shared。',
+  );
+}
+
+const headersAligned =
+  channelCore.CREDENTIAL_HEADERS.length === CHANNEL_CREDENTIAL_HEADERS.length &&
+  channelCore.CREDENTIAL_HEADERS.every((name, index) => name === CHANNEL_CREDENTIAL_HEADERS[index]);
+if (!headersAligned) {
+  channelFinding(
+    'CREDENTIAL_HEADERS',
+    '通道插件的凭据头表与 shared 的通道契约不一致',
+    '凭据头表只有 shared contract/channel-protocol.ts 一份。',
+  );
+}
+
+const declaredFlags = channelCore.SHARED_ARGS.map((arg) => `--${arg.name}`).sort().join(',');
+const contractFlags = Object.values(CHANNEL_ARGV).sort().join(',');
+if (declaredFlags !== contractFlags) {
+  channelFinding(
+    'SHARED_ARGS',
+    `通道插件声明的参数名与 shared 约定不一致（${declaredFlags} ≠ ${contractFlags}）`,
+    '参数旗标来自 shared CHANNEL_ARGV。',
+  );
+}
+
 if (findings.length > 0) {
   for (const one of findings) {
     console.error(`✖ ${one.rel}:${String(one.at)} —— ${one.why}`);
@@ -129,5 +187,5 @@ if (findings.length > 0) {
 }
 
 console.log(
-  `✔ opencli 输出：信封与错误块只在适配器层认，浏览器命令都带方言（扫了 ${PACKAGES.length} 个包的 src）`,
+  `✔ opencli 输出：信封与错误块只在适配器层认，浏览器命令都带方言；通道协议常量与 shared 契约一致（扫了 ${PACKAGES.length} 个包的 src）`,
 );

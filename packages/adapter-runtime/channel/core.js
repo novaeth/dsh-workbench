@@ -1,10 +1,10 @@
 export const API_VERSION = 1;
 
 export const DEFAULT_TIMEOUT_MS = 25_000;
-export const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
-const MAX_MAX_BYTES = 8 * 1024 * 1024;
+export const DEFAULT_MAX_BYTES = 2_000_000;
+export const MAX_MAX_BYTES = 8_000_000;
 
-const CREDENTIAL_HEADERS = [
+export const CREDENTIAL_HEADERS = [
   'authorization',
   'cookie',
   'x-api-key',

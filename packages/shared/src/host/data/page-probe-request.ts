@@ -1,8 +1,8 @@
 import { asRecord as recordOf, isRecord, pathSegmentsProblem, text as textOf } from '../../contract/guards.js';
 import { primitiveValueOf } from '../../contract/readers/auth-loss.js';
+import { CHANNEL_CREDENTIAL_HEADERS } from '../../contract/channel-protocol.js';
 import {
   CONTENT_TYPES,
-  CREDENTIAL_HEADERS,
   IDENT,
   MAX_LOOP,
   METHODS,
@@ -110,7 +110,7 @@ function headersProblemOf(value: unknown): string | undefined {
   for (const [name, entry] of Object.entries(map)) {
     if (name.trim() === '') return 'headers 的键不能为空';
     if (typeof entry !== 'string') return `headers.${name} 要是字符串`;
-    if (CREDENTIAL_HEADERS.includes(name.toLowerCase())) {
+    if (CHANNEL_CREDENTIAL_HEADERS.includes(name.toLowerCase())) {
       return `headers 里不许写凭据头 ${name} —— 凭据走 auth.place`;
     }
   }

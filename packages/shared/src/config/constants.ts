@@ -29,8 +29,6 @@ export const PANEL_STATE_PREFIX = `${API_PREFIX}/${PANEL_STATE_PATH}`;
 
 export const DEFAULT_NPM_REGISTRY = "https://registry.npmjs.org";
 
-export const CHANNEL_API_VERSION = 1;
-
 /** 更新检测固定要核的同伴包：工坊工具链不随工作台自更新安装，但缺了会让新旧代错配。 */
 export const WORKBENCH_RELEASE_COMPANIONS = ['@dsh-workbench/module-tools'] as const;
 

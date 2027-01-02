@@ -16,6 +16,8 @@ export * from '../host/data/recipe.js';
 export * from '../host/data/script-frame.js';
 export * from '../host/data/site.js';
 export * from '../host/data/spec.js';
+export { CHANNEL_API_VERSION, CHANNEL_ARGV, CHANNEL_CREDENTIAL_HEADERS, CHANNEL_DEFAULT_MAX_BYTES, CHANNEL_DEFAULT_TIMEOUT_MS, CHANNEL_MAX_MAX_BYTES, CHANNEL_MAX_TIMEOUT_MS, CHANNEL_MIN_TIMEOUT_MS } from '../contract/channel-protocol.js';
+export { DATA_DEFAULT_TIMEOUT_MS } from '../contract/data-limits.js';
 export type { InstallFailure, InstallFailureKind } from '../contract/readers/command.js';
 export type { BrowserCaptureRow, CallOverrides, DataCallOptions, DataError, DataErrorCode, DataFailure, DataReader, DataRequest, DataResult, PlanResults, PlanStep, PlanStepResult, RecipeAuth, RecipeCalls, RecipeResults, RequestPlan, RequestRecipe, SubmitPlanOptions } from '../contract/readers/data.js';
 export type { LibReader } from '../contract/readers/lib.js';

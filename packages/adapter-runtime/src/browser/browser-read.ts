@@ -5,6 +5,7 @@ import {
   BROWSER_READ_SESSION,
   BROWSER_RECORD_SESSION,
   BROWSER_SCREEN_SESSION,
+  DATA_DEFAULT_TIMEOUT_MS,
 } from '@dsh-workbench/shared/host-internal/data';
 import type { SessionDialect } from '../cli/index.js';
 import {
@@ -18,7 +19,7 @@ import { blockerHintOf, blockerOfCode } from '../foundation/failure-facts.js';
 export { evalScriptArgOf };
 export { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION, BROWSER_SCREEN_SESSION };
 
-const DEFAULT_TIMEOUT_MS = 25000;
+const DEFAULT_TIMEOUT_MS = DATA_DEFAULT_TIMEOUT_MS;
 const DEFAULT_SETTLE_MS = 900;
 
 export interface BrowserReadResult {

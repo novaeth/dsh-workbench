@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { type CallOverrides, type DataResult, type RecipeAuth, type RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
-import { CHANNEL_API_VERSION } from '@dsh-workbench/shared/host-internal/runtime';
 import {
+  CHANNEL_API_VERSION,
+  CHANNEL_ARGV,
+  CHANNEL_DEFAULT_TIMEOUT_MS,
   PlanStepError,
   readPageAnswer,
   recipeAuthOf,
@@ -64,13 +66,13 @@ function placeArgsOf(recipe: RequestRecipe): readonly string[] {
   if (auth.place.in === 'header') {
     const prefix = auth.place.prefix;
     return [
-      '--place',
+      CHANNEL_ARGV.place,
       `header:${auth.place.name}`,
-      ...(prefix === undefined ? [] : ['--prefix', prefix]),
+      ...(prefix === undefined ? [] : [CHANNEL_ARGV.prefix, prefix]),
     ];
   }
-  if (auth.place.in === 'query') return ['--place', `query:${auth.place.name}`];
-  return ['--place', `body:${auth.place.field}`];
+  if (auth.place.in === 'query') return [CHANNEL_ARGV.place, `query:${auth.place.name}`];
+  return [CHANNEL_ARGV.place, `body:${auth.place.field}`];
 }
 
 function channelCallOf(
@@ -84,30 +86,33 @@ function channelCallOf(
   const wire = recipeWireOf(recipe, overrides);
   const write = wire.method !== 'GET';
   const body = write ? recipeBodyTextOf(wire) : undefined;
+  const timeoutMs = recipe.timeoutMs ?? CHANNEL_DEFAULT_TIMEOUT_MS;
   const argv = [
     command,
     'workbench',
     write ? 'send' : 'fetch',
-    '--api',
+    CHANNEL_ARGV.api,
     String(CHANNEL_API_VERSION),
-    '--url',
+    CHANNEL_ARGV.url,
     wire.url,
-    '--jar',
+    CHANNEL_ARGV.jar,
     'cookie',
-    ...(source.kind === 'cookieValue' ? ['--cookie', source.name] : []),
+    ...(source.kind === 'cookieValue' ? [CHANNEL_ARGV.cookie, source.name] : []),
     ...placeArgsOf(recipe),
-    ...(Object.keys(wire.headers).length === 0 ? [] : ['--headers', JSON.stringify(wire.headers)]),
-    '--kind',
+    ...(Object.keys(wire.headers).length === 0 ? [] : [CHANNEL_ARGV.headers, JSON.stringify(wire.headers)]),
+    CHANNEL_ARGV.kind,
     wire.response.kind,
-    '--maxBytes',
+    CHANNEL_ARGV.maxBytes,
     String(wire.response.maxBytes),
+    CHANNEL_ARGV.timeout,
+    String(timeoutMs),
     '-f',
     'json',
     ...(write ? ['--method', wire.method] : []),
     ...(write ? ['--content-type', wire.contentType] : []),
     ...(write && body !== undefined ? ['--body', body] : []),
   ];
-  return { argv, timeoutMs: recipe.timeoutMs ?? 25_000 };
+  return { argv, timeoutMs };
 }
 
 function channelAlreadyInstalled(): boolean {
