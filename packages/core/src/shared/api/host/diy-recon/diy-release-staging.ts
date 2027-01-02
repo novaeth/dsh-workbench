@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import dayjs from 'dayjs';
 import { artifactsRoot, releaseLock, releasesFile } from '@dsh-workbench/shared/host-internal/data';
-import { hostInside, now, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal/runtime';
+import { hostInside, now, workspaceKey, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal/runtime';
 
 const STAGING_ROOT = 'dsh-wb-release';
 
@@ -23,8 +23,7 @@ function stagingRoot(): string {
 }
 
 export function stagingDirOf(unit: string, target: string, workspace: string): string {
-  const canonical = fs.existsSync(workspace) ? fs.realpathSync(workspace) : workspace;
-  return join(stagingRoot(), keyOf(canonical), keyOf(unit), keyOf(target));
+  return join(stagingRoot(), workspaceKey(canonicalOf(workspace)), keyOf(unit), keyOf(target));
 }
 
 export function journalFileOf(staging: string, unit: string): string {
@@ -108,7 +107,7 @@ function canonicalOf(workspace: string): string {
 }
 
 export function releaseLockPathOf(unit: string, target: string, workspace: string): string {
-  const key = `${keyOf(canonicalOf(workspace))}-${keyOf(unit)}-${keyOf(target)}`;
+  const key = `${workspaceKey(canonicalOf(workspace))}-${keyOf(unit)}-${keyOf(target)}`;
   return releaseLock(key);
 }
 

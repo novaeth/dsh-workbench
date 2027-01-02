@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { workspaceKey } from '@dsh-workbench/shared/host-internal/runtime';
 import { artifactsDirOf, ensureDirOf } from '../diy/diy-artifacts';
 
 const made: string[] = [];
@@ -36,6 +37,14 @@ describe('artifactsDirOf（截图与录制的落点）', () => {
     withRoot(() => {
       expect(artifactsDirOf('/w/a/modules-repo')).toBe(artifactsDirOf('/w/a/modules-repo'));
       expect(artifactsDirOf('/w/a/modules-repo')).not.toBe(artifactsDirOf('/w/b/modules-repo'));
+    });
+  });
+
+  it('与工作区存储共用同一个短键：带点、带空格、根目录口径一致', () => {
+    withRoot(() => {
+      for (const path of ['.my app', '/w/我的 项目', '/']) {
+        expect(artifactsDirOf(path)).toBe(join('/Users/x/.dsh/workbench/artifacts', workspaceKey(path)));
+      }
     });
   });
 

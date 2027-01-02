@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { workspaceKey } from '@dsh-workbench/shared/host-internal/runtime';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   acquireReleaseLock,
@@ -36,7 +37,7 @@ describe('diy-release-staging', () => {
     const dir = stagingDirOf(raw, 'team', '/w/repo');
     const fresh = prepareStaging(raw, 'team', '/w/repo', false);
     expect(fresh).toBe(dir);
-    expect(dir.startsWith(tmpdir())).toBe(true);
+    expect(dir.startsWith(join(tmpdir(), 'dsh-wb-release', workspaceKey('/w/repo')))).toBe(true);
     expect(dir.includes('acme-thing')).toBe(true);
     const marker = join(fresh, 'marker.txt');
     writeFileSync(marker, 'x');
