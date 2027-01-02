@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
-import { posixRelativeOf } from '../support/files.mjs';
+import { isTestSource, posixRelativeOf } from '../support/files.mjs';
 
 const SHELL_FONT_TOKEN = /^--wb-font-[a-z0-9-]+$/;
 const SHELL_FONT_PX = /^\s*([0-9]+(?:\.[0-9]+)?)px\s*$/;
@@ -99,10 +99,6 @@ export function classifyFontValue(value) {
   if (unit === 'em' || unit === '%') return { kind: 'relative', value: first };
   const px = unit === 'rem' ? Number(hit[1]) * 16 : Number(hit[1]);
   return { kind: 'size', px, value: first };
-}
-
-function isTestSource(file) {
-  return /(^|[\\/])__tests__[\\/]/.test(file) || /\.test\.[cm]?tsx?$/.test(file);
 }
 
 function walk(dir, acc = []) {

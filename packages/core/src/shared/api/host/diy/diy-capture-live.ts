@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, renameSync, rmSync, statSync } from 'node:fs';
 import type { BrowserBridgePort, BrowserBridgeResult } from '@dsh-workbench/shared/host-internal/adapters';
 import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
 import { asRecord } from '@dsh-workbench/shared/host-internal/guards';
-import { systemTimers, appendTextFile, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { systemTimers, appendTextFile, readTextOrEmpty, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { productWrite } from '@dsh-workbench/shared/host-internal/seam';
 import { createLifetime } from '@dsh-workbench/shared/host';
 
@@ -190,14 +190,6 @@ function normalizedOf(rows: CaptureRowReader, raw: string): string {
   }
 }
 
-function readText(file: string): string {
-  try {
-    return readFileSync(file, 'utf8');
-  } catch {
-    return '';
-  }
-}
-
 export function appendCaptureLine(file: string, line: string): boolean {
   if (line === '') return false;
   try {
@@ -209,16 +201,16 @@ export function appendCaptureLine(file: string, line: string): boolean {
 }
 
 export function readCaptureLines(file: string): number {
-  return (readText(file).match(/\n/g) ?? []).length;
+  return (readTextOrEmpty(file).match(/\n/g) ?? []).length;
 }
 
 export function readCaptureRound(file: string): string {
-  const text = readText(`${file}.first`).trim();
+  const text = readTextOrEmpty(`${file}.first`).trim();
   return text === 'ok' || text === 'fail' ? text : '';
 }
 
 export function readCaptureText(file: string): { readonly text: string; readonly truncated: boolean } {
-  const text = readText(file);
+  const text = readTextOrEmpty(file);
   if (text === '') return { text: '', truncated: false };
   const lines = text.split('\n');
   if (text.endsWith('\n')) lines.pop();
@@ -227,7 +219,7 @@ export function readCaptureText(file: string): { readonly text: string; readonly
 }
 
 export function readCaptureLinesWithKey(file: string, key: string): string {
-  const text = readText(file);
+  const text = readTextOrEmpty(file);
   if (text === '') return '';
   const compact = `"key":"${key}"`;
   const spaced = `"key": "${key}"`;

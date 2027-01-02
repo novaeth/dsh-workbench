@@ -92,6 +92,12 @@ export interface OnceGate {
   close(): void;
 }
 
+export function abortErrorOf(message: string): Error {
+  const error = new Error(message);
+  error.name = 'AbortError';
+  return error;
+}
+
 export function onceOf(): OnceGate {
   let done = false;
   return {

@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
+import { readdirSync, readlinkSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { profileManifestOf } from '@dsh-workbench/shared/host-internal/profile';
-import { hostInside, removePath } from '@dsh-workbench/shared/host-internal/runtime';
+import { hostInside, readTextOrEmpty, removePath } from '@dsh-workbench/shared/host-internal/runtime';
 import { generationPointerTarget } from '@dsh-workbench/shared/host-internal/supply';
 
 export interface PruneVersionsInput {
@@ -19,14 +19,6 @@ export interface PruneVersionsResult {
 const LINK_PREFIX = 'link:';
 const LINKED_PACKAGES = join('node_modules', '@dsh-workbench');
 const VERSION_IN_TEXT = /versions\/([^/\\'"\s]+)\/node_modules/gu;
-
-function readText(file: string): string {
-  try {
-    return readFileSync(file, 'utf8');
-  } catch {
-    return '';
-  }
-}
 
 function subdirsOf(dir: string): readonly string[] {
   try {
@@ -110,8 +102,8 @@ export function referencedVersionsOf(input: {
   const found = new Set<string>();
   for (const profileDir of subdirsOf(input.profilesDir)) {
     for (const version of linkedVersionsOf(profileDir, input.versionsDir)) found.add(version);
-    for (const version of versionsInText(readText(join(profileDir, 'package.json')))) found.add(version);
-    for (const version of versionsInText(readText(join(profileDir, 'pnpm-lock.yaml')))) found.add(version);
+    for (const version of versionsInText(readTextOrEmpty(join(profileDir, 'package.json')))) found.add(version);
+    for (const version of versionsInText(readTextOrEmpty(join(profileDir, 'pnpm-lock.yaml')))) found.add(version);
   }
   return found;
 }

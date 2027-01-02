@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nearestTokens } from '@dsh-workbench/shared/host-internal/shell';
 import { lineShellRulesIn, shellRuleHitsOf } from '../build/css-shell.mjs';
-import { posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
+import { isTestSource, posixRelativeOf, sourceFilesOf } from '../support/files.mjs';
 import { auditFontSizes, fontScaleNotes, fontScaleOf } from '../build/font-scale.mjs';
 
 const BARE_ANCHOR = /(?<![\w$])(?:h\(\s*['"]a['"]|jsx\(\s*['"]a['"]|<a(?=[\s>/]))/g;
@@ -306,10 +306,6 @@ function contractOf(moduleDir, onBroken = () => {}) {
       ),
     ),
   );
-}
-
-function isTestSource(file) {
-  return /(^|[\\/])__tests__[\\/]/.test(file) || /\.test\.[cm]?tsx?$/.test(file);
 }
 
 export function contractsOf(modules, onBroken = () => {}) {

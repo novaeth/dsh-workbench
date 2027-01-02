@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { quoteShellArg, quoteShellArgFor } from '@dsh-workbench/shared/host-internal/platform';
-import { withDirLockSync, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { readTextOrNull, withDirLockSync, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { hostSurface } from '../runtime/platform.js';
 import { desktopNodeExecutable, desktopPnpmPath } from '../runtime/desktop-runtime.js';
 
@@ -48,14 +48,6 @@ export interface LocalNpmProvision {
   readonly ok: boolean;
   readonly detail: string;
   readonly binDir?: string | undefined;
-}
-
-function readText(file: string): string | null {
-  try {
-    return readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
 }
 
 function desktopNodeOf(
@@ -124,12 +116,12 @@ export function ensureToolchain(options: ToolchainOptions): ToolchainResult {
     pathDir,
     () => {
       const written: string[] = [];
-      if (readText(file) !== shim) {
+      if (readTextOrNull(file) !== shim) {
         rmSync(file, { force: true });
         writeTextFile(file, shim, { mode: 0o755 });
         written.push(file);
       }
-      if (pnpmShim !== undefined && readText(pnpmFile) !== pnpmShim) {
+      if (pnpmShim !== undefined && readTextOrNull(pnpmFile) !== pnpmShim) {
         rmSync(pnpmFile, { force: true });
         writeTextFile(pnpmFile, pnpmShim, { mode: 0o755 });
         written.push(pnpmFile);

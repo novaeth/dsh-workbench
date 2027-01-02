@@ -12,6 +12,7 @@ export * from '../host/runtime/fs/fs-write.js';
 export * from '../host/runtime/fs/inside.js';
 export * from '../host/runtime/fs/paths.js';
 export * from '../host/runtime/fs/read-json.js';
+export * from '../host/runtime/fs/read-text.js';
 export * from '../host/runtime/fs/workspace-store.js';
 export * from '../host/runtime/fs/write-result.js';
 export * from '../host/runtime/http.js';

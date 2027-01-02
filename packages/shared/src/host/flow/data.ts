@@ -1,4 +1,5 @@
 import { errorMessageOf } from '../../contract/guards.js';
+import { abortErrorOf } from '../../lib/lifetime.js';
 import type { DataError, PlanResults, RequestPlan } from '../../contract/readers/data.js';
 import { planProblemOf } from '../data/data-plan.js';
 import { withLoginRetry } from './login-retry.js';
@@ -91,11 +92,7 @@ export function dataActionOf(
       throw new DataStepError(problem.path, { code: 'invalid-request', message: problem.problem });
     }
     const outcome = await data.plan(step.data, { signal: context.signal, open: step.open ?? true });
-    if (context.signal.aborted) {
-      const error = new Error('流程已停止');
-      error.name = 'AbortError';
-      throw error;
-    }
+    if (context.signal.aborted) throw abortErrorOf('流程已停止');
     const failure = planFailureOf(outcome, step.data);
     if (failure !== undefined) throw failure.error;
     const summary = timingTextOf(outcome, step.data);

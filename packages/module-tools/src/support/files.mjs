@@ -5,6 +5,10 @@ const DEFAULT_SKIP_DIRS = ['node_modules', 'dist'];
 const DEFAULT_EXTENSIONS = /\.tsx?$/;
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 
+export function isTestSource(file) {
+  return /(^|[\\/])__tests__[\\/]/.test(file) || /\.test\.[cm]?tsx?$/.test(file);
+}
+
 export function posixRelativeOf(from, to) {
   return relative(from, to).split(sep).join('/');
 }

@@ -1,4 +1,5 @@
 import { messageOf } from '../../contract/guards.js';
+import { abortErrorOf } from '../../lib/lifetime.js';
 import type { AiPort } from '../ai/port.js';
 import { AGENT_SCHEMA_MISSING_MESSAGE } from '../ai/types.js';
 import type { HumanWaitPort } from '../../contract/long-task/wait.js';
@@ -43,9 +44,7 @@ class StepFailure extends Error {
 }
 
 function abortError(): Error {
-  const error = new Error('流程已停止');
-  error.name = 'AbortError';
-  return error;
+  return abortErrorOf('流程已停止');
 }
 
 function isAbortError(error: unknown): boolean {

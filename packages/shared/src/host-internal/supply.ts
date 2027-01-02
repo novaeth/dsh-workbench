@@ -30,6 +30,7 @@ export * from '../host/supply/market/release-age.js';
 export * from '../host/supply/market/store-mismatch.js';
 export * from '../host/supply/market/supply-index.js';
 export * from '../host/supply/npm/archive.js';
+export * from '../host/supply/npm/npm-cache-flag.js';
 export * from '../host/supply/npm/npm-registry.js';
 export * from '../host/supply/npm/npmrc.js';
 export * from '../host/supply/npm/package-content.js';

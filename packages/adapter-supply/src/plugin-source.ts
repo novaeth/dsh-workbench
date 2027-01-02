@@ -9,7 +9,7 @@ import type {
 import { gitAddressOf } from '@dsh-workbench/shared/host-internal/supply';
 import { planLineOf, quoteShellArg } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmLinePrefixOf, pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
-import { npmRegistryOf, pluginManifestOf } from '@dsh-workbench/shared/host-internal/supply';
+import { envValueOf, npmRegistryOf, pluginManifestOf } from '@dsh-workbench/shared/host-internal/supply';
 import {
   OPENCLI_MANIFEST_FILE,
   gitPluginDir,
@@ -28,14 +28,6 @@ export type {
 export interface PluginSourceResolveOptions extends PluginSourceOptions {
   readonly platform?: NodeJS.Platform | undefined;
 }
-function envValue(
-  env: Readonly<Record<string, string | undefined>>,
-  name: string,
-): { readonly ok: true; readonly value: string } | { readonly ok: false } {
-  const value = env[name]?.trim();
-  return value === undefined || value === '' ? { ok: false } : { ok: true, value };
-}
-
 function adapterRemovePlan(
   plugin: string,
   options: PluginSourceOptions,
@@ -228,7 +220,7 @@ export function resolvePluginSource(
   }
   if (source.kind === 'npm') return npmSource(source, env, options, platform);
 
-  const value = source.env === undefined ? { ok: false as const } : envValue(env, source.env);
+  const value = source.env === undefined ? { ok: false as const } : envValueOf(env, source.env);
   const localPath = value.ok ? value.value : (source.path?.trim() ?? '');
   if (localPath !== '') {
     return localAdapterPlan(localPath, options, platform);

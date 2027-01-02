@@ -19,6 +19,7 @@ import { parseJsonLoose } from '../../../lib/text.js';
 import { mapWithLimit } from '../../../lib/concurrency.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
+import { cacheFlagOf } from '../npm/npm-cache-flag.js';
 import { createRegistryView, type RegistryView, type TimedCache } from '../npm/registry-view.js';
 import { candidatesOf } from '../../runtime/version/version-facts.js';
 import { parseLedgerVersion, parseVersion } from './release-versions.js';
@@ -28,10 +29,6 @@ import type {
   ReleaseProbeOptions as ProbeReleaseOptions,
   ReleaseVersionManifestOptions as VersionManifestOptions,
 } from './release-options.js';
-
-function cacheFlag(cacheDir: string | undefined): string {
-  return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
-}
 
 export { parseLedgerVersion } from './release-versions.js';
 export type {
@@ -482,7 +479,7 @@ async function probeOf(
 
   const ledger = await seam
     .run({
-      command: `npm ls --prefix ${quoteShellArg(prefix ?? '')} ${quoteShellArg(pkg)} --json --depth=0${cacheFlag(cacheDir)}`,
+      command: `npm ls --prefix ${quoteShellArg(prefix ?? '')} ${quoteShellArg(pkg)} --json --depth=0${cacheFlagOf(cacheDir)}`,
       intent: productWrite(),
       retry: 'safe',
       timeoutMs: LEDGER_READ_TIMEOUT_MS,

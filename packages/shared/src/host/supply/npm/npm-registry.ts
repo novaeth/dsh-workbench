@@ -6,7 +6,7 @@ export {
 } from '../../../lib/registry-address.js';
 export type { RegistryAddressResult } from '../../../lib/registry-address.js';
 
-function envValue(
+export function envValueOf(
   env: Readonly<Record<string, string | undefined>>,
   name: string,
 ): { readonly ok: true; readonly value: string } | { readonly ok: false } {
@@ -20,7 +20,7 @@ export function npmRegistryOf(
 ): { readonly ok: true; readonly value: string } | { readonly ok: false; readonly env: string } {
   const name = source.registryEnv ?? '';
   if (name !== '') {
-    const fromEnv = envValue(env, name);
+    const fromEnv = envValueOf(env, name);
     if (fromEnv.ok) return fromEnv;
   }
   const fallback = source.registryDefault?.trim();

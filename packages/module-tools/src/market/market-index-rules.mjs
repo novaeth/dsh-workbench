@@ -1,5 +1,6 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { resolve } from 'node:path';
+import { shortSha } from '../support/result.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import {
   authorPartsOf,
@@ -20,10 +21,6 @@ export class MarketIndexError extends Error {
     this.step = step;
     this.command = command;
   }
-}
-
-export function shortOf(value) {
-  return typeof value === 'string' && value.length >= 7 ? value.slice(0, 7) : String(value ?? '');
 }
 
 export function failureEnvelopeOf(error, base, phase) {
@@ -304,7 +301,7 @@ export function indexPushErrorOf({ code, reason, sha }) {
 }
 
 export function pushVerifyErrorOf({ action, policy, branch, remoteHead, headSha }) {
-  const where = `远端 ${branch} 是 ${shortOf(remoteHead)}，本地是 ${shortOf(headSha)}`;
+  const where = `远端 ${branch} 是 ${shortSha(remoteHead)}，本地是 ${shortSha(headSha)}`;
   const message =
     action === 'update'
       ? `${policy === 'artifacts-in-repo' ? '两个 commit 未能全部推送' : '索引提交未能推送'}：${where}`

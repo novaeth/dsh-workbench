@@ -6,13 +6,10 @@ import type { Seam } from '../../seam/run.js';
 import { INSTALL_TIMEOUT_MS } from '../../../config/constants.js';
 import { parseJsonLoose } from '../../../lib/text.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
+import { cacheFlagOf as cacheFlag } from './npm-cache-flag.js';
 import { splitNpmSpec } from './package-kind.js';
 import { localSpecPathOf } from '../../../lib/install-spec-source.js';
 import { looseRecordOrUndefined } from '../../../contract/guards.js';
-
-function cacheFlag(cacheDir: string | undefined): string {
-  return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
-}
 
 function packedFileFrom(stdout: string, root: string): string | undefined {
   const parsed = parseJsonLoose(stdout);

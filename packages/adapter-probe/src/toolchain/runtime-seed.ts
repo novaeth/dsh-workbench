@@ -5,7 +5,7 @@ import {
 } from '@dsh-workbench/adapter-runtime';
 import { createRequire } from 'node:module';
 
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { WorkshopPaths } from '@dsh-workbench/shared/host-internal/workspace';
@@ -18,7 +18,7 @@ import {
   quoteShellArgFor,
 } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmOnPath } from '@dsh-workbench/shared/host-internal/profile';
-import { majorOf, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { majorOf, readTextOrNull, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { workshopPathsOf, workshopSeedPlanOf } from '@dsh-workbench/shared/host-internal/workspace';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import {
@@ -248,12 +248,12 @@ export function seedRuntimeFiles(options: RuntimeSeedOptions): readonly string[]
     }
     const manifest = join(paths.opencliToolchainDir, 'package.json');
     mkdirSync(paths.opencliToolchainDir, { recursive: true });
-    if (readText(manifest) !== toolchainManifestOf()) {
+    if (readTextOrNull(manifest) !== toolchainManifestOf()) {
       writeTextFile(manifest, toolchainManifestOf());
       done.push(manifest);
     }
     const npmrc = join(paths.opencliToolchainDir, '.npmrc');
-    if (readText(npmrc) !== toolchainNpmrcOf()) {
+    if (readTextOrNull(npmrc) !== toolchainNpmrcOf()) {
       writeTextFile(npmrc, toolchainNpmrcOf());
       done.push(npmrc);
     }
@@ -263,7 +263,7 @@ export function seedRuntimeFiles(options: RuntimeSeedOptions): readonly string[]
       platform,
       desktopNodeExecutable(),
     );
-    if (readText(paths.opencliBin) !== wanted) {
+    if (readTextOrNull(paths.opencliBin) !== wanted) {
       writeTextFile(paths.opencliBin, wanted, { mode: 0o755 });
       done.push(paths.opencliBin);
     }
@@ -271,12 +271,4 @@ export function seedRuntimeFiles(options: RuntimeSeedOptions): readonly string[]
     options.log?.(`自举没做完：${String(error)}`);
   }
   return done;
-}
-
-function readText(file: string): string | null {
-  try {
-    return readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
 }

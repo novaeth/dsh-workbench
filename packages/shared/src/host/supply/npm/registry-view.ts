@@ -3,6 +3,7 @@ import { productWrite } from '../../seam/intent.js';
 import type { Seam } from '../../seam/run.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
 import { pnpmLinePrefixOf, pnpmOverrideOf } from '../../profile/pnpm-command.js';
+import { cacheFlagOf } from './npm-cache-flag.js';
 
 export interface RegistryViewRequest {
   readonly seam: Seam;
@@ -43,7 +44,7 @@ function commandsOf(request: RegistryViewRequest): readonly string[] {
   const fields = request.fields.length === 0 ? '' : ` ${request.fields.join(' ')}`;
   const json = request.json ? ' --json' : '';
   const registry = request.registry === undefined ? '' : ` --registry ${quoteShellArg(request.registry)}`;
-  const cache = request.cacheDir === undefined ? '' : ` --cache ${quoteShellArg(request.cacheDir)}`;
+  const cache = cacheFlagOf(request.cacheDir);
   const rest = `${target}${fields}${json}${registry}${cache}`;
   const npm = `npm view ${rest}`;
   if (request.fallback === 'never') return [npm];

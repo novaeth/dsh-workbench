@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createLatestTicketSequence, createLifetime, onceOf } from '../lifetime';
+import { abortErrorOf, createLatestTicketSequence, createLifetime, onceOf } from '../lifetime';
+
+describe('abortErrorOf', () => {
+  it('构造 AbortError 并沿用调用方文案', () => {
+    const error = abortErrorOf('流程已停止');
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe('AbortError');
+    expect(error.message).toBe('流程已停止');
+  });
+});
 
 describe('createLifetime', () => {
   it('startOnce 只跑一次，dispose 逆序清理且幂等', () => {

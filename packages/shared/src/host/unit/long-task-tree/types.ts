@@ -1,3 +1,4 @@
+import { abortErrorOf } from '../../../lib/lifetime.js';
 import { sleep } from '../../runtime/wait.js';
 import type {
   PresentationArtifact as LongTaskArtifact,
@@ -126,9 +127,7 @@ export interface TreeHost<S> {
 }
 
 export function abortError(): Error {
-  const error = new Error('等待已结束');
-  error.name = 'AbortError';
-  return error;
+  return abortErrorOf('等待已结束');
 }
 
 export async function sleepMs(ms: number, signal: AbortSignal): Promise<void> {
