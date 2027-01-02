@@ -309,6 +309,43 @@ export interface MarketActionBoot {
   start(): () => void;
 }
 
+function adoptJournalSnapshot(
+  snapshot: MarketJournalSnapshot,
+  t: Translate | undefined,
+  add: MarketAddTaskModule,
+  created: MarketActionRuntime,
+): void {
+  const seed = adoptableAddOf(snapshot);
+  const addTexts = seed === null || t === undefined ? undefined : addTaskTextsOf(seed, t);
+  const adopted =
+    seed !== null &&
+    add.adopt({ ...seed, ...(addTexts === undefined ? {} : { texts: addTexts }) });
+  const actions = adoptableActionsOf(
+    snapshot,
+    adopted && seed !== null ? new Set([seed.requestId]) : new Set(),
+  );
+  if (marketTransientFacts().pending === null) {
+    for (const action of actions) {
+      created.begin(
+        [{ requestId: action.requestId, target: action.target, action: action.action }],
+        t === undefined ? undefined : actionToastOf(action, t),
+      );
+    }
+    const latest = actions[actions.length - 1];
+    if (latest !== undefined) {
+      setMarketPending({
+        id: rowIdOfEntry(latest),
+        action: latest.action,
+        since: latest.since,
+        requestId: latest.requestId,
+        ...(latest.label === undefined ? {} : { label: latest.label }),
+        ...(latest.pkg === undefined ? {} : { pkg: latest.pkg }),
+      });
+    }
+  }
+  if (adopted || actions.length > 0) void created.reconcile();
+}
+
 export function createMarketActionBoot(t?: Translate, clock: ClockTimerFns = systemTimers): MarketActionBoot {
   const activeSlot = slot.current();
   const refresh = (): void => {
@@ -346,36 +383,7 @@ export function createMarketActionBoot(t?: Translate, clock: ClockTimerFns = sys
       void fetchMarketJournal(adoption.signal)
         .then((response) => {
           if (!response.ok) return;
-          const snapshot = response as unknown as MarketJournalSnapshot;
-          const seed = adoptableAddOf(snapshot);
-          const addTexts = seed === null || t === undefined ? undefined : addTaskTextsOf(seed, t);
-          const adopted =
-            seed !== null &&
-            add.adopt({ ...seed, ...(addTexts === undefined ? {} : { texts: addTexts }) });
-          const actions = adoptableActionsOf(
-            snapshot,
-            adopted && seed !== null ? new Set([seed.requestId]) : new Set(),
-          );
-          if (marketTransientFacts().pending === null) {
-            for (const action of actions) {
-              created.begin(
-                [{ requestId: action.requestId, target: action.target, action: action.action }],
-                t === undefined ? undefined : actionToastOf(action, t),
-              );
-            }
-            const latest = actions[actions.length - 1];
-            if (latest !== undefined) {
-              setMarketPending({
-                id: rowIdOfEntry(latest),
-                action: latest.action,
-                since: latest.since,
-                requestId: latest.requestId,
-                ...(latest.label === undefined ? {} : { label: latest.label }),
-                ...(latest.pkg === undefined ? {} : { pkg: latest.pkg }),
-              });
-            }
-          }
-          if (adopted || actions.length > 0) void created.reconcile();
+          adoptJournalSnapshot(response, t, add, created);
         })
         .catch(() => {
           created.notifyFactChanged();

@@ -62,7 +62,7 @@ export function createLatestRead<T>(options: LatestReadOptions = {}): LatestRead
         const response = await read(current.signal);
         if (!ticket.current()) return { kind: 'aborted', timedOut: false, message: '' };
         if (response === undefined) return { kind: 'empty' };
-        if (response.ok) return { kind: 'ok', value: response as unknown as T };
+        if (response.ok) return { kind: 'ok', value: response };
         const failure = writeFailureOf(response);
         return { kind: 'error', error: errorWithDiagOf(failure) };
       } catch (error) {
