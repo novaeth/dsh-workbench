@@ -1,23 +1,15 @@
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { sharedPartsOfTarget } from '@dsh-workbench/shared';
 import type { CapabilityPayload } from '@dsh-workbench/shared/contract/workbench-contract';
 import { newestActivityOf } from '../market-rows/market-latest-activity';
 
 const DEP_KINDS: ReadonlySet<string> = new Set(['installing-deps', 'updating-deps']);
 
-function targetPartsOf(target: string): { kind: string; name: string } | undefined {
-  const parts = target.split(':');
-  if (parts[0] !== 'shared' || parts.length !== 3) return undefined;
-  const kind = parts[1] ?? '';
-  const name = parts[2] ?? '';
-  if (name === '') return undefined;
-  return { kind, name };
-}
-
 export function depSettledOf(
   capabilities: Readonly<Record<string, CapabilityPayload>> | null,
   target: string,
 ): boolean {
-  const parts = targetPartsOf(target);
+  const parts = sharedPartsOfTarget(target);
   if (parts === undefined) return false;
   let seen = false;
   for (const capability of Object.values(capabilities ?? {})) {

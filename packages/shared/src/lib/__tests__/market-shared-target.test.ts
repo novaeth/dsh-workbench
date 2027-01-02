@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { sharedIdOfTarget, sharedNameOfTarget, sharedTargetOf, specPackageOfTarget } from '../market-shared-target';
+import {
+  DEPENDENCY_KINDS,
+  parseDependencyId,
+  sharedIdOfTarget,
+  sharedNameOfTarget,
+  sharedPartsOfTarget,
+  sharedTargetOf,
+  specPackageOfTarget,
+  targetNameOf,
+} from '../market-shared-target';
 
 describe('shared 依赖 target', () => {
   it('三种依赖前缀原样保留，不再拼成 shared:lib:bin:', () => {
@@ -24,6 +33,32 @@ describe('shared 依赖 target', () => {
     expect(sharedIdOfTarget('unit:cmdb')).toBeUndefined();
     expect(sharedNameOfTarget('plugin:@acme/notes')).toBeUndefined();
     expect(sharedNameOfTarget('shared:gitops')).toBeUndefined();
+  });
+
+  it('shared 目标拆成依赖 kind / name，只认共用的 extension / lib', () => {
+    expect(DEPENDENCY_KINDS).toEqual(['extension', 'lib']);
+    expect(sharedPartsOfTarget('shared:lib:opencli-workflow')).toEqual({
+      kind: 'lib',
+      name: 'opencli-workflow',
+    });
+    expect(sharedPartsOfTarget('shared:extension:dsh-tools')).toEqual({
+      kind: 'extension',
+      name: 'dsh-tools',
+    });
+    expect(parseDependencyId('extension:demo')).toEqual({ kind: 'extension', name: 'demo' });
+    expect(sharedPartsOfTarget('shared:bin:gitops')).toBeUndefined();
+    expect(sharedPartsOfTarget('shared:gitops')).toBeUndefined();
+    expect(sharedPartsOfTarget('unit:cmdb')).toBeUndefined();
+    expect(parseDependencyId('extension:')).toBeUndefined();
+  });
+
+  it('目标展示名：shared 用依赖名，其余用目标正文', () => {
+    expect(targetNameOf('shared:lib:opencli-workflow')).toBe('opencli-workflow');
+    expect(targetNameOf('unit:gitops')).toBe('gitops');
+    expect(targetNameOf('plugin:@acme/notes')).toBe('@acme/notes');
+    expect(targetNameOf('shared:gitops')).toBeUndefined();
+    expect(targetNameOf('unit:')).toBeUndefined();
+    expect(targetNameOf('unit:   ')).toBeUndefined();
   });
 });
 

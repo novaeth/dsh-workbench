@@ -1,11 +1,9 @@
 import type { PluginPlanStep, ProvisionProblem } from '@dsh-workbench/shared/host-internal/plugin';
 import type { Need, NeedState, SupplySource, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host-internal/unit';
 import { isSupplyKind, needsOf, sharedNeedBucketsOf } from '@dsh-workbench/shared/host-internal/unit';
-import { buildSupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
+import { buildSupplyIndex, DEPENDENCY_KINDS, parseDependencyId, type DependencyKind } from '@dsh-workbench/shared/host-internal/supply';
 
-export const DEPENDENCY_KINDS = ['extension', 'lib'] as const;
-
-export type DependencyKind = (typeof DEPENDENCY_KINDS)[number];
+export { DEPENDENCY_KINDS, parseDependencyId, type DependencyKind };
 
 export interface SharedDependency {
   readonly id: string;
@@ -30,17 +28,6 @@ export interface DependencyTarget {
 
 export function dependencyId(kind: DependencyKind, name: string): string {
   return `${kind}:${name}`;
-}
-
-export function parseDependencyId(
-  id: string,
-): { readonly kind: DependencyKind; readonly name: string } | undefined {
-  const at = id.indexOf(':');
-  if (at <= 0) return undefined;
-  const kind = id.slice(0, at);
-  const name = id.slice(at + 1).trim();
-  if (!(DEPENDENCY_KINDS as readonly string[]).includes(kind) || name === '') return undefined;
-  return { kind: kind as DependencyKind, name };
 }
 
 function needsFor(manifest: UnitManifest, kind: DependencyKind, name: string): readonly Need[] {

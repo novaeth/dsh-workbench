@@ -12,6 +12,10 @@ const TARGET_PREFIXES: readonly { readonly kind: MarketTargetKind; readonly pref
 
 const SHARED_KINDS = ['lib', 'extension', 'bin'] as const;
 
+export const DEPENDENCY_KINDS = ['extension', 'lib'] as const;
+
+export type DependencyKind = (typeof DEPENDENCY_KINDS)[number];
+
 const SHARED_ROW_KINDS = ['lib', 'extension'] as const;
 
 function hasKind(id: string): boolean {
@@ -84,6 +88,30 @@ export function sharedNameOfTarget(target: string): string | undefined {
   if (id === undefined) return undefined;
   const name = id.slice(id.indexOf(':') + 1);
   return name === '' ? undefined : name;
+}
+
+export function parseDependencyId(
+  id: string,
+): { readonly kind: DependencyKind; readonly name: string } | undefined {
+  const at = id.indexOf(':');
+  if (at <= 0) return undefined;
+  const kind = id.slice(0, at);
+  const name = id.slice(at + 1).trim();
+  if (!(DEPENDENCY_KINDS as readonly string[]).includes(kind) || name === '') return undefined;
+  return { kind: kind as DependencyKind, name };
+}
+
+export function sharedPartsOfTarget(
+  target: string,
+): { readonly kind: DependencyKind; readonly name: string } | undefined {
+  const id = sharedIdOfTarget(target);
+  return id === undefined ? undefined : parseDependencyId(id);
+}
+
+export function targetNameOf(target: string): string | undefined {
+  if (targetKindOf(target) === 'shared') return sharedNameOfTarget(target);
+  const body = targetBodyOf(target).trim();
+  return body === '' ? undefined : body;
 }
 
 /**

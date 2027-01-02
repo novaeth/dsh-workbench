@@ -1,5 +1,5 @@
 import type { ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { Translate } from '@dsh-workbench/shared';
+import { targetNameOf, type Translate } from '@dsh-workbench/shared';
 import type { MarketFailure } from '../market-rows/market-row-types';
 
 const ACTION_KEY: Readonly<Record<ActivityKind, string>> = {
@@ -12,19 +12,12 @@ const ACTION_KEY: Readonly<Record<ActivityKind, string>> = {
   dismissing: 'panels.market.failure.action.update',
 };
 
-function nameOfTarget(target: string | undefined): string | undefined {
-  if (target === undefined) return undefined;
-  const parts = target.split(':');
-  const name = parts[parts.length - 1]?.trim() ?? '';
-  return name === '' ? undefined : name;
+function failureWithActionOf(kind: ActivityKind, name: string, message: string, t: Translate): string {
+  return t('panels.market.failure.withAction', { action: t(ACTION_KEY[kind]), name, reason: message });
 }
 
 export function failureFactOf(failure: MarketFailure, t: Translate): string {
-  const name = nameOfTarget(failure.target);
+  const name = failure.target === undefined ? undefined : targetNameOf(failure.target);
   if (failure.kind === undefined || name === undefined || failure.message === '') return failure.message;
-  return t('panels.market.failure.withAction', {
-    action: t(ACTION_KEY[failure.kind]),
-    name,
-    reason: failure.message,
-  });
+  return failureWithActionOf(failure.kind, name, failure.message, t);
 }

@@ -54,7 +54,8 @@ export { gitInstallSpecOf, gitInstallUrlOf, marketInstallOf } from '../lib/git-i
 export { installFailureTextOf, installOutcomeOf, installVerdictPhraseOf } from '../lib/install-outcome.js';
 export { installSpecSourceOf, localSpecPathOf, marketPackageNameOf } from '../lib/install-spec-source.js';
 export { activityOutcomeOf, isTerminalActivityStatus } from '../lib/market-activity-outcome.js';
-export { sharedNameOfTarget, specPackageOfTarget, targetBodyOfKind, targetKindOf } from '../lib/market-shared-target.js';
+export { DEPENDENCY_KINDS, parseDependencyId, sharedNameOfTarget, specPackageOfTarget, targetBodyOfKind, targetKindOf } from '../lib/market-shared-target.js';
+export type { DependencyKind } from '../lib/market-shared-target.js';
 export { sourceCapabilitiesOf } from '../lib/market-source-capabilities.js';
 export { marketStatus } from '../lib/market-status.js';
 export { normalizeRegistry, registryAddressOf, sameRegistry } from '../lib/registry-address.js';
