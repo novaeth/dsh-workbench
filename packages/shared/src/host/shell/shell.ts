@@ -22,7 +22,7 @@ export interface ShellResult {
   readonly sandbox?: ShellSandboxFacts | undefined;
 }
 
-const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
+export const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
 
 const GUARD_SLACK_MS = 1_000;
 

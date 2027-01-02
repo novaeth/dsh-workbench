@@ -6,7 +6,7 @@ import type { HostOs } from '../../contract/protocol/platform.js';
 import { workbenchRoot } from '../data/data-root.js';
 import { shellKindOf } from '../platform/ops/shell-text.js';
 import { callOperatorOf, invocationOf, quotedArgvLine, quotedLineOf } from '../platform/ops/shell-render.js';
-import { runShell, type ShellResult } from '../shell/shell.js';
+import { DEFAULT_MAX_BYTES, runShell, type ShellResult } from '../shell/shell.js';
 import { denialMessageOf, deniedPathOf, sandboxDeniedOf } from './denial.js';
 import { hostFactOf, runFactOf } from './facts.js';
 import { abortedResult, childLifecycleOf, killTreeOf } from './handles.js';
@@ -95,7 +95,6 @@ export interface SeamPorts {
   readonly windowsModuleSandbox?: boolean | undefined;
 }
 
-const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
 
 function settle(result: ShellResult, denial?: SeamDenial): SeamOutcome {
   return {
