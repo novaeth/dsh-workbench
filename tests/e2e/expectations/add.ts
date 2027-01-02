@@ -2,56 +2,15 @@ import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
 import { openAddDialog, openMarketPanel } from '../lib/assertions.js';
 import { copyFirst } from '../lib/copy.js';
-import { addCheck, clickShown, expectBodyText } from '../lib/verify.js';
+import { addCheck, clickShown, expectBodyText, toastHits, waitSettled, watchToast } from '../lib/verify.js';
 
 const MARKET_NAV = /工作台模块市场|模块市场/u;
-const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled', 'overridden', 'unconfirmed']);
 const LATE_TOAST = '可在「安装任务」里看结果';
 
 async function switchAway(page: Page): Promise<void> {
   const next = page.locator('button:visible', { hasText: /新会话/u }).first();
   await next.evaluate((node) => (node as HTMLElement).click());
   await expect(page.locator('[data-detail]')).toHaveCount(0, { timeout: 10_000 });
-}
-
-async function watchLateToast(page: Page): Promise<void> {
-  await page.evaluate((hint) => {
-    const store = globalThis as unknown as { __wbLateToastHits?: number };
-    store.__wbLateToastHits = 0;
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          if (!(node instanceof HTMLElement)) continue;
-          if ((node.textContent ?? '').includes(hint)) store.__wbLateToastHits = (store.__wbLateToastHits ?? 0) + 1;
-        }
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  }, LATE_TOAST);
-}
-
-async function lateToastHits(page: Page): Promise<number> {
-  return page.evaluate(() => (globalThis as unknown as { __wbLateToastHits?: number }).__wbLateToastHits ?? 0);
-}
-
-async function waitSettled(page: Page, timeoutMs: number): Promise<boolean> {
-  const until = Date.now() + timeoutMs;
-  while (Date.now() < until) {
-    const entries = await page.evaluate(async () => {
-      const response = await fetch('/workbench/api/panels/market/journal');
-      if (!response.ok) return null;
-      const payload = (await response.json()) as { activity?: Array<{ target?: string; status?: string }> };
-      return payload.activity ?? [];
-    });
-    const settled =
-      entries !== null &&
-      entries.some(
-        (entry) => (entry.target ?? '').includes('fixture-hello') && TERMINAL_STATUSES.has(entry.status ?? ''),
-      );
-    if (settled) return true;
-    await page.waitForTimeout(400);
-  }
-  return false;
 }
 
 async function backToMarket(page: Page): Promise<void> {
@@ -73,9 +32,9 @@ async function slowAddInstall(page: Page): Promise<void> {
   await clickShown(run);
   await expectBodyText(page, '模块安装中…');
   await expectBodyText(page, copyFirst('panels.market.add.viewTask'));
-  await watchLateToast(page);
+  await watchToast(page, LATE_TOAST, 'includes');
   await switchAway(page);
-  expect(await waitSettled(page, 90_000), '宿主没有在切走期间落定').toBe(true);
+  expect(await waitSettled(page, 'fixture-hello', 90_000), '宿主没有在切走期间落定').toBe(true);
   await backToMarket(page);
   await expectBodyText(page, copyFirst('panels.market.add.viewTask'), 15_000);
   await expect(page.getByText(LATE_TOAST).first()).toBeVisible({ timeout: 15_000 });
@@ -86,7 +45,7 @@ async function slowAddInstall(page: Page): Promise<void> {
     page.getByRole('button', { name: copyFirst('panels.market.add.open'), exact: true }).first(),
   ).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(2_500);
-  expect(await lateToastHits(page)).toBe(1);
+  expect(await toastHits(page)).toBe(1);
 }
 
 export const ADD_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
