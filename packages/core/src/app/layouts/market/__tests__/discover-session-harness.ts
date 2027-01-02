@@ -1,3 +1,4 @@
+import { createManualTimers } from '@dsh-workbench/shared/testing';
 import type { ApiResponse, Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type {
   DiscoverEntry,
@@ -50,32 +51,12 @@ export interface DiscoverFakeTimers {
 }
 
 export function discoverTimers(): DiscoverFakeTimers {
-  let time = 0;
-  let seq = 0;
-  const due = new Map<number, { readonly at: number; readonly run: () => void }>();
+  const timers = createManualTimers();
   return {
-    setTimeout: (run, ms) => {
-      seq += 1;
-      due.set(seq, { at: time + ms, run });
-      return seq;
-    },
-    clearTimeout: (handle) => {
-      due.delete(handle as number);
-    },
-    pending: () => due.size,
-    advance: (ms) => {
-      const target = time + ms;
-      for (;;) {
-        const next = [...due.entries()]
-          .filter(([, timer]) => timer.at <= target)
-          .sort((left, right) => left[1].at - right[1].at)[0];
-        if (next === undefined) break;
-        due.delete(next[0]);
-        time = next[1].at;
-        next[1].run();
-      }
-      time = target;
-    },
+    setTimeout: timers.setTimeout,
+    clearTimeout: timers.clearTimeout,
+    advance: timers.advance,
+    pending: timers.pending,
   };
 }
 

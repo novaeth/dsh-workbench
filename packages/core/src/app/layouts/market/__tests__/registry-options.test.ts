@@ -1,6 +1,7 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { zh } from '@dsh-workbench/shared';
-import type { Translate } from '@dsh-workbench/shared';
+
 import {
   customRegistryAllowed,
   optionLabel,
@@ -10,11 +11,7 @@ import {
   registryOptions,
 } from '../registry/registry-options';
 
-const t = ((key: string, params?: Readonly<Record<string, string>>) => {
-  let text = (zh as Record<string, string>)[key] ?? key;
-  for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, value);
-  return text;
-}) as unknown as Translate;
+const t = translateStubOf(zh);
 
 describe('添加模块浮层：来源选项（按 dsh 插件页的骨架）', () => {
   it('来源列表：宿主配的源在前、它的回退源跟上、「用默认」排最后、自定义地址最后（与 dsh 同序）', () => {

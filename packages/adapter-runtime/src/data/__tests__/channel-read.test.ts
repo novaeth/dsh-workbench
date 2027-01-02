@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+
+
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import { createChannelReader } from '../channel.js';
 
 const homes: string[] = [];
@@ -20,11 +20,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
-
-function seamFor(shell: DshShell) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
 const COOKIE: RequestRecipe = {
   origin: 'https://x.example.com',
   request: { method: 'GET', path: '/api/balance' },
@@ -47,7 +42,7 @@ function readOf(
 ) {
   const fake = createFakeShell(plan);
   const reader = createChannelReader({ installed: () => true, ...options });
-  const seam = seamFor(fake.shell);
+  const seam = seamForTest(fake.shell);
   return {
     fake,
     read: (recipe: RequestRecipe = COOKIE) => reader.read({ seam, command: 'opencli', recipe }),

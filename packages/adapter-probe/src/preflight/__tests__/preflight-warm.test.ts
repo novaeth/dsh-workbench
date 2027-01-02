@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { canWarm, createPreflight } from '../../index.js';
 import type { Preflight } from '../../index.js';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { ALL_OK, BROKEN_BRIDGE, DOWN_DAEMON_BRIDGE, GOOD_BRIDGE_REPORT, build } from './preflight-fixtures';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-
 describe('daemon 与 CLI 版本不一致：先停再起，不必等人动手', () => {
   it('★★ stale → 自己跑 stop + restart 再复检一次，桥接翻成 ok', async () => {
     const { fake, preflight } = build([
@@ -160,7 +154,7 @@ describe('启动预热站点登录态（ADR-0024）', () => {
       if (index === 2) midflight.push(holder.preflight?.snapshot().steps[1]?.status ?? '?');
       return replies[index] ?? {};
     });
-    const preflight = createPreflight({ seam: seamFor(fake.shell), warmReads: () => [['inventory', 'enterprises']] });
+    const preflight = createPreflight({ seam: seamForTest(fake.shell), warmReads: () => [['inventory', 'enterprises']] });
     holder.preflight = preflight;
 
     const snapshot = await preflight.run();

@@ -1,3 +1,4 @@
+import { translateStubOf } from '../../testing.js';
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '../../lib/dsh-client.js';
 import type { CapabilityPayload } from '../../contract/workbench-contract.js';
@@ -405,7 +406,7 @@ describe('blockerOf', () => {
 });
 
 describe('blockerOfDiag', () => {
-  const t = ((key: string) => key) as never;
+  const t = translateStubOf({});
 
   it('★ 认识的诊断码取它自己的标题，不再是一句通用话', () => {
     const blocker = blockerOfDiag('READ_FAILED', t, '磁盘读不了');

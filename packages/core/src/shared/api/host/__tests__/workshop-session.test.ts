@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext, DshSessionController, DshSessionId, DshWorkspaceRecord } from '@dsh-workbench/shared/host-internal/dsh';
-import { createManualTimers } from '@dsh-workbench/shared/testing';
+import { createManualTimers, flushTicks } from '@dsh-workbench/shared/testing';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import {
   createWorkshopSessionOwner,
@@ -24,11 +24,6 @@ function workspaceOf(sessionIds: readonly string[]): DshWorkspaceRecord {
 function presetNotReadyError(): Error & { code: string } {
   return Object.assign(new Error('preset not found'), { code: 'agent-preset/not-found' });
 }
-
-function flush(): Promise<void> {
-  return Promise.resolve().then(() => Promise.resolve());
-}
-
 function harness(options: { readonly sessionIds?: readonly string[]; readonly createSessions?: () => Promise<unknown> } = {}) {
   const create = vi.fn(() => Promise.resolve(workspaceOf(options.sessionIds ?? [])));
   const sessions = vi.fn(options.createSessions ?? (() => Promise.resolve({ sessionId: 's-1' as DshSessionId })));
@@ -56,13 +51,13 @@ describe('工坊首会话：一个 owner 建一次', () => {
 
     box.owner.attachRegistry(box.registry);
     box.owner.attachRegistry(box.registry);
-    await flush();
+    await flushTicks();
     expect(box.create).toHaveBeenCalledTimes(1);
     expect(box.sessionsCreate).not.toHaveBeenCalled();
 
     box.owner.attachSessions(box.sessions);
     box.owner.attachSessions(box.sessions);
-    await flush();
+    await flushTicks();
     expect(box.create).toHaveBeenCalledTimes(1);
     expect(box.sessionsCreate).toHaveBeenCalledTimes(1);
     expect(box.create).toHaveBeenCalledWith(PATH, '工作台DIY');
@@ -77,7 +72,7 @@ describe('工坊首会话：一个 owner 建一次', () => {
     box.owner.attachSessions(box.sessions);
     box.owner.attachRegistry(box.registry);
     box.owner.attachSessions(box.sessions);
-    await flush();
+    await flushTicks();
 
     expect(box.create).toHaveBeenCalledTimes(1);
     expect(box.sessionsCreate).toHaveBeenCalledTimes(1);
@@ -88,7 +83,7 @@ describe('工坊首会话：一个 owner 建一次', () => {
 
     box.owner.attachRegistry(box.registry);
     box.owner.attachSessions(box.sessions);
-    await flush();
+    await flushTicks();
 
     expect(box.sessionsCreate).not.toHaveBeenCalled();
     expect(box.problems).toEqual([]);
@@ -98,7 +93,7 @@ describe('工坊首会话：一个 owner 建一次', () => {
     const box = harness();
 
     box.owner.attachRegistry(box.registry);
-    await flush();
+    await flushTicks();
 
     expect(box.create).toHaveBeenCalledTimes(1);
     expect(box.sessionsCreate).not.toHaveBeenCalled();
@@ -111,7 +106,7 @@ describe('工坊首会话：一个 owner 建一次', () => {
 
     box.owner.attachRegistry(box.registry);
     box.owner.attachSessions(box.sessions);
-    await flush();
+    await flushTicks();
 
     expect(box.problems).toHaveLength(1);
     expect(box.problems[0]?.outcome).toBe('failed');
@@ -131,15 +126,15 @@ describe('工坊首会话：一个 owner 建一次', () => {
 
     box.owner.attachRegistry(box.registry);
     box.owner.attachSessions(box.sessions);
-    await flush();
+    await flushTicks();
     expect(box.sessionsCreate).toHaveBeenCalledTimes(1);
 
     box.timers.advance(250);
-    await flush();
+    await flushTicks();
     expect(box.sessionsCreate).toHaveBeenCalledTimes(2);
 
     box.timers.advance(250);
-    await flush();
+    await flushTicks();
     expect(box.sessionsCreate).toHaveBeenCalledTimes(3);
     expect(box.problems).toEqual([]);
   });
@@ -149,9 +144,9 @@ describe('工坊首会话：一个 owner 建一次', () => {
 
     box.owner.attachRegistry(box.registry);
     box.owner.attachSessions(box.sessions);
-    await flush();
+    await flushTicks();
     box.timers.advance(15_000);
-    await flush();
+    await flushTicks();
 
     expect(box.problems).toHaveLength(1);
     expect(box.problems[0]?.outcome).toBe('timeout');
@@ -163,9 +158,9 @@ describe('工坊首会话：一个 owner 建一次', () => {
 
     box.owner.attachRegistry(box.registry);
     box.owner.attachSessions(box.sessions);
-    await flush();
+    await flushTicks();
     box.timers.advance(1_000);
-    await flush();
+    await flushTicks();
 
     expect(box.sessionsCreate).toHaveBeenCalledTimes(1);
     expect(box.problems).toHaveLength(1);
@@ -193,7 +188,7 @@ describe('registerWorkshopSession：两个注入回调共用一个 owner', () =>
     try {
       registerWorkshopSession(ctx);
       for (const entry of injected) entry.callback(scoped);
-      await flush();
+      await flushTicks();
     } finally {
       if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
       else process.env.DSH_WORKBENCH_HOME = previous;

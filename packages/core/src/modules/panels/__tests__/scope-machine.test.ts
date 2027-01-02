@@ -1,3 +1,4 @@
+import { parseOf } from './parse-table-support';
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 
@@ -7,16 +8,8 @@ import {
   PANELS_LIST_TOOL,
   PANELS_SHOW_TOOL,
 } from '../unit';
-import { panelsParseTable } from '../model/tools/parse-table';
 import { A, B, machineConfig, readJson, toolHarness, workspaceConfig } from './scope-support';
 
-const table = panelsParseTable();
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
 describe('B-6：机器级板的写者（workbench_panels 的 scope）', () => {
 it('★ show / hide 带 scope: machine 只写机器级板、不碰当前工作区的板；本工作区只写自己那一行', async () => {
     const { panels, run } = toolHarness();

@@ -1,7 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries, zh } from '@dsh-workbench/shared';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { RESTART_REASONS, type BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   failureReason,
@@ -15,11 +16,7 @@ import {
   verdictKey,
 } from '../add/add-module-failure';
 
-const t = ((key: string, params?: Readonly<Record<string, string>>) => {
-  let text = (zh as Record<string, string>)[key] ?? key;
-  for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, value);
-  return text;
-}) as unknown as Translate;
+const t = translateStubOf(zh);
 
 const change = (over: Partial<BundleChange> = {}): BundleChange => ({
   application: 'failed',

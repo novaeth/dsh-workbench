@@ -1,9 +1,9 @@
+import { parseOf } from '../../__tests__/parse-table-support';
 import { describe, expect, it } from 'vitest';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import type { ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
 import type { PanelApprovalProbes } from '../tools/tool-descriptor';
 import { panelsApprovalFor } from '../approval/approval-policy';
-import { panelsParseTable } from '../tools/parse-table';
 import {
   DIY_DEBUG_PAUSE_TOOL,
   DIY_DEBUG_RESUME_TOOL,
@@ -22,19 +22,11 @@ import {
   PANELS_SHOW_TOOL,
 } from '../../unit';
 
-const table = panelsParseTable();
 
 function approvalPrecheckOf(call: ApprovalCall, probes: PanelApprovalProbes): string | undefined {
   const verdict = panelsApprovalFor({ probes })(call);
   return verdict?.kind === 'deny' ? verdict.reason : undefined;
 }
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
-
 const held = (sessionId: string, phase: DebugState['phase']): DebugState => ({
   sessionId,
   phase,

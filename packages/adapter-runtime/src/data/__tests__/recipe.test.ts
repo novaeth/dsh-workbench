@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
 
-function seamFor(shell: DshShell) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
+
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import type { RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
 import { createDataReader } from '../index.js';
 
@@ -17,7 +13,7 @@ const RECIPE: RequestRecipe = {
 
 function readerOf(plan: Parameters<typeof createFakeShell>[0]) {
   const fake = createFakeShell(plan);
-  return { reader: createDataReader({ seam: seamFor(fake.shell), channel: false, dialectOf: () => 'flag' }), fake };
+  return { reader: createDataReader({ seam: seamForTest(fake.shell), channel: false, dialectOf: () => 'flag' }), fake };
 }
 
 describe('DataReader.request · 配方读', () => {

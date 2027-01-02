@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { createPreflight } from '../preflight.js';
 
 const NO_CLI = { console: false, pluginMarket: false, browserBridge: false };
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-host-version' });
-}
-
 describe('启动检查读运行中的 dsh 版本', () => {
   it('同代：这一步出现且为已就绪，不出缺口', async () => {
     const fake = createFakeShell([]);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell, '/tmp/wb-seam-host-version'),
       capabilities: NO_CLI,
       probeHost: () => ({ tier: 'ok', log: ['profile: /tmp/wb', 'dsh: 0.4.1-alpha.1'] }),
     });
@@ -29,7 +24,7 @@ describe('启动检查读运行中的 dsh 版本', () => {
   it('★ 跨代：步骤是提醒态，快照带上缺口（不拦路，门自己决定停不停）', async () => {
     const fake = createFakeShell([]);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell, '/tmp/wb-seam-host-version'),
       capabilities: NO_CLI,
       probeHost: () => ({
         tier: 'newer',
@@ -52,7 +47,7 @@ describe('启动检查读运行中的 dsh 版本', () => {
   it('★ 版本过低：缺口带升级命令，命令与 DIY 那一档同一条', async () => {
     const fake = createFakeShell([]);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell, '/tmp/wb-seam-host-version'),
       capabilities: NO_CLI,
       probeHost: () => ({
         tier: 'older',
@@ -73,7 +68,7 @@ describe('启动检查读运行中的 dsh 版本', () => {
   it('★ 快照带运行时事实：版本、来源与工作台配置目录跟着 host 步骤一起出来', async () => {
     const fake = createFakeShell([]);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell, '/tmp/wb-seam-host-version'),
       capabilities: NO_CLI,
       probeHost: () => ({
         tier: 'ok',
@@ -98,7 +93,7 @@ describe('启动检查读运行中的 dsh 版本', () => {
       profileDir: '/tmp/wb',
     };
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell, '/tmp/wb-seam-host-version'),
       capabilities: NO_CLI,
       probeHost: () => (facts === undefined ? undefined : { tier: 'ok', log: [], facts }),
     });
@@ -113,7 +108,7 @@ describe('启动检查读运行中的 dsh 版本', () => {
   it('★ 读不到运行版本：这一行整个撤掉，不声称可用也不报故障', async () => {
     const fake = createFakeShell([]);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell, '/tmp/wb-seam-host-version'),
       capabilities: NO_CLI,
       probeHost: () => undefined,
     });
@@ -126,7 +121,7 @@ describe('启动检查读运行中的 dsh 版本', () => {
 
   it('没接这条探针时这一步不出现（老宿主不受影响）', async () => {
     const fake = createFakeShell([]);
-    const preflight = createPreflight({ seam: seamFor(fake.shell), capabilities: NO_CLI });
+    const preflight = createPreflight({ seam: seamForTest(fake.shell, '/tmp/wb-seam-host-version'), capabilities: NO_CLI });
     const snapshot = await preflight.run();
     expect(snapshot.steps.some((item) => item.id === 'host')).toBe(false);
     expect(snapshot.hostGap).toBeUndefined();

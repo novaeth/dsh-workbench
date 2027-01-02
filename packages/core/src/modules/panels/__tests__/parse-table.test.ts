@@ -1,3 +1,4 @@
+import { parseOf } from './parse-table-support';
 import { describe, expect, it } from 'vitest';
 import { panelsParseTable } from '../model/tools/parse-table';
 import {
@@ -12,13 +13,6 @@ import {
 } from '../unit';
 
 const table = panelsParseTable();
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
-
 describe('解析表覆盖：每个写工具都有显式条目', () => {
   it('WRITE_TOOLS 里每一把都有条目', () => {
     const missing = WRITE_TOOLS.filter((name) => !table.has(name));

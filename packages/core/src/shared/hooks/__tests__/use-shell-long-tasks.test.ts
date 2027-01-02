@@ -1,3 +1,4 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 /* eslint-disable react-hooks/rules-of-hooks */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -60,11 +61,6 @@ import {
 } from '../data/use-shell-long-tasks';
 
 const ROW = { unit: 'u', id: 't1', status: 'running', title: 'T' } as unknown as ShellLongTaskRow;
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 8; turn += 1) await Promise.resolve();
-}
-
 function mount(): void {
   cells.cursor = 0;
   useShellLongTasks();
@@ -109,7 +105,7 @@ describe('长任务 shell 列表的共享 store', () => {
     expect(latest().state).toEqual({ rows: [], ready: false, failed: false, at: null });
 
     api.requests[0]?.resolve({ ok: true, runs: [ROW] });
-    await flush();
+    await flushTicks(8);
     expect(latest().rows).toEqual([ROW]);
     expect(latest().state).toMatchObject({ rows: [ROW], ready: true, failed: false });
     expect(api.requests[0]?.release).toHaveBeenCalledTimes(1);
@@ -118,7 +114,7 @@ describe('长任务 shell 列表的共享 store', () => {
   it('★ 失败信封把 failed 标上，但接口还亮着', async () => {
     mount();
     api.requests[0]?.resolve({ ok: false, error: { code: 'http', message: '坏了' } });
-    await flush();
+    await flushTicks(8);
     expect(latest().state).toMatchObject({ ready: true, failed: true });
   });
 

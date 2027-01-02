@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { zh } from '@dsh-workbench/shared';
 import { runtimeTermsOf } from '../data/runtime-terms';
@@ -8,7 +9,7 @@ vi.mock('../runtime/use-runtime-capabilities', () => ({
   runtimeProfileValue: () => profile.value,
 }));
 
-const t = ((key: string) => (zh as Record<string, string>)[key] ?? key) as never;
+const t = translateStubOf(zh);
 
 describe('运行时术语：有档案就用档案的，没有才落词表', () => {
   it('没有档案 ⇒ 词表里那四个术语（不点名任何运行时）', () => {

@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { readPluginSites } from '../plugin-sites.js';
 
 const homes: string[] = [];
@@ -14,10 +14,8 @@ afterEach(() => {
 });
 
 function seamFor(fake: ReturnType<typeof createFakeShell>) {
-  return createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-function adapterHome(sites: Record<string, readonly string[]>): void {
+  return seamForTest(fake.shell);
+}function adapterHome(sites: Record<string, readonly string[]>): void {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-sites-'));
   homes.push(home);
   vi.stubEnv('DSH_HOME', home);

@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { type DshShell } from '@dsh-workbench/shared/host-internal/dsh';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+
+
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import { createDataReader } from '../index.js';
 import type { RequestPlan, RequestRecipe } from '@dsh-workbench/shared/host-internal/data';
-
-function seamFor(shell: DshShell) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
 const RECIPE: RequestRecipe = {
   origin: 'https://oa.example.com',
   loginUrl: 'https://oa.example.com/',
@@ -24,7 +19,7 @@ const PLAN: RequestPlan = {
 
 function readerOf(page: unknown) {
   const fake = createFakeShell([{ stdout: JSON.stringify({ ok: true, data: JSON.stringify(page) }) }]);
-  return createDataReader({ seam: seamFor(fake.shell), channel: false, dialectOf: () => 'flag' });
+  return createDataReader({ seam: seamForTest(fake.shell), channel: false, dialectOf: () => 'flag' });
 }
 
 function recipeReader(page: unknown) {

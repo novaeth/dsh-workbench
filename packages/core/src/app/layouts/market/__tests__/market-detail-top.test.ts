@@ -1,8 +1,9 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { MarketDetailTop } from '../market-detail/market-detail-top';
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 function texts(node: unknown, out: string[] = []): string[] {
   if (node === null || node === undefined || typeof node === 'boolean') return out;

@@ -1,3 +1,4 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type { InstalledPluginsPayload } from '@/shared/api/installed-plugins';
@@ -52,15 +53,6 @@ const versionsWithLatest = (installed: string, latest: string): ApiResponse<Modu
 });
 
 const noPlugins: ApiResponse<InstalledPluginsPayload> = { ok: true, plugins: [] };
-
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 beforeEach(() => {
   installModuleVersionsRuntime(createModuleVersionsRuntime());
   vi.mocked(readInstalledPlugins).mockResolvedValue(noPlugins);
@@ -76,7 +68,7 @@ describe('工作台单独检查', () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
     await runInstalledRead();
     vi.mocked(readModuleVersions).mockClear();
-    const read = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const read = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readWorkbenchVersion).mockReturnValueOnce(read.promise);
 
     const run = runWorkbenchVersionCheck(true);
@@ -122,8 +114,8 @@ describe('工作台单独检查', () => {
   });
 
   it('★ 旧的工作台读晚回来不许盖掉新的', async () => {
-    const oldRead = deferred<ApiResponse<ModuleVersionsPayload>>();
-    const newRead = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const oldRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
+    const newRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readWorkbenchVersion)
       .mockReturnValueOnce(oldRead.promise)
       .mockReturnValueOnce(newRead.promise);
@@ -164,8 +156,8 @@ describe('工作台那颗「检查更新」只跟页头全部检查共用时间'
 
 describe('版本读数在写完之后不许被旧的在飞读取盖回去', () => {
   it('★ 写前发出去的读取（改之前那一份）晚回来也不许发布', async () => {
-    const oldRead = deferred<ApiResponse<ModuleVersionsPayload>>();
-    const newRead = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const oldRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
+    const newRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions)
       .mockReturnValueOnce(oldRead.promise)
       .mockReturnValueOnce(newRead.promise);
@@ -183,8 +175,8 @@ describe('版本读数在写完之后不许被旧的在飞读取盖回去', () =
   });
 
   it('★ fresh 不搭旧一次强读的车（哪怕它也是 force）', async () => {
-    const oldRead = deferred<ApiResponse<ModuleVersionsPayload>>();
-    const newRead = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const oldRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
+    const newRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions)
       .mockReturnValueOnce(oldRead.promise)
       .mockReturnValueOnce(newRead.promise);
@@ -236,7 +228,7 @@ describe('读取失败', () => {
 
 describe('★ 检查更新的转圈要罩到读数落地', () => {
   it('起读就亮，落地才灭', async () => {
-    const read = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const read = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(read.promise);
 
     const run = runModuleVersionsRead(true, true);
@@ -250,8 +242,8 @@ describe('★ 检查更新的转圈要罩到读数落地', () => {
   });
 
   it('★ 被新读数盖掉的旧读数落地，不许熄灭新读数的转圈', async () => {
-    const oldRead = deferred<ApiResponse<ModuleVersionsPayload>>();
-    const newRead = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const oldRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
+    const newRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions)
       .mockReturnValueOnce(oldRead.promise)
       .mockReturnValueOnce(newRead.promise);
@@ -270,7 +262,7 @@ describe('★ 检查更新的转圈要罩到读数落地', () => {
   });
 
   it('同一次读数被两处要（非 fresh 去重）→ 只亮一次、也只灭一次', async () => {
-    const read = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const read = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(read.promise);
 
     const first = runModuleVersionsRead(false);
@@ -285,7 +277,7 @@ describe('★ 检查更新的转圈要罩到读数落地', () => {
   });
 
   it('★ 结果被丢掉（写完之后 epoch 变了）也得把那颗 ⟳ 放下来，不许自锁', async () => {
-    const read = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const read = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(read.promise);
 
     const run = runModuleVersionsRead(true, true);
@@ -302,7 +294,7 @@ describe('★ 检查更新的转圈要罩到读数落地', () => {
   });
 
   it('★ 写完之后紧跟的那趟已安装读（它不点灯、却会推计数器）也不许把灯锁住', async () => {
-    const check = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const check = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(check.promise);
 
     const before = runModuleVersionsRead(true, true);
@@ -322,8 +314,8 @@ describe('★ 检查更新的转圈要罩到读数落地', () => {
   });
 
   it('★ 被后来的检查盖掉的那一次落地，不许熄灭后来那盏灯', async () => {
-    const oldRead = deferred<ApiResponse<ModuleVersionsPayload>>();
-    const newRead = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const oldRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
+    const newRead = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions)
       .mockReturnValueOnce(oldRead.promise)
       .mockReturnValueOnce(newRead.promise);
@@ -422,7 +414,7 @@ describe('分区检查：页头查全部，两段各查各的', () => {
   });
 
   it('★ 全局检查把两段一起点亮、一起熄灭', async () => {
-    const read = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const read = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(read.promise);
     const run = runModuleVersionsRead(true, true);
 
@@ -472,7 +464,7 @@ describe('首屏那一趟（已安装）与「检测更新」那一趟是两趟'
   });
 
   it('★ 检测更新那一趟才问源、才转圈、才写「最近检查」', async () => {
-    const read = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const read = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(read.promise);
 
     const run = runModuleVersionsRead(true, true);
@@ -487,8 +479,8 @@ describe('首屏那一趟（已安装）与「检测更新」那一趟是两趟'
   });
 
   it('★ 进页面两趟同时起飞时，已安装那一趟先落地就要把骨架收起来（不许被后起的检测挤掉）', async () => {
-    const data = deferred<ApiResponse<ModuleVersionsPayload>>();
-    const check = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const data = deferredOf<ApiResponse<ModuleVersionsPayload>>();
+    const check = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(data.promise).mockReturnValueOnce(check.promise);
 
     const first = runInstalledRead();
@@ -812,7 +804,7 @@ describe('切换当前模块来源：清掉旧结论并按新模块来源重算'
     await runInstalledRead();
     expect(moduleVersionsValue().modules?.[0]).toMatchObject({ latest: '0.1.2', market: { sourceId: 's1' } });
 
-    const reading = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const reading = deferredOf<ApiResponse<ModuleVersionsPayload>>();
     vi.mocked(readModuleVersions).mockReturnValueOnce(reading.promise);
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: true,

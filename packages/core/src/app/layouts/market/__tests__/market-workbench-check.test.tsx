@@ -1,7 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { dictionaries, type Translate } from '@dsh-workbench/shared';
+import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { MarketSection } from '../market-sections/market-section';
@@ -20,14 +21,7 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   };
 });
 
-const t: Translate = (key, params) => {
-  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return text;
-  return Object.keys(params).reduce(
-    (out, name) => out.replaceAll('{' + name + '}', String(params[name])),
-    text,
-  );
-};
+const t = translateStubOf(dictionaries.zh);
 
 const act: MarketAct = Object.assign(async () => undefined, { many: async () => undefined });
 

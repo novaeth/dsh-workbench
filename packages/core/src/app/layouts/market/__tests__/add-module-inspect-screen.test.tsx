@@ -1,16 +1,13 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { zh, type Translate } from '@dsh-workbench/shared';
+import { zh } from '@dsh-workbench/shared';
 import { AddModuleDialog } from '../add/AddModuleDialog';
 import { AddModuleForm } from '../add/AddModuleForm';
 import type { AddModuleState } from '../add/use-add-module';
 
-const t = ((key: string, params?: Readonly<Record<string, string>>) => {
-  let text = (zh as Record<string, string>)[key] ?? key;
-  for (const [name, value] of Object.entries(params ?? {})) text = text.replace('{' + name + '}', value);
-  return text;
-}) as unknown as Translate;
+const t = translateStubOf(zh);
 
 const holder = vi.hoisted(() => ({
   state: undefined as unknown as AddModuleState,

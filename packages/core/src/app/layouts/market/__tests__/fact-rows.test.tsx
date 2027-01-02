@@ -1,12 +1,13 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { FactRow, FactRows } from '../fact-rows';
 import styles from '../fact-rows.module.css';
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 interface TestElement {
   readonly type?: unknown;

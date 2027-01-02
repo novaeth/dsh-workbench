@@ -3,17 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { createProbePort } from '../../index.js';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+
 import type { SupplySource } from '@dsh-workbench/shared/host-internal/unit';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'wb-probe-npm-source-'));
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: ROOT });
-}
-
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 afterEach(() => {
@@ -30,7 +25,7 @@ async function probeNpmSource(sources: readonly SupplySource[]) {
   const fake = createFakeShell([pluginsOf([{ name: 'other', commands: [] }])]);
 
   const [result] = await createProbePort().probeUnits({
-    seam: seamFor(fake.shell),
+    seam: seamForTest(fake.shell, ROOT),
     runtimeCommands: { opencli: 'opencli' },
     units: [
       {

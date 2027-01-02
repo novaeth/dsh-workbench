@@ -1,20 +1,14 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { CardView, SuiteWorld, Translate } from '@dsh-workbench/shared';
+import type { CardView, SuiteWorld } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
 import { SchemaCardView } from '../SchemaCardView';
 
-const t: Translate = (key, params) => {
-  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return text;
-  return Object.keys(params).reduce(
-    (out, name) => out.replaceAll(`{${name}}`, String(params[name])),
-    text,
-  );
-};
+const t = translateStubOf(dictionaries.zh);
 
 const world: SuiteWorld = {
   workspaces: { items: [], archivedSessionIds: [], pinnedSessionIds: [] },

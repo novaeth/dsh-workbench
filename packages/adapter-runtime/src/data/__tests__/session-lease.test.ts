@@ -1,3 +1,4 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -48,15 +49,6 @@ function harness(runOf?: (session: string, request: SeamRequest) => Promise<void
     closed: () => requests.map((request) => sessionOf(request.command ?? '')),
   };
 }
-
-function deferred<T = void>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -69,7 +61,7 @@ describe('会话租约 · 排队收尾', () => {
   it('排队超时后释放引用，后续写仍会关闭标签', async () => {
     const { seam, closed } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 0, queueWaitMs: 10 });
-    const gate = deferred();
+    const gate = deferredOf();
     const first = lease.guard('s', { write: false }, () => gate.promise);
     const timed = await lease.guard('s', { write: false }, async () => 'never');
     expect(timed).toEqual({
@@ -87,7 +79,7 @@ describe('会话租约 · 排队收尾', () => {
   it('排队中取消也会收尾，后续写仍会关闭标签', async () => {
     const { seam, closed } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 0, queueWaitMs: 30_000 });
-    const gate = deferred();
+    const gate = deferredOf();
     const first = lease.guard('s', { write: false }, () => gate.promise);
     const controller = new AbortController();
     const second = lease.guard('s', { write: false, signal: controller.signal }, async () => 'never');
@@ -107,7 +99,7 @@ describe('会话租约 · 排队收尾', () => {
   it('同会话排队按先来后到依次执行', async () => {
     const { seam } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 0 });
-    const gates = [deferred(), deferred(), deferred()];
+    const gates = [deferredOf(), deferredOf(), deferredOf()];
     const started: number[] = [];
     const calls = gates.map((gate, index) =>
       lease.guard('s', { write: false }, async () => {
@@ -143,7 +135,7 @@ describe('会话租约 · 排队收尾', () => {
       now: () => clock,
       onQueue: (event) => events.push(event),
     });
-    const gate = deferred();
+    const gate = deferredOf();
     const first = lease.guard('s', { write: false }, () => gate.promise);
     await tick();
     const controller = new AbortController();
@@ -162,7 +154,7 @@ describe('会话租约 · 排队收尾', () => {
     vi.useFakeTimers();
     const { seam } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 0 });
-    const gate = deferred();
+    const gate = deferredOf();
     const first = lease.guard('s', { write: false }, () => gate.promise);
     await vi.advanceTimersByTimeAsync(0);
     let settled = false;
@@ -207,7 +199,7 @@ describe('会话租约 · 忙状态与清理', () => {
   it('正在读的会话不被 LRU 关掉，读完才回收别的', async () => {
     const { seam, closed } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 1, idleMs: 0 });
-    const gate = deferred();
+    const gate = deferredOf();
     const busy = lease.guard('busy', { write: false }, () => gate.promise);
     await tick();
     await lease.guard('other', { write: false }, async () => 1);
@@ -222,7 +214,7 @@ describe('会话租约 · 忙状态与清理', () => {
     vi.useFakeTimers();
     const { seam, closed } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 100 });
-    const gate = deferred();
+    const gate = deferredOf();
     const running = lease.guard('s', { write: false }, () => gate.promise);
     await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(250);
@@ -238,8 +230,8 @@ describe('会话租约 · 忙状态与清理', () => {
     vi.useFakeTimers();
     const { seam, closed } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 100 });
-    const firstGate = deferred();
-    const secondGate = deferred();
+    const firstGate = deferredOf();
+    const secondGate = deferredOf();
     const first = lease.guard('s', { write: false }, () => firstGate.promise);
     await vi.advanceTimersByTimeAsync(0);
     const second = lease.guard('s', { write: false }, () => secondGate.promise);
@@ -260,7 +252,7 @@ describe('会话租约 · 忙状态与清理', () => {
     const { seam, closed } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 100 });
     await lease.guard('s', { write: false }, async () => 1);
-    const gate = deferred();
+    const gate = deferredOf();
     const holding = lease.hold('s', () => gate.promise);
     await vi.advanceTimersByTimeAsync(250);
     expect(closed()).toEqual([]);
@@ -287,8 +279,8 @@ describe('会话租约 · 写后关闭', () => {
   it('最后结束的是读但前面写过 → 仍关闭标签且只关一次', async () => {
     const { seam, closed } = harness();
     const lease = createSessionLease({ seam, command: 'opencli', max: 8, idleMs: 0 });
-    const writeGate = deferred();
-    const readGate = deferred();
+    const writeGate = deferredOf();
+    const readGate = deferredOf();
     const write = lease.guard('s', { write: true }, () => writeGate.promise);
     await tick();
     const read = lease.guard('s', { write: false }, () => readGate.promise);
@@ -370,8 +362,8 @@ describe('会话租约 · dispose 与进程登记', () => {
       join(dir, `${String(DEAD_PID)}.json`),
       JSON.stringify({ pid: DEAD_PID, sessions: ['first', 'target'] }),
     );
-    const firstStarted = deferred();
-    const firstGate = deferred();
+    const firstStarted = deferredOf();
+    const firstGate = deferredOf();
     const { seam, closed } = harness(async (session) => {
       if (session === 'first') {
         firstStarted.resolve(undefined);

@@ -1,7 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { readFileSync } from 'node:fs';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { zh } from '@dsh-workbench/shared';
 
 import { debugFooterView } from '../footer/DebugFooterAction';
@@ -14,13 +15,7 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const FOOTER_CSS = read('footer/DebugFooterAction.module.css');
 const SHELL_CSS = read('footer/FooterAction.module.css');
 
-const t: Translate = (key, params) => {
-  const template = (zh as Record<string, string>)[key] ?? key;
-  return Object.entries(params ?? {}).reduce(
-    (text, [name, value]) => text.replace(`{${name}}`, String(value)),
-    template,
-  );
-};
+const t = translateStubOf(zh);
 
 const state = (over: Partial<DebugState> = {}): DebugState => {
   const now = Date.now();

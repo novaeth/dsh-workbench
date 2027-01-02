@@ -1,7 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ApiError, Translate } from '@dsh-workbench/shared';
+import type { ApiError } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ClientFacts } from '../market-rows/market-display';
@@ -13,14 +14,7 @@ import { MarketBody } from '../market-detail/market-body';
 import { bodyOf } from './market-view-fixture';
 import { rowOf } from './row-fixture';
 
-const t: Translate = (key, params) => {
-  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return text;
-  return Object.keys(params).reduce(
-    (out, name) => out.replaceAll(`{${name}}`, String(params[name])),
-    text,
-  );
-};
+const t = translateStubOf(dictionaries.zh);
 
 const ROW: MarketRow = rowOf({
   id: 'a',

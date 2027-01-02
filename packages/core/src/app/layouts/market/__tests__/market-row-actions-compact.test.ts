@@ -1,7 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { dictionaries, type Translate, type UnitManifest } from '@dsh-workbench/shared';
+import { dictionaries, type UnitManifest } from '@dsh-workbench/shared';
 import { installedRows, marketActions } from '../market-rows/market-rows';
 import { MarketRowControls } from '../market-sections/market-section';
 import { MarketDefaultConfirm } from '../market-sections/MarketDefaultConfirm';
@@ -27,11 +28,7 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   };
 });
 
-const t: Translate = (key, params) => {
-  let text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  for (const [name, value] of Object.entries(params ?? {})) text = text.replaceAll('{' + name + '}', String(value));
-  return text;
-};
+const t = translateStubOf(dictionaries.zh);
 
 const unit: UnitManifest = {
   id: 'issues',

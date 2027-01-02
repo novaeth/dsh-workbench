@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { brokenRowsOf, createDiyPresetProbe, diyPresetVerdictOf } from '../../index.js';
 import { createPreflight } from '../preflight.js';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-
 const GOOD_BRIDGE_REPORT = [
   'opencli v2.0.2 doctor (node v24.15.0)',
   '',
@@ -207,6 +201,6 @@ function buildPreflight(
   extra: Partial<Parameters<typeof createPreflight>[0]> = {},
 ) {
   const fake = createFakeShell(ALL_OK.map((step) => ({ ...step })));
-  const preflight = createPreflight({ seam: seamFor(fake.shell), probeDiy: probe, ...extra });
+  const preflight = createPreflight({ seam: seamForTest(fake.shell), probeDiy: probe, ...extra });
   return { fake, preflight };
 }

@@ -1,14 +1,12 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { VERSION_CHECK_TTL_MS } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
 import { existsSync } from 'node:fs';
 import { MARKET_STALE_MS, checkedAgoText, shouldProbeOnEnter } from '../market-rows/market-freshness';
 
-const t: Translate = (key, params) => {
-  const text = (zh as Record<string, string>)[key] ?? key;
-  return text.replace(/\{(\w+)\}/g, (_match, name: string) => String(params?.[name] ?? ''));
-};
+const t = translateStubOf(zh);
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

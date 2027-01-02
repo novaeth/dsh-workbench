@@ -1,3 +1,4 @@
+import { parseOf } from '../../__tests__/parse-table-support';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -5,21 +6,12 @@ import { createDiyState } from '../runtime-state';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, ARM_OK, GET, POST, URL, decodedLineOf, entry, envelope, heldStore, line } from '../../__tests__/record-fixtures';
 import { captureFileOf, lastCaptureFileOf } from '../diy-record/diy-record';
-import { panelsParseTable } from '../tools/parse-table';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import type { RecordListRow } from '../diy-record/diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
 import type { RecordFlowPort } from '../diy-record/record-flow-port';
 
-const table = panelsParseTable();
 const diyState = createDiyState();
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
-
 const captureAt = (rig: ReturnType<typeof createDiyRig>): string => join(rig.root(), 'workbench', 'artifacts', 'rec-demo.jsonl');
 
 const lastAt = (rig: ReturnType<typeof createDiyRig>): string =>

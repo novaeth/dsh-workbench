@@ -1,3 +1,4 @@
+import { createAwaitableManualTimers } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
 import type {
@@ -44,48 +45,14 @@ function failure(message = '宿主返回 HTTP 500'): ApiResponse<ConfigSyncSnaps
 
 function clock(): {
   timers: ConfigSyncSessionTimers;
-  delays: number[];
+  delays: readonly number[];
   advance(ms: number): Promise<void>;
 } {
-  let now = 0;
-  let nextId = 1;
-  const delays: number[] = [];
-  const tasks = new Map<number, { at: number; run: () => void }>();
-  const timers: ConfigSyncSessionTimers = {
-    setTimeout(callback, delayMs) {
-      const id = nextId;
-      nextId += 1;
-      delays.push(delayMs);
-      tasks.set(id, { at: now + delayMs, run: callback });
-      return id;
-    },
-    clearTimeout(handle) {
-      tasks.delete(handle as number);
-    },
-  };
-  const flush = async (): Promise<void> => {
-    for (let index = 0; index < 20; index += 1) await Promise.resolve();
-  };
+  const timers = createAwaitableManualTimers();
   return {
-    timers,
-    delays,
-    async advance(ms: number) {
-      const target = now + ms;
-      for (;;) {
-        let nextEntry: [number, { at: number; run: () => void }] | undefined;
-        for (const entry of tasks) {
-          if (entry[1].at > target) continue;
-          if (nextEntry === undefined || entry[1].at < nextEntry[1].at) nextEntry = entry;
-        }
-        if (nextEntry === undefined) break;
-        tasks.delete(nextEntry[0]);
-        now = nextEntry[1].at;
-        nextEntry[1].run();
-        await flush();
-      }
-      now = target;
-      await flush();
-    },
+    timers: { setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout },
+    delays: timers.delays(),
+    advance: (ms) => timers.advanceAsync(ms),
   };
 }
 
@@ -104,7 +71,7 @@ interface Harness {
   readonly session: ConfigSyncSession;
   readonly reads: readonly PendingRead[];
   readonly writes: readonly PendingWrite[];
-  readonly delays: number[];
+  readonly delays: readonly number[];
   resolveWrite(outcome: WriteOutcome<ConfigSyncApplied>): Promise<void>;
   bumpFact(): Promise<void>;
   advance(ms: number): Promise<void>;

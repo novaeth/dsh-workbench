@@ -1,5 +1,6 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { dictionaries, type Translate } from '@dsh-workbench/shared';
+import { dictionaries } from '@dsh-workbench/shared';
 import { installedPluginRows } from '../market-rows/market-plugin-rows';
 import {
   MARKET_DOT,
@@ -9,7 +10,7 @@ import {
   marketSwitchLocked,
 } from '../market-rows/market-rows';
 
-const KEY_PASS: Translate = (key) => key;
+const KEY_PASS = translateStubOf({});
 
 describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更新 + 卸载）', () => {
   it('★ 台账里有这一笔就有一行：插件名当显示名，版本带箭头，两个动作都在', () => {

@@ -1,3 +1,4 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse, CapabilityPayload } from '@dsh-workbench/shared';
 import {
@@ -29,19 +30,6 @@ const needOf = (
 
 const ok = (...units: CapabilityPayload[]): Answer => ({ ok: true, units });
 const fail = (): Answer => ({ ok: false, error: { code: 'http', message: '宿主返回 HTTP 503' } });
-
-interface Deferred<T> {
-  readonly promise: Promise<T>;
-  resolve(value: T): void;
-}
-
-function deferred<T>(): Deferred<T> {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 function scripted(answers: Array<Answer | (() => Promise<Answer>)>): {
   readonly apiGet: CapabilityApiGet;
@@ -207,7 +195,7 @@ describe('capability store · 读取模式', () => {
 
   it('可见强探在飞时亮起转圈，落地熄灭并记下最近检查', async () => {
     vi.setSystemTime(1_000);
-    const pending = deferred<Answer>();
+    const pending = deferredOf<Answer>();
     const { apiGet } = scripted([() => pending.promise]);
     store = createCapabilityStore({ apiGet });
 
@@ -222,7 +210,7 @@ describe('capability store · 读取模式', () => {
 
   it('缓存读不亮转圈，也不推进最近检查', async () => {
     vi.setSystemTime(1_000);
-    const pending = deferred<Answer>();
+    const pending = deferredOf<Answer>();
     const { apiGet } = scripted([() => pending.promise]);
     store = createCapabilityStore({ apiGet });
 
@@ -247,7 +235,7 @@ describe('capability store · 读取模式', () => {
   });
 
   it('静默强探不亮转圈、也不熄灭另一条可见强探的转圈', async () => {
-    const visible = deferred<Answer>();
+    const visible = deferredOf<Answer>();
     const { apiGet } = scripted([() => visible.promise, ok(payload('silent'))]);
     store = createCapabilityStore({ apiGet });
 
@@ -263,7 +251,7 @@ describe('capability store · 读取模式', () => {
   });
 
   it('缓存读在飞时强探落地，晚到的缓存结果被丢掉', async () => {
-    const cache = deferred<Answer>();
+    const cache = deferredOf<Answer>();
     const { apiGet } = scripted([() => cache.promise, ok(payload('demo', 'fresh'))]);
     store = createCapabilityStore({ apiGet });
 
@@ -277,8 +265,8 @@ describe('capability store · 读取模式', () => {
   });
 
   it('两条强探同时在飞：先落地（已被失效）的那条不放下转圈', async () => {
-    const first = deferred<Answer>();
-    const second = deferred<Answer>();
+    const first = deferredOf<Answer>();
+    const second = deferredOf<Answer>();
     const { apiGet } = scripted([() => first.promise, () => second.promise]);
     store = createCapabilityStore({ apiGet });
 
@@ -298,7 +286,7 @@ describe('capability store · 读取模式', () => {
 
 describe('capability store · 在飞去重与失效', () => {
   it('同语义在飞请求搭车：一次强探只问一次', async () => {
-    const pending = deferred<Answer>();
+    const pending = deferredOf<Answer>();
     const { apiGet, calls } = scripted([() => pending.promise]);
     store = createCapabilityStore({ apiGet });
 
@@ -322,7 +310,7 @@ describe('capability store · 在飞去重与失效', () => {
   });
 
   it('force 与 cache 不搭车', async () => {
-    const pending = deferred<Answer>();
+    const pending = deferredOf<Answer>();
     const { apiGet, calls } = scripted([ok(payload('a')), () => pending.promise]);
     store = createCapabilityStore({ apiGet });
 
@@ -347,7 +335,7 @@ describe('capability store · 在飞去重与失效', () => {
   });
 
   it('失效后，在飞读数落地被丢弃', async () => {
-    const pending = deferred<Answer>();
+    const pending = deferredOf<Answer>();
     const { apiGet } = scripted([() => pending.promise]);
     store = createCapabilityStore({ apiGet });
 
@@ -361,8 +349,8 @@ describe('capability store · 在飞去重与失效', () => {
   });
 
   it('晚发起的缓存读不覆盖先回的强探结论', async () => {
-    const force = deferred<Answer>();
-    const late = deferred<Answer>();
+    const force = deferredOf<Answer>();
+    const late = deferredOf<Answer>();
     const { apiGet } = scripted([() => force.promise, () => late.promise]);
     store = createCapabilityStore({ apiGet });
 
@@ -387,8 +375,8 @@ describe('capability store · 在飞去重与失效', () => {
   });
 
   it('晚到的缓存 ok 不取消 unchecked 退避', async () => {
-    const forced = deferred<Answer>();
-    const late = deferred<Answer>();
+    const forced = deferredOf<Answer>();
+    const late = deferredOf<Answer>();
     const { apiGet, calls } = scripted([
       () => forced.promise,
       () => late.promise,

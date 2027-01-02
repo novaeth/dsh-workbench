@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
@@ -8,7 +9,7 @@ import { marketRowTitle } from '../market-rows/market-rows';
 import { pendingRowOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
 import { rowOf } from './row-fixture';
 
-const t = ((key: string) => key) as unknown as Translate;
+const t = translateStubOf({});
 
 const row = (id: string, over: Partial<MarketRowSeed> = {}): MarketRow =>
   rowOf({

@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -60,22 +61,13 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
 });
 
 import { dictionaries, LongTaskNeedBlock } from '@dsh-workbench/shared';
-import type {
-  LongTaskSnapshot,
-  LongTaskStage,
-  LongTaskStageState,
-  Translate,
-} from '@dsh-workbench/shared';
+import type { LongTaskSnapshot, LongTaskStage, LongTaskStageState } from '@dsh-workbench/shared';
 import { LongTaskStageTree, type LongTaskStageTreeProps } from '../long-task/LongTaskStageTree';
 import { activeStageOf } from '../long-task/long-task-stage-tree-view';
 
 const zh = dictionaries.zh as Record<string, string>;
 
-const t = ((key: string, params?: Record<string, unknown>) => {
-  let text = zh[key] ?? key;
-  for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, String(value));
-  return text;
-}) as unknown as Translate;
+const t = translateStubOf(zh);
 
 const AT = '2026-12-01T10:00:00+08:00';
 const END = '2026-12-01T10:05:00+08:00';

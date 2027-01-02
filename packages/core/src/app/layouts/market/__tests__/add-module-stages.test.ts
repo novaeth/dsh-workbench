@@ -1,14 +1,11 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { zh, type Translate } from '@dsh-workbench/shared';
+import { zh } from '@dsh-workbench/shared';
 import { AddModulePreview, AddModuleResult } from '../add/AddModuleStages';
 import { mockOf, stateOfMock, viewOfMock } from './add-module-states';
 import type { AddModuleState } from '../add/use-add-module';
 
-const t = ((key: string, params?: Readonly<Record<string, string>>) => {
-  let text = (zh as Record<string, string>)[key] ?? key;
-  for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, value);
-  return text;
-}) as unknown as Translate;
+const t = translateStubOf(zh);
 
 const TERMS = {
   plugin: zh['runtime.plugin'],

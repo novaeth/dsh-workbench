@@ -1,3 +1,4 @@
+import { deferredOf } from '../../../testing.js';
 import { describe, expect, it } from 'vitest';
 import type { LongTaskSnapshot, LongTaskTreeRegistry } from '../../../contract/long-task/tree.js';
 import { createLongTaskTreeRegistry } from '../long-task-tree.js';
@@ -29,15 +30,6 @@ function idsOf(): () => string {
     return 'run-' + String(n);
   };
 }
-
-function deferred(): { promise: Promise<void>; resolve: () => void } {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 function settleOf(runs: LongTaskTreeRegistry): Promise<LongTaskSnapshot> {
   return new Promise((resolve) => {
     const off = runs.onChange((change) => {
@@ -67,7 +59,7 @@ function engineOf(
 
 describe('长任务阶段树', () => {
   it('★★ 起手一棵树：在跑的那步 running，其余 pending，进度按叶子', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     const { runs } = engineOf([
       { id: 'a', title: '预检', run: async () => { await gate.promise; } },
       { id: 'b', title: '发布', run: async () => {} },
@@ -145,7 +137,7 @@ describe('长任务阶段树', () => {
   });
 
   it('★★ 停止：先 stopping，signal 被 abort，结算后当前阶段 stopped，后面保持 pending', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     let aborted = false;
     const { runs } = engineOf([
       {
@@ -172,7 +164,7 @@ describe('长任务阶段树', () => {
   });
 
   it('★★ 没声明 stoppable 就停不了：stop 回 false，run 不 abort', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     const { runs } = engineOf(
       [
         {
@@ -216,7 +208,7 @@ describe('长任务阶段树：等待、子阶段与注册表', () => {
   });
 
   it('★★ 等待阶段：表单 / 回执 / 重查落在 stage 上，不是整趟', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     let got: Record<string, string> | null = null;
     let rechecked = 0;
     const { runs } = engineOf([
@@ -397,7 +389,7 @@ describe('长任务阶段树：等待、子阶段与注册表', () => {
   });
 
   it('★★ 同 workspace + target 已有活的就不重复起；stop 后能看到 stopped', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     const { runs } = engineOf([
       {
         id: 'a',
@@ -425,8 +417,8 @@ describe('长任务阶段树：等待、子阶段与注册表', () => {
   });
 
   it('★★ 当前工作区每个 target 只回一趟', async () => {
-    const a = deferred();
-    const b = deferred();
+    const a = deferredOf();
+    const b = deferredOf();
     const { runs } = engineOf([
       {
         id: 'a',

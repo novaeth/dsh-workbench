@@ -1,18 +1,12 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { dictionaries, type Translate } from '@dsh-workbench/shared';
+import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketAct } from '../market-state/market-act';
 import { MarketSection } from '../market-sections/market-section';
 
-const t: Translate = (key, params) => {
-  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return text;
-  return Object.keys(params).reduce(
-    (out, name) => out.replaceAll('{' + name + '}', String(params[name])),
-    text,
-  );
-};
+const t = translateStubOf(dictionaries.zh);
 
 const act: MarketAct = Object.assign(async () => undefined, { many: async () => undefined });
 

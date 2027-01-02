@@ -1,9 +1,10 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import type { SharedRow } from '../market-detail/market-shared-rows';
 import { SharedDetail } from '../market-detail/market-shared-detail';
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 const ROW: SharedRow = {
   id: 'extension:coding',

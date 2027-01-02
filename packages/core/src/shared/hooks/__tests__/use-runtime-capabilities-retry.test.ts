@@ -1,3 +1,4 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 /* eslint-disable react-hooks/rules-of-hooks */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -132,11 +133,6 @@ function mount(): void {
   cells.pending = [];
   for (const effect of pending) effect();
 }
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
-}
-
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -154,22 +150,22 @@ describe('health 单次读失败之后', () => {
     expect(reads.calls).toHaveLength(1);
 
     reads.calls[0]?.resolve(errorEnvelope());
-    await flush();
+    await flushTicks();
     expect(runtimeCapabilitiesValue()).toBeUndefined();
 
     await vi.advanceTimersByTimeAsync(2_000);
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(2);
 
     reads.calls[1]?.resolve(okPayload());
-    await flush();
+    await flushTicks();
     expect(runtimeCapabilitiesValue()).toEqual(CAPABILITIES);
     expect(hostSurfaceValue()).toEqual(SURFACE);
     expect(runtimeProfileValue()).toEqual(PROFILE);
     expect(runtimeStatusesValue()).toEqual(RUNTIMES);
 
     await vi.advanceTimersByTimeAsync(60_000);
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(2);
   });
 
@@ -178,15 +174,15 @@ describe('health 单次读失败之后', () => {
     expect(reads.calls).toHaveLength(1);
 
     reads.calls[0]?.reject(new Error('Failed to fetch'));
-    await flush();
+    await flushTicks();
     expect(runtimeCapabilitiesValue()).toBeUndefined();
 
     await vi.advanceTimersByTimeAsync(2_000);
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(2);
 
     reads.calls[1]?.resolve(okPayload());
-    await flush();
+    await flushTicks();
     expect(runtimeCapabilitiesValue()).toEqual(CAPABILITIES);
   });
 
@@ -195,21 +191,21 @@ describe('health 单次读失败之后', () => {
     expect(reads.calls).toHaveLength(1);
 
     reads.calls[0]?.resolve(errorEnvelope());
-    await flush();
+    await flushTicks();
     await vi.advanceTimersByTimeAsync(2_000);
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(2);
 
     reads.calls[1]?.resolve(errorEnvelope());
-    await flush();
+    await flushTicks();
     await vi.advanceTimersByTimeAsync(2_000);
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(3);
 
     reads.calls[2]?.resolve(errorEnvelope());
-    await flush();
+    await flushTicks();
     await vi.advanceTimersByTimeAsync(60_000);
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(3);
     expect(runtimeCapabilitiesValue()).toBeUndefined();
   });
@@ -220,13 +216,13 @@ describe('health 单次读失败之后', () => {
     expect(reads.calls).toHaveLength(1);
 
     reads.calls[0]?.resolve(errorEnvelope());
-    await flush();
+    await flushTicks();
     await vi.advanceTimersByTimeAsync(2_000);
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(2);
 
     reads.calls[1]?.resolve(okPayload());
-    await flush();
+    await flushTicks();
     expect(runtimeCapabilitiesValue()).toEqual(CAPABILITIES);
     expect(reads.calls).toHaveLength(2);
   });
@@ -236,24 +232,24 @@ describe('health 单次读失败之后', () => {
     expect(reads.calls).toHaveLength(1);
 
     reads.calls[0]?.resolve(errorEnvelope());
-    await flush();
+    await flushTicks();
     mount();
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(2);
 
     reads.calls[1]?.resolve(okPayload());
-    await flush();
+    await flushTicks();
     expect(runtimeCapabilitiesValue()).toEqual(CAPABILITIES);
   });
 
   it('读到一次成功的之后不再重复发', async () => {
     mount();
     reads.calls[0]?.resolve(okPayload());
-    await flush();
+    await flushTicks();
     expect(runtimeCapabilitiesValue()).toEqual(CAPABILITIES);
 
     mount();
-    await flush();
+    await flushTicks();
     expect(reads.calls).toHaveLength(1);
   });
 });

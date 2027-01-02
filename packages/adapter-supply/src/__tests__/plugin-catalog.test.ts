@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { attributeCommands, createPluginCatalog, parseCommandRows } from '../index.js';
 
 const homes: string[] = [];
@@ -14,10 +14,8 @@ afterEach(() => {
 });
 
 function seamFor(fake: ReturnType<typeof createFakeShell>) {
-  return createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-const PLUGINS = [
+  return seamForTest(fake.shell);
+}const PLUGINS = [
   { name: 'inventory', version: '1.0.25', commands: ['builds', 'build'] },
   { name: 'deploy', version: '1.0.20', commands: ['applications'] },
 ];

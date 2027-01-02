@@ -1,13 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  EnvironmentView,
-  SessionsSnapshot,
-  SnapshotSelectorHook,
-  Translate,
-  WorkspaceSnapshot,
-} from '@dsh-workbench/shared';
+import type { EnvironmentView, SessionsSnapshot, SnapshotSelectorHook, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
 import type { RightbarController, RightbarScene } from '../rightbar-controller';
 import type { RightbarState, RightbarStore } from '../shell/store';
@@ -38,7 +33,7 @@ vi.mock('../../market/shared/use-panels', async (importOriginal) => {
   };
 });
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 function hookOf<T>(value: T): SnapshotSelectorHook<T> {
   return <S,>(select: (snapshot: T) => S): S => select(value);

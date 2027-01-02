@@ -1,11 +1,12 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { installSourceOf, marketDetailFacts } from '../market-detail/market-detail-facts';
 import { rowOf as baseRowOf } from './row-fixture';
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 function rowOf(over: Partial<Parameters<typeof baseRowOf>[0]> = {}): MarketRow {
   return baseRowOf({ id: 'hello', titleKey: 'hello.title', canUninstall: true, ...over });

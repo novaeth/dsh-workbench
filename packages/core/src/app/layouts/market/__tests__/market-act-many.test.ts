@@ -1,7 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { dictionaries } from '@dsh-workbench/shared';
 import { marketActOf } from '../market-state/market-act';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
@@ -294,11 +295,7 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
   it('★ 批量失败的汇总句要看得见：不能被第一张卡顶掉', async () => {
     const rows = [rowOf('a'), rowOf('b')];
     let failed: MarketFailure | null | undefined;
-    const zh = ((key: string, params?: Readonly<Record<string, string>>) => {
-      const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-      if (params === undefined) return text;
-      return Object.keys(params).reduce((out, name) => out.replaceAll(`{${name}}`, String(params[name])), text);
-    }) as unknown as Translate;
+    const zh = translateStubOf(dictionaries.zh);
     const act = marketActOf({
       t: zh,
       rowOf: (id) => rows.find((row) => row.id === id),

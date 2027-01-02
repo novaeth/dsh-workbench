@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { en, zh, type Translate } from '@dsh-workbench/shared';
 import { bridgeFixOf } from '@dsh-workbench/shared/host-internal/platform';
@@ -5,19 +6,8 @@ import type { PreflightBridgeIssue, PreflightSnapshot, PreflightStep } from '@ds
 import { hostLabel } from '@/app/layouts/host-requirement';
 import { gateViewOf, type GateViewEnv } from '../gate-view';
 import { STEP_PRESENTATION } from '../step-presentation';
-
-function translatorOf(dict: Readonly<Record<string, string>>): Translate {
-  return (key, params) => {
-    const template = dict[key] ?? key;
-    return Object.entries(params ?? {}).reduce(
-      (text, [name, value]) => text.replace(`{${name}}`, String(value)),
-      template,
-    );
-  };
-}
-
-const t = translatorOf(zh as Record<string, string>);
-const ten = translatorOf(en as Record<string, string>);
+const t = translateStubOf(zh);
+const ten = translateStubOf(en);
 
 function snapshotOf(extra: Partial<PreflightSnapshot> = {}): PreflightSnapshot {
   return {

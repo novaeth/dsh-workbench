@@ -1,3 +1,4 @@
+import { flushTicks } from '../../../testing.js';
 import { describe, expect, it, vi } from 'vitest';
 import type {
   LongTaskSnapshot,
@@ -157,11 +158,6 @@ async function drainUntil(ready: () => boolean, limit = 800): Promise<void> {
   }
   throw new Error('条件没有在预定步数内成立');
 }
-
-async function flush(times = 30): Promise<void> {
-  for (let step = 0; step < times; step += 1) await Promise.resolve();
-}
-
 function nameOf(error: unknown): string {
   return error instanceof Error ? error.name : String(error);
 }
@@ -451,7 +447,7 @@ describe('长任务阶段树：探测循环', () => {
     expect(seen?.aborted).toBe(true);
     expect(runs.snapshot(started.id)?.waitStats?.probes).toBe(1);
     release(true);
-    await flush();
+    await flushTicks();
     expect(stageOf(runs, started.id)?.state).toBe('waiting');
     expect(waitOf(runs, started.id)).toMatchObject({ checks: 1, checking: false });
     runs.stop(started.id);
@@ -684,7 +680,7 @@ describe('长任务阶段树：探测循环', () => {
     expect(waitOf(runs, started.id)?.mode).toBe('manual');
     expect(timeline.waiting()).toBe(0);
     expect(timeline.slept).toEqual([]);
-    await flush();
+    await flushTicks();
     expect(waitOf(runs, started.id)?.timedOut).toBe(false);
     runs.stop(started.id);
     await settled;
@@ -842,7 +838,7 @@ describe('长任务阶段树：探测循环', () => {
     expect(runs.snapshot(started.id)?.waitStats?.probes).toBe(0);
     release(false);
     expect(await pendingProbe).toBe('no');
-    await flush();
+    await flushTicks();
     await timeline.step();
     expect(timeline.slept).toEqual([1000, 1000]);
     expect(waitOf(runs, started.id)?.checks).toBe(1);

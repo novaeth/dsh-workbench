@@ -1,3 +1,5 @@
+import { createManualTimers } from '@dsh-workbench/shared/testing';
+export { deferredOf as deferred } from '@dsh-workbench/shared/testing';
 import type { ApiResponse, Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type {
   BundleInspectionPayload,
@@ -19,17 +21,6 @@ export interface Deferred<T> {
   resolve(value: T): void;
   reject(error: unknown): void;
 }
-
-export function deferred<T>(): Deferred<T> {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
-
 export interface FakeClock {
   readonly clock: AddModuleClock;
   now(): number;
@@ -38,37 +29,12 @@ export interface FakeClock {
 }
 
 export function fakeClock(): FakeClock {
-  let time = 0;
-  let seq = 0;
-  const due = new Map<number, { readonly at: number; readonly run: () => void }>();
-  const clock: AddModuleClock = {
-    now: () => time,
-    setTimeout: (run, ms) => {
-      seq += 1;
-      due.set(seq, { at: time + ms, run });
-      return seq;
-    },
-    clearTimeout: (handle) => {
-      due.delete(handle as number);
-    },
-  };
+  const timers = createManualTimers();
   return {
-    clock,
-    now: () => time,
-    pending: () => due.size,
-    advance: (ms) => {
-      const target = time + ms;
-      for (;;) {
-        const next = [...due.entries()]
-          .filter(([, timer]) => timer.at <= target)
-          .sort((left, right) => left[1].at - right[1].at)[0];
-        if (next === undefined) break;
-        due.delete(next[0]);
-        time = next[1].at;
-        next[1].run();
-      }
-      time = target;
-    },
+    clock: { now: timers.now, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout },
+    now: timers.now,
+    advance: timers.advance,
+    pending: timers.pending,
   };
 }
 

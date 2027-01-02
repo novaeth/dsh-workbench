@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createFakeShell, envNeedOf, extensionNeedOf, binNeedOf } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, envNeedOf, extensionNeedOf, binNeedOf, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { createProbePort, extensionStateOf, type ProbeContext } from '../../index.js';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
 const LINUX: ProbeContext = { env: {}, platform: 'linux' };
 const RUNTIMES = { 'fake-runtime': 'opencli' } as const;
 
@@ -15,7 +10,7 @@ describe('依赖判定只读显式给出的 env 与 platform', () => {
     const fake = createFakeShell([]);
     const probeUnits = createProbePort().probeUnits;
     const result = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [{ unit: 'u', needs: [envNeedOf('DSH_WB_TRANSPARENT_TOKEN')] }],
       force: true,
@@ -34,14 +29,14 @@ describe('依赖判定只读显式给出的 env 与 platform', () => {
       ],
     };
     const ready = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [unit],
       force: true,
       context: { env: { DSH_WB_TRANSPARENT_LOCAL: '/opt/plugin' }, platform: 'linux' },
     });
     const missing = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [unit],
       force: true,
@@ -55,7 +50,7 @@ describe('依赖判定只读显式给出的 env 与 platform', () => {
     const fake = createFakeShell([{ stdout: '[]' }]);
     const probeUnits = createProbePort().probeUnits;
     const result = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [
         {
@@ -89,14 +84,14 @@ describe('依赖判定只读显式给出的 env 与 platform', () => {
       install: { kind: 'command', line: 'brew install acme/tap/gitops', platforms: ['win32'] },
     });
     const onWindows = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [{ unit: 'u', needs: [need] }],
       force: true,
       context: { env: {}, platform: 'win32' },
     });
     const onLinux = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [{ unit: 'u', needs: [need] }],
       force: true,
@@ -116,13 +111,13 @@ describe('依赖判定只读显式给出的 env 与 platform', () => {
       ],
     };
     const first = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [unit],
       context: { env: { DSH_WB_TRANSPARENT_CACHE: '/opt/plugin' }, platform: 'linux' },
     });
     const second = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [unit],
       context: { env: {}, platform: 'linux' },

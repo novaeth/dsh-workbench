@@ -1,8 +1,8 @@
+import { parseOf } from './parse-table-support';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from './diy-harness';
-import { panelsParseTable } from '../model/tools/parse-table';
 import {
   DIY_DEBUG_START_TOOL,
   DIY_INSTALL_TOOL,
@@ -11,14 +11,6 @@ import {
   DIY_SHOW_TOOL,
   DIY_STATUS_TOOL,
 } from '../unit';
-
-const table = panelsParseTable();
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
 
 describe('工作区结构未知：看 / 调不需要模块源码', () => {
   const rig = createDiyRig();

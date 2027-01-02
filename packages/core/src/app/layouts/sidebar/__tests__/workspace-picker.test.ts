@@ -1,5 +1,6 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import { dictionaries, type Translate } from '@dsh-workbench/shared';
+import { dictionaries } from '@dsh-workbench/shared';
 import type { EnvironmentView, WorkspaceView } from '@dsh-workbench/shared';
 import type { Attention, WorkspaceAttention } from '@/modules/sessions';
 import {
@@ -11,14 +12,7 @@ import {
   type WorkspacePickerUngrouped,
 } from '../workspace-state/workspace-picker';
 
-const t: Translate = (key, params) => {
-  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return text;
-  return Object.keys(params).reduce(
-    (out, name) => out.replaceAll('{' + name + '}', String(params[name])),
-    text,
-  );
-};
+const t = translateStubOf(dictionaries.zh);
 
 const at = (workspaceId: string, path: string, title?: string, defaultEnvironmentId = 'env'): WorkspaceView => {
   const parts = path.split('/').filter((part) => part !== '');

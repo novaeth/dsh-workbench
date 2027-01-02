@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -8,7 +9,7 @@ import { DetailShell } from '../detail/detail-shell';
 import { FactRow, FactRows } from '../fact-rows';
 import { rowOf } from './row-fixture';
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 const ROW: MarketRow = rowOf({
   id: 'hello',

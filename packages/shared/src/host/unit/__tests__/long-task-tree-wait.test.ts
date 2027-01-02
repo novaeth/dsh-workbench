@@ -1,3 +1,4 @@
+import { deferredOf } from '../../../testing.js';
 import { describe, expect, it } from 'vitest';
 import type {
   LongTaskSnapshot,
@@ -30,15 +31,6 @@ function idsOf(): () => string {
     return 'run-' + String(n);
   };
 }
-
-function deferred(): { promise: Promise<void>; resolve: () => void } {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 function settleOf(runs: LongTaskTreeRegistry): Promise<LongTaskSnapshot> {
   return new Promise((resolve) => {
     const off = runs.onChange((change) => {
@@ -149,7 +141,7 @@ describe('长任务阶段树：等待状态机', () => {
 
   it('★★ 停止后再进等待：AbortError', async () => {
     let port: HumanWaitPort | undefined;
-    const gate = deferred();
+    const gate = deferredOf();
     const { runs } = engineOf([
       {
         id: 'gray',
@@ -499,7 +491,7 @@ describe('长任务阶段树：等待状态机', () => {
   });
 
   it('★★ 非等待节点 log：仍回 running 并清掉 handlers（旧行为）', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     let rechecked = 0;
     const { runs } = engineOf([
       {

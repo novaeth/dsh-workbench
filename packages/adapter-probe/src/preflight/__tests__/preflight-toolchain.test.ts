@@ -3,16 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { DshShell, DshShellExecution } from '@dsh-workbench/shared/host-internal/dsh';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { createPreflight, probeDesktopToolchain, skippableNpmProbe } from '../../index.js';
 import { ALL_OK } from './preflight-fixtures';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-
 function fakeDesktop(): string {
   const resources = mkdtempSync(join(tmpdir(), 'wb-desktop-'));
   const pnpm = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'pnpm');
@@ -48,7 +42,7 @@ describe('Desktop 工具链步骤', () => {
   it('★ 命令没返回 → 报 stalled，不把"没装"三个字安到 node 头上', async () => {
     vi.useFakeTimers();
     try {
-      const pending = probeDesktopToolchain(seamFor(hangingShell()));
+      const pending = probeDesktopToolchain(seamForTest(hangingShell()));
       await vi.advanceTimersByTimeAsync(11_000);
       const report = await pending;
 
@@ -68,7 +62,7 @@ describe('Desktop 工具链步骤', () => {
       { exitCode: 127, stderr: 'npm: command not found\n' },
       { stdout: '11.28.5\n' },
     ]);
-    const report = await probeDesktopToolchain(seamFor(fake.shell));
+    const report = await probeDesktopToolchain(seamForTest(fake.shell));
 
     expect(report.ok).toBe(true);
     expect(report.nodeMissing).toBe(false);
@@ -87,7 +81,7 @@ describe('Desktop 工具链步骤', () => {
       return { stdout: 'v24.21.0\n', timedOut: true };
     });
 
-    const report = await probeDesktopToolchain(seamFor(fake.shell));
+    const report = await probeDesktopToolchain(seamForTest(fake.shell));
 
     expect(report.ok).toBe(true);
     expect(report.nodeMissing).toBe(false);
@@ -106,7 +100,7 @@ describe('Desktop 工具链步骤', () => {
         return { stdout: 'v24.21.0\n' };
       });
 
-      const report = await probeDesktopToolchain(seamFor(fake.shell));
+      const report = await probeDesktopToolchain(seamForTest(fake.shell));
 
       expect(report.pnpmProblem).toBe(false);
       expect(report.detail).toContain('10.32.1（显式指定）');
@@ -130,7 +124,7 @@ describe('Desktop 工具链步骤', () => {
         return { stdout: 'v24.21.0\n' };
       });
 
-      const report = await probeDesktopToolchain(seamFor(fake.shell));
+      const report = await probeDesktopToolchain(seamForTest(fake.shell));
 
       expect(report.pnpmProblem).toBe(false);
       expect(report.detail).toContain('11.28.5（Desktop 自带）');
@@ -152,7 +146,7 @@ describe('Desktop 工具链步骤', () => {
         return { stdout: 'v24.21.0\n' };
       });
 
-      const report = await probeDesktopToolchain(seamFor(fake.shell));
+      const report = await probeDesktopToolchain(seamForTest(fake.shell));
 
       expect(report.pnpmProblem).toBe(true);
       expect(report.detail).toContain('pnpm 缺');
@@ -165,7 +159,7 @@ describe('Desktop 工具链步骤', () => {
   it('★ pnpm 缺失 → 不阻塞，只写一条警告', async () => {
     const fake = createFakeShell(ALL_OK);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       probeToolchain: async () => ({
         ok: true,
         detail: 'node v24.21.0（Desktop 自带）· npm 缺（已改用 pnpm）· pnpm 缺（dsh 的前置依赖；装不了 opencli/插件/模块库）',
@@ -185,7 +179,7 @@ describe('Desktop 工具链步骤', () => {
   it('★ pnpm 没回话（空输出 + 非零）→ 同样不阻塞', async () => {
     const fake = createFakeShell(ALL_OK);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       probeToolchain: async () => ({
         ok: true,
         detail: 'node v24.21.0（Desktop 自带）· npm 缺（已改用 pnpm）· pnpm 没回话',
@@ -204,7 +198,7 @@ describe('Desktop 工具链步骤', () => {
   it('★ node 缺 → toolchain=failed，一条 opencli 命令都不发', async () => {
     const fake = createFakeShell(ALL_OK);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       probeToolchain: async () => ({
         ok: false,
         detail: 'node 不在 PATH（Desktop 自带 Node 的 shim 没生效）',
@@ -224,7 +218,7 @@ describe('Desktop 工具链步骤', () => {
   it('★ 命令没返回 → 停住并走 host 那档：一条 opencli 命令不发，也不提"装 Node"', async () => {
     const fake = createFakeShell(ALL_OK);
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       probeToolchain: async () => ({
         ok: false,
         detail: '版本探测没有返回：node / npm / pnpm 的命令都没把结果交回来（不是没装）',
@@ -248,7 +242,7 @@ describe('Desktop 工具链步骤', () => {
     const fake = createFakeShell(ALL_OK);
     const provision = vi.fn(async () => ({ ok: true, binDir: '/tmp/npm-bin', detail: 'should not run' }));
     const preflight = createPreflight({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       probeToolchain: async () => ({
         ok: true,
         detail: 'node v24 · npm 缺（已改用 pnpm）· pnpm 10.32.1',

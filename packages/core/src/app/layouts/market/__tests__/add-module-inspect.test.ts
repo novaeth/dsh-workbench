@@ -1,3 +1,4 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type {
@@ -16,11 +17,6 @@ const ACCEPTED: BundleInspectionAccepted = {
   bundle: null,
   registry: 'https://registry.npmjs.org/',
 };
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
-}
-
 function accepted(inspection: BundleInspectionAccepted | { status: 'plugin'; pkg: string; registry: string }): ApiResponse<BundleInspectionPayload> {
   return { ok: true, inspection } as ApiResponse<BundleInspectionPayload>;
 }
@@ -36,7 +32,7 @@ describe('添加模块：预检的有界行为（session interface）', () => {
     h.clock.advance(19_999);
     expect(session.snapshot().phase).toBe('inspecting');
     h.clock.advance(1);
-    await flush();
+    await flushTicks();
     expect(session.snapshot().failure).toBe('inspection timeout');
     expect(session.snapshot().phase).toBe('idle');
     expect(h.clock.pending()).toBe(0);
@@ -50,7 +46,7 @@ describe('添加模块：预检的有界行为（session interface）', () => {
     session.check();
 
     inspection.reject(new Error('offline'));
-    await flush();
+    await flushTicks();
     expect(session.snapshot().failure).toBe('inspection failed');
     h.clock.advance(500);
     expect(session.snapshot().phase).toBe('idle');
@@ -68,7 +64,7 @@ describe('添加模块：预检的有界行为（session interface）', () => {
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     expect(session.snapshot().failure).toBe('宿主不认这个 spec');
     expect(session.snapshot().phase).toBe('idle');
@@ -79,7 +75,7 @@ describe('添加模块：预检的有界行为（session interface）', () => {
     const acceptedSession = createAddModuleSession(acceptedH.deps);
     acceptedSession.setSpec('@a/m');
     acceptedSession.check();
-    await flush();
+    await flushTicks();
     expect(acceptedSession.snapshot().preview?.name).toBe('@a/m');
 
     const refusedH = addModuleHarness({
@@ -92,7 +88,7 @@ describe('添加模块：预检的有界行为（session interface）', () => {
     const refusedSession = createAddModuleSession(refusedH.deps);
     refusedSession.setSpec('@a/m');
     refusedSession.check();
-    await flush();
+    await flushTicks();
     expect(refusedSession.snapshot().problem).toEqual({
       problem: 'not-found',
       reason: '没这个包',

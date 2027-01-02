@@ -30,3 +30,10 @@ export function fakeSeamOf(
       : {}),
   });
 }
+
+export function seamForTest(
+  shell: Parameters<typeof createSeam>[0]['shell'],
+  runtimeRoot = '/tmp/wb-seam-test',
+): Seam {
+  return createSeam({ shell, runtimeRoot });
+}

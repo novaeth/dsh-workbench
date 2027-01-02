@@ -1,20 +1,14 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { MarketLineStatus } from '../market-sections/market-line-status';
 import { rowOf } from './row-fixture';
 
-const t: Translate = (key, params) => {
-  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return text;
-  return Object.keys(params).reduce(
-    (out, name) => out.replaceAll(`{${name}}`, String(params[name])),
-    text,
-  );
-};
+const t = translateStubOf(dictionaries.zh);
 
 const ROW: MarketRow = rowOf({
   id: 'coding-missions',

@@ -1,9 +1,10 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BoardReadFailed } from '../board/BoardReadFailed';
 
-const t = ((key: string) => key) as never;
+const t = translateStubOf({});
 
 describe('面板列读失败的阻断态', () => {
   it('★ 有码时把码与原因都放进详情，能渲染不抛', () => {

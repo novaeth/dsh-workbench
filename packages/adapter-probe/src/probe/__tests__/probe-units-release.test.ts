@@ -3,15 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProbePort, type WorkbenchProbePort } from '../../index.js';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import { type NeedProbeInput } from '@dsh-workbench/shared/host-internal/unit';
 import { hostOsOf } from '@dsh-workbench/shared/host-internal/platform';
-import { createSeam, type Seam } from '@dsh-workbench/shared/host-internal/seam';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
+import {type Seam} from '@dsh-workbench/shared/host-internal/seam';
 let probeUnits: WorkbenchProbePort['probeUnits'];
 
 beforeEach(() => {
@@ -95,7 +90,7 @@ describe('版本信号（源上有新版本）', () => {
     const fake = shellWith('1.0.39', '1.0.40');
 
     const result = await probeUnitCommands({
-      seam: seamFor(fake.fake.shell),
+      seam: seamForTest(fake.fake.shell),
       runtimeCommands: { opencli: 'opencli' },
       unit,
       force: true,
@@ -116,7 +111,7 @@ describe('版本信号（源上有新版本）', () => {
     const fake = shellWith('1.0.40', '1.0.40');
 
     const result = await probeUnitCommands({
-      seam: seamFor(fake.fake.shell),
+      seam: seamForTest(fake.fake.shell),
       runtimeCommands: { opencli: 'opencli' },
       unit,
       force: true,
@@ -131,7 +126,7 @@ describe('版本信号（源上有新版本）', () => {
     const fake = shellWith('1.0.39', '1.0.40');
 
     const result = await probeUnitCommands({
-      seam: seamFor(fake.fake.shell),
+      seam: seamForTest(fake.fake.shell),
       runtimeCommands: { opencli: 'opencli' },
       unit,
       force: true,

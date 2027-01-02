@@ -1,3 +1,4 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { ProfileModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
@@ -32,15 +33,6 @@ interface Deferred<T> {
   readonly promise: Promise<T>;
   resolve(value: T): void;
 }
-
-function deferred<T>(): Deferred<T> {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
-
 function flush(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 0);
@@ -100,7 +92,7 @@ describe('检查更新的逐模块进度', () => {
     const ctx = fakeContext({
       found: ROWS,
       latestVersion: (options) => {
-        const gate = deferred<string | undefined>();
+        const gate = deferredOf<string | undefined>();
         gates.set(options.name, gate);
         return gate.promise;
       },
@@ -149,7 +141,7 @@ describe('检查更新的逐模块进度', () => {
     const ctx = fakeContext({
       found: [ROWS[2] as ProfileModule, ROWS[3] as ProfileModule],
       latestVersion: (options) => {
-        const gate = deferred<string | undefined>();
+        const gate = deferredOf<string | undefined>();
         gates.set(options.name, gate);
         return gate.promise;
       },

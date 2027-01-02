@@ -5,14 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROBE_TTL_MS } from '@dsh-workbench/shared/host-internal/runtime';
 import { type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { createProbePort, type WorkbenchProbePort } from '../../index.js';
-import { binNeedOf } from '@dsh-workbench/shared/testing';
+import { binNeedOf, deferredOf, seamForTest } from '@dsh-workbench/shared/testing';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
 
 const homes: string[] = [];
 let probeUnits: WorkbenchProbePort['probeUnits'];
@@ -50,23 +44,14 @@ const unitsOf = (id: string) => [
 const listOf = (commands: string[]) => ({
   stdout: JSON.stringify(commands.map((command) => ({ site: 'demo', name: command }))),
 });
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
-
 describe('probeUnits 的保鲜期', () => {
   it('保鲜期内**不重探**（一轮 `plugin list` 回答所有套件，重复读不吃进程）', async () => {
     seedDemo();
     const fake = createFakeShell([listOf(['issues'])]);
     const units = unitsOf('cache-hit');
 
-    const first = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
-    const second = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    const first = await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    const second = await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
 
     expect(fake.calls).toHaveLength(1);
     expect(second).toEqual(first);
@@ -82,12 +67,12 @@ describe('probeUnits 的保鲜期', () => {
     ]);
     const units = unitsOf('cache-expire');
 
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('outdated');
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('outdated');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('outdated');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('outdated');
     expect(fake.calls).toHaveLength(1);
 
     now.mockReturnValue(1_000 + PROBE_TTL_MS);
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('ok');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('ok');
     expect(fake.calls).toHaveLength(2);
   });
 
@@ -98,8 +83,8 @@ describe('probeUnits 的保鲜期', () => {
     ]);
     const units = [{ unit: 'bin-retry', needs: [binNeedOf('gitops')] }];
 
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: {}, units, managedBinDirs: ['/opt/workbench/bin'] }))[0]?.status).toBe('unchecked');
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: {}, units, managedBinDirs: ['/opt/workbench/bin'] }))[0]?.status).toBe('ok');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: {}, units, managedBinDirs: ['/opt/workbench/bin'] }))[0]?.status).toBe('unchecked');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: {}, units, managedBinDirs: ['/opt/workbench/bin'] }))[0]?.status).toBe('ok');
     expect(fake.calls).toHaveLength(2);
   });
 
@@ -111,8 +96,8 @@ describe('probeUnits 的保鲜期', () => {
     ]);
     const units = unitsOf('ext-retry');
 
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('unchecked');
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('ok');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('unchecked');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('ok');
     expect(fake.calls).toHaveLength(2);
   });
   it('可选的 need 未探通不拖累 unit 缓存（有意：不放大冷启动探针开销）', async () => {
@@ -134,8 +119,8 @@ describe('probeUnits 的保鲜期', () => {
       },
     ];
 
-    const first = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
-    const second = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    const first = await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    const second = await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
 
     expect(fake.calls).toHaveLength(1);
     expect(second).toEqual(first);
@@ -148,8 +133,8 @@ describe('probeUnits 的保鲜期', () => {
     ]);
     const units = unitsOf('cache-force');
 
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('outdated');
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('ok');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('outdated');
+    expect((await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('ok');
     expect(fake.calls).toHaveLength(2);
   });
 
@@ -159,8 +144,8 @@ describe('probeUnits 的保鲜期', () => {
     const secondFake = createFakeShell([listOf(['issues'])]);
     const units = unitsOf('cache-instance');
 
-    await createProbePort().probeUnits({ seam: seamFor(firstFake.shell), runtimeCommands: { opencli: 'opencli' }, units });
-    await createProbePort().probeUnits({ seam: seamFor(secondFake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    await createProbePort().probeUnits({ seam: seamForTest(firstFake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    await createProbePort().probeUnits({ seam: seamForTest(secondFake.shell), runtimeCommands: { opencli: 'opencli' }, units });
 
     expect(firstFake.calls).toHaveLength(1);
     expect(secondFake.calls).toHaveLength(1);
@@ -175,16 +160,16 @@ describe('probeUnits 的保鲜期', () => {
       needs: [{ ...units[0]!.needs[0]!, purpose: '声明已经变化' }],
     }];
 
-    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
-    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units: changed });
+    await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: { opencli: 'opencli' }, units: changed });
 
     expect(fake.calls).toHaveLength(2);
   });
 
   it('较旧 force 晚完成也不覆盖较新 force 写入的缓存', async () => {
     type RunResult = Awaited<ReturnType<Seam['run']>>;
-    const older = deferred<RunResult>();
-    const newer = deferred<RunResult>();
+    const older = deferredOf<RunResult>();
+    const newer = deferredOf<RunResult>();
     const run = vi.fn()
       .mockImplementationOnce(() => older.promise)
       .mockImplementationOnce(() => newer.promise);

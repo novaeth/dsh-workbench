@@ -1,16 +1,6 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { createPanelBoardStore } from '../shared/panel-board-store';
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
 const response = (units: unknown[], extra: Record<string, unknown> = {}) => ({
   ok: true,
   units,
@@ -39,8 +29,8 @@ function storeOf(reads: Promise<{ [key: string]: unknown; ok: boolean }>[]) {
 
 describe('panel-board-store：读取生命周期', () => {
   it('读到名单 → snapshot 给出 board；事实变化重新读', async () => {
-    const first = deferred<Record<string, unknown>>();
-    const second = deferred<Record<string, unknown>>();
+    const first = deferredOf<Record<string, unknown>>();
+    const second = deferredOf<Record<string, unknown>>();
     const { store, fireFact } = storeOf([
       first.promise as never,
       second.promise as never,
@@ -60,8 +50,8 @@ describe('panel-board-store：读取生命周期', () => {
   });
 
   it('换工作区立即丢名单，在飞的旧读数回来也不覆盖', async () => {
-    const oldRead = deferred<Record<string, unknown>>();
-    const newRead = deferred<Record<string, unknown>>();
+    const oldRead = deferredOf<Record<string, unknown>>();
+    const newRead = deferredOf<Record<string, unknown>>();
     const { store } = storeOf([oldRead.promise as never, newRead.promise as never]);
     store.sync({ refreshToken: 0, workspace: '/a', active: true });
     oldRead.resolve(response([{ id: 'old', titleKey: 'old', shown: true, source: 'default', hasCard: true }]));
@@ -76,7 +66,7 @@ describe('panel-board-store：读取生命周期', () => {
   });
 
   it('失败保留旧名单并标 stale；没有旧名单时给 detail / code', async () => {
-    const first = deferred<{ ok: boolean; error?: { message: string; code?: string } }>();
+    const first = deferredOf<{ ok: boolean; error?: { message: string; code?: string } }>();
     const failed = Promise.resolve({ ok: false, error: { message: 'EACCES', code: 'EACCES' } });
     const { store } = storeOf([first.promise as never, failed as never, failed as never]);
     store.sync({ refreshToken: 0, workspace: '/a', active: true });
@@ -95,7 +85,7 @@ describe('panel-board-store：读取生命周期', () => {
   });
 
   it('inactive 隐藏并取消在飞；dispose 退订事实', async () => {
-    const inFlight = deferred<Record<string, unknown>>();
+    const inFlight = deferredOf<Record<string, unknown>>();
     const { store, unsubscribed } = storeOf([inFlight.promise as never]);
     store.sync({ refreshToken: 0, workspace: '/a', active: true });
     store.sync({ refreshToken: 0, workspace: '/a', active: false });

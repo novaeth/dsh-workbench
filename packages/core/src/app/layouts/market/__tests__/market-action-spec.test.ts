@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketRow, MarketRowAction } from '../market-rows/market-row-types';
@@ -353,7 +354,7 @@ describe('市场行动语义表', () => {
 
 describe('活动 → toast 键', () => {
   it('★ 活动先解析成动作，toast 键只读动作 spec 的 copy（installing-deps 走 depsInstall）', () => {
-    const t = ((key: string) => key) as never;
+    const t = translateStubOf({});
     const toastOf = (kind: ActivityKind, target: string): string | undefined => {
       const action = actionOfActivity(kind, target);
       return action === undefined ? undefined : actionToastOf({ requestId: 'r1', target, action, kind, since: 0 }, t);

@@ -1,3 +1,4 @@
+import { parseOf } from './parse-table-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BundleManager, InstalledModule } from '@dsh-workbench/shared/host-internal/adapters';
 import type { InstalledRoster } from '@dsh-workbench/shared/host-internal/supply';
@@ -20,20 +21,10 @@ import {
   MARKET_DISABLE_TOOL,
 } from '../unit';
 import { call, cleanupRoots, fakeBundles, harness, ledgerWith, libUnit, unit } from './market-tools-harness';
-import { panelsParseTable } from '../model/tools/parse-table';
 import { fakeAdapterSet, fakeSupplyPort } from '@dsh-workbench/shared/testing';
 import { marketRuntimeOf } from './market-runtime-fixture';
 
-const table = panelsParseTable();
 const createMarketService = createMarketServiceOf;
-
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
-
 function expectLossless(value: unknown): void {
   expect(structuredClone(value)).toStrictEqual(value);
 }

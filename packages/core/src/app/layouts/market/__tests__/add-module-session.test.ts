@@ -1,3 +1,4 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import type { ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
@@ -47,11 +48,6 @@ const PARTIAL_INSTALLED: BundleInstallPayload = {
     cause: 'command-failed',
   },
 };
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
-}
-
 function sessionWith(overrides: Parameters<typeof addModuleHarness>[0] = {}) {
   const harness = addModuleHarness(overrides);
   const session = createAddModuleSession(harness.deps);
@@ -85,11 +81,11 @@ describe('add-module session：快照与启动', () => {
     expect(h.clock.pending()).toBe(1);
     h.clock.advance(0);
     expect(h.calls.inspections).toEqual([{ spec: '@a/m', registry: undefined }]);
-    await flush();
+    await flushTicks();
     expect(session.snapshot().phase).toBe('inspecting');
 
     inspection.resolve({ ok: true, inspection: ACCEPTED });
-    await flush();
+    await flushTicks();
     expect(session.snapshot().preview?.name).toBe('Fresh Name');
     expect(session.snapshot().phase).toBe('inspecting');
 
@@ -138,7 +134,7 @@ describe('add-module session：快照与启动', () => {
     });
 
     session.start();
-    await flush();
+    await flushTicks();
     expect(session.snapshot().choice).toEqual({ kind: 'url', value: 'https://gone.example/' });
     expect(harness.calls.registries).toBe(1);
 
@@ -161,7 +157,7 @@ describe('add-module session：预检', () => {
     harness.clock.advance(19_999);
     expect(session.snapshot().phase).toBe('inspecting');
     harness.clock.advance(1);
-    await flush();
+    await flushTicks();
 
     expect(session.snapshot().failure).toBe('inspection timeout');
     expect(session.snapshot().phase).toBe('idle');
@@ -174,7 +170,7 @@ describe('add-module session：预检', () => {
     session.setSpec('@a/m');
     session.check();
     inspection.reject(new Error('offline'));
-    await flush();
+    await flushTicks();
 
     expect(session.snapshot().failure).toBe('inspection failed');
     expect(session.snapshot().phase).toBe('inspecting');
@@ -193,7 +189,7 @@ describe('add-module session：预检', () => {
     });
     hostNo.session.setSpec('@a/m');
     hostNo.session.check();
-    await flush();
+    await flushTicks();
     expect(hostNo.session.snapshot().failure).toBe('host refused');
     hostNo.harness.clock.advance(500);
     expect(hostNo.session.snapshot().phase).toBe('idle');
@@ -207,7 +203,7 @@ describe('add-module session：预检', () => {
     });
     refused.session.setSpec('@a/m');
     refused.session.check();
-    await flush();
+    await flushTicks();
     expect(refused.session.snapshot().problem).toEqual({ problem: 'not-found', reason: 'missing' });
     refused.harness.clock.advance(500);
     expect(refused.session.snapshot().phase).toBe('idle');
@@ -215,7 +211,7 @@ describe('add-module session：预检', () => {
     const accepted = sessionWith({ readInspection: () => Promise.resolve(accept(ACCEPTED)) });
     accepted.session.setSpec('@a/m');
     accepted.session.check();
-    await flush();
+    await flushTicks();
     expect(accepted.session.snapshot().preview?.name).toBe('Fresh Name');
     accepted.harness.clock.advance(500);
     expect(accepted.session.snapshot().phase).toBe('preview');
@@ -231,7 +227,7 @@ describe('add-module session：预检', () => {
     expect(session.snapshot().phase).toBe('idle');
 
     inspection.resolve(accept(ACCEPTED));
-    await flush();
+    await flushTicks();
     expect(session.snapshot().preview).toBeNull();
     expect(session.snapshot().failure).toBeNull();
     expect(harness.clock.pending()).toBe(0);
@@ -251,13 +247,13 @@ describe('add-module session：预检', () => {
     session.check();
     session.check();
     first.resolve(accept(ACCEPTED));
-    await flush();
+    await flushTicks();
     expect(session.snapshot().preview).toBeNull();
     expect(session.snapshot().failure).toBeNull();
     expect(harness.clock.pending()).toBe(1);
 
     second.reject(new Error('offline'));
-    await flush();
+    await flushTicks();
     expect(session.snapshot().failure).toBe('inspection failed');
     harness.clock.advance(500);
     expect(session.snapshot().phase).toBe('idle');
@@ -274,7 +270,7 @@ describe('add-module session：安装、台账与回调', () => {
     });
     const session = createAddModuleSession(h.deps);
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
 
     session.install();
@@ -304,7 +300,7 @@ describe('add-module session：安装、台账与回调', () => {
     });
 
     write.resolve({ ok: true, value: INSTALLED });
-    await flush();
+    await flushTicks();
     expect(h.settled).toHaveLength(1);
     expect(h.settled[0]).toMatchObject({
       requestId: 'req-1',
@@ -329,10 +325,10 @@ describe('add-module session：安装、台账与回调', () => {
     session.start();
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
 
     const partialView = addModuleFlowViewOf({
       taskPhase: session.snapshot().task?.phase ?? 'settled',
@@ -363,7 +359,7 @@ describe('add-module session：安装、台账与回调', () => {
       ok: true,
       value: { ok: true, action: 'install', module: { kind: 'module', pkg: '@a/m', unit: 'm', version: '1.0.0' } },
     });
-    await flush();
+    await flushTicks();
     expect(session.snapshot().retryingDeps).toBe(false);
     expect(session.snapshot().task?.outcome?.supply).toEqual({ state: 'installed' });
     expect(h.recovered).toEqual([{ requestId: 'req-1', supply: { state: 'installed' } }]);
@@ -396,19 +392,19 @@ describe('add-module session：安装、台账与回调', () => {
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
 
     session.retryDeps();
-    await flush();
+    await flushTicks();
     expect(session.snapshot().retryingDeps).toBe(false);
     expect(session.snapshot().task?.actionFailure?.message).toBe('panels.market.failed:reason=环境变量还是没设');
     expect(session.snapshot().task?.outcome?.supply.state).toBe('failed');
 
     session.retryDeps();
-    await flush();
+    await flushTicks();
     expect(session.snapshot().task?.actionFailure).toBeNull();
     expect(session.snapshot().task?.outcome?.supply).toEqual({ state: 'installed' });
   });
@@ -426,13 +422,13 @@ describe('add-module session：安装、台账与回调', () => {
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
 
     session.retryDeps();
-    await flush();
+    await flushTicks();
     expect(session.snapshot().retryingDeps).toBe(false);
     expect(session.snapshot().task?.actionFailure?.message).toBe(
       'panels.market.failed:reason=panels.market.add.failureNetwork',
@@ -450,7 +446,7 @@ describe('add-module session：安装、台账与回调', () => {
     const session = createAddModuleSession(h.deps);
 
     session.retryDeps({ unit: 'm', requestId: 'req-task-9' });
-    await flush();
+    await flushTicks();
 
     expect(h.writes[0]).toEqual({
       action: 'install',
@@ -471,8 +467,8 @@ describe('add-module session：安装、台账与回调', () => {
     const session = createAddModuleSession(h.deps);
     session.start();
     h.clock.advance(0);
-    await flush();
-    await flush();
+    await flushTicks();
+    await flushTicks();
 
     expect(h.begun[0]?.name).toBe('Fresh Name');
     expect(h.writes[0]?.label).toBe('Fresh Name');
@@ -488,7 +484,7 @@ describe('add-module session：安装、台账与回调', () => {
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
     expect(h.writes).toHaveLength(0);
@@ -520,10 +516,10 @@ describe('add-module session：安装、台账与回调', () => {
     session.start();
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
 
     expect(h.failed[0]?.failure).toMatchObject({
       message: 'panels.market.failed:reason=boom',
@@ -545,10 +541,10 @@ describe('add-module session：安装、台账与回调', () => {
     const first = createAddModuleSession(transport.deps);
     first.setSpec('@a/m');
     first.check();
-    await flush();
+    await flushTicks();
     transport.clock.advance(500);
     first.install();
-    await flush();
+    await flushTicks();
     expect(transport.unresponsive).toEqual(['req-1']);
     expect(transport.failed).toHaveLength(0);
 
@@ -560,10 +556,10 @@ describe('add-module session：安装、台账与回调', () => {
     second.start();
     second.setSpec('@a/m');
     second.check();
-    await flush();
+    await flushTicks();
     empty.clock.advance(500);
     second.install();
-    await flush();
+    await flushTicks();
     expect(empty.failed[0]?.failure).toEqual({ message: 'write failed' });
     expect(second.snapshot().task?.failure).toEqual({ message: 'write failed' });
   });
@@ -579,7 +575,7 @@ describe('add-module session：安装、台账与回调', () => {
     expect(session.snapshot().cancelling).toBe(true);
     expect(h.writes[0]).toEqual({ action: 'cancel-install', requestId: 'req-explicit' });
     pending.resolve({ ok: true, value: undefined });
-    await flush();
+    await flushTicks();
     expect(session.snapshot().cancelling).toBe(false);
     expect(h.begun).toHaveLength(0);
   });
@@ -593,10 +589,10 @@ describe('add-module session：安装、台账与回调', () => {
     session.start();
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
     expect(session.snapshot().requestId).toBe('req-1');
     expect(session.snapshot().task?.requestId).toBe('req-1');
     session.edit();
@@ -619,16 +615,16 @@ describe('add-module session：安装、台账与回调', () => {
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
     expect(h.begun).toHaveLength(1);
 
     session.cancelInstall();
     expect(session.snapshot().cancelling).toBe(true);
     cancels[0]?.resolve({ ok: false, message: 'cannot cancel', origin: 'host' });
-    await flush();
+    await flushTicks();
     expect(session.snapshot().cancelling).toBe(false);
     expect(session.snapshot().task?.actionFailure?.message).toBe('panels.market.failed:reason=cannot cancel');
     expect(h.failed).toHaveLength(0);
@@ -639,7 +635,7 @@ describe('add-module session：安装、台账与回调', () => {
     expect(session.snapshot().task?.actionFailure).toBeNull();
     expect(session.snapshot().cancelling).toBe(true);
     cancels[1]?.resolve({ ok: true, value: undefined });
-    await flush();
+    await flushTicks();
     expect(session.snapshot().cancelling).toBe(false);
     expect(session.snapshot().task?.actionFailure).toBeNull();
   });
@@ -650,7 +646,7 @@ describe('add-module session：安装、台账与回调', () => {
     });
     const session = createAddModuleSession(h.deps);
     session.cancelInstall('req-cancel');
-    await flush();
+    await flushTicks();
     expect(session.snapshot().cancelling).toBe(false);
     expect(h.actionFailures.at(-1)).toEqual({
       requestId: 'req-cancel',
@@ -666,10 +662,10 @@ describe('add-module session：安装、台账与回调', () => {
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
     expect(h.unresponsive).toEqual(['req-1']);
     expect(h.failed).toHaveLength(0);
     expect(h.settled).toHaveLength(0);
@@ -694,7 +690,7 @@ describe('add-module session：安装、台账与回调', () => {
       name: 'pkg',
       verb: 'remove',
     });
-    await flush();
+    await flushTicks();
     expect(first.snapshot().removing).toBe(false);
     expect(success.installed).toEqual(['removed']);
 
@@ -727,7 +723,7 @@ describe('add-module session：安装、台账与回调', () => {
       late: null,
     });
     second.removeIt('pkg');
-    await flush();
+    await flushTicks();
     expect(second.snapshot().task?.actionFailure?.message).toBe('remove exploded');
     expect(failed.installed).toHaveLength(0);
 
@@ -764,7 +760,7 @@ describe('add-module session：安装、台账与回调', () => {
     });
     session.removeIt('pkg');
     expect(session.snapshot().removing).toBe(true);
-    await flush();
+    await flushTicks();
     expect(session.snapshot().removing).toBe(false);
     expect(session.snapshot().task?.actionFailure?.message).toBe(
       'panels.market.failed:reason=panels.market.add.failureNetwork',
@@ -773,7 +769,7 @@ describe('add-module session：安装、台账与回调', () => {
 
     session.removeIt('pkg');
     expect(session.snapshot().task?.actionFailure).toBeNull();
-    await flush();
+    await flushTicks();
     expect(session.snapshot().removing).toBe(false);
     expect(h.installed).toEqual(['removed']);
   });
@@ -789,7 +785,7 @@ describe('add-module session：dispose 与后台安装', () => {
     session.dispose();
     expect(harness.clock.pending()).toBe(0);
     inspection.resolve(accept(ACCEPTED));
-    await flush();
+    await flushTicks();
     expect(session.snapshot().preview).toBeNull();
   });
 
@@ -802,12 +798,12 @@ describe('add-module session：dispose 与后台安装', () => {
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     h.clock.advance(500);
     session.install();
     session.dispose();
     write.resolve({ ok: true, value: INSTALLED });
-    await flush();
+    await flushTicks();
     expect(h.settled).toHaveLength(1);
     expect(h.dropped).toEqual(['m']);
     expect(h.installed).toEqual([undefined]);
@@ -824,7 +820,7 @@ describe('add-module session：预检预览的来源', () => {
     });
     session.setSpec(spec);
     session.check();
-    await flush();
+    await flushTicks();
     harness.clock.advance(MIN_BUSY_MS);
     return session.snapshot().preview;
   }

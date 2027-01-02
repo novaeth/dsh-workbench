@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { type DshShell } from '@dsh-workbench/shared/host-internal/dsh';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+
+
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import { createDataReader } from '../index.js';
 import type { RequestPlan } from '@dsh-workbench/shared/host-internal/data';
-
-function seamFor(shell: DshShell) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
 const plan: RequestPlan = {
   origin: 'https://oa.example.com',
   loginUrl: 'https://oa.example.com/',
@@ -20,7 +15,7 @@ const plan: RequestPlan = {
 
 function readerOf(replies: Parameters<typeof createFakeShell>[0]) {
   const fake = createFakeShell(replies);
-  return { reader: createDataReader({ seam: seamFor(fake.shell), channel: false }), fake };
+  return { reader: createDataReader({ seam: seamForTest(fake.shell), channel: false }), fake };
 }
 
 describe('DataReader.plan', () => {
@@ -85,7 +80,7 @@ describe('DataReader.plan', () => {
     ]);
     const saved: Array<{ data: Uint8Array; contentType: string; name: string }> = [];
     const reader = createDataReader({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       channel: false,
       saveBytes: async (input) => {
         saved.push(input);
@@ -124,7 +119,7 @@ describe('DataReader.plan', () => {
     ]);
     const saved: unknown[] = [];
     const reader = createDataReader({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       channel: false,
       saveBytes: async (input) => {
         saved.push(input);

@@ -1,3 +1,4 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type { DiscoverPayload, MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -26,11 +27,6 @@ function payload(selected: string): ApiResponse<DiscoverPayload> {
     fetchedAt: 1,
   };
 }
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
-}
-
 describe('发现页成功建立来源快照：load 不改写已记住的传输偏好', () => {
   it('★ load 只更新来源与选中，上一次记住的 transports 原样保留', async () => {
     const h = discoverHarness({
@@ -39,7 +35,7 @@ describe('发现页成功建立来源快照：load 不改写已记住的传输�
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks();
 
     expect(session.snapshot().transports).toEqual({ 'git.example': 'ssh' });
     expect(session.snapshot().selected).toBe('a');
@@ -61,9 +57,9 @@ describe('发现页成功建立来源快照：load 不改写已记住的传输�
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks();
     session.enableSource('a');
-    await flush();
+    await flushTicks();
 
     expect(reads).toBe(2);
     expect(session.snapshot().transports).toEqual({ a: 'https', b: 'https' });
@@ -76,7 +72,7 @@ describe('发现页成功建立来源快照：load 不改写已记住的传输�
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks();
 
     expect(session.snapshot().transports).toEqual({});
     expect(session.snapshot().sources).toEqual([SOURCE_A]);

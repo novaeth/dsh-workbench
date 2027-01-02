@@ -1,8 +1,9 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { createElement as h } from 'react';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Translate } from '@dsh-workbench/shared';
+
 import type {
   DiscoverEntry,
   DiscoverVersionRow,
@@ -36,7 +37,7 @@ vi.mock('../../market/market-state/market-transient-state', () => ({
   useMarketTransient: () => ({ pending: null }),
 }));
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 function version(overrides: Partial<DiscoverVersionRow> = {}): DiscoverVersionRow {
   return {

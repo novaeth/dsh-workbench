@@ -1,3 +1,4 @@
+import { deferredOf } from '../../../testing.js';
 import { describe, expect, it } from 'vitest';
 import type { LongTaskSnapshot, LongTaskStageSpec, LongTaskTreeRegistry } from '../../../contract/long-task/tree.js';
 import { createLongTaskTreeRegistry } from '../../unit/long-task-tree.js';
@@ -22,15 +23,6 @@ function idsOf(): () => string {
     return 'run-' + String(n);
   };
 }
-
-function deferred(): { promise: Promise<void>; resolve: () => void } {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 function actionsOf(entries: Readonly<Record<string, FlowAction>>): FlowActionRegistry {
   const actions = createFlowActionRegistry();
   for (const [name, action] of Object.entries(entries)) actions.register(name, action);
@@ -179,7 +171,7 @@ describe('flowInto：flow 的步骤挂成阶段的子节点', () => {
   });
 
   it('★★ 流程停在 needs-human：表单落在那个子节点，流程还可继续', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     const flow: FlowDefinition = {
       id: 'release',
       title: '发布',
@@ -214,7 +206,7 @@ describe('flowInto：flow 的步骤挂成阶段的子节点', () => {
   });
 
   it('★★ needs-login 翻成等待 + open-url 动作，不再是独立状态', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     const flow: FlowDefinition = {
       id: 'release',
       title: '发布',

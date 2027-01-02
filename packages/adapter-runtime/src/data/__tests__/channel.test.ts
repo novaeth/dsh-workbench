@@ -2,14 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
 
-function seamFor(shell: DshShell) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
 
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 const homes: string[] = [];
 
 beforeEach(() => {
@@ -63,7 +58,7 @@ function readerOf(
 ) {
   const fake = createFakeShell(plan);
   return {
-    reader: createDataReader({ seam: seamFor(fake.shell), channel, channelInstalled: () => installed }),
+    reader: createDataReader({ seam: seamForTest(fake.shell), channel, channelInstalled: () => installed }),
     fake,
   };
 }
@@ -82,7 +77,7 @@ describe('channel · 哪些配方走通道', () => {
       ...(options.enabled === undefined ? {} : { enabled: options.enabled }),
     });
     const result = reader.read({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       command: 'opencli',
       recipe,
       overrides,
@@ -210,7 +205,7 @@ describe('channel · 端口怎么用', () => {
       { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { viaEval: true } } }) },
       { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { second: true } } }) },
     ]);
-    const base = seamFor(fake.shell);
+    const base = seamForTest(fake.shell);
     let channelRuns = 0;
     const seam = {
       ...base,

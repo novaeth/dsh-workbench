@@ -1,3 +1,4 @@
+import { createAwaitableManualTimers } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type {
   SessionId,
@@ -87,48 +88,14 @@ function scriptsOf(...batch: readonly (readonly SessionSearchFrame[])[]): {
 
 function clock(): {
   timers: SessionSearchTimers;
-  delays: number[];
+  delays: readonly number[];
   advance(ms: number): Promise<void>;
 } {
-  let now = 0;
-  let nextId = 1;
-  const delays: number[] = [];
-  const tasks = new Map<number, { at: number; run: () => void }>();
-  const timers: SessionSearchTimers = {
-    setTimeout(callback, delayMs) {
-      const id = nextId;
-      nextId += 1;
-      delays.push(delayMs);
-      tasks.set(id, { at: now + delayMs, run: callback });
-      return id;
-    },
-    clearTimeout(handle) {
-      tasks.delete(handle as number);
-    },
-  };
-  const flush = async (): Promise<void> => {
-    for (let index = 0; index < 20; index += 1) await Promise.resolve();
-  };
+  const timers = createAwaitableManualTimers();
   return {
-    timers,
-    delays,
-    async advance(ms: number) {
-      const target = now + ms;
-      for (;;) {
-        let nextEntry: [number, { at: number; run: () => void }] | undefined;
-        for (const entry of tasks) {
-          if (entry[1].at > target) continue;
-          if (nextEntry === undefined || entry[1].at < nextEntry[1].at) nextEntry = entry;
-        }
-        if (nextEntry === undefined) break;
-        tasks.delete(nextEntry[0]);
-        now = nextEntry[1].at;
-        nextEntry[1].run();
-        await flush();
-      }
-      now = target;
-      await flush();
-    },
+    timers: { setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout },
+    delays: timers.delays(),
+    advance: (ms) => timers.advanceAsync(ms),
   };
 }
 

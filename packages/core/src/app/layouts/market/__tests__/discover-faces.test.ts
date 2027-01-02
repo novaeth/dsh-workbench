@@ -1,18 +1,14 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { facesOf } from '../discover-faces';
 import { createDiscoverSession } from '../discover/discover-session';
 import { ENTRY, VERSION, discoverHarness } from './discover-session-harness';
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 16; turn += 1) await Promise.resolve();
-}
-
 describe('discover faces', () => {
   it('三张面各自只拿自己那组状态和意图', async () => {
     const harness = discoverHarness();
     const session = createDiscoverSession(harness.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     const faces = facesOf(session.snapshot(), session);
     expect(faces.query.query).toBe('');
     expect(faces.query.shown.map((entry) => entry.name)).toEqual([ENTRY.name]);
@@ -29,7 +25,7 @@ describe('discover faces', () => {
     const harness = discoverHarness();
     const session = createDiscoverSession(harness.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     const faces = facesOf(session.snapshot(), session);
     faces.query.setQuery('alpha');
     expect(session.snapshot().query).toBe('alpha');

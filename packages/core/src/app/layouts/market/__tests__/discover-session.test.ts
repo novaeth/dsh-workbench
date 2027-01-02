@@ -1,3 +1,4 @@
+import { deferredOf, flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
 import type {
@@ -15,21 +16,6 @@ import {
   VERSION,
   discoverHarness,
 } from './discover-session-harness';
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 16; turn += 1) await Promise.resolve();
-}
-
 function ready(over: Partial<DiscoverPayload> = {}): ApiResponse<DiscoverPayload> {
   return {
     ok: true,
@@ -85,7 +71,7 @@ describe('discover session：激活、首读与快照', () => {
 
     session.activate();
     session.activate();
-    await flush();
+    await flushTicks(16);
     expect(h.reads).toEqual({ discover: 1, sources: 1 });
     expect(session.snapshot()).toMatchObject({
       loading: false,
@@ -111,15 +97,15 @@ describe('discover session：激活、首读与快照', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot().transports).toEqual({ a: 'ssh', b: 'https' });
 
     session.reload();
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot().transports).toEqual({ a: 'ssh', b: 'https' });
 
     session.enableSource('a');
-    await flush();
+    await flushTicks(16);
     expect(reads).toBe(2);
     expect(session.snapshot().transports).toEqual({ a: 'https', b: 'https' });
   });
@@ -138,12 +124,12 @@ describe('discover session：激活、首读与快照', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     const oldPayload = session.snapshot().payload;
 
     failDiscover = true;
     session.reload();
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot().failure).toBe('panels.discover.unreadable');
     expect(session.snapshot().payload).toBe(oldPayload);
     expect(session.snapshot().loading).toBe(false);
@@ -155,13 +141,13 @@ describe('discover session：激活、首读与快照', () => {
     });
     const second = createDiscoverSession(sourceFailed.deps);
     second.activate();
-    await flush();
+    await flushTicks(16);
     expect(second.snapshot().failure).toBe('panels.discover.unreadable');
   });
 
   it('★ 8s 慢提示与 dispose 清定时器', async () => {
-    const discover = deferred<ApiResponse<DiscoverPayload>>();
-    const source = deferred<ApiResponse<MarketSourcesPayload>>();
+    const discover = deferredOf<ApiResponse<DiscoverPayload>>();
+    const source = deferredOf<ApiResponse<MarketSourcesPayload>>();
     const h = discoverHarness({
       readDiscover: () => discover.promise,
       readSources: () => source.promise,
@@ -176,7 +162,7 @@ describe('discover session：激活、首读与快照', () => {
 
     discover.resolve(ready());
     source.resolve(sources());
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot()).toMatchObject({ loading: false, slow: false });
 
     const second = discoverHarness({
@@ -191,8 +177,8 @@ describe('discover session：激活、首读与快照', () => {
   });
 
   it('★ 后发读取取消先发读取，晚到的旧结果不发布', async () => {
-    const first = deferred<ApiResponse<DiscoverPayload>>();
-    const second = deferred<ApiResponse<DiscoverPayload>>();
+    const first = deferredOf<ApiResponse<DiscoverPayload>>();
+    const second = deferredOf<ApiResponse<DiscoverPayload>>();
     let calls = 0;
     const h = discoverHarness({
       readDiscover: () => {
@@ -207,11 +193,11 @@ describe('discover session：激活、首读与快照', () => {
     session.reload();
     await Promise.resolve();
     first.resolve(ready({ entries: [] }));
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot().payload).toBeNull();
 
     second.resolve(ready({ entries: [ENTRY] }));
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot().entries).toEqual([ENTRY]);
   });
 });
@@ -222,24 +208,24 @@ describe('discover session：事实订阅与写状态', () => {
     const session = createDiscoverSession(h.deps);
     expect(h.factListeners.size).toBe(0);
     session.activate();
-    await flush();
+    await flushTicks(16);
     expect(h.factListeners.size).toBe(1);
     expect(h.reads.discover).toBe(1);
 
     h.emitFact();
-    await flush();
+    await flushTicks(16);
     expect(h.reads.discover).toBe(2);
     expect(h.discoverReads.at(-1)).toEqual({ force: true });
 
     session.dispose();
     expect(h.factListeners.size).toBe(0);
     h.emitFact();
-    await flush();
+    await flushTicks(16);
     expect(h.reads.discover).toBe(2);
   });
 
   it('写开始 busy 且清 writeFailed；失败留 writeFailed 并恢复旧来源与旧列表', async () => {
-    const pending = deferred<WriteOutcome<unknown>>();
+    const pending = deferredOf<WriteOutcome<unknown>>();
     const writes: Array<Record<string, unknown>> = [];
     const h = discoverHarness({
       readDiscover: () => Promise.resolve(ready()),
@@ -251,7 +237,7 @@ describe('discover session：事实订阅与写状态', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     const oldPayload = session.snapshot().payload;
     session.setQuery('keep');
     session.setCategory('cat');
@@ -275,7 +261,7 @@ describe('discover session：事实订阅与写状态', () => {
     expect(session.snapshot().sources).toEqual([SOURCE_A, SOURCE_B]);
 
     pending.resolve({ ok: false, message: 'denied' });
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot()).toMatchObject({
       selected: 'a',
       payload: oldPayload,
@@ -322,7 +308,7 @@ describe('discover session：当前来源与筛选重置', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     events.length = 0;
     session.setQuery('keep');
     session.setCategory('cat');
@@ -331,7 +317,7 @@ describe('discover session：当前来源与筛选重置', () => {
     session.openDetail(ENTRY.name);
 
     session.selectSource('b');
-    await flush();
+    await flushTicks(16);
     expect(events).toEqual(['invalidate', 'sources', 'discover', 'refresh']);
     expect(writes).toHaveLength(1);
     expect(writes[0]).toEqual({ action: 'select', id: 'b' });
@@ -347,7 +333,7 @@ describe('discover session：当前来源与筛选重置', () => {
 
     const before = writes.length;
     session.selectSource('b');
-    await flush();
+    await flushTicks(16);
     expect(writes.length).toBe(before);
   });
 
@@ -357,7 +343,7 @@ describe('discover session：当前来源与筛选重置', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     session.setQuery('keep');
     session.setCategory('cat');
     session.toggleLabel('one');
@@ -365,7 +351,7 @@ describe('discover session：当前来源与筛选重置', () => {
     session.openDetail(ENTRY.name);
 
     session.selectSource('b');
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot()).toMatchObject({
       selected: 'a',
       query: 'keep',
@@ -404,14 +390,14 @@ describe('discover session：当前来源与筛选重置', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     session.setQuery('keep');
     session.setCategory('cat');
     session.toggleLabel('one');
     session.setSort('published');
 
     session.addSource('https://r.example/market.json');
-    await flush();
+    await flushTicks(16);
     expect(writes[0]).toMatchObject({
       action: 'save',
       source: { id: 'source-fixed', kind: 'http', url: 'https://r.example/market.json' },
@@ -433,16 +419,16 @@ describe('discover session：写后协议单一入口', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     h.order.length = 0;
 
     session.removeSourceById('b');
-    await flush();
+    await flushTicks(16);
     expect(h.order).toEqual(['write', 'sources']);
 
     h.order.length = 0;
     session.enableSource('a');
-    await flush();
+    await flushTicks(16);
     expect(h.order).toEqual(['write', 'sources', 'discover']);
   });
 
@@ -468,7 +454,7 @@ describe('discover session：写后协议单一入口', () => {
       });
       const session = createDiscoverSession(h.deps);
       session.activate();
-      await flush();
+      await flushTicks(16);
       session.setQuery('keep');
       session.setCategory('cat');
       session.toggleLabel('one');
@@ -477,7 +463,7 @@ describe('discover session：写后协议单一入口', () => {
       h.order.length = 0;
 
       write(session);
-      await flush();
+      await flushTicks(16);
       expect(h.order).toEqual(['write', 'invalidate', 'sources', 'discover', 'refresh']);
       expect(h.invalidations()).toBe(1);
       expect(h.refreshes()).toBe(1);
@@ -526,7 +512,7 @@ describe('discover session：投影、详情与安装预设', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     expect(session.snapshot().shown).toHaveLength(50);
     expect(session.snapshot().total).toBe(51);
     expect(session.snapshot().categories).toEqual(['even', 'odd']);
@@ -590,7 +576,7 @@ describe('discover session：投影、详情与安装预设', () => {
   });
 
   it('dispose 不改变在飞来源写完成后的失效 / 重读 / 刷新顺序', async () => {
-    const pending = deferred<WriteOutcome<unknown>>();
+    const pending = deferredOf<WriteOutcome<unknown>>();
     const events: string[] = [];
     let server = 'a';
     const h = discoverHarness({
@@ -612,13 +598,13 @@ describe('discover session：投影、详情与安装预设', () => {
     });
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     events.length = 0;
     session.selectSource('b');
     session.dispose();
     server = 'b';
     pending.resolve({ ok: true, value: { selected: 'b' } });
-    await flush();
+    await flushTicks(16);
     expect(events).toEqual(['invalidate', 'sources', 'discover', 'refresh']);
   });
 });

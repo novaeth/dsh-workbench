@@ -1,3 +1,4 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { BundleInspectionAccepted, BundleInstallPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createAddModuleSession } from '../add/add-module-session';
@@ -17,11 +18,6 @@ const INSTALLED: BundleInstallPayload = {
   module: { kind: 'module', pkg: '@a/m', unit: 'demo', version: '1.0.0' },
   supply: { state: 'installed' },
 };
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
-}
-
 describe('添加模块：任务跟运行时走，session 只桥接台账', () => {
   it('★ 安装开始 / 落定 / 失败 / 失联都走注入的台账接口', async () => {
     const started = addModuleHarness({
@@ -31,10 +27,10 @@ describe('添加模块：任务跟运行时走，session 只桥接台账', () =>
     const session = createAddModuleSession(started.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     started.clock.advance(500);
     session.install();
-    await flush();
+    await flushTicks();
     expect(started.begun).toHaveLength(1);
     expect(started.settled[0]?.outcome.module.unit).toBe('demo');
 
@@ -45,10 +41,10 @@ describe('添加模块：任务跟运行时走，session 只桥接台账', () =>
     const lostSession = createAddModuleSession(lost.deps);
     lostSession.setSpec('@a/m');
     lostSession.check();
-    await flush();
+    await flushTicks();
     lost.clock.advance(500);
     lostSession.install();
-    await flush();
+    await flushTicks();
     expect(lost.unresponsive).toEqual(['req-1']);
     expect(lost.failed).toHaveLength(0);
 
@@ -65,10 +61,10 @@ describe('添加模块：任务跟运行时走，session 只桥接台账', () =>
     const failedSession = createAddModuleSession(failed.deps);
     failedSession.setSpec('@a/m');
     failedSession.check();
-    await flush();
+    await flushTicks();
     failed.clock.advance(500);
     failedSession.install();
-    await flush();
+    await flushTicks();
     expect(failed.failed[0]?.failure).toMatchObject({
       message: 'panels.market.failed:reason=boom',
       pendingBuilds: ['esbuild'],
@@ -82,7 +78,7 @@ describe('添加模块：任务跟运行时走，session 只桥接台账', () =>
     const session = createAddModuleSession(h.deps);
     session.setSpec('@a/m');
     session.check();
-    await flush();
+    await flushTicks();
     expect(h.begun).toHaveLength(0);
     h.clock.advance(500);
     expect(session.snapshot().phase).toBe('preview');

@@ -1,16 +1,10 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { failureFactOf } from '../failure/market-failure-action';
 import { zh } from '@dsh-workbench/shared';
 
-const t: Translate = (key, params) => {
-  const base = (zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return base;
-  return Object.keys(params).reduce(
-    (text, name) => text.replaceAll(`{${name}}`, String(params[name])),
-    base,
-  );
-};
+const t = translateStubOf(zh);
 
 describe('failureFactOf：同一句失败前补上是哪个动作、哪个目标', () => {
   it('★ 更新依赖失败 → 正文点名依赖与动作，标题仍由 code 决定', () => {

@@ -1,12 +1,8 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { SetupSnapshot, SetupStep, SetupWriteResult } from '@dsh-workbench/shared';
 import { createUnitSetupMachine } from '../unit/unit-setup-machine';
 import type { UseUnitSetupOptions } from '../unit/use-unit-setup';
-
-async function flush(): Promise<void> {
-  for (let at = 0; at < 8; at += 1) await Promise.resolve();
-}
-
 function step(id: string, extra: Partial<SetupStep> = {}): SetupStep {
   return { id, title: id, render: () => null, ...extra };
 }
@@ -39,7 +35,7 @@ describe('单元设置状态机', () => {
     initialValues['name'] = '改过';
     expect(setup.snapshot().values['name']).toBe('旧');
     setup.start();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().values).toEqual({ env: '7' });
   });
 
@@ -49,7 +45,7 @@ describe('单元设置状态机', () => {
       options({ read: async () => snapshot(true, { name: '工作台' }), onReady }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('ready');
     expect(setup.snapshot().values['name']).toBe('工作台');
     expect(onReady).toHaveBeenCalledTimes(1);
@@ -60,7 +56,7 @@ describe('单元设置状态机', () => {
       options({ read: async () => snapshot(false, { name: '工作台' }), initialStep: () => 'envs' }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('needs-setup');
     expect(setup.snapshot().stepId).toBe('envs');
     expect(setup.snapshot().values['name']).toBe('工作台');
@@ -75,7 +71,7 @@ describe('单元设置状态机', () => {
       }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('blocked');
     expect(setup.snapshot().error).toBe('宿主没响应');
   });
@@ -84,7 +80,7 @@ describe('单元设置状态机', () => {
     const setup = createUnitSetupMachine(options({ read: undefined }));
     setup.start();
     setup.retry();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('needs-setup');
   });
 
@@ -101,13 +97,13 @@ describe('单元设置状态机', () => {
       }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.retry();
-    await flush();
+    await flushTicks(8);
     resolves[1]?.(snapshot(false, { name: '新' }));
-    await flush();
+    await flushTicks(8);
     resolves[0]?.(snapshot(true, { name: '旧' }));
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('needs-setup');
     expect(setup.snapshot().values['name']).toBe('新');
     expect(onReady).not.toHaveBeenCalled();
@@ -124,13 +120,13 @@ describe('单元设置状态机', () => {
       }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.retry();
-    await flush();
+    await flushTicks(8);
     resolves[1]?.resolve(snapshot(false, { name: '新' }));
-    await flush();
+    await flushTicks(8);
     resolves[0]?.reject(new Error('旧读失败'));
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('needs-setup');
     expect(setup.snapshot().error).toBeNull();
   });
@@ -141,9 +137,9 @@ describe('单元设置状态机', () => {
       options({ steps: [step('identity', { submit }), step('envs')] }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.next();
-    await flush();
+    await flushTicks(8);
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit).toHaveBeenCalledWith({});
     expect(setup.snapshot().stepId).toBe('envs');
@@ -158,9 +154,9 @@ describe('单元设置状态机', () => {
       }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.next();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().stepId).toBe('identity');
     expect(setup.snapshot().error).toBe('名字冲突');
     expect(setup.snapshot().busy).toBe(false);
@@ -169,9 +165,9 @@ describe('单元设置状态机', () => {
   it('最后一步走完：相位到 ready', async () => {
     const setup = createUnitSetupMachine(options({ steps: [step('identity', { next: () => null })] }));
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.next();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('ready');
   });
 
@@ -181,9 +177,9 @@ describe('单元设置状态机', () => {
       options({ steps: [step('identity', { canLeave: () => false, submit }), step('envs')] }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.next();
-    await flush();
+    await flushTicks(8);
     expect(submit).not.toHaveBeenCalled();
     expect(setup.snapshot().stepId).toBe('identity');
   });
@@ -192,7 +188,7 @@ describe('单元设置状态机', () => {
     const steps = [step('identity'), step('envs')];
     const setup = createUnitSetupMachine(options({ steps, initialStep: () => 'envs' }));
     setup.start();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().stepId).toBe('envs');
     setup.back();
     expect(setup.snapshot().stepId).toBe('identity');
@@ -217,14 +213,14 @@ describe('单元设置状态机', () => {
       }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.next();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().busy).toBe(true);
     setup.back();
     expect(setup.snapshot().stepId).toBe('identity');
     resolves[0]?.({ ok: true });
-    await flush();
+    await flushTicks(8);
   });
 
   it('编辑模式存全量：写成功到 ready，并回调 onSaved', async () => {
@@ -234,9 +230,9 @@ describe('单元设置状态机', () => {
       options({ read: async () => snapshot(true, { name: 'x' }), write, onSaved }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.saveAll();
-    await flush();
+    await flushTicks(8);
     expect(write).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledWith({ name: 'x' });
     expect(setup.snapshot().phase).toBe('ready');
@@ -251,9 +247,9 @@ describe('单元设置状态机', () => {
       }),
     );
     setup.start();
-    await flush();
+    await flushTicks(8);
     setup.saveAll();
-    await flush();
+    await flushTicks(8);
     expect(setup.snapshot().phase).toBe('ready');
     expect(setup.snapshot().error).toBe('写不进去');
     expect(setup.snapshot().busy).toBe(false);
@@ -265,7 +261,7 @@ describe('单元设置状态机', () => {
       options({ steps, read: async () => snapshot(false), initialStep: () => 'envs' }),
     );
     await setup.start();
-    await flush();
+    await flushTicks(8);
 
     expect(setup.view()).toMatchObject({ phase: 'needs-setup', step: steps[1], canLeave: true, canBack: true });
     setup.back();
@@ -281,7 +277,7 @@ describe('单元设置状态机', () => {
     setup.setValues({ name: '新' });
     setup.next();
     setup.next();
-    await flush();
+    await flushTicks(8);
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit).toHaveBeenNthCalledWith(1, { name: '新' });
   });
@@ -295,7 +291,7 @@ describe('单元设置状态机', () => {
     setup.setValues({ name: '新' });
     setup.saveAll();
     setup.saveAll();
-    await flush();
+    await flushTicks(8);
     expect(write).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenNthCalledWith(1, { name: '新' });
   });
@@ -308,7 +304,7 @@ describe('单元设置状态机', () => {
     setup.setValues({ name: '新' });
     setup.next(view);
     setup.next(view);
-    await flush();
+    await flushTicks(8);
     expect(submit).toHaveBeenCalledTimes(2);
     expect(submit).toHaveBeenNthCalledWith(1, { name: '旧' });
     expect(submit).toHaveBeenNthCalledWith(2, { name: '旧' });
@@ -324,7 +320,7 @@ describe('单元设置状态机', () => {
     setup.setValues({ name: '新' });
     setup.saveAll(view);
     setup.saveAll(view);
-    await flush();
+    await flushTicks(8);
     expect(write).toHaveBeenCalledTimes(2);
     expect(write).toHaveBeenNthCalledWith(1, { name: '旧' });
     expect(write).toHaveBeenNthCalledWith(2, { name: '旧' });
@@ -353,18 +349,18 @@ describe('单元设置状态机', () => {
       },
     });
     setup.start();
-    await flush();
+    await flushTicks(8);
     expect(readA).toHaveBeenCalledTimes(1);
     currentRead = readB;
     currentOnReady = onReadyB;
-    await flush();
+    await flushTicks(8);
     expect(readB).not.toHaveBeenCalled();
     resolves[0]?.(snapshot(true, { name: 'A' }));
-    await flush();
+    await flushTicks(8);
     expect(onReadyA).not.toHaveBeenCalled();
     expect(onReadyB).toHaveBeenCalledTimes(1);
     setup.retry();
-    await flush();
+    await flushTicks(8);
     expect(readB).toHaveBeenCalledTimes(1);
     expect(setup.snapshot().values['name']).toBe('B');
   });
@@ -386,9 +382,9 @@ describe('单元设置状态机', () => {
     const unsubscribe = setup.subscribe(listener);
     unsubscribe();
     setup.start();
-    await flush();
+    await flushTicks(8);
     resolves[0]?.(snapshot(true));
-    await flush();
+    await flushTicks(8);
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(setup.snapshot().phase).toBe('ready');
     expect(listener).not.toHaveBeenCalled();
@@ -399,13 +395,13 @@ describe('单元设置状态机', () => {
     const steps = [step('identity')];
     const first = createUnitSetupMachine({ steps, read });
     first.start();
-    await flush();
+    await flushTicks(8);
     expect(first.snapshot().phase).toBe('needs-setup');
     const second = createUnitSetupMachine({ steps, read });
     expect(second.snapshot().phase).toBe('checking');
     expect(second.snapshot().stepId).toBe('identity');
     second.start();
-    await flush();
+    await flushTicks(8);
     expect(read).toHaveBeenCalledTimes(2);
     expect(first.snapshot().phase).toBe('needs-setup');
     expect(second.snapshot().phase).toBe('needs-setup');

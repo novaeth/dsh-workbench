@@ -2,15 +2,9 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, win32 } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { bridgeFixCommand, createDesktopBrowser } from '../../index.js';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-
 const CHROME_APP = '/Applications/Google Chrome.app';
 const EDGE_APP = '/Applications/Microsoft Edge.app';
 
@@ -47,7 +41,7 @@ function wire(script: Script) {
     return {};
   });
   const desktop = createDesktopBrowser({
-    seam: seamFor(fake.shell),
+    seam: seamForTest(fake.shell),
     command: 'opencli',
     stateFile,
     platform: 'darwin',
@@ -79,7 +73,7 @@ describe('Desktop 浏览器唤醒', () => {
   it('没有能开的浏览器 → no-browser，不白跑 open', async () => {
     const fake = createFakeShell(() => ({ stdout: disconnected() }));
     const desktop = createDesktopBrowser({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       command: 'opencli',
       stateFile: join(tmpdir(), 'wb-wake-ext-none', 'browser.json'),
       platform: 'darwin',
@@ -143,7 +137,7 @@ describe('Desktop 浏览器唤醒', () => {
   it('一个能开的浏览器都没有 → no-browser（不白跑 open）', async () => {
     const fake = createFakeShell(() => ({ stdout: disconnected() }));
     const desktop = createDesktopBrowser({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       command: 'opencli',
       stateFile: join(tmpdir(), 'wb-wake-none', 'browser.json'),
       platform: 'darwin',
@@ -189,7 +183,7 @@ describe('Desktop 浏览器唤醒', () => {
       return {};
     });
     const desktop = createDesktopBrowser({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       command: 'opencli',
       stateFile,
       platform: 'win32',
@@ -209,7 +203,7 @@ describe('Desktop 浏览器唤醒', () => {
   it('非 macOS/Linux/Windows 的平台仍然 unsupported，一条命令都不发', async () => {
     const fake = createFakeShell([]);
     const desktop = createDesktopBrowser({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       command: 'opencli',
       stateFile: join(tmpdir(), 'wb-wake-other', 'browser.json'),
       platform: 'freebsd',
@@ -253,7 +247,7 @@ describe('命令 token 按平台引号包住', () => {
       call.command === `'${command}' daemon status` ? { exitCode: 0, stdout: CONNECTED } : {},
     );
     const desktop = createDesktopBrowser({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       command,
       stateFile: join(tmpdir(), 'wb-wake-space', 'browser.json'),
       platform: 'win32',
@@ -270,7 +264,7 @@ describe('命令 token 按平台引号包住', () => {
 describe('Linux 启动浏览器', () => {
   const linuxDesktop = (fake: ReturnType<typeof createFakeShell>) =>
     createDesktopBrowser({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       command: 'opencli',
       stateFile: join(tmpdir(), 'wb-wake-linux', 'browser.json'),
       platform: 'linux',

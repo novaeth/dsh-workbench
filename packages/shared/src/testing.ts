@@ -9,4 +9,5 @@ export * from './testing/fake-adapter-set.js';
 export * from './testing/module-face-probe.js';
 export * from './testing/mount-probe.js';
 
+export * from './testing/fixtures.js';
 export * from './testing/timers.js';

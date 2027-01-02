@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
-import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
+import { createFakeProcesses, createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { registerPreflight } from '../../index.js';
@@ -16,12 +16,6 @@ vi.stubEnv('DSH_WORKBENCH_HOME', HOME);
 afterAll(() => {
   rmSync(HOME, { recursive: true, force: true });
 });
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-
 const BROKEN: readonly DshAgentPresetRow[] = [
   { id: 'standard' },
   { id: 'workbench-diy', name: '工作台 DIY 模式', broken: 'tool-schedule (@deepseek-ai/dsh-tool-schedule): never started' },
@@ -62,7 +56,7 @@ function wire(
   registerPreflight({
     routes: routes as never,
     ctx: ctx as unknown as DshHostContext,
-    seam: seamFor(fake.shell),
+    seam: seamForTest(fake.shell),
     runtimeCommands: { opencli: 'opencli' },
     warmReads: () => [],
     ...(desktopBrowser === undefined ? {} : { desktopBrowser }),

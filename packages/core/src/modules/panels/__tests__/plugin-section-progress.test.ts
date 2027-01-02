@@ -1,3 +1,4 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,15 +25,6 @@ interface Gate {
   readonly supply: Pick<EnvSupplyPort, 'probeRelease'>;
   readonly gates: Map<string, Deferred<undefined>>;
 }
-
-function deferred<T>(): Deferred<T> {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
-
 function flush(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 0);
@@ -43,7 +35,7 @@ function gatedSupply(): Gate {
   const gates = new Map<string, Deferred<undefined>>();
   const supply = {
     probeRelease: (options: { readonly package: string }) => {
-      const gate = deferred<undefined>();
+      const gate = deferredOf<undefined>();
       gates.set(options.package, gate);
       return gate.promise;
     },

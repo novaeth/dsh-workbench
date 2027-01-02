@@ -1,3 +1,4 @@
+import { createManualTimers } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AUTO_CHECK_BOOT_DELAY_MS,
@@ -16,54 +17,33 @@ function harness(
     readonly checkedAt?: number | null;
   } = {},
 ) {
-  let clock = 0;
+  const timers = createManualTimers();
   let visible = options.visible ?? true;
   let checkedAt: number | null = options.checkedAt ?? null;
-  const due = new Map<number, { readonly at: number; readonly run: () => void }>();
-  let seq = 0;
   const runs: number[] = [];
   const auto = createMarketAutoCheck({
-    now: () => clock,
-    after: (ms, run) => {
-      seq += 1;
-      due.set(seq, { at: clock + ms, run });
-      return seq;
-    },
-    cancel: (id) => {
-      due.delete(id as number);
-    },
+    now: timers.now,
+    after: (ms, run) => timers.setTimeout(run, ms),
+    cancel: (id) => timers.clearTimeout(id),
     run: () => {
-      runs.push(clock);
+      runs.push(timers.now());
       return options.run === undefined ? Promise.resolve() : options.run();
     },
     visible: () => visible,
     lastCheckedAt: () => checkedAt,
   });
-  const advance = (ms: number): void => {
-    const target = clock + ms;
-    for (;;) {
-      const next = [...due.entries()]
-        .filter(([, timer]) => timer.at <= target)
-        .sort((left, right) => left[1].at - right[1].at)[0];
-      if (next === undefined) break;
-      due.delete(next[0]);
-      clock = next[1].at;
-      next[1].run();
-    }
-    clock = target;
-  };
   return {
     auto,
     runs,
-    advance,
-    pending: (): number => due.size,
+    advance: timers.advance,
+    pending: timers.pending,
     setVisible: (next: boolean): void => {
       visible = next;
     },
     setCheckedAt: (next: number | null): void => {
       checkedAt = next;
     },
-    now: (): number => clock,
+    now: timers.now,
   };
 }
 

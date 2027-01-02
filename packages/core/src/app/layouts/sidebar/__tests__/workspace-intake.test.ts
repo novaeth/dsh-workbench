@@ -1,3 +1,4 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionStatus, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { UNGROUPED_GROUP_ID, type LongTaskPresence } from '@/modules/sessions';
@@ -34,17 +35,6 @@ const sessions: SessionsSnapshot = {
   },
   projectionsBySession: {},
 };
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
 function fixture(patch: Partial<WorkspaceIntakeInput> = {}) {
   const calls: string[] = [];
   const input: WorkspaceIntakeInput = {
@@ -129,8 +119,8 @@ describe('Workspace 添加与打开', () => {
   });
 
   it('目录添加期间忽略重复触发，创建后打开新 Workspace', async () => {
-    const picked = deferred<string | null>();
-    const created = deferred<{ workspaceId: string }>();
+    const picked = deferredOf<string | null>();
+    const created = deferredOf<{ workspaceId: string }>();
     const pickDirectory = vi.fn(() => picked.promise);
     const createWorkspace = vi.fn(() => created.promise);
     const { calls, intake } = fixture({ pickDirectory, createWorkspace });
@@ -154,7 +144,7 @@ describe('Workspace 添加与打开', () => {
   });
 
   it('取消目录选择回到空闲，不创建也不报错', async () => {
-    const picked = deferred<string | null>();
+    const picked = deferredOf<string | null>();
     const createWorkspace = vi.fn();
     const { intake } = fixture({ pickDirectory: () => picked.promise, createWorkspace });
     intake.addProject();
@@ -246,7 +236,7 @@ describe('Workspace 添加与打开', () => {
 
   it('创建失败留在原入口，不打开会话', async () => {
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const created = deferred<{ workspaceId: string }>();
+    const created = deferredOf<{ workspaceId: string }>();
     const { calls, intake } = fixture({ createWorkspace: () => created.promise });
     const pending = intake.adoptWorkspace('/tmp/new');
     created.reject(new Error('failed'));
@@ -257,7 +247,7 @@ describe('Workspace 添加与打开', () => {
   });
 
   it('清理后的晚到创建结果不打开会话也不通知', async () => {
-    const created = deferred<{ workspaceId: string }>();
+    const created = deferredOf<{ workspaceId: string }>();
     const { calls, intake } = fixture({ createWorkspace: () => created.promise });
     let notifications = 0;
     intake.subscribe(() => {

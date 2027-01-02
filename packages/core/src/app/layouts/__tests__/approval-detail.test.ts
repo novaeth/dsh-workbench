@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ApprovalPlanData, Translate, UnitClientFace, UnitManifest } from '@dsh-workbench/shared';
@@ -35,13 +36,7 @@ const code = (text: string): string => text.replace(/\/\*\*[\s\S]*?\*\//g, '');
 const SITE = 'https://example.com/env';
 const OTHER_SHELL = ALL_TOOLS.find((name) => name !== DIY_RECORD_PREPARE_TOOL) ?? '';
 
-const t: Translate = (key, params) => {
-  const template = (zh as Record<string, string>)[key] ?? key;
-  return Object.entries(params ?? {}).reduce(
-    (text, [name, value]) => text.replace(`{${name}}`, String(value)),
-    template,
-  );
-};
+const t = translateStubOf(zh);
 
 interface PlanView {
   readonly type: unknown;

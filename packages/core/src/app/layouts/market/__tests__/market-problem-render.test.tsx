@@ -1,7 +1,8 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Translate, UnitManifest } from '@dsh-workbench/shared';
+import type { UnitManifest } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketAct } from '../market-state/market-act';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
@@ -20,14 +21,7 @@ import { rowOf } from './row-fixture';
 const CORE = '@dsh-workbench/core';
 const AT = '2026-11-27T00:00:00.000Z';
 
-const t: Translate = (key, params) => {
-  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
-  if (params === undefined) return text;
-  return Object.keys(params).reduce(
-    (out, name) => out.replaceAll(`{${name}}`, String(params[name])),
-    text,
-  );
-};
+const t = translateStubOf(dictionaries.zh);
 
 const MANIFEST: UnitManifest = {
   id: 'issues',

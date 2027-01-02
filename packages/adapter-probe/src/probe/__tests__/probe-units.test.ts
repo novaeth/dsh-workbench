@@ -2,18 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
 import { type NeedProbeInput } from '@dsh-workbench/shared/host-internal/unit';
-import { createSeam, type Seam } from '@dsh-workbench/shared/host-internal/seam';
+import {type Seam} from '@dsh-workbench/shared/host-internal/seam';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { extensionNeedOf, envNeedOf, binNeedOf } from '@dsh-workbench/shared/testing';
 import type { Need, NeedState } from '@dsh-workbench/shared/host-internal/unit';
 import { createProbePort, type ProbeContext, type WorkbenchProbePort } from '../../index.js';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
 let probeUnits: WorkbenchProbePort['probeUnits'];
 
 beforeEach(() => {
@@ -139,7 +134,7 @@ async function probeOne(
   seedSitesFrom(responses);
   const fake = createFakeShell(responses);
   const found = await probeUnits({
-    seam: seamFor(fake.shell),
+    seam: seamForTest(fake.shell),
     runtimeCommands: options.runtimeCommands ?? RUNTIMES,
     units: [{ unit: 'u', needs }],
     force: true,
@@ -255,7 +250,7 @@ describe('probeUnits：extension 一类', () => {
     const fake = createFakeShell([listOf(['issues'])]);
     const units = ['a', 'b', 'c'].map((unit) => ({ unit, needs: [extensionNeedOf('demo')] }));
 
-    const found = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units, force: true });
+    const found = await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units, force: true });
 
     expect(found).toHaveLength(3);
     expect(fake.calls).toHaveLength(1);
@@ -609,7 +604,7 @@ describe('probeUnits：供给索引与冲突', () => {
       { unit: 'b', needs: [extensionNeedOf('demo', { sources: [{ kind: 'git', url: 'git@x:b.git' }] })] },
     ];
 
-    const found = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units, force: true });
+    const found = await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units, force: true });
 
     for (const one of found) {
       const state = stateOf(one, 'extension', 'demo');
@@ -626,7 +621,7 @@ describe('probeUnits：供给索引与冲突', () => {
     seedSite('demo');
     const alone = createFakeShell([listOf(['demo-read'])]);
     const solo = await probeUnitCommands({
-      seam: seamFor(alone.shell),
+      seam: seamForTest(alone.shell),
       runtimeCommands: RUNTIMES,
       unit: { unit: 'a', needs: [mine] },
       force: true,
@@ -635,7 +630,7 @@ describe('probeUnits：供给索引与冲突', () => {
 
     const together = createFakeShell([]);
     const conflicted = await probeUnitCommands({
-      seam: seamFor(together.shell),
+      seam: seamForTest(together.shell),
       runtimeCommands: RUNTIMES,
       unit: { unit: 'a', needs: [mine] },
       catalog: [
@@ -654,11 +649,11 @@ describe('probeUnits：缓存与并发', () => {
     const fake = createFakeShell([listOf(['demo-read']), listOf(['demo-read'])]);
     const unit = { unit: 'u', needs: [extensionNeedOf('demo')] };
 
-    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units: [unit], force: true });
-    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units: [unit] });
+    await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units: [unit], force: true });
+    await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units: [unit] });
     expect(fake.calls).toHaveLength(1);
 
-    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units: [unit], force: true });
+    await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units: [unit], force: true });
     expect(fake.calls).toHaveLength(2);
   });
 
@@ -668,8 +663,8 @@ describe('probeUnits：缓存与并发', () => {
     const unit = { unit: 'u', needs: [extensionNeedOf('demo')] };
 
     const [first, second] = await Promise.all([
-      probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units: [unit], force: true }),
-      probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units: [unit] }),
+      probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units: [unit], force: true }),
+      probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units: [unit] }),
     ]);
 
     expect(fake.calls).toHaveLength(1);
@@ -686,7 +681,7 @@ describe('跨平台的命令形态', () => {
     );
 
     const found = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [{ unit: 'u', needs: [binNeedOf('gh')] }],
       force: true,
@@ -704,7 +699,7 @@ describe('跨平台的命令形态', () => {
     );
 
     const found = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: RUNTIMES,
       units: [{ unit: 'u', needs: [binNeedOf('gh')] }],
       force: true,
@@ -724,7 +719,7 @@ describe('跨平台的命令形态', () => {
     );
 
     const found = await probeUnits({
-      seam: seamFor(fake.shell),
+      seam: seamForTest(fake.shell),
       runtimeCommands: { 'fake-runtime': command },
       units: [{ unit: 'u', needs: [extensionNeedOf('demo', { commands: ['issues'] })] }],
       force: true,
@@ -745,8 +740,8 @@ describe('跨平台的命令形态', () => {
     });
     const units = [{ unit: 'u', needs: [binNeedOf('gh')] }];
 
-    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units, platform: 'win32' });
-    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: RUNTIMES, units, platform: 'linux' });
+    await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units, platform: 'win32' });
+    await probeUnits({ seam: seamForTest(fake.shell), runtimeCommands: RUNTIMES, units, platform: 'linux' });
 
     expect(commands).toEqual(["where.exe 'gh'", "command -v 'gh'"]);
   });

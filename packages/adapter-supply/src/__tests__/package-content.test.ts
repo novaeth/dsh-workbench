@@ -1,3 +1,4 @@
+import { seamForTest } from '@dsh-workbench/shared/testing';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -5,11 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host-internal/dsh';
 import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
 import { withPackageDir } from '@dsh-workbench/shared/host-internal/supply';
-
-function seamFor(shell: DshShell) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
 function fakeShell(options: { readonly view?: string; readonly files?: Readonly<Record<string, string>>; readonly packFails?: boolean }): {
   shell: DshShell;
   seam: ReturnType<typeof createSeam>;
@@ -58,7 +54,7 @@ function fakeShell(options: { readonly view?: string; readonly files?: Readonly<
       };
     },
   } as unknown as DshShell;
-  return { shell, seam: seamFor(shell), commands, touched: () => [...touched] };
+  return { shell, seam: seamForTest(shell), commands, touched: () => [...touched] };
 }
 
 function expectAllGone(touched: readonly string[]): void {

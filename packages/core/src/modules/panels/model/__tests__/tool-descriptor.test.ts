@@ -1,3 +1,4 @@
+import { parseOf } from '../../__tests__/parse-table-support';
 import { describe, expect, it } from 'vitest';
 import type { DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { DebugState } from '@dsh-workbench/shared/host-internal/diy';
@@ -51,13 +52,6 @@ function descriptorOf(name: string) {
   if (found === undefined) throw new Error(`没有 descriptor：${name}`);
   return found;
 }
-
-function parseOf(name: string) {
-  const parse = descriptorOf(name).parse;
-  if (parse === undefined) throw new Error(`没有 parse：${name}`);
-  return parse;
-}
-
 const held: DebugState = {
   sessionId: 's1',
   phase: 'paused',

@@ -1,3 +1,4 @@
+import { parseOf } from './parse-table-support';
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,15 +8,7 @@ import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host-internal/l
 import { createPanelsService } from '../model/service';
 import { registerPanelsToolSurface } from '../model/tools/tool-surface';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
-import { panelsParseTable } from '../model/tools/parse-table';
 
-const table = panelsParseTable();
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
 import {
   DIY_SURFACE_TOOL,
   DIY_DEBUG_TOOLS,

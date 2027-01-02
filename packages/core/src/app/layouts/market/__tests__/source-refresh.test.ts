@@ -1,11 +1,7 @@
+import { flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import { createDiscoverSession } from '../discover/discover-session';
 import { discoverHarness } from './discover-session-harness';
-
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 16; turn += 1) await Promise.resolve();
-}
-
 function orderingHarness(selectedAfter: string | null, ok = true) {
   const events: string[] = [];
   let selected: string | null = 'a';
@@ -44,11 +40,11 @@ describe('模块来源写入成功后的市场重算', () => {
     const { h, events } = orderingHarness('b');
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     events.length = 0;
 
     session.selectSource('b');
-    await flush();
+    await flushTicks(16);
     expect(events).toEqual(['invalidate', 'sources', 'discover', 'refresh']);
   });
 
@@ -56,11 +52,11 @@ describe('模块来源写入成功后的市场重算', () => {
     const { h, events } = orderingHarness(null);
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     events.length = 0;
 
     session.removeSourceById('a');
-    await flush();
+    await flushTicks(16);
     expect(events).toEqual(['invalidate', 'sources', 'discover', 'refresh']);
   });
 
@@ -68,11 +64,11 @@ describe('模块来源写入成功后的市场重算', () => {
     const { h, events } = orderingHarness('a');
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     events.length = 0;
 
     session.removeSourceById('x');
-    await flush();
+    await flushTicks(16);
     expect(events).toEqual(['sources']);
   });
 
@@ -80,11 +76,11 @@ describe('模块来源写入成功后的市场重算', () => {
     const { h, events } = orderingHarness('b', false);
     const session = createDiscoverSession(h.deps);
     session.activate();
-    await flush();
+    await flushTicks(16);
     events.length = 0;
 
     session.selectSource('b');
-    await flush();
+    await flushTicks(16);
     expect(events).toEqual(['sources', 'discover']);
   });
 });

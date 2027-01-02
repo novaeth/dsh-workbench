@@ -1,3 +1,4 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { WriteOutcome } from '@dsh-workbench/shared';
 import { marketActOf } from '../market-state/market-act';
@@ -17,7 +18,7 @@ function rowOf(id: string): MarketRow {
   });
 }
 
-const translate = ((key: string) => key) as never;
+const translate = translateStubOf({});
 
 function seatsOf() {
   const seen = { pending: [] as Array<Pending | null>, failed: [] as unknown[] };

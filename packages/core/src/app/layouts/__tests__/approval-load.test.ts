@@ -1,3 +1,4 @@
+import { deferredOf, flushTicks } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
 import type { ApprovalInput } from '@dsh-workbench/shared';
 import type { MarketSourcesPayload, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -28,22 +29,6 @@ const PAYLOAD: MarketSourcesPayload = {
 function input(args: Record<string, unknown> = {}): ApprovalInput {
   return { tool: 'panel_tool', args };
 }
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
-async function flushed(): Promise<void> {
-  await Promise.resolve();
-  await Promise.resolve();
-}
-
 function capturePublish(): {
   readonly calls: Parameters<ApprovalReads['readPublishPreview']>[];
   readonly readPublishPreview: ApprovalReads['readPublishPreview'];
@@ -100,7 +85,7 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
         source: 'team',
       }],
     ]);
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([{ preview: PREVIEW }]);
   });
 
@@ -117,7 +102,7 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
       target: '',
       source: '',
     }]]);
-    await flushed();
+    await flushTicks();
   });
 
   it('空 unit 不读预览，直接回 { preview: null }', async () => {
@@ -126,7 +111,7 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     const received: ApprovalScreenLoaded[] = [];
     load.start((loaded) => received.push(loaded));
     expect(calls).toHaveLength(0);
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([{ preview: null }]);
   });
 
@@ -138,7 +123,7 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     });
     const successReceived: ApprovalScreenLoaded[] = [];
     success.start((loaded) => successReceived.push(loaded));
-    await flushed();
+    await flushTicks();
     expect(successReceived).toEqual([{ preview: PREVIEW }]);
 
     const failure = publishApprovalLoad(input({ unit: 'probe' }), deps, {
@@ -146,7 +131,7 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     });
     const failureReceived: ApprovalScreenLoaded[] = [];
     failure.start((loaded) => failureReceived.push(loaded));
-    await flushed();
+    await flushTicks();
     expect(failureReceived).toEqual([{ preview: null }]);
 
     const rejected = publishApprovalLoad(input({ unit: 'probe' }), deps, {
@@ -156,7 +141,7 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     });
     const rejectedReceived: ApprovalScreenLoaded[] = [];
     rejected.start((loaded) => rejectedReceived.push(loaded));
-    await flushed();
+    await flushTicks();
     expect(rejectedReceived).toEqual([{ preview: null }]);
   });
 
@@ -168,7 +153,7 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     });
     const received: ApprovalScreenLoaded[] = [];
     expect(() => load.start((loaded) => received.push(loaded))).not.toThrow();
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([{ preview: null }]);
   });
 });
@@ -177,7 +162,7 @@ describe('发布审批加载：取消晚到结果与二次 start', () => {
   const deps: ApprovalLoadDeps = { workspace: '/w/repo', session: 's1' };
 
   it('start 返回的清理让晚到结果不再回调；落定后再调清理也不重复回调', async () => {
-    const pending = deferred<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
+    const pending = deferredOf<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
     const load = publishApprovalLoad(input({ unit: 'probe' }), deps, {
       readPublishPreview: () => pending.promise,
     });
@@ -185,15 +170,15 @@ describe('发布审批加载：取消晚到结果与二次 start', () => {
     const stop = load.start((loaded) => received.push(loaded));
     stop();
     pending.resolve({ ok: true, preview: PREVIEW });
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([]);
     stop();
     expect(received).toEqual([]);
   });
 
   it('二次 start 各自独立，先取消的那次不回，后起的那次回', async () => {
-    const first = deferred<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
-    const second = deferred<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
+    const first = deferredOf<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
+    const second = deferredOf<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
     let index = 0;
     const load = publishApprovalLoad(input({ unit: 'probe' }), deps, {
       readPublishPreview: () => {
@@ -206,22 +191,22 @@ describe('发布审批加载：取消晚到结果与二次 start', () => {
     const stopFirst = load.start((loaded) => received.push(loaded));
     stopFirst();
     first.resolve({ ok: true, preview: { name: '@demo/first', version: '0.1.0' } });
-    await flushed();
+    await flushTicks();
     load.start((loaded) => received.push(loaded));
     second.resolve({ ok: true, preview: PREVIEW });
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([{ preview: PREVIEW }]);
   });
 
   it('落定后清理不再影响已回结果', async () => {
-    const pending = deferred<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
+    const pending = deferredOf<Awaited<ReturnType<ApprovalReads['readPublishPreview']>>>();
     const load = publishApprovalLoad(input({ unit: 'probe' }), deps, {
       readPublishPreview: () => pending.promise,
     });
     const received: ApprovalScreenLoaded[] = [];
     const stop = load.start((loaded) => received.push(loaded));
     pending.resolve({ ok: true, preview: PREVIEW });
-    await flushed();
+    await flushTicks();
     stop();
     expect(received).toEqual([{ preview: PREVIEW }]);
   });
@@ -240,7 +225,7 @@ describe('市场来源审批加载：固定 key 与无参读取', () => {
     expect(second.key).toBe('market-sources');
     const received: ApprovalScreenLoaded[] = [];
     first.start((loaded) => received.push(loaded));
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([{ marketSources: PAYLOAD }]);
     expect(calls).toEqual([[]]);
   });
@@ -251,7 +236,7 @@ describe('市场来源审批加载：固定 key 与无参读取', () => {
     });
     const failedReceived: ApprovalScreenLoaded[] = [];
     failed.start((loaded) => failedReceived.push(loaded));
-    await flushed();
+    await flushTicks();
     expect(failedReceived).toEqual([{ marketSources: null }]);
 
     const rejected = marketApprovalLoad(input(), {}, {
@@ -261,12 +246,12 @@ describe('市场来源审批加载：固定 key 与无参读取', () => {
     });
     const rejectedReceived: ApprovalScreenLoaded[] = [];
     rejected.start((loaded) => rejectedReceived.push(loaded));
-    await flushed();
+    await flushTicks();
     expect(rejectedReceived).toEqual([{ marketSources: null }]);
   });
 
   it('取消后市场读取的晚到结果也不回调', async () => {
-    const pending = deferred<Awaited<ReturnType<ApprovalReads['readMarketSources']>>>();
+    const pending = deferredOf<Awaited<ReturnType<ApprovalReads['readMarketSources']>>>();
     const load: ApprovalLoad = marketApprovalLoad(input(), {}, {
       readMarketSources: () => pending.promise,
     });
@@ -274,7 +259,7 @@ describe('市场来源审批加载：固定 key 与无参读取', () => {
     const stop = load.start((loaded) => received.push(loaded));
     stop();
     pending.resolve({ ok: true, ...PAYLOAD });
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([]);
   });
 
@@ -286,7 +271,7 @@ describe('市场来源审批加载：固定 key 与无参读取', () => {
     });
     const received: ApprovalScreenLoaded[] = [];
     expect(() => load.start((loaded) => received.push(loaded))).not.toThrow();
-    await flushed();
+    await flushTicks();
     expect(received).toEqual([{ marketSources: null }]);
   });
 });

@@ -1,9 +1,10 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { MarketBody } from '../market-detail/market-body';
 import { bodyOf } from './market-view-fixture';
 
-const t = ((key: string) => key) as Translate;
+const t = translateStubOf({});
 
 function render(runtimePluginMarket: boolean | undefined): string[] {
   const tree = MarketBody(bodyOf({

@@ -1,3 +1,4 @@
+import { parseOf } from './parse-table-support';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +8,6 @@ import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared
 import { createValueHandoff, type ValueHandoff } from '@dsh-workbench/shared/host-internal/unit';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import { panelsHandoffEntry } from '../model/unit/handoff';
-import { panelsParseTable } from '../model/tools/parse-table';
 import { WRITE_TOOLS, panelsUnit } from '../unit';
 import { registerPanelsToolSurface, type PanelsToolSurfaceDeps } from '../model/tools/tool-surface';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService } from '../model/service';
@@ -41,14 +41,6 @@ afterEach(() => {
 
 const EXEC = { agent: { session: { header: { cwd: '/w/a' } } } } as unknown as DshToolRunContext;
 const A = '/w/a';
-
-const table = panelsParseTable();
-
-function parseOf(name: string) {
-  const entry = table.get(name);
-  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
-  return entry.parse;
-}
 
 function harness(values?: ValueHandoff, workspaceRegistry?: unknown) {
   const registered: DshToolDefinition[] = [];

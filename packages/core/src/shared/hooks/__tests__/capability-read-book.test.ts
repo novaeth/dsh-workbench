@@ -1,14 +1,6 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { createCapabilityReadBook } from '../runtime/capability-read-book';
-
-function deferred<T>(): { readonly promise: Promise<T>; resolve(value: T): void } {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 describe('开票', () => {
   it('序号逐张递增，票带开票时的 epoch 与 force', () => {
     const book = createCapabilityReadBook();
@@ -88,7 +80,7 @@ describe('落地裁决', () => {
 describe('在飞共享（share）', () => {
   it('同 force 同 epoch：复用同一趟请求', async () => {
     const book = createCapabilityReadBook();
-    const gate = deferred<string>();
+    const gate = deferredOf<string>();
     const load = vi.fn(() => gate.promise);
     const first = book.share(false, load);
     const second = book.share(false, load);
@@ -143,7 +135,7 @@ describe('在飞共享（share）', () => {
 describe('reset', () => {
   it('epoch 加一、序号归零、水印与最新强票清掉、在飞共享放掉', async () => {
     const book = createCapabilityReadBook();
-    const gate = deferred<string>();
+    const gate = deferredOf<string>();
     const load = vi.fn(() => gate.promise);
     const stale = book.open(false);
     const strong = book.open(true);

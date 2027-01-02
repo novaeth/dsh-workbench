@@ -1,6 +1,7 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { Translate, UnitManifest } from '@dsh-workbench/shared';
+import type { UnitManifest } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
 import { approvalFor, type ApprovalCall } from '@dsh-workbench/shared/host-internal/unit';
 import {
@@ -16,13 +17,7 @@ import { DIY_PUBLISH_TOOL, MARKET_DISABLE_TOOL, MARKET_ENABLE_TOOL } from '../un
 
 const GOLDEN = new URL('../../../../test/golden/approval-screens.md', import.meta.url);
 
-const t: Translate = (key, params) => {
-  const template = (zh as Record<string, string>)[key] ?? key;
-  return Object.entries(params ?? {}).reduce(
-    (text, [name, value]) => text.replace(`{${name}}`, String(value)),
-    template,
-  );
-};
+const t = translateStubOf(zh);
 
 function displayWidth(text: string): number {
   let width = 0;

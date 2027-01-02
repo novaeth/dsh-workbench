@@ -1,3 +1,4 @@
+import { deferredOf } from '@dsh-workbench/shared/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { createRecentSeatsClientStore } from '../recent/recent-seats';
@@ -13,15 +14,6 @@ function snapshot(
 async function settle(): Promise<void> {
   for (let index = 0; index < 4; index += 1) await Promise.resolve();
 }
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 function world(reads: readonly (RecentSeatsSnapshot | undefined | Promise<RecentSeatsSnapshot | undefined>)[] = []) {
   const queue = [...reads];
   let readCalls = 0;
@@ -120,8 +112,8 @@ describe('最近分组的宿主顺序读取（客户端只读投影）', () => {
   });
 
   it('★ 过期的在途读取不覆盖较新的快照', async () => {
-    const first = deferred<RecentSeatsSnapshot | undefined>();
-    const second = deferred<RecentSeatsSnapshot | undefined>();
+    const first = deferredOf<RecentSeatsSnapshot | undefined>();
+    const second = deferredOf<RecentSeatsSnapshot | undefined>();
     const w = world([first.promise, second.promise]);
     const unsubscribe = w.store.subscribe(() => {});
     w.fireFact();
@@ -135,8 +127,8 @@ describe('最近分组的宿主顺序读取（客户端只读投影）', () => {
   });
 
   it('★ 较早请求先返回也不会挡住较新请求的结果', async () => {
-    const first = deferred<RecentSeatsSnapshot | undefined>();
-    const second = deferred<RecentSeatsSnapshot | undefined>();
+    const first = deferredOf<RecentSeatsSnapshot | undefined>();
+    const second = deferredOf<RecentSeatsSnapshot | undefined>();
     const w = world([first.promise, second.promise]);
     const unsubscribe = w.store.subscribe(() => {});
     w.fireFact();

@@ -1,8 +1,9 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import { stepLabel } from '../board/Breadcrumbs';
 
-const t: Translate = (key) => key;
+const t = translateStubOf({});
 
 const titleKeyOf = (kind: string): string | undefined =>
   kind === 'issues' ? 'issues.title' : undefined;

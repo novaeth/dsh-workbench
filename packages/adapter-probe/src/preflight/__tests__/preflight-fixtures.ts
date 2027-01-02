@@ -1,13 +1,7 @@
 import { createPreflight } from '../../index.js';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host-internal/seam';
+import { createFakeShell, seamForTest } from '@dsh-workbench/shared/testing';
+
 import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
-
-function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
-}
-
-
 export const GOOD_BRIDGE_REPORT = [
   'opencli v2.0.2 doctor (node v24.15.0)',
   '',
@@ -79,7 +73,7 @@ export function build(
 ) {
   const fake = createFakeShell(replies);
   const preflight = createPreflight({
-    seam: seamFor(fake.shell),
+    seam: seamForTest(fake.shell),
     ...(install === undefined ? {} : { install }),
     ...(warmReads === undefined ? {} : { warmReads }),
     ...(installed === undefined ? {} : { installed }),

@@ -1,3 +1,4 @@
+import { deferredOf } from '../../../testing.js';
 import { describe, expect, it } from 'vitest';
 import type {
   LongTaskSnapshot,
@@ -17,15 +18,6 @@ function settleOf(runs: LongTaskTreeRegistry): Promise<LongTaskSnapshot> {
     });
   });
 }
-
-function deferred(): { promise: Promise<void>; resolve: () => void } {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
 const definitionOf = (title: string): LongTaskTreeDefinition => ({
   key: 'release',
   stoppable: true,
@@ -70,7 +62,7 @@ describe('longTasks.define：阶段树接进 host', () => {
   });
 
   it('★★ 第二个 host 是另一张表：看不到第一个实例正在跑的任务', async () => {
-    const gate = deferred();
+    const gate = deferredOf();
     const first = createLongTaskHost({ unit: 'demo', bump: () => {} });
     const runsA = first.host.define({
       key: 'release',

@@ -1,9 +1,10 @@
+import { translateStubOf } from '@dsh-workbench/shared/testing';
 import { describe, expect, it } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
+
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { appliedUnitsOf, changeFailure, changeOf } from '../market-state/market-change';
 
-const t = ((key: string) => key) as unknown as Translate;
+const t = translateStubOf({});
 
 function change(over: Partial<BundleChange> = {}): BundleChange {
   return { application: 'failed', stage: 'remove', changed: true, target: 'x', ...over };
