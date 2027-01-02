@@ -147,6 +147,8 @@ const PATCH_PARSE_OWN = [
   'packages/shared/src/host/patch/patch-document.ts',
 ];
 
+const READ_JSON_OWN = ['packages/shared/src/host/runtime/fs/read-json.ts'];
+
 const PATCH_SCRIPT_OWN = [
   'packages/core/scripts/share-data-root.mjs',
   'packages/core/scripts/clone-profile.mjs',
@@ -201,6 +203,10 @@ function patchDocumentImport(file) {
 }
 
 const ownSkip = (own) => (file) => allowed(file, own);
+
+export function readJsonHits() {
+  return scanHits([/JSON\.parse\s*\(\s*(?:fs\.)?readFileSync\s*\(/], ownSkip(READ_JSON_OWN));
+}
 
 function scanHits(patterns, skip, hostOnly = false) {
   const hits = [];
@@ -303,5 +309,5 @@ export const checks = [
   checkOf(RAW_TITLE, rawShellHits, '底层执行缝只在执行缝模块内部'), checkOf(INTENT_TITLE, intentHits, '每次调用都带写入域'), checkOf(SWALLOW_TITLE, swallowHits, '拒绝都有去处'),
   checkOf(ROOT_TITLE, productRootHits, '产品域根只由 data-root 算'), checkOf(EXEC_TITLE, execEntryHits, 'run / spawn / open 是宿主侧唯一的起进程入口'), checkOf(HOST_TITLE, hostCapabilityHits, 'allowHost 只在宿主接线与执行缝内部出现'),
   checkOf(WRITE_TITLE, writeEntryHits, '原子写只走 fs-write 的 writeTextFile / writeJsonFile / writeBytesFile'), checkOf(TIME_TITLE, timeEntryHits, '宿主「现在几点」只走 time.ts 的 now() / nowIso()'),
-  checkOf(ENV_TITLE, envEntryHits, '受控 env（寄 HOME/缓存、关交互提示、删键）只在 env-policy 里定义'), checkOf(PATCH_TITLE, patchParseHits, 'patch 解析只住在 shared 的 patch 文档，脚本也只许用'),
+  checkOf(ENV_TITLE, envEntryHits, '受控 env（寄 HOME/缓存、关交互提示、删键）只在 env-policy 里定义'), checkOf(PATCH_TITLE, patchParseHits, 'patch 解析只住在 shared 的 patch 文档，脚本也只许用'), checkOf('★ JSON 文件读取只有一份（JSON.parse(readFileSync) 走 shared read-json owner）', readJsonHits, 'JSON 文件读取只走 read-json.ts 的 readJsonValue / readJsonObject / readJsonAttempt'),
 ].map((check) => (WIN32_TITLES.includes(check.title) ? { ...check, tags: ['win32'] } : check));

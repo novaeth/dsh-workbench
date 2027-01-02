@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,6 +20,7 @@ import {
 import { profileDirOf } from '../supply/install/installed-module.js';
 import { isPackageName } from '../data/spec.js';
 import { esmEntryCandidatesOf, requireEntryOf } from '../supply/package-entry.js';
+import { readJsonObject } from '../runtime/fs/read-json.js';
 
 export interface WorkbenchConfig {
   readonly adapterSet?: string;
@@ -87,12 +88,8 @@ function packageDirOf(spec: string, from: string): string | undefined {
 function esmEntryUrl(spec: string, profileDir: string): string | undefined {
   const dir = packageDirOf(spec, profileDir);
   if (dir === undefined) return undefined;
-  let pkg: Record<string, unknown>;
-  try {
-    pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
+  const pkg = readJsonObject(join(dir, 'package.json'));
+  if (pkg === undefined) return undefined;
   const esm = esmEntryCandidatesOf(pkg);
   const required = esm.length === 0 ? requireEntryOf(pkg) : undefined;
   const fallback = pkg['exports'] === undefined && esm.length === 0 && required === undefined ? ['index.js'] : [];

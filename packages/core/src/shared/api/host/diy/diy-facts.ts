@@ -1,6 +1,7 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { exportPathsOf } from '@dsh-workbench/shared/host-internal/supply';
+import { readJsonValue } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface ModuleBuildFacts {
   readonly artifacts: readonly { readonly path: string; readonly at: string | null }[];
@@ -10,11 +11,7 @@ export interface ModuleBuildFacts {
 }
 
 function asExported(dir: string): readonly string[] {
-  try {
-    return exportPathsOf(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')));
-  } catch {
-    return [];
-  }
+  return exportPathsOf(readJsonValue(join(dir, 'package.json')));
 }
 
 function mtimeOf(file: string): number | undefined {

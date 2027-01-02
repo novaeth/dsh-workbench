@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -12,7 +12,7 @@ import {
   hostOsOf,
   quoteShellArgFor,
 } from '@dsh-workbench/shared/host-internal/platform';
-import { pollUntil, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { pollUntil, readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host-internal/seam';
 import { EXTENSIONS_URL, type DesktopBrowserId, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { currentHostOs } from './platform.js';
@@ -81,14 +81,8 @@ export function createDesktopBrowser(options: {
   }
 
   function readSaved(): DesktopBrowserId | undefined {
-    try {
-      const raw: unknown = JSON.parse(readFileSync(options.stateFile, 'utf8'));
-      if (typeof raw !== 'object' || raw === null) return undefined;
-      const value = (raw as Readonly<Record<string, unknown>>).browser;
-      return isBrowserId(value) ? value : undefined;
-    } catch {
-      return undefined;
-    }
+    const value = readJsonObject(options.stateFile)?.['browser'];
+    return isBrowserId(value) ? value : undefined;
   }
 
   function save(id: DesktopBrowserId): void {

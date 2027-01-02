@@ -1,14 +1,21 @@
 import { readFileSync } from 'node:fs';
 
-export function readJsonValue(file: string): unknown {
+export type JsonRead = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: unknown };
+
+export function readJsonAttempt(file: string | URL): JsonRead {
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as unknown;
-  } catch {
-    return undefined;
+    return { ok: true, value: JSON.parse(readFileSync(file, 'utf8')) as unknown };
+  } catch (error) {
+    return { ok: false, error };
   }
 }
 
-export function readJsonObject(file: string): Readonly<Record<string, unknown>> | undefined {
+export function readJsonValue(file: string | URL): unknown {
+  const attempt = readJsonAttempt(file);
+  return attempt.ok ? attempt.value : undefined;
+}
+
+export function readJsonObject(file: string | URL): Readonly<Record<string, unknown>> | undefined {
   const raw = readJsonValue(file);
   return typeof raw === 'object' && raw !== null ? (raw as Readonly<Record<string, unknown>>) : undefined;
 }

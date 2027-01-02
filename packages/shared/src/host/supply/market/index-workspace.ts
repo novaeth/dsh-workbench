@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { dirname, join, resolve } from 'node:path';
 import type { IndexSourceSpec } from '../../../contract/protocol/market-index.js';
 import { marketBranchOk } from '../../../lib/market-index.js';
@@ -471,8 +472,9 @@ export async function syncIndexWorkspace(input: IndexWorkspaceSyncInput): Promis
 export function forgetIndexedVersion(workdir: string, dir: string, name: string, version: string): void {
   const file = join(workdir, dir, `${name}.json`);
   if (!existsSync(file)) return;
-  const kept = JSON.parse(readFileSync(file, 'utf8'));
-  const versions = (Array.isArray(kept.versions) ? kept.versions : []).filter(
+  const kept = readJsonObject(file);
+  if (kept === undefined) return;
+  const versions = (Array.isArray(kept['versions']) ? kept['versions'] : []).filter(
     (one: { version?: string } | undefined) => one?.version !== version,
   );
   if (versions.length === 0) rmSync(file, { force: true });

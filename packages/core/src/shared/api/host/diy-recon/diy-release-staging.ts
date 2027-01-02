@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import dayjs from 'dayjs';
 import { artifactsRoot, releaseLock, releasesFile } from '@dsh-workbench/shared/host-internal/data';
-import { hostInside, now, workspaceKey, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal/runtime';
+import { hostInside, now, readJsonObject, workspaceKey, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal/runtime';
 
 const STAGING_ROOT = 'dsh-wb-release';
 
@@ -85,14 +85,10 @@ export function mirrorJournal(staging: string, unit: string): void {
 }
 
 export function releaseJournalOf(unit: string): { readonly at: number; readonly name: string } | undefined {
-  const file = releasesFile(safeOf(unit));
-  try {
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { at?: unknown; name?: unknown };
-    const at = typeof parsed.at === 'string' ? dayjs(parsed.at).valueOf() : Number.NaN;
-    return Number.isFinite(at) && typeof parsed.name === 'string' ? { at, name: parsed.name } : undefined;
-  } catch {
-    return undefined;
-  }
+  const parsed = readJsonObject(releasesFile(safeOf(unit)));
+  if (parsed === undefined) return undefined;
+  const at = typeof parsed['at'] === 'string' ? dayjs(parsed['at']).valueOf() : Number.NaN;
+  return Number.isFinite(at) && typeof parsed['name'] === 'string' ? { at, name: parsed['name'] } : undefined;
 }
 
 export interface ReleaseLock {

@@ -2,6 +2,7 @@ import { text as textOf } from '@dsh-workbench/shared/host-internal/guards';
 import { authorTextOf } from '@dsh-workbench/shared/host-internal/supply';
 import { isPackageName } from '@dsh-workbench/shared/host-internal/data';
 import { existsSync, readFileSync } from 'node:fs';
+import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { join } from 'node:path';
 import { DISCOVER_DOC_FILES, createDiscoverDocReader } from '../market/discover-doc';
 import type {
@@ -39,13 +40,8 @@ function keywordsOf(manifest: Record<string, unknown>): readonly string[] {
   ];
 }
 
-function manifestOf(dir: string): Record<string, unknown> | null {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
+function manifestOf(dir: string): Readonly<Record<string, unknown>> | null {
+  return readJsonObject(join(dir, 'package.json')) ?? null;
 }
 
 function safeName(pkg: string): boolean {

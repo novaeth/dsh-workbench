@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { asRecord, messageOf, recordOf, texts } from '../../contract/guards.js';
+import { readJsonAttempt } from '../runtime/fs/read-json.js';
 
 export interface ProfileManifest {
   readonly raw: Readonly<Record<string, unknown>>;
@@ -41,13 +42,9 @@ export function profileManifestFrom(raw: Readonly<Record<string, unknown>>): Pro
 }
 
 export function profileManifestOf(profileDir: string): ProfileManifestRead {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8'));
-  } catch (error) {
-    return { ok: false, problem: messageOf(error) };
-  }
-  const raw = asRecord(parsed);
+  const attempt = readJsonAttempt(join(profileDir, 'package.json'));
+  if (!attempt.ok) return { ok: false, problem: messageOf(attempt.error) };
+  const raw = asRecord(attempt.value);
   if (raw === undefined) return { ok: false, problem: 'package.json 不是一份对象' };
   return { ok: true, manifest: profileManifestFrom(raw) };
 }

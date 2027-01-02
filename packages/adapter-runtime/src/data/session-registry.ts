@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ensureDir, pidAlive, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { ensureDir, pidAlive, readJsonObject, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 interface RegistryFile {
   readonly pid: number;
@@ -14,17 +14,13 @@ export interface SessionRegistry {
 }
 
 function readFileAt(file: string): RegistryFile | undefined {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    if (typeof parsed !== 'object' || parsed === null) return undefined;
-    const pid = (parsed as Record<string, unknown>)['pid'];
-    const sessions = (parsed as Record<string, unknown>)['sessions'];
-    if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return undefined;
-    const list = Array.isArray(sessions) ? sessions.filter((one): one is string => typeof one === 'string') : [];
-    return { pid, sessions: list };
-  } catch {
-    return undefined;
-  }
+  const parsed = readJsonObject(file);
+  if (parsed === undefined) return undefined;
+  const pid = parsed['pid'];
+  const sessions = parsed['sessions'];
+  if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return undefined;
+  const list = Array.isArray(sessions) ? sessions.filter((one): one is string => typeof one === 'string') : [];
+  return { pid, sessions: list };
 }
 
 export function createSessionRegistry(input: {

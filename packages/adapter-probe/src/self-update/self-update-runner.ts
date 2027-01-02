@@ -1,10 +1,10 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
-import { readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { diagnosticsRecords } from '@dsh-workbench/shared/host-internal/data';
 import {
   createDiagFileSink,
   createDiagRecorder,
+  readJsonAttempt,
   releaseUpdateLease,
   rewriteUpdateLease,
 } from '@dsh-workbench/shared/host-internal/runtime';
@@ -63,14 +63,13 @@ async function main(): Promise<number> {
     report('用法：self-update-runner <plan.json>');
     return 2;
   }
-  let plan: SelfUpdateSteps;
-  try {
-    plan = JSON.parse(readFileSync(planFile, 'utf8')) as SelfUpdateSteps;
-  } catch (error) {
-    report(`读不到更新计划（${planFile}）：${String(error)}`);
+  const attempt = readJsonAttempt(planFile);
+  if (!attempt.ok) {
+    report(`读不到更新计划（${planFile}）：${String(attempt.error)}`);
     releaseLeaseByToken();
     return 1;
   }
+  const plan = attempt.value as SelfUpdateSteps;
   const leaseRoot = dirname(plan.markerPath);
   const leaseToken = process.env['DSH_WB_UPDATE_LEASE_TOKEN'];
   if (leaseToken !== undefined && leaseToken !== '') {

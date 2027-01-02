@@ -9,7 +9,7 @@ import { corePeerOfManifest } from '../../runtime/version/core-peer.js';
 import { dshRequirementRecordOf, dshRequirementsOf, dshUnsatisfiedOf } from '../../runtime/version/dsh-compat.js';
 import { versionsDir } from '../../data/data-root.js';
 import { hostInside } from '../../runtime/fs/inside.js';
-import { readJsonObject } from '../../runtime/fs/read-json.js';
+import { readJsonAttempt, readJsonObject } from '../../runtime/fs/read-json.js';
 import { isGenerationPointerSpec } from '../release/generation-pointer.js';
 import { profileManifestOf, type ProfileManifest } from '../../profile/profile-inventory.js';
 import { packageSourceOf } from './installed-sources.js';
@@ -54,17 +54,14 @@ interface ManifestRead {
   readonly reason: string | undefined;
 }
 
+function manifestReadOf(value: unknown): ManifestRead {
+  const manifest = asRecord(value);
+  return { manifest, reason: manifest === undefined ? 'package.json 不是一份对象' : undefined };
+}
+
 function readManifestAt(file: string): ManifestRead {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    return { manifest: undefined, reason: readFailureOf(error) };
-  }
-  const manifest = asRecord(raw);
-  return manifest === undefined
-    ? { manifest: undefined, reason: 'package.json 不是一份对象' }
-    : { manifest, reason: undefined };
+  const attempt = readJsonAttempt(file);
+  return attempt.ok ? manifestReadOf(attempt.value) : { manifest: undefined, reason: readFailureOf(attempt.error) };
 }
 
 function lockLookupOf(profileDir: string | null): ReadonlyMap<string, LockEntry> | undefined {
@@ -462,12 +459,6 @@ export function generationMatchesInstalled(profileDir: string | null, versionDir
 }
 
 export function packageVersionAt(packageRoot: string): string | undefined {
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'));
-  } catch {
-    return undefined;
-  }
-  const version = rawText(asRecord(manifest)?.version);
+  const version = rawText(readJsonObject(path.join(packageRoot, 'package.json'))?.['version']);
   return version === '' ? undefined : version;
 }

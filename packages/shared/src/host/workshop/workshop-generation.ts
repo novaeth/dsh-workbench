@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { binDir, dshHomeOf, seedLog, workbenchRootOf, workshopDir } from '../data/data-root.js';
 import type { RootEnv } from '../data/data-root.js';
@@ -10,7 +10,7 @@ import { acquireLock, LOCK_WAIT_MS, releaseLock, startHeartbeat } from './worksh
 import { writeWorkshopSkeleton, type Toolchain } from './workshop-skeleton.js';
 export type { Toolchain } from './workshop-skeleton.js';
 import { messageOf, recordOf } from '../../contract/guards.js';
-import { readJsonValue } from '../runtime/fs/read-json.js';
+import { readJsonObject, readJsonValue } from '../runtime/fs/read-json.js';
 import { outcomeOf } from './workshop-util.js';
 import { systemTimers } from '../../lib/timers.js';
 
@@ -425,7 +425,7 @@ async function runSync(runtime: WorkshopRuntime, packageRoot: string): Promise<W
 }
 
 function rewriteManifest(file: string, specs: Toolchain, primitives: string | undefined): void {
-  const manifest = recordOf(JSON.parse(readFileSync(file, 'utf8')));
+  const manifest = readJsonObject(file);
   if (manifest === undefined) throw new Error('manifest is not an object');
   const want: Record<string, string> = {
     '@dsh-workbench/core': specs.core,
@@ -436,9 +436,7 @@ function rewriteManifest(file: string, specs: Toolchain, primitives: string | un
   if (primitives !== undefined && primitives !== '') {
     dev['@deepseek-ai/dsh-client-ui-primitives'] = primitives;
   }
-  manifest['devDependencies'] = dev;
   const pnpm = { ...(recordOf(manifest['pnpm']) ?? {}) };
   pnpm['overrides'] = { ...(recordOf(pnpm['overrides']) ?? {}), ...want };
-  manifest['pnpm'] = pnpm;
-  writeTextFile(file, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeTextFile(file, `${JSON.stringify({ ...manifest, devDependencies: dev, pnpm }, null, 2)}\n`);
 }

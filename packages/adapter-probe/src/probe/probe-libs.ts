@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { LibNeed, NeedState } from '@dsh-workbench/shared/host-internal/unit';
 import type { Seam } from '@dsh-workbench/shared/host-internal/seam';
 import type { SupplyIndex } from '@dsh-workbench/shared/host-internal/supply';
 import { libInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { mapWithLimit } from '@dsh-workbench/shared/host-internal/runtime';
+import { mapWithLimit, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { needIdOf } from '@dsh-workbench/shared/host-internal/unit';
 import { npmSourceOf, npmRegistryOf } from '@dsh-workbench/shared/host-internal/supply';
 import { libDir } from '@dsh-workbench/adapter-runtime';
@@ -21,15 +20,8 @@ export function libStateKeyOf(need: { readonly name: string; readonly version?: 
 }
 
 export function installedLibVersion(name: string): string | undefined {
-  try {
-    const parsed = JSON.parse(readFileSync(join(libDir(name), 'package.json'), 'utf8')) as {
-      version?: unknown;
-    };
-    const version = parsed.version;
-    return typeof version === 'string' && version.trim() !== '' ? version.trim() : undefined;
-  } catch {
-    return undefined;
-  }
+  const version = readJsonObject(join(libDir(name), 'package.json'))?.['version'];
+  return typeof version === 'string' && version.trim() !== '' ? version.trim() : undefined;
 }
 
 function stateOf(need: LibNeed, status: NeedState['status'], detail: string, extra: Partial<NeedState> = {}): NeedState {

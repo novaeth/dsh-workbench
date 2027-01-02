@@ -1,8 +1,8 @@
-import { readFileSync, readdirSync, statSync, watch } from 'node:fs';
+import { readdirSync, statSync, watch } from 'node:fs';
 import { join } from 'node:path';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
 import { workbenchRoot } from '@dsh-workbench/shared/host-internal/data';
-import { systemTimers, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { readJsonAttempt, systemTimers, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import { buildPushOf, buildPushDirOf } from '@dsh-workbench/shared/host-internal/unit';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { BuildPush } from '@dsh-workbench/shared/host-internal/unit';
@@ -58,13 +58,12 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
       const before = seen.get(name);
       seen.set(name, at);
       if (before !== undefined && at <= before) continue;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(readFileSync(join(dir, name), 'utf8'));
-      } catch (error) {
-        options.logger?.warn?.('无法读取构建推送 ' + name + '：' + String(error));
+      const attempt = readJsonAttempt(join(dir, name));
+      if (!attempt.ok) {
+        options.logger?.warn?.('无法读取构建推送 ' + name + '：' + String(attempt.error));
         continue;
       }
+      const parsed = attempt.value;
       const push = buildPushOf(parsed);
       if (push === undefined) {
         options.logger?.warn?.('构建推送缺少 unit（' + name + '）：跳过');

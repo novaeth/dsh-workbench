@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { inheritedEnvOf, pathKeyOf, pathWithBinsOf } from '../platform/integration/env-policy.js';
+import { readJsonObject } from './fs/read-json.js';
 import { hostSurface } from '../platform/integration/host-surface.js';
 
 export interface PnpmProcess {
@@ -79,10 +80,6 @@ export function desktopPnpmVersion(proc: PnpmProcess = process, exists: (path: s
   if (resources === undefined) return undefined;
   const manifest = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'package.json');
   if (!exists(manifest)) return undefined;
-  try {
-    const parsed = JSON.parse(readFileSync(manifest, 'utf8')) as { version?: unknown };
-    return typeof parsed.version === 'string' ? parsed.version : undefined;
-  } catch {
-    return undefined;
-  }
+  const version = readJsonObject(manifest)?.['version'];
+  return typeof version === 'string' ? version : undefined;
 }

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import semver from 'semver';
+import { readJsonObject } from '../fs/read-json.js';
 
 export function compareVersions(left: string, right: string): number | undefined {
   const a = semver.valid(left.trim());
@@ -46,16 +46,10 @@ export function isNewerVersion(latest: string, installed: string): boolean {
 
 export function runningVersionOf(moduleUrl: string): string | undefined {
   for (const depth of ['../../package.json', '../package.json']) {
-    try {
-      const read = JSON.parse(readFileSync(new URL(depth, moduleUrl), 'utf8')) as {
-        readonly version?: unknown;
-        readonly name?: unknown;
-      };
-      if (typeof read.name !== 'string' || !read.name.startsWith('@dsh-workbench/')) continue;
-      return typeof read.version === 'string' && read.version !== '' ? read.version : undefined;
-    } catch {
-      continue;
-    }
+    const read = readJsonObject(new URL(depth, moduleUrl));
+    if (read === undefined) continue;
+    if (typeof read['name'] !== 'string' || !read['name'].startsWith('@dsh-workbench/')) continue;
+    return typeof read['version'] === 'string' && read['version'] !== '' ? read['version'] : undefined;
   }
   return undefined;
 }

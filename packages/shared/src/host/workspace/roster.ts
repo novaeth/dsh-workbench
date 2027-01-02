@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hostInside } from '../runtime/fs/inside.js';
 import { asRecord } from '../../contract/guards.js';
+import { readJsonObject } from '../runtime/fs/read-json.js';
 import { workspaceDeclarationIn, workspaceDirsOf } from '../supply/install/pnpm-workspace.js';
 
 export type PackageRosterLocate = 'cwd' | 'explicit';
@@ -40,13 +41,7 @@ function unitOf(manifest: Record<string, unknown>): string {
 }
 
 export function manifestAt(dir: string): Record<string, unknown> | undefined {
-  const file = join(dir, 'package.json');
-  if (!existsSync(file)) return undefined;
-  try {
-    return asRecord(JSON.parse(readFileSync(file, 'utf8')));
-  } catch {
-    return undefined;
-  }
+  return readJsonObject(join(dir, 'package.json'));
 }
 
 export function packageWorkspaceRootOf(start: string, options: PackageRootOptions = {}): string {

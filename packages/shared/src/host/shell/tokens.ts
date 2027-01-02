@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { readJsonObject } from '../runtime/fs/read-json.js';
 import { dirname, join, resolve } from 'node:path';
 import { editDistance } from '../text/distance.js';
 
@@ -81,19 +82,12 @@ interface PackageManifest {
   readonly root: string;
 }
 
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
 function manifestAt(root: string): PackageManifest | null {
-  try {
-    const manifest: unknown = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-    if (typeof manifest !== 'object' || manifest === null) return null;
-    const record = manifest as { name?: unknown; version?: unknown };
-    return {
-      name: typeof record.name === 'string' ? record.name : null,
-      version: typeof record.version === 'string' ? record.version : null,
-      root,
-    };
-  } catch {
-    return null;
-  }
+  const manifest = readJsonObject(join(root, 'package.json'));
+  if (manifest === undefined) return null;
+  return { name: textOrNull(manifest['name']), version: textOrNull(manifest['version']), root };
 }
 
 function findPackage(startDirs: readonly string[], packageName: string): PackageManifest | null {

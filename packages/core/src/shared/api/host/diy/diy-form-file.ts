@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { readJsonObject, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface FormField {
   readonly name: string;
@@ -52,13 +51,8 @@ export function writeFormFields(captureFile: string, snap: FormSnap): string {
 }
 
 export function readFormSnap(captureFile: string): FormSnap | null {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(`${base(captureFile)}-form.json`, 'utf8'));
-    if (typeof parsed !== 'object' || parsed === null) return null;
-    const box = parsed as Record<string, unknown>;
-    const fields = Array.isArray(box['fields']) ? (box['fields'] as FormField[]) : [];
-    return formSnapOf(box, fields);
-  } catch {
-    return null;
-  }
+  const box = readJsonObject(`${base(captureFile)}-form.json`);
+  if (box === undefined) return null;
+  const fields = Array.isArray(box['fields']) ? (box['fields'] as FormField[]) : [];
+  return formSnapOf({ ...box }, fields);
 }

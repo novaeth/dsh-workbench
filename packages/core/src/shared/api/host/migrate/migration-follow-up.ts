@@ -1,5 +1,7 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { asRecord } from '@dsh-workbench/shared/host-internal/guards';
+import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { isFollowUpDismissed } from './follow-up-dismiss.js';
 
 export interface MigrationFollowUpInput {
@@ -33,24 +35,16 @@ function legacyDataIn(root: string): boolean {
 }
 
 function pathsIn(file: string): ReadonlySet<string> {
-  try {
-    const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    if (typeof value !== 'object' || value === null) return new Set();
-    const record = value as Readonly<Record<string, unknown>>;
-    const tables = record['tables'];
-    if (typeof tables !== 'object' || tables === null) return new Set();
-    const workspaces = (tables as Readonly<Record<string, unknown>>)['workspaces'];
-    if (typeof workspaces !== 'object' || workspaces === null) return new Set();
-    const paths = new Set<string>();
-    for (const entry of Object.values(workspaces as Readonly<Record<string, unknown>>)) {
-      if (typeof entry !== 'object' || entry === null) continue;
-      const path = (entry as Readonly<Record<string, unknown>>)['path'];
-      if (typeof path === 'string') paths.add(path);
-    }
-    return paths;
-  } catch {
-    return new Set();
+  const value = readJsonObject(file);
+  const tables = asRecord(value?.['tables']);
+  const workspaces = asRecord(tables?.['workspaces']);
+  if (workspaces === undefined) return new Set();
+  const paths = new Set<string>();
+  for (const entry of Object.values(workspaces)) {
+    const path = asRecord(entry)?.['path'];
+    if (typeof path === 'string') paths.add(path);
   }
+  return paths;
 }
 
 function hasMissingPaths(sourceFile: string, targetFile: string): boolean {

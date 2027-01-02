@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { nowIso, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { asRecord } from '@dsh-workbench/shared/host-internal/guards';
+import { nowIso, readJsonObject, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 
 const DISMISS_FILE = 'follow-ups.json';
@@ -14,15 +14,11 @@ function fileOf(runtimeRoot: string): string {
 }
 
 function readDismissed(runtimeRoot: string): Readonly<Record<string, DismissedEntry>> {
-  try {
-    const value: unknown = JSON.parse(readFileSync(fileOf(runtimeRoot), 'utf8'));
-    if (typeof value !== 'object' || value === null) return {};
-    const dismissed = (value as Readonly<Record<string, unknown>>)['dismissed'];
-    if (typeof dismissed !== 'object' || dismissed === null) return {};
-    return dismissed as Readonly<Record<string, DismissedEntry>>;
-  } catch {
-    return {};
-  }
+  const value = readJsonObject(fileOf(runtimeRoot));
+  if (value === undefined) return {};
+  const dismissed = asRecord(value['dismissed']);
+  if (dismissed === undefined) return {};
+  return dismissed as Readonly<Record<string, DismissedEntry>>;
 }
 
 export function isFollowUpDismissed(runtimeRoot: string, id: string): boolean {

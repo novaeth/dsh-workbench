@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { profileManifestOf, replaceScopeRegistry } from '@dsh-workbench/shared/host-internal/profile';
-import { ensureDir, moveDir, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { ensureDir, moveDir, readJsonObject, removePath, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   generationPointerPackagePath,
   generationPointerSpec,
@@ -91,11 +91,7 @@ export function versionMissingOf(input: {
       missing.push(pkg);
       continue;
     }
-    try {
-      if ((JSON.parse(readFileSync(manifest, 'utf8')) as { version?: unknown }).version !== input.version) missing.push(pkg);
-    } catch {
-      missing.push(pkg);
-    }
+    if (readJsonObject(manifest)?.['version'] !== input.version) missing.push(pkg);
   }
   for (const artifact of CORE_ARTIFACTS) {
     if (!existsSync(join(input.versionDir, 'node_modules', CORE, artifact))) {

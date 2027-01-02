@@ -8,7 +8,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
-import { writeJsonFileAsync, writeTextFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
+import { readJsonObject, writeJsonFileAsync, writeTextFileAsync } from '@dsh-workbench/shared/host-internal/runtime';
 import {
   assembleMarketIndex,
   GIT_URL_PROBLEM,
@@ -69,16 +69,14 @@ function writeMeta(path: string, meta: { readonly fetchedAt: number; readonly co
 }
 
 function readMeta(path: string): { readonly fetchedAt: number; readonly commit?: string } | undefined {
-  try {
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as { fetchedAt?: unknown; commit?: unknown };
-    if (typeof parsed.fetchedAt !== 'number') return undefined;
-    return {
-      fetchedAt: parsed.fetchedAt,
-      ...(typeof parsed.commit === 'string' ? { commit: parsed.commit } : {}),
-    };
-  } catch {
-    return undefined;
-  }
+  const parsed = readJsonObject(path);
+  if (parsed === undefined) return undefined;
+  const fetchedAt = parsed['fetchedAt'];
+  if (typeof fetchedAt !== 'number') return undefined;
+  return {
+    fetchedAt,
+    ...(typeof parsed['commit'] === 'string' ? { commit: parsed['commit'] } : {}),
+  };
 }
 
 function readCached(root: string, source: IndexSourceSpec): CachedIndex | undefined {

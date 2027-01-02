@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { asRecord, messageOf } from '../../../contract/guards.js';
+import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { join } from 'node:path';
 
 import { globSync } from 'tinyglobby';
@@ -40,11 +41,7 @@ function patternsOfList(value: readonly unknown[]): readonly string[] {
 }
 
 function manifestOf(root: string): Readonly<Record<string, unknown>> | undefined {
-  try {
-    return asRecord(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')));
-  } catch {
-    return undefined;
-  }
+  return readJsonObject(join(root, 'package.json'));
 }
 
 function patternsOfManifest(manifest: Readonly<Record<string, unknown>>): readonly string[] | undefined {

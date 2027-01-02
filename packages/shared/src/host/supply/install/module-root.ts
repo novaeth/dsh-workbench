@@ -1,6 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { asRecord } from '../../../contract/guards.js';
+import { readJsonAttempt } from '../../runtime/fs/read-json.js';
 
 export function packageRootOf(moduleUrl: string): string {
   return dirname(dirname(dirname(fileURLToPath(moduleUrl))));
@@ -11,12 +13,10 @@ function workbenchPackageRoot(moduleUrl: string): string | undefined {
   for (;;) {
     const manifest = join(dir, 'package.json');
     if (existsSync(manifest)) {
-      try {
-        const name = (JSON.parse(readFileSync(manifest, 'utf8')) as { readonly name?: unknown }).name;
-        if (typeof name === 'string' && name.startsWith('@dsh-workbench/')) return dir;
-      } catch {
-        return undefined;
-      }
+      const attempt = readJsonAttempt(manifest);
+      if (!attempt.ok) return undefined;
+      const name = asRecord(attempt.value)?.['name'];
+      if (typeof name === 'string' && name.startsWith('@dsh-workbench/')) return dir;
     }
     const parent = dirname(dir);
     if (parent === dir) return undefined;

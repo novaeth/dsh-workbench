@@ -1,12 +1,13 @@
 import { text } from '../../contract/guards.js';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import dayjs from 'dayjs';
 import { reclaimEmptyLockDir, withDirLockSync } from './dir-lock.js';
 import { writeJsonFile, writeTextFileExclusive } from './fs/fs-write.js';
 import { pidAlive } from './process-alive.js';
 import { now, nowIso } from './time.js';
+import { readJsonAttempt } from './fs/read-json.js';
 
 export interface HostLeaseInput {
   readonly profileDir: string;
@@ -116,11 +117,8 @@ function hostRecordOf(file: string, raw: unknown): HostLeaseRecord | undefined {
 }
 
 export function readHostLease(file: string): HostLeaseRecord | undefined {
-  try {
-    return hostRecordOf(file, JSON.parse(readFileSync(file, 'utf8')));
-  } catch {
-    return undefined;
-  }
+  const attempt = readJsonAttempt(file);
+  return attempt.ok ? hostRecordOf(file, attempt.value) : undefined;
 }
 
 export function acquireHostLease(input: HostLeaseInput): HostLeaseHandle {
@@ -193,22 +191,19 @@ export function readUpdateLease(root: string): UpdateLeaseRecord | undefined {
 }
 
 function leaseRecordAt(file: string): UpdateLeaseRecord | undefined {
-  try {
-    const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    const fields = leaseFieldsOf(raw, 0);
-    if (fields === undefined) return undefined;
-    const { pid, startedAt, token, record } = fields;
-    const kind = record['kind'];
-    return {
-      pid,
-      startedAt,
-      token,
-      file,
-      ...(kind === 'update' || kind === 'reinstall' ? { kind } : {}),
-    };
-  } catch {
-    return undefined;
-  }
+  const attempt = readJsonAttempt(file);
+  if (!attempt.ok) return undefined;
+  const fields = leaseFieldsOf(attempt.value, 0);
+  if (fields === undefined) return undefined;
+  const { pid, startedAt, token, record } = fields;
+  const kind = record['kind'];
+  return {
+    pid,
+    startedAt,
+    token,
+    file,
+    ...(kind === 'update' || kind === 'reinstall' ? { kind } : {}),
+  };
 }
 
 export function updateLeaseActive(root: string, at: number = now()): boolean {

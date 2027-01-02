@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
 import type { BrowserExtension } from '@dsh-workbench/shared/host-internal/adapters';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { AdapterSet } from '@dsh-workbench/shared/host-internal/adapters';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
 import { readExtensionOf } from '@dsh-workbench/shared/host-internal/adapters';
+import { asRecord } from '@dsh-workbench/shared/host-internal/guards';
+import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface BrowserExtensionSource {
   readonly browserExtension?: ((ctx: DshHostContext) => BrowserExtension | undefined) | undefined;
@@ -21,10 +22,8 @@ export function browserExtensionInputOf(
 }
 
 export function shippedAdapterSetSpec(moduleUrl: string): string {
-  const read = JSON.parse(readFileSync(new URL('../../package.json', moduleUrl), 'utf8')) as {
-    readonly workbench?: { readonly adapterSet?: unknown };
-  };
-  const spec = read.workbench?.adapterSet;
+  const workbench = asRecord(readJsonObject(new URL('../../package.json', moduleUrl))?.['workbench']);
+  const spec = workbench?.['adapterSet'];
   if (typeof spec !== 'string' || spec.trim() === '')
     throw new Error('package.json 没写 workbench.adapterSet：工作台不知道该装哪份适配器集合');
   return spec.trim();

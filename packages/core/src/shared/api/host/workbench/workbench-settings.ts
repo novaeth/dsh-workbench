@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { PostResource, RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
 import { text } from '@dsh-workbench/shared/host-internal/guards';
-import { writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { readJsonValue, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   PrereleaseChannel,
   WorkbenchModelChoice,
@@ -208,11 +207,8 @@ export function createWorkbenchSettingsStore(options: { readonly root: string })
 
   const read = (): WorkbenchSettings => {
     if (cached !== undefined) return cached;
-    try {
-      cached = settingsOf(JSON.parse(readFileSync(file, 'utf8')) as unknown);
-    } catch {
-      cached = DEFAULT_WORKBENCH_SETTINGS;
-    }
+    const raw = readJsonValue(file);
+    cached = raw === undefined ? DEFAULT_WORKBENCH_SETTINGS : settingsOf(raw);
     return cached;
   };
 
