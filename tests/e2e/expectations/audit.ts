@@ -1,13 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
-import { dismissOnboarding, openAddDialog, openMarketDetail, openMarketPanel, reloadApp } from '../lib/assertions.js';
+import { dismissWelcome, openAddDialog, openMarketDetail, openMarketPanel, reloadApp } from '../lib/assertions.js';
 import { copyFirst } from '../lib/copy.js';
 import { hostLabel } from '../lib/host-label.js';
 import { addCheck, clickShown, expectBodyNotText, expectBodyText } from '../lib/verify.js';
 
 async function openAudit(page: Page): Promise<void> {
   await openMarketPanel(page);
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
 }
 
 function rowOf(page: Page, unit: string) {
@@ -167,7 +167,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
       const dialog = page.locator('[role="dialog"]').last();
       const ack = dialog.getByRole('checkbox');
       if (await ack.count() > 0) await ack.check();
-      await dismissOnboarding(page);
+      await dismissWelcome(page);
       await clickShown(dialog.getByRole('button', { name: copyFirst('panels.market.confirmYes') }));
       await expect(page.getByText(copyFirst('panels.market.uninstalling')).first()).toBeVisible({ timeout: 10_000 });
       await expect(page.getByText(copyFirst('panels.market.toastUninstalled').replace('{name}', 'jenkins')).first()).toBeVisible({ timeout: 20_000 });

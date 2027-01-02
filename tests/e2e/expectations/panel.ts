@@ -1,11 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
-import { dismissOnboarding, openPanelConfig } from '../lib/assertions.js';
+import { dismissWelcome, openPanelConfig } from '../lib/assertions.js';
 import { stripOverlays } from '../lib/overlays.js';
 import { clickShown, expectBodyText } from '../lib/verify.js';
 
 async function dismissOverlays(page: Page): Promise<void> {
-  await dismissOnboarding(page).catch(() => undefined);
+  await dismissWelcome(page).catch(() => undefined);
   await stripOverlays(page);
 }
 

@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { copyFirst } from './copy.js';
-import { dismissOnboarding, openAddDialog } from './assertions.js';
+import { dismissWelcome, openAddDialog } from './assertions.js';
 import { TERMINAL_STATUSES, type ActivityStatus } from '../../../packages/shared/dist/contract/protocol/market-activity.js';
+
+export { dismissWelcome };
 
 export async function expectBodyText(page: Page, text: string, timeout = 8_000): Promise<void> {
   await expect(page.locator('body'), `正文缺少：${text}`).toContainText(text, { timeout });
@@ -41,7 +43,7 @@ export async function addCheck(page: Page, options: AddVerifyOptions): Promise<v
   await expectBodyText(page, options.check);
   for (const text of options.absent ?? []) await expectBodyNotText(page, text);
   if (options.install === true) {
-    await dismissOnboarding(page);
+    await dismissWelcome(page);
     await expect(run).toBeVisible();
     await page.waitForTimeout(100);
     await clickShown(run);
@@ -61,20 +63,6 @@ export async function addCheck(page: Page, options: AddVerifyOptions): Promise<v
 interface JournalEntry {
   readonly target?: string;
   readonly status?: ActivityStatus;
-}
-
-export async function dismissWelcome(page: Page): Promise<void> {
-  const modal = page.locator('[aria-modal="true"]').filter({ hasText: '开始使用' }).first();
-  if (!(await modal.isVisible().catch(() => false))) return;
-  await page.keyboard.press('Escape').catch(() => undefined);
-  await page.waitForTimeout(300);
-  if (!(await modal.isVisible().catch(() => false))) return;
-  const close = modal.locator('button[aria-label*="关闭"], button[aria-label*="Close"]').first();
-  if ((await close.count()) > 0) {
-    await close.evaluate((node) => (node as HTMLElement).click()).catch(() => undefined);
-    return;
-  }
-  await modal.locator('button').first().evaluate((node) => (node as HTMLElement).click()).catch(() => undefined);
 }
 
 export async function waitSettled(page: Page, targetMatcher: string, timeoutMs: number): Promise<boolean> {

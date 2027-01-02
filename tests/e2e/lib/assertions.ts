@@ -18,7 +18,7 @@ export async function reloadApp(page: Page): Promise<void> {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await waitEntry(page, panelNav(page));
   await panelNav(page).waitFor({ state: 'visible', timeout: 180_000 });
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
 }
 
 export async function waitEntry(page: Page, target: Locator): Promise<boolean> {
@@ -44,24 +44,35 @@ export async function tryDismissBootGate(page: Page): Promise<boolean> {
   return false;
 }
 
-export async function dismissOnboarding(page: Page): Promise<void> {
-  const dialog = page.getByRole('dialog', { name: /开始使用|Get started/u }).first();
-  if (await dialog.isVisible().catch(() => false)) {
-    const close = dialog.getByRole('button', { name: /关闭|Close/u }).first();
-    if (await close.isVisible().catch(() => false)) {
-      await close.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 });
-      await expect(dialog).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
-      return;
-    }
+export async function dismissWelcome(page: Page): Promise<void> {
+  const dialog = page
+    .getByRole('dialog', { name: /开始使用|Get started/u })
+    .or(page.locator('[aria-modal="true"]').filter({ hasText: /开始使用|Get started/u }))
+    .first();
+  if (!(await dialog.isVisible().catch(() => false))) return;
+  await page.keyboard.press('Escape').catch(() => undefined);
+  await page.waitForTimeout(300);
+  if (!(await dialog.isVisible().catch(() => false))) return;
+  const close = dialog.getByRole('button', { name: /关闭|Close/u }).first();
+  if (await close.isVisible().catch(() => false)) {
+    await close.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 }).catch(() => undefined);
+    await expect(dialog).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
+    return;
   }
   const later = page.getByRole('button', { name: /稍后配置|Set up later|Later/u }).first();
-  if (!(await later.isVisible().catch(() => false))) return;
-  await later.click({ timeout: 10_000 });
-  await expect(page.getByText(/开始使用|Get started/u).first()).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
+  if (await later.isVisible().catch(() => false)) {
+    await later.click({ timeout: 10_000 });
+    await expect(dialog).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
+    return;
+  }
+  if (await dialog.isVisible().catch(() => false)) {
+    await dialog.locator('button').first().evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 }).catch(() => undefined);
+    await expect(dialog).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
+  }
 }
 
 export async function openPanelConfig(page: Page): Promise<void> {
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
   const trigger = page.getByRole('button', { name: copyFirst('panels.title'), exact: true }).first();
   if (await trigger.isVisible().catch(() => false)) {
     await trigger.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 });
@@ -73,13 +84,13 @@ export async function openPanelConfig(page: Page): Promise<void> {
 
 export async function openMarketPanel(page: Page): Promise<void> {
   await tryDismissBootGate(page);
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
   const nav = page.getByRole('button', { name: MARKET_NAV }).first();
   await waitEntry(page, nav);
   if (!(await nav.isVisible().catch(() => false))) return;
   await nav.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 15_000 });
   await expect(page.getByText('添加模块').first()).toBeVisible({ timeout: 10_000 }).catch(() => undefined);
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
   const installed = page.getByRole('button', { name: copyFirst('panels.market.tabInstalled'), exact: true }).first();
   if (await installed.isVisible().catch(() => false)) {
     await installed.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 });
@@ -97,7 +108,7 @@ export async function openAddDialog(page: Page): Promise<void> {
   await tryDismissBootGate(page);
   const dialog = page.getByRole('dialog').filter({ hasText: copyFirst('panels.market.add.title') }).first();
   if (await dialog.isVisible().catch(() => false)) return;
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
   const before = await panelProbe(page);
   const nav = page.getByRole('button', { name: MARKET_NAV }).first();
   await waitEntry(page, nav);
@@ -115,7 +126,7 @@ export async function openAddDialog(page: Page): Promise<void> {
     if (await nav.isVisible().catch(() => false)) {
       await nav.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 15_000 });
     }
-    await dismissOnboarding(page);
+    await dismissWelcome(page);
     const add = page.getByRole('button', { name: copyFirst('panels.market.add.open'), exact: true }).first();
     await add.waitFor({ state: 'visible', timeout: 15_000 });
     trail = await selectionTrail(page);
@@ -197,7 +208,7 @@ async function bootReadyOrShell(page: Page): Promise<boolean> {
 export async function waitForShell(page: Page, scene: SceneInfo): Promise<void> {
   if (scene.group === '启动页') {
     if (BOOT_CLOSES.has(scene.id)) {
-      await dismissOnboarding(page);
+      await dismissWelcome(page);
       await expect.poll(() => bootReadyOrShell(page), { timeout: 20_000 }).toBe(true);
       return;
     }
@@ -211,11 +222,11 @@ export async function waitForShell(page: Page, scene: SceneInfo): Promise<void> 
     throw new Error(`场景 ${scene.id} 被启动页挡住：${body.slice(0, 800)}`);
   }
   await dismissWelcomeNotice(page);
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
 }
 
 export async function expectNoErrorBoundary(page: Page, scene: SceneInfo): Promise<void> {
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
   if (scene.group !== '启动页' && !(await waitForGateToLeave(page, 10_000))) {
     const gateBody = await page.locator('body').innerText().catch(() => '');
     throw new Error(`场景 ${scene.id} 被启动页挡住：${gateBody.slice(0, 800)}`);
@@ -245,7 +256,7 @@ async function markerVisible(page: Page, scene: SceneInfo): Promise<boolean> {
 export async function expectGroupMarker(page: Page, scene: SceneInfo): Promise<void> {
   if (scene.group === '启动页') {
     if (BOOT_CLOSES.has(scene.id)) {
-      await dismissOnboarding(page);
+      await dismissWelcome(page);
       await expect.poll(() => bootReadyOrShell(page), { timeout: 20_000 }).toBe(true);
       return;
     }
@@ -253,7 +264,7 @@ export async function expectGroupMarker(page: Page, scene: SceneInfo): Promise<v
     return;
   }
   await dismissWelcomeNotice(page);
-  await dismissOnboarding(page);
+  await dismissWelcome(page);
   if (scene.group === '长任务') {
     const tasks = await page.evaluate(async () => {
       const response = await fetch('/workbench/api/long-tasks');
@@ -275,7 +286,7 @@ export async function expectGroupMarker(page: Page, scene: SceneInfo): Promise<v
   }
   const until = Date.now() + 15_000;
   while (Date.now() < until) {
-    await dismissOnboarding(page);
+    await dismissWelcome(page);
     await dismissWelcomeNotice(page);
     if (await gateLocator(page).isVisible().catch(() => false)) {
       if (await tryDismissBootGate(page)) continue;

@@ -1,5 +1,5 @@
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { dismissOnboarding, dismissWelcomeNotice, tryDismissBootGate } from './assertions.js';
+import { dismissWelcome, dismissWelcomeNotice, tryDismissBootGate } from './assertions.js';
 import { copyFirst } from './copy.js';
 import { resolveChromeExecutable } from './chrome.js';
 import { startWorkbench } from './profile.js';
@@ -58,12 +58,12 @@ async function waitForStartup(page: Page): Promise<void> {
   while (Date.now() < until) {
     if (!(await gate.isVisible().catch(() => false))) {
       await dismissWelcomeNotice(page);
-      await dismissOnboarding(page);
+      await dismissWelcome(page);
       return;
     }
     if (await tryDismissBootGate(page)) {
       await dismissWelcomeNotice(page);
-      await dismissOnboarding(page);
+      await dismissWelcome(page);
       return;
     }
     await page.waitForTimeout(500);
