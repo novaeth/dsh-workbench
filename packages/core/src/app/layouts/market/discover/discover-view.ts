@@ -1,7 +1,13 @@
 import dayjs from 'dayjs';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
 import 'dayjs/locale/zh-cn';
-import { filterMarketEntries, marketText, sourceCapabilitiesOf } from '@dsh-workbench/shared';
+import {
+  filterMarketEntries,
+  marketText,
+  sourceCapabilitiesOf,
+  sourceLabelTailOf,
+  sourceTransportOf,
+} from '@dsh-workbench/shared';
 import type { MarketSourceDisplayState } from '@dsh-workbench/shared';
 import type {
   DiscoverEntry,
@@ -188,28 +194,10 @@ export function publishDateText(timestamp: number | undefined, locale: string, s
     .format(style === 'long' ? 'LL' : 'll');
 }
 
-function withoutTrailingSlash(url: string): string {
-  return url.replace(/\/+$/, '');
-}
-
 export type DiscoverSourceState = MarketSourceDisplayState;
 
 export function sourceStateOf(source: DiscoverSourceRow): DiscoverSourceState {
   return sourceCapabilitiesOf(source).display === 'writable' ? 'writable' : 'read-only';
-}
-
-function sourceSuffix(url: string): string {
-  const parts = withoutTrailingSlash(url).split(/[/:]/).filter(Boolean);
-  const tail = parts.pop() ?? '';
-  return tail.endsWith('.git') ? tail.slice(0, -4) : tail;
-}
-
-function sourceTransport(url: string): string {
-  if (/^git@[\w.-]+:/.test(url) || /^ssh:\/\//i.test(url) || /^git\+ssh:\/\//i.test(url)) return 'ssh';
-  if (/^git:\/\//i.test(url)) return 'git';
-  if (/^https:\/\//i.test(url)) return 'https';
-  if (/^http:\/\//i.test(url)) return 'http';
-  return '';
 }
 
 export function sourceLabelsOf(sources: readonly DiscoverSourceRow[]): ReadonlyMap<string, string> {
@@ -221,8 +209,8 @@ export function sourceLabelsOf(sources: readonly DiscoverSourceRow[]): ReadonlyM
       labels.set(source.id, source.label);
       continue;
     }
-    const suffix = sourceSuffix(source.url);
-    const detail = suffix !== '' && suffix !== source.label ? suffix : sourceTransport(source.url);
+    const suffix = sourceLabelTailOf(source.url);
+    const detail = suffix !== '' && suffix !== source.label ? suffix : sourceTransportOf(source.url);
     labels.set(source.id, detail === '' ? source.url : `${detail} · ${source.label}`);
   }
   return labels;

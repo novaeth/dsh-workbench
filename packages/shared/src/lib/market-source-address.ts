@@ -22,9 +22,19 @@ function hasQueryOrFragment(url: string): boolean {
   return url.includes('?') || url.includes('#');
 }
 
-function lastSegmentOf(text: string): string {
+export type SourceTransport = 'ssh' | 'git' | 'https' | 'http' | '';
+
+export function sourceLabelTailOf(text: string): string {
   const tail = withoutTrailingSlash(text).split(/[/:]/).filter((part) => part !== '').pop() ?? '';
   return tail.replace(/\.git$/, '');
+}
+
+export function sourceTransportOf(url: string): SourceTransport {
+  if (GIT_SCHEME.test(url) || SCP.test(url)) return 'ssh';
+  if (/^git:\/\//i.test(url)) return 'git';
+  if (/^https:\/\//i.test(url)) return 'https';
+  if (/^http:\/\//i.test(url)) return 'http';
+  return '';
 }
 
 export function urlCarriesCredential(url: string): boolean {
@@ -85,7 +95,7 @@ export function sourceFromUrl(raw: string): SourceFromUrl {
       return { ok: false };
     }
     const asGit = REPO_FILE.test(parsed.pathname);
-    const label = asGit ? lastSegmentOf(parsed.pathname) || parsed.hostname : parsed.hostname;
+    const label = asGit ? sourceLabelTailOf(parsed.pathname) || parsed.hostname : parsed.hostname;
     if (label === '') return { ok: false };
     return { ok: true, source: { id: '', label, kind: asGit ? 'git' : 'http', url } };
   }
@@ -97,11 +107,11 @@ export function sourceFromUrl(raw: string): SourceFromUrl {
       return { ok: false };
     }
     if (parsed.hostname === '') return { ok: false };
-    const label = lastSegmentOf(parsed.pathname) || parsed.hostname;
+    const label = sourceLabelTailOf(parsed.pathname) || parsed.hostname;
     return { ok: true, source: { id: '', label, kind: 'git', url } };
   }
   if (SCP.test(text)) {
-    const label = lastSegmentOf(url);
+    const label = sourceLabelTailOf(url);
     if (label === '') return { ok: false };
     return { ok: true, source: { id: '', label, kind: 'git', url } };
   }

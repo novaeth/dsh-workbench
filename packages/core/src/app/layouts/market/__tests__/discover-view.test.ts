@@ -232,6 +232,8 @@ describe('发现页的纯展示逻辑', () => {
       { id: 'c', label: 'repo', kind: 'git', url: 'git@git.example:wb/repo.git', writable: null },
       { id: 'd', label: 'mirror', kind: 'git', url: 'git@git.example:wb/mirror.git', writable: null },
       { id: 'e', label: 'mirror', kind: 'git', url: 'https://git.example/wb/mirror.git', writable: null },
+      { id: 'f', label: 'mirror', kind: 'git', url: 'git://git.example/wb/mirror.git', writable: null },
+      { id: 'g', label: 'mirror', kind: 'git', url: 'git+ssh://git@git.example/wb/mirror.git/', writable: null },
     ];
     const labels = sourceLabelsOf(sources);
     expect(labels.get('a')).toBe('market.json · r.example');
@@ -239,6 +241,8 @@ describe('发现页的纯展示逻辑', () => {
     expect(labels.get('c')).toBe('repo');
     expect(labels.get('d')).toBe('ssh · mirror');
     expect(labels.get('e')).toBe('https · mirror');
+    expect(labels.get('f')).toBe('git · mirror');
+    expect(labels.get('g')).toBe('ssh · mirror');
   });
 
   it('索引源状态：只有可发布与只读两种；http、没写过、catalog-only 都是只读', () => {

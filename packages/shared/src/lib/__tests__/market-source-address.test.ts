@@ -5,6 +5,8 @@ import {
   httpUrlProblem,
   sameSourceUrl,
   sourceFromUrl,
+  sourceLabelTailOf,
+  sourceTransportOf,
   urlCarriesCredential,
 } from '../market-source-address.js';
 
@@ -158,6 +160,35 @@ describe('gitUrlOk 与 httpUrlProblem', () => {
 
   it('git 拒绝文案只有一份', () => {
     expect(GIT_URL_PROBLEM).toBe('git 地址不合格（只收 http / https / ssh / scp 形式，且不能带凭据）');
+  });
+});
+
+describe('sourceLabelTailOf 与 sourceTransportOf：显示标签与协议同源', () => {
+  it('尾段：去掉尾斜杠、按 / 与 : 切末段、去 .git；空串回空串', () => {
+    expect(sourceLabelTailOf('https://git.example/wb/repo.git')).toBe('repo');
+    expect(sourceLabelTailOf('https://git.example/wb/repo.git/')).toBe('repo');
+    expect(sourceLabelTailOf('https://git.example/wb/repo.git///')).toBe('repo');
+    expect(sourceLabelTailOf('https://r.example/market.json')).toBe('market.json');
+    expect(sourceLabelTailOf('git@git.example:wb/market.git')).toBe('market');
+    expect(sourceLabelTailOf('ssh://git@git.example/wb/market.git/')).toBe('market');
+    expect(sourceLabelTailOf('https://r.example/')).toBe('r.example');
+    expect(sourceLabelTailOf('')).toBe('');
+  });
+
+  it('传输协议表：https / http / scp 与 ssh 系 / git:// 各一格，其它为空', () => {
+    const cases: readonly (readonly [string, string])[] = [
+      ['https://git.example/wb/repo.git', 'https'],
+      ['http://r.example/market.json', 'http'],
+      ['git@git.example:wb/repo.git', 'ssh'],
+      ['deploy@git.example:wb/repo.git', 'ssh'],
+      ['ssh://git@git.example/wb/repo.git', 'ssh'],
+      ['git+ssh://git@git.example/wb/repo.git', 'ssh'],
+      ['git://git.example/wb/repo.git', 'git'],
+      ['ftp://git.example/wb/repo.git', ''],
+      ['file:///tmp/repo.git', ''],
+      ['', ''],
+    ];
+    for (const [url, transport] of cases) expect(sourceTransportOf(url), url).toBe(transport);
   });
 });
 
