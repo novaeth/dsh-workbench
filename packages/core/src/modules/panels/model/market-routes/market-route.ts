@@ -26,6 +26,7 @@ import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep 
 import { pkgNameOf, planRouteOf } from './route-plan';
 import { callOf, type MarketRoutePorts, type RouteCall } from './route-call';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
+import { looseRecordOf } from '@dsh-workbench/shared/host-internal/guards';
 
 export { routePlanOf, type BundleRoutePlan, type ModuleRoutePlan, type PluginRoutePlan, type RefuseRoutePlan, type RoutePlan, type RoutePlanMode } from './route-plan';
 
@@ -76,7 +77,7 @@ function failureDetailOf(error: unknown): string {
 
 function outputOfError(error: unknown): string {
   const failure = error instanceof WorkbenchDataError ? error.failure : undefined;
-  const record = typeof failure === 'object' && failure !== null ? (failure as Record<string, unknown>) : {};
+  const record = looseRecordOf(failure);
   return [failureDetailOf(error), typeof record['output'] === 'string' ? record['output'] : ''].join('\n');
 }
 

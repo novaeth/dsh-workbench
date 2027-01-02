@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hostInside } from '../runtime/fs/inside.js';
-import { asRecord } from '../../contract/guards.js';
+import { asRecord, isRecord } from '../../contract/guards.js';
 import { readJsonObject } from '../runtime/fs/read-json.js';
 import { workspaceDeclarationIn, workspaceDirsOf } from '../supply/install/pnpm-workspace.js';
 
@@ -56,7 +56,7 @@ export function packageWorkspaceRootOf(start: string, options: PackageRootOption
     const manifest = manifestAt(dir);
     if (manifest !== undefined) {
       const workspaces = manifest['workspaces'];
-      if (Array.isArray(workspaces) || (workspaces !== null && typeof workspaces === 'object')) return dir;
+      if (Array.isArray(workspaces) || isRecord(workspaces)) return dir;
     }
     if (legacyFallback && legacy === undefined && existsSync(join(dir, 'packages'))) legacy = dir;
     const parent = dirname(dir);

@@ -1,6 +1,7 @@
 import type { DataError, PlanResults, PlanStepResult, RequestPlan } from '../../contract/readers/data.js';
 import { pageErrorOf, readPageAnswer } from './page-answer.js';
 import { PAGE_CODE, PAGE_FIELD } from './page-probe-protocol.js';
+import { isRecord } from '../../contract/guards.js';
 
 function stepError(one: Record<string, unknown>, loginUrl: string | undefined): DataError {
   const answer = readPageAnswer(one, { defaultPageCode: PAGE_CODE.shape });
@@ -58,6 +59,6 @@ export function allSame(plan: RequestPlan, error: DataError): PlanResults {
 function namedSteps(plan: RequestPlan): readonly string[] {
   const steps = Array.isArray(plan?.steps) ? plan.steps : [];
   return steps
-    .map((one) => (typeof one === 'object' && one !== null && typeof one.name === 'string' ? one.name : ''))
+    .map((one) => (isRecord(one) && typeof one['name'] === 'string' ? one['name'] : ''))
     .filter((name) => name !== '');
 }

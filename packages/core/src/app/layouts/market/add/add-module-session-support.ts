@@ -21,6 +21,7 @@ import type {
   PreviewFacts,
   PreviewSource,
 } from './add-module-session-types';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared';
 
 export const INSPECT_TIMEOUT_MS = 20_000;
 
@@ -58,7 +59,7 @@ export function installPayloadOf(value: unknown): BundleInstallPayload | null {
 export function removeChangeOf(value: unknown): BundleChange | null {
   if (typeof value !== 'object' || value === null) return null;
   const change = (value as Readonly<Record<string, unknown>>)['change'];
-  return typeof change === 'object' && change !== null ? (change as BundleChange) : null;
+  return looseRecordOrUndefined(change) === undefined ? null : (change as BundleChange);
 }
 
 export function installActionDone(value: unknown): boolean {

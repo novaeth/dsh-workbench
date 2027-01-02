@@ -1,5 +1,6 @@
 import type { DiagRecorder, PostResource } from '@dsh-workbench/shared/host-internal/runtime';
 import { diagTextOf, firstLineOfText, now } from '@dsh-workbench/shared/host-internal/runtime';
+import { looseRecordOf } from '@dsh-workbench/shared/host-internal/guards';
 
 export const DIAG_CLIENT_RESOURCE = 'diag-client';
 
@@ -10,7 +11,7 @@ export function diagClientAction(diag: DiagRecorder): PostResource {
   return {
     resource: DIAG_CLIENT_RESOURCE,
     handle(payload) {
-      const box = typeof payload === 'object' && payload !== null ? payload as Record<string, unknown> : {};
+      const box = looseRecordOf(payload);
       const screen = diagTextOf(box['screen']) ?? 'unknown';
       const step = diagTextOf(box['step']);
       const reason = diagTextOf(box['reason']);

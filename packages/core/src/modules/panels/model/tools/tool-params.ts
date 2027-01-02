@@ -38,8 +38,7 @@ export function optionalTextOf(record: Record<string, unknown>, key: string): st
 }
 
 export function argumentTextOf(record: Record<string, unknown>, key: string): string {
-  const value = record[key];
-  return typeof value === 'string' ? value.trim() : '';
+  return text(record[key]);
 }
 
 export function passParse(raw: unknown): Parsed<unknown> {

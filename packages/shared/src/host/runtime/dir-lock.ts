@@ -5,6 +5,7 @@ import { ensureDir, writeTextFile } from './fs/fs-write.js';
 import { outcomeOf } from './outcome.js';
 import { now } from './time.js';
 import { sleep } from './wait.js';
+import { looseRecordOrUndefined } from '../../contract/guards.js';
 
 export interface DirLockOptions {
   readonly staleMs?: number | undefined;
@@ -42,7 +43,7 @@ const DEFAULT_POLL_MS = 100;
 const DEFAULT_ABSENT_GRACE_MS = 2_000;
 
 function codeOf(error: unknown): string {
-  const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+  const code = looseRecordOrUndefined(error)?.['code'];
   return typeof code === 'string' ? code : '';
 }
 

@@ -1,6 +1,7 @@
 import type { Seam } from '../../seam/run.js';
 import { productWrite } from '../../seam/intent.js';
 import type { PluginRelease } from '../../../contract/unit.js';
+import { isRecord } from '../../../contract/guards.js';
 
 import {
   LEDGER_READ_TIMEOUT_MS,
@@ -60,7 +61,7 @@ type DepsRead =
 function scopedNamesOf(value: Readonly<Record<string, unknown>>): readonly string[] {
   const nested = ['dependencies', 'optionalDependencies']
     .map((key) => value[key])
-    .filter((one): one is Readonly<Record<string, unknown>> => typeof one === 'object' && one !== null && !Array.isArray(one));
+    .filter((one): one is Readonly<Record<string, unknown>> => isRecord(one));
   const source = nested.length > 0 ? nested : [value];
   const names = new Set<string>();
   for (const record of source) {
@@ -390,9 +391,7 @@ async function manifestOfVersion(
   });
   const parsed = found.ok ? parseJsonLoose(found.stdout) : undefined;
   const value =
-    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Readonly<Record<string, unknown>>)
-      : undefined;
+    isRecord(parsed) ? parsed : undefined;
   cache.set(key, { value }, value === undefined ? VERSION_CHECK_FAILURE_TTL_MS : VERSION_CHECK_TTL_MS);
   return value;
 }

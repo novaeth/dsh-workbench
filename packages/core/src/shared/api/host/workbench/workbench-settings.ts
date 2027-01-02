@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import type { PostResource, RouteTable } from '@dsh-workbench/shared/host-internal/runtime';
-import { text } from '@dsh-workbench/shared/host-internal/guards';
+import { looseRecordOf, looseRecordOrUndefined, text } from '@dsh-workbench/shared/host-internal/guards';
 import { readJsonValue, writeJsonFile } from '@dsh-workbench/shared/host-internal/runtime';
 import type {
   PrereleaseChannel,
@@ -58,7 +58,7 @@ function channelsOf(value: unknown): readonly PrereleaseChannel[] | undefined {
 
 function modelChoiceOf(value: unknown): WorkbenchModelChoice | null | undefined {
   if (value === null) return null;
-  const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
+  const record = looseRecordOrUndefined(value);
   if (record === undefined) return undefined;
   const provider = (text(record['provider']) || undefined);
   const model = (text(record['model']) || undefined);
@@ -188,7 +188,7 @@ function fullOf(values: SettingValues): WorkbenchSettings {
 }
 
 function settingsOf(raw: unknown): WorkbenchSettings {
-  const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const record = looseRecordOf(raw);
   return fullOf(primaryOf(record));
 }
 
@@ -215,7 +215,7 @@ export function createWorkbenchSettingsStore(options: { readonly root: string })
   return {
     read,
     apply(payload) {
-      const request = (typeof payload === 'object' && payload !== null ? payload : {}) as Record<string, unknown>;
+      const request = looseRecordOf(payload);
       const current = read();
       const nextValues: Record<string, unknown> = {};
       for (const key of FIELD_KEYS) {

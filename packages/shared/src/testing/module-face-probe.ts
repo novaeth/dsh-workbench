@@ -1,4 +1,4 @@
-import { messageOf } from '../contract/guards.js';
+import { isRecord, messageOf } from '../contract/guards.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { HostContext } from '../contract/unit/module-context.js';
@@ -53,7 +53,7 @@ export function fakeReact(): Record<string, unknown> {
     useId: () => 'wb-id',
     useTransition: () => [false, (fn: () => unknown) => fn()],
     useDeferredValue: (value: unknown) => value,
-    isValidElement: (value: unknown) => typeof value === 'object' && value !== null && 'type' in value,
+    isValidElement: (value: unknown) => isRecord(value) && 'type' in value,
     cloneElement: (node: { type?: unknown; props?: Record<string, unknown> }, props?: Record<string, unknown> | null, ...children: unknown[]) =>
       element(node.type, { ...(node.props ?? {}), ...(props ?? {}) }, ...children),
     memo: (fn: unknown) => fn,

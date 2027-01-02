@@ -12,6 +12,7 @@ import { sessionOf, writeSessionOf, type DataReaderOptions, type RuntimeDataRead
 import { allFailure, answerFailureOf, asRecord, failure, seamMissingOf } from './result.js';
 import { createChannelReader } from './channel.js';
 import { createScriptedPage, recipePageInput } from './scriptedPage.js';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 export * from './channel-plugin.js';
 export * from './legacy-upgrade.js';
@@ -99,7 +100,7 @@ export function createDataReader(options: DataReaderOptions = {}): RuntimeDataRe
     calls: RecipeCalls,
     callOptions: DataCallOptions,
   ): Promise<RecipeResults> {
-    const names = calls !== null && typeof calls === 'object' ? Object.keys(calls) : [];
+    const names = isRecord(calls) ? Object.keys(calls) : [];
     const prepared = prepareDataOf({ mode: 'requestMany', recipe, calls, seam: options.seam });
     if (!prepared.ok) return prepared.result;
     const seam = prepared.seam;

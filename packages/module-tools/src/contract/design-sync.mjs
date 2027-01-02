@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal/plugin';
@@ -18,10 +18,6 @@ import {
   userSourceSkeleton,
 } from './design-docs.mjs';
 import { DESIGN_FILE, readDesignRecord } from './design-record.mjs';
-
-function text(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 export function sitesOf(root) {
   const read = declarationReadOf(root);

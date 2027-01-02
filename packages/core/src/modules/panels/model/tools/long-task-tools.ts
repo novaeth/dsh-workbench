@@ -17,6 +17,7 @@ import { UNIT_LONG_TASK } from '../diy/diy-unit-param';
 import type { LongTaskRunsLookup, PanelsToolDescriptor } from './tool-descriptor';
 import { readOnlyPanelsToolOf } from './tool-registry-guard';
 import { stopVerdictFor } from '../approval/approval';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export type { LongTaskRunsLookup } from './tool-descriptor';
 
@@ -86,7 +87,7 @@ interface ListedRun {
 }
 
 function arg(raw: unknown, key: string): string {
-  return str(typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)[key] : undefined);
+  return str(looseRecordOrUndefined(raw)?.[key]);
 }
 
 function originOf(session: string, caller: string | null): string {

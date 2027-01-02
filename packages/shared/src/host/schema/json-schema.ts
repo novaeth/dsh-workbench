@@ -1,4 +1,4 @@
-import { isRecord } from '../../contract/guards.js';
+import { isRecord, looseRecordOf, looseRecordOrUndefined } from '../../contract/guards.js';
 
 export type JsonSchemaProblem =
   | { readonly kind: 'unknown-key'; readonly path: string; readonly key: string }
@@ -69,20 +69,20 @@ function collectProblems(
   const properties = rule['properties'];
   if (options.requiredUnderProperties === true) {
     if (isRecord(properties)) {
-      const body =
-        typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+      const body = looseRecordOf(value);
       if (Array.isArray(required)) {
         for (const key of required) {
           if (typeof key !== 'string') continue;
           if (!Object.hasOwn(body, key)) problems.push({ kind: 'required', path, key });
         }
       }
-      if (typeof value === 'object' && value !== null) {
+      const record = looseRecordOrUndefined(value);
+      if (record !== undefined) {
         for (const [key, child] of Object.entries(properties)) {
           if (typeof child !== 'object' || child === null) continue;
-          if (!Object.hasOwn(value, key)) continue;
+          if (!Object.hasOwn(record, key)) continue;
           collectProblems(
-            (value as Record<string, unknown>)[key],
+            record[key],
             child,
             options,
             `${path}.${key}`,
@@ -115,7 +115,7 @@ function collectProblems(
     }
   }
   const items = rule['items'];
-  if (typeof items === 'object' && items !== null && Array.isArray(value)) {
+  if (isRecord(items) && Array.isArray(value)) {
     value.forEach((one, index) => {
       collectProblems(one, items, options, `${path}[${String(index)}]`, problems);
     });

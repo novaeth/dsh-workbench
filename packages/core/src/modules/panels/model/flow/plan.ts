@@ -26,6 +26,7 @@ import { readmeLabelsOf, readmeSectionOf } from './readme-sections';
 import { PROGRESS_OUTPUT, packNoteOf } from './step-tool';
 import { stepGuidanceOf } from './step-guidance';
 import type { DiyFlowRuns } from './runs';
+import { looseRecordOf, looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export type { PlanApproval, PlanBaseline } from './definitions';
 export type { PlanFlowInputOf, PlanFlowStep, PlanFlowStepOf } from '../tools/tool-descriptor';
@@ -102,7 +103,7 @@ function asShots(value: unknown): ReadmeShot[] {
   if (!Array.isArray(value)) return [];
   return value.map((one, at) => {
     const shot =
-      typeof one === 'object' && one !== null
+      looseRecordOrUndefined(one) !== undefined
         ? (one as { kind?: unknown; caption?: unknown; ascii?: unknown })
         : {};
     const kind = shot.kind === undefined || shot.kind === '' ? undefined : shot.kind;
@@ -508,7 +509,7 @@ export const planToolDescriptors: readonly PanelsToolDescriptor<PlanToolRuntime>
       const { ctx, runs } = runtime;
       const session = sessionIdOf(exec);
       if (session === null) throw new Error('当前会话没有 id，无法推进流程');
-      const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+      const record = looseRecordOf(raw);
       const outcome = planCallOf({ session, record, flow: runs });
       if (outcome.call.kind === 'deny') throw new Error(outcome.call.reason);
       const result = await outcome.apply(runs);

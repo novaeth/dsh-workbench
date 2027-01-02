@@ -3,6 +3,7 @@ import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
 import { bridgeIssuesInOrder } from '@dsh-workbench/shared/host-internal/runtime';
 import type { PreflightBridgeIssue } from '@dsh-workbench/shared/host-internal/supply';
 import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export type { PreflightBridgeIssue };
 
@@ -81,10 +82,7 @@ export type BridgeFacts = RuntimeBridgeStatus;
 
 function factsOf(fields: Readonly<Record<string, unknown>>): BridgeFacts {
   const connectivity = fields['connectivity'];
-  const ms =
-    typeof connectivity === 'object' && connectivity !== null
-      ? (connectivity as Record<string, unknown>)['durationMs']
-      : undefined;
+  const ms = looseRecordOrUndefined(connectivity)?.['durationMs'];
   const extension = fields['extensionVersion'];
   return {
     ...(typeof extension === 'string' && extension.trim() !== '' ? { extension: extension.trim() } : {}),

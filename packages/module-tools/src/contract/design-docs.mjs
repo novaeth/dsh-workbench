@@ -7,6 +7,7 @@ import {
   resolvedForDesign,
   writesOf,
 } from './design-record.mjs';
+import { text } from '@dsh-workbench/shared/host-internal/guards';
 
 export const DEVELOPING_FILE = 'DEVELOPING.md';
 export const START_MARK = '<!-- dsh-wb:design:start -->';
@@ -121,10 +122,6 @@ function writeRowsOf(write, sites) {
     `| 失败长什么样（含"可能已经写了"） | ${cell(write?.failure)} |`,
     `| 当初探明 / 预览用的那次调用（原文） | ${soft(write?.probeCommand)} |`,
   ];
-}
-
-function text(value) {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 

@@ -13,6 +13,7 @@ import {
   scriptOfPlan,
 } from '@dsh-workbench/shared/host-internal/data';
 import { allFailure, failure, seamMissingOf } from './result.js';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 
 export interface DataPrepareRecipeInput {
@@ -114,7 +115,7 @@ function prepareMany(
   input: DataPrepareManyInput,
 ): DataPreparedScript | DataPrepareRejection<RecipeResults> {
   const { recipe, calls, seam } = input;
-  const names = calls !== null && typeof calls === 'object' ? Object.keys(calls) : [];
+  const names = isRecord(calls) ? Object.keys(calls) : [];
   const fail = (message: string): DataPrepareRejection<RecipeResults> =>
     rejected(allFailure(names, 'invalid-request', message));
   const problem = callsProblemOf(recipe, calls);

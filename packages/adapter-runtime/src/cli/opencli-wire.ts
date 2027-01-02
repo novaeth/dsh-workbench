@@ -1,6 +1,7 @@
 import { epochOf } from '@dsh-workbench/shared/host-internal/runtime';
 import { looseJsonOf, recordOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { BrowserCaptureRow } from '@dsh-workbench/shared/host-internal/data';
+import { isRecord, looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export function opencliJsonOf(raw: string): unknown {
   return looseJsonOf(raw);
@@ -77,7 +78,7 @@ function numberOf(value: unknown): number {
 function wireTextOf(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  if (typeof value === 'object' && value !== null) {
+  if (looseRecordOrUndefined(value) !== undefined) {
     try {
       return JSON.stringify(value);
     } catch {
@@ -151,7 +152,7 @@ function lineOf(raw: string): Record<string, unknown> | null {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
   const box = parsed as Record<string, unknown>;
   const data = box['data'];
-  if (typeof box['ok'] === 'boolean' && typeof data === 'object' && data !== null && !Array.isArray(data)) {
+  if (typeof box['ok'] === 'boolean' && isRecord(data)) {
     return data as Record<string, unknown>;
   }
   return box;

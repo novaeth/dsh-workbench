@@ -1,13 +1,9 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
 
 export const DESIGN_FILE = 'design.json';
-
-function text(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 export function readDesignRecord(root) {
   const file = join(root, DESIGN_FILE);

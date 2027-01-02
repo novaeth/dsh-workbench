@@ -1,3 +1,4 @@
+import { isRecord } from '../../../contract/guards.js';
 import { canonicalOriginOf, originOfUrl } from '../../../contract/unit/site-origin.js';
 import {
   DATA_READER_MISSING_MESSAGE,
@@ -71,7 +72,7 @@ function unresolved(problem: SiteProblem): DataFailure {
 }
 
 function failuresOf<T = unknown>(calls: RecipeCalls, error: DataFailure['error']): RecipeResults<T> {
-  const names = calls !== null && typeof calls === 'object' ? Object.keys(calls) : [];
+  const names = isRecord(calls) ? Object.keys(calls) : [];
   return Object.fromEntries(names.map((name) => [name, { ok: false as const, error }])) as RecipeResults<T>;
 }
 

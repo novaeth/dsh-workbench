@@ -1,4 +1,4 @@
-import { text, messageOf } from '../../contract/guards.js';
+import { looseRecordOf, messageOf, text } from '../../contract/guards.js';
 import { patchFilePathOf } from '../patch/patch.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -176,7 +176,7 @@ export async function configSyncApply(
   payload: unknown,
 ): Promise<ConfigSyncApplyReply> {
   if (deps.profileDir === null) return { ok: false, text: `${PROFILE_DIR_UNREADABLE}，本次未做任何写入` };
-  const body = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
+  const body = looseRecordOf(payload);
   const source = text(body['source']);
   const keys = new Set(
     (Array.isArray(body['keys']) ? body['keys'] : []).map((item) => text(item)).filter((item) => item !== ''),

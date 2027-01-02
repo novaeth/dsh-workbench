@@ -24,6 +24,7 @@ import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 import { nodePlatformOf, type ProbeContext } from './probe-context.js';
 import { createProbeInstanceState, type ProbeInstanceState } from './probe-instance.js';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host-internal/unit';
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
@@ -289,7 +290,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
       const builtinCommands = usesBuiltin ? builtin.get(need.name) : undefined;
       const listed = probe.list?.find(
         (item): item is { readonly commands?: unknown; readonly version?: unknown } =>
-          typeof item === 'object' && item !== null && String((item as { name?: unknown }).name) === need.name,
+          isRecord(item) && String(item['name']) === need.name,
       );
       const hit = builtinCommands === undefined ? listed : { commands: builtinCommands };
       const baseRelease = releases.get(`${need.runtime}:${need.name}`);

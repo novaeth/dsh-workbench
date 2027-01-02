@@ -34,6 +34,7 @@ import {
   type SurfaceQuery,
   type SurfaceScope,
 } from './diy-surface-text';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export type { SurfacePayload, SurfaceScope } from './diy-surface-text';
 
@@ -319,7 +320,7 @@ async function runSurfaceQuery(
 function jsonOf(stdout: string): SurfacePayload | null {
   try {
     const parsed: unknown = JSON.parse(stdout);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as SurfacePayload) : null;
+    return looseRecordOrUndefined(parsed) === undefined ? null : (parsed as SurfacePayload);
   } catch {
     return null;
   }

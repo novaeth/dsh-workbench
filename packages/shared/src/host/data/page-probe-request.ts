@@ -1,4 +1,4 @@
-import { asRecord as recordOf, pathSegmentsProblem, text as textOf } from '../../contract/guards.js';
+import { asRecord as recordOf, isRecord, pathSegmentsProblem, text as textOf } from '../../contract/guards.js';
 import { primitiveValueOf } from '../../contract/readers/auth-loss.js';
 import {
   CONTENT_TYPES,
@@ -22,7 +22,7 @@ function refsOf(value: unknown, acc: string[] = []): string[] {
     for (const one of value) refsOf(one, acc);
     return acc;
   }
-  if (value !== null && typeof value === 'object') {
+  if (isRecord(value)) {
     for (const one of Object.values(value)) refsOf(one, acc);
   }
   return acc;

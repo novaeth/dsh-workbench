@@ -1,4 +1,4 @@
-import { messageOf } from '../../contract/guards.js';
+import { looseRecordOrUndefined, messageOf } from '../../contract/guards.js';
 import { now, nowIso } from './time.js';
 import type { DshHostContext, DshRequest, DshResponse } from '../../api/dsh.js';
 import { unitFactScope } from '../unit/face/facts.js';
@@ -144,9 +144,9 @@ function failureOf(value: unknown): { readonly code: string; readonly message: s
   if (typeof value !== 'object' || value === null) return undefined;
   const box = value as { readonly ok?: unknown; readonly error?: unknown };
   if (box.ok !== false) return undefined;
-  const error = typeof box.error === 'object' && box.error !== null
-    ? box.error as { readonly code?: unknown; readonly message?: unknown }
-    : {};
+  const error = looseRecordOrUndefined(box.error) === undefined
+    ? {}
+    : (box.error as { readonly code?: unknown; readonly message?: unknown });
   return {
     code: typeof error.code === 'string' && error.code !== '' ? error.code : 'failed',
     message: typeof error.message === 'string' ? error.message : '',

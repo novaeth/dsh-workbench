@@ -23,9 +23,10 @@ import {
   verbOfAction,
 } from './market-action-spec';
 import type { MarketReloadOptions } from '../market/use-market-reload';
+import { isRecord, looseRecordOrUndefined } from '@dsh-workbench/shared';
 
 function replyOf(value: unknown): ProvisionReply {
-  return typeof value === 'object' && value !== null ? (value as ProvisionReply) : { ok: true };
+  return looseRecordOrUndefined(value) === undefined ? { ok: true } : (value as ProvisionReply);
 }
 
 function moduleOf(value: ProvisionReply): UpdatedModule | undefined {
@@ -238,7 +239,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
             }),
           };
     const depRefresh =
-      typeof value === 'object' && value !== null && 'depRefresh' in value
+      isRecord(value) && 'depRefresh' in value
         ? (value as { depRefresh?: { state: string; reason: string } }).depRefresh
         : undefined;
     changed({ force: true });

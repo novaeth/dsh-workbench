@@ -1,4 +1,5 @@
 import { looseJsonOf } from '@dsh-workbench/shared/host-internal/guards';
+import { isRecord, looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export interface BrowserResultSource {
   readonly stdout: string;
@@ -10,13 +11,14 @@ export function jsonOf(raw: string): Record<string, unknown> | undefined {
 }
 
 function recordsOf(rows: readonly unknown[]): readonly Record<string, unknown>[] {
-  return rows.filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null);
+  return rows.filter((one): one is Record<string, unknown> => isRecord(one));
 }
 
 function rowsIn(value: unknown): readonly Record<string, unknown>[] | undefined {
   if (Array.isArray(value)) return recordsOf(value);
-  if (typeof value === 'object' && value !== null) {
-    const data = (value as Record<string, unknown>)['data'];
+  const box = looseRecordOrUndefined(value);
+  if (box !== undefined) {
+    const data = box['data'];
     if (Array.isArray(data)) return recordsOf(data);
   }
   return undefined;
@@ -31,7 +33,7 @@ export function tabsOf(step: BrowserResultSource): readonly Record<string, unkno
 export function payloadOf(source: string | BrowserResultSource): Record<string, unknown> | undefined {
   if (typeof source === 'string') return jsonOf(source);
   const value = source.value;
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) return value as Record<string, unknown>;
+  if (isRecord(value)) return value as Record<string, unknown>;
   if (typeof value === 'string') return jsonOf(value);
   return jsonOf(source.stdout);
 }

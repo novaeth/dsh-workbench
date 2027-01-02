@@ -27,6 +27,7 @@ import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool
 import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { textOutput } from '../tools/tool-output';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
+import { looseRecordOf } from '@dsh-workbench/shared/host-internal/guards';
 
 export const MARKET_CATEGORIES_OUTPUT = textOutput({
   categories: { type: 'array', items: { type: 'object', additionalProperties: true } },
@@ -251,7 +252,7 @@ export function moduleSupplyApproval(install: boolean) {
 }
 
 export function bundleParse(raw: unknown): Parsed<unknown> {
-  const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const record = looseRecordOf(raw);
   return text(record['spec']) === ''
     ? refuse('缺少 spec（包名，可带版本，如 @scope/module@1.2.3）；也可以是 git 地址 / tarball / 本地绝对路径。')
     : ok(raw);

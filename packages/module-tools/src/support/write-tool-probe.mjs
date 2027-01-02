@@ -1,9 +1,5 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { probeCallOf } from './approval-plan.mjs';
-
-function text(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function parseOutcome(spec, args) {
   if (typeof spec?.parse !== 'function') return { kind: 'refuse', reason: '没有参数解析' };

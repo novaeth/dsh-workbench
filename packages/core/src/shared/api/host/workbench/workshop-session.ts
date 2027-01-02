@@ -4,6 +4,7 @@ import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';
 import { workshopPathOf } from '../diy/diy';
 import { LOG_PREFIX } from '@dsh-workbench/shared/host-internal/text';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 const RETRY_MS = 250;
 const DEADLINE_MS = 15_000;
@@ -60,9 +61,7 @@ function attemptWorkshopSession(
 
 function presetNotReady(error: unknown): boolean {
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    (error as { readonly code?: unknown }).code === 'agent-preset/not-found'
+    isRecord(error) && error['code'] === 'agent-preset/not-found'
   );
 }
 

@@ -25,6 +25,7 @@ import { installError } from './market-install-error';
 import { installAuthGap } from '@dsh-workbench/shared/host-internal/supply';
 import type { ActionProgress, BundleInstallOptions, InstallRunOptions, InstallRunner } from './market-types';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export type { InstallRunOptions, InstallRunner } from './market-types';
 
@@ -36,10 +37,8 @@ export interface InstallRunDeps {
 
 function failureOutputOf(error: unknown): string | undefined {
   if (error instanceof PlanStepError) return error.output;
-  if (typeof error === 'object' && error !== null) {
-    const detail = (error as { readonly detail?: unknown }).detail;
-    if (typeof detail === 'string') return detail;
-  }
+  const detail = looseRecordOrUndefined(error)?.['detail'];
+  if (typeof detail === 'string') return detail;
   return undefined;
 }
 

@@ -2,6 +2,7 @@ import type { LibNeed } from '../../../contract/needs.js';
 import type { LibReader } from '../../../contract/readers/lib.js';
 import type { LibRunner } from '../../../contract/readers/runner.js';
 import { hostLogOf } from '../../../lib/log-line.js';
+import { looseRecordOrUndefined } from '../../../contract/guards.js';
 
 export type LibRuntimes = Readonly<Record<string, LibRunner>>;
 
@@ -42,9 +43,7 @@ export function withLibRunners(
           continue;
         }
         const setter =
-          typeof module === 'object' && module !== null
-            ? (module as Record<string, unknown>)[setterNameOf(runtime)]
-            : undefined;
+          looseRecordOrUndefined(module)?.[setterNameOf(runtime)];
         if (typeof setter !== 'function') {
           warnOnce(
             `${need.name}:${entry}:${runtime}:missing`,

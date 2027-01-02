@@ -1,4 +1,4 @@
-import { messageOf } from '../../../contract/guards.js';
+import { isRecord, messageOf } from '../../../contract/guards.js';
 import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { linkDir, writeJsonFile, writeTextFile } from '../../runtime/fs/fs-write.js';
@@ -139,7 +139,7 @@ function readManifestObject(record: ManifestRecord): Readonly<Record<string, unk
   if (current !== undefined) return current;
   try {
     const parsed: unknown = JSON.parse(record.manifestText);
-    if (typeof parsed === 'object' && parsed !== null) return parsed as Readonly<Record<string, unknown>>;
+    if (isRecord(parsed)) return parsed;
   } catch {
     // 落到下面统一报错
   }

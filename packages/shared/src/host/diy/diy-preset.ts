@@ -1,4 +1,4 @@
-import { text } from '../../contract/guards.js';
+import { isRecord, text } from '../../contract/guards.js';
 import { parse } from 'yaml';
 import type { DshAgentPresetDefinition, DshAgentPresetDocument } from '../../api/dsh.js';
 import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT } from '../../contract/protocol/diy.js';
@@ -68,9 +68,7 @@ export class DiyPresetSourceError extends Error {
 
 type Row = Record<string, unknown>;
 
-function isRow(value: unknown): value is Row {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+
 
 function orderOf(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -81,7 +79,7 @@ function nameOf(sourceId: string): string {
 }
 
 function rowAt(value: unknown, at: string): Row {
-  if (!isRow(value)) throw new DiyPresetSourceError(`${at} 不是插件配置`);
+  if (!isRecord(value)) throw new DiyPresetSourceError(`${at} 不是插件配置`);
   return value;
 }
 
@@ -148,7 +146,7 @@ function usableOf(plugins: unknown): boolean {
   if (!Array.isArray(plugins)) return false;
   const ids = new Set<string>();
   for (const row of plugins) {
-    if (!isRow(row) || typeof row.name !== 'string' || row.name === '') return false;
+    if (!isRecord(row) || typeof row['name'] !== 'string' || row['name'] === '') return false;
     if (typeof row.id !== 'string' || row.id === '') continue;
     if (ids.has(row.id)) return false;
     ids.add(row.id);
@@ -211,7 +209,7 @@ export function diyPresetFrom(
   const skillFilesystem = takeRow(plugins, 'skill-filesystem', sourceId);
   const toolSkill = takeRow(plugins, 'tool-skill', sourceId);
   skillFilesystem.config = {
-    ...(isRow(skillFilesystem.config) ? skillFilesystem.config : {}),
+    ...(isRecord(skillFilesystem.config) ? (skillFilesystem.config as Row) : {}),
     customSkillDirs: [skillsDir],
   };
 

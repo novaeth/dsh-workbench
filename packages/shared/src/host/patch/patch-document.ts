@@ -1,4 +1,4 @@
-import { asRecord } from '../../contract/guards.js';
+import { asRecord, isRecord } from '../../contract/guards.js';
 import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument, type Node, type ParsedNode } from 'yaml';
 
 export interface PatchBlock {
@@ -123,7 +123,7 @@ function rowEntriesOf(record: Readonly<Record<string, unknown>> | undefined): re
 }
 
 function isGuardValue(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && '__jsExpr' in value;
+  return isRecord(value) && '__jsExpr' in value;
 }
 
 function indicatorOffset(token: Node['srcToken'], index: number, fallback: number): number {

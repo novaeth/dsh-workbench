@@ -1,5 +1,6 @@
 import type { RecordExpect } from '@dsh-workbench/shared/host-internal/diy';
 import type { RecordCall, RecordSnapRead } from './diy-record-page-protocol';
+import { isRecord, looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export interface WriteCandidate {
   readonly call: RecordCall;
@@ -60,7 +61,7 @@ const bodyBoxOf = (body: string): Record<string, unknown> | null => {
   if (!trimmed.startsWith('{')) return null;
   try {
     const parsed: unknown = JSON.parse(trimmed);
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+    return isRecord(parsed) ? (parsed as Record<string, unknown>) : null;
   } catch {
     return null;
   }
@@ -183,7 +184,7 @@ export function netFactsOf(
   payload: Record<string, unknown> | undefined,
 ): { readonly ready: boolean; readonly bar: boolean; readonly href: string; readonly title: string } | undefined {
   const box = payload?.['data'];
-  const data = typeof box === 'object' && box !== null ? (box as Record<string, unknown>) : payload;
+  const data = looseRecordOrUndefined(box) ?? payload;
   if (data === undefined || data === null || typeof data['ready'] !== 'boolean') return undefined;
   const text = (key: string): string => (typeof data[key] === 'string' ? String(data[key]) : '');
   return { ready: data['ready'] === true, bar: data['bar'] === true, href: text('href'), title: text('title') };

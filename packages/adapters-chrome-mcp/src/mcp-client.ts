@@ -1,4 +1,5 @@
 import type { ChannelHandle, Seam } from '@dsh-workbench/shared/host';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export interface McpToolInfo {
   readonly name: string;
@@ -106,9 +107,9 @@ export function createMcpClient(options: McpClientOptions): McpClient {
     const error = message['error'];
     if (error !== undefined) {
       const detail =
-        typeof error === 'object' && error !== null
-          ? String((error as Record<string, unknown>)['message'] ?? JSON.stringify(error))
-          : String(error);
+        looseRecordOrUndefined(error) === undefined
+          ? String(error)
+          : String(looseRecordOrUndefined(error)?.['message'] ?? JSON.stringify(error));
       waiting.reject(new Error(detail));
       return;
     }

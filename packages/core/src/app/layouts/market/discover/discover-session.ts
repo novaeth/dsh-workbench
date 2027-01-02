@@ -35,6 +35,7 @@ import type {
   DiscoverSnapshot,
   InstallTarget,
 } from '../discover-session-types';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared';
 
 export type {
   DiscoverIntents,
@@ -350,10 +351,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
     void sendWrite({ action: 'init', id, ref: branch }).then(async (outcome) => {
       if (!outcome.ok) return;
       const value = outcome.value;
-      const record =
-        typeof value === 'object' && value !== null
-          ? (value as Readonly<Record<string, unknown>>)
-          : undefined;
+      const record = looseRecordOrUndefined(value);
       const done = typeof record?.['branch'] === 'string' ? record['branch'] : branch;
       initOpen = false;
       notice = deps.translate()('panels.discover.initDone', { branch: done });

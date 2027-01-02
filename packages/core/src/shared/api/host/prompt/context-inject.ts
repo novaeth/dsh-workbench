@@ -3,6 +3,7 @@ import { encodeRef, scanMarkers, type ContextRef } from '@dsh-workbench/shared/h
 import type { ContextRenderer } from '@dsh-workbench/shared/host-internal/unit';
 import { noticeMessage } from '../unit/notice';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export const CONTEXT_SOURCE_KIND = 'workbench';
 
@@ -81,7 +82,7 @@ export function createContextInjector(options: {
       const refs = collectContextRefs(messages);
       if (refs.length === 0) return undefined;
 
-      const key = typeof agent === 'object' && agent !== null ? (agent as object) : undefined;
+      const key = looseRecordOrUndefined(agent);
       const seen = key === undefined ? undefined : (done.get(key) ?? new Set<string>());
       if (key !== undefined && seen !== undefined) done.set(key, seen);
 

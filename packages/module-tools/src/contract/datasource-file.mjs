@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import {
   callsProblemOf,
   envelopePathOf,
@@ -11,10 +11,6 @@ import { generatedFileOf, stringLiteralOf, stripGenerated } from './generated-fi
 export { readsOf, writesOf };
 
 export const DATASOURCE_FILE = 'src/datasource.ts';
-
-function text(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function expandedResponseOf(response, envelope) {
   if (response === undefined) return response;

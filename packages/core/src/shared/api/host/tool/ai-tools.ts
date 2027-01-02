@@ -2,6 +2,7 @@ import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import type { DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { aiError, type AiToolDefinition } from '@dsh-workbench/shared/host-internal/ai';
 import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
+import { looseRecordOf } from '@dsh-workbench/shared/host-internal/guards';
 
 export interface BridgeTool {
   readonly name: string;
@@ -45,7 +46,7 @@ export function registerBridgeTool(
       render: (_args: unknown, value: unknown) => [{ type: 'text', text: JSON.stringify(value ?? {}) }],
     },
     execute: async (raw: unknown, exec: Partial<Pick<DshToolRunContext, 'signal'>>): Promise<unknown> => {
-      const call = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+      const call = looseRecordOf(raw);
       const toolName = typeof call['tool'] === 'string' ? call['tool'] : '';
       const found = byName.get(toolName);
       if (found === undefined) {

@@ -1,4 +1,5 @@
 import { text as textOf } from '@dsh-workbench/shared/host-internal/guards';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 export { textOf };
 import { type DshHostContext } from '@dsh-workbench/shared/host-internal/dsh';
 import { PLUGIN_ID } from '@dsh-workbench/shared/host-internal/plugin';
@@ -94,8 +95,9 @@ export async function bindCurrentTab(
     return { ok: false, url: '', title: '', reason: step.timedOut ? '没在 30 秒内返回' : step.stderr || step.stdout };
   }
   const error = parsed['error'];
-  if (typeof error === 'object' && error !== null) {
-    const message = textOf((error as Record<string, unknown>)['message']);
+  const record = looseRecordOrUndefined(error);
+  if (record !== undefined) {
+    const message = textOf(record['message']);
     return { ok: false, url: '', title: '', reason: message === '' ? '运行时报了个错' : message };
   }
   return { ok: true, url: textOf(parsed['url']), title: textOf(parsed['title']), reason: '' };

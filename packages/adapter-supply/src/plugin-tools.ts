@@ -6,6 +6,7 @@ import type {
 import type { OpencliSession } from '@dsh-workbench/adapter-runtime';
 import { withApprovalNote } from '@dsh-workbench/shared/host-internal/unit';
 import type { PluginCommand, PluginCommandArg } from './plugin-sites.js';
+import { looseRecordOf } from '@dsh-workbench/shared/host-internal/guards';
 
 const SCHEMA_TYPE: Readonly<Record<string, string>> = {
   int: 'integer',
@@ -82,7 +83,7 @@ export function pluginToolSession(command: PluginCommand): OpencliSession {
 }
 
 function valuesOf(raw: unknown): Readonly<Record<string, unknown>> {
-  return typeof raw === 'object' && raw !== null ? (raw as Readonly<Record<string, unknown>>) : {};
+  return looseRecordOf(raw);
 }
 
 export function pluginToolArgv(command: PluginCommand, raw: unknown): string[] {

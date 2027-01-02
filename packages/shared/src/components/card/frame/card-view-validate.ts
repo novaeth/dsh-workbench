@@ -1,4 +1,4 @@
-import { isRecord } from '../../../contract/guards.js';
+import { isRecord, rawText } from '../../../contract/guards.js';
 import type {
   CardView,
   CardViewAction,
@@ -25,12 +25,8 @@ export function cardViewProblemsOf(value: unknown): readonly string[] {
 type FieldCheck = (value: unknown, path: string, reasons: string[]) => void;
 type CheckTable<T> = Readonly<Record<keyof T & string, FieldCheck>>;
 
-function isText(value: unknown): value is string {
-  return typeof value === 'string' && value !== '';
-}
-
 function requiredText(value: unknown, path: string, reasons: string[]): void {
-  if (!isText(value)) reasons.push(`${path} 必须是非空字符串`);
+  if (rawText(value) === '') reasons.push(`${path} 必须是非空字符串`);
 }
 
 function optionalString(value: unknown, path: string, reasons: string[]): void {
@@ -214,7 +210,7 @@ const CHAT_ACTION_CHECKS: CheckTable<ChatAction> = {
   title: optionalString,
   titleKey: optionalString,
   chip: (value, path, reasons) => {
-    if (!isRecord(value) || !isText(value.kind) || !Array.isArray(value.parts)) {
+    if (!isRecord(value) || rawText(value.kind) === '' || !Array.isArray(value.parts)) {
       reasons.push(`${path} 要有 kind 与 parts`);
       return;
     }
@@ -226,7 +222,7 @@ const CHAT_ACTION_CHECKS: CheckTable<ChatAction> = {
 function checkOptions(value: unknown, path: string, reasons: string[]): void {
   eachArrayItem(value, path, reasons, (option, at) => {
     if (!checkWithTable(OPTION_CHECKS, option, at, reasons)) return;
-    if (!isText(option.labelKey) && !isText(option.label)) {
+    if (rawText(option.labelKey) === '' && rawText(option.label) === '') {
       reasons.push(`${at} 要有 label 或 labelKey`);
     }
   });
@@ -273,7 +269,7 @@ function checkActions(value: unknown, reasons: string[]): void {
       reasons.push(`${at} 必须是对象`);
       return;
     }
-    if (!isText(action.labelKey) && !isText(action.label)) {
+    if (rawText(action.labelKey) === '' && rawText(action.label) === '') {
       reasons.push(`${at} 要有 label 或 labelKey`);
     }
     if (action.kind === 'open-url') {
@@ -315,7 +311,7 @@ const CARD_VIEW_CHECKS: Readonly<Record<keyof CardView, CardViewFieldCheck>> = {
     if (value.version !== 1) reasons.push('CardView.version 必须是 1');
   },
   titleKey: (value, reasons) => {
-    if (!isText(value.titleKey)) reasons.push('titleKey 必须是非空字符串');
+    if (rawText(value.titleKey) === '') reasons.push('titleKey 必须是非空字符串');
   },
   idleKey: (value, reasons) => {
     if (value.idleKey !== undefined && typeof value.idleKey !== 'string') {
@@ -350,7 +346,7 @@ const CARD_VIEW_CHECKS: Readonly<Record<keyof CardView, CardViewFieldCheck>> = {
   },
   customBody: optionalFunctionCheck('customBody', 'customBody 必须是函数'),
   settingsGearKey: (value, reasons) => {
-    if (value.settingsGearKey !== undefined && !isText(value.settingsGearKey)) {
+    if (value.settingsGearKey !== undefined && rawText(value.settingsGearKey) === '') {
       reasons.push('settingsGearKey 必须是非空字符串');
     }
   },

@@ -21,6 +21,7 @@ import { profileDirOf, rosterOf } from '../host/supply/install/installed-module.
 import { declarationRefusalOf, pathDeclarationOf } from '../host/unit/face/local-declaration.js';
 import { PLUGIN_ID } from '../config/constants.js';
 import { createMarkerDataReader } from './data.js';
+import { isRecord } from '../contract/guards.js';
 
 export const FAKE_ADAPTER_MARKER = { adapterSet: 'fake' } as const;
 
@@ -182,9 +183,6 @@ export type FakeAdapterSetOverrides = {
   readonly [K in keyof AdapterSet]?: K extends 'supply' ? FakeSupplyOverride : FakePortOverride<AdapterSet[K]>;
 };
 
-function plainRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function mergeFakeOverrides<T extends object>(
   base: T,
@@ -196,17 +194,17 @@ export function mergeFakeOverrides<T extends object>(
     if (value === undefined) continue;
     const current = out[key];
     const replace = replaceIf?.(key, value) ?? false;
-    if (key === 'supply' && !replace && plainRecord(current) && plainRecord(value)) {
+    if (key === 'supply' && !replace && isRecord(current) && isRecord(value)) {
       const merged = { ...current, ...value };
       for (const side of ['env', 'modules'] as const) {
         const baseSide = current[side];
         const nextSide = value[side];
-        if (plainRecord(baseSide) && plainRecord(nextSide)) merged[side] = { ...baseSide, ...nextSide };
+        if (isRecord(baseSide) && isRecord(nextSide)) merged[side] = { ...baseSide, ...nextSide };
       }
       out[key] = merged;
       continue;
     }
-    out[key] = !replace && plainRecord(current) && plainRecord(value) ? { ...current, ...value } : value;
+    out[key] = !replace && isRecord(current) && isRecord(value) ? { ...current, ...value } : value;
   }
   return out as T;
 }

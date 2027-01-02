@@ -1,5 +1,6 @@
 import type { ToolScopeContext } from '@dsh-workbench/shared/host-internal/unit';
 import { hostLogOf } from '@dsh-workbench/shared/host-internal/text';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export interface ScopedToolRegistry {
   restrict(filter: { readonly allow?: readonly string[]; readonly deny?: readonly string[] }): () => void;
@@ -33,7 +34,7 @@ export interface ToolScope {
 }
 
 function agentOf(value: unknown): ToolScopeAgent | undefined {
-  return typeof value === 'object' && value !== null ? (value as ToolScopeAgent) : undefined;
+  return looseRecordOrUndefined(value) === undefined ? undefined : (value as ToolScopeAgent);
 }
 
 export type PresetReader = (handle: ToolScopeAgent) => string | null;

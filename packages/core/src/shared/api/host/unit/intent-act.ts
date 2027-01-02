@@ -8,6 +8,7 @@ import {
   type NoticeMode,
 } from './notice';
 import type { HeldNotices } from '../diy/held-notices';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 export interface IntentActDeps<TStore, S, I extends string> {
   readonly store: () => TStore | undefined;
@@ -46,7 +47,7 @@ export function intentActOf<I extends string, S extends { readonly sessionId: st
 ): PostResource {
   const now = (): number => deps.now?.() ?? clockNow();
   const thenable = (value: unknown): value is PromiseLike<unknown> =>
-    typeof value === 'object' && value !== null && typeof (value as PromiseLike<unknown>).then === 'function';
+    isRecord(value) && typeof (value as unknown as PromiseLike<unknown>).then === 'function';
   return {
     resource: 'act',
     handle(payload) {

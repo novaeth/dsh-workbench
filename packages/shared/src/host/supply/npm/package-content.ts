@@ -8,6 +8,7 @@ import { parseJsonLoose } from '../../../lib/text.js';
 import { quoteShellArg } from '../../platform/ops/shell-text.js';
 import { splitNpmSpec } from './package-kind.js';
 import { localSpecPathOf } from '../../../lib/install-spec-source.js';
+import { looseRecordOrUndefined } from '../../../contract/guards.js';
 
 function cacheFlag(cacheDir: string | undefined): string {
   return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
@@ -18,7 +19,7 @@ function packedFileFrom(stdout: string, root: string): string | undefined {
   if (Array.isArray(parsed)) {
     const first: unknown = parsed[0];
     const filename =
-      typeof first === 'object' && first !== null ? (first as { filename?: unknown }).filename : undefined;
+      looseRecordOrUndefined(first)?.['filename'];
     if (typeof filename === 'string' && filename.trim() !== '') {
       const at = path.join(root, path.basename(filename.trim()));
       if (fs.existsSync(at)) return at;

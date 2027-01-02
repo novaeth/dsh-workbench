@@ -14,6 +14,7 @@ import {
   type PublishReadinessDeps,
   type PublishVersionFacts,
 } from './publish-version';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export type {
   PublishMarketReadiness,
@@ -63,9 +64,7 @@ export function publishReadinessOf(
   if (name === '' || version === '') return null;
   const publishConfig = record['publishConfig'];
   const registry =
-    typeof publishConfig === 'object' && publishConfig !== null
-      ? (publishConfig as Record<string, unknown>)['registry']
-      : undefined;
+    looseRecordOrUndefined(publishConfig)?.['registry'];
   const askedTarget = (ask.target ?? '').trim();
   const askedSource = (ask.source ?? '').trim();
   const snapshot = resolved.sourcesOf();

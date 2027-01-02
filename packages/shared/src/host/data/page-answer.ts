@@ -1,5 +1,5 @@
 import type { DataError } from '../../contract/readers/data.js';
-import { asRecord } from '../../contract/guards.js';
+import { asRecord, rawText } from '../../contract/guards.js';
 import { pageFailureOf } from './page-code.js';
 import { PAGE_FIELD, PAGE_SUCCESS_KEYS } from './page-probe-protocol.js';
 
@@ -13,7 +13,8 @@ export type PageAnswer =
     };
 
 function nonEmptyOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
+  const raw = rawText(value);
+  return raw === '' ? undefined : raw;
 }
 
 

@@ -9,6 +9,7 @@ import {
   type Faults,
   type World,
 } from '@dsh-workbench/testkit';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 import { isTerminalActivityStatus } from '@dsh-workbench/shared/host-internal/supply';
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
@@ -122,7 +123,7 @@ async function jsonBodyOf(req: DshRequest | undefined): Promise<Record<string, u
   if (text === '') return undefined;
   try {
     const parsed = JSON.parse(text) as unknown;
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined;
+    return looseRecordOrUndefined(parsed);
   } catch (error) {
     console.warn('[fixture] 写请求体不是 JSON', error);
     return undefined;
@@ -384,7 +385,7 @@ export function createFixtureHost(
         sendJson(res, mode.status ?? 200, { ok: true, route, ...body });
         return;
       }
-      sendJson(res, mode.status ?? 200, typeof mode.body === 'object' && mode.body !== null ? mode.body : { ok: true, route });
+      sendJson(res, mode.status ?? 200, looseRecordOrUndefined(mode.body) === undefined ? { ok: true, route } : mode.body);
       return;
     }
     if (mode.kind === 'live') {
@@ -554,8 +555,9 @@ export function createFixtureHost(
         sendJson(res, 400, { ok: false, error: { code: 'invalid-json', message: '请求体不是 JSON' } });
         return;
       }
-      const id = parsed !== null && typeof parsed === 'object' ? (parsed as { scene?: unknown }).scene : undefined;
-      const quiet = parsed !== null && typeof parsed === 'object' && (parsed as { quiet?: unknown }).quiet === true;
+      const box = looseRecordOrUndefined(parsed);
+      const id = box?.['scene'];
+      const quiet = box?.['quiet'] === true;
       const faults = faultsOf(parsed);
       if (typeof id !== 'string') {
         sendJson(res, 400, { ok: false, error: { code: 'invalid-scene', message: '缺 scene' } });

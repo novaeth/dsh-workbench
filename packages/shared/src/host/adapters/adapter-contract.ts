@@ -1,4 +1,4 @@
-import { messageOf } from '../../contract/guards.js';
+import { messageOf, text } from '../../contract/guards.js';
 import type { DshHostContext } from '../../api/dsh.js';
 import type { AdapterSet } from './adapters.js';
 import { validateAdapterSet } from './adapter-set.js';
@@ -12,10 +12,6 @@ import {
   RUNTIME_STATUS_SOURCES,
   requiredAdapterMethodsOf,
 } from './adapter-shape.js';
-
-function isNonEmptyString(value: unknown): boolean {
-  return typeof value === 'string' && value.trim() !== '';
-}
 
 export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): readonly string[] {
   const gaps: string[] = [];
@@ -65,7 +61,7 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
       for (const kind of BROWSER_TOOL_KINDS) {
         const face = faces.find((one) => one.kind === kind);
         if (face === undefined) gaps.push(`browserBridge.tools() 缺 ${kind} 的参数说明`);
-        else if (!isNonEmptyString(face.argsHelp)) {
+        else if (text(face.argsHelp) === '') {
           gaps.push(`browserBridge.tools() 的 ${kind} 没有参数说明`);
         }
       }
@@ -74,17 +70,17 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
 
   if (typeof set.runtime.profile === 'function') {
     const profile = set.runtime.profile(ctx);
-    if (!isNonEmptyString(profile?.label)) gaps.push('runtime.profile().label 不是非空字符串');
+    if (text(profile?.label) === '') gaps.push('runtime.profile().label 不是非空字符串');
     for (const key of PROFILE_TERM_KEYS) {
-      const text = profile?.terms?.[key];
-      if (!isNonEmptyString(text?.zh) || !isNonEmptyString(text?.en)) {
+      const term = profile?.terms?.[key];
+      if (text(term?.zh) === '' || text(term?.en) === '') {
         gaps.push(`runtime.profile().terms.${key} 要给 zh / en 两份非空文案`);
       }
     }
-    if (!isNonEmptyString(profile?.installHint?.zh) || !isNonEmptyString(profile?.installHint?.en)) {
+    if (text(profile?.installHint?.zh) === '' || text(profile?.installHint?.en) === '') {
       gaps.push('runtime.profile().installHint 要给 zh / en 两份非空文案');
     }
-    if (profile?.brandIcon !== undefined && !isNonEmptyString(profile.brandIcon)) {
+    if (profile?.brandIcon !== undefined && text(profile.brandIcon) === '') {
       gaps.push('runtime.profile().brandIcon 给了但不是非空字符串');
     }
   }
@@ -92,16 +88,16 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   if (typeof set.runtime.commandSurface === 'function') {
     const surface = set.runtime.commandSurface(ctx);
     if (surface !== undefined) {
-      if (!isNonEmptyString(surface.name)) gaps.push('runtime.commandSurface().name 不是非空字符串');
-      if (!isNonEmptyString(surface.pluginPrefix)) {
+      if (text(surface.name) === '') gaps.push('runtime.commandSurface().name 不是非空字符串');
+      if (text(surface.pluginPrefix) === '') {
         gaps.push('runtime.commandSurface().pluginPrefix 不是非空字符串');
       }
       if (typeof surface.invoke !== 'function') gaps.push('runtime.commandSurface().invoke 不是函数');
-      else if (!isNonEmptyString(surface.invoke('site', 'command'))) {
+      else if (text(surface.invoke('site', 'command')) === '') {
         gaps.push('runtime.commandSurface().invoke(site, command) 拼不出非空命令行');
       }
       if (typeof surface.help !== 'function') gaps.push('runtime.commandSurface().help 不是函数');
-      else if (!isNonEmptyString(surface.help('site'))) {
+      else if (text(surface.help('site')) === '') {
         gaps.push('runtime.commandSurface().help(site) 拼不出非空提示');
       }
     }
@@ -110,12 +106,12 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   const health = set.runtime.health(ctx);
   const commands = set.runtime.commands(ctx);
   for (const [name, status] of Object.entries(health)) {
-    if (!isNonEmptyString(status?.command)) gaps.push(`health['${name}'].command 不是非空字符串`);
+    if (text(status?.command) === '') gaps.push(`health['${name}'].command 不是非空字符串`);
     if (!RUNTIME_STATUS_SOURCES.includes(status?.source)) gaps.push(`health['${name}'].source 不是已知来源`);
   }
   for (const name of Object.keys(commands)) {
     if (health[name] === undefined) gaps.push(`commands 里的 ${name} 在 health 里没有对应条目`);
-    else if (!isNonEmptyString(commands[name])) gaps.push(`commands['${name}'] 不是非空字符串`);
+    else if (text(commands[name]) === '') gaps.push(`commands['${name}'] 不是非空字符串`);
   }
 
   for (const method of requiredAdapterMethodsOf('data', set.apiVersion)) {
@@ -125,10 +121,10 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   }
 
   const modules = set.supply.modules;
-  if (!isNonEmptyString(modules.isolatedRoot())) gaps.push('supply.modules.isolatedRoot() 不是非空字符串');
+  if (text(modules.isolatedRoot()) === '') gaps.push('supply.modules.isolatedRoot() 不是非空字符串');
   for (const method of MODULE_TEXT_METHODS) {
     const given = modules[method];
-    if (given === undefined || isNonEmptyString(given())) continue;
+    if (given === undefined || text(given()) !== '') continue;
     gaps.push(
       method === 'runtimeInstallCommand'
         ? `supply.modules.${method}() 给了但不是非空字符串`

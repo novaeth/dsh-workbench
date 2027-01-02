@@ -1,4 +1,4 @@
-import { messageOf, text } from '../../contract/guards.js';
+import { looseRecordOf, messageOf, text } from '../../contract/guards.js';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { workbenchRootOf } from '../data/data-root.js';
@@ -105,10 +105,10 @@ export async function profileCreateApply(
   deps: ProfileCreateDeps,
   payload: unknown,
 ): Promise<ProfileCreateApplyReply> {
-  const body = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
+  const body = looseRecordOf(payload);
   const profile = text(body['profile']).trim();
   const source = text(body['source']).trim();
-  const copy = typeof body['copy'] === 'object' && body['copy'] !== null ? (body['copy'] as Record<string, unknown>) : {};
+  const copy = looseRecordOf(body['copy']);
   const flags = {
     settings: copy['settings'] === true,
   };

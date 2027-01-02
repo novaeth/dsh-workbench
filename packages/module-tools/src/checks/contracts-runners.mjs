@@ -1,4 +1,4 @@
-import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -48,10 +48,6 @@ const OPENCLI_NPM_PACKAGE = '@jackwener/opencli';
 
 const OPENCLI_CATALOG_ENV = 'DSH_WB_OPENCLI_CATALOG';
 
-
-function text(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 async function unitFaceOf(dir, name, problems) {
   const entry = join(dir, 'dist/host.js');

@@ -1,7 +1,8 @@
-import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
+import { looseRecordOrUndefined, rawText } from '@dsh-workbench/shared/host-internal/guards';
 
 function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
+  const raw = rawText(value);
+  return raw === '' ? undefined : raw;
 }
 
 function numberOrNullOf(value: unknown): number | null | undefined {

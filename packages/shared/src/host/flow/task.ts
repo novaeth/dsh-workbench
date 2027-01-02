@@ -7,15 +7,14 @@ import type {
   LongTaskStageContext,
   LongTaskTreeRegistry,
 } from '../../contract/long-task/tree.js';
+import { looseRecordOrUndefined } from '../../contract/guards.js';
 
 interface FlowPayload {
   readonly input?: unknown;
 }
 
 function payloadOf(value: unknown): FlowPayload {
-  return typeof value === 'object' && value !== null
-    ? (value as FlowPayload)
-    : {};
+  return looseRecordOrUndefined(value) === undefined ? {} : (value as FlowPayload);
 }
 
 

@@ -39,6 +39,7 @@ import {
   LONG_TASKS_LIST_TOOL,
   PANELS_LIST_TOOL,
 } from '../../unit';
+import { looseRecordOf, looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 export { DIY_DEBUG_FACT, DIY_RECORD_FACT, PANELS_FACT };
 
@@ -78,15 +79,14 @@ export function panelsHandoffEntry(target: { readonly path?: string | undefined 
 }
 
 function listedRunUnits(result: unknown): readonly string[] {
-  const outer = typeof result === 'object' && result !== null ? (result as Record<string, unknown>) : {};
+  const outer = looseRecordOf(result);
   const unwrapped = outer['value'];
-  const inner =
-    typeof unwrapped === 'object' && unwrapped !== null ? (unwrapped as Record<string, unknown>) : outer;
+  const inner = looseRecordOrUndefined(unwrapped) ?? outer;
   const runs = inner['runs'];
   if (!Array.isArray(runs)) return [];
   const units = new Set<string>();
   for (const row of runs) {
-    const unit = typeof row === 'object' && row !== null ? (row as { unit?: unknown }).unit : undefined;
+    const unit = looseRecordOrUndefined(row)?.['unit'];
     if (typeof unit === 'string' && unit !== '') units.add(unit);
   }
   return [...units];

@@ -1,5 +1,5 @@
 import { looseJsonOf } from '../../lib/loose-json.js';
-import { messageOf } from '../../contract/guards.js';
+import { isRecord, messageOf } from '../../contract/guards.js';
 import type { AiAdapter, AiAgentResult, AiPart } from './adapter.js';
 import { partsOf } from './parts.js';
 import { problemsOf } from './schema.js';
@@ -57,7 +57,7 @@ function timedOutOf(error: unknown, signal: AbortSignal | undefined): boolean {
   const name = error instanceof Error ? error.name : '';
   if (name === 'TimeoutError') return true;
   const reason = signal?.reason;
-  return typeof reason === 'object' && reason !== null && (reason as { name?: string }).name === 'TimeoutError';
+  return isRecord(reason) && reason['name'] === 'TimeoutError';
 }
 
 function abortedOf(request: AiRequest, error: unknown, signal: AbortSignal | undefined): never {

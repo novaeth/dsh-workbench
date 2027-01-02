@@ -1,4 +1,5 @@
 import { singleLineTextOf } from '@dsh-workbench/shared';
+import { rawText } from '@dsh-workbench/shared';
 
 export type PublishPreviewFieldKey =
   | 'unit'
@@ -49,10 +50,6 @@ export const PUBLISH_PREVIEW_FIELDS: readonly PublishPreviewFieldSpec[] = [
   { key: 'source', arg: 'source', param: 'source', normalize: 'text', omit: 'empty', inKey: true },
 ];
 
-function rawOf(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function depValueOf(field: PublishPreviewFieldSpec, deps: PublishPreviewDeps): string | undefined {
   if (field.key === 'workspace') return deps.workspace;
   if (field.key === 'session') return deps.session;
@@ -61,7 +58,7 @@ function depValueOf(field: PublishPreviewFieldSpec, deps: PublishPreviewDeps): s
 
 function argValueOf(field: PublishPreviewFieldSpec, args: Readonly<Record<string, unknown>>): string {
   const raw = field.arg === undefined ? undefined : args[field.arg];
-  return field.normalize === 'text' ? singleLineTextOf(raw) : rawOf(raw);
+  return field.normalize === 'text' ? singleLineTextOf(raw) : rawText(raw);
 }
 
 export function publishPreviewInputOf(

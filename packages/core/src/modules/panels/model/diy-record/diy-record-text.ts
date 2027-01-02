@@ -9,6 +9,7 @@ import type {
 } from '@dsh-workbench/shared/host-internal/diy';
 import { stepGuidanceOf } from '../flow/step-guidance';
 import { PHASE_WORD } from '@/shared/api/host/diy-recon/diy-record-act';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 import {
   DIY_RECORD_PREPARE_TOOL,
@@ -87,7 +88,7 @@ export function recordRefusalText(code: RecordRefusal, held?: RecordState): stri
 export function recordOpenGapsOf(values: Readonly<Record<string, unknown>>): readonly string[] {
   if (values['supplement'] !== undefined) return [];
   const scan = values['scan'];
-  const gaps = typeof scan === 'object' && scan !== null ? (scan as Record<string, unknown>)['gaps'] : undefined;
+  const gaps = looseRecordOrUndefined(scan)?.['gaps'];
   return Array.isArray(gaps) ? gaps.filter((one): one is string => typeof one === 'string') : [];
 }
 

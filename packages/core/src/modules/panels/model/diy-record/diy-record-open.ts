@@ -6,6 +6,7 @@ import { runForegroundStep } from '../diy-browser/diy-browser';
 import { OPEN_TIMEOUT_MS, SETTLE_MS, releaseQuietly, type RecordRelease } from './diy-record';
 import { RECORD_ARM_BAR_SCRIPT } from './diy-record-bar-scripts';
 import { pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
+import { rawText } from '@dsh-workbench/shared/host-internal/guards';
 
 export function samePageOf(here: string, want: string): boolean {
   const norm = (one: string): string => one.replace(/[?#].*$/, '').replace(/\/+$/, '');
@@ -126,11 +127,8 @@ async function tabIdAtOf(input: OpenRecordInput, url: string): Promise<string | 
   const step = await actBrowser(input.wire, input.session, { op: { kind: 'tabs' } });
   if (!step.ok) return undefined;
   const list = tabsOf(step);
-  const hit = list?.find((one) => samePageOf(textIn(one['url']), url));
-  const tab = hit === undefined ? undefined : textIn(hit['page']);
+  const hit = list?.find((one) => samePageOf(rawText(one['url']), url));
+  const tab = hit === undefined ? undefined : rawText(hit['page']);
   return tab === '' ? undefined : tab;
 }
 
-function textIn(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}

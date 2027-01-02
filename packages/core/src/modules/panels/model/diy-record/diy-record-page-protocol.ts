@@ -1,3 +1,4 @@
+import { rawText } from '@dsh-workbench/shared/host-internal/guards';
 export const RECORD_KEY = '__dshDiyRecord';
 export const RECORD_KEEP_KEY = '__dshDiyRecordKeep';
 export const RECORD_OFF_KEY = '__dshDiyRecordOff';
@@ -80,7 +81,7 @@ export interface RecordSnapRead {
 
 type RawBox = Record<string, unknown>;
 
-const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
+const textOf = rawText;
 const numberOr = (value: unknown, fallback: number): number => (typeof value === 'number' ? value : fallback);
 
 const recordCallsOf = (value: unknown): RecordCall[] => {

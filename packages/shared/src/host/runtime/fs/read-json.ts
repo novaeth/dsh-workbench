@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { looseRecordOrUndefined } from '../../../contract/guards.js';
 
 export type JsonRead = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: unknown };
 
@@ -17,5 +18,5 @@ export function readJsonValue(file: string | URL): unknown {
 
 export function readJsonObject(file: string | URL): Readonly<Record<string, unknown>> | undefined {
   const raw = readJsonValue(file);
-  return typeof raw === 'object' && raw !== null ? (raw as Readonly<Record<string, unknown>>) : undefined;
+  return looseRecordOrUndefined(raw);
 }

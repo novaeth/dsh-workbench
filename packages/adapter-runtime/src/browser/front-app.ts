@@ -11,6 +11,7 @@ import {
 } from '@dsh-workbench/shared/host-internal/platform';
 import { noWrite } from '@dsh-workbench/shared/host-internal/seam';
 import { backgroundLine, opencliResultOf, opencliRuntimeOf, sessionDialectOf } from '../cli/index.js';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 
 const TIMEOUT_MS = 5000;
 
@@ -82,7 +83,7 @@ export function createFrontApp(): FrontApp {
     if (result === undefined || result.timedOut || result.exitCode !== 0) return undefined;
     try {
       const data = opencliResultOf(result.stdout);
-      return typeof data === 'object' && data !== null ? data : undefined;
+      return looseRecordOrUndefined(data);
     } catch {
       return undefined;
     }

@@ -1,5 +1,5 @@
 import { localizedStrictOf } from '../../../lib/localized.js';
-import { messageOf } from '../../../contract/guards.js';
+import { looseRecordOrUndefined, messageOf } from '../../../contract/guards.js';
 export {
   APPROVAL_DETAIL_LIMIT,
   APPROVAL_FALLBACK_LIMIT,
@@ -71,7 +71,7 @@ function oneLine(text: string): string {
 function approvalNoteOf(call: ApprovalCall): string | undefined {
   const raw = call.arguments;
   const value =
-    typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)[APPROVAL_NOTE_ARG] : undefined;
+    looseRecordOrUndefined(raw)?.[APPROVAL_NOTE_ARG];
   if (typeof value !== 'string') return undefined;
   const line = oneLine(value);
   if (line === '') return undefined;

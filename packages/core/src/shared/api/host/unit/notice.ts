@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { HeldNotices, NoticeMessage, NoticeSource } from '../diy/held-notices';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 export type { NoticeMessage } from '../diy/held-notices';
 
@@ -22,9 +23,8 @@ export function isNoticeMessage(value: unknown): value is NoticeMessage {
     one.role === 'user' &&
     typeof one.id === 'string' &&
     Array.isArray(one.content) &&
-    typeof source === 'object' &&
-    source !== null &&
-    typeof source.kind === 'string'
+    isRecord(source) &&
+    typeof source['kind'] === 'string'
   );
 }
 

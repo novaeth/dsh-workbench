@@ -29,6 +29,7 @@ import {
   workbenchPanelRow,
 } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from './tool-descriptor';
+import { isRecord } from '@dsh-workbench/shared/host-internal/guards';
 
 const MACHINE_LABEL = '机器级默认值（尚未配置过的工作区默认启用以下模块）：';
 
@@ -298,9 +299,7 @@ export const panelToolDescriptors: readonly PanelsToolDescriptor<PanelToolRuntim
       const id = idOf(raw) ?? '';
       const scope = scopeOf(raw);
       const workspace = await effectiveWorkspaceOf(ctx, exec);
-      const index = typeof raw === 'object' && raw !== null && typeof (raw as { index?: unknown }).index === 'number'
-        ? ((raw as { index: number }).index)
-        : 0;
+      const index = isRecord(raw) && typeof raw['index'] === 'number' ? raw['index'] : 0;
       const units = panels.move(id, index, workspace, scope);
       const text =
         scope === 'machine'

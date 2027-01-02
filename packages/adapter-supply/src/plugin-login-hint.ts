@@ -1,10 +1,9 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
 const NOT_LOGGED_IN = /未登录|请先登录|not logged in/i;
 
 function propertyOf(error: unknown, key: string): unknown {
-  return typeof error === 'object' && error !== null
-    ? (error as Readonly<Record<string, unknown>>)[key]
-    : undefined;
+  return looseRecordOrUndefined(error)?.[key];
 }
 
 function helpUrlOfError(error: unknown): string | undefined {

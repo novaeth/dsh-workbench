@@ -1,6 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared';
 import type { PanelsPayload } from '@dsh-workbench/shared/contract/protocol/panels';
 import { createLifetime, createListeners } from '@/kernel/client/store-kit';
+import { looseRecordOrUndefined } from '@dsh-workbench/shared';
 
 export type PanelBoardView = Omit<PanelsPayload, 'ok'>;
 
@@ -118,9 +119,9 @@ export function createPanelBoardStore(deps: PanelBoardStoreDeps): PanelBoardStor
             : [],
           own: response.own === true,
           changed:
-            typeof response.changed === 'object' && response.changed !== null
-              ? (response.changed as PanelBoardView['changed'])
-              : {},
+            looseRecordOrUndefined(response.changed) === undefined
+              ? {}
+              : (response.changed as PanelBoardView['changed']),
         };
         hasBoard = true;
         publish();

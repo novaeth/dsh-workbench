@@ -5,7 +5,7 @@ import type {
   PublishAcceptance,
 } from '../../../contract/protocol/market-index.js';
 import { uniqueTrimmedStringsOf } from '../../../lib/text.js';
-import { recordOf } from '../../../contract/guards.js';
+import { isRecord, recordOf } from '../../../contract/guards.js';
 
 export interface AuthorParts {
   readonly name: string;
@@ -102,7 +102,7 @@ export function acceptanceOfDesign(design: unknown): AcceptanceCounts {
   const record = recordOf(design);
   const rows = Array.isArray(record['acceptance']) ? record['acceptance'] : [];
   const checked = rows.filter(
-    (one) => typeof one === 'object' && one !== null && (one as Readonly<Record<string, unknown>>)['checked'] === true,
+    (one) => isRecord(one) && one['checked'] === true,
   ).length;
   const acceptedAt = typeof record['acceptedAt'] === 'string' ? record['acceptedAt'] : undefined;
   return { total: rows.length, checked, ...(acceptedAt === undefined ? {} : { acceptedAt }) };

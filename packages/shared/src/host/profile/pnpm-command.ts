@@ -7,6 +7,7 @@ import { readJsonObject } from '../runtime/fs/read-json.js';
 import { runtimeNodePath } from '../runtime/desktop-runtime.js';
 import { majorOf } from '../runtime/version/version.js';
 import { quoteShellArg } from '../platform/ops/shell-text.js';
+import { looseRecordOf } from '../../contract/guards.js';
 
 export interface PnpmCommand {
   readonly command: string;
@@ -18,7 +19,7 @@ function modulesOf(profileDir: string): Readonly<Record<string, unknown>> {
   try {
     const raw = readFileSync(join(profileDir, 'node_modules', '.modules.yaml'), 'utf8');
     const modules = parse(raw) as unknown;
-    return typeof modules === 'object' && modules !== null ? (modules as Record<string, unknown>) : {};
+    return looseRecordOf(modules);
   } catch {
     return {};
   }

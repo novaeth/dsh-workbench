@@ -5,10 +5,7 @@ import {
   APPROVAL_QUESTION_LIMIT,
 } from '@dsh-workbench/shared/host-internal/unit';
 import { APPROVAL_PLAN_FIELD_SHAPES, APPROVAL_PLAN_LINES_MAX, isApprovalPlanPlaceholder } from '@dsh-workbench/shared/host-internal/flow';
-
-function text(value) {
-  return typeof value === 'string' ? value.trim() : '';
-}
+import { text } from '@dsh-workbench/shared/host-internal/guards';
 
 export const HEAD_BUDGETS = {
   detail: APPROVAL_DETAIL_LIMIT,

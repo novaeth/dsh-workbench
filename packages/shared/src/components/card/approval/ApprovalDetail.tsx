@@ -8,6 +8,7 @@ import { ApprovalPlan, type ApprovalPlanRow } from './ApprovalPlan.js';
 import { CardBoundary } from '../frame/CardBoundary.js';
 import { logLineOf } from '../../../lib/log-line.js';
 import './ApprovalDetail.css';
+import { looseRecordOf } from '../../../contract/guards.js';
 
 interface ToolCallRoot {
   readonly callId?: string;
@@ -65,7 +66,7 @@ function callOf(snapshot: ChatSnapshot, callId: string | undefined): { name?: st
 function parseArgs(raw: string): Readonly<Record<string, unknown>> {
   try {
     const parsed: unknown = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
+    return looseRecordOf(parsed);
   } catch {
     return {};
   }
