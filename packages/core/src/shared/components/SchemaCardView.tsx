@@ -13,6 +13,7 @@ import type {
 } from '@dsh-workbench/shared';
 import {
   ActivityBlock,
+  CARD_VIEW_SECTION_NAMES,
   ActivityLine,
   Card,
   CardHead,
@@ -226,7 +227,7 @@ function sectionsOf(
   const push = (key: string, node: ReactNode | undefined): void => {
     if (node !== undefined) nodes.push(h(Fragment, { key }, node));
   };
-  for (const key of sections.order ?? ['metrics', 'rows', 'activity']) {
+  for (const key of sections.order ?? CARD_VIEW_SECTION_NAMES) {
     if (key === 'metrics') {
       const metrics = sections.metrics?.(model, t);
       if (metrics !== undefined && metrics.length > 0) push('metrics', metricsOf(metrics, t, onRefresh));

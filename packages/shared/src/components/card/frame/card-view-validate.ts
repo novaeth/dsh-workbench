@@ -1,14 +1,16 @@
 import { isRecord, rawText } from '../../../contract/guards.js';
-import type {
-  CardView,
-  CardViewAction,
-  CardViewActionBase,
-  CardViewRead,
-  CardViewSections,
-  CardViewSettingField,
-  CardViewSettingLoad,
-  CardViewSettingOption,
-  CardViewSettings,
+import {
+  CARD_VIEW_SECTION_NAMES,
+  type CardView,
+  type CardViewAction,
+  type CardViewActionBase,
+  type CardViewRead,
+  type CardViewSectionName,
+  type CardViewSections,
+  type CardViewSettingField,
+  type CardViewSettingLoad,
+  type CardViewSettingOption,
+  type CardViewSettings,
 } from './board-module.js';
 
 /**
@@ -94,9 +96,6 @@ const READ_CHECKS: CheckTable<CardViewRead<unknown>> = {
   map: requiredFunction,
 };
 
-const SECTION_NAMES = ['metrics', 'rows', 'activity'] as const;
-type SectionName = (typeof SECTION_NAMES)[number];
-
 const SECTION_CHECKS: CheckTable<CardViewSections<unknown>> = {
   order: (value, path, reasons) => {
     if (value === undefined) return;
@@ -104,10 +103,11 @@ const SECTION_CHECKS: CheckTable<CardViewSections<unknown>> = {
       reasons.push(`${path} 必须是数组`);
     } else if (
       value.some(
-        (name) => typeof name !== 'string' || !SECTION_NAMES.includes(name as SectionName),
+        (name) =>
+          typeof name !== 'string' || !CARD_VIEW_SECTION_NAMES.includes(name as CardViewSectionName),
       )
     ) {
-      reasons.push(`${path} 只认 metrics / rows / activity`);
+      reasons.push(`${path} 只认 ${CARD_VIEW_SECTION_NAMES.join(' / ')}`);
     }
   },
   frame: optionalBoolean,

@@ -180,10 +180,17 @@ export interface CardViewActivity {
 }
 
 /**
+ * schema 卡的 section 名单，也是默认渲染顺序。
+ */
+export const CARD_VIEW_SECTION_NAMES = ['metrics', 'rows', 'activity'] as const;
+
+export type CardViewSectionName = (typeof CARD_VIEW_SECTION_NAMES)[number];
+
+/**
  * schema 卡的通用 section：模块从模型里取出外壳能画的行，外壳负责排版与状态点。
  */
 export interface CardViewSections<Model> {
-  order?: readonly ('rows' | 'metrics' | 'activity')[] | undefined;
+  order?: readonly CardViewSectionName[] | undefined;
   frame?: boolean | undefined;
   metrics?(model: Model, t: Translate): readonly CardViewMetric[] | undefined;
   rows?(model: Model, t: Translate): readonly CardViewRow[] | undefined;
