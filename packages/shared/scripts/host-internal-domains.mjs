@@ -46,6 +46,7 @@ lib/market-source-capabilities.js sourceCapabilitiesOf
 lib/market-status.js marketStatus
 lib/registry-address.js normalizeRegistry registryAddressOf sameRegistry
 [text]
+lib/text.js escapeRegExp
 lib/localized.js localizedStrictOf
 lib/log-line.js LOG_PREFIX HostLog HostLogSink HostLogSource hostLogOf logLineOf
 lib/progress-category.js progressCategoryOf

@@ -1,3 +1,5 @@
+import { escapeRegExp } from './text.js';
+
 export interface SlotShape {
   readonly kind: string;
   readonly scope: string;
@@ -80,7 +82,7 @@ function childrenAfter(source: string, at: number, span = 600): Record<string, S
 }
 
 export function parseSidebarContract(source: string, owner = 'sidebar'): SidebarContract | null {
-  const escapedOwner = owner.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const escapedOwner = escapeRegExp(owner);
   const root = new RegExp(`name\\s*:\\s*['"]${escapedOwner}['"]\\s*,`, 'u').exec(source);
   if (root === null) return null;
   const children = /children\s*:\s*\{/u.exec(source.slice(root.index, root.index + 400));

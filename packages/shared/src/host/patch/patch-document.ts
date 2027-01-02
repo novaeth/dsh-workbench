@@ -1,4 +1,5 @@
 import { asRecord, isRecord } from '../../contract/guards.js';
+import { escapeRegExp } from '../../lib/text.js';
 import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument, type Node, type ParsedNode } from 'yaml';
 
 export interface PatchBlock {
@@ -439,7 +440,7 @@ export function readPatchDocument(text: string): PatchDocumentRead {
 
 export function withBlockDisabled(source: string, id: string, disabled: boolean): string {
   const lines = source.split('\n');
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = escapeRegExp(id);
   const startPattern = new RegExp(`^- id:[ \\t]*(?:"${escaped}"|${escaped})[ \\t]*(?:#.*)?\\r?$`);
   const from = lines.findIndex((line) => startPattern.test(line));
   if (from < 0) {

@@ -1,3 +1,12 @@
+/**
+ * 把一段字面文字转义成可直接拼进正则的片段。
+ * @param value - 原文。
+ * @returns 正则元字符前加反斜杠后的文本。
+ */
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function candidateStarts(raw: string): number[] {
   const starts: number[] = [];
   for (let index = 0; index < raw.length; index += 1) {

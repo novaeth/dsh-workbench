@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { escapeRegExp } from '@dsh-workbench/shared/host-internal/text';
 import { dirname, join } from 'node:path';
 import { depthOf } from '../diy/diy-lines';
 
@@ -115,7 +116,7 @@ export function typeNameIn(text: string): string | null {
 }
 
 export function declaredTypeIn(text: string, name: string): string | null {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = escapeRegExp(name);
   const pattern = new RegExp(
     `\\b(?:function|const|let|var)\\s+${escaped}\\b[\\s\\S]{0,600}?(?:\\bprops\\??\\s*:|\\boptions\\??\\s*:|\\}\\s*:)\\s*([A-Z][A-Za-z0-9_]*)`,
   );

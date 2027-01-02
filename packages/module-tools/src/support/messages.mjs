@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { messagesProblemsOf as validateMessages, messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { escapeRegExp } from '@dsh-workbench/shared/host-internal/text';
 import { loadRegisteredClientFace } from './client-face.mjs';
 import { join } from 'node:path';
 
 const MESSAGE_FILES = ['src/messages.ts', 'src/messages.tsx', 'src/messages.mjs', 'src/messages.js'];
 
 function titleIn(segment, key) {
-  const quoted = `['"\`]${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`;
+  const quoted = `['"\`]${escapeRegExp(key)}['"\`]`;
   const match = new RegExp(`${quoted}\\s*:\\s*['"\`]([^'"\`]*)['"\`]`).exec(segment);
   return match === null ? '' : match[1].trim();
 }

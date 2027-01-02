@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerpt, parseJsonLoose } from '../text.js';
+import { escapeRegExp, excerpt, parseJsonLoose } from '../text.js';
 
 describe('parseJsonLoose', () => {
   it('干净 JSON 直接解析', () => {
@@ -42,6 +42,15 @@ describe('parseJsonLoose', () => {
     expect(parseJsonLoose('')).toBeUndefined();
     expect(parseJsonLoose('not json at all')).toBeUndefined();
     expect(parseJsonLoose('[1,2')).toBeUndefined();
+  });
+});
+
+describe('escapeRegExp', () => {
+  it('正则元字符全部转义，普通文本原样', () => {
+    expect(escapeRegExp('a.b+c(d)[e]{f}^g$h|i\\j')).toBe('a\\.b\\+c\\(d\\)\\[e\\]\\{f\\}\\^g\\$h\\|i\\\\j');
+    expect(escapeRegExp('sidebar.panellist')).toBe('sidebar\\.panellist');
+    expect(new RegExp(escapeRegExp('a.b')).test('a.b')).toBe(true);
+    expect(new RegExp(escapeRegExp('a.b')).test('axb')).toBe(false);
   });
 });
 
