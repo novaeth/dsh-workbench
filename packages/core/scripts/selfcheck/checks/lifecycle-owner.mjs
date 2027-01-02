@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import ts from 'typescript';
-import { relative } from 'node:path';
-import { REPO, SHARED_SRC, SRC, exemptionProblemsOf, reportFindings, walk } from '../lib.mjs';
+import { REPO, exemptionProblemsOf, gateSourceFace, reportFindings } from '../lib.mjs';
 
 const TITLE = '★ 一次性生命周期与最新票守卫只走共享 createLifetime / onceOf（不得再手写生命周期旗标）';
 
@@ -26,24 +26,14 @@ const EXEMPTIONS = [
 const FLAGS = new Set(['disposed', 'started', 'stopped', 'cancelled', 'closed', 'finished', 'alive']);
 
 function sourceFiles() {
-  const out = [];
-  for (const root of [SRC, SHARED_SRC]) {
-    if (!existsSync(root)) continue;
-    for (const file of walk(root)) {
-      if (!/\.(?:ts|tsx)$/.test(file)) continue;
-      const normalized = file.split('\\').join('/');
-      if (normalized.includes('/__tests__/') || normalized.includes('/testing/')) continue;
-      out.push(file);
-    }
-  }
-  return out;
+  return gateSourceFace().filter((rel) => /\.(?:ts|tsx)$/.test(rel) && !rel.includes('/testing/'));
 }
 
-function findings() {
+export function findings() {
   const out = [];
   const flags = [];
-  for (const file of sourceFiles()) {
-    const rel = relative(REPO, file).split('\\').join('/');
+  for (const rel of sourceFiles()) {
+    const file = join(REPO, rel);
     const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
     const text = readFileSync(file, 'utf8');
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);

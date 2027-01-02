@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createFlowHost, createLongTaskHost } from '@dsh-workbench/shared/host';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 const PLUGIN_ID = '@dsh-workbench/module-project-overview';
 const UNIT_ID = 'project-overview';
@@ -262,7 +263,7 @@ let snapshot = started?.runId === undefined ? null : treeRuns.snapshot(started.r
 const deadline = Date.now() + FLOW_WAIT_MS;
 while (snapshot !== null && snapshot.status === 'running' && Date.now() < deadline) {
   await new Promise((resolve) => {
-    setTimeout(resolve, 20);
+    systemTimers.setTimeout(resolve, 20);
   });
   snapshot = treeRuns.snapshot(started.runId);
 }

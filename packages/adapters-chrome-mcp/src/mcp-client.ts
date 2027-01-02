@@ -1,5 +1,7 @@
 import type { ChannelHandle, Seam } from '@dsh-workbench/shared/host';
+import { onceOf } from '@dsh-workbench/shared/host';
 import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 
 export interface McpToolInfo {
   readonly name: string;
@@ -26,7 +28,7 @@ export interface McpClient {
 interface Pending {
   readonly resolve: (value: unknown) => void;
   readonly reject: (error: Error) => void;
-  readonly timer: NodeJS.Timeout;
+  readonly timer: unknown;
 }
 
 const PROTOCOL_VERSION = '2025-06-18';
@@ -69,7 +71,7 @@ export function createMcpClient(options: McpClientOptions): McpClient {
   let buffered = '';
   let nextId = 1;
   let ready: Promise<void> | undefined;
-  let closed = false;
+  const closed = onceOf();
 
   function send(message: Record<string, unknown>): void {
     if (channel === undefined) throw new Error('MCP server 没起来');
@@ -78,14 +80,19 @@ export function createMcpClient(options: McpClientOptions): McpClient {
 
   function request(method: string, params: Record<string, unknown>): Promise<unknown> {
     const id = nextId++;
-    return new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new Error(`MCP ${method} 超时（${timeoutMs}ms）`));
-      }, timeoutMs);
-      pending.set(id, { resolve, reject, timer });
-      send({ jsonrpc: '2.0', id, method, params });
+    let resolve!: (value: unknown) => void;
+    let reject!: (error: Error) => void;
+    const result = new Promise<unknown>((resolvePromise, rejectPromise) => {
+      resolve = resolvePromise;
+      reject = rejectPromise;
     });
+    const timer = systemTimers.setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`MCP ${method} 超时（${timeoutMs}ms）`));
+    }, timeoutMs);
+    pending.set(id, { resolve, reject, timer });
+    send({ jsonrpc: '2.0', id, method, params });
+    return result;
   }
 
   function onLine(line: string): void {
@@ -103,7 +110,7 @@ export function createMcpClient(options: McpClientOptions): McpClient {
     const waiting = pending.get(id);
     if (waiting === undefined) return;
     pending.delete(id);
-    clearTimeout(waiting.timer);
+    systemTimers.clearTimeout(waiting.timer);
     const error = message['error'];
     if (error !== undefined) {
       const detail =
@@ -119,7 +126,7 @@ export function createMcpClient(options: McpClientOptions): McpClient {
   function fail(reason: string): void {
     for (const [id, waiting] of pending) {
       pending.delete(id);
-      clearTimeout(waiting.timer);
+      systemTimers.clearTimeout(waiting.timer);
       waiting.reject(new Error(reason));
     }
   }
@@ -139,10 +146,10 @@ export function createMcpClient(options: McpClientOptions): McpClient {
       for (const line of lines) onLine(line);
     });
     running.onError((error) => {
-      if (!closed) fail(`MCP server 无法启动：${error.message}`);
+      if (!closed.done) fail(`MCP server 无法启动：${error.message}`);
     });
     running.onExit((event) => {
-      if (!closed) fail(exitReasonOf(event));
+      if (!closed.done) fail(exitReasonOf(event));
     });
     return request('initialize', {
       protocolVersion: PROTOCOL_VERSION,
@@ -154,7 +161,7 @@ export function createMcpClient(options: McpClientOptions): McpClient {
   }
 
   function ensure(): Promise<void> {
-    if (closed) return Promise.reject(new Error('MCP 客户端已关闭'));
+    if (closed.done) return Promise.reject(new Error('MCP 客户端已关闭'));
     if (ready === undefined) ready = start();
     return ready;
   }
@@ -182,7 +189,7 @@ export function createMcpClient(options: McpClientOptions): McpClient {
     },
 
     async close() {
-      closed = true;
+      closed.close();
       const running = channel;
       channel = undefined;
       ready = undefined;
@@ -192,7 +199,13 @@ export function createMcpClient(options: McpClientOptions): McpClient {
         running.onExit(() => resolve());
       });
       running.kill('SIGTERM');
-      await Promise.race([exited, new Promise<void>((resolve) => setTimeout(resolve, 1000).unref())]);
+      await Promise.race([
+        exited,
+        new Promise<void>((resolve) => {
+          const timer = systemTimers.setTimeout(resolve, 1000);
+          systemTimers.unref?.(timer);
+        }),
+      ]);
       running.kill('SIGKILL');
     },
   };

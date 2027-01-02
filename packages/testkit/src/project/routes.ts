@@ -43,5 +43,3 @@ export const READ_ROUTES = [
   LONG_TASKS_ROUTE,
   CHANGES_ROUTE,
 ] as const;
-
-export const WRITE_ROUTES = ['provision', 'prefs', 'actions'] as const;

@@ -1,3 +1,4 @@
+import { systemTimers } from '../packages/shared/src/lib/timers.ts';
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execaSync } from "execa";
@@ -123,7 +124,7 @@ const env = {
   fetch: (url, init) => fetch(url, init),
   sleep: (ms) =>
     new Promise((resolve) => {
-      setTimeout(resolve, ms);
+      systemTimers.setTimeout(resolve, ms);
     }),
   now: () => new Date().toISOString(),
   stdinIsTTY: Boolean(process.stdin.isTTY),

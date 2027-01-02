@@ -10,6 +10,7 @@ import {
   type World,
 } from '@dsh-workbench/testkit';
 import { looseRecordOrUndefined } from '@dsh-workbench/shared/host-internal/guards';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 import { isTerminalActivityStatus } from '@dsh-workbench/shared/host-internal/supply';
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host-internal/unit';
 import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
@@ -81,7 +82,7 @@ interface HeldWrite {
 interface FlowSlot {
   readonly run: LiveRun;
   readonly respond: (payload: Record<string, unknown>) => void;
-  readonly timers: Set<ReturnType<typeof setTimeout>>;
+  readonly timers: Set<unknown>;
 }
 
 export interface FixtureHost {
@@ -132,7 +133,7 @@ async function jsonBodyOf(req: DshRequest | undefined): Promise<Record<string, u
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
-    setTimeout(resolve, ms);
+    systemTimers.setTimeout(() => resolve(), ms);
   });
 }
 
@@ -259,9 +260,9 @@ export function createFixtureHost(
   const cancelPhaseOf = (slot: FlowSlot): FlowPhase | undefined =>
     slot.run.flow.phases.find((phase) => phase.onCancel === true);
   const scheduleCancel = (slot: FlowSlot, phase: FlowPhase): void => {
-    for (const timer of slot.timers) clearTimeout(timer);
+    for (const timer of slot.timers) systemTimers.clearTimeout(timer);
     slot.timers.clear();
-    const timer = setTimeout(() => {
+    const timer = systemTimers.setTimeout(() => {
       slot.timers.delete(timer);
       applyPhase(slot, phase);
     }, scaledMs(phase.at));
@@ -274,7 +275,7 @@ export function createFixtureHost(
 
   const clearFlows = (): void => {
     for (const slot of slots.values()) {
-      for (const timer of slot.timers) clearTimeout(timer);
+      for (const timer of slot.timers) systemTimers.clearTimeout(timer);
       slot.timers.clear();
     }
     slots.clear();
@@ -318,7 +319,7 @@ export function createFixtureHost(
     slots.set(requestId, slot);
     for (const phase of flow.phases) {
       if (phase.onCancel === true) continue;
-      const timer = setTimeout(() => {
+      const timer = systemTimers.setTimeout(() => {
         slot.timers.delete(timer);
         applyPhase(slot, phase);
       }, scaledMs(phase.at));

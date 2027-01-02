@@ -1,3 +1,4 @@
+import { systemTimers } from '../../packages/shared/src/lib/timers.ts';
 import { bodyOf, capture, connectCdp } from './cdp-session.mjs';
 import { activatePage, fail } from './probe-actions.mjs';
 import { parseProbeConfig } from './probe-config.mjs';
@@ -64,7 +65,7 @@ async function finishProbeMode(probe, cdp, run, extra) {
   await run(probe, cdp);
   probe.summary('passed', extra);
   cdp.close();
-  setTimeout(() => process.exit(0), 300);
+  systemTimers.setTimeout(() => process.exit(0), 300);
 }
 
 async function runProbe(probe) {
@@ -77,7 +78,7 @@ async function runProbe(probe) {
     const skipped = await welcomeCdp.send('Runtime.evaluate', {
       expression: `(() => {
         document.querySelector('#api-key')?.click();
-        setTimeout(() => document.querySelector('#skip-key')?.click(), 700);
+        systemTimers.setTimeout(() => document.querySelector('#skip-key')?.click(), 700);
         return 'scheduled';
       })()`,
       returnByValue: true,
@@ -166,23 +167,23 @@ async function runProbe(probe) {
   }
   probe.summary('passed', result);
   cdp.close();
-  setTimeout(() => process.exit(0), 300);
+  systemTimers.setTimeout(() => process.exit(0), 300);
 }
 
 async function main() {
   const probe = createProbeContext(parseProbeConfig());
-  const watchdog = setTimeout(() => {
+  const watchdog = systemTimers.setTimeout(() => {
     probe.log('FATAL 整轮 deadline 到了，强制退出');
     probe.summary('failed', { reason: 'deadline' });
     process.exit(1);
   }, Math.max(1000, probe.deadlineAt - Date.now()));
-  watchdog.unref();
+  systemTimers.unref?.(watchdog);
   try {
     await runProbe(probe);
   } catch (error) {
     probe.log(`FATAL ${error?.stack ?? String(error)}`);
     probe.summary('failed', { reason: String(error?.message ?? error) });
-    await dumpOnFatal(probe).finally(() => setTimeout(() => process.exit(1), 300));
+    await dumpOnFatal(probe).finally(() => systemTimers.setTimeout(() => process.exit(1), 300));
   }
 }
 

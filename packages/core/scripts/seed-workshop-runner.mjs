@@ -5,7 +5,7 @@ import which from 'which';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { splitShellLine } from '@dsh-workbench/shared/host-internal/platform';
 import { pnpmOverrideOf } from '@dsh-workbench/shared/host-internal/profile';
-import { appendTextFile, ensureDir } from '@dsh-workbench/shared/host-internal/runtime';
+import { appendTextFile, ensureDir, systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 import { createNodeProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import { seedWorkshop, workshopPathsOf } from '@dsh-workbench/shared/host-internal/workspace';
 
@@ -162,25 +162,21 @@ async function installWorkshop(context) {
     return 1;
   }
   const child = spawned.value;
-  let output = '';
-  const code = await new Promise((resolvePromise) => {
-    let settled = false;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      resolvePromise(value);
-    };
-    child.stdout?.onData((chunk) => { output += chunk; });
-    child.stderr?.onData((chunk) => { output += chunk; });
-    child.onError((error) => {
-      output += `${messageOf(error)}\n`;
-      finish(1);
-    });
-    child.onExit(({ code: exitCode }) => {
-      setTimeout(() => finish(exitCode ?? 1), 0);
-    });
+  const chunks = [];
+  const collect = (chunk) => { chunks.push(chunk); };
+  child.stdout?.onData(collect);
+  child.stderr?.onData(collect);
+  let resolveExit = (_code) => {};
+  const exited = new Promise((resolve) => { resolveExit = resolve; });
+  child.onError((error) => {
+    chunks.push(`${messageOf(error)}\n`);
+    resolveExit(1);
   });
-  appendInstallOutput(context.logFile, output);
+  child.onExit((event) => {
+    systemTimers.setTimeout(() => resolveExit(event.code ?? 1), 0);
+  });
+  const code = await exited;
+  appendInstallOutput(context.logFile, chunks.join(''));
   return code;
 }
 

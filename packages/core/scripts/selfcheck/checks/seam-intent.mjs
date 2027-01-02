@@ -28,14 +28,9 @@ const rel = (file) => relative(REPO, file).split('\\').join('/');
 const allowed = (file, prefixes) => prefixes.some((prefix) => rel(file) === prefix || rel(file).startsWith(prefix));
 
 function hostFiles() {
-  const roots = [SRC, SHARED_SRC, ...ADAPTERS];
-  const out = [];
-  for (const root of roots) {
-    for (const file of walk(root)) {
-      if (file.endsWith('.ts') || file.endsWith('.tsx')) out.push(file);
-    }
-  }
-  return out;
+  return [SRC, SHARED_SRC, ...ADAPTERS].flatMap((root) =>
+    walk(root).filter((file) => /\.tsx?$/u.test(file)),
+  );
 }
 
 function lineOf(source, index) {

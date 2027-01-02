@@ -1,3 +1,4 @@
+import { systemTimers } from '../../packages/shared/src/lib/timers.ts';
 import fs from 'node:fs';
 import { join } from 'node:path';
 
@@ -21,7 +22,7 @@ export function tailBody(body, length = 240) {
 
 export function sleep(ms) {
   return new Promise((resolve) => {
-    setTimeout(resolve, ms);
+    systemTimers.setTimeout(resolve, ms);
   });
 }
 

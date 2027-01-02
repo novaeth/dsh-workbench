@@ -297,14 +297,6 @@ export function preflightOf(world: World): PreflightSnapshot {
   return world.machine.preflight;
 }
 
-export function changesFrame(
-  epoch: number,
-  rev: number,
-  facts: readonly string[],
-): { readonly ok: true; readonly epoch: string; readonly rev: number; readonly facts: readonly string[] } {
-  return { ok: true, epoch: `wb-${epoch}`, rev, facts };
-}
-
 export function faultOf(world: World, route: string): FaultMode | undefined {
   return world.faults[route];
 }
@@ -330,10 +322,6 @@ export function projectRoute(
     return { ok: true, capabilities: { console: true, pluginMarket: true, browserBridge: true } };
   }
   return undefined;
-}
-
-export function changesFactsFor(route: string): readonly string[] {
-  return [route];
 }
 
 export * from './routes';

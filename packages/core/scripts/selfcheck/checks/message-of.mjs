@@ -1,16 +1,10 @@
-import { join, relative } from 'node:path';
-import { REPO, read, walk } from '../lib.mjs';
+import { join } from 'node:path';
+import { REPO, gateSourceFace, read } from '../lib.mjs';
 
 const TITLE = '★ 错误文案只有一份（Error 的 message 走 messageOf / errorReasonOf / errorMessageOf，不手写 instanceof Error 取 message）';
 const RAW = /instanceof\s+Error\b[^;]{0,220}?\.message\b/g;
 const GUARDS = 'packages/shared/src/contract/guards.ts';
-const IN_SCOPE = /^(?:packages\/[^/]+\/(?:src|scripts|bin)\/|scripts\/).*\.(?:ts|tsx|mjs|js)$/;
-const norm = (file) => relative(REPO, file).split('\\').join('/');
-
-const sourceFiles = () =>
-  walk(REPO, { match: (name) => name !== 'client.js' })
-    .map(norm)
-    .filter((rel) => rel !== GUARDS && IN_SCOPE.test(rel));
+const sourceFiles = () => gateSourceFace().filter((rel) => rel !== GUARDS);
 
 export function messageOfHits(files) {
   const out = [];

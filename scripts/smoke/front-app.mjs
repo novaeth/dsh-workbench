@@ -1,3 +1,4 @@
+import { systemTimers } from '../../packages/shared/src/lib/timers.ts';
 import { execa } from 'execa';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -34,7 +35,7 @@ async function run(command) {
 
 function sleep(ms) {
   return new Promise((resolve) => {
-    setTimeout(resolve, ms);
+    systemTimers.setTimeout(resolve, ms);
   });
 }
 

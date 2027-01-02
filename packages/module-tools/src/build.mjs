@@ -1,4 +1,5 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 import { existsSync, readFileSync, statSync, watch, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { builtinModules } from 'node:module';
@@ -213,15 +214,15 @@ export async function watchBuild({ root }) {
     }
   };
   const watcher = watch(src, { recursive: true }, () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(() => {
+    if (timer !== null) systemTimers.clearTimeout(timer);
+    timer = systemTimers.setTimeout(() => {
       timer = null;
       void rebuild();
     }, 120);
   });
   const stop = () => {
     watcher.close();
-    if (timer !== null) clearTimeout(timer);
+    if (timer !== null) systemTimers.clearTimeout(timer);
   };
   process.once('SIGINT', () => {
     stop();

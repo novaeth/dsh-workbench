@@ -1,6 +1,5 @@
-import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO, exemptionFilesOf, exemptionProblemsOf, read, sourceIndex, walk } from '../lib.mjs';
+import { REPO, exemptionFilesOf, exemptionProblemsOf, gateSourceFiles, read, sourceIndex, walk } from '../lib.mjs';
 import {
   bareShellFindings,
   diyPosixFindings,
@@ -56,13 +55,7 @@ function collectSource(out, file) {
 
 function packageSources() {
   const out = [];
-  const packagesRoot = join(REPO, 'packages');
-  for (const name of readdirSync(packagesRoot)) {
-    for (const sub of ['src', 'scripts', 'bin']) {
-      for (const file of walk(join(packagesRoot, name, sub))) collectSource(out, file);
-    }
-  }
-  for (const file of walk(join(REPO, 'scripts'))) collectSource(out, file);
+  for (const file of gateSourceFiles()) collectSource(out, file);
   return out;
 }
 

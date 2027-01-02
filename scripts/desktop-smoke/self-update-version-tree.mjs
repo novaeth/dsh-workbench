@@ -1,3 +1,4 @@
+import { systemTimers } from '../../packages/shared/src/lib/timers.ts';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -51,7 +52,7 @@ const HEAD_TIMEOUT_MS = 8_000;
 
 function sleep(ms) {
   return new Promise((resolve) => {
-    setTimeout(resolve, ms);
+    systemTimers.setTimeout(resolve, ms);
   });
 }
 

@@ -8,6 +8,7 @@ import {
 } from '../../../packages/module-tools/src/support/module-rules.mjs';
 import { moduleDeclarationProblemsOf } from '../../../packages/module-tools/src/support/module-manifest.mjs';
 import { ROOT, WORKBENCH_SRC, importsOf, missingModelTests, moduleSources, read } from '../lib.mjs';
+import { workspacePackages } from '../../lib/gate-packages.mjs';
 import { finding, inProbe, isSharedHostSpec, tempImportTest, verdictOf, withGate } from './common.mjs';
 
 export const CORE_PKG = join(ROOT, 'packages/core/package.json');
@@ -61,16 +62,9 @@ export function contractEntryFindings(contractExists, pkg, faces) {
 }
 
 export function modulePackages() {
-  const out = [];
-  const dir = join(ROOT, 'packages');
-  for (const entry of readdirSync(dir)) {
-    const file = join(dir, entry, 'package.json');
-    if (!existsSync(file)) continue;
-    const pkg = JSON.parse(read(file));
-    if (pkg.dsh?.workbench === undefined) continue;
-    out.push({ dir: join(dir, entry), pkg });
-  }
-  return out;
+  return workspacePackages()
+    .map(({ dir, manifest }) => ({ dir: join(ROOT, dir), pkg: manifest }))
+    .filter(({ pkg }) => pkg.dsh?.workbench !== undefined);
 }
 
 export function moduleRuleRelOf(rel) {

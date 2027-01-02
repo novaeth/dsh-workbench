@@ -1,14 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  BUILD_PUSH_DIR,
   buildPushRecordOf,
   buildPushDirOf,
   writeBuildPush,
 } from '@dsh-workbench/shared/host-internal/unit';
 import { workbenchRootOf } from '../release/release-util.mjs';
-
-export const OUTBOX_DIR = BUILD_PUSH_DIR;
 
 export function outboxDirOf(home) {
   return buildPushDirOf(workbenchRootOf(home));

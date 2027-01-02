@@ -1,33 +1,15 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { ROOT } from './lib.mjs';
+import { workspacePackages } from '../lib/gate-packages.mjs';
+
+export { workspacePackages };
 import { GATE_STEPS } from '../gate/steps.mjs';
 
 export function gateSteps() {
   return GATE_STEPS.map((step) => ({ name: step.name, arg: (step.args ?? []).join(' ') }));
-}
-
-export function workspacePackages() {
-  return readdirSync(join(ROOT, 'packages'))
-    .filter((entry) => statSync(join(ROOT, 'packages', entry)).isDirectory())
-    .map((entry) => {
-      const dir = `packages/${entry}`;
-      const manifestPath = join(ROOT, dir, 'package.json');
-      try {
-        const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-        return { dir, manifest };
-      } catch {
-        return undefined;
-      }
-    })
-    .filter((one) => one !== undefined && typeof one.manifest.name === 'string')
-    .sort((a, b) => a.dir.localeCompare(b.dir));
-}
-
-export function packageByName(name) {
-  return workspacePackages().find((one) => one.manifest.name === name);
 }
 
 export async function coreArchRules() {

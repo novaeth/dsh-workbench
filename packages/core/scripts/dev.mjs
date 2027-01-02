@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execa } from 'execa';
 import { dshProfileDirOf, workbenchProfileOf, workbenchRootOf } from '@dsh-workbench/shared/host-internal/data';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import {
@@ -177,7 +178,7 @@ function shutdown(code) {
     }
   }
   app?.kill('SIGTERM');
-  setTimeout(() => process.exit(code), 200);
+  systemTimers.setTimeout(() => process.exit(code), 200);
 }
 
 process.on('SIGINT', () => {
@@ -244,8 +245,8 @@ async function watchShared() {
 
   let timer = null;
   const watcher = fs.watch(src, { recursive: true }, () => {
-    clearTimeout(timer);
-    timer = setTimeout(rebuild, 120);
+    systemTimers.clearTimeout(timer);
+    timer = systemTimers.setTimeout(rebuild, 120);
   });
   watchers.push(watcher);
   console.log('dev：也监听 packages/shared/src/**（改了它先重建 shared，vite 再重建 client.js）');

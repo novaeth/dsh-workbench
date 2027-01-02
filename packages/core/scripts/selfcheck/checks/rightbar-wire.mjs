@@ -1,3 +1,4 @@
+import { systemTimers } from '@dsh-workbench/shared/host-internal/runtime';
 const rightbarWire = (ctx) => {
   const face = () => ctx.corner?.options.inject?.() ?? {};
   const controller = () => {
@@ -83,7 +84,7 @@ export const checks = [
       ctx.mountOfficialSeat();
 
       await new Promise((resolve) => {
-        setTimeout(resolve, 250);
+        systemTimers.setTimeout(resolve, 250);
       });
       report(
         '★ 椅面挂上（`mounted` 没动）之后自动展开一次（点了就该看见，不是点了没反应）',

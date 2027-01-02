@@ -47,18 +47,6 @@ export function parseBlocks(text) {
   return { blocks, errors };
 }
 
-export function blockBody(text, name) {
-  const parsed = parseBlocks(text);
-  if (parsed.errors.length > 0) throw new Error(parsed.errors.join('；'));
-  const block = parsed.blocks.find((one) => one.name === name);
-  if (block === undefined) return undefined;
-  const lines = text.split('\n');
-  return {
-    line: block.beginLine + 2,
-    body: lines.slice(block.beginLine + 1, block.endLine).join('\n'),
-  };
-}
-
 export function replaceBlock(text, name, body) {
   const parsed = parseBlocks(text);
   if (parsed.errors.length > 0) throw new Error(parsed.errors.join('；'));
@@ -102,8 +90,4 @@ export function fencedAfter(text, heading) {
   const block = fencedBlocksOf(text).blocks.find((one) => one.start + 1 > headingLine);
   if (block === undefined) return undefined;
   return { text: block.lines.join('\n'), line: block.start + 1 };
-}
-
-export function uniq(values) {
-  return [...new Set(values)];
 }

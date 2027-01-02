@@ -1,3 +1,4 @@
+import { systemTimers } from '../../packages/shared/src/lib/timers.ts';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
@@ -39,7 +40,7 @@ async function withRetries(what, run) {
       if (attempt < DOWNLOAD_ATTEMPTS) {
         log(`${what}（第 ${String(attempt)} 次）失败：${messageOf(error)}，重试`);
         await new Promise((resolve) => {
-          setTimeout(resolve, attempt * 3000);
+          systemTimers.setTimeout(resolve, attempt * 3000);
         });
       }
     }

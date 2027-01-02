@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as channelCore from '../packages/adapter-runtime/channel/core.js';
+import { adapterGatePackages, gateScannedPackages } from './lib/gate-packages.mjs';
 import {
   CHANNEL_API_VERSION,
   CHANNEL_ARGV,
@@ -12,7 +13,7 @@ import {
 } from '../packages/shared/dist/contract/channel-protocol.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
-const PACKAGES = ['shared', 'adapter-runtime', 'adapter-supply', 'adapter-probe', 'adapters-default', 'core'];
+const PACKAGES = gateScannedPackages();
 
 const ENVELOPE_OWNERS = new Set([
   'packages/adapter-runtime/src/cli/opencli-wire.ts',
@@ -30,7 +31,7 @@ const ENVELOPE_DATA = /\['data'\]|\{\s*ok\s*,\s*data\s*\}/;
 const ERROR_TEXT = /parseCliErrorEnvelope\s*\(/;
 const RAW_STDOUT = /JSON\.parse\(\s*[A-Za-z0-9_.]*\.stdout/;
 
-const ADAPTER_PACKAGES = new Set(['adapter-runtime', 'adapter-supply', 'adapter-probe', 'adapters-default']);
+const ADAPTER_PACKAGES = new Set(adapterGatePackages());
 
 const RUNTIME_FLAG = /['"`]--(?:session|window)\b/;
 

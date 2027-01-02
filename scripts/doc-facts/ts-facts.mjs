@@ -91,13 +91,6 @@ export function interfaceFacts(file, name) {
   return { file, name, members: membersOf(interfaceNode(source, name), source) };
 }
 
-export function unionFacts(file, name) {
-  const source = sourceOf(file);
-  const alias = aliasNode(source, name);
-  if (!ts.isUnionTypeNode(alias.type)) throw new Error(`${name} 不是 union`);
-  return alias.type.types.map((type) => type.getText(source));
-}
-
 export function renderAdapterSet() {
   const facts = interfaceFacts('packages/shared/src/host/adapters/adapters.ts', 'AdapterSet');
   const body = facts.members.map((member) => `  ${renderProperty(member)};`).join('\n');
@@ -163,16 +156,4 @@ export function arrayValuesOf(file, name) {
     throw new Error(`${name} 不是数组字面量`);
   }
   return declaration.initializer.elements.map((one) => (ts.isStringLiteral(one) ? one.text : one.getText(source)));
-}
-
-export function objectKeysOf(file, name) {
-  const source = sourceOf(file, ts.ScriptKind.JS);
-  const declaration = variableOf(source, name);
-  if (declaration.initializer === undefined || !ts.isObjectLiteralExpression(declaration.initializer)) {
-    throw new Error(`${name} 不是对象字面量`);
-  }
-  return declaration.initializer.properties.map((one) => {
-    if (ts.isPropertyAssignment(one) && ts.isIdentifier(one.name)) return one.name.text;
-    return one.getText(source);
-  });
 }

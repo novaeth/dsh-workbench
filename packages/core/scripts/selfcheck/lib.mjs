@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import ts from 'typescript';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gateScannedPackages } from '../../../../scripts/lib/gate-packages.mjs';
 
 export const PKG_URL = new URL('../../', import.meta.url);
 const strip = (path) => path.replace(/[/\\]+$/, '');
@@ -10,6 +11,7 @@ export const PKG = strip(fileURLToPath(PKG_URL));
 export const REPO = strip(fileURLToPath(new URL('../../../../', import.meta.url)));
 export const SRC = join(PKG, 'src');
 export const SHARED_SRC = join(PKG, '../shared/src');
+export { gateScannedPackages };
 
 export const pkg = (rel) => join(PKG, rel);
 
@@ -262,6 +264,28 @@ export function publicSurfaceFiles() {
 
 export function allowsJsDoc(rel) {
   return publicSurfaceFiles().has(rel);
+}
+
+const GATE_CODE_EXT = /\.(?:ts|tsx|mjs|cjs|js)$/;
+
+export function gateSourceFiles() {
+  const out = [];
+  for (const name of gateScannedPackages()) {
+    for (const sub of ['src', 'scripts', 'bin']) out.push(...walk(join(REPO, 'packages', name, sub)));
+  }
+  out.push(...walk(join(REPO, 'scripts')));
+  return out;
+}
+
+export function gateSourceFace() {
+  const out = [];
+  for (const file of gateSourceFiles()) {
+    if (!GATE_CODE_EXT.test(file) || /\.test\.|\.spec\./.test(file)) continue;
+    const rel = file.slice(REPO.length + 1).split('\\').join('/');
+    if (rel.endsWith('.d.ts')) continue;
+    out.push(rel);
+  }
+  return [...new Set(out)].sort();
 }
 
 export function walkCode(dir = REPO) {

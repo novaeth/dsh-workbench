@@ -1,3 +1,4 @@
+import { systemTimers } from '../../packages/shared/src/lib/timers.ts';
 import fs from 'node:fs';
 
 export function webSocketTransport(url, { WebSocketImpl = WebSocket } = {}) {
@@ -19,7 +20,7 @@ export async function connectCdp(wsUrl, { openSocket = webSocketTransport, timeo
     pending.delete(id);
     const timer = timers.get(id);
     timers.delete(id);
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) systemTimers.clearTimeout(timer);
     if (waiter !== undefined) work(waiter);
   };
   socket.addEventListener('message', (event) => {
@@ -40,18 +41,18 @@ export async function connectCdp(wsUrl, { openSocket = webSocketTransport, timeo
       settle(id, (waiter) => waiter.reject(new Error('CDP 连接断了（页面重载或窗口关了）')));
     }
   });
-  const send = (method, params = {}) =>
-    new Promise((resolve, reject) => {
-      const id = nextId++;
+  const send = (method, params = {}) => {
+    const id = nextId++;
+    const reply = new Promise((resolve, reject) => {
       pending.set(id, { resolve, reject });
-      timers.set(
-        id,
-        setTimeout(() => {
-          settle(id, (waiter) => waiter.reject(new Error(`CDP ${method} 20 秒没回（页面可能正在重载）`)));
-        }, timeoutMs),
-      );
-      socket.send(JSON.stringify({ id, method, params }));
     });
+    const timer = systemTimers.setTimeout(() => {
+      settle(id, (waiter) => waiter.reject(new Error(`CDP ${method} 20 秒没回（页面可能正在重载）`)));
+    }, timeoutMs);
+    timers.set(id, timer);
+    socket.send(JSON.stringify({ id, method, params }));
+    return reply;
+  };
   const evaluate = async (expression, options = {}) => {
     const result = await send('Runtime.evaluate', { expression, returnByValue: true, ...options });
     return result?.result?.value;
@@ -63,7 +64,7 @@ export async function connectCdp(wsUrl, { openSocket = webSocketTransport, timeo
       last = await predicate();
       if (last !== undefined && last !== false) return last;
       await new Promise((resolve) => {
-        setTimeout(resolve, intervalMs);
+        systemTimers.setTimeout(resolve, intervalMs);
       });
     }
     return last;

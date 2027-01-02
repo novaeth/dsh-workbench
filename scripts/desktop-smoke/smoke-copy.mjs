@@ -33,10 +33,6 @@ export function copyOf(key) {
   return [...new Set(values)];
 }
 
-export function copyFirst(key) {
-  return copyOf(key)[0];
-}
-
 export function copyClauseOf(key) {
   return [...new Set(copyOf(key).map(clauseOf))];
 }
