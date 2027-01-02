@@ -1,11 +1,12 @@
 import { asRecord, messageOf, text } from '../../../contract/guards.js';
 import { existsSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import dayjs from 'dayjs';
 import { readBootRecord } from '../../runtime/boot-record.js';
 import { writeJsonFile } from '../../runtime/fs/fs-write.js';
 import { acquireUpdateLease, updateLeaseActive, type UpdateLeaseHandle } from '../../runtime/lease.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
+import { epochOf } from '../../../lib/time.js';
+import { nowIso } from '../../runtime/time.js';
 import { carryEntryOf, entryIntact, linkEntryOf, pointerEntryOf, restoreEntry } from './snapshot-restore.js';
 import { clearReinstallRecord, readReinstallRecord, reinstallRecordFile } from '../install/reinstall-record.js';
 import { restoreManifest, rollForward } from './update-journal-manifest.js';
@@ -317,12 +318,12 @@ function clearRolledBackReinstall(root: string, record: UpdateJournalRecord): vo
 function targetStarted(record: UpdateJournalRecord, input: UpdateJournalRecoveryInput): boolean {
   if (record.to === record.from) return false;
   if (record.state !== 'flipping' && record.state !== 'manifest') return false;
-  const since = dayjs(record.at).valueOf();
+  const since = epochOf(record.at);
   for (const file of [input.bootFile, input.upFile]) {
     if (file === undefined) continue;
     const boot = readBootRecord(file);
     if (boot === undefined || boot.version !== record.to) continue;
-    const at = dayjs(boot.at).valueOf();
+    const at = epochOf(boot.at);
     if (!Number.isFinite(at) || !Number.isFinite(since) || at >= since) return true;
   }
   return false;
@@ -338,7 +339,7 @@ function markCommitted(input: UpdateJournalRecoveryInput, record: UpdateJournalR
   writeMarker(input, {
     kind: 'committed',
     version: record.to,
-    at: input.at ?? new Date().toISOString(),
+    at: input.at ?? nowIso(),
   });
 }
 
@@ -349,7 +350,7 @@ function markFailed(input: UpdateJournalRecoveryInput, record: UpdateJournalReco
   writeMarker(input, {
     kind: 'failed',
     version: record.from,
-    at: input.at ?? new Date().toISOString(),
+    at: input.at ?? nowIso(),
   });
 }
 

@@ -1,3 +1,4 @@
+import { readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
 import { existsSync, readFileSync } from 'node:fs';
@@ -211,12 +212,8 @@ function devDependencySnippet(version) {
 }
 
 function versionOf(manifestPath) {
-  try {
-    const version = JSON.parse(readFileSync(manifestPath, 'utf8')).version;
-    return typeof version === 'string' ? version : undefined;
-  } catch {
-    return undefined;
-  }
+  const version = readJsonObject(manifestPath)?.['version'];
+  return typeof version === 'string' ? version : undefined;
 }
 
 export async function run(options = {}) {

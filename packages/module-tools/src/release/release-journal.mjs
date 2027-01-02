@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { releasesFile } from '@dsh-workbench/shared/host-internal/data';
-import { writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
+import { nowIso, readJsonValue, writeTextFile } from '@dsh-workbench/shared/host-internal/runtime';
 
 import { localPackOf } from '../support/pack-files.mjs';
 import { ReleaseError, workbenchRootOf } from './release-util.mjs';
@@ -12,11 +12,7 @@ function statePathOf(home, unit) {
 }
 
 export function readState(home, unit) {
-  try {
-    return JSON.parse(readFileSync(statePathOf(home, unit), 'utf8'));
-  } catch {
-    return undefined;
-  }
+  return readJsonValue(statePathOf(home, unit));
 }
 
 export function writeState(home, unit, state) {
@@ -66,8 +62,8 @@ export function startRun(home, unit, init) {
     phase: 'preflight',
     attempts: resuming ? Number(previous.attempts ?? 0) + 1 : 0,
     pid: process.pid,
-    startedAt: resuming && typeof previous.startedAt === 'string' ? previous.startedAt : new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    startedAt: resuming && typeof previous.startedAt === 'string' ? previous.startedAt : nowIso(),
+    updatedAt: nowIso(),
     ...init.fields,
   };
   writeState(home, unit, {
@@ -76,7 +72,7 @@ export function startRun(home, unit, init) {
     name: init.name,
     ...(init.version === undefined ? {} : { version: init.version }),
     ...(typeof current.status === 'string' ? {} : { status: 'intent' }),
-    at: new Date().toISOString(),
+    at: nowIso(),
     run,
   });
   return run;
@@ -89,7 +85,7 @@ export function advanceRun(home, unit, patch) {
     ...(current.run ?? {}),
     ...patch,
     pid: process.pid,
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowIso(),
   };
   writeState(home, unit, {
     ...current,
@@ -110,9 +106,9 @@ export function interruptRun(home, unit, failure) {
       class: failure.class ?? 'transient',
       code: failure.code ?? '',
       text: failure.text ?? '',
-      at: new Date().toISOString(),
+      at: nowIso(),
     },
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowIso(),
   };
   writeState(home, unit, { ...current, run });
   return run;

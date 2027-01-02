@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { epochOf } from '../../lib/time.js';
 import utc from 'dayjs/plugin/utc.js';
 
 dayjs.extend(utc);
@@ -14,9 +15,7 @@ export function clockStampOf(value: string | number | Date): string {
 }
 
 
-export function epochOf(value: string | number | Date): number {
-  return dayjs(value).valueOf();
-}
+export { epochOf };
 
 
 export function now(): number {

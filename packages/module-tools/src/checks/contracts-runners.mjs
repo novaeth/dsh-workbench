@@ -1,3 +1,4 @@
+import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -100,13 +101,12 @@ function pluginCommandsIn(dir) {
 function catalogBySite(env, onBroken = () => {}) {
   const file = catalogPathOf(env);
   if (!existsSync(file)) return undefined;
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync(file, 'utf8'));
-  } catch (error) {
-    onBroken(`${file}：opencli 的 cli-manifest.json 读不出来（${messageOf(error)}）`);
+  const attempt = readJsonAttempt(file);
+  if (!attempt.ok) {
+    onBroken(`${file}：opencli 的 cli-manifest.json 读不出来（${messageOf(attempt.error)}）`);
     return undefined;
   }
+  const parsed = attempt.value;
   if (!Array.isArray(parsed)) return undefined;
   const bySite = new Map();
   for (const one of parsed) {

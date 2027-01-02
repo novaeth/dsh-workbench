@@ -1,3 +1,4 @@
+import { nowIso } from '@dsh-workbench/shared/host-internal/runtime';
 import { gitInstallSpecOf, gitInstallUrlOf, marketInstallOf } from '@dsh-workbench/shared/host-internal/supply';
 import { marketArtifactPath } from '@dsh-workbench/shared/host-internal/supply';
 import { shortSha } from '../support/result.mjs';
@@ -23,7 +24,7 @@ export function stateOf(info, manifest, version, status) {
     name: manifest.name,
     version,
     status,
-    at: new Date().toISOString(),
+    at: nowIso(),
   };
   if (info.kind === 'registry') base.registry = info.registry;
   if (info.kind === 'tarball') base.file = info.fileOf(version);

@@ -8,6 +8,13 @@ describe('宿主时间判据（timeEntryHits）', () => {
     );
   });
 
+  it('无参 new Date() 与 Date.now 同样命中，带参 new Date(x) 不算', () => {
+    expect(timeEntryHitOf('packages/shared/src/host/runtime/lease.ts', 'const at = new Date().toISOString();')).toBe(
+      'packages/shared/src/host/runtime/lease.ts:1',
+    );
+    expect(timeEntryHitOf('packages/shared/src/host/runtime/time.ts', 'return new Date(now()).toISOString();')).toBeUndefined();
+  });
+
   it('kernel/host 与 app/host 同样算宿主侧', () => {
     expect(timeEntryHitOf('packages/core/src/kernel/host/unit-registry.ts', '\nconst at = Date.now();')).toBe(
       'packages/core/src/kernel/host/unit-registry.ts:2',

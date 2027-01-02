@@ -1,3 +1,4 @@
+import { readJsonAttempt, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
@@ -236,12 +237,8 @@ const SHELL_FONT_SCALE_FILES = [
 const FONT_DOC = '`@dsh-workbench/core` 的 `skills/workbench-module-diy/PANEL.md` §6「字号与重点」';
 
 function packageNameOf(dir, fallback) {
-  try {
-    const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    return typeof manifest.name === 'string' ? manifest.name : fallback;
-  } catch {
-    return fallback;
-  }
+  const manifest = readJsonObject(join(dir, 'package.json'));
+  return typeof manifest?.['name'] === 'string' ? manifest['name'] : fallback;
 }
 
 function fontRootsIn(modules) {
@@ -322,18 +319,17 @@ export function contractsOf(modules, onBroken = () => {}) {
 const TOKEN_TABLE = fileURLToPath(new URL('../../tokens.json', import.meta.url));
 
 function tokenTableOf(file) {
-  try {
-    const parsed = JSON.parse(readFileSync(file, 'utf8'));
-    const dsw = Array.isArray(parsed.dsw) ? parsed.dsw.filter((one) => typeof one === 'string') : undefined;
-    const wb = Array.isArray(parsed.wb) ? parsed.wb.filter((one) => typeof one === 'string') : undefined;
-    const fontSizes = Array.isArray(parsed.fontSizes)
-      ? parsed.fontSizes.filter((one) => typeof one === 'number')
-      : [];
-    if (dsw === undefined || wb === undefined) return { kind: 'unreadable', detail: '清单缺少 dsw 或 wb 列表' };
-    return { dsw, wb, fontSizes, source: typeof parsed.source === 'string' ? parsed.source : file };
-  } catch (error) {
-    return { kind: 'unreadable', detail: messageOf(error) };
-  }
+  const attempt = readJsonAttempt(file);
+  if (!attempt.ok) return { kind: 'unreadable', detail: messageOf(attempt.error) };
+  const parsed = attempt.value;
+  if (parsed === null || typeof parsed !== 'object') return { kind: 'unreadable', detail: '清单不是对象' };
+  const dsw = Array.isArray(parsed.dsw) ? parsed.dsw.filter((one) => typeof one === 'string') : undefined;
+  const wb = Array.isArray(parsed.wb) ? parsed.wb.filter((one) => typeof one === 'string') : undefined;
+  const fontSizes = Array.isArray(parsed.fontSizes)
+    ? parsed.fontSizes.filter((one) => typeof one === 'number')
+    : [];
+  if (dsw === undefined || wb === undefined) return { kind: 'unreadable', detail: '清单缺少 dsw 或 wb 列表' };
+  return { dsw, wb, fontSizes, source: typeof parsed.source === 'string' ? parsed.source : file };
 }
 
 export function tokensOf(modules, { tokensFile } = {}) {

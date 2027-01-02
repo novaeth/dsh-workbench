@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import { epochOf } from '@dsh-workbench/shared/lib/time';
 import type { SyncState, Toolchain } from '@/shared/api/host/diy/diy-modules';
 import { seedLog, workshopDir } from '@dsh-workbench/shared/host-internal/data';
 import { now as clockNow } from '@dsh-workbench/shared/host-internal/runtime';
@@ -11,7 +11,7 @@ function fixText(): string {
 }
 
 function syncingStillRunning(at: string, now: number, windowMs: number): boolean {
-  const started = dayjs(at).valueOf();
+  const started = epochOf(at);
   if (!Number.isFinite(started)) return true;
   return now - started <= windowMs;
 }

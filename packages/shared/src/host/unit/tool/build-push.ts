@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { asRecord } from '../../../contract/guards.js';
 import { workshopDir } from '../../data/data-root.js';
 import { writeJsonFile } from '../../runtime/fs/fs-write.js';
+import { nowIso } from '../../runtime/time.js';
 
 export const BUILD_PUSH_DIR = 'outbox';
 
@@ -64,7 +65,7 @@ export function buildPushRecordOf(input: BuildPushInput): BuildPush {
   return {
     unit: input.unit,
     dir: input.dir,
-    at: input.at ?? new Date().toISOString(),
+    at: input.at ?? nowIso(),
     files: input.files,
     ...(input.pid === undefined ? {} : { pid: input.pid }),
   };

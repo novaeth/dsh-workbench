@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { DESIGN_FILE, readDesignRecord } from '../contract/design-record.mjs';
 import { normalizePackPath } from '../support/pack-files.mjs';
+import { nowIso } from '@dsh-workbench/shared/host-internal/runtime';
 import { CHANGELOG_FILE, changelogDate } from '@dsh-workbench/shared/host-internal/runtime';
 import { acceptanceOfDesign, marketArtifactPath } from '@dsh-workbench/shared/host-internal/supply';
 import { applyChangelog, changelogProblemOf } from './changelog.mjs';
@@ -599,7 +600,7 @@ function finishStep(step, context) {
         name: plan.manifest.name,
         version,
         status: 'verified',
-        at: new Date().toISOString(),
+        at: nowIso(),
         url: index.url,
         branch: index.branch,
         commit: index.commit,
@@ -610,7 +611,7 @@ function finishStep(step, context) {
                 ...(journalNow ?? {}),
                 state: 'done',
                 phase: 'done',
-                updatedAt: new Date().toISOString(),
+                updatedAt: nowIso(),
               },
             }
           : {}),
@@ -627,7 +628,7 @@ function finishStep(step, context) {
                 ...(state?.run ?? {}),
                 state: 'done',
                 phase: 'done',
-                updatedAt: new Date().toISOString(),
+                updatedAt: nowIso(),
               },
             }
           : {}),

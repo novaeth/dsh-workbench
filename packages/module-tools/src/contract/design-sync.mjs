@@ -1,4 +1,5 @@
-import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
+import { readJsonAttempt, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
+import { looseRecordOrUndefined, messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal/plugin';
@@ -32,11 +33,7 @@ function declarationReadOf(root) {
 }
 
 export function manifestOf(root) {
-  try {
-    return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  } catch {
-    return {};
-  }
+  return readJsonObject(join(root, 'package.json')) ?? {};
 }
 
 function cardTitleOf(root, manifest) {
@@ -51,12 +48,10 @@ export function writeDesign(root, value) {
 export function readUserSourceRecord(root) {
   const file = join(root, README_SOURCE_FILE);
   if (!existsSync(file)) return { ok: true, value: undefined };
-  try {
-    const parsed = JSON.parse(readFileSync(file, 'utf8'));
-    return { ok: true, value: typeof parsed === 'object' && parsed !== null ? parsed : undefined };
-  } catch (error) {
-    return { ok: false, problem: messageOf(error) };
-  }
+  const attempt = readJsonAttempt(file);
+  return attempt.ok
+    ? { ok: true, value: looseRecordOrUndefined(attempt.value) }
+    : { ok: false, problem: messageOf(attempt.error) };
 }
 
 export function writeUserSource(root, value) {

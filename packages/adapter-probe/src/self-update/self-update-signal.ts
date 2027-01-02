@@ -1,3 +1,4 @@
+import { nowIso } from '@dsh-workbench/shared/host-internal/runtime';
 import type { SelfUpdateSteps } from './self-update-steps.js';
 
 export interface SignalRecoveryMarker {
@@ -29,7 +30,7 @@ export function signalRecoveryOf(plan: SelfUpdateSteps, signal: string, deps: Si
       deps.writeMarker(plan, {
         kind: 'committed',
         version: recovered.to,
-        at: deps.now === undefined ? new Date().toISOString() : deps.now(),
+        at: deps.now === undefined ? nowIso() : deps.now(),
       });
     } catch (error) {
       deps.report(`状态文件没写成：${String(error)}`);

@@ -1,14 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import {
-  CHANGELOG_FILE,
-  changelogDate,
-  changelogHasEntry,
-  changelogVersion,
-  isValidVersion,
-  planChangelog,
-} from '@dsh-workbench/shared/host-internal/runtime';
+import { CHANGELOG_FILE, changelogDate, changelogHasEntry, changelogVersion, isValidVersion, planChangelog, readJsonObject } from '@dsh-workbench/shared/host-internal/runtime';
 
 const USAGE = `用法：
   changelog check [版本]   检查该版本是否有记录（省略版本时使用 package.json 中的版本）
@@ -32,12 +25,8 @@ export function readChangelogText(root) {
 }
 
 export function manifestVersionOf(root) {
-  try {
-    const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-    return typeof version === 'string' ? version.trim() : '';
-  } catch {
-    return '';
-  }
+  const version = readJsonObject(join(root, 'package.json'))?.['version'];
+  return typeof version === 'string' ? version.trim() : '';
 }
 
 export function changelogProblemFor(text, version) {

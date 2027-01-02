@@ -1,3 +1,4 @@
+import { nowIso } from '@dsh-workbench/shared/host-internal/runtime';
 import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { README_SOURCE_FILE } from '@dsh-workbench/shared/host-internal/plugin';
@@ -134,7 +135,7 @@ export async function design({ root, args = [] }) {
       process.exit(1);
     }
     design0.acceptance = acceptance.map((one) => ({ ...one, checked: true }));
-    design0.acceptedAt = new Date().toISOString();
+    design0.acceptedAt = nowIso();
     writeDesign(root, design0);
     syncOrExit(root);
     console.log(`✔ ${acceptance.length} 条验收已全部勾选（仅在实际于真实卡片上逐条验证后再运行此命令）`);

@@ -95,4 +95,23 @@ export const checks = [
       );
     },
   },
+  {
+    title: 'module-tools 源码时刻与 JSON 读取只走 shared runtime owner',
+    run(_ctx, report) {
+      const allowJson = new Set(['sync', 'migrate', 'init', 'release-gate', 'pack-files', 'build']);
+      const bad = [];
+      const files = readdirSync(join(PKG_ROOT, 'src'), { recursive: true })
+        .map((entry) => String(entry).split('\\').join('/'))
+        .filter((entry) => entry.endsWith('.mjs') && !entry.split('/').includes('__tests__'));
+      for (const entry of files) {
+        const content = read(join(PKG_ROOT, 'src', entry));
+        if (/\bnew\s+Date\s*\(\s*\)\s*\.\s*toISOString\s*\(/.test(content)) bad.push(`${entry} 用了裸 new Date()`);
+        if (!allowJson.has(entry.split('/').pop().replace(/\.mjs$/, '')) && /JSON\.parse\s*\(\s*readFileSync\s*\(/.test(content)) {
+          bad.push(`${entry} 手写 JSON.parse(readFileSync(...))`);
+        }
+      }
+      if (!/\bnew\s+Date\s*\(\s*\)\s*\.\s*toISOString\s*\(/.test('new Date().toISOString()')) bad.push('夹具未命中');
+      report('module-tools 源码时刻与 JSON 读取只走 shared runtime owner', bad.length === 0, bad.join('、'));
+    },
+  },
 ];

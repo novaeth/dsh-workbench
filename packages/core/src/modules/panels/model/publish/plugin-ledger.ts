@@ -1,3 +1,4 @@
+import { nowIso } from '@dsh-workbench/shared/host-internal/runtime';
 import type { ModuleStore, WorkspaceStore } from '@dsh-workbench/shared/host-internal/runtime';
 import type { PluginLedgerEntry } from '@dsh-workbench/shared/host-internal/supply';
 import {
@@ -70,7 +71,7 @@ export function createPluginLedger(options: {
         withPluginEntry(all(), {
           home,
           package: intent.package,
-          installedAt: new Date().toISOString(),
+          installedAt: nowIso(),
           ...(registry === '' ? {} : { registry }),
           ...(intent.local === true ? { local: true } : {}),
         }),
@@ -84,7 +85,7 @@ export function createPluginLedger(options: {
       save(withPluginEntry(all(), { ...current, name: trimmed }));
     },
     release(pkg) {
-      save(withReleasedEntry(all(), home, pkg, new Date().toISOString()));
+      save(withReleasedEntry(all(), home, pkg, nowIso()));
     },
     drop(pkg) {
       save(withoutPluginEntry(all(), home, pkg));

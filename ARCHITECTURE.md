@@ -223,6 +223,7 @@ module client
 | 入口 | 给谁 | 放什么 |
 |---|---|---|
 | `@dsh-workbench/shared` | 浏览器侧、模块、契约 | 契约类型、纯 lib、i18n、哑组件 |
+| `@dsh-workbench/shared/lib/time` | 浏览器侧与宿主共用 | `epochOf`（时间值 → 毫秒） |
 | `@dsh-workbench/shared/host` | 模块 / 适配器作者（宿主侧） | 显式公开名单（`scripts/host-public.mjs`）：宿主运行值与契约类型 |
 | `@dsh-workbench/shared/host-internal/*` | 仓内实现包（core / adapters / 工具链 / 测试） | 按概念分的 19 个具名内部子入口（`dsh` / `data` / `guards` / `plugin` / `unit` / `flow` / `runtime` / `supply` / `workspace` 等，无兜底桶）；只有该域实现，不面向外部（ADR-0462） |
 | `@dsh-workbench/shared/testing` | 测试 | 夹具与断言（假集合只收差异、假端口基础、挂载探针、模块两面假宿主探针） |

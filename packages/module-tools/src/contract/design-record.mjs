@@ -1,5 +1,6 @@
+import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf, text } from '@dsh-workbench/shared/host-internal/guards';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host-internal/data';
 
@@ -8,11 +9,8 @@ export const DESIGN_FILE = 'design.json';
 export function readDesignRecord(root) {
   const file = join(root, DESIGN_FILE);
   if (!existsSync(file)) return { ok: true, value: undefined };
-  try {
-    return { ok: true, value: JSON.parse(readFileSync(file, 'utf8')) };
-  } catch (error) {
-    return { ok: false, problem: messageOf(error) };
-  }
+  const attempt = readJsonAttempt(file);
+  return attempt.ok ? { ok: true, value: attempt.value } : { ok: false, problem: messageOf(attempt.error) };
 }
 
 function entriesOf(design, listKey, singleKey) {

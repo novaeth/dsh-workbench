@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import { epochOf } from '@dsh-workbench/shared/lib/time';
 import type { SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { sessionAdmittedOf } from './session-admission';
 
@@ -14,7 +14,7 @@ export interface WorkspaceSortRecencyInput {
 }
 
 function stampOf(value: number | string): number {
-  const parsed = typeof value === 'number' ? value : dayjs(value).valueOf();
+  const parsed = typeof value === 'number' ? value : epochOf(value);
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 

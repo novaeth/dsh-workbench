@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host-internal/runtime';
+import { DSH_UI_SPECIFIER, readJsonAttempt, readJsonValue } from '@dsh-workbench/shared/host-internal/runtime';
 import { typesEntryOf } from '@dsh-workbench/shared/host-internal/supply';
 
 export const PRIMITIVES_SPECIFIER = DSH_UI_SPECIFIER;
@@ -10,7 +10,9 @@ export function installedPrimitives(from) {
   try {
     const require = createRequire(join(from, 'package.json'));
     const manifest = require.resolve(`${PRIMITIVES_SPECIFIER}/package.json`);
-    const parsed = JSON.parse(readFileSync(manifest, 'utf8'));
+    const attempt = readJsonAttempt(manifest);
+    if (!attempt.ok) throw attempt.error;
+    const parsed = attempt.value;
     const version = typeof parsed.version === 'string' ? parsed.version : undefined;
 
     const viaNodeModules = join(from, 'node_modules', ...PRIMITIVES_SPECIFIER.split('/'));
@@ -25,7 +27,7 @@ export function installedPrimitives(from) {
 
 export function pinnedPrimitivesVersion(manifestPath) {
   try {
-    const pinned = JSON.parse(readFileSync(manifestPath, 'utf8')).devDependencies?.[PRIMITIVES_SPECIFIER];
+    const pinned = readJsonValue(manifestPath)?.devDependencies?.[PRIMITIVES_SPECIFIER];
     return typeof pinned === 'string' && pinned !== '' ? pinned : undefined;
   } catch {
     return undefined;

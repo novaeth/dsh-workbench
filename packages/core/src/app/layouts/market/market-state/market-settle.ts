@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import { epochOf } from '@dsh-workbench/shared/lib/time';
 import { hostLabel, hostRequirementParams } from '../../host-requirement';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketNote, MarketRowAction } from '../market-rows/market-row-types';
@@ -41,7 +41,7 @@ export const SELF_UPDATE_SLOW_MS = 15_000;
 export function selfUpdateSlow(update: WorkbenchSelfUpdate | null | undefined, now: number): boolean {
   const at = update?.at;
   if (at === undefined || at === '') return false;
-  const started = Date.parse(at);
+  const started = epochOf(at);
   return Number.isFinite(started) && now - started > SELF_UPDATE_SLOW_MS;
 }
 
@@ -82,7 +82,7 @@ export function selfUpdateStop(input: {
   if (kind === undefined) return undefined;
   if (update.to !== until && update.version !== until) return undefined;
   if (since !== undefined && update.at !== undefined) {
-    const at = dayjs(update.at).valueOf();
+    const at = epochOf(update.at);
     if (Number.isFinite(at) && at < since - 5000) return undefined;
   }
   return markOf(kind, update);

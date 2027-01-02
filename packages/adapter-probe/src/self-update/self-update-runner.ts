@@ -4,6 +4,7 @@ import { diagnosticsRecords } from '@dsh-workbench/shared/host-internal/data';
 import {
   createDiagFileSink,
   createDiagRecorder,
+  nowIso,
   readJsonAttempt,
   releaseUpdateLease,
   rewriteUpdateLease,
@@ -142,7 +143,7 @@ async function main(): Promise<number> {
       report(`换版日志没处理成：${String(journalError)}`);
     }
     try {
-      const at = new Date().toISOString();
+      const at = nowIso();
       if (committed) {
         writeSelfUpdateMarker(
           plan.markerPath,

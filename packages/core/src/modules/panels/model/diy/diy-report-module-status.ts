@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import { epochOf } from '@dsh-workbench/shared/lib/time';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { moduleBuildFacts } from '@/shared/api/host/diy/diy-facts';
 import {
@@ -68,11 +68,11 @@ export function statusOf(options: {
   const newerThanRun =
     liveAt !== undefined &&
     facts.artifacts.some((one) => {
-      const at = one.at === null ? Number.NaN : dayjs(one.at).valueOf();
+      const at = one.at === null ? Number.NaN : epochOf(one.at);
       return Number.isFinite(at) && at > liveAt;
     });
   const newestArtifactAt = facts.artifacts.reduce((newest, one) => {
-    const at = one.at === null ? Number.NaN : dayjs(one.at).valueOf();
+    const at = one.at === null ? Number.NaN : epochOf(one.at);
     return Number.isFinite(at) && at > newest ? at : newest;
   }, Number.NEGATIVE_INFINITY);
   const rebuiltByGate =

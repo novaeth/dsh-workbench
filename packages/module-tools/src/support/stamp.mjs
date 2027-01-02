@@ -1,5 +1,6 @@
+import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   artifactDigestsOf as artifactDigestsFor,
@@ -34,13 +35,12 @@ export function stampProblemOf(root, onBroken) {
       ? { kind: 'missing', message: 'dist 里没有构建戳（这份产物不是 dsh-wb-module build 出的）' }
       : undefined;
   }
-  let stamp;
-  try {
-    stamp = JSON.parse(readFileSync(file, 'utf8'));
-  } catch (error) {
-    onBroken?.(`构建戳读不出来（${messageOf(error)}）：这次按没有构建戳处理`);
+  const attempt = readJsonAttempt(file);
+  if (!attempt.ok) {
+    onBroken?.(`构建戳读不出来（${messageOf(attempt.error)}）：这次按没有构建戳处理`);
     return undefined;
   }
+  const stamp = attempt.value;
   if (stamp?.version !== STAMP_VERSION || typeof stamp?.source !== 'string') {
     return { kind: 'missing', message: '构建戳的版本对不上，这次产物来自别的工具链版本' };
   }

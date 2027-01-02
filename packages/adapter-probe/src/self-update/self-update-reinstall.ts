@@ -1,7 +1,7 @@
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { basename, dirname } from 'node:path';
 import { tailLines } from '@dsh-workbench/shared/host-internal/platform';
-import { acquireUpdateLease, activeHostLeases, pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
+import { acquireUpdateLease, activeHostLeases, nowIso, pollUntil } from '@dsh-workbench/shared/host-internal/runtime';
 import { type ProcessHost } from '@dsh-workbench/shared/host-internal/seam';
 import {
   clearReinstallRecord,
@@ -40,7 +40,7 @@ export async function reinstallProfileWhenIdle(
   const install = plan.steps.find((step) => step.kind === 'install');
   if (install === undefined) return 'not-needed';
   const log = deps.log ?? (() => undefined);
-  const now = deps.now ?? (() => new Date().toISOString());
+  const now = deps.now ?? (() => nowIso());
   const file = reinstallRecordFile(dirname(plan.markerPath));
   const prior = readReinstallRecord(file);
   if (prior === undefined) writeRecord(file, 'pending', plan, now(), log);

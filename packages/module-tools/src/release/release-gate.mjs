@@ -1,3 +1,4 @@
+import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,17 +56,15 @@ function runScriptStage(exec, root, script, options) {
 }
 
 function engineProblemOf(root) {
-  try {
-    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-    const engines = manifest === null || typeof manifest !== 'object' ? undefined : manifest.engines;
-    const range = engines !== null && typeof engines === 'object' ? engines.node : undefined;
-    if (typeof range !== 'string' || range.trim() === '') return undefined;
-    return semver.satisfies(process.version, range)
-      ? undefined
-      : `仓库要求 node ${range}，这次用的是 ${process.version}（工作台自带）`;
-  } catch {
-    return undefined;
-  }
+  const attempt = readJsonAttempt(join(root, 'package.json'));
+  if (!attempt.ok) return undefined;
+  const manifest = attempt.value;
+  const engines = manifest === null || typeof manifest !== 'object' ? undefined : manifest.engines;
+  const range = engines !== null && typeof engines === 'object' ? engines.node : undefined;
+  if (typeof range !== 'string' || range.trim() === '') return undefined;
+  return semver.satisfies(process.version, range)
+    ? undefined
+    : `仓库要求 node ${range}，这次用的是 ${process.version}（工作台自带）`;
 }
 
 function runGate(exec, root, options) {

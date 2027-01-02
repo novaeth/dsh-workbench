@@ -1,3 +1,4 @@
+import { readJsonValue } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import {
   chmodSync,
@@ -151,12 +152,9 @@ function migrateLegacyIndex(workdir, dir) {
 }
 
 function readSources(file) {
-  try {
-    const parsed = JSON.parse(readFileSync(file, 'utf8'));
-    return parseMarketSources(parsed).payload;
-  } catch {
-    return { sources: [], selected: null };
-  }
+  const raw = readJsonValue(file);
+  if (raw === undefined) return { sources: [], selected: null };
+  try { return parseMarketSources(raw).payload; } catch { return { sources: [], selected: null }; }
 }
 
 export function resolveIndexPlan({ args = [], options, home, exec }) {

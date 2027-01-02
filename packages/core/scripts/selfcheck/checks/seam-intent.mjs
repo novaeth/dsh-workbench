@@ -255,11 +255,12 @@ const TIME_PAGE_SCRIPTS = [
   'packages/core/src/modules/panels/model/diy-record/diy-record-page-protocol.ts',
   'packages/core/src/modules/panels/model/diy-record/diy-record-scripts.ts',
   'packages/core/src/modules/panels/model/diy/diy-page-script-protocol.ts',
+  'packages/shared/src/host/data/page-probe-script.ts',
 ];
 
 export function timeEntryHitOf(name, source) {
   if (name === TIME_ENTRY || TIME_PAGE_SCRIPTS.includes(name) || !hostSide(name)) return undefined;
-  const match = /\bDate\.now\s*\(/.exec(source);
+  const match = /\bDate\.now\s*\(|\bnew\s+Date\s*\(\s*\)/.exec(source);
   return match === null ? undefined : `${name}:${String(lineOf(source, match.index))}`;
 }
 

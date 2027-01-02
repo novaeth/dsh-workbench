@@ -1,6 +1,7 @@
+import { readJsonAttempt } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { verdictOf } from '../support/result.mjs';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtinSourceForms, runGuard } from '@arch-guard/core';
 import { moduleTargets } from '../support/scope.mjs';
@@ -30,11 +31,8 @@ function lineOf(name, finding) {
 
 function baselineOf(path) {
   if (!existsSync(path)) return { snapshot: null };
-  try {
-    return { snapshot: JSON.parse(readFileSync(path, 'utf8')) };
-  } catch (error) {
-    return { snapshot: null, reason: messageOf(error) };
-  }
+  const attempt = readJsonAttempt(path);
+  return attempt.ok ? { snapshot: attempt.value } : { snapshot: null, reason: messageOf(attempt.error) };
 }
 
 export async function run(options = {}) {

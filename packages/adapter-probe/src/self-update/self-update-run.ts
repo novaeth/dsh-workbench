@@ -1,3 +1,4 @@
+import { nowIso } from '@dsh-workbench/shared/host-internal/runtime';
 import { messageOf } from '@dsh-workbench/shared/host-internal/guards';
 import { ensureProfileBundle } from '@dsh-workbench/shared/host-internal/profile';
 import { writeSelfUpdateMarker } from '@dsh-workbench/shared/host-internal/supply';
@@ -27,7 +28,7 @@ export async function runSelfUpdateSteps(
 ): Promise<SelfUpdateRunResult> {
   const diag = deps.diag;
   const log = deps.log ?? (() => undefined);
-  const now = deps.now ?? (() => new Date().toISOString());
+  const now = deps.now ?? (() => nowIso());
   const ran: string[] = [];
   let flippedAt = now();
   let committed = false;

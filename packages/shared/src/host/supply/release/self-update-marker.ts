@@ -1,5 +1,5 @@
 import { text } from '../../../contract/guards.js';
-import dayjs from 'dayjs';
+import { epochOf } from '../../../lib/time.js';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { writeJsonFile } from '../../runtime/fs/fs-write.js';
 import type { SelfUpdateRequest } from '../../adapters/adapter-types.js';
@@ -266,9 +266,9 @@ export function markerBusyOf(
   if (marker.state === 'queued') return marker.pid !== undefined && input.pidAlive(marker.pid);
   if (marker.state !== 'running') return false;
   if (marker.pid !== undefined) return input.pidAlive(marker.pid);
-  const started = marker.at === undefined ? Number.NaN : dayjs(marker.at).valueOf();
+  const started = marker.at === undefined ? Number.NaN : epochOf(marker.at);
   if (!Number.isFinite(started)) return true;
-  const at = dayjs(input.at).valueOf();
+  const at = epochOf(input.at);
   return at - started < SELF_UPDATE_RUNNING_TTL_MS;
 }
 
@@ -278,8 +278,8 @@ export function markerRunnerGoneOf(
 ): boolean {
   if (marker === undefined || marker.state !== 'running') return false;
   if (marker.pid !== undefined) return !input.pidAlive(marker.pid);
-  const started = marker.at === undefined ? Number.NaN : dayjs(marker.at).valueOf();
-  const at = dayjs(input.at).valueOf();
+  const started = marker.at === undefined ? Number.NaN : epochOf(marker.at);
+  const at = epochOf(input.at);
   return Number.isFinite(started) && at - started >= SELF_UPDATE_RUNNING_TTL_MS;
 }
 

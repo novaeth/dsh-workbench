@@ -1,6 +1,6 @@
+import { epochOf } from '@dsh-workbench/shared/lib/time';
 import { createLifetime } from '@dsh-workbench/shared/host';
 import { randomUUID } from 'node:crypto';
-import dayjs from 'dayjs';
 import { targetBodyOfKind } from '@dsh-workbench/shared/host-internal/supply';
 import { isNewerVersion, systemTimers, type ClockTimerFns } from '@dsh-workbench/shared/host-internal/runtime';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -226,7 +226,7 @@ function workbenchDecisionOf(entry: ActivityEntry, facts: MarketSnapshotFacts, a
   if (self === null || self === undefined) return age >= SELF_UPDATE_QUEUED_TTL_MS ? { kind: 'missing' } : { kind: 'wait' };
   if (self.state === 'running' || self.state === 'queued') return { kind: 'wait' };
   const started = entry.selfUpdateAt;
-  const submittedAt = self.at === undefined ? Number.NaN : dayjs(self.at).valueOf();
+  const submittedAt = self.at === undefined ? Number.NaN : epochOf(self.at);
   const current = started !== undefined && Number.isFinite(submittedAt) && submittedAt >= started;
   if (!current) return age >= SELF_UPDATE_QUEUED_TTL_MS ? { kind: 'missing' } : { kind: 'wait' };
   if (self.state === 'ok' || self.state === 'pending-restart') {

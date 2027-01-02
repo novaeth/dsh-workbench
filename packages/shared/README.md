@@ -8,11 +8,12 @@
 `components/`，契约类型都在 `contract/`。**dsh 有的原语走 kit，工作台自己的视觉用这里的组件**，
 两者拼出面板，不要从 DOM + CSS 重写一遍。
 
-## 五个导出面
+## 六个导出面
 
 | 入口 | 谁用 | 有什么 |
 |---|---|---|
 | `@dsh-workbench/shared` | 浏览器侧 | 契约类型、纯函数、哑组件（样式随组件）、i18n、读通道 `apiGet` / `factOfRoute` |
+| `@dsh-workbench/shared/lib/time` | 浏览器侧与宿主共用 | `epochOf`（时间值 → 毫秒） |
 | `@dsh-workbench/shared/host` | 模块 / 适配器作者（宿主侧，Node） | 显式公开名单（`scripts/host-public.mjs`）：数据根、git、http、面板状态、单元声明、请求配方 composer 等，**有 `node:*`** |
 | `@dsh-workbench/shared/host-internal/*` | 仓内实现包（core / adapters / 工具链 / 测试） | 按域分的内部子入口（`adapters` / `data` / `seam` / `supply` 等，加 `base`）；只有该域实现，不面向外部 |
 | `@dsh-workbench/shared/testing` | 测试 | 宿主侧假件、假端口基础（`fakeAdapterSet` 只收差异）、从 `package.json` 读模块声明、完整 `UnitMountDeps` 的挂载探针、模块两面假宿主探针 |

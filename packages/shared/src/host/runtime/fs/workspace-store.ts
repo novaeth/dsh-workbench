@@ -5,6 +5,7 @@ import path from 'node:path';
 import { workspacesRoot } from '../../data/data-root.js';
 import type { DiagRecorder } from '../diag/diag-records.js';
 import { writeJsonFile } from './fs-write.js';
+import { nowIso } from '../time.js';
 import { hostInside } from './inside.js';
 import { hostLogOf, logLineOf } from '../../../lib/log-line.js';
 
@@ -84,7 +85,7 @@ const CORRUPT_DIR = '.corrupt';
 function corruptCopyOf(dir: string, name: string): string {
   const target = path.join(dir, CORRUPT_DIR);
   fs.mkdirSync(target, { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const stamp = nowIso().replace(/[:.]/g, '-');
   const flat = name.replace(/[\\/]/g, '__');
   return path.join(target, `${flat}.${stamp}`);
 }

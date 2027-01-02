@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import { epochOf } from '@dsh-workbench/shared/lib/time';
 import type { Translate } from '@dsh-workbench/shared';
 
 export function fullDurationText(t: Translate, ms: number): string {
@@ -35,7 +35,7 @@ export function elapsedOf(
   live: boolean,
   now: number,
 ): number | null {
-  const started = row.startedAt === undefined ? Number.NaN : dayjs(row.startedAt).valueOf();
-  const ended = live ? now : dayjs(row.at).valueOf();
+  const started = row.startedAt === undefined ? Number.NaN : epochOf(row.startedAt);
+  const ended = live ? now : row.at === undefined ? Number.NaN : epochOf(row.at);
   return Number.isFinite(started) && Number.isFinite(ended) && ended >= started ? ended - started : null;
 }

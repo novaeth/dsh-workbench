@@ -21,6 +21,10 @@
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     },
+    "./lib/time": {
+      "types": "./dist/lib/time.d.ts",
+      "default": "./dist/lib/time.js"
+    },
     "./contract/*": {
       "types": "./dist/contract/*.d.ts",
       "default": "./dist/contract/*.js"

@@ -2,9 +2,8 @@ import * as fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import dayjs from 'dayjs';
 import { artifactsRoot, releaseLock, releasesFile } from '@dsh-workbench/shared/host-internal/data';
-import { hostInside, now, readJsonObject, workspaceKey, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal/runtime';
+import { epochOf, hostInside, now, readJsonObject, workspaceKey, writeTextFileExclusive } from '@dsh-workbench/shared/host-internal/runtime';
 
 const STAGING_ROOT = 'dsh-wb-release';
 
@@ -87,7 +86,7 @@ export function mirrorJournal(staging: string, unit: string): void {
 export function releaseJournalOf(unit: string): { readonly at: number; readonly name: string } | undefined {
   const parsed = readJsonObject(releasesFile(safeOf(unit)));
   if (parsed === undefined) return undefined;
-  const at = typeof parsed['at'] === 'string' ? dayjs(parsed['at']).valueOf() : Number.NaN;
+  const at = typeof parsed['at'] === 'string' ? epochOf(parsed['at']) : Number.NaN;
   return Number.isFinite(at) && typeof parsed['name'] === 'string' ? { at, name: parsed['name'] } : undefined;
 }
 

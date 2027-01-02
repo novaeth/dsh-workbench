@@ -2,11 +2,11 @@ import { text } from '../../contract/guards.js';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import dayjs from 'dayjs';
 import { reclaimEmptyLockDir, withDirLockSync } from './dir-lock.js';
 import { writeJsonFile, writeTextFileExclusive } from './fs/fs-write.js';
 import { pidAlive } from './process-alive.js';
 import { now, nowIso } from './time.js';
+import { epochOf } from '../../lib/time.js';
 import { readJsonAttempt } from './fs/read-json.js';
 
 export interface HostLeaseInput {
@@ -209,7 +209,7 @@ function leaseRecordAt(file: string): UpdateLeaseRecord | undefined {
 export function updateLeaseActive(root: string, at: number = now()): boolean {
   const record = readUpdateLease(root);
   if (record === undefined) return false;
-  const started = dayjs(record.startedAt).valueOf();
+  const started = epochOf(record.startedAt);
   if (!Number.isFinite(started)) return false;
   const age = at - started;
   if (record.pid > 0) {
